@@ -1,0 +1,141 @@
+package com.project_t48.t8.fragment;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.animation.AnimationUtils;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+
+import com.project_t48.t8.R;
+import com.project_t48.t8.activity.activityFirst;
+import com.project_t48.t8.client.t8Call;
+import com.project_t48.t8.client.t8Client;
+import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.projectt48.T6.model.modelUserExtra;
+
+public class fragmentConnectionCompte extends Fragment {
+
+    private final Button validation;
+    private ViewGroup rootView;
+    private TextView message;
+    private TextView identifiant;
+    private TextView password;
+    private EditText identifiant_edit;
+    private EditText password_edit;
+
+    public fragmentConnectionCompte(Button validation) {
+        this.validation = validation;
+    }
+
+    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
+                             Bundle savedInstanceState) {
+        rootView = (ViewGroup) inflater.inflate(R.layout.fragment_connection, container, false);
+        message = rootView.findViewById(R.id.message_connection);
+        message.setText(R.string.Inscription_message);
+
+        identifiant = rootView.findViewById(R.id.textidentifiant_connection);
+        identifiant.setText(R.string.Inscription_identifiant);
+
+        password = rootView.findViewById(R.id.text_password_connection);
+        password.setText(R.string.Inscription_mots_de_passe);
+
+        identifiant_edit = rootView.findViewById(R.id.identifiant_connection);
+
+        password_edit = rootView.findViewById(R.id.pasword_connection);
+
+        return rootView;
+    }
+
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        validation.setText(R.string.Enregistrement_connect);
+        show();
+
+    }
+
+    /**
+     * Traduit la décision du serveur en message lisible.
+     *
+     * <p>L'ancien protocole ne savait dire que « mauvais mot de passe ». T10 distingue : un compte
+     * verrouillé après trop de tentatives n'est pas un identifiant erroné, et l'utilisateur n'a pas
+     * à réessayer trois fois pour le découvrir.
+     */
+    private int messageErreur(@Nullable String raison) {
+        if (raison == null) return R.string.Connect_error_user;
+        return switch (raison) {
+            case "invalid" -> R.string.login_error_invalid;
+            case "locked" -> R.string.login_error_locked;
+            case "blocked" -> R.string.login_error_blocked;
+            case "otp" -> R.string.login_error_otp;
+            case "loginDisabled", "systemDisabled" -> R.string.login_error_disabled;
+            case "network" -> R.string.login_error_network;
+            default -> R.string.Connect_error_user;
+        };
+    }
+
+    private void show() {
+        fonctionDisposeProgressButton disposeProgressButton = new fonctionDisposeProgressButton(getActivity(), validation, getActivity().getResources().getColor(R.color.color_Red_Light), 10, 8, true);
+
+        validation.setOnClickListener(v -> {
+            if (identifiant_edit.getText().length() != 0 && password_edit.getText().length() != 0 && password_edit.getText().length() > 8) {
+                disposeProgressButton.left();
+                InputMethodManager imm = (InputMethodManager) getActivity().getSystemService(getActivity().INPUT_METHOD_SERVICE);
+                imm.hideSoftInputFromWindow(rootView.getWindowToken(), 0);
+                final String email = identifiant_edit.getText().toString();
+                final String motDePasse = password_edit.getText().toString();
+
+                // Le mot de passe part tel quel dans le canal chiffré : c'est le serveur qui le
+                // hache, avec sel et coût. L'empreinte SHA-512 que le client calculait traversait
+                // la politique de mot de passe sans la respecter.
+                t8Call.run(() -> t8Client.get(getActivity()).accounts().login(email, motDePasse),
+                        new t8Call.onResult<modelUserExtra>() {
+
+                            @Override
+                            public void onSuccess(modelUserExtra user) {
+                                // le jeton de session est déjà rangé par T7 ; il ne reste que le
+                                // profil à mémoriser
+                                fonctionUserPreferences.setUsersExtra(user);
+                                fonctionUserPreferences.setIdUserCurrent(user.getIdUser());
+
+                                disposeProgressButton.Dispose();
+                                Intent intent = new Intent(getActivity(), activityFirst.class);
+                                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                getActivity().startActivity(intent);
+                            }
+
+                            @Override
+                            public void onFailure(@Nullable String raison) {
+                                disposeProgressButton.Dispose();
+                                message.setText(messageErreur(raison));
+                                rootView.startAnimation(
+                                        AnimationUtils.loadAnimation(getActivity(), R.anim.vibration_ecran));
+                            }
+                        });
+            } else {
+                if (identifiant_edit.getText().length() == 0) {
+                    identifiant_edit.startAnimation(AnimationUtils.loadAnimation(getActivity(), R.anim.vibration_text));
+                }
+                if (password_edit.getText().length() == 0 || password_edit.getText().length() < 8) {
+                    password_edit.startAnimation(AnimationUtils.loadAnimation(getActivity(), R.anim.vibration_text));
+                }
+                rootView.startAnimation(AnimationUtils.loadAnimation(getActivity(), R.anim.vibration_ecran));
+            }
+
+        });
+    }
+}

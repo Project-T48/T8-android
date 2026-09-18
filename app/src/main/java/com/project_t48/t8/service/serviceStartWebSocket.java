@@ -1,0 +1,268 @@
+package com.project_t48.t8.service;
+
+import static android.app.PendingIntent.FLAG_IMMUTABLE;
+import static com.project_t48.t8.model.modelCommonWs.addUserReported;
+import static com.project_t48.t8.model.modelCommonWs.getUserService;
+
+import android.annotation.SuppressLint;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.media.MediaPlayer;
+import android.os.IBinder;
+
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
+
+import com.google.android.material.snackbar.Snackbar;
+import com.project_t48.t8.R;
+import com.project_t48.t8.T8Context;
+import com.project_t48.t8.activity.activityFirst;
+import com.projectt48.T6.enums.enumRefReport;
+import com.projectt48.T6.enums.enumWs;
+import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
+import com.project_t48.t8.fonction.fonctionSnackBarService;
+import com.project_t48.t8.fonction.fonctionT8Dialog;
+import com.project_t48.t8.fonction.fonctionUser;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.interfaces.interfaceNotificationWs;
+import com.project_t48.t8.model.modelCommonWs;
+import com.projectt48.T6.model.modelReportedWsResponse;
+import com.projectt48.T6.model.modelUserUpdate;
+import com.project_t48.t8.webSocket.webSocketHiF;
+
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Objects;
+
+/**
+ * The type Service start web socket.
+ */
+public class serviceStartWebSocket extends Service implements interfaceNotificationWs {
+    /**
+     * The constant ACTION_Stop.
+     */
+    public static final String ACTION_Stop = "ACTION_Stop_serviceStartWebSocket";
+    /**
+     * The constant ACTION_Restart.
+     */
+    public static final String ACTION_Restart = "ACTION_Restart_serviceStartWebSocket";
+
+    /**
+     * The constant idUserReported24h.
+     */
+    public static MediaPlayer player;
+
+    /**
+     * Le service lui-même, retenu par commodité.
+     *
+     * <p>Ce champ était statique : une référence de classe vers un service, qui survivait donc à
+     * son arrêt et retenait tout ce qu'il portait. Toutes ses utilisations sont dans des méthodes
+     * d'instance, rien n'imposait qu'il le soit.
+     */
+    private Context context;
+    /**
+     * The Service running notification id.
+     */
+    private final String Service_Running_Notification_ID = "t8_937";
+    /**
+     * The Final id service.
+     */
+    private final int FINAL_ID_Service = 44;
+
+    private NotificationCompat.Builder notificationPresLaunch;
+    /**
+     * The Manager.
+     */
+    private NotificationManagerCompat manager;
+
+    /**
+     * The First launch.
+     */
+    private boolean firstLaunch = true;
+
+
+    /**
+     * On bind binder.
+     *
+     * @param arg0 the arg 0
+     * @return the binder
+     */
+    public IBinder onBind(Intent arg0) {
+        // TODO Auto-generated method stub
+        return null;
+    }
+
+    /**
+     * On create.
+     */
+    public void onCreate() {
+        setTheme(fonctionUserPreferences.getThemes());
+        context = this;
+    }
+
+    /**
+     * Stop service.
+     */
+    protected void stopService() {
+
+        stopForeground(true);
+        manager.cancel(FINAL_ID_Service);
+    }
+
+    /**
+     * On destroy.
+     */
+    public void onDestroy() {
+        super.onDestroy();
+        manager.cancel(FINAL_ID_Service);
+    }
+
+    /**
+     * On start command int.
+     *
+     * @param intent  the intent
+     * @param flags   the flags
+     * @param startId the start id
+     * @return the int
+     */
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        registerForegroundService();
+        displayNotification(getResources().getStringArray(R.array.value_notification_service_group)[1]);
+        startWebSocket();
+        return START_STICKY;
+    }
+
+    /**
+     * Start web socket.
+     */
+    void startWebSocket() {
+        String idUser = fonctionUserPreferences.getIdUserCurrent();
+        String idMachine = fonctionUserPreferences.getIdGenerate();
+        webSocketHiF.Connect(idUser, idMachine, this);
+    }
+
+    /**
+     * Display notification.
+     *
+     * @param message the message
+     */
+    @SuppressLint({"RestrictedApi", "MissingPermission"})
+    private void displayNotification(String message) {
+
+        if (firstLaunch) {
+            firstLaunch = false;
+            Intent firstIntent = new Intent(getBaseContext(), NotificationRecever.class);
+            firstIntent.setAction(ACTION_Stop);
+            PendingIntent firstPendingIntent = null;
+            firstPendingIntent = PendingIntent.getBroadcast(context, 0, firstIntent, FLAG_IMMUTABLE);
+            notificationPresLaunch.addAction(R.drawable.exit_app, getResources().getStringArray(R.array.value_notification_service_group)[4], firstPendingIntent);
+
+            Intent extraIntent = new Intent(context, NotificationRecever.class);
+            extraIntent.setAction(ACTION_Restart);
+
+            PendingIntent extraIntentPending;
+            extraIntentPending = PendingIntent.getBroadcast(context, 0, extraIntent, FLAG_IMMUTABLE);
+            notificationPresLaunch.addAction(R.drawable.update, getResources().getStringArray(R.array.value_notification_service_group)[5], extraIntentPending);
+
+        }
+
+        notificationPresLaunch.setContentText(message);
+        manager.notify(FINAL_ID_Service, notificationPresLaunch.build());
+    }
+
+    /**
+     * Create notification channel.
+     */
+    private void createNotificationChannel() {
+        manager = NotificationManagerCompat.from(T8Context.getAppContext());
+        if (manager.getNotificationChannel(Service_Running_Notification_ID) == null) {
+            NotificationChannel serviceChannel = new NotificationChannel(Service_Running_Notification_ID, "WebSocket Service", NotificationManager.IMPORTANCE_LOW);
+            manager.createNotificationChannel(serviceChannel);
+        }
+    }
+
+    /**
+     * Register foreground service.
+     */
+    void registerForegroundService() {
+        createNotificationChannel();
+        NotificationCompat.BigTextStyle bigTextStyle = new NotificationCompat.BigTextStyle();
+        Bitmap largeIconBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.t8);
+        notificationPresLaunch = new NotificationCompat.Builder(this, Service_Running_Notification_ID).setContentTitle("T8 Service WebSocket").setSmallIcon(R.drawable.question_answer).setStyle(bigTextStyle).setColor(ContextCompat.getColor(this, R.color.color_Blue_Light)).setWhen(System.currentTimeMillis()).setLargeIcon(largeIconBitmap);
+        startForeground(FINAL_ID_Service, notificationPresLaunch.build());
+    }
+
+// si l'user n'est pas inscrit alors on contacte les serveur HiF pour obtenir l'user grace a un appel blocant hor thread
+
+
+    @Override
+    public void notificationWs(@NotNull enumWs wsEnum, @Nullable modelReportedWsResponse report, @Nullable modelUserUpdate update) {
+        if (wsEnum == enumWs.failureExitWs || wsEnum == enumWs.normalExitWs) {
+            displayNotification(getResources().getStringArray(R.array.value_notification_service_group)[3]);
+            if (player != null) {
+                player.release();
+            }
+            fonctionCallHandlerSecure.runOnUiThread(() -> {
+                player = new fonctionT8Dialog(Objects.requireNonNull(context), null).NotificationSonore(R.raw.echec_ws);
+            });
+        } else if (wsEnum == enumWs.registeredPrivateKeyWs) {
+            if (player != null) {
+                player.release();
+            }
+            fonctionCallHandlerSecure.runOnUiThread(() -> {
+                player = new fonctionT8Dialog(Objects.requireNonNull(context), null).NotificationSonore(R.raw.connexion_ws);
+            });
+            displayNotification(getResources().getStringArray(R.array.value_notification_service_group)[2]);
+        } else if (wsEnum == enumWs.notificationReportWs) {
+            if (report.getRefReport() != null) {
+                if (report.getRefReport() == enumRefReport.user) {
+                    addUserReported(report.getReportedUser());
+
+                    String idUser = fonctionUserPreferences.getIdUserCurrent();
+                    String textMessage;
+                    if (!idUser.equals(report.getReportedUser().getIdUserReported())) {
+
+                        // l'auteur du signalement n'est jamais nommé : le nommer l'exposait aux
+                        // représailles de la personne signalée
+                        final var reportedUser = getUserService(report.getReportedUser().getIdUserReported());
+                        textMessage = context.getResources().getStringArray(R.array.value_reported_finish)[0]
+                                + (reportedUser != null ? reportedUser.getName() : "")
+                                + context.getResources().getStringArray(R.array.value_reported_finish)[1];
+                        fonctionSnackBarService.make(context, textMessage, Snackbar.LENGTH_SHORT).show();
+                    } else {
+                        // on regarde combient de signalement possede  l'user en ajoutant son signalement a la liste
+                        String duration = String.valueOf(fonctionUser.timeReported(modelCommonWs.getReportModelIdUser(fonctionUserPreferences.getIdUserCurrent())));
+
+                        if (Integer.parseInt(duration) != -1)
+                            duration = Integer.parseInt(duration) / 24 + "jour(s) .";
+                        else duration = " à vie .";
+
+                        // sans le nom du signaleur ; la durée suit désormais la phrase qui l'annonce
+                        textMessage = context.getResources().getStringArray(R.array.value_reported)[1] + "\n"
+                                + context.getResources().getStringArray(R.array.value_reported_finish)[3] + duration;
+                        Runnable exitApp = () -> {
+                            Intent intent = new Intent(context, activityFirst.class);
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            stopService();
+                            context.startActivity(intent);
+                        };
+                        fonctionCallHandlerSecure.runOnUiThread(() -> {
+                            new fonctionT8Dialog(context).dialogTimerCount(10, context.getResources().getStringArray(R.array.value_reported)[0], textMessage, true, exitApp);
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+}
+

@@ -1,0 +1,188 @@
+package com.project_t48.t8.adapter;
+
+import static com.project_t48.t8.model.modelCommonWs.getUserService;
+
+import android.content.Context;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.project_t48.t8.R;
+import com.project_t48.t8.fonction.fonctionRounted;
+import com.project_t48.t8.fonction.fonctionT8Dialog;
+import com.project_t48.t8.model.modelCommonWs;
+import com.project_t48.t8.model.modelNotificationWs;
+import com.projectt48.T6.model.modelUserWs;
+
+import org.jetbrains.annotations.NotNull;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class adapterNotificationWs extends RecyclerView.Adapter<adapterNotificationWs.notificationWs> {
+    /**
+     * The Info t 8 s.
+     */
+    private final List<modelNotificationWs> notificationWs = new ArrayList<>();
+    /**
+     * The Activity context.
+     */
+    private final Context context;
+    /**
+     * The View.
+     */
+    private View view;
+
+    public adapterNotificationWs(Context context) {
+        this.context = context;
+    }
+
+    /**
+     * Gets item.
+     *
+     * @param position the position
+     * @return the item
+     */
+    @Nullable
+    public modelNotificationWs getItem(int position) {
+        List list = this.notificationWs;
+        if (list.size() > 0) {
+            return (modelNotificationWs) list.get(position);
+        }
+        return null;
+    }
+
+    /**
+     * On create view holder info t 8.
+     *
+     * @param parent   the parent
+     * @param viewType the view type
+     * @return the info t 8
+     */
+    @NonNull
+    @Override
+    public notificationWs onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_notification_ws, parent, false);
+        return new notificationWs(view);
+    }
+
+    /**
+     * On bind view holder.
+     *
+     * @param holder   the holder
+     * @param position the position
+     */
+    public void onBindViewHolder(@NotNull final notificationWs holder, int position) {
+        modelNotificationWs item;
+
+        if (getItem(position) != null) {
+            item = getItem(position);
+            holder.textViewNotificationWs.setText(item.getNotificationText());
+
+            if (item.getIdUser() != null && modelCommonWs.getImageUser(item.getIdUser()) != null) {
+                modelUserWs userRequest = getUserService(item.getIdUser());
+                new fonctionRounted(modelCommonWs.getImageUser(item.getIdUser()), "#7CB342", context, holder.imageNotificationWs);
+                holder.imageNotificationWs.setOnClickListener(v -> new fonctionT8Dialog(context).dialogInfoPublic(view, userRequest, userRequest, null, null, null));
+
+            } else if (item.getImageNotification() != null) {
+                holder.imageNotificationWs.setImageBitmap(item.getImageNotification());
+            } else {
+                holder.imageNotificationWs.setVisibility(View.GONE);
+            }
+            if (item.getListenerButton() != null && item.getTextButton() != null) {
+                holder.buttonNotificationWs.setText(item.getTextButton());
+                holder.buttonNotificationWs.setOnClickListener(item.getListenerButton());
+            } else holder.buttonNotificationWs.setVisibility(View.GONE);
+        }
+    }
+
+    /**
+     * Add.
+     *
+     * @param message the message
+     */
+    public void add(modelNotificationWs message) {
+        this.notificationWs.add(message);
+        notifyDataSetChanged();
+    }
+
+    /**
+     * Add.
+     *
+     * @param messages the messages
+     */
+    public void add(@NonNull List<modelNotificationWs> messages) {
+        this.notificationWs.addAll(messages);
+        notifyDataSetChanged();
+    }
+
+    /**
+     * Remove.
+     *
+     * @param message the message
+     */
+    void remove(@NonNull List<modelNotificationWs> message) {
+        notificationWs.removeAll(message);
+        notifyDataSetChanged();
+    }
+
+    /**
+     * Remove.
+     *
+     * @param message the message
+     */
+    public void remove(modelNotificationWs message) {
+        notificationWs.remove(message);
+        notifyDataSetChanged();
+    }
+
+    /**
+     * Gets item id.
+     *
+     * @param position the position
+     * @return the item id
+     */
+    public long getItemId(int position) {
+        return position;
+    }
+
+    /**
+     * Gets item count.
+     *
+     * @return the item count
+     */
+    @Override
+    public int getItemCount() {
+        if (notificationWs != null && notificationWs.size() > 0) {
+            return notificationWs.size();
+        } else {
+            return 0;
+        }
+    }
+
+    /**
+     * The type Info t 8.
+     */
+    static class notificationWs extends RecyclerView.ViewHolder {
+
+        private final TextView textViewNotificationWs;
+        private final Button buttonNotificationWs;
+        private final ImageView imageNotificationWs;
+
+        notificationWs(@NonNull View itemView) {
+            super(itemView);
+            textViewNotificationWs = itemView.findViewById(R.id.info_notification_ws);
+            buttonNotificationWs = itemView.findViewById(R.id.button_notification_ws);
+            imageNotificationWs = itemView.findViewById(R.id.image_notification_ws);
+        }
+    }
+
+}
+

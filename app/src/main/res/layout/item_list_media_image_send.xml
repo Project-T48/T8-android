@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cardView_send_media_image"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content">
+
+    <ImageView
+        android:id="@+id/img_id_send_media_image"
+        android:layout_width="50dp"
+        android:layout_height="50dp"
+        android:background="#2d2d2d"
+        android:scaleType="centerCrop" />
+
+    <ProgressBar
+        android:id="@+id/progressBar_send_media_image"
+        style="@style/Widget.AppCompat.ProgressBar.Horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:indeterminate="false"
+        android:max="100" />
+
+    <ImageView
+        android:id="@+id/image_result_send_media_image"
+        android:layout_width="50dp"
+        android:layout_height="50dp" />
+
+</androidx.cardview.widget.CardView>

@@ -1,0 +1,618 @@
+package com.project_t48.t8.activity;
+
+import static com.project_t48.t8.model.modelCommonWs.getReportModelIdUser;
+import static com.project_t48.t8.model.modelCommonWs.getUserService;
+import static com.project_t48.t8.model.modelCommonWs.isReady;
+
+import android.annotation.SuppressLint;
+import android.content.Intent;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.MenuItem;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.Button;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.ListView;
+import android.widget.TextView;
+
+import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.ActionBarDrawerToggle;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
+import androidx.core.content.ContextCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.snackbar.Snackbar;
+import com.project_t48.t8.R;
+import com.project_t48.t8.T8Context;
+import com.project_t48.t8.adapter.adapterInfoT8;
+import com.project_t48.t8.adapter.adapterMenu;
+import com.project_t48.t8.client.t8Call;
+import com.project_t48.t8.client.t8Client;
+import com.projectt48.T6.model.modelVersionModule;
+import com.projectt48.T6.enums.enumRefUserUpdate;
+import com.projectt48.T6.enums.enumWs;
+import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
+import com.project_t48.t8.fonction.fonctionModificationInterface;
+import com.project_t48.t8.fonction.fonctionProtectedUser;
+import com.project_t48.t8.fonction.fonctionSecureDataForSQL;
+import com.project_t48.t8.fonction.fonctionSnackBarService;
+import com.project_t48.t8.fonction.fonctionT8Dialog;
+import com.project_t48.t8.fonction.fonctionUser;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fragment.fragmentGroup;
+import com.project_t48.t8.fragment.fragmentNewGroup;
+import com.project_t48.t8.fragment.fragmentSetting;
+import com.project_t48.t8.fragment.fragmentTimeline;
+import com.project_t48.t8.fragment.fragmentUser;
+import com.project_t48.t8.interfaces.interfaceCircleAnimFinish;
+import com.project_t48.t8.interfaces.interfaceUpdateActivity;
+import com.project_t48.t8.model.modelInfoT8;
+import com.project_t48.t8.model.modelMenu;
+import com.projectt48.T6.model.modelUserUpdate;
+import com.project_t48.t8.service.serviceStartWebSocket;
+import com.project_t48.t8.webSocket.webSocketHiF;
+
+import java.util.ArrayList;
+import java.util.Timer;
+import java.util.TimerTask;
+
+/**
+ * The type Activity second.
+ */
+public class activitySecond extends AppCompatActivity implements
+        interfaceUpdateActivity, fonctionSecureDataForSQL.displayError {
+    /**
+     * The constant mDrawerList.
+     */
+    @SuppressLint("StaticFieldLeak")
+    public static ListView mDrawerList;
+    /**
+     * The Button check service global.
+     */
+    @SuppressLint("StaticFieldLeak")
+    public static Button buttonCheckServiceGlobal;
+    /**
+     * The Alert.
+     */
+    public AlertDialog alert;
+    /**
+     * The Toolbar.
+     */
+    Toolbar toolbar;
+    /**
+     * The M drawer toggle.
+     */
+    ActionBarDrawerToggle mDrawerToggle;
+    /**
+     * The Name.
+     */
+    private TextView name;
+    /**
+     * The M drawer layout.
+     */
+    private DrawerLayout mDrawerLayout;
+    /**
+     * The Button info t 8.
+     */
+    private ImageButton buttonInfoT8;
+    /**
+     * The Adapter info t 8.
+     */
+    private com.project_t48.t8.adapter.adapterInfoT8 adapterInfoT8;
+
+/**
+ * The Read user model.
+ */
+    /**
+     * The Fragment.
+     */
+    private Fragment fragment;
+    /**
+     * The Temps.
+     */
+    private int temps;
+    /**
+     * The Start time.
+     */
+    private int startTime;
+    /**
+     * The Timer.
+     */
+    private Timer timer;
+    /**
+     * The Tache.
+     */
+    private TimerTask tache;
+    /**
+     * The Drawer item.
+     */
+    private modelMenu[] drawerItem;
+    /**
+     * The Adapter.
+     */
+    private adapterMenu adapter;
+
+    /**
+     * The Left drawer.
+     */
+    private ListView left_drawer;
+    /**
+     * The Notification.
+     */
+    private fonctionT8Dialog notification;
+    /**
+     * The Triangle recycler view info t 8.
+     */
+    private ImageView triangleRecyclerViewInfoT8;
+    /**
+     * The Recycler view info t 8.
+     */
+    private RecyclerView recyclerViewInfoT8;
+    /**
+     * The Time back pressed.
+     */
+    private long TimeBackPressed;
+    /**
+     * The Point.
+     */
+    private TextView point;
+
+    /**
+     * Instantiates a new Activity second.
+     */
+    public activitySecond() {
+        webSocketHiF.attachListenerForActivity(this);
+
+    }
+
+    /**
+     * Check service global.
+     *
+     * @param error the error
+     */
+    public void checkServiceGlobal(enumWs error) {
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            if (buttonCheckServiceGlobal != null) {
+                if (isReady()) {
+                    buttonCheckServiceGlobal.setText(this.getResources().getStringArray(R.array.value_notification_service_group)[8]);
+                    buttonCheckServiceGlobal.setOnClickListener(v -> {
+                        webSocketHiF.disconnect();
+                    });
+                } else {
+                    if (error == enumWs.normalExitWs) {
+                        webSocketHiF.disconnect();
+                        buttonCheckServiceGlobal.setText(this.getResources().getStringArray(R.array.value_notification_service_group)[10]);
+                        buttonCheckServiceGlobal.setOnClickListener(v -> {
+                            Intent display = new Intent(T8Context.getAppContext(), serviceStartWebSocket.class);
+                            T8Context.getAppContext().startService(display);
+                        });
+                    } else if (error == enumWs.failureExitWs) {
+                        webSocketHiF.disconnect();
+                        buttonCheckServiceGlobal.setText(this.getResources().getStringArray(R.array.value_notification_service_group)[9]);
+                        buttonCheckServiceGlobal.setOnClickListener(v -> {
+                            Intent display = new Intent(T8Context.getAppContext(), serviceStartWebSocket.class);
+                            T8Context.getAppContext().startService(display);
+                        });
+                    } else {
+                        buttonCheckServiceGlobal.setText(this.getResources().getStringArray(R.array.value_notification_service_group)[10]);
+                        buttonCheckServiceGlobal.setOnClickListener(v -> {
+                            if (!fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext())) {
+                                Intent display = new Intent(T8Context.getAppContext(), serviceStartWebSocket.class);
+                                T8Context.getAppContext().startService(display);
+                            }
+
+                        });
+                    }
+                }
+            }
+        });
+    }
+
+    /**
+     * Update user in app.
+     *
+     * @param userUpdate the user update
+     */
+    public void updateUserInApp(@NonNull modelUserUpdate userUpdate) {
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            if (userUpdate.getRefUpdate() == enumRefUserUpdate.name) {
+                name.setText(getUserService(userUpdate.getIdUser()).getName());
+            }
+            FragmentManager fragmentManager = this.getSupportFragmentManager();
+
+            Fragment f = fragmentManager.findFragmentById(R.id.content_frame);
+            if (f instanceof fragmentUser) {
+                ((fragmentUser) f).notifyUserChange(userUpdate);
+            }
+        });
+    }
+
+    /**
+     * Add info t 8.
+     *
+     * @param imageFond    the image fond
+     * @param titre        the titre
+     * @param info         the info
+     * @param listener     the listener
+     * @param infoListener the info listener
+     */
+    public void addInfoT8(int imageFond, String titre, String info,
+                          View.OnClickListener listener, String infoListener) {
+
+        if (adapterInfoT8 != null) {
+            if (buttonInfoT8 != null) {
+                if (!fonctionUserPreferences.isDarkTheme())
+                    fonctionUserPreferences.ApplyThemeForView(buttonInfoT8, R.color.background_menu_clearTheme);
+                else
+                    fonctionUserPreferences.ApplyThemeForView(buttonInfoT8, R.color.background_menu_DarkTheme);
+            }
+            modelInfoT8 modelInfoT8 = new modelInfoT8();
+            modelInfoT8.setImageFond(imageFond);
+            modelInfoT8.setInfo(info);
+            modelInfoT8.setTitre(titre);
+            modelInfoT8.setListener(listener);
+            modelInfoT8.setInfoListener(infoListener);
+            adapterInfoT8.add(modelInfoT8);
+        }
+    }
+
+    /**
+     * On pause.
+     */
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (alert != null) {
+            alert.dismiss();
+        }
+    }
+
+    /**
+     * On destroy.
+     */
+    @Override
+    protected void onDestroy() {
+        webSocketHiF.detachListenerForActivity();
+        super.onDestroy();
+        if (alert != null) {
+            alert.dismiss();
+        }
+    }
+
+    /**
+     * On create.
+     *
+     * @param savedInstanceState the saved instance state
+     */
+    protected void onCreate(Bundle savedInstanceState) {
+
+        super.onCreate(savedInstanceState);
+        setTheme(fonctionUserPreferences.getThemes());
+        setContentView(R.layout.activity_second_panel);
+        mDrawerLayout = findViewById(R.id.layoutSecondPanel);
+        mDrawerList = this.findViewById(R.id.left_drawer);
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                handleBackPressed();
+            }
+        });
+
+        // si le service enregistre un report de l'user l'appli redemarre en mode 13eme cercle .
+        new fonctionModificationInterface(this, this).replaceFragmentWithAnimation(null, null, new fragmentGroup(), "fragmentSelectGroupDefault", R.anim.slide_start, R.anim.slide_end);
+
+        fonctionUser.checkReportUserActual(this, getReportModelIdUser(fonctionUserPreferences.getIdUserCurrent()), true);
+
+        new fonctionModificationInterface(this, this).playCircleAnimation(mDrawerLayout, mDrawerLayout.getBackground(), null, true,
+                true, new interfaceCircleAnimFinish() {
+                    @Override
+                    public void animateFinish() {
+                        Lancement();
+                    }
+                });
+    }
+
+    /**
+     * 1
+     * Lancement.
+     */
+    void Lancement() {
+
+        new fonctionModificationInterface(this, this).setupToolbar(0, 0,
+                getResources().getColor(R.color.color_Red_Light),
+                getString(R.string.app_name), null, false, false, null);
+
+        if (!fonctionUserPreferences.isDarkTheme())
+            fonctionUserPreferences.ApplyThemeForView(mDrawerList, R.color.background_menu_clearTheme);
+        else
+            fonctionUserPreferences.ApplyThemeForView(mDrawerList, R.color.background_menu_DarkTheme);
+
+        LayoutInflater inflater = getLayoutInflater();
+        left_drawer = findViewById(R.id.left_drawer);
+        ViewGroup header = (ViewGroup) inflater.inflate(R.layout.header_menu, left_drawer, false);
+        buttonCheckServiceGlobal = header.findViewById(R.id.nav_header_check_global_service);
+
+        name = header.findViewById(R.id.nav_header_name_user);
+        name.setTextColor(Color.WHITE);
+        name.setText(getUserService(fonctionUserPreferences.getIdUserCurrent()).getName());
+
+        left_drawer.addHeaderView(header, null, false);
+        drawerItem = new modelMenu[5];
+        drawerItem[0] = new modelMenu(ContextCompat.getDrawable(this, R.drawable.question_answer), this.getResources().getString(R.string.item_menu_select_group), false);
+        drawerItem[1] = new modelMenu(ContextCompat.getDrawable(this, R.drawable.build), this.getResources().getString(R.string.item_menu_newGroup), false);
+        drawerItem[2] = new modelMenu(ContextCompat.getDrawable(this, R.drawable.news), this.getResources().getString(R.string.item_menu_new), false);
+        drawerItem[3] = new modelMenu(ContextCompat.getDrawable(this, R.drawable.build), this.getResources().getString(R.string.item_menu_setting), false);
+        drawerItem[4] = new modelMenu(ContextCompat.getDrawable(this, R.drawable.account_box), this.getResources().getString(R.string.item_menu_compte), false);
+        adapter = new adapterMenu(this, R.layout.menu, drawerItem);
+        mDrawerList.setAdapter(adapter);
+
+        triangleRecyclerViewInfoT8 = findViewById(R.id.triangle_info_T8);
+        fonctionUserPreferences.ApplyThemeForView(triangleRecyclerViewInfoT8, R.color.color_Blue_Grey_var_2);
+
+        recyclerViewInfoT8 = findViewById(R.id.ListtViewInfoT8);
+        fonctionUserPreferences.ApplyThemeForView(recyclerViewInfoT8, R.color.color_Blue_Grey_var_2);
+        adapterInfoT8 = new adapterInfoT8(this, new ArrayList<modelInfoT8>());
+        LinearLayoutManager llm = new LinearLayoutManager(this);
+        llm.setOrientation(LinearLayoutManager.VERTICAL);
+        recyclerViewInfoT8.setLayoutManager(llm);
+        recyclerViewInfoT8.setAdapter(adapterInfoT8);
+
+        triangleRecyclerViewInfoT8.setVisibility(View.GONE);
+        recyclerViewInfoT8.setVisibility(View.GONE);
+        checkServiceGlobal(null);
+        point = header.findViewById(R.id.nav_header_point_user);
+        point.setText(String.format("Vous avez %s point", fonctionUserPreferences.getPoints()));
+        point.setTextColor(Color.WHITE);
+
+        buttonInfoT8 = findViewById(R.id.button_recyclerViewStateT8);
+        fonctionUserPreferences.ApplyThemeForView(buttonInfoT8, R.color.color_White);
+        buttonInfoT8.setOnClickListener((view) -> {
+            if (recyclerViewInfoT8.getVisibility() == View.VISIBLE) {
+                fonctionUserPreferences.ApplyThemeForView(buttonInfoT8, R.color.color_White);
+                triangleRecyclerViewInfoT8.setVisibility(View.GONE);
+                recyclerViewInfoT8.setVisibility(View.GONE);
+            } else {
+                triangleRecyclerViewInfoT8.setVisibility(View.VISIBLE);
+                recyclerViewInfoT8.setVisibility(View.VISIBLE);
+            }
+        });
+        mDrawerList.setOnItemClickListener(new DrawerItemClickListener());
+        mDrawerLayout = findViewById(R.id.layoutSecondPanel);
+        mDrawerLayout.addDrawerListener(mDrawerToggle);
+        setupDrawerToggle();
+    }
+
+    /**
+     * Update user points.
+     */
+    public void updateUserPoints() {
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+                    if (point != null) {
+                        point.setText(String.format("Vous avez %s point", fonctionUserPreferences.getPoints()));
+                    }
+                }
+        );
+
+    }
+
+    /**
+     * On resume.
+     */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        initTimer(); // on recupere a interval regulier les info
+        if (fragment != null) {
+            mDrawerLayout.closeDrawer(mDrawerList);
+        }
+    }
+
+    /**
+     * Init timer.
+     */
+    private void initTimer() {
+        temps = 0;
+//	startTime = 0;   // délai avant la mise en route (0 demarre immediatement)
+        if (fonctionUserPreferences.getTimeRefresh() == 0) {
+            temps = 30 * 1000;
+        } else {
+            temps = fonctionUserPreferences.getTimeRefresh() * 1000;
+        }
+        timer = new Timer();             // création du timer
+        tache = new TimerTask() {     // création et spécification de la tache à effectuer
+            @Override
+            public void run() {
+                updateUserPoints();
+                TestInternet();
+            }
+        };
+        timer.scheduleAtFixedRate(tache, temps, temps);
+
+    }
+
+    /**
+     * Select item.
+     *
+     * @param position the position
+     */
+    private void selectItem(int position) {
+        switch (position) {
+            case 1:
+                new fonctionModificationInterface(this, this).replaceFragmentWithAnimation(mDrawerLayout, mDrawerList, new fragmentGroup(), "fragmentSelectGroup", R.anim.slide_start, R.anim.slide_end);
+                break;
+            case 2:
+                new fonctionModificationInterface(this, this).replaceFragmentWithAnimation(mDrawerLayout, mDrawerList, fragmentNewGroup.CustomInstance(), "NewChatGroupActivity", R.anim.slide_start, R.anim.slide_end);
+                break;
+            case 3:
+                new fonctionModificationInterface(this, this).replaceFragmentWithAnimation(mDrawerLayout, mDrawerList, new fragmentTimeline(), "Timeline_news", R.anim.slide_start, R.anim.slide_end);
+                break;
+            case 4:
+                new fonctionModificationInterface(this, this).replaceFragmentWithAnimation(mDrawerLayout, mDrawerList, new fragmentSetting(), "fragmentSetting", R.anim.slide_start, R.anim.slide_end);
+                break;
+            case 5:
+                new fonctionModificationInterface(this, this).replaceFragmentWithAnimation(mDrawerLayout, mDrawerList, fragmentUser.CustomInstance(), "FragmentResumeUser", R.anim.slide_start, R.anim.slide_end);
+                break;
+
+            default:
+                break;
+        }
+        mDrawerList.setItemChecked(position, true);
+        mDrawerList.setSelection(position);
+        mDrawerLayout.closeDrawer(mDrawerList);
+
+    }
+
+    /**
+     * On options item selected boolean.
+     *
+     * @param item the item
+     * @return the boolean
+     */
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+
+        if (mDrawerToggle.onOptionsItemSelected(item)) {
+            return true;
+
+        }
+
+        return super.onOptionsItemSelected(item);
+    }
+
+    /**
+     * Sets drawer toggle.
+     */
+    protected void setupDrawerToggle() {
+        mDrawerToggle = new ActionBarDrawerToggle(this, mDrawerLayout, toolbar, R.string.app_name, R.string.app_name);
+        mDrawerToggle.syncState();
+    }
+
+    /**
+     * Le retour arrière : au fragment s'il sait quoi en faire, sinon deux appuis pour quitter.
+     *
+     * <p>Ceci vivait dans {@code onBackPressed}, qui n'est plus appelé quand l'appareil est en
+     * navigation par gestes — la méthode ne servait donc plus sur la plupart des téléphones
+     * récents. Elle appelait par ailleurs {@code super.onBackPressed()} en première ligne :
+     * l'activité se terminait avant que le double appui ait la moindre chance d'être détecté.
+     */
+    private void handleBackPressed() {
+        Fragment fragment = getSupportFragmentManager().findFragmentById(R.id.content_frame);
+        try {
+            if (fragment instanceof OnBackPressedListener) {
+                ((OnBackPressedListener) fragment).onBack();
+                return;
+            }
+            if (TimeBackPressed + 2000 > System.currentTimeMillis()) {
+                fonctionModificationInterface.DisplayDialog(this,
+                        new fonctionT8Dialog(this).Popup_QuitteAction(this, R.string.BackTitleExit,
+                                R.string.BackInfoExit, null));
+            } else {
+                fonctionSnackBarService.make(this, this.getResources().getString(R.string.BackTimeExit), Snackbar.LENGTH_LONG).show();
+                TimeBackPressed = System.currentTimeMillis();
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    /**
+     * On attach fragment.
+     *
+     * @param fragment the fragment
+     */
+    @Override
+    public void onAttachFragment(@NonNull Fragment fragment) {
+        super.onAttachFragment(fragment);
+    }
+
+    /**
+     * Test internet.
+     */
+    private void TestInternet() {
+
+        // demander ses versions au serveur suffit à savoir qu'il répond : le sondage HEAD de
+        // chaque URL que faisait verificationInternet n'apprenait rien de plus
+        t8Call.run(() -> t8Client.get(this).server().versions(),
+                new t8Call.onResult<modelVersionModule>() {
+
+                    @Override
+                    public void onSuccess(modelVersionModule versions) {
+                        fonctionUserPreferences.setNewVersionModule(versions);
+
+                        if (notification == null) {
+                            notification = new fonctionT8Dialog(activitySecond.this);
+                        }
+                        if (fonctionUserPreferences.getActualVersionModule().getVersionT8()
+                                < versions.getVersionT8()) {
+                            notification = new fonctionT8Dialog(activitySecond.this);
+                            try {
+                                fonctionModificationInterface.DisplayDialog(activitySecond.this,
+                                        notification.popupInfo(R.string.old_version, R.string.app_new_version, true));
+                            } catch (Exception ignored) {
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@Nullable String raison) {
+                        DisplayError(getString(R.string.error_text_inconnue));
+                    }
+                });
+    }
+
+    /**
+     * Display error.
+     *
+     * @param message the message
+     */
+    @Override
+    public void DisplayError(String message) {
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            if (adapterInfoT8 != null && recyclerViewInfoT8 != null) {
+                addInfoT8(R.drawable.bug_t8_black_192x192, "One Bug Or Two", message, null, null);
+            }
+        });
+
+    }
+
+    /**
+     * The interface On back pressed listener.
+     */
+    public interface OnBackPressedListener {
+        /**
+         * On back.
+         */
+        void onBack();
+    }
+
+    /**
+     * The type Drawer item click listener.
+     */
+    protected class DrawerItemClickListener implements ListView.OnItemClickListener {
+
+        /**
+         * On item click.
+         *
+         * @param parent   the parent
+         * @param view     the view
+         * @param position the position
+         * @param id       the id
+         */
+        @Override
+        public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+            selectItem(position);
+        }
+    }
+}

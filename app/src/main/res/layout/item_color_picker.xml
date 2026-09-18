@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:cardview="http://schemas.android.com/apk/res-auto"
+
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/cardview_color_picker_id"
+    android:layout_width="75dp"
+    android:layout_height="75dp"
+    android:clickable="true"
+    android:focusable="true"
+    cardview:cardElevation="0dp">
+
+    <androidx.cardview.widget.CardView
+        android:id="@+id/cardview_color"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_margin="8dp"
+        cardview:cardCornerRadius="25dp"
+        cardview:cardElevation="25dp">
+
+        <ImageView
+            android:id="@+id/checkColor"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            cardview:srcCompat="@drawable/check"
+            tools:visibility="gone" />
+    </androidx.cardview.widget.CardView>
+</androidx.cardview.widget.CardView>

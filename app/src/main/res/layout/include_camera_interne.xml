@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/layout_principal_font_camera"
+    style="@style/backgroundWhitePadding_1"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:elevation="25dp">
+
+    <FrameLayout
+        android:id="@+id/font_texture_view"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start"
+                android:background="@drawable/gradient_camera"
+                android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/selected_media_button_return"
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:background="@drawable/camera_rear"
+                    android:backgroundTint="@color/color_White"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toStartOf="@+id/close_camera"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintVertical_bias="1.0" />
+
+                <ImageButton
+                    android:id="@+id/selected_media_buttonlight"
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:background="@drawable/flash_auto"
+                    android:backgroundTint="@color/color_White"
+                    app:layout_constraintBottom_toBottomOf="@+id/selected_media_button_return"
+                    app:layout_constraintEnd_toStartOf="@+id/selected_media_button_return"
+                    app:layout_constraintHorizontal_bias="0.0"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintVertical_bias="0.6"
+                    tools:visibility="gone" />
+
+                <ImageButton
+                    android:id="@+id/close_camera"
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:layout_gravity="end"
+                    android:background="@drawable/add"
+                    android:backgroundTint="@color/color_White"
+                    android:contentDescription="TODO"
+                    android:rotation="45"
+                    android:scaleType="centerInside"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintHorizontal_bias="1.0"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <TextureView
+                android:id="@+id/TextureCamera"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:backgroundTintMode="screen" />
+
+        </LinearLayout>
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/linearLayout6"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:background="@drawable/gradient_camera"
+            android:orientation="horizontal"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/font_texture_view"
+            app:layout_constraintVertical_bias="1.0">
+
+            <TextView
+                android:id="@+id/action_text"
+                style="@style/Menu_label"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:background="@drawable/shadow_type2"
+                app:layout_constraintBottom_toBottomOf="@+id/selected_media_button"
+                app:layout_constraintEnd_toStartOf="@+id/selected_media_button"
+                app:layout_constraintHorizontal_bias="0.0"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="@+id/selected_media_button" />
+
+            <ImageButton
+                android:id="@+id/selected_media_button"
+                android:layout_width="50dp"
+                android:layout_height="50dp"
+                android:background="@drawable/camera_alt"
+                android:backgroundTint="@color/color_White"
+                android:src="@drawable/border_camera"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintVertical_bias="1.0" />
+
+            <ImageButton
+                android:id="@+id/other_media_button"
+                android:layout_width="50dp"
+                android:layout_height="50dp"
+                android:layout_marginEnd="16dp"
+                android:background="@drawable/videocam"
+                android:backgroundTint="@android:color/white"
+                android:scaleType="fitEnd"
+                app:layout_constraintBottom_toBottomOf="@+id/selected_media_button"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintHorizontal_bias="1.0"
+                app:layout_constraintStart_toEndOf="@+id/selected_media_button"
+                app:layout_constraintTop_toTopOf="@+id/selected_media_button" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </FrameLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

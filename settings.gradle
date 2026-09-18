@@ -1,0 +1,34 @@
+// Les dépôts se déclarent ici depuis AGP 8 : un module ne choisit plus les siens.
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    repositories {
+        google()
+        mavenCentral()
+
+        // T6 et T7 : le dépôt maison. Les identifiants ne sont pas ici — ils se posent dans
+        // ~/.gradle/gradle.properties (projectt48User / projectt48Password), qui ne part pas
+        // dans le dépôt de sources.
+        maven {
+            name = 'projectt48'
+            url = 'https://maven.project-t48.com/repository/projectt48-release'
+            credentials {
+                username = providers.gradleProperty('projectt48User').orNull
+                password = providers.gradleProperty('projectt48Password').orNull
+            }
+        }
+
+        // secours pour un poste de développement où T6 et T7 viennent d'être installés
+        mavenLocal()
+    }
+}
+
+rootProject.name = 'T8'
+include ':app'

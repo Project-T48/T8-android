@@ -1,0 +1,24 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/popup_select_media"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:elevation="30dp"
+    android:orientation="vertical">
+
+    <ImageButton
+        android:id="@+id/close_picker"
+        android:layout_width="50dp"
+        android:layout_height="50dp"
+        android:layout_gravity="end"
+        android:background="@drawable/add"
+        android:backgroundTint="@color/color_Red_Light"
+        android:contentDescription="TODO"
+        android:rotation="45" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/mediaContentView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/shadow_type2"
+        android:visibility="visible" />
+</LinearLayout>

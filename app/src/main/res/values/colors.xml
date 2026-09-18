@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- color du menu -->
+    <color name="background_menu_clearTheme">#FFFFFF</color>
+    <color name="background_menu_DarkTheme">#434650</color>
+
+
+    <color name="color_friend_message">#FF5252</color>
+
+    <color name="color_Red_Light">#ef5350</color> <!--400  -->
+    <color name="color_Red_Dark">#ff1744</color> <!--A400  -->
+
+    <!--P400  -->
+    <color name="color_Pink_Dark">#AD1457</color> <!--800  -->
+
+    <!-- 300 -->
+    <!-- 600 -->
+
+    <color name="color_Deep_Purple_Light">#7E57C2</color> <!-- 400 -->
+    <!-- 800 -->
+
+    <color name="color_Indigo_Light">#536DFE</color> <!-- A200 -->
+    <!-- 600 -->
+
+    <color name="color_Blue_Light">#2196F3</color> <!-- 500 -->
+    <color name="color_Blue_Dark">#2962FF</color> <!-- A700 -->
+
+    <color name="color_light_Blue">#00B0FF</color> <!-- A400 -->
+
+    <color name="color_Cyan_Light">#18FFFF</color> <!-- A200 -->
+    <color name="color_Cyan_Dark">#00ACC1</color> <!-- 600 -->
+
+    <color name="color_Green">#2E7D32</color> <!-- 800 -->
+
+    <color name="color_Light_Green">#64DD17</color> <!-- A700 -->
+
+    <color name="color_Orange">#FF9100</color> <!-- A400 -->
+
+    <color name="color_Deep_Orange">#F4511E</color> <!-- 600 -->
+
+    <!-- 500 -->
+    <!-- 600 -->
+    <color name="color_Grey_var_3">#424242</color> <!-- 800 -->
+    <color name="color_Grey_var_4">#212121</color> <!-- 900 -->
+
+    <color name="color_Blue_Grey_var_1">#607D8B</color> <!-- no value -->
+    <color name="color_Blue_Grey_var_2">#455A64</color> <!-- 500 -->
+    <color name="color_Blue_Grey_var_3">#37474F</color> <!-- 800 -->
+    <color name="color_Blue_Grey_var_4">#263238</color> <!-- 900 -->
+
+    <color name="color_White">#FFFFFF</color>
+
+    <!-- dots inactive colors -->
+
+    <!-- dots active colors -->
+
+    <array name="array_color_accent">
+        <item>#FFB900</item>
+        <item>#FF8C00</item>
+        <item>#F7630C</item>
+        <item>#CA5010</item>
+        <item>#DA3B01</item>
+        <item>#EF6950</item>
+        <item>#D13438</item>
+        <item>#FF4343</item>
+        <item>#E74856</item>
+        <item>#E81123</item>
+        <item>#EA005E</item>
+        <item>#C30052</item>
+        <item>#E3008C</item>
+        <item>#BF0077</item>
+        <item>#C239B3</item>
+        <item>#9A0089</item>
+        <item>#0078D7</item>
+        <item>#0063B1</item>
+        <item>#8E8CD8</item>
+        <item>#6B69D6</item>
+        <item>#8764B8</item>
+        <item>#744DA9</item>
+        <item>#B146C2</item>
+        <item>#881798</item>
+        <item>#0099BC</item>
+        <item>#2D7D9A</item>
+        <item>#00B7C3</item>
+        <item>#038387</item>
+        <item>#00B294</item>
+        <item>#018574</item>
+        <item>#00CC6A</item>
+        <item>#10893E</item>
+        <item>#7A7574</item>
+        <item>#5D5A58</item>
+        <item>#68768A</item>
+        <item>#515C6B</item>
+        <item>#567C73</item>
+        <item>#486860</item>
+        <item>#498205</item>
+        <item>#107C10</item>
+        <item>#767676</item>
+        <item>#4C4A48</item>
+        <item>#69797E</item>
+        <item>#4A5459</item>
+        <item>#647C64</item>
+        <item>#525E54</item>
+        <item>#847545</item>
+        <item>#7E735F</item>
+    </array>
+
+
+    <array name="color_div">
+        <item>#E1F5FE</item>
+        <item>#e1feea</item>
+        <item>#e1f5fe</item>
+        <item>#fee1f5</item>
+        <item>#feeae1</item>
+        <item>#e1f5fe</item>
+        <item>#feeae1</item>
+        <item>#e1fef9</item>
+        <item>#e1f5fe</item>
+        <item>#e1e7fe</item>
+        <item>#fef9e1</item>
+        <item>#e1f5fe</item>
+        <item>#fee1e7</item>
+        <item>#f5fee1</item>
+        <item>#e1f5fe</item>
+        <item>#fee1f5</item>
+        <item>#b0e5fc</item>
+    </array>
+
+</resources>

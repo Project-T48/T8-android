@@ -1,0 +1,120 @@
+package com.project_t48.t8.fonction;
+
+import android.content.Context;
+import android.text.TextUtils;
+
+import androidx.annotation.Nullable;
+
+import com.google.android.material.snackbar.Snackbar;
+import com.project_t48.t8.R;
+import com.project_t48.t8.client.t8Call;
+import com.project_t48.t8.client.t8Client;
+import com.projectt48.T6.enums.enumRefActionGroupSuivi;
+import com.projectt48.T6.model.modelGroup;
+import com.project_t48.t8.webSocket.webSocketHiF;
+
+/**
+ * La création d'un groupe : vérifier que le nom est libre, l'enregistrer, puis y inscrire son
+ * créateur.
+ *
+ * <p>Trois appels en chaîne, chacun dépendant du précédent. Ils s'enchaînaient auparavant par
+ * imbrication de callbacks ; ils s'enchaînent maintenant par retours successifs, chacun sur son
+ * thread de fond.
+ *
+ * <p>L'image de fond n'est pas encore envoyée : son dépôt passait par le FTP, déprécié et en
+ * attente de remplacement. Le groupe est créé avec l'image par défaut.
+ */
+public final class fonctionCreateGroup {
+
+    /**
+     * L'image servie tant qu'aucune n'a été déposée.
+     */
+    private static final String DEFAULT_BACKGROUND = "/RessourceDefaultT8/default_group_img.jpg";
+
+    private final Context context;
+    private final modelGroup group;
+
+    @Nullable
+    private final fonctionDisposeProgressButton disposeProgressButton;
+    @Nullable
+    private final errorListener errorListener;
+
+    public fonctionCreateGroup(Context context, modelGroup group,
+                               @Nullable fonctionDisposeProgressButton disposeProgressButton,
+                               @Nullable errorListener errorListener) {
+        this.context = context;
+        this.group = group;
+        this.disposeProgressButton = disposeProgressButton;
+        this.errorListener = errorListener;
+    }
+
+    /**
+     * Ce que l'écran veut savoir d'un échec.
+     */
+    public interface errorListener {
+        void show(String message);
+    }
+
+    /**
+     * Lance la création. Rend la main immédiatement.
+     */
+    public void send() {
+        t8Call.run(() -> t8Client.get(context).groups().nameTaken(group.getName()),
+                new t8Call.onResult<Boolean>() {
+
+                    @Override
+                    public void onSuccess(Boolean taken) {
+                        if (taken) {
+                            fonctionSnackBarService.make(context,
+                                    context.getString(R.string.error_Group_Exist),
+                                    Snackbar.LENGTH_LONG).show();
+                            dispose();
+                            return;
+                        }
+                        create();
+                    }
+
+                    @Override
+                    public void onFailure(@Nullable String raison) {
+                        fail(raison);
+                    }
+                });
+    }
+
+    private void create() {
+        final String tags = TextUtils.join(",", group.getTags());
+        t8Call.run(() -> t8Client.get(context).groups().create(group.getIdGroup(), group.getIdUser(),
+                        group.getName(), group.getDescriptif(), group.getTypeGroup(),
+                        DEFAULT_BACKGROUND, tags, group.getDate()),
+                new t8Call.onResult<String>() {
+
+                    @Override
+                    public void onSuccess(String code) {
+                        webSocketHiF.sendMsgInsertGroup(group);
+
+                        // le créateur suit son propre groupe : sans cela il ne le verrait pas dans
+                        // sa liste au prochain démarrage
+                        new fonctionActionGroupSuivi(context, fonctionUserPreferences.getIdUserCurrent(),
+                                group.getDate(), group, enumRefActionGroupSuivi.suivi,
+                                null, null, 0, null).send();
+                        dispose();
+                    }
+
+                    @Override
+                    public void onFailure(@Nullable String raison) {
+                        fail(raison);
+                    }
+                });
+    }
+
+    private void fail(@Nullable String raison) {
+        if (errorListener != null) {
+            errorListener.show(context.getString(R.string.error_text_url_server));
+        }
+        dispose();
+    }
+
+    private void dispose() {
+        if (disposeProgressButton != null) disposeProgressButton.Dispose();
+    }
+}

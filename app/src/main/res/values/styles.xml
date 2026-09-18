@@ -1,0 +1,155 @@
+<resources>
+
+    <!-- Base application theme. -->
+    <style name="theme" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorOneBackground">#00B0EA</item>
+        <item name="colorTwoBackground">#65FFFFFF</item>
+        <item name="colorThreeBackground">@color/color_White</item>
+
+        <item name="colorPrimary">@color/color_Blue_Light</item>
+        <item name="colorPrimaryDark">@color/color_Blue_Dark</item>
+        <item name="colorAccent">@color/color_Red_Light</item>
+        <item name="android:panelColorBackground">@color/color_White</item>
+        <item name="android:textColor">@color/color_Grey_var_4</item>
+        <item name="android:textColorPrimary">@color/color_Grey_var_4</item>
+        <item name="android:listChoiceIndicatorSingle">@color/color_Blue_Dark</item>
+        <item name="android:listSelector">@color/color_Blue_Light</item>
+    </style>
+
+    <style name="theme.dark" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorOneBackground">@color/color_Blue_Grey_var_4</item>
+        <item name="colorTwoBackground">@color/color_Blue_Grey_var_3</item>
+        <item name="colorThreeBackground">@color/color_Blue_Grey_var_2</item>
+
+        <item name="colorPrimary">@color/color_Grey_var_3</item>
+        <item name="colorPrimaryDark">@color/color_Grey_var_4</item>
+        <item name="android:panelColorBackground">@color/color_Blue_Grey_var_3</item>
+        <item name="colorAccent">@color/color_Red_Light</item>
+        <item name="android:colorBackground">@color/color_Grey_var_4</item>
+        <item name="android:textColor">@color/color_White</item>
+        <item name="android:textColorPrimary">@color/color_White</item>
+    </style>
+
+    <style name="fullScreenDialogTheme" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorOneBackground">@color/color_Blue_Grey_var_4</item>
+        <item name="colorTwoBackground">@color/color_Blue_Grey_var_3</item>
+        <item name="colorThreeBackground">@color/color_Blue_Grey_var_2</item>
+
+        <item name="colorPrimary">@color/color_Grey_var_3</item>
+        <item name="colorPrimaryDark">@color/color_Grey_var_4</item>
+        <item name="android:panelColorBackground">@color/color_Blue_Grey_var_3</item>
+        <item name="colorAccent">@color/color_Red_Light</item>
+        <item name="android:colorBackground">@color/color_Grey_var_4</item>
+        <item name="android:textColor">@color/color_White</item>
+        <item name="android:textColorPrimary">@color/color_White</item>
+        <item name="android:background">@drawable/backround_round</item>
+
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+
+        <!-- No backgrounds, titles or window float -->
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowIsFloating">true</item>
+    </style>
+
+    <style name="normalScreenDialogTheme" parent="Theme.AppCompat.Dialog.Alert">
+
+        <item name="android:gravity">center</item>
+        <item name="android:layout_gravity">center</item>
+
+        <!-- No backgrounds, titles or window float -->
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowIsFloating">true</item>
+    </style>
+
+    <style name="backgroundWhitePadding_1">
+        <item name="android:background">@drawable/shadow_type1</item>
+        <item name="android:layout_marginLeft">24dp</item>
+        <item name="android:layout_marginRight">24dp</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:layout_marginBottom">16dp</item>
+        <item name="android:elevation">12dp</item>
+    </style>
+
+    <style name="backgroundWhitePadding_2">
+        <item name="android:background">@drawable/shadow_type1</item>
+        <item name="android:layout_marginLeft">24dp</item>
+        <item name="android:layout_marginRight">24dp</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:layout_marginBottom">16dp</item>
+        <item name="android:elevation">24dp</item>
+    </style>
+
+    <style name="Main_label">
+        <item name="android:textSize">26sp</item>
+        <item name="android:textAlignment">center</item>
+    </style>
+
+    <style name="AnimationTheme">
+        <item name="android:windowEnterAnimation">@anim/slide_start</item>
+        <item name="android:windowExitAnimation">@anim/slide_end</item>
+    </style>
+
+    <style name="Menu_label">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textAlignment">center</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+
+    <style name="popup_Title_label">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textAlignment">center</item>
+    </style>
+
+    <style name="other_label">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textAlignment">center</item>
+    </style>
+
+    <style name="Spinner">
+        <item name="android:textSize">18sp</item>
+    </style>
+
+    <style name="div_message_chat">
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="label_new_compte">
+        <item name="android:textSize">14sp</item>
+        <item name="android:gravity">left</item>
+        <item name="android:textAlignment">gravity</item>
+    </style>
+
+    <style name="info_message_chat">
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="ButtonStyleRed">
+        <item name="colorControlHighlight">@color/color_Red_Dark</item>
+        <item name="colorButtonNormal">@color/color_Red_Light</item>
+        <item name="background">@drawable/shadow_type1</item>
+
+    </style>
+
+    <style name="ButtonStyleGreen" parent="Theme.AppCompat.Light">
+        <item name="colorControlHighlight">#E0F2F1</item>
+        <item name="colorButtonNormal">#009688</item>
+        <item name="background">@drawable/shadow_type1</item>
+
+    </style>
+
+    <style name="ButtonStylePink">
+        <item name="colorButtonNormal">#E91E63</item>
+        <item name="colorControlHighlight">#FCE4EC</item>
+        <item name="background">@drawable/shadow_type1</item>
+
+    </style>
+
+    <style name="ButtonStyleBlue" parent="Theme.AppCompat.Light">
+        <item name="colorButtonNormal">#2962FF</item>
+        <item name="colorControlHighlight">#FCE4EC</item>
+        <item name="background">@drawable/shadow_type1</item>
+
+    </style>
+
+</resources>

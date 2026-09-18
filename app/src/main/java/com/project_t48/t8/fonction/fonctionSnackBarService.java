@@ -1,0 +1,222 @@
+package com.project_t48.t8.fonction;
+
+import android.content.Context;
+import android.graphics.PixelFormat;
+import android.os.IBinder;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.view.ContextThemeWrapper;
+import androidx.coordinatorlayout.widget.CoordinatorLayout;
+import androidx.core.view.GravityCompat;
+import androidx.core.view.ViewCompat;
+
+import com.google.android.material.snackbar.Snackbar;
+import com.project_t48.t8.R;
+
+/**
+ * The type Fonction snack bar service.
+ */
+public class fonctionSnackBarService {
+    /**
+     * The Text.
+     */
+    @NonNull
+    private final CharSequence text;
+    /**
+     * The Duration.
+     */
+    private final int duration;
+    /**
+     * The Window manager.
+     */
+    private final WindowManager windowManager;
+    /**
+     * The Appplication context.
+     */
+    @NonNull
+    private final Context appplicationContext;
+    /**
+     * The External callback.
+     */
+    @Nullable
+    private Snackbar.Callback externalCallback;
+    /**
+     * The Action.
+     */
+    @Nullable
+    private Action action;
+
+    /**
+     * Instantiates a new Fonction snack bar service.
+     *
+     * @param appplicationContext the appplication context
+     * @param text                the text
+     * @param duration            the duration
+     */
+    private fonctionSnackBarService(@NonNull final Context appplicationContext, @NonNull CharSequence text, @Snackbar.Duration int duration) {
+        this.appplicationContext = appplicationContext;
+        this.windowManager = (WindowManager) appplicationContext.getSystemService(Context.WINDOW_SERVICE);
+        this.text = text;
+        this.duration = duration;
+    }
+
+    /**
+     * Make fonction snack bar service.
+     *
+     * @param applicationContext the application context
+     * @param text               the text
+     * @param duration           the duration
+     * @return the fonction snack bar service
+     */
+    @NonNull
+    public static fonctionSnackBarService make(@NonNull Context applicationContext, @NonNull CharSequence text, @Snackbar.Duration int duration) {
+        return new fonctionSnackBarService(applicationContext, text, duration);
+    }
+
+    /**
+     * Show.
+     */
+    public void show() {
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+
+            int LAYOUT_FLAG;
+            LAYOUT_FLAG = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
+            WindowManager.LayoutParams layoutParams = createDefaultLayoutParams(LAYOUT_FLAG, null);
+            windowManager.addView(new FrameLayout(appplicationContext) {
+                @Override
+                protected void onAttachedToWindow() {
+                    super.onAttachedToWindow();
+                    onRootViewAvailable(this);
+                }
+
+            }, layoutParams);
+        });
+    }
+
+    /**
+     * On root view available.
+     *
+     * @param rootView the root view
+     */
+    private void onRootViewAvailable(@NonNull final FrameLayout rootView) {
+        final CoordinatorLayout snackbarContainer = new CoordinatorLayout(new ContextThemeWrapper(appplicationContext, R.style.theme_dark)) {
+            @Override
+            public void onAttachedToWindow() {
+                super.onAttachedToWindow();
+                onSnackbarContainerAttached(rootView, this);
+            }
+        };
+        windowManager.addView(snackbarContainer, createDefaultLayoutParams(WindowManager.LayoutParams.TYPE_APPLICATION_PANEL, rootView.getWindowToken()));
+    }
+
+    /**
+     * On snackbar container attached.
+     *
+     * @param rootView          the root view
+     * @param snackbarContainer the snackbar container
+     */
+    private void onSnackbarContainerAttached(@NonNull final View rootView, @NonNull final CoordinatorLayout snackbarContainer) {
+        Snackbar snackbar = Snackbar.make(snackbarContainer, text, duration);
+        snackbar.addCallback(new Snackbar.Callback() {
+            @Override
+            public void onDismissed(Snackbar snackbar, int event) {
+                super.onDismissed(snackbar, event);
+                // Clean up (NOTE! This callback can be called multiple times)
+                if (snackbarContainer.getParent() != null && rootView.getParent() != null) {
+                    windowManager.removeView(snackbarContainer);
+                    windowManager.removeView(rootView);
+                }
+                if (externalCallback != null) {
+                    externalCallback.onDismissed(snackbar, event);
+                }
+            }
+
+            @Override
+            public void onShown(Snackbar snackbar) {
+                super.onShown(snackbar);
+                if (externalCallback != null) {
+                    externalCallback.onShown(snackbar);
+                }
+            }
+        });
+        if (action != null) {
+            snackbar.setAction(action.text, action.listener);
+        }
+        snackbar.show();
+    }
+
+    /**
+     * Create default layout params window manager . layout params.
+     *
+     * @param type        the type
+     * @param windowToken the window token
+     * @return the window manager . layout params
+     */
+    @NonNull
+    private WindowManager.LayoutParams createDefaultLayoutParams(int type, @Nullable IBinder windowToken) {
+        WindowManager.LayoutParams layoutParams = new WindowManager.LayoutParams();
+        layoutParams.format = PixelFormat.TRANSLUCENT;
+        layoutParams.width = WindowManager.LayoutParams.MATCH_PARENT;
+        layoutParams.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        layoutParams.gravity = GravityCompat.getAbsoluteGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, ViewCompat.LAYOUT_DIRECTION_LTR);
+        layoutParams.flags = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
+        layoutParams.type = type;
+        layoutParams.token = windowToken;
+        return layoutParams;
+    }
+
+    /**
+     * Sets callback.
+     *
+     * @param callback the callback
+     * @return the callback
+     */
+    @NonNull
+    public fonctionSnackBarService setCallback(@Nullable Snackbar.Callback callback) {
+        this.externalCallback = callback;
+        return this;
+    }
+
+    /**
+     * Sets action.
+     *
+     * @param text     the text
+     * @param listener the listener
+     * @return the action
+     */
+    @NonNull
+    public fonctionSnackBarService setAction(CharSequence text, final View.OnClickListener listener) {
+        action = new Action(text, listener);
+        return this;
+    }
+
+    /**
+     * The type Action.
+     */
+    private static class Action {
+        /**
+         * The Text.
+         */
+        private final CharSequence text;
+        /**
+         * The Listener.
+         */
+        private final View.OnClickListener listener;
+
+        /**
+         * Instantiates a new Action.
+         *
+         * @param text     the text
+         * @param listener the listener
+         */
+        public Action(CharSequence text, View.OnClickListener listener) {
+            this.text = text;
+            this.listener = listener;
+        }
+    }
+}

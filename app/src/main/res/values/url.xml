@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Les adresses de T8.
+
+    Ce fichier portait les trente et un chemins d'appel du serveur. Ils appartiennent désormais à
+    T7, qui construit les siens à partir d'une seule adresse de base : plus rien ici ne servait à
+    les nommer. Ne restent que le dépôt de fichiers, qui n'est pas encore passé par T7, et l'hôte
+    qui l'héberge.
+-->
+<resources>
+    <item name="url_first_contact" type="string">
+        https://ressource-user-beta.project-t48.com/
+    </item>
+    <item name="entrySqluploadFileUser" type="string">
+        UploadFileUser.php
+    </item>
+</resources>

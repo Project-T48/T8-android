@@ -543,8 +543,10 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 }
 
             } else if (enumWs.failureExitWs == wsEnum || enumWs.normalExitWs == wsEnum) {
-                bubbleMainChat.clearAndBlock = true;
-                bubbleMainChat.reduceLayout();
+                if (bubbleMainChat != null) {
+                    bubbleMainChat.clearAndBlock = true;
+                    bubbleMainChat.reduceLayout();
+                }
                 if (interfaceMessageGroup != null) interfaceMessageGroup.disconnectFromAllGroup();
                 if (bubbleMainChat != null && bubbleMainChat.getView_service() != null) {
                     if (idUser == null)
@@ -596,14 +598,18 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
     @Override
     public synchronized void disconnectFromAllGroup() {
+        // la bulle n'existe pas encore, ou n'existe plus : il n'y a aucun groupe à quitter
+        final bubbleMainChat bubble = bubbleMainChat;
+        if (bubble == null || bubble.getAdapterViewPagerGroupMessage() == null) return;
+
         ArrayList<String> idList = new ArrayList<String>();
-        ArrayList<modelGroup> modelGroupSuivis = bubbleMainChat.getAdapterViewPagerGroupMessage().getItems();
+        ArrayList<modelGroup> modelGroupSuivis = bubble.getAdapterViewPagerGroupMessage().getItems();
         if (modelGroupSuivis != null && !modelGroupSuivis.isEmpty()) {
             for (int i = 0; i < modelGroupSuivis.size(); i++) {
                 if (!idList.contains(modelGroupSuivis.get(i).getIdGroup()))
                     idList.add(modelGroupSuivis.get(i).getIdGroup());
             }
-            bubbleMainChat.getView_service().removeAllMessage();
+            if (bubble.getView_service() != null) bubble.getView_service().removeAllMessage();
             webSocketHiF.sendMsgDisconnectGroup(idList);
         }
     }

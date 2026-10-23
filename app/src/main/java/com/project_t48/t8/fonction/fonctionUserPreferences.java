@@ -34,6 +34,7 @@ import com.projectt48.T6.model.modelVersionModule;
 import com.projectt48.T6.model.modelRequestGroup;
 import com.projectt48.T6.model.modelUserExtra;
 import com.projectt48.T6.model.modelUserUpdate;
+import com.projectt48.T6.model.modelUserWs;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -114,14 +115,17 @@ public class fonctionUserPreferences {
                 readObjectFromModel(enumRefKeyCommon.users, new TypeToken<HashMap<String, modelUserExtra>>() {
                 }.getType());
         if (hashMap == null) hashMap = new HashMap<>();
-        if (hashMap.containsKey(idUser) && modelCommonWs.getUserService(idUser) != null) {
+        // le profil en mémoire seulement : appelée depuis un rappel du flux, cette méthode ne doit
+        // rien demander au serveur ni attendre
+        final modelUserWs known = modelCommonWs.getKnownUser(idUser);
+        if (hashMap.containsKey(idUser) && known != null) {
 
             switch (modelUserUpdate.getRefUpdate()) {
                 case name:
-                    modelCommonWs.getUserService(idUser).setName(modelUserUpdate.getValueUpdate());
+                    known.setName(modelUserUpdate.getValueUpdate());
                     break;
                 case signature:
-                    modelCommonWs.getUserService(idUser).setSignature(modelUserUpdate.getValueUpdate());
+                    known.setSignature(modelUserUpdate.getValueUpdate());
                     break;
                 case read13Circle:
                     hashMap.get(idUser).setRead13Circle(Boolean.parseBoolean(modelUserUpdate.getValueUpdate()));

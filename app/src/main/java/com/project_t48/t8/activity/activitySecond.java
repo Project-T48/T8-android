@@ -227,8 +227,9 @@ public class activitySecond extends AppCompatActivity implements
      */
     public void updateUserInApp(@NonNull modelUserUpdate userUpdate) {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            if (userUpdate.getRefUpdate() == enumRefUserUpdate.name) {
-                name.setText(getUserService(userUpdate.getIdUser()).getName());
+            if (userUpdate.getRefUpdate() == enumRefUserUpdate.name && name != null) {
+                final var user = getUserService(userUpdate.getIdUser());
+                if (user != null) name.setText(user.getName());
             }
             FragmentManager fragmentManager = this.getSupportFragmentManager();
 
@@ -347,7 +348,8 @@ public class activitySecond extends AppCompatActivity implements
 
         name = header.findViewById(R.id.nav_header_name_user);
         name.setTextColor(Color.WHITE);
-        name.setText(getUserService(fonctionUserPreferences.getIdUserCurrent()).getName());
+        final var currentUser = getUserService(fonctionUserPreferences.getIdUserCurrent());
+        if (currentUser != null) name.setText(currentUser.getName());
 
         left_drawer.addHeaderView(header, null, false);
         drawerItem = new modelMenu[5];

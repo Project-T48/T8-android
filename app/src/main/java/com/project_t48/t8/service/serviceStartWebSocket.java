@@ -24,6 +24,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.activity.activityFirst;
+import com.project_t48.t8.client.t8Call;
 import com.projectt48.T6.enums.enumRefReport;
 import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
@@ -233,11 +234,17 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
 
                         // l'auteur du signalement n'est jamais nommé : le nommer l'exposait aux
                         // représailles de la personne signalée
-                        final var reportedUser = getUserService(report.getReportedUser().getIdUserReported());
-                        textMessage = context.getResources().getStringArray(R.array.value_reported_finish)[0]
-                                + (reportedUser != null ? reportedUser.getName() : "")
-                                + context.getResources().getStringArray(R.array.value_reported_finish)[1];
-                        fonctionSnackBarService.make(context, textMessage, Snackbar.LENGTH_SHORT).show();
+                        final String idReported = report.getReportedUser().getIdUserReported();
+                        // le profil se demande hors du fil du flux, qui ne peut pas attendre la
+                        // réponse ; l'affichage, lui, revient sur le fil d'affichage
+                        t8Call.run(() -> {
+                            final var reportedUser = getUserService(idReported);
+                            final String text = context.getResources().getStringArray(R.array.value_reported_finish)[0]
+                                    + (reportedUser != null ? reportedUser.getName() : "")
+                                    + context.getResources().getStringArray(R.array.value_reported_finish)[1];
+                            fonctionCallHandlerSecure.runOnUiThread(() ->
+                                    fonctionSnackBarService.make(context, text, Snackbar.LENGTH_SHORT).show());
+                        });
                     } else {
                         // on regarde combient de signalement possede  l'user en ajoutant son signalement a la liste
                         String duration = String.valueOf(fonctionUser.timeReported(modelCommonWs.getReportModelIdUser(fonctionUserPreferences.getIdUserCurrent())));

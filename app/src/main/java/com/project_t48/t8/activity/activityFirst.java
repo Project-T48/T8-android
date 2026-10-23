@@ -26,6 +26,7 @@ import androidx.core.content.ContextCompat;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
+import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
 import com.project_t48.t8.fonction.fonctionFirstActivityCallNetwork;
@@ -239,9 +240,25 @@ public class activityFirst extends AppCompatActivity implements fonctionFirstAct
      * Start app.
      */
     private void startApp() {
-        String idUser = fonctionUserPreferences.getIdUserCurrent();
+        final String idUser = fonctionUserPreferences.getIdUserCurrent();
+        if (idUser.isEmpty()) {
+            cleanAndReboot();
+            return;
+        }
+
+        // le profil peut devoir être demandé au serveur : ce n'est pas au fil d'affichage de l'attendre
+        t8Call.run(() -> {
+            final boolean known = getUserService(idUser) != null;
+            fonctionCallHandlerSecure.runOnUiThread(() -> startApp(idUser, known));
+        });
+    }
+
+    /**
+     * La suite du démarrage, une fois su si le profil de l'utilisateur courant est connu.
+     */
+    private void startApp(@NonNull String idUser, boolean userKnown) {
         if (!idUser.isEmpty()) {
-            if (getUserService(idUser) != null) {
+            if (userKnown) {
                 ArrayList<modelCircle> model = fonctionUserPreferences.getCircleAll();
                 if (!model.isEmpty()) {
                     modelCircle CircleUser = new fonctionCompilCircleRule(idUser, null).getActualCircle();

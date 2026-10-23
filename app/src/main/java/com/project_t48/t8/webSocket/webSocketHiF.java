@@ -528,18 +528,20 @@ public class webSocketHiF {
 
                 final ArrayList<modelUserWs> received = new ArrayList<>(users);
                 received.removeIf(user -> user == null || user.getIdUser() == null);
-                addUserService(received);
 
+                // comparé avant l'ajout : après, le profil reçu serait son propre témoin et la
+                // photo ne paraîtrait jamais avoir changé
                 final ArrayList<modelUserWs> toDownload = new ArrayList<>();
                 for (modelUserWs user : received) {
                     if (user.getPhotoUser() == null || user.getPhotoUser().isEmpty()) continue;
 
-                    final modelUserWs known = modelCommonWs.getUserService(user.getIdUser());
+                    final modelUserWs known = modelCommonWs.getKnownUser(user.getIdUser());
                     if (known == null || !user.getPhotoUser().equals(known.getPhotoUser())
                             || getImageUser(user.getIdUser()) == null) {
                         toDownload.add(user);
                     }
                 }
+                addUserService(received);
                 if (toDownload.isEmpty()) return;
 
                 new callDownloadImageUserWs(context,
@@ -714,10 +716,14 @@ public class webSocketHiF {
      * d'OkHttp, qu'une exception tuerait avec le flux.
      */
     private static void safely(@NonNull String callback, @NonNull Runnable body) {
+        // sur ce fil, une demande de profil ne doit pas attendre sa propre réponse
+        modelCommonWs.setOnSocketThread(true);
         try {
             body.run();
         } catch (Exception e) {
             Log.e(TAG, callback + " : " + e, e);
+        } finally {
+            modelCommonWs.setOnSocketThread(false);
         }
     }
 

@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.os.Environment;
 import android.preference.PreferenceManager;
+import android.util.Log;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -14,6 +15,7 @@ import androidx.cardview.widget.CardView;
 
 import com.google.common.reflect.TypeToken;
 import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.projectt48.T6.enums.enumLength;
@@ -41,21 +43,51 @@ import org.jetbrains.annotations.NotNull;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
-import java.io.FileReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.Serializable;
+import java.io.Writer;
 import java.lang.reflect.Type;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 import androidx.annotation.Nullable;
 
 public class fonctionUserPreferences {
 
+    private static final String TAG = "fonctionUserPreferences";
+
     @SuppressLint("StaticFieldLeak")
     private static final Context context = T8Context.getAppContext();
+
+    private static final Gson GSON = new Gson();
+
+    /**
+     * Un seul verrou pour tous les fichiers : les lectures se partagent, les écritures — et toute
+     * séquence lire-modifier-écrire — passent une à une. Sans lui, deux fils qui modifiaient la même
+     * liste de groupes s'écrasaient l'un l'autre, et un lecteur pouvait tomber sur un fichier tronqué.
+     */
+    private static final ReentrantReadWriteLock fileLock = new ReentrantReadWriteLock();
+
+    /**
+     * Les réglages et l'identifiant courant sont lus à chaque affichage : on garde leur dernière
+     * lecture, que toute écriture du fichier invalide. Seuls des objets que personne ne modifie sont
+     * gardés ici — {@code enregistrement} repart toujours d'une lecture fraîche.
+     */
+    private static volatile ModelSetting settingCache;
+    private static volatile String idUserCache;
+
+    /**
+     * L'identifiant d'installation quand le disque refuse de le garder : stable pour la session.
+     */
+    private static volatile String idGenerateFallback;
 
     public static void removeAllPreferences(Context context) {
         SharedPreferences spreferences = PreferenceManager.getDefaultSharedPreferences(context);
@@ -65,39 +97,87 @@ public class fonctionUserPreferences {
 
     }
 
+    private static File fileOf(@NonNull enumRefKeyCommon key) {
+        return new File(context.getFilesDir(), key + ".json");
+    }
+
+    /**
+     * Écrit l'objet en JSON. Le fichier est remplacé d'un bloc : l'écriture se fait dans un fichier
+     * voisin, renommé ensuite — un arrêt en cours d'écriture laisse l'ancien contenu, jamais un
+     * fichier à moitié écrit.
+     *
+     * @param removeOldData conservé pour les appelants : l'ancien contenu est toujours remplacé
+     */
     private static void writeObjectFormatJSON(@NonNull enumRefKeyCommon key, Serializable object, boolean removeOldData) {
-
-        File file = new File(context.getFilesDir(), key.toString() + ".json");
+        final File file = fileOf(key);
+        final File temp = new File(file.getPath() + ".tmp");
+        fileLock.writeLock().lock();
         try {
-            if (removeOldData) {
-                file.delete();
+            try (Writer writer = new BufferedWriter(
+                    new OutputStreamWriter(new FileOutputStream(temp), StandardCharsets.UTF_8))) {
+                writer.write(GSON.toJson(object));
             }
-            file.createNewFile();
-            FileOutputStream fileOutputStream = new FileOutputStream(file);
-
-            OutputStreamWriter outputStreamWriter = new OutputStreamWriter(fileOutputStream);
-
-            BufferedWriter bufferedWriter = new BufferedWriter(outputStreamWriter);
-
-            bufferedWriter.write(new Gson().toJson(object));
-            bufferedWriter.close();
-            outputStreamWriter.close();
-            fileOutputStream.close();
+            Files.move(temp.toPath(), file.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            if (key == enumRefKeyCommon.setting) settingCache = null;
+            if (key == enumRefKeyCommon.idUserCurrent) idUserCache = null;
         } catch (Exception e) {
-            e.printStackTrace();
+            Log.w(TAG, "écriture de " + key + " : " + e);
+            temp.delete();
+        } finally {
+            fileLock.writeLock().unlock();
         }
+    }
 
+    /**
+     * Lit l'objet, ou {@code null} si le fichier est absent, illisible ou corrompu : un contenu
+     * qu'on ne sait pas relire vaut une absence, l'application repart alors de la valeur par défaut.
+     */
+    @androidx.annotation.Nullable
+    private static Object readObjectFromModel(@NonNull enumRefKeyCommon key, @NonNull Type model) {
+        final File file = fileOf(key);
+        fileLock.readLock().lock();
+        try {
+            if (!file.exists()) return null;
+            try (BufferedReader br = new BufferedReader(
+                    new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
+                return GSON.fromJson(br, model);
+            }
+        } catch (IOException | JsonParseException e) {
+            Log.w(TAG, "lecture de " + key + " : " + e);
+            return null;
+        } finally {
+            fileLock.readLock().unlock();
+        }
+    }
+
+    /**
+     * Les réglages lus une fois, relus après chaque écriture. Ne pas modifier l'objet rendu.
+     */
+    @androidx.annotation.Nullable
+    private static ModelSetting readSettingCached() {
+        ModelSetting setting = settingCache;
+        if (setting != null) return setting;
+
+        // chargé sous le verrou de lecture : une écriture ne peut pas passer entre la lecture du
+        // fichier et la mise en cache, elle invalide forcément après
+        fileLock.readLock().lock();
+        try {
+            setting = settingCache;
+            if (setting == null) {
+                setting = readSetting();
+                settingCache = setting;
+            }
+            return setting;
+        } finally {
+            fileLock.readLock().unlock();
+        }
     }
 
     @androidx.annotation.Nullable
-    private static Object readObjectFromModel(@NonNull enumRefKeyCommon key, @NonNull Type model) {
-        Object json = null;
-        try {
-            BufferedReader br = new BufferedReader(new FileReader(context.getFilesDir() + File.separator + key.toString() + ".json"));
-            json = new Gson().fromJson(br, model);
-        } catch (IOException ignored) {
-        }
-        return json;
+    private static ModelSetting readSetting() {
+        return (ModelSetting) readObjectFromModel(enumRefKeyCommon.setting, new TypeToken<ModelSetting>() {
+        }.getType());
     }
 
     @androidx.annotation.Nullable
@@ -110,39 +190,59 @@ public class fonctionUserPreferences {
         return hashMap.get(idUser);
     }
 
+    /**
+     * Applique une modification de profil reçue du flux : le nom et la signature vivent dans le
+     * profil en mémoire, la lecture du 13e cercle dans les données conservées de l'utilisateur.
+     *
+     * <p>Le profil en mémoire seulement : appelée depuis un rappel du flux, cette méthode ne doit
+     * rien demander au serveur ni attendre.
+     */
     public static void updateUser(String idUser, @NonNull modelUserUpdate modelUserUpdate) {
-        HashMap<String, modelUserExtra> hashMap = (HashMap<String, modelUserExtra>)
-                readObjectFromModel(enumRefKeyCommon.users, new TypeToken<HashMap<String, modelUserExtra>>() {
-                }.getType());
-        if (hashMap == null) hashMap = new HashMap<>();
-        // le profil en mémoire seulement : appelée depuis un rappel du flux, cette méthode ne doit
-        // rien demander au serveur ni attendre
-        final modelUserWs known = modelCommonWs.getKnownUser(idUser);
-        if (hashMap.containsKey(idUser) && known != null) {
+        if (idUser == null || modelUserUpdate.getRefUpdate() == null) return;
 
-            switch (modelUserUpdate.getRefUpdate()) {
-                case name:
-                    known.setName(modelUserUpdate.getValueUpdate());
-                    break;
-                case signature:
-                    known.setSignature(modelUserUpdate.getValueUpdate());
-                    break;
-                case read13Circle:
-                    hashMap.get(idUser).setRead13Circle(Boolean.parseBoolean(modelUserUpdate.getValueUpdate()));
-                    break;
+        switch (modelUserUpdate.getRefUpdate()) {
+            case name: {
+                final modelUserWs known = modelCommonWs.getKnownUser(idUser);
+                if (known != null) known.setName(modelUserUpdate.getValueUpdate());
+                break;
             }
+            case signature: {
+                final modelUserWs known = modelCommonWs.getKnownUser(idUser);
+                if (known != null) known.setSignature(modelUserUpdate.getValueUpdate());
+                break;
+            }
+            case read13Circle:
+                fileLock.writeLock().lock();
+                try {
+                    HashMap<String, modelUserExtra> hashMap = (HashMap<String, modelUserExtra>)
+                            readObjectFromModel(enumRefKeyCommon.users, new TypeToken<HashMap<String, modelUserExtra>>() {
+                            }.getType());
+                    if (hashMap == null || hashMap.get(idUser) == null) break;
 
+                    hashMap.get(idUser).setRead13Circle(Boolean.parseBoolean(modelUserUpdate.getValueUpdate()));
+                    writeObjectFormatJSON(enumRefKeyCommon.users, hashMap, true);
+                } finally {
+                    fileLock.writeLock().unlock();
+                }
+                break;
+            default:
+                break;
         }
     }
 
     public static void setUsersExtra(@NonNull modelUserExtra usersExtra) {
-        HashMap<String, modelUserExtra> hashMap = (HashMap<String, modelUserExtra>)
-                readObjectFromModel(enumRefKeyCommon.users, new TypeToken<HashMap<String, modelUserExtra>>() {
-                }.getType());
-        if (hashMap == null) hashMap = new HashMap<>();
-        hashMap.remove(usersExtra.getIdUser());
-        hashMap.put(usersExtra.getIdUser(), usersExtra);
-        writeObjectFormatJSON(enumRefKeyCommon.users, hashMap, true);
+        fileLock.writeLock().lock();
+        try {
+            HashMap<String, modelUserExtra> hashMap = (HashMap<String, modelUserExtra>)
+                    readObjectFromModel(enumRefKeyCommon.users, new TypeToken<HashMap<String, modelUserExtra>>() {
+                    }.getType());
+            if (hashMap == null) hashMap = new HashMap<>();
+            hashMap.remove(usersExtra.getIdUser());
+            hashMap.put(usersExtra.getIdUser(), usersExtra);
+            writeObjectFormatJSON(enumRefKeyCommon.users, hashMap, true);
+        } finally {
+            fileLock.writeLock().unlock();
+        }
     }
 
     @NonNull
@@ -224,39 +324,63 @@ public class fonctionUserPreferences {
         writeObjectFormatJSON(enumRefKeyCommon.news, news, true);
     }
 
+    /**
+     * Conserve la liste de groupes d'un type.
+     *
+     * <p>Pour la liste générale ({@code All}) la liste donnée s'ajoute à ce qui est conservé : un
+     * groupe connu est remplacé, un groupe nouveau ajouté, aucun n'est retiré. Pour les autres
+     * types elle remplace la liste conservée — l'ancienne version ignorait {@code groups} et
+     * réécrivait l'ancien contenu, ce qui laissait vides les listes par type.
+     *
+     * <p>La liste de l'appelant n'est jamais modifiée.
+     */
     public static void setGroupByType(@androidx.annotation.Nullable ArrayList<modelGroup> groups, @NonNull enumRefKeyCommon key) {
-        ArrayList<modelGroup> actualGroup = (ArrayList<modelGroup>) readObjectFromModel(key, new TypeToken<ArrayList<modelGroup>>() {
-        }.getType());
-        if (actualGroup == null) actualGroup = new ArrayList<modelGroup>();
-        if (groups != null) {
-            if (key.equals(enumRefKeyCommon.All)) {
-                for (int i = 0; i < actualGroup.size(); i++) {
-                    for (modelGroup groupList : groups) {
-                        if (actualGroup.get(i).getIdGroup().equals(groupList.getIdGroup())) {
-                            actualGroup.set(i, groupList);
-                            groups.remove(groupList);
-                            break;
-                        }
-                    }
+        if (groups == null) return;
+
+        fileLock.writeLock().lock();
+        try {
+            if (key != enumRefKeyCommon.All) {
+                writeObjectFormatJSON(key, new ArrayList<>(groups), true);
+                return;
+            }
+
+            final ArrayList<modelGroup> actualGroup = getGroupByType(key);
+            final HashMap<String, Integer> positions = new HashMap<>();
+            for (int i = 0; i < actualGroup.size(); i++) {
+                if (actualGroup.get(i).getIdGroup() != null) positions.put(actualGroup.get(i).getIdGroup(), i);
+            }
+            for (modelGroup incoming : groups) {
+                if (incoming == null) continue;
+                final Integer position = incoming.getIdGroup() != null ? positions.get(incoming.getIdGroup()) : null;
+                if (position != null) {
+                    actualGroup.set(position, incoming);
+                } else {
+                    actualGroup.add(incoming);
+                    if (incoming.getIdGroup() != null) positions.put(incoming.getIdGroup(), actualGroup.size() - 1);
                 }
-                if (!groups.isEmpty()) actualGroup.addAll(groups);
             }
             writeObjectFormatJSON(key, actualGroup, true);
+        } finally {
+            fileLock.writeLock().unlock();
         }
     }
 
     public static void updateGroupByType(@androidx.annotation.Nullable modelGroup group) {
-        ArrayList<modelGroup> actualGroup = (ArrayList<modelGroup>) readObjectFromModel(enumRefKeyCommon.All, new TypeToken<ArrayList<modelGroup>>() {
-        }.getType());
-        if (actualGroup == null) actualGroup = new ArrayList<modelGroup>();
-        if (group != null) {
+        if (group == null) return;
+
+        fileLock.writeLock().lock();
+        try {
+            final ArrayList<modelGroup> actualGroup = getGroupByType(enumRefKeyCommon.All);
             for (int i = 0; i < actualGroup.size(); i++) {
-                if (actualGroup.get(i).getIdGroup().equals(group.getIdGroup())) {
+                if (actualGroup.get(i).getIdGroup() != null
+                        && actualGroup.get(i).getIdGroup().equals(group.getIdGroup())) {
                     actualGroup.set(i, group);
                     break;
                 }
             }
             writeObjectFormatJSON(enumRefKeyCommon.All, actualGroup, true);
+        } finally {
+            fileLock.writeLock().unlock();
         }
     }
 
@@ -358,38 +482,71 @@ public class fonctionUserPreferences {
         writeObjectFormatJSON(enumRefKeyCommon.requestGroupPrivate, groupPrivate, true);
     }
 
+    /**
+     * Remplace la demande du même groupe et du même utilisateur, ou l'ajoute s'il n'y en a pas : elle
+     * n'était ajoutée que lorsque la liste entière était vide.
+     */
     public static void updateRequestGroup(@NonNull modelRequestGroup updateRequest) {
-        ArrayList<modelRequestGroup> requests = getRequestGroup(null);
-        if (!requests.isEmpty()) {
+        fileLock.writeLock().lock();
+        try {
+            ArrayList<modelRequestGroup> requests = getRequestGroup(null);
+            boolean replaced = false;
             for (int i = 0; i < requests.size(); i++) {
-                if (updateRequest.getIdGroup().equals(requests.get(i).getIdGroup()) && updateRequest.getIdUserRequest().equals(requests.get(i).getIdUserRequest())) {
+                final modelRequestGroup stored = requests.get(i);
+                if (stored.getIdGroup() != null && stored.getIdUserRequest() != null
+                        && stored.getIdGroup().equals(updateRequest.getIdGroup())
+                        && stored.getIdUserRequest().equals(updateRequest.getIdUserRequest())) {
                     requests.set(i, updateRequest);
+                    replaced = true;
                     break;
                 }
             }
-        } else requests.add(updateRequest);
+            if (!replaced) requests.add(updateRequest);
 
-        writeObjectFormatJSON(enumRefKeyCommon.requestGroupPrivate, requests, true);
+            writeObjectFormatJSON(enumRefKeyCommon.requestGroupPrivate, requests, true);
+        } finally {
+            fileLock.writeLock().unlock();
+        }
     }
 
     public static void FirstEnregistrement(@androidx.annotation.Nullable Boolean FirstRead) {
-        ModelSetting setting = (ModelSetting) readObjectFromModel(enumRefKeyCommon.setting, new TypeToken<ModelSetting>() {
-        }.getType());
-        if (setting == null) {
-            setting = new ModelSetting();
+        fileLock.writeLock().lock();
+        try {
+            ModelSetting setting = readSetting();
+            if (setting == null) {
+                setting = new ModelSetting();
+            }
+            if (FirstRead == null) {
+                FirstRead = false;
+            }
+            setting.setFirstRead(FirstRead);
+            writeObjectFormatJSON(enumRefKeyCommon.setting, setting, true);
+        } finally {
+            fileLock.writeLock().unlock();
         }
-        if (FirstRead == null) {
-            FirstRead = false;
-        }
-        setting.setFirstRead(FirstRead);
-        writeObjectFormatJSON(enumRefKeyCommon.setting, setting, true);
-
     }
 
     public static void enregistrement(@NonNull Context context, @NonNull enumSetting key, @androidx.annotation.Nullable Object value) {
+        // lire, modifier, écrire : sans le verrou, deux réglages changés ensemble s'effaçaient
+        final boolean purge;
+        fileLock.writeLock().lock();
+        try {
+            purge = enregistrementLocked(key, value);
+        } finally {
+            fileLock.writeLock().unlock();
+        }
+        // la purge touche au disque public : elle n'a pas à tenir le verrou des préférences
+        if (purge) purgeGroupSuivi(context);
+    }
 
-        ModelSetting setting = (ModelSetting) readObjectFromModel(enumRefKeyCommon.setting, new TypeToken<ModelSetting>() {
-        }.getType());
+    /**
+     * @return vrai si le nouveau réglage impose de purger les médias conservés
+     */
+    private static boolean enregistrementLocked(@NonNull enumSetting key, @androidx.annotation.Nullable Object value) {
+        boolean purge = false;
+
+        // une lecture fraîche, jamais le cache : l'objet est modifié ici
+        ModelSetting setting = readSetting();
         if (setting == null) {
             setting = new ModelSetting();
         }
@@ -437,7 +594,7 @@ public class fonctionUserPreferences {
             case sizeImport:
                 if (value != null && !value.equals(setting.getSizeImport())) {
                     setting.setSizeImport((Integer) value);
-                    purgeGroupSuivi(context);
+                    purge = true;
                 }
                 break;
             case colorTheme:
@@ -452,21 +609,57 @@ public class fonctionUserPreferences {
                 break;
         }
         writeObjectFormatJSON(enumRefKeyCommon.setting, setting, true);
+        return purge;
     }
 
+    /**
+     * Le dossier des médias d'un groupe : celui où l'écran de lecture ({@code modelMediaContentRead})
+     * va les chercher. Le nettoyage visait auparavant le dossier Documents, pendant que la lecture se
+     * faisait dans DCIM : la purge ne supprimait jamais rien de ce qui était affiché.
+     *
+     * @return {@code null} si l'identifiant ne peut pas servir de nom de dossier
+     */
+    @androidx.annotation.Nullable
+    public static File getGroupMediaDirectory(@androidx.annotation.Nullable String idGroup) {
+        if (idGroup == null || idGroup.isEmpty() || idGroup.contains("/") || idGroup.contains("\\")
+                || idGroup.equals(".") || idGroup.equals("..")) return null;
+        return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM)
+                + "/T8/GroupId_" + idGroup);
+    }
+
+    /**
+     * Efface les médias et le fichier conservés pour chaque groupe suivi.
+     */
     public static void purgeGroupSuivi(@NonNull Context context) {
         ArrayList<modelRequestGroup> groupSuivis =
                 (ArrayList<modelRequestGroup>) readObjectFromModel(enumRefKeyCommon.requestGroupPrivate, new TypeToken<ArrayList<modelRequestGroup>>() {
                 }.getType());
         if (groupSuivis != null && !groupSuivis.isEmpty()) {
             for (modelRequestGroup groupSuivi : groupSuivis) {
-                deleteDirectory(new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
-                        + "/T8/GroupId_" + groupSuivi.getIdGroup()));
-                context.deleteFile(groupSuivi.getIdGroup());
+                purgeGroup(context, groupSuivi.getIdGroup());
             }
         }
     }
 
+    /**
+     * Efface les médias d'un groupe et le fichier interne qui porte son identifiant.
+     */
+    public static void purgeGroup(@NonNull Context context, @androidx.annotation.Nullable String idGroup) {
+        final File directory = getGroupMediaDirectory(idGroup);
+        if (directory == null) return;
+
+        deleteDirectory(directory);
+        try {
+            context.deleteFile(idGroup);
+        } catch (IllegalArgumentException ignored) {
+            // un identifiant qui contient un séparateur de chemin ne désigne aucun fichier interne
+        }
+    }
+
+    /**
+     * Supprime un dossier avec son contenu. Chaque fichier est supprimé, puis le dossier lui-même :
+     * la version précédente descendait dans l'arborescence sans jamais rien supprimer.
+     */
     public static void deleteDirectory(@NonNull File directoryToBeDeleted) {
         File[] allContents = directoryToBeDeleted.listFiles();
         if (allContents != null) {
@@ -474,11 +667,11 @@ public class fonctionUserPreferences {
                 deleteDirectory(file);
             }
         }
+        directoryToBeDeleted.delete();
     }
 
     public static boolean isDarkTheme() {
-        ModelSetting setting = (ModelSetting) readObjectFromModel(enumRefKeyCommon.setting, new TypeToken<ModelSetting>() {
-        }.getType());
+        ModelSetting setting = readSettingCached();
         if (setting != null) {
             return setting.isDesign();
         } else {
@@ -487,8 +680,7 @@ public class fonctionUserPreferences {
     }
 
     public static boolean isStartWebSocket() {
-        ModelSetting setting = (ModelSetting) readObjectFromModel(enumRefKeyCommon.setting, new TypeToken<ModelSetting>() {
-        }.getType());
+        ModelSetting setting = readSettingCached();
         if (setting != null) {
             return setting.isStartWebSocket();
         } else {
@@ -497,8 +689,7 @@ public class fonctionUserPreferences {
     }
 
     public static boolean getFirstRead() {
-        ModelSetting setting = (ModelSetting) readObjectFromModel(enumRefKeyCommon.setting, new TypeToken<ModelSetting>() {
-        }.getType());
+        ModelSetting setting = readSettingCached();
         if (setting != null) {
             return setting.isFirstRead();
         } else {
@@ -507,8 +698,7 @@ public class fonctionUserPreferences {
     }
 
     public static int getColorTheme() {
-        ModelSetting setting = (ModelSetting) readObjectFromModel(enumRefKeyCommon.setting, new TypeToken<ModelSetting>() {
-        }.getType());
+        ModelSetting setting = readSettingCached();
         if (setting != null && setting.getColorTheme() != 0) {
             return setting.getColorTheme();
         } else {
@@ -517,8 +707,7 @@ public class fonctionUserPreferences {
     }
 
     public static int getTimeRefresh() {
-        ModelSetting setting = (ModelSetting) readObjectFromModel(enumRefKeyCommon.setting, new TypeToken<ModelSetting>() {
-        }.getType());
+        ModelSetting setting = readSettingCached();
         if (setting != null) {
             return setting.getTime_Refresh();
         } else {
@@ -527,8 +716,7 @@ public class fonctionUserPreferences {
     }
 
     public static boolean getAutoTime() {
-        ModelSetting setting = (ModelSetting) readObjectFromModel(enumRefKeyCommon.setting, new TypeToken<ModelSetting>() {
-        }.getType());
+        ModelSetting setting = readSettingCached();
         if (setting != null) {
             return setting.isAutoTime();
         } else {
@@ -541,14 +729,13 @@ public class fonctionUserPreferences {
      * les adresses {@code ws://} tenues ici à part n'étaient plus lues.
      */
     public static String getBaseUrl() {
-        ModelSetting setting = (ModelSetting) readObjectFromModel(enumRefKeyCommon.setting, new TypeToken<ModelSetting>() {
-        }.getType());
-        return setting != null ? setting.getUrlBase().getValue() : enumUrlBase.release.getValue();
+        ModelSetting setting = readSettingCached();
+        return setting != null && setting.getUrlBase() != null
+                ? setting.getUrlBase().getValue() : enumUrlBase.release.getValue();
     }
 
     public static boolean getSon() {
-        ModelSetting setting = (ModelSetting) readObjectFromModel(enumRefKeyCommon.setting, new TypeToken<ModelSetting>() {
-        }.getType());
+        ModelSetting setting = readSettingCached();
         if (setting != null) {
             return setting.isSon();
         } else {
@@ -557,8 +744,7 @@ public class fonctionUserPreferences {
     }
 
     public static boolean getReselect() {
-        ModelSetting setting = (ModelSetting) readObjectFromModel(enumRefKeyCommon.setting, new TypeToken<ModelSetting>() {
-        }.getType());
+        ModelSetting setting = readSettingCached();
         if (setting != null) {
             return setting.isReselect();
         } else {
@@ -568,13 +754,23 @@ public class fonctionUserPreferences {
 
     @NonNull
     public static String getIdUserCurrent() {
+        String idUser = idUserCache;
+        if (idUser != null) return idUser;
 
-        String idUser = (String) readObjectFromModel(enumRefKeyCommon.idUserCurrent, new TypeToken<String>() {
-        }.getType());
-
-        if (idUser == null) idUser = "";
-        return idUser;
-
+        // chargé sous le verrou de lecture, comme les réglages : une écriture invalide après
+        fileLock.readLock().lock();
+        try {
+            idUser = idUserCache;
+            if (idUser == null) {
+                idUser = (String) readObjectFromModel(enumRefKeyCommon.idUserCurrent, new TypeToken<String>() {
+                }.getType());
+                if (idUser == null) return "";
+                idUserCache = idUser;
+            }
+            return idUser;
+        } finally {
+            fileLock.readLock().unlock();
+        }
     }
 
     public static void setIdUserCurrent(String id) {
@@ -584,8 +780,7 @@ public class fonctionUserPreferences {
 
     public static int getSizeImport() {
 
-        ModelSetting setting = (ModelSetting) readObjectFromModel(enumRefKeyCommon.setting, new TypeToken<ModelSetting>() {
-        }.getType());
+        ModelSetting setting = readSettingCached();
 
         if (setting == null || setting.getSizeImport() == 0) {
             return 45;
@@ -596,8 +791,7 @@ public class fonctionUserPreferences {
 
     @NonNull
     public static Boolean getCompressImage() {
-        ModelSetting setting = (ModelSetting) readObjectFromModel(enumRefKeyCommon.setting, new TypeToken<ModelSetting>() {
-        }.getType());
+        ModelSetting setting = readSettingCached();
         if (setting != null) {
             return setting.isCompressImage();
         } else {
@@ -657,6 +851,9 @@ public class fonctionUserPreferences {
 
     }
 
+    /**
+     * Génère les identifiants d'installation qui manquent, ou dont le contenu est vide.
+     */
     private static void setIdGenerate() {
 
         ArrayList<enumRefKeyCommon> nameId = new ArrayList<>();
@@ -666,7 +863,7 @@ public class fonctionUserPreferences {
 
             modelIdUniqueGenerate generate = (modelIdUniqueGenerate) readObjectFromModel(name, new TypeToken<modelIdUniqueGenerate>() {
             }.getType());
-            if (generate == null) {
+            if (generate == null || generate.getIdentifier() == null || generate.getIdentifier().isEmpty()) {
                 generate = new modelIdUniqueGenerate();
                 generate.setIdentifier(fonctionIdUtil.generate(enumLength.idLong));
                 writeObjectFormatJSON(name, generate, true);
@@ -675,15 +872,30 @@ public class fonctionUserPreferences {
 
     }
 
+    /**
+     * L'identifiant d'installation, généré à la première demande. Le test était inversé : un
+     * identifiant valide était régénéré à chaque appel, et un identifiant vide jamais.
+     */
     public static String getIdGenerate() {
-        modelIdUniqueGenerate generate = (modelIdUniqueGenerate) readObjectFromModel(enumRefKeyCommon.idUniqueGenerate, new TypeToken<modelIdUniqueGenerate>() {
-        }.getType());
-        if (generate == null || generate.getIdentifier() == null || !generate.getIdentifier().isEmpty()) {
-            setIdGenerate();
-            generate = (modelIdUniqueGenerate) readObjectFromModel(enumRefKeyCommon.idUniqueGenerate, new TypeToken<modelIdUniqueGenerate>() {
+        fileLock.writeLock().lock();
+        try {
+            modelIdUniqueGenerate generate = (modelIdUniqueGenerate) readObjectFromModel(enumRefKeyCommon.idUniqueGenerate, new TypeToken<modelIdUniqueGenerate>() {
             }.getType());
-        }
+            if (generate == null || generate.getIdentifier() == null || generate.getIdentifier().isEmpty()) {
+                setIdGenerate();
+                generate = (modelIdUniqueGenerate) readObjectFromModel(enumRefKeyCommon.idUniqueGenerate, new TypeToken<modelIdUniqueGenerate>() {
+                }.getType());
+            }
+            if (generate != null && generate.getIdentifier() != null && !generate.getIdentifier().isEmpty()) {
+                return generate.getIdentifier();
+            }
 
-        return generate.getIdentifier();
+            // le disque refuse l'écriture : un identifiant stable le temps de la session vaut mieux
+            // qu'un identifiant différent à chaque connexion
+            if (idGenerateFallback == null) idGenerateFallback = fonctionIdUtil.generate(enumLength.idLong);
+            return idGenerateFallback;
+        } finally {
+            fileLock.writeLock().unlock();
+        }
     }
 }

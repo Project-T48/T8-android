@@ -851,8 +851,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionSecu
                 image_user.setOnClickListener(v -> new fonctionT8Dialog(context).dialogInfoPublic(view.getRootView(), userZero, userService, item, null, null));
 
                 purge.setOnClickListener(v -> {
-                    fonctionUserPreferences.deleteDirectory(new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS) + "/T8/GroupId_" + item.getIdGroup()));
-                    context.deleteFile(item.getIdGroup());
+                    fonctionUserPreferences.purgeGroup(context, item.getIdGroup());
                     fonctionSnackBarService.make(context, "purge du groupe terminé", Snackbar.LENGTH_LONG).show();
                 });
                 remove.setOnClickListener(v1 -> new fonctionT8Dialog(context).PopupGroupFirstAction(item, adapterGroupT8, position, displayError));

@@ -2,9 +2,10 @@ package com.project_t48.t8.model;
 
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.os.Environment;
 
 import androidx.annotation.Nullable;
+
+import com.project_t48.t8.fonction.fonctionUserPreferences;
 
 import java.io.File;
 import java.io.Serializable;
@@ -61,7 +62,10 @@ public class modelMediaContentRead implements Serializable {
      * @return the bitmap save
      */
     public Bitmap getBitmapSave(String nameFile, String id_Group) {
-        File mediaStorageDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM) + "/T8/GroupId_" + id_Group);
+        // le même dossier que la purge : fonctionUserPreferences en est la seule source
+        File mediaStorageDir = fonctionUserPreferences.getGroupMediaDirectory(id_Group);
+        if (mediaStorageDir == null || nameFile == null) return getBitmapForMessage();
+
         File mediaFile = new File(mediaStorageDir.getPath() + File.separator + nameFile);
         if (mediaFile.exists() && mediaFile.length() > 0) {
             return bitmap = BitmapFactory.decodeFile(mediaFile.getPath());

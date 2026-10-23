@@ -21,13 +21,15 @@ import org.jetbrains.annotations.NotNull;
 import java.io.Serializable;
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
-import java.util.Objects;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 
 public class modelCommonWs implements Serializable {
-    public static final HashMap<String, modelNbMessageGroupUser> nbMessageGroupUsers = new HashMap<>();
+    public static final ConcurrentHashMap<String, modelNbMessageGroupUser> nbMessageGroupUsers = new ConcurrentHashMap<>();
 
     /**
      * Combien de temps un appelant autorisé à attendre patiente avant de rendre la main sans le
@@ -48,7 +50,11 @@ public class modelCommonWs implements Serializable {
      * que lui seul peut recevoir.
      */
     private static final ThreadLocal<Boolean> onSocketThread = ThreadLocal.withInitial(() -> false);
-    private final static ArrayList<modelReportedUser> listUserReported = new ArrayList<>();
+    /**
+     * Lue depuis l'affichage, écrite depuis le flux et les services : une copie à chaque écriture
+     * (elles sont rares) garde les parcours à l'abri des modifications concurrentes.
+     */
+    private final static CopyOnWriteArrayList<modelReportedUser> listUserReported = new CopyOnWriteArrayList<>();
     private static final ConcurrentHashMap<String, Bitmap> imageUser = new ConcurrentHashMap<>();
     /**
      * Vrai tant que le flux temps réel est ouvert. C'était auparavant la référence au WebSocket
@@ -56,8 +62,13 @@ public class modelCommonWs implements Serializable {
      * imposait cette bibliothèque à tout ce qui consultait isReady().
      */
     private static volatile boolean connected = false;
+    /**
+     * Les groupes connectés, lus et modifiés depuis le flux, les services et l'affichage. La table
+     * synchronisée garde les clés nulles que les appelants lui ont toujours passées ; un parcours se
+     * fait sur une copie ({@link #getGroupConnectedReadOnly()}).
+     */
     @NonNull
-    private static HashMap<String, modelGroup> groupConnected = new HashMap<String, modelGroup>();
+    private static volatile Map<String, modelGroup> groupConnected = Collections.synchronizedMap(new HashMap<String, modelGroup>());
 
     public static void setConnected(boolean connected) {
         modelCommonWs.connected = connected;
@@ -185,11 +196,15 @@ public class modelCommonWs implements Serializable {
     }
 
     /**
-     * Sets id user reported 24 h.
+     * Remplace la liste des utilisateurs signalés par celle du serveur. Elle s'ajoutait à la
+     * précédente : chaque redémarrage du service doublait les entrées.
      */
     public static void setListUserReported(@Nullable ArrayList<modelReportedUser> modelReportedUsers) {
-        if (modelReportedUsers != null) listUserReported.addAll(modelReportedUsers);
-
+        if (modelReportedUsers == null) return;
+        synchronized (listUserReported) {
+            listUserReported.clear();
+            listUserReported.addAll(modelReportedUsers);
+        }
     }
 
     @Nullable
@@ -230,27 +245,31 @@ public class modelCommonWs implements Serializable {
      * Sets id user reported 24 h.
      */
     public static void addUserReported(@NonNull modelReportedUser report) {
-        for (modelReportedUser modelReportedUser : listUserReported) {
-            if (modelReportedUser.getIdUserReported().equals(report.getIdUserReported())) {
-                listUserReported.remove(modelReportedUser);
-                break;
+        synchronized (listUserReported) {
+            for (modelReportedUser modelReportedUser : listUserReported) {
+                if (modelReportedUser.getIdUserReported().equals(report.getIdUserReported())) {
+                    listUserReported.remove(modelReportedUser);
+                    break;
+                }
             }
+            listUserReported.add(report);
         }
-        listUserReported.add(report);
-
     }
 
     @NonNull
     public static ArrayList<modelGroup> getGroupConnectedReadOnly() {
+        // la copie se fait sous le verrou de la table : un parcours concurrent d'une table
+        // modifiée lève ConcurrentModificationException
         return new ArrayList<>(groupConnected.values());
     }
 
-    public static void setGroupConnected(@Nullable HashMap<String, modelGroup> groupConnected) {
-        if (groupConnected == null) groupConnected = new HashMap<>();
-        modelCommonWs.groupConnected = groupConnected;
+    public static void setGroupConnected(@Nullable Map<String, modelGroup> groupConnected) {
+        modelCommonWs.groupConnected = Collections.synchronizedMap(
+                groupConnected != null ? new HashMap<>(groupConnected) : new HashMap<String, modelGroup>());
     }
 
-    public static HashMap<String, modelGroup> getMapGroupConnected() {
+    @NonNull
+    public static Map<String, modelGroup> getMapGroupConnected() {
         return groupConnected;
     }
 
@@ -268,35 +287,34 @@ public class modelCommonWs implements Serializable {
 
     @Nullable
     public static ArrayList<modelMessageGroup> getMapMessageGroups(String idGroup) {
-        if (getMapGroupConnected() == null) groupConnected = new HashMap<>();
-        if (getMapGroupConnected().get(idGroup) != null
-                && Objects.requireNonNull(getMapGroupConnected().get(idGroup)).getInfoMessage().getMessageGroups() != null) {
+        final modelGroup group = groupConnected.get(idGroup);
+        if (group != null && group.getInfoMessage() != null
+                && group.getInfoMessage().getMessageGroups() != null) {
 
-            return Objects.requireNonNull(getMapGroupConnected().get(idGroup)).getInfoMessage().getMessageGroups();
+            return group.getInfoMessage().getMessageGroups();
         } else {
             return null;
         }
     }
 
     public static void addMessageToGroup(String idGroup, boolean first, modelMessageGroup messageGroup) {
-        if (getMapGroupConnected() != null && getMapGroupConnected().get(idGroup) != null
-                && getMapGroupConnected().get(idGroup).getInfoMessage().getMessageGroups() != null) {
-            if (first)
-                getMapGroupConnected().get(idGroup).getInfoMessage().getMessageGroups().add(0, messageGroup);
-            if (!first)
-                getMapGroupConnected().get(idGroup).getInfoMessage().getMessageGroups().add(messageGroup);
+        final ArrayList<modelMessageGroup> messages = getMapMessageGroups(idGroup);
+        if (messages == null) return;
 
+        // la liste est parcourue ailleurs sous son propre verrou (serviceGroup)
+        synchronized (messages) {
+            if (first) messages.add(0, messageGroup);
+            else messages.add(messageGroup);
         }
     }
 
     public static void addMessageToGroup(String idGroup, boolean first, @NonNull ArrayList<modelMessageGroup> messagesGroup) {
-        if (getMapGroupConnected() != null && getMapGroupConnected().get(idGroup) != null
-                && getMapGroupConnected().get(idGroup).getInfoMessage().getMessageGroups() != null) {
-            if (first)
-                getMapGroupConnected().get(idGroup).getInfoMessage().getMessageGroups().addAll(0, messagesGroup);
-            if (!first)
-                getMapGroupConnected().get(idGroup).getInfoMessage().getMessageGroups().addAll(messagesGroup);
+        final ArrayList<modelMessageGroup> messages = getMapMessageGroups(idGroup);
+        if (messages == null) return;
 
+        synchronized (messages) {
+            if (first) messages.addAll(0, messagesGroup);
+            else messages.addAll(messagesGroup);
         }
     }
 

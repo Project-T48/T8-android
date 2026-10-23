@@ -223,7 +223,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
      */
     public void displayMessageReport(@NonNull modelReportedWsResponse reported) {
         boolean continueT = true;
-        HashMap<String, modelGroup> mapGroupConnected = getMapGroupConnected();
+        Map<String, modelGroup> mapGroupConnected = getMapGroupConnected();
         for (Map.Entry<String, modelGroup> entry : mapGroupConnected.entrySet()) {
             ArrayList<modelMessageGroup> tempoList = entry.getValue().getInfoMessage().getMessageGroups();
             if (tempoList != null) {

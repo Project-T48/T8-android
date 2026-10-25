@@ -22,7 +22,20 @@ import com.project_t48.t8.fonction.fonctionUserPreferences;
 
 import java.util.Objects;
 
-public class activityCreateConnectionCompte extends AppCompatActivity {
+public class activityCreateConnectionCompte extends AppCompatActivity
+        implements adapterViewPagerConnectionCreationCompte.ValidationButtonHost {
+
+    /**
+     * Le bouton de validation, partagé par les deux onglets.
+     */
+    @Nullable
+    private Button validation;
+
+    @Nullable
+    @Override
+    public Button getValidationButton() {
+        return validation;
+    }
 
     /**
      * The Dot container.
@@ -50,10 +63,10 @@ public class activityCreateConnectionCompte extends AppCompatActivity {
         vpPager = findViewById(R.id.view_pager_connection_create_compte);
         fonctionUserPreferences.ApplyThemeForView(vpPager, -1);
         dotContainer = findViewById(R.id.dotCreateConnexionContainer);
-        Button validation = findViewById(R.id.button_validation);
+        validation = findViewById(R.id.button_validation);
         fonctionProgressButton.bindProgressButton(validation);
         fonctionButtonTextAnimator.attachTextChangeAnimator(validation);
-        vpPager.setAdapter(new adapterViewPagerConnectionCreationCompte(this, validation));
+        vpPager.setAdapter(new adapterViewPagerConnectionCreationCompte(this));
 
         fonctionModificationInterface modificationInterface = new fonctionModificationInterface(this, this);
 

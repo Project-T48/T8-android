@@ -18,6 +18,7 @@ import androidx.fragment.app.Fragment;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityFirst;
+import com.project_t48.t8.adapter.adapterViewPagerConnectionCreationCompte;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
@@ -26,7 +27,11 @@ import com.projectt48.T6.model.modelUserExtra;
 
 public class fragmentConnectionCompte extends Fragment {
 
-    private final Button validation;
+    /**
+     * Le bouton de validation de l'activité hôte, relu à chaque reprise.
+     */
+    @Nullable
+    private Button validation;
     private ViewGroup rootView;
     private TextView message;
     private TextView identifiant;
@@ -34,8 +39,11 @@ public class fragmentConnectionCompte extends Fragment {
     private EditText identifiant_edit;
     private EditText password_edit;
 
-    public fragmentConnectionCompte(Button validation) {
-        this.validation = validation;
+    /**
+     * Constructeur sans argument : le FragmentManager recrée le fragment par réflexion après une rotation
+     * ou un changement de thème.
+     */
+    public fragmentConnectionCompte() {
     }
 
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
@@ -64,8 +72,10 @@ public class fragmentConnectionCompte extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        validation = adapterViewPagerConnectionCreationCompte.validationButtonOf(getActivity());
+        if (validation == null) return;
         validation.setText(R.string.Enregistrement_connect);
-        show();
+        show(validation);
 
     }
 
@@ -89,7 +99,7 @@ public class fragmentConnectionCompte extends Fragment {
         };
     }
 
-    private void show() {
+    private void show(@NonNull Button validation) {
         fonctionDisposeProgressButton disposeProgressButton = new fonctionDisposeProgressButton(getActivity(), validation, ContextCompat.getColor(getActivity(), R.color.color_Red_Light), 10, 8, true);
 
         validation.setOnClickListener(v -> {

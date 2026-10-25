@@ -4,7 +4,6 @@ import static com.project_t48.t8.model.modelCommonWs.getReportModelIdUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 import static com.project_t48.t8.model.modelCommonWs.isReady;
 
-import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -56,7 +55,6 @@ import com.project_t48.t8.fragment.fragmentNewGroup;
 import com.project_t48.t8.fragment.fragmentSetting;
 import com.project_t48.t8.fragment.fragmentTimeline;
 import com.project_t48.t8.fragment.fragmentUser;
-import com.project_t48.t8.interfaces.interfaceCircleAnimFinish;
 import com.project_t48.t8.interfaces.interfaceUpdateActivity;
 import com.project_t48.t8.model.modelInfoT8;
 import com.project_t48.t8.model.modelMenu;
@@ -151,6 +149,15 @@ public class activitySecond extends AppCompatActivity implements
      * The Point.
      */
     private TextView point;
+    /**
+     * Vrai si le dernier sondage a échoué : l'erreur n'est ajoutée qu'au passage de « ça répond » à
+     * « ça ne répond plus », pas à chaque tentative.
+     */
+    private boolean lastPollFailed;
+    /**
+     * La version du serveur pour laquelle la fenêtre « nouvelle version » a déjà été montrée.
+     */
+    private int updateDialogShownForVersion = -1;
 
     /**
      * Check service global.
@@ -294,17 +301,20 @@ public class activitySecond extends AppCompatActivity implements
             }
         });
 
-        // si le service enregistre un report de l'user l'appli redemarre en mode 13eme cercle .
-        new fonctionModificationInterface(this, this).replaceFragmentWithAnimation(null, null, new fragmentGroup(), "fragmentSelectGroupDefault", R.anim.slide_start, R.anim.slide_end);
+        // la liste des groupes n'est posée qu'à la première création : après une rotation ou un passage en
+        // mode sombre, le système restaure l'écran affiché (réglages, profil...), qu'elle ne doit pas remplacer
+        if (savedInstanceState == null) {
+            // si le service enregistre un report de l'user l'appli redemarre en mode 13eme cercle .
+            new fonctionModificationInterface(this, this).replaceFragmentWithAnimation(null, null, new fragmentGroup(), "fragmentSelectGroupDefault", R.anim.slide_start, R.anim.slide_end);
+        }
 
         fonctionUser.checkReportUserActual(this, getReportModelIdUser(fonctionUserPreferences.getIdUserCurrent()), true);
 
+        // l'écran se construit tout de suite : l'animation d'ouverture n'est qu'un effet, et si elle ne se
+        // terminait pas (activité mise en pause) le tiroir n'existait jamais
+        Lancement();
         new fonctionModificationInterface(this, this).playCircleAnimation(mDrawerLayout, mDrawerLayout.getBackground(), null, true,
-                true, new interfaceCircleAnimFinish() {
-                    @Override
-                    public void animateFinish() {
-                        Lancement();
-                    }
+                true, () -> {
                 });
     }
 
@@ -314,7 +324,7 @@ public class activitySecond extends AppCompatActivity implements
      */
     void Lancement() {
 
-        new fonctionModificationInterface(this, this).setupToolbar(0, 0,
+        toolbar = new fonctionModificationInterface(this, this).setupToolbar(0, 0,
                 ContextCompat.getColor(this, R.color.color_Red_Light),
                 getString(R.string.app_name), null, false, false, null);
 
@@ -373,8 +383,10 @@ public class activitySecond extends AppCompatActivity implements
             }
         });
         mDrawerList.setOnItemClickListener(new DrawerItemClickListener());
-        mDrawerLayout.addDrawerListener(mDrawerToggle);
+        // le basculeur est construit avant d'être attaché : attaché à null, l'icône ne suivait jamais le tiroir
         setupDrawerToggle();
+        mDrawerLayout.addDrawerListener(mDrawerToggle);
+        mDrawerToggle.syncState();
     }
 
     /**
@@ -479,7 +491,7 @@ public class activitySecond extends AppCompatActivity implements
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
 
-        if (mDrawerToggle.onOptionsItemSelected(item)) {
+        if (mDrawerToggle != null && mDrawerToggle.onOptionsItemSelected(item)) {
             return true;
 
         }
@@ -529,6 +541,7 @@ public class activitySecond extends AppCompatActivity implements
 
                     @Override
                     public void onSuccess(modelVersionModule versions) {
+                        lastPollFailed = false;
                         fonctionUserPreferences.setNewVersionModule(versions);
                         // la réponse peut arriver après la fermeture de l'écran : pas de dialogue sur une fenêtre morte
                         if (isFinishing() || isDestroyed()) return;
@@ -536,8 +549,11 @@ public class activitySecond extends AppCompatActivity implements
                         if (notification == null) {
                             notification = new fonctionT8Dialog(activitySecond.this);
                         }
+                        // la fenêtre n'est montrée qu'une fois par version du serveur, pas à chaque sondage
                         if (fonctionUserPreferences.getActualVersionModule().getVersionT8()
-                                < versions.getVersionT8()) {
+                                < versions.getVersionT8()
+                                && updateDialogShownForVersion != versions.getVersionT8()) {
+                            updateDialogShownForVersion = versions.getVersionT8();
                             notification = new fonctionT8Dialog(activitySecond.this);
                             try {
                                 fonctionModificationInterface.DisplayDialog(activitySecond.this,
@@ -549,6 +565,9 @@ public class activitySecond extends AppCompatActivity implements
 
                     @Override
                     public void onFailure(@Nullable String raison) {
+                        // hors ligne, chaque tentative empilait la même carte d'erreur
+                        if (lastPollFailed) return;
+                        lastPollFailed = true;
                         DisplayError(getString(R.string.error_text_inconnue));
                     }
                 });

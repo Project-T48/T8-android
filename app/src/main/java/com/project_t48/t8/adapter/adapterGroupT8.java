@@ -59,7 +59,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.Executors;
 
 /**
  * La liste des groupes d'un onglet : les groupes publics, protégés ou privés, les groupes suivis, ou
@@ -505,7 +504,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
             userWs.add(user);
             new callDownloadImageUserWs(activity, fonctionModificationInterface.convertDpToPx(activity, 100),
                     fonctionModificationInterface.convertDpToPx(activity, 100), true, image, this)
-                    .executeOrder(Executors.newSingleThreadExecutor(), userWs);
+                    .executeOrder(userWs);
         }
     }
 

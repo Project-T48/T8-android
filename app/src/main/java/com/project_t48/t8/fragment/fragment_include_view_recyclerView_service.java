@@ -78,7 +78,6 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executors;
 
 /**
  * The type Fragment include view recycler view service.
@@ -360,7 +359,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
             recyclerViewSendMediaContent.setVisibility(View.GONE);
             recyclerViewSendMediaContent.setAdapter(adapterSendMediaContent);
 
-            new callDownloadImageUrl(context, getCurrentGroup().getBackground(), fonctionModificationInterface.convertDpToPx(context, 300), fonctionModificationInterface.convertDpToPx(context, 300), false, messagesContainer).executeOrder(Executors.newSingleThreadExecutor());
+            new callDownloadImageUrl(context, getCurrentGroup().getBackground(), fonctionModificationInterface.convertDpToPx(context, 300), fonctionModificationInterface.convertDpToPx(context, 300), false, messagesContainer).executeOrder();
 
             messagesContainer.setAdapter(getAdapter(messagesContainer));
             messagesContainer.setItemViewCacheSize(45);

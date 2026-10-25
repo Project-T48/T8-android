@@ -30,7 +30,6 @@ import com.projectt48.T6.model.modelUserUpdate;
 import com.projectt48.T6.model.modelUserWs;
 
 import java.util.ArrayList;
-import java.util.concurrent.Executors;
 
 /**
  * The type Fragment user.
@@ -195,7 +194,7 @@ public class fragmentUser extends Fragment {
             userWs.add(me);
 
             new callDownloadImageUserWs(getActivity(), fonctionModificationInterface.convertDpToPx(getActivity(), 100),
-                    fonctionModificationInterface.convertDpToPx(getActivity(), 100), true, user, (adapterGroupT8) null).executeOrder(Executors.newSingleThreadExecutor(), userWs);
+                    fonctionModificationInterface.convertDpToPx(getActivity(), 100), true, user, (adapterGroupT8) null).executeOrder(userWs);
         }
     }
 

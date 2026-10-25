@@ -33,7 +33,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.Executors;
 
 /**
  * The type Adapter view pager group message.
@@ -262,7 +261,7 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
                 userWs.add(userGroup);
                 new callDownloadImageUserWs(context, fonctionModificationInterface.convertDpToPx(context, 50),
                         fonctionModificationInterface.convertDpToPx(context, 50), true, img_service, (adapterMessageGroup) null)
-                        .executeOrder(Executors.newSingleThreadExecutor(), userWs);
+                        .executeOrder(userWs);
             } else if (userGroup != null && getImageUser(userGroup.getIdUser()) != null) {
                 new fonctionRounted(getImageUser(userGroup.getIdUser()), "#7CB342", context, img_service);
             }

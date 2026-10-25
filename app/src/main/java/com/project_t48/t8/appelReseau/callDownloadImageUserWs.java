@@ -33,7 +33,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.concurrent.ExecutorService;
 
 public class callDownloadImageUserWs {
 
@@ -88,15 +87,6 @@ public class callDownloadImageUserWs {
      */
     public void executeOrder(@NonNull ArrayList<modelUserWs> modelUserWsArrayList) {
         fonctionCallHandlerSecure.runOnUiThread(() -> load(modelUserWsArrayList));
-    }
-
-    /**
-     * @deprecated l'exécuteur ne sert plus : il n'était jamais fermé, et la requête Glide, déjà
-     * asynchrone, n'avait rien de lourd à lui confier. Utiliser {@link #executeOrder(ArrayList)}.
-     */
-    @Deprecated
-    public void executeOrder(@NonNull ExecutorService executorService, @NonNull ArrayList<modelUserWs> modelUserWsArrayList) {
-        executeOrder(modelUserWsArrayList);
     }
 
     private void load(@NonNull ArrayList<modelUserWs> modelUserWsArrayList) {

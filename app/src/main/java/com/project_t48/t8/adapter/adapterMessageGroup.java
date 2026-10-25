@@ -42,7 +42,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.Executors;
 
 public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -299,7 +298,7 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
         if (!userGroups.isEmpty()) {
             new callDownloadImageUserWs(context, fonctionModificationInterface.convertDpToPx(context, 50),
                     fonctionModificationInterface.convertDpToPx(context, 50), false, null, this)
-                    .executeOrder(Executors.newSingleThreadExecutor(), userGroups);
+                    .executeOrder(userGroups);
         }
 
         // la liste et ses annonces changent d'un seul tenant, sur le fil d'affichage : annoncer
@@ -443,7 +442,7 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
             userWs.add(userGroup);
             new callDownloadImageUserWs(context, fonctionModificationInterface.convertDpToPx(context, 50),
                     fonctionModificationInterface.convertDpToPx(context, 50), false, null, this)
-                    .executeOrder(Executors.newSingleThreadExecutor(), userWs);
+                    .executeOrder(userWs);
 
         }
 

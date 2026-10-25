@@ -19,7 +19,6 @@ import com.project_t48.t8.fonction.fonctionRounted;
 
 import org.jetbrains.annotations.NotNull;
 
-import java.util.concurrent.ExecutorService;
 
 public class callDownloadImageUrl {
 
@@ -49,15 +48,6 @@ public class callDownloadImageUrl {
      */
     public void executeOrder() {
         fonctionCallHandlerSecure.runOnUiThread(this::load);
-    }
-
-    /**
-     * @deprecated l'exécuteur ne sert plus : il n'était jamais fermé, et la requête Glide, déjà
-     * asynchrone, n'avait rien de lourd à lui confier. Utiliser {@link #executeOrder()}.
-     */
-    @Deprecated
-    public void executeOrder(@NonNull ExecutorService executorService) {
-        executeOrder();
     }
 
     private void load() {

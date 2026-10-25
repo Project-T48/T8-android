@@ -174,12 +174,12 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
     public static void DisplayDialog(@NonNull Context context, AlertDialog source) {
         try {
             if (!((Activity) context).isFinishing() && !((Activity) context).isDestroyed()) {
-                if (context instanceof activityFirst) {
-                    if (activityFirst.alert != null && activityFirst.alert.isShowing()) {
-                        activityFirst.alert.dismiss();
+                if (context instanceof activityFirst first) {
+                    if (first.alert != null && first.alert.isShowing()) {
+                        first.alert.dismiss();
                     }
-                    activityFirst.alert = source;
-                    activityFirst.alert.show();
+                    first.alert = source;
+                    first.alert.show();
                 }
             }
         } catch (IllegalArgumentException e) {

@@ -332,7 +332,8 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
             public void onStopTrackingTouch(SeekBar seekBar) {
                 Size_spinner = Math.max(progressChangedValue, 5);
                 label_Size_import.setText(MessageFormat.format("{0}{1}", Ressource, Size_spinner));
-                ListenerSubmit(enumSetting.timeSpinner, Size_spinner);
+                // la taille d'import, pas la période de rafraîchissement : le curseur écrasait celle-ci
+                ListenerSubmit(enumSetting.sizeImport, Size_spinner);
             }
         });
         spinner.setOnItemSelectedListener(new OnItemSelectedListener() {

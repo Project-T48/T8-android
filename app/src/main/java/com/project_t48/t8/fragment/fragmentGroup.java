@@ -58,19 +58,27 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
     private adapterViewPagerGroupSelect adapter;
 
     /**
-     * Instantiates a new Fragment group.
-     */
-    public fragmentGroup() {
-        webSocketHiF.attachListenerFragmentGroup(this);
-    }
-
-    /**
      * On destroy.
      */
     @Override
     public void onDestroy() {
         super.onDestroy();
-        webSocketHiF.detachListenerFragmentGroup();
+        // seulement si l'écouteur est encore le nôtre : le fragment qui nous remplace s'est déjà attaché
+        webSocketHiF.detachListenerFragmentGroup(this);
+    }
+
+    /**
+     * Les lignes de la liste retiennent l'activité : elles ne doivent pas survivre à la vue.
+     */
+    @Override
+    public void onDestroyView() {
+        if (adapter != null) adapter.release();
+        if (viewPager != null) viewPager.setAdapter(null);
+        viewPager = null;
+        tabLayout = null;
+        rootView = null;
+        tab = null;
+        super.onDestroyView();
     }
 
     /**
@@ -81,6 +89,9 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // l'attache vivait dans le constructeur : chaque « new fragmentGroup() » prenait la place du
+        // fragment affiché avant même d'être ajouté à l'écran
+        webSocketHiF.attachListenerFragmentGroup(this);
         adapter = new adapterViewPagerGroupSelect(getActivity(), this, (message) -> {
             getActivity().runOnUiThread(() ->
                     fonctionSnackBarService.make(getContext(), message, Snackbar.LENGTH_LONG).show()

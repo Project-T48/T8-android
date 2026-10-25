@@ -57,8 +57,12 @@ retirer l'encodage de la base de donné avant toutes chose puis reverifier
  */
 public class activityFirst extends AppCompatActivity implements fonctionFirstActivityCallNetwork.update {
 
+    /**
+     * Le dialogue affiché. Ce champ était statique : un dialogue retient son activité, et la classe
+     * retenait donc la dernière activité détruite.
+     */
     @Nullable
-    public static AlertDialog alert;
+    public AlertDialog alert;
     private Intent intent;
     /**
      * The Info chargement.
@@ -130,9 +134,14 @@ public class activityFirst extends AppCompatActivity implements fonctionFirstAct
     @Override
     public void onDestroy() {
         super.onDestroy();
-        if (alert != null && !this.isFinishing()) {
-            alert.dismiss();
-            alert.cancel();
+        // refermé même quand l'activité se termine : c'est alors que la fenêtre fuit
+        if (alert != null) {
+            try {
+                alert.dismiss();
+            } catch (IllegalArgumentException ignored) {
+                // fenêtre déjà détachée
+            }
+            alert = null;
         }
         this.finishAffinity();
         this.finishAndRemoveTask();

@@ -132,28 +132,62 @@ public class webSocketHiF {
     @Nullable
     private static ScheduledExecutorService service;
 
-    public static void attachListenerFragmentGroup(final interfaceActionFragmentGroup interfaceMessageGroup) {
-        interfaceFragmentGroup = interfaceMessageGroup;
+    /**
+     * Protège les écouteurs : un détachement ne doit pas défaire un attachement fait entre-temps.
+     */
+    private static final Object listenerLock = new Object();
+
+    public static void attachListenerFragmentGroup(final interfaceActionFragmentGroup listener) {
+        synchronized (listenerLock) {
+            interfaceFragmentGroup = listener;
+        }
     }
 
-    public static void detachListenerFragmentGroup() {
-        interfaceFragmentGroup = null;
+    /**
+     * Retire l'écouteur, mais seulement s'il est toujours celui qui est enregistré.
+     *
+     * <p>Quand un fragment en remplace un autre, ou qu'une activité est recréée, la nouvelle instance
+     * s'attache avant que l'ancienne soit détruite : le {@code onDestroy} de celle-ci effaçait alors
+     * l'écouteur de la nouvelle, qui ne recevait plus rien. Il en va de même des trois suivants.
+     */
+    public static void detachListenerFragmentGroup(final interfaceActionFragmentGroup listener) {
+        synchronized (listenerLock) {
+            if (interfaceFragmentGroup == listener) interfaceFragmentGroup = null;
+        }
     }
 
     public static void attachListenerWsGroup(final interfaceNotificationWsGroup interfaceMessageGroup) {
-        webSocketHiF.interfaceMessageGroup = interfaceMessageGroup;
+        synchronized (listenerLock) {
+            webSocketHiF.interfaceMessageGroup = interfaceMessageGroup;
+        }
     }
 
-    public static void detachListenerWsGroup() {
-        interfaceMessageGroup = null;
+    public static void detachListenerWsGroup(final interfaceNotificationWsGroup listener) {
+        synchronized (listenerLock) {
+            if (interfaceMessageGroup == listener) interfaceMessageGroup = null;
+        }
     }
 
     public static void attachListenerForActivity(final interfaceUpdateActivity updateActivity) {
-        webSocketHiF.updateActivity = updateActivity;
+        synchronized (listenerLock) {
+            webSocketHiF.updateActivity = updateActivity;
+        }
     }
 
-    public static void detachListenerForActivity() {
-        updateActivity = null;
+    public static void detachListenerForActivity(final interfaceUpdateActivity listener) {
+        synchronized (listenerLock) {
+            if (updateActivity == listener) updateActivity = null;
+        }
+    }
+
+    /**
+     * Retire le service qui reçoit les événements du flux, s'il est toujours celui qui est
+     * enregistré : un service détruit ne doit pas rester retenu par la classe.
+     */
+    public static void detachMessageService(final interfaceNotificationWs listener) {
+        synchronized (listenerLock) {
+            if (interfaceMessageService == listener) interfaceMessageService = null;
+        }
     }
 
     // =====================================================================

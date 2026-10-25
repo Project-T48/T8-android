@@ -15,6 +15,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.media.MediaPlayer;
 import android.os.IBinder;
+import android.provider.Settings;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -42,6 +43,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * The type Service start web socket.
@@ -78,16 +80,11 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
      */
     private final int FINAL_ID_Service = 44;
 
-    private NotificationCompat.Builder notificationPresLaunch;
+    private volatile NotificationCompat.Builder notificationPresLaunch;
     /**
      * The Manager.
      */
     private NotificationManagerCompat manager;
-
-    /**
-     * The First launch.
-     */
-    private boolean firstLaunch = true;
 
 
     /**
@@ -115,7 +112,7 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
     protected void stopService() {
 
         stopForeground(true);
-        manager.cancel(FINAL_ID_Service);
+        if (manager != null) manager.cancel(FINAL_ID_Service);
     }
 
     /**
@@ -123,7 +120,10 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
      */
     public void onDestroy() {
         super.onDestroy();
-        manager.cancel(FINAL_ID_Service);
+        // ce service ne doit plus rien recevoir du flux, ni être retenu par lui
+        webSocketHiF.detachMessageService(this);
+        // le service peut être détruit avant tout onStartCommand : le gestionnaire n'existe alors pas
+        if (manager != null) manager.cancel(FINAL_ID_Service);
     }
 
     /**
@@ -157,27 +157,17 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
      * @param message the message
      */
     @SuppressLint({"RestrictedApi", "MissingPermission"})
-    private void displayNotification(String message) {
+    private synchronized void displayNotification(String message) {
+        // appelé aussi depuis le fil du flux : le constructeur n'est pas fait pour deux fils à la fois,
+        // et le service peut avoir été détruit entre-temps
+        final NotificationCompat.Builder builder = notificationPresLaunch;
+        if (builder == null || manager == null) return;
 
-        if (firstLaunch) {
-            firstLaunch = false;
-            Intent firstIntent = new Intent(getBaseContext(), NotificationRecever.class);
-            firstIntent.setAction(ACTION_Stop);
-            PendingIntent firstPendingIntent = null;
-            firstPendingIntent = PendingIntent.getBroadcast(context, 0, firstIntent, FLAG_IMMUTABLE);
-            notificationPresLaunch.addAction(R.drawable.exit_app, getResources().getStringArray(R.array.value_notification_service_group)[4], firstPendingIntent);
-
-            Intent extraIntent = new Intent(context, NotificationRecever.class);
-            extraIntent.setAction(ACTION_Restart);
-
-            PendingIntent extraIntentPending;
-            extraIntentPending = PendingIntent.getBroadcast(context, 0, extraIntent, FLAG_IMMUTABLE);
-            notificationPresLaunch.addAction(R.drawable.update, getResources().getStringArray(R.array.value_notification_service_group)[5], extraIntentPending);
-
-        }
-
-        notificationPresLaunch.setContentText(message);
-        manager.notify(FINAL_ID_Service, notificationPresLaunch.build());
+        // les actions sont posées une fois pour toutes à la construction (registerForegroundService) :
+        // le drapeau « premier lancement » qui les ajoutait ici les perdait dès que onStartCommand
+        // reconstruisait le constructeur
+        builder.setContentText(message);
+        manager.notify(FINAL_ID_Service, builder.build());
     }
 
     /**
@@ -198,8 +188,23 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
         createNotificationChannel();
         NotificationCompat.BigTextStyle bigTextStyle = new NotificationCompat.BigTextStyle();
         Bitmap largeIconBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.t8);
-        notificationPresLaunch = new NotificationCompat.Builder(this, Service_Running_Notification_ID).setContentTitle("T8 Service WebSocket").setSmallIcon(R.drawable.question_answer).setStyle(bigTextStyle).setColor(ContextCompat.getColor(this, R.color.color_Blue_Light)).setWhen(System.currentTimeMillis()).setLargeIcon(largeIconBitmap);
-        startForeground(FINAL_ID_Service, notificationPresLaunch.build());
+        final NotificationCompat.Builder builder = new NotificationCompat.Builder(this, Service_Running_Notification_ID).setContentTitle("T8 Service WebSocket").setSmallIcon(R.drawable.question_answer).setStyle(bigTextStyle).setColor(ContextCompat.getColor(this, R.color.color_Blue_Light)).setWhen(System.currentTimeMillis()).setLargeIcon(largeIconBitmap);
+
+        // les deux actions, dès la première notification : startForeground() la publie avant tout
+        // displayNotification(). Les actions diffèrent par leur action d'intention, d'où deux
+        // PendingIntent distincts malgré le même code de requête.
+        Intent stopIntent = new Intent(this, NotificationRecever.class);
+        stopIntent.setAction(ACTION_Stop);
+        builder.addAction(R.drawable.exit_app, getResources().getStringArray(R.array.value_notification_service_group)[4],
+                PendingIntent.getBroadcast(this, 0, stopIntent, FLAG_IMMUTABLE));
+
+        Intent restartIntent = new Intent(this, NotificationRecever.class);
+        restartIntent.setAction(ACTION_Restart);
+        builder.addAction(R.drawable.update, getResources().getStringArray(R.array.value_notification_service_group)[5],
+                PendingIntent.getBroadcast(this, 0, restartIntent, FLAG_IMMUTABLE));
+
+        notificationPresLaunch = builder;
+        startForeground(FINAL_ID_Service, builder.build());
     }
 
 // si l'user n'est pas inscrit alors on contacte les serveur HiF pour obtenir l'user grace a un appel blocant hor thread
@@ -224,13 +229,14 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
             });
             displayNotification(getResources().getStringArray(R.array.value_notification_service_group)[2]);
         } else if (wsEnum == enumWs.notificationReportWs) {
-            if (report.getRefReport() != null) {
+            // un signalement sans contenu, ou sans utilisateur signalé, n'a rien à afficher
+            if (report != null && report.getRefReport() != null && report.getReportedUser() != null) {
                 if (report.getRefReport() == enumRefReport.user) {
                     addUserReported(report.getReportedUser());
 
                     String idUser = fonctionUserPreferences.getIdUserCurrent();
                     String textMessage;
-                    if (!idUser.equals(report.getReportedUser().getIdUserReported())) {
+                    if (idUser == null || !idUser.equals(report.getReportedUser().getIdUserReported())) {
 
                         // l'auteur du signalement n'est jamais nommé : le nommer l'exposait aux
                         // représailles de la personne signalée
@@ -256,14 +262,29 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
                         // sans le nom du signaleur ; la durée suit désormais la phrase qui l'annonce
                         textMessage = context.getResources().getStringArray(R.array.value_reported)[1] + "\n"
                                 + context.getResources().getStringArray(R.array.value_reported_finish)[3] + duration;
+                        // deux chemins peuvent y mener (le décompte, ou le repli ci-dessous) : une fois suffit
+                        final AtomicBoolean exited = new AtomicBoolean(false);
                         Runnable exitApp = () -> {
+                            if (!exited.compareAndSet(false, true)) return;
                             Intent intent = new Intent(context, activityFirst.class);
                             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                             stopService();
                             context.startActivity(intent);
                         };
                         fonctionCallHandlerSecure.runOnUiThread(() -> {
-                            new fonctionT8Dialog(context).dialogTimerCount(10, context.getResources().getStringArray(R.array.value_reported)[0], textMessage, true, exitApp);
+                            // un service n'a pas de fenêtre : le dialogue se pose en superposition
+                            // (voir dialogTimerCount), ce qui exige la permission de l'utilisateur. Sans
+                            // elle show() lève BadTokenException et fait tomber le service : on quitte
+                            // alors sans décompte.
+                            try {
+                                if (!Settings.canDrawOverlays(context)) {
+                                    exitApp.run();
+                                    return;
+                                }
+                                new fonctionT8Dialog(context).dialogTimerCount(10, context.getResources().getStringArray(R.array.value_reported)[0], textMessage, true, exitApp);
+                            } catch (RuntimeException e) {
+                                exitApp.run();
+                            }
                         });
                     }
                 }

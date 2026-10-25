@@ -74,15 +74,14 @@ import java.util.TimerTask;
 public class activitySecond extends AppCompatActivity implements
         interfaceUpdateActivity, fonctionSecureDataForSQL.displayError {
     /**
-     * The constant mDrawerList.
+     * Le tiroir de gauche. Ce champ et le suivant étaient statiques : une vue retient son activité,
+     * donc la classe retenait la dernière activité détruite. Rien ne les lit hors de cette classe.
      */
-    @SuppressLint("StaticFieldLeak")
-    public static ListView mDrawerList;
+    private ListView mDrawerList;
     /**
      * The Button check service global.
      */
-    @SuppressLint("StaticFieldLeak")
-    public static Button buttonCheckServiceGlobal;
+    private Button buttonCheckServiceGlobal;
     /**
      * The Alert.
      */
@@ -168,14 +167,6 @@ public class activitySecond extends AppCompatActivity implements
      * The Point.
      */
     private TextView point;
-
-    /**
-     * Instantiates a new Activity second.
-     */
-    public activitySecond() {
-        webSocketHiF.attachListenerForActivity(this);
-
-    }
 
     /**
      * Check service global.
@@ -275,6 +266,8 @@ public class activitySecond extends AppCompatActivity implements
     @Override
     protected void onPause() {
         super.onPause();
+        // le sondage n'a de sens que pour un écran visible ; onResume le relance
+        stopTimer();
         if (alert != null) {
             alert.dismiss();
         }
@@ -285,7 +278,10 @@ public class activitySecond extends AppCompatActivity implements
      */
     @Override
     protected void onDestroy() {
-        webSocketHiF.detachListenerForActivity();
+        // seulement si l'écouteur est encore le nôtre : une activité recréée s'attache avant que
+        // l'ancienne soit détruite
+        webSocketHiF.detachListenerForActivity(this);
+        stopTimer();
         super.onDestroy();
         if (alert != null) {
             alert.dismiss();
@@ -300,6 +296,8 @@ public class activitySecond extends AppCompatActivity implements
     protected void onCreate(Bundle savedInstanceState) {
 
         super.onCreate(savedInstanceState);
+        // l'attache vivait dans le constructeur, que le système peut appeler sans jamais créer l'écran
+        webSocketHiF.attachListenerForActivity(this);
         setTheme(fonctionUserPreferences.getThemes());
         setContentView(R.layout.activity_second_panel);
         mDrawerLayout = findViewById(R.id.layoutSecondPanel);
@@ -426,6 +424,9 @@ public class activitySecond extends AppCompatActivity implements
      * Init timer.
      */
     private void initTimer() {
+        // onResume revient à chaque retour sur l'écran : sans cette ligne chaque retour empilait un
+        // minuteur de plus, qu'aucun appel n'arrêtait
+        stopTimer();
         temps = 0;
 //	startTime = 0;   // délai avant la mise en route (0 demarre immediatement)
         if (fonctionUserPreferences.getTimeRefresh() == 0) {
@@ -433,7 +434,7 @@ public class activitySecond extends AppCompatActivity implements
         } else {
             temps = fonctionUserPreferences.getTimeRefresh() * 1000;
         }
-        timer = new Timer();             // création du timer
+        timer = new Timer("t8Refresh", true);             // création du timer, en fil démon
         tache = new TimerTask() {     // création et spécification de la tache à effectuer
             @Override
             public void run() {
@@ -443,6 +444,20 @@ public class activitySecond extends AppCompatActivity implements
         };
         timer.scheduleAtFixedRate(tache, temps, temps);
 
+    }
+
+    /**
+     * Arrête le sondage régulier.
+     */
+    private void stopTimer() {
+        if (tache != null) {
+            tache.cancel();
+            tache = null;
+        }
+        if (timer != null) {
+            timer.cancel();
+            timer = null;
+        }
     }
 
     /**
@@ -552,6 +567,8 @@ public class activitySecond extends AppCompatActivity implements
                     @Override
                     public void onSuccess(modelVersionModule versions) {
                         fonctionUserPreferences.setNewVersionModule(versions);
+                        // la réponse peut arriver après la fermeture de l'écran : pas de dialogue sur une fenêtre morte
+                        if (isFinishing() || isDestroyed()) return;
 
                         if (notification == null) {
                             notification = new fonctionT8Dialog(activitySecond.this);

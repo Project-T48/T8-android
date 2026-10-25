@@ -301,7 +301,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     public void onDestroy() {
         super.onDestroy();
         destroyed = true;
-        webSocketHiF.detachListenerWsGroup();
+        webSocketHiF.detachListenerWsGroup(this);
         wsEvents.shutdownNow();
         if (bubbleMainChat != null) {
             bubbleMainChat.remove();

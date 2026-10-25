@@ -17,7 +17,6 @@ import com.projectt48.T6.model.modelUserWs;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Executors;
 
 /**
  * Charge les profils d'une liste d'utilisateurs, les met en cache, puis rend la main à l'écran avec
@@ -126,7 +125,7 @@ public final class fonctionLoadUsers {
                 fonctionModificationInterface.convertDpToPx(context, 50),
                 fonctionModificationInterface.convertDpToPx(context, 50), true, null,
                 (adapterGroupT8) null)
-                .executeOrder(Executors.newSingleThreadExecutor(), loaded);
+                .executeOrder(loaded);
     }
 
     private void finish() {

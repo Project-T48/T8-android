@@ -732,7 +732,7 @@ public class webSocketHiF {
                         fonctionModificationInterface.convertDpToPx(context(), 100),
                         fonctionModificationInterface.convertDpToPx(context(), 100), false, null,
                         (adapterGroupT8) null)
-                        .executeOrder(Executors.newSingleThreadExecutor(), toDownload);
+                        .executeOrder(toDownload);
             });
         }
 

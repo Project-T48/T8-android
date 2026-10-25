@@ -82,7 +82,6 @@ import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executors;
 
 /**
  * The type Fonction t 8 dialog.
@@ -413,7 +412,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
 
             new callDownloadImageUserWs(context, fonctionModificationInterface.convertDpToPx(context, 100),
                     fonctionModificationInterface.convertDpToPx(context, 100), true, userImage, (adapterGroupT8) null)
-                    .executeOrder(Executors.newSingleThreadExecutor(), users);
+                    .executeOrder(users);
 
         }
 

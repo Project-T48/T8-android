@@ -1,6 +1,7 @@
 package com.project_t48.t8.fragment;
 
 import android.os.Bundle;
+import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -24,7 +25,6 @@ import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfacePickerColor;
 
 import java.text.MessageFormat;
-import java.util.Locale;
 
 /**
  * The type Fragment setting.
@@ -119,18 +119,17 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
     /**
      * The Ressource.
      */
-    private String Ressource, /**
-     * The Time string.
-     */
-    timeString;
+    private String Ressource;
     /**
      * The Adapter.
      */
     private ArrayAdapter<CharSequence> adapter;
     /**
-     * The Color.
+     * La couleur d'accent choisie dans le dialogue ; {@code null} tant qu'aucune n'a été choisie, pour que
+     * fermer le dialogue sans choisir ne réenregistre rien.
      */
-    private int color;
+    @Nullable
+    private Integer color;
 
     /**
      * On create view view.
@@ -168,7 +167,7 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
 
         Ressource = requireContext().getResources().getString(R.string.setting_label_refresh);
         label_refresh_time = getView().findViewById(R.id.label_refresh_time);
-        label_refresh_time.setText(String.format("%s %s", Ressource, timeString));
+        refreshTimeLabel();
 
         Ressource = requireContext().getResources().getString(R.string.setting_label_Size_import);
         label_Size_import = getView().findViewById(R.id.text_size_import_m_g);
@@ -234,14 +233,17 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         adapter = ArrayAdapter.createFromResource(getContext(), R.array.spiner_setting, R.layout.item_spiner);
-        int time = fonctionUserPreferences.getTimeRefresh();
-        int hours = time / 3600;
-        int minutes = (time % 3600) / 60;
-        int seconds = time % 60;
-        timeString = String.format(Locale.getDefault(), "%02d:%02d", minutes, seconds);
-        if (time == 0) {
-            timeString = "5:00";
-        }
+    }
+
+    /**
+     * Le libellé de la période de rafraîchissement, relu à chaque changement du réglage.
+     */
+    private void refreshTimeLabel() {
+        if (label_refresh_time == null || !isAdded()) return;
+        // 0 : réglage jamais choisi, la période par défaut est de cinq minutes
+        final int time = fonctionUserPreferences.getTimeRefresh() == 0 ? 300 : fonctionUserPreferences.getTimeRefresh();
+        final String label = requireContext().getResources().getString(R.string.setting_label_refresh);
+        label_refresh_time.setText(String.format("%s %s", label, DateUtils.formatElapsedTime(time)));
     }
 
     /**
@@ -270,6 +272,7 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
         }
         if (Time_spiner != fonctionUserPreferences.getTimeRefresh()) {
             ListenerSubmit(enumSetting.timeSpinner, Time_spiner);
+            refreshTimeLabel();
         }
     }
 
@@ -293,7 +296,8 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
     private void initControl() {
 
         switch_Black_Theme.setOnClickListener(v -> ListenerSubmit(enumSetting.design, switch_Black_Theme.isChecked()));
-        switch_Son.setOnClickListener(v -> ListenerSubmit(enumSetting.notificationExterne, switch_Son.isChecked()));
+        // la case est lue par getSon() : elle enregistre le réglage « son », pas « notificationExterne »
+        switch_Son.setOnClickListener(v -> ListenerSubmit(enumSetting.son, switch_Son.isChecked()));
         switch_auto_time.setOnClickListener(v -> ListenerSubmit(enumSetting.autoTime, switch_auto_time.isChecked()));
         switch_reselect.setOnClickListener(v -> ListenerSubmit(enumSetting.reselect, switch_reselect.isChecked()));
         settingAutoStartWebSocket.setOnClickListener(v -> ListenerSubmit(enumSetting.startAutoWebSocket, settingAutoStartWebSocket.isChecked()));
@@ -347,6 +351,10 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
      */
     @Override
     public void interfacePickerClose() {
-        ListenerSubmit(enumSetting.colorTheme, color);
+        // fermé sans choix : la couleur n'a pas changé, rien à enregistrer (ni dialogue « recharger »)
+        final Integer chosen = color;
+        if (chosen != null && chosen != fonctionUserPreferences.getColorTheme()) {
+            ListenerSubmit(enumSetting.colorTheme, chosen);
+        }
     }
 }

@@ -115,7 +115,8 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
      */
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         rootView = inflater.inflate(R.layout.fragment_search_group, container, false);
-        readUser();
+        // sans utilisateur courant, la liste n'a rien à montrer : retour à l'écran de connexion
+        if (redirectIfNoUser()) return rootView;
         tabLayout = rootView.findViewById(R.id.appBarLayout);
         tabLayout.setTabGravity(TabLayout.GRAVITY_FILL); // set the gravity to use when laying out the tabs.
         fonctionUserPreferences.ApplyThemeForView(tabLayout, -1);
@@ -176,14 +177,14 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
     /**
      * Read user.
      */
-    private void readUser() {
-        try {
-            if (fonctionUserPreferences.getIdUserCurrent() == null) {
-                startActivity(new Intent(getActivity(), activityCreateConnectionCompte.class));
-                getActivity().finish();
-            }
-        } catch (Exception ignored) {
-        }
+    private boolean redirectIfNoUser() {
+        // getIdUserCurrent() rend une chaîne vide, jamais null, quand personne n'est connecté
+        if (!fonctionUserPreferences.getIdUserCurrent().isEmpty()) return false;
+        final android.app.Activity activity = getActivity();
+        if (activity == null) return true;
+        startActivity(new Intent(activity, activityCreateConnectionCompte.class));
+        activity.finish();
+        return true;
     }
 
     /**

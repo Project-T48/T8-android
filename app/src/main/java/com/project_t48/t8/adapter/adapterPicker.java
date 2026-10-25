@@ -1,7 +1,6 @@
 package com.project_t48.t8.adapter;
 
 import android.content.Context;
-import android.graphics.Color;
 import android.net.Uri;
 import android.view.LayoutInflater;
 import android.view.View;

@@ -57,16 +57,18 @@ public class fragmentScreenFirstConnection extends AppCompatActivity {
      */
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        // le thème se pose avant la création de l'écran : après, il n'est plus appliqué
+        setTheme(fonctionUserPreferences.getThemes());
         super.onCreate(savedInstanceState);
         setContentView(R.layout.splash_screen_first_load);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        setTheme(fonctionUserPreferences.getThemes());
         vpPager = findViewById(R.id.pager_introduction);
         dotContainer = findViewById(R.id.dotContainer);
         adapterViewPager = new MyPagerAdapter(getSupportFragmentManager());
         vpPager.setAdapter(adapterViewPager);
         vpPager.setPageTransformer(true, new HingeTransformation());
-        createDot(0);
+        // après une rotation la page restaurée n'est pas la première
+        createDot(vpPager.getCurrentItem());
         Button skip = findViewById(R.id.Skip);
         skip.setText("SKIP");
         skip.setOnClickListener(v -> {

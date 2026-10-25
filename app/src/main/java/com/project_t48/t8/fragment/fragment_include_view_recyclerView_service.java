@@ -67,7 +67,6 @@ import com.projectt48.T6.model.modelMessageGroup;
 import com.project_t48.t8.model.modelPublicInfo;
 import com.projectt48.T6.model.modelReportedWsResponse;
 import com.projectt48.T6.model.modelRequestGroup;
-import com.projectt48.T6.model.modelUserWs;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
 import java.io.File;

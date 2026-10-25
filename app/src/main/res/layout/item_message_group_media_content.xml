@@ -90,7 +90,7 @@
             android:layout_height="50dp"
             android:layout_marginTop="8dp"
             android:layout_marginBottom="24dp"
-            android:contentDescription="TODO"
+            android:contentDescription="@string/message_author_photo"
             android:visibility="visible"
             app:layout_constraintBottom_toTopOf="@+id/recyclerView_creator_for_media_content"
             app:layout_constraintEnd_toEndOf="parent"

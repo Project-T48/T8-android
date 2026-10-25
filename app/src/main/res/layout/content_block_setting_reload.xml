@@ -23,14 +23,13 @@
 
     <Button
         android:id="@+id/button_reload"
-        style="@style/ButtonStyleGreen"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="24dp"
         android:layout_marginTop="8dp"
         android:layout_marginEnd="24dp"
         tools:text="Button"
-        android:theme="@style/ButtonStyleGreen"
+        android:theme="@style/ThemeOverlay.T8.Button.Green"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"

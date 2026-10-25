@@ -25,7 +25,7 @@
         style="@style/Widget.AppCompat.ProgressBar.Horizontal"
         android:layout_width="150dp"
         android:layout_height="25dp"
-        android:theme="@style/ButtonStylePink"
+        android:theme="@style/ThemeOverlay.T8.Button.Pink"
         android:visibility="visible"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="@+id/status_ok_item_circle_purchase"

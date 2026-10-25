@@ -84,32 +84,30 @@
         <item name="android:textSize">12sp</item>
     </style>
 
-    <style name="ButtonStyleRed">
+    <!--
+        Surcouches de thème des boutons : elles se posent par android:theme, jamais par style=.
+        Elles ne portent que des attributs de thème (colorButtonNormal, colorControlHighlight), qu'une
+        vue ne lit pas dans son style. Sans parent de thème complet, aucune d'elles ne réapplique la
+        palette AppCompat claire : les quatre se comportent de la même façon en mode sombre.
+    -->
+    <style name="ThemeOverlay.T8.Button.Red" parent="ThemeOverlay.AppCompat">
         <item name="colorControlHighlight">@color/color_Red_Dark</item>
         <item name="colorButtonNormal">@color/color_Red_Light</item>
-        <item name="background">@drawable/shadow_type1</item>
-
     </style>
 
-    <style name="ButtonStyleGreen" parent="Theme.AppCompat.Light">
-        <item name="colorControlHighlight">#E0F2F1</item>
-        <item name="colorButtonNormal">#009688</item>
-        <item name="background">@drawable/shadow_type1</item>
-
+    <style name="ThemeOverlay.T8.Button.Green" parent="ThemeOverlay.AppCompat">
+        <item name="colorControlHighlight">@color/button_green_highlight</item>
+        <item name="colorButtonNormal">@color/button_green</item>
     </style>
 
-    <style name="ButtonStylePink">
-        <item name="colorButtonNormal">#E91E63</item>
-        <item name="colorControlHighlight">#FCE4EC</item>
-        <item name="background">@drawable/shadow_type1</item>
-
+    <style name="ThemeOverlay.T8.Button.Pink" parent="ThemeOverlay.AppCompat">
+        <item name="colorButtonNormal">@color/button_pink</item>
+        <item name="colorControlHighlight">@color/button_pink_highlight</item>
     </style>
 
-    <style name="ButtonStyleBlue" parent="Theme.AppCompat.Light">
-        <item name="colorButtonNormal">#2962FF</item>
-        <item name="colorControlHighlight">#FCE4EC</item>
-        <item name="background">@drawable/shadow_type1</item>
-
+    <style name="ThemeOverlay.T8.Button.Blue" parent="ThemeOverlay.AppCompat">
+        <item name="colorButtonNormal">@color/color_Blue_Dark</item>
+        <item name="colorControlHighlight">@color/button_blue_highlight</item>
     </style>
 
 </resources>

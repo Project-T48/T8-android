@@ -9,7 +9,6 @@
 
     <Button
         android:id="@+id/button_signal_user"
-        style="@style/ButtonStyleBlue"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
@@ -17,7 +16,7 @@
         android:layout_marginEnd="16dp"
         android:elevation="30dp"
         tools:text="Button"
-        android:theme="@style/ButtonStyleRed"
+        android:theme="@style/ThemeOverlay.T8.Button.Red"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"

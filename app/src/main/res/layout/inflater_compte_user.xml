@@ -181,7 +181,7 @@
                     android:layout_marginBottom="8dp"
                     android:background="@drawable/shadow_type2"
                     android:elevation="5dp"
-                    android:theme="@style/ButtonStylePink"
+                    android:theme="@style/ThemeOverlay.T8.Button.Pink"
                     app:layout_constraintBottom_toBottomOf="@+id/Read_13_circle_label"
                     app:layout_constraintEnd_toStartOf="@+id/modifRead_13_circle"
                     app:layout_constraintHorizontal_bias="1.0"

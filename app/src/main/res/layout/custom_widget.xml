@@ -27,7 +27,7 @@
         android:layout_height="40dp"
         android:layout_marginStart="12dp"
         android:background="@drawable/bar_backround"
-        android:backgroundTint="#673AB7"
+        android:backgroundTint="@color/notification_badge"
         app:layout_constraintBottom_toBottomOf="@+id/image_view"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.0"
@@ -89,11 +89,7 @@
             android:layout_marginBottom="5dp"
             android:background="@drawable/bar_backround"
             android:elevation="15dp"
-            android:padding="7dp"
-            android:theme="@style/Theme.MaterialComponents.NoActionBar"
-            app:tabIndicatorColor="@color/color_Blue_Grey_var_4"
-            app:tabSelectedTextColor="@color/color_Blue_Dark"
-            app:tabTextColor="@color/color_Blue_Light" />
+            android:padding="7dp" />
 
         <include
             android:id="@+id/include_activity_message"

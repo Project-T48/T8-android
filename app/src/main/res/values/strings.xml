@@ -65,6 +65,10 @@
     <string name="permission_overlay_message">Les discussions s\'ouvrent dans une bulle qui flotte par-dessus les autres applications. Pour l\'afficher, T8 a besoin de l\'autorisation « Afficher par-dessus les autres applications ». Elle ne sert qu\'à cette bulle.</string>
     <string name="permission_overlay_allow">Autoriser</string>
     <string name="permission_overlay_later">Plus tard</string>
+    <string name="send_message">Envoyer le message</string>
+    <string name="close">Fermer</string>
+    <string name="camera_close">Fermer la caméra</string>
+    <string name="message_author_photo">Photo de l\'auteur du message</string>
     <string name="error_circles_missing">Les cercles n\'ont pas pu être chargés. Vérifiez votre connexion puis relancez T8.</string>
 
     <string name="BackTimeExit">Appuyer de nouveaux pour quitter T8</string>

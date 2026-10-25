@@ -10,10 +10,9 @@
         android:layout_width="50dp"
         android:layout_height="50dp"
         android:layout_gravity="end"
-        android:background="@drawable/add"
+        android:background="@drawable/close"
         android:backgroundTint="@color/color_Red_Light"
-        android:contentDescription="TODO"
-        android:rotation="45" />
+        android:contentDescription="@string/close" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/mediaContentView"

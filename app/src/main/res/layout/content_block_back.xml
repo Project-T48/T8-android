@@ -7,14 +7,13 @@
 
     <Button
         android:id="@+id/button_no"
-        style="@style/ButtonStyleGreen"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="8dp"
         android:minHeight="48dp"
         tools:text="Button"
-        android:theme="@style/ButtonStyleGreen"
+        android:theme="@style/ThemeOverlay.T8.Button.Green"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@+id/buttonExit"
         app:layout_constraintStart_toStartOf="parent"
@@ -22,14 +21,13 @@
 
     <Button
         android:id="@+id/buttonExit"
-        style="@style/ButtonStyleRed"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:layout_marginEnd="16dp"
         android:minHeight="48dp"
         tools:text="Button"
-        android:theme="@style/ButtonStyleRed"
+        android:theme="@style/ThemeOverlay.T8.Button.Red"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/button_no"

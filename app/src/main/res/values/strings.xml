@@ -197,6 +197,7 @@
         veuillez retenter l\'opération dans une trentaine de minutes
         ou contacter l\'équipe de développement.</string>
     <string name="error_Compte_Exist">Impossible de créer votre compte ,email deja atribués</string>
+    <string name="error_Email_Invalid">Cette adresse mail n\'est pas valide</string>
     <string name="error_Group_Exist">Impossible de créer ce group ,un group possedant le
         même nom existe </string>
 

@@ -159,9 +159,9 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
             if (identifiant_edit.getText().length() != 0
                     && fonctionProtectedUser.isValidEmailAddress(identifiant_edit.getText().toString())
                     && password_edit.getText().length() != 0
-                    && password_edit.getText().length() > 8
+                    && password_edit.getText().length() >= 8
                     && verification_edit.getText().length() != 0
-                    && verification_edit.getText().length() > 8
+                    && verification_edit.getText().length() >= 8
                     && password_edit.getText().toString().equals(verification_edit.getText().toString())
                     && nom_edit.getText().length() != 0) {
                 final String email = identifiant_edit.getText().toString();
@@ -187,13 +187,15 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
 
                             @Override
                             public void onFailure(@Nullable String raison) {
-                                erreurCompte(R.string.error_Compte_Exist);
+                                // la vérification n'a pas abouti : on ne sait pas si l'adresse est prise
+                                erreurCompte("network".equals(raison)
+                                        ? R.string.login_error_network : R.string.error_text_inconnue);
                             }
                         });
             } else {
                 disposeProgressButton.Dispose();
                 if (!fonctionProtectedUser.isValidEmailAddress(identifiant_edit.getText().toString())) {
-                    fonctionSnackBarService.make(getActivity(), getActivity().getString(R.string.error_Compte_Exist), Snackbar.LENGTH_LONG).show();
+                    fonctionSnackBarService.make(getActivity(), getActivity().getString(R.string.error_Email_Invalid), Snackbar.LENGTH_LONG).show();
                     identifiant_edit.startAnimation(AnimationUtils.loadAnimation(getActivity(), R.anim.vibration_text));
                 }
                 if (identifiant_edit.getText().length() == 0) {

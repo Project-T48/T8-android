@@ -98,7 +98,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionSecu
     /**
      * The Map id position.
      */
-    private final HashMap<String, Integer> mapIdPosition = new HashMap<>();
+    private final java.util.Map<String, Integer> mapIdPosition = java.util.Collections.synchronizedMap(new HashMap<>());
     /**
      * The User read reported.
      */
@@ -147,8 +147,13 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionSecu
         this.displayError = displayError;
         this.modelGroups = new ArrayList<>();
         this.modelRequestGroupUsers = new ArrayList<>();
-        this.CircleUser = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null).getActualCircle().getIdCircle();
-        this.userReadReported = fonctionUserPreferences.getUsersExtra(fonctionUserPreferences.getIdUserCurrent()).isRead13Circle();
+        // sans cercle connu (liste vide, profil pas encore arrivé) il n'y a pas d'identifiant à garder
+        final com.projectt48.T6.model.modelCircle actualCircle =
+                new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null).getActualCircle();
+        this.CircleUser = actualCircle != null ? actualCircle.getIdCircle() : null;
+        final com.projectt48.T6.model.modelUserExtra userExtra =
+                fonctionUserPreferences.getUsersExtra(fonctionUserPreferences.getIdUserCurrent());
+        this.userReadReported = userExtra != null && userExtra.isRead13Circle();
     }
 
     /**
@@ -160,7 +165,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionSecu
     @Nullable
     public modelGroup getItemGroup(int position) {
         List<modelGroup> list = this.modelGroups;
-        if (list.size() > 0) {
+        if (position >= 0 && position < list.size()) {
             return list.get(position);
         } else return null;
     }
@@ -424,7 +429,10 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionSecu
      * @return the item position by id
      */
     public int getItemPositionById(String id) {
-        return mapIdPosition.get(id);
+        // -1 quand le groupe n'a pas (encore) de ligne : la table rendait un Integer nul, dont le
+        // déballage levait une exception, et 0 est une position valide
+        final Integer position = id != null ? mapIdPosition.get(id) : null;
+        return position != null ? position : -1;
     }
 
     /**
@@ -851,8 +859,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionSecu
                 image_user.setOnClickListener(v -> new fonctionT8Dialog(context).dialogInfoPublic(view.getRootView(), userZero, userService, item, null, null));
 
                 purge.setOnClickListener(v -> {
-                    fonctionUserPreferences.deleteDirectory(new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS) + "/T8/GroupId_" + item.getIdGroup()));
-                    context.deleteFile(item.getIdGroup());
+                    fonctionUserPreferences.purgeGroup(context, item.getIdGroup());
                     fonctionSnackBarService.make(context, "purge du groupe terminé", Snackbar.LENGTH_LONG).show();
                 });
                 remove.setOnClickListener(v1 -> new fonctionT8Dialog(context).PopupGroupFirstAction(item, adapterGroupT8, position, displayError));

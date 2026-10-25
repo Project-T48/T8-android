@@ -24,5 +24,7 @@ public class T8Context extends Application {
         appContext = getApplicationContext();
         appContext.setTheme(fonctionUserPreferences.getThemes());
         handler = new Handler(getMainLooper());
+        // les clés du flux écrites en clair par une version précédente sont chiffrées dès le lancement
+        fonctionUserPreferences.migrateSecrets();
     }
 }

@@ -21,6 +21,7 @@ import android.hardware.camera2.TotalCaptureResult;
 import android.hardware.camera2.params.StreamConfigurationMap;
 import android.media.Image;
 import android.media.ImageReader;
+import android.os.Handler;
 import android.util.Log;
 import android.util.Size;
 import android.util.SparseIntArray;
@@ -98,15 +99,28 @@ public class cameraPartPhoto {
         @Override
         public void onImageAvailable(@Nullable ImageReader reader) {
 
-            if (reader != null) {
-                if (common.mBackgroundHandler == null) common.startBackgroundThread();
-                common.mBackgroundHandler.post(new ImageSaver(reader.acquireLatestImage(), result));
+            if (reader == null) return;
+
+            final Image image;
+            try {
+                image = reader.acquireLatestImage();
+            } catch (IllegalStateException e) {
+                // trop d'images détenues à la fois : celle-ci est perdue, le lecteur reste utilisable
+                e.printStackTrace();
+                return;
             }
+            if (image == null) return;
+
+            // le gestionnaire peut disparaître entre deux lignes (fermeture de la caméra) : on le lit
+            // une fois, et si le fil ne prend plus rien l'image est traitée ici plutôt que perdue
+            final ImageSaver saver = new ImageSaver(image, result);
+            final Handler handler = common.mBackgroundHandler;
+            if (handler == null || !handler.post(saver)) saver.run();
         }
 
     };
     @Nullable
-    private CameraCaptureSession mCaptureSession;
+    private volatile CameraCaptureSession mCaptureSession;
     @Nullable
     private ImageReader mImageReader;
     private CaptureRequest.Builder mPreviewRequestBuilder;
@@ -176,8 +190,15 @@ public class cameraPartPhoto {
     @SuppressWarnings("SuspiciousNameCombination")
     private void setUpCameraOutputs(int width, int height) {
         CameraManager manager = (CameraManager) common.context.getSystemService(Context.CAMERA_SERVICE);
+        if (manager == null || common.mCameraId == null) return;
         try {
             CameraCharacteristics characteristics = manager.getCameraCharacteristics(common.mCameraId);
+
+            // un lecteur resté ouvert par une ouverture précédente fuirait ses tampons
+            if (mImageReader != null) {
+                mImageReader.close();
+                mImageReader = null;
+            }
 
             Integer facing = characteristics.get(CameraCharacteristics.LENS_FACING);
             if (facing != null) {
@@ -246,9 +267,12 @@ public class cameraPartPhoto {
                     int orientation = common.context.getResources().getConfiguration().orientation;
                     Boolean available = characteristics.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
                     common.mFlashSupported = available != null && available;
+                    // une distance de mise au point minimale nulle désigne un objectif à focale fixe
+                    Float minimumFocus = characteristics.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE);
+                    common.mAutoFocusSupported = minimumFocus != null && minimumFocus > 0;
                 }
             }
-        } catch (CameraAccessException e) {
+        } catch (CameraAccessException | IllegalArgumentException e) {
             e.printStackTrace();
         } catch (NullPointerException ignored) {
         }
@@ -259,6 +283,9 @@ public class cameraPartPhoto {
         if (!common.textureView.isAvailable()) {
             common.textureView.setSurfaceTextureListener(common.mSurfaceTextureListener);
         }
+        // closeDevice() arrête le fil : sans lui les rappels tomberaient sur le fil d'affichage
+        common.ensureBackgroundThread();
+        if (!common.ensureCameraId()) return;
         setUpCameraOutputs(width, height);
         common.configureTransform(width, height);
         final CameraManager manager = (CameraManager) common.context.getSystemService(Context.CAMERA_SERVICE);
@@ -276,7 +303,7 @@ public class cameraPartPhoto {
 
             opening = true;
             manager.openCamera(common.mCameraId, mStateCallback, common.mBackgroundHandler);
-        } catch (CameraAccessException | SecurityException e) {
+        } catch (CameraAccessException | SecurityException | IllegalArgumentException e) {
             e.printStackTrace();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -287,10 +314,14 @@ public class cameraPartPhoto {
     }
 
     public void closeCamera() {
+        boolean acquired = false;
         try {
-            mCameraOpenCloseLock.acquire();
-            if (null != mCaptureSession) {
-                mCaptureSession.close();
+            // appelé depuis le fil d'affichage : une attente sans limite le figerait si l'ouverture ne
+            // se termine jamais. Au-delà du délai on referme quand même, sans le permis.
+            acquired = mCameraOpenCloseLock.tryAcquire(2500, TimeUnit.MILLISECONDS);
+            final CameraCaptureSession session = mCaptureSession;
+            if (null != session) {
+                session.close();
                 mCaptureSession = null;
             }
             if (null != common.mCameraDevice) {
@@ -307,9 +338,10 @@ public class cameraPartPhoto {
             }
 
         } catch (InterruptedException e) {
-            throw new RuntimeException("Interrupted while trying to lock camera closing.", e);
+            // on referme malgré tout : le drapeau est reposé pour l'appelant
+            Thread.currentThread().interrupt();
         } finally {
-            mCameraOpenCloseLock.release();
+            if (acquired) mCameraOpenCloseLock.release();
         }
     }
 
@@ -370,7 +402,8 @@ public class cameraPartPhoto {
      * Initiate a still image capture.
      */
     public void takePicture() {
-        if (common.mCameraId.equals(String.valueOf(CameraCharacteristics.LENS_FACING_FRONT))) {
+        // la mise au point ne se verrouille que sur un objectif qui sait la faire
+        if (common.mAutoFocusSupported) {
             lockFocus();
         } else {
             captureStillPicture();
@@ -385,17 +418,19 @@ public class cameraPartPhoto {
             mState = STATE_WAITING_LOCK;
             mCaptureSession.capture(mPreviewRequestBuilder.build(), mCaptureCallback,
                     common.mBackgroundHandler);
-        } catch (CameraAccessException | NullPointerException e) {
+        } catch (CameraAccessException | IllegalStateException | NullPointerException e) {
             reopenCamera();
         }
     }
 
+    /**
+     * Change de caméra.
+     *
+     * @param face vrai si l'écran affiche la caméra frontale, qu'on remplace alors par la dorsale ;
+     *             faux pour l'inverse
+     */
     public void setCameraBack(boolean face) {
-        if (face) {
-            common.mCameraId = String.valueOf(CameraCharacteristics.LENS_FACING_BACK);
-            reopenCamera();
-        } else {
-            common.mCameraId = String.valueOf(CameraCharacteristics.LENS_FACING_FRONT);
+        if (common.selectCamera(face ? CameraCharacteristics.LENS_FACING_BACK : CameraCharacteristics.LENS_FACING_FRONT)) {
             reopenCamera();
         }
     }
@@ -413,7 +448,9 @@ public class cameraPartPhoto {
             // Tell #mCaptureCallback to wait for the precapture sequence to be set.
             mState = STATE_WAITING_PRECAPTURE;
             mCaptureSession.capture(mPreviewRequestBuilder.build(), mCaptureCallback, common.mBackgroundHandler);
-        } catch (CameraAccessException e) {
+        } catch (CameraAccessException | IllegalStateException | NullPointerException e) {
+            // la session s'est fermée sous nos pieds : plus rien à attendre
+            mState = STATE_PREVIEW;
             e.printStackTrace();
         }
     }
@@ -426,9 +463,15 @@ public class cameraPartPhoto {
             if (null == common.mCameraDevice || windowManager == null) {
                 return;
             }
+            final CameraCaptureSession session = mCaptureSession;
+            final ImageReader imageReader = mImageReader;
+            if (session == null || imageReader == null) {
+                mState = STATE_PREVIEW;
+                return;
+            }
             final CaptureRequest.Builder captureBuilder =
                     common.mCameraDevice.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE);
-            captureBuilder.addTarget(mImageReader.getSurface());
+            captureBuilder.addTarget(imageReader.getSurface());
 
             // Use the same AE and AF modes as the preview.
             captureBuilder.set(CaptureRequest.CONTROL_AF_MODE,
@@ -448,10 +491,11 @@ public class cameraPartPhoto {
                     unlockFocus();
                 }
             };
-            mCaptureSession.stopRepeating();
-            mCaptureSession.capture(captureBuilder.build(), CaptureCallback, null);
+            session.stopRepeating();
+            session.capture(captureBuilder.build(), CaptureCallback, null);
 
-        } catch (CameraAccessException e) {
+        } catch (CameraAccessException | IllegalStateException e) {
+            mState = STATE_PREVIEW;
             e.printStackTrace();
         }
     }
@@ -469,7 +513,9 @@ public class cameraPartPhoto {
             mState = STATE_PREVIEW;
             mCaptureSession.setRepeatingRequest(mPreviewRequest, mCaptureCallback,
                     common.mBackgroundHandler);
-        } catch (CameraAccessException e) {
+        } catch (CameraAccessException | IllegalStateException | NullPointerException e) {
+            // caméra fermée pendant la prise de vue : il n'y a plus d'aperçu à relancer
+            mState = STATE_PREVIEW;
             e.printStackTrace();
         }
     }
@@ -502,13 +548,21 @@ public class cameraPartPhoto {
 
         @Override
         public void run() {
-            if (mImage != null) {
-                ByteBuffer buffer = mImage.getPlanes()[0].getBuffer();
-                byte[] bytes = new byte[buffer.remaining()];
-                buffer.get(bytes);
+            if (mImage == null) return;
+
+            byte[] bytes = null;
+            try {
+                final Image.Plane[] planes = mImage.getPlanes();
+                if (planes != null && planes.length > 0) {
+                    final ByteBuffer buffer = planes[0].getBuffer();
+                    bytes = new byte[buffer.remaining()];
+                    buffer.get(bytes);
+                }
+            } finally {
+                // l'image doit toujours repartir au lecteur, sans quoi il se bloque une fois plein
                 mImage.close();
-                result.byteCamera(bytes);
             }
+            if (bytes != null && result != null) result.byteCamera(bytes);
         }
     }
 
@@ -526,9 +580,10 @@ public class cameraPartPhoto {
                 case STATE_WAITING_LOCK -> {
                     Integer afState = result.get(CaptureResult.CONTROL_AF_STATE);
                     if (afState == null) {
-                        if (!common.mCameraId.equals(String.valueOf(CameraCharacteristics.LENS_FACING_FRONT))) {
-                            mState = STATE_PICTURE_TAKEN;
-                        }
+                        // pas d'état de mise au point (objectif à focale fixe) : on photographie. L'état
+                        // doit avancer dans tous les cas — il ne le faisait que pour l'une des deux caméras,
+                        // et chaque rappel suivant déclenchait alors une photo de plus.
+                        mState = STATE_PICTURE_TAKEN;
                         captureStillPicture();
 
                     } else if (CaptureResult.CONTROL_AF_STATE_FOCUSED_LOCKED == afState ||

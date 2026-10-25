@@ -30,14 +30,23 @@ public class serviceWait extends Service {
     private static final String Service_Running_Notification_ID = "t8-001";
     private static final int FINAL_ID_Service = 11;
 
+    /**
+     * Ces trois champs, dont les deux premiers statiques, retenaient la fenêtre d'attente et son
+     * WebView au-delà de la vie du service.
+     */
     @Nullable
-    private static WindowManager mWindowManager;
+    private WindowManager mWindowManager;
     @Nullable
-    private static LayoutInflater inflater;
+    private LayoutInflater inflater;
+    @Nullable
     private View waitRoot;
+    @Nullable
+    private WebView viewWait;
     private NotificationManagerCompat manager;
 
     private void display() {
+        if (inflater == null || mWindowManager == null) return;
+
         WindowManager.LayoutParams paramsWait;
         paramsWait = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
@@ -50,14 +59,40 @@ public class serviceWait extends Service {
         waitRoot = inflater.inflate(R.layout.custom_widget_wait, null);
         waitRoot.setBackgroundColor(Color.TRANSPARENT);
 
-        WebView viewWait = waitRoot.findViewById(R.id.view_wait);
+        viewWait = waitRoot.findViewById(R.id.view_wait);
         viewWait.setWebViewClient(new WebViewClient());
         fonctionUserPreferences.ApplyThemeForView(viewWait, -1);
 
         viewWait.loadUrl("file:///android_asset/wait.html");
         waitRoot.setVisibility(View.VISIBLE);
-        mWindowManager.addView(waitRoot, paramsWait);
+        try {
+            mWindowManager.addView(waitRoot, paramsWait);
+        } catch (RuntimeException e) {
+            // sans la permission de superposition la fenêtre est refusée (BadTokenException) :
+            // l'attente n'a plus d'objet, et ne doit pas faire tomber le service
+            Log.e("serviceWait", "fenêtre d'attente refusée : " + e);
+            removeOverlay();
+            stopSelf();
+        }
+    }
 
+    /**
+     * Retire la fenêtre d'attente, si elle a été posée, puis libère son WebView.
+     */
+    private void removeOverlay() {
+        final View root = waitRoot;
+        waitRoot = null;
+        if (root != null && mWindowManager != null) {
+            try {
+                mWindowManager.removeViewImmediate(root);
+            } catch (IllegalArgumentException ignored) {
+                // jamais ajoutée, ou déjà retirée
+            }
+        }
+        if (viewWait != null) {
+            viewWait.destroy();
+            viewWait = null;
+        }
     }
 
     public void onCreate() {
@@ -80,8 +115,9 @@ public class serviceWait extends Service {
     public void onDestroy() {
         super.onDestroy();
         Log.e("serviceWait", "onDestroy: ");
-        manager.cancel(FINAL_ID_Service);
-        mWindowManager.removeViewImmediate(waitRoot);
+        // chacun peut manquer : onCreate a pu échouer avant de les poser
+        if (manager != null) manager.cancel(FINAL_ID_Service);
+        removeOverlay();
         mWindowManager = null;
         inflater = null;
     }

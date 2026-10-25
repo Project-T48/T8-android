@@ -26,6 +26,7 @@ import androidx.core.content.ContextCompat;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
+import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
 import com.project_t48.t8.fonction.fonctionFirstActivityCallNetwork;
@@ -56,8 +57,12 @@ retirer l'encodage de la base de donné avant toutes chose puis reverifier
  */
 public class activityFirst extends AppCompatActivity implements fonctionFirstActivityCallNetwork.update {
 
+    /**
+     * Le dialogue affiché. Ce champ était statique : un dialogue retient son activité, et la classe
+     * retenait donc la dernière activité détruite.
+     */
     @Nullable
-    public static AlertDialog alert;
+    public AlertDialog alert;
     private Intent intent;
     /**
      * The Info chargement.
@@ -129,9 +134,14 @@ public class activityFirst extends AppCompatActivity implements fonctionFirstAct
     @Override
     public void onDestroy() {
         super.onDestroy();
-        if (alert != null && !this.isFinishing()) {
-            alert.dismiss();
-            alert.cancel();
+        // refermé même quand l'activité se termine : c'est alors que la fenêtre fuit
+        if (alert != null) {
+            try {
+                alert.dismiss();
+            } catch (IllegalArgumentException ignored) {
+                // fenêtre déjà détachée
+            }
+            alert = null;
         }
         this.finishAffinity();
         this.finishAndRemoveTask();
@@ -239,9 +249,25 @@ public class activityFirst extends AppCompatActivity implements fonctionFirstAct
      * Start app.
      */
     private void startApp() {
-        String idUser = fonctionUserPreferences.getIdUserCurrent();
+        final String idUser = fonctionUserPreferences.getIdUserCurrent();
+        if (idUser.isEmpty()) {
+            cleanAndReboot();
+            return;
+        }
+
+        // le profil peut devoir être demandé au serveur : ce n'est pas au fil d'affichage de l'attendre
+        t8Call.run(() -> {
+            final boolean known = getUserService(idUser) != null;
+            fonctionCallHandlerSecure.runOnUiThread(() -> startApp(idUser, known));
+        });
+    }
+
+    /**
+     * La suite du démarrage, une fois su si le profil de l'utilisateur courant est connu.
+     */
+    private void startApp(@NonNull String idUser, boolean userKnown) {
         if (!idUser.isEmpty()) {
-            if (getUserService(idUser) != null) {
+            if (userKnown) {
                 ArrayList<modelCircle> model = fonctionUserPreferences.getCircleAll();
                 if (!model.isEmpty()) {
                     modelCircle CircleUser = new fonctionCompilCircleRule(idUser, null).getActualCircle();

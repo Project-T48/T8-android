@@ -40,6 +40,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.Executors;
 
 public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
@@ -166,7 +167,8 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
         List<modelMessageGroup> list = getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup());
         if (list != null && !list.isEmpty()) {
             for (int i = 0; i < list.size(); i++) {
-                if (list.get(i).getIdMessage().equals(id)) {
+                // la ligne d'attente d'un rechargement est un null dans la liste
+                if (list.get(i) != null && list.get(i).getIdMessage().equals(id)) {
                     position = i;
                 }
 
@@ -285,26 +287,52 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      * @param reverseOrder  the reverse order
      */
     public void addAll(@Nullable ArrayList<modelMessageGroup> messageGroups, boolean reverseOrder) {
-        if (messageGroups != null) {
-            ArrayList<modelUserWs> userGroups = new ArrayList<>();
-            for (int i = 0; i < messageGroups.size(); i++) {
-                messageGroups.get(i).setObsolete(isObsolete(messageGroups.get(i).getDate(), messageGroups.get(i).getIdUser()));
+        if (messageGroups == null) return;
 
-                modelUserWs userGroup = getUserService(messageGroups.get(i).getIdUser());
-                if (userGroup != null && getImageUser(userGroup.getIdUser()) == null
-                        && userGroup.getPhotoUser() != null && !userGroup.getPhotoUser().isEmpty()
-                        && !userGroups.contains(userGroup)) {
-                    userGroups.add(userGroup);
-                }
+        final String idGroup = recyclerViewService.getCurrentGroup().getIdGroup();
+        final ArrayList<modelMessageGroup> toAdd = new ArrayList<>();
+        final ArrayList<modelUserWs> userGroups = new ArrayList<>();
+        for (modelMessageGroup message : messageGroups) {
+            if (message == null) continue;
+            message.setObsolete(isObsolete(message.getDate(), message.getIdUser()));
+            toAdd.add(message);
+
+            modelUserWs userGroup = getUserService(message.getIdUser());
+            if (userGroup != null && getImageUser(userGroup.getIdUser()) == null
+                    && userGroup.getPhotoUser() != null && !userGroup.getPhotoUser().isEmpty()
+                    && !userGroups.contains(userGroup)) {
+                userGroups.add(userGroup);
             }
+        }
+        if (!userGroups.isEmpty()) {
             new callDownloadImageUserWs(context, fonctionModificationInterface.convertDpToPx(context, 50),
                     fonctionModificationInterface.convertDpToPx(context, 50), false, null, this)
                     .executeOrder(Executors.newSingleThreadExecutor(), userGroups);
-
-            addMessageToGroup(recyclerViewService.getCurrentGroup().getIdGroup(), reverseOrder, messageGroups);
-            fonctionCallHandlerSecure.runOnUiThread(() -> notifyItemInserted(getItemCount() - 1));
-            setReload(false);
         }
+
+        // la liste et ses annonces changent d'un seul tenant, sur le fil d'affichage : annoncer
+        // depuis un autre fil laissait RecyclerView compter autre chose que l'adaptateur
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            final ArrayList<modelMessageGroup> list = getMapMessageGroups(idGroup);
+            if (list == null) {
+                setReload(false);
+                return;
+            }
+
+            final boolean placeholder;
+            final int start;
+            synchronized (list) {
+                // la ligne d'attente d'un rechargement disparaît avec l'arrivée de ce qu'elle attendait
+                placeholder = list.removeIf(Objects::isNull);
+                start = reverseOrder ? 0 : list.size();
+                addMessageToGroup(idGroup, reverseOrder, toAdd);
+            }
+            if (placeholder) notifyItemRemoved(0);
+            // toute la plage est annoncée : une seule insertion annoncée pour N éléments ajoutés
+            // laissait RecyclerView avec N - 1 éléments de retard
+            if (!toAdd.isEmpty()) notifyItemRangeInserted(start, toAdd.size());
+            setReload(false);
+        });
     }
 
     /**
@@ -313,24 +341,36 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      * @param idUser the id user
      */
     public void removeUserPresCall(@NonNull String idUser) {
-        if (recyclerViewService != null && recyclerViewService.getCurrentGroup() != null && recyclerViewService.getCurrentGroup().getIdGroup() != null && getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()) != null) {
-            new Thread(() -> {
-                for (Iterator<modelMessageGroup> it = getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).iterator(); it.hasNext(); ) {
-                    modelMessageGroup messageGroup = it.next();
-                    if ((idUser.equals(messageGroup.getIdUser()) && messageGroup.getTagMessage() != null) && messageGroup.getTagMessage().equals(presCallMessageWs) && getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()) != null) {
+        if (recyclerViewService == null || recyclerViewService.getCurrentGroup() == null
+                || recyclerViewService.getCurrentGroup().getIdGroup() == null) return;
+
+        final String idGroup = recyclerViewService.getCurrentGroup().getIdGroup();
+        // la liste et l'annonce du retrait vont ensemble, sur le fil d'affichage : le fil brut qui
+        // faisait ce travail modifiait la liste pendant que RecyclerView la lisait
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            final ArrayList<modelMessageGroup> messages = getMapMessageGroups(idGroup);
+            if (messages == null) return;
+
+            int removed = -1;
+            synchronized (messages) {
+                for (int i = 0; i < messages.size(); i++) {
+                    final modelMessageGroup messageGroup = messages.get(i);
+                    if (messageGroup != null && idUser.equals(messageGroup.getIdUser())
+                            && presCallMessageWs.equals(messageGroup.getTagMessage())) {
                         // l'index se prend avant la suppression, la notification part après :
                         // l'ordre inverse annonçait un retrait alors que getItemCount() comptait
                         // encore l'élément, ce que RecyclerView refuse
-                        final int removed = getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).indexOf(messageGroup);
-                        it.remove();
-                        setReload(false);
-                        notifyRemoval(removed);
+                        removed = i;
+                        messages.remove(i);
                         break;
                     }
                 }
-
-            }).start();
-        }
+            }
+            if (removed >= 0) {
+                setReload(false);
+                notifyRemoval(removed);
+            }
+        });
     }
 
     /**
@@ -405,7 +445,7 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
                 for (int i = 0; getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).size() > i; i++) {
                     modelMessageGroup tempo = getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).get(i);
                     // un message sans drapeau existe : le vérifier ici évite de le déréférencer
-                    if (tempo.getTagMessage() != null && tempo.getIdUser().equals(message.getIdUser())
+                    if (tempo != null && tempo.getTagMessage() != null && tempo.getIdUser().equals(message.getIdUser())
                             && tempo.getTagMessage().equals(presCallMessageWs)) {
                         if (preCallMessageUser == null) preCallMessageUser = tempo;
                         else deleteOldFuturePresCallMessage.add(i);
@@ -543,11 +583,38 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      * @param parent the parent
      */
     public void addReload(@NonNull RecyclerView parent) {
-        if (getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()) != null) {
-            getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).add(0, null);
-            notifyItemInserted(0);
-            parent.smoothScrollToPosition(0);
+        final ArrayList<modelMessageGroup> list = getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup());
+        if (list == null) return;
+
+        synchronized (list) {
+            // une seule ligne d'attente, même si le défilement redemande un chargement avant la fin du premier
+            if (!list.isEmpty() && list.get(0) == null) return;
+            list.add(0, null);
         }
+        notifyItemInserted(0);
+        parent.smoothScrollToPosition(0);
+    }
+
+    /**
+     * Retire la ligne d'attente d'un rechargement, et lève l'indicateur de chargement.
+     *
+     * <p>Elle n'était retirée nulle part : le null inséré par {@link #addReload} restait dans la liste
+     * partagée du groupe, où chaque parcours le rencontrait. {@link #addAll} la retire quand les
+     * messages arrivent ; ceci couvre l'échec du chargement.
+     */
+    public void removeReload() {
+        final ArrayList<modelMessageGroup> list = getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup());
+        boolean removed = false;
+        if (list != null) {
+            synchronized (list) {
+                removed = list.removeIf(Objects::isNull);
+            }
+        }
+        final boolean announce = removed;
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            if (announce) notifyItemRemoved(0);
+            setReload(false);
+        });
     }
 
 }

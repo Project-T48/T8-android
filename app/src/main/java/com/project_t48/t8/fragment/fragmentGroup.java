@@ -21,6 +21,7 @@ import com.project_t48.t8.activity.activityCreateConnectionCompte;
 import com.project_t48.t8.adapter.adapterViewPagerGroupSelect;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
+import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfaceActionFragmentGroup;
@@ -58,19 +59,27 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
     private adapterViewPagerGroupSelect adapter;
 
     /**
-     * Instantiates a new Fragment group.
-     */
-    public fragmentGroup() {
-        webSocketHiF.attachListenerFragmentGroup(this);
-    }
-
-    /**
      * On destroy.
      */
     @Override
     public void onDestroy() {
         super.onDestroy();
-        webSocketHiF.detachListenerFragmentGroup();
+        // seulement si l'écouteur est encore le nôtre : le fragment qui nous remplace s'est déjà attaché
+        webSocketHiF.detachListenerFragmentGroup(this);
+    }
+
+    /**
+     * Les lignes de la liste retiennent l'activité : elles ne doivent pas survivre à la vue.
+     */
+    @Override
+    public void onDestroyView() {
+        if (adapter != null) adapter.release();
+        if (viewPager != null) viewPager.setAdapter(null);
+        viewPager = null;
+        tabLayout = null;
+        rootView = null;
+        tab = null;
+        super.onDestroyView();
     }
 
     /**
@@ -81,6 +90,9 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // l'attache vivait dans le constructeur : chaque « new fragmentGroup() » prenait la place du
+        // fragment affiché avant même d'être ajouté à l'écran
+        webSocketHiF.attachListenerFragmentGroup(this);
         adapter = new adapterViewPagerGroupSelect(getActivity(), this, (message) -> {
             getActivity().runOnUiThread(() ->
                     fonctionSnackBarService.make(getContext(), message, Snackbar.LENGTH_LONG).show()
@@ -180,26 +192,33 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
      */
     @Override
     public void addGroup(@NonNull modelGroup group) {
+        final String current = fonctionUserPreferences.getIdUserCurrent();
+        final enumRefKeyCommon type = typeOf(group);
 
-        if (!fonctionUserPreferences.getIdUserCurrent().equals(group.getIdUser())) {
-            if (holderHashMap != null && holderHashMap.containsKey(enumRefKeyCommon.valueOf(group.getTypeGroup().toString()))) {
-                Objects.requireNonNull(holderHashMap.get(enumRefKeyCommon.valueOf(group.getTypeGroup().toString())))
-                        .adapterGroupT8.addGroup(group, enumRefKeyCommon.valueOf(group.getTypeGroup().toString()));
+        // chaque ligne est lue une fois : entre containsKey et get, le recyclage de la liste peut la retirer
+        if (!Objects.equals(current, group.getIdUser())) {
+            final adapterViewPagerGroupSelect.item holder = type != null ? holderHashMap.get(type) : null;
+            if (holder != null && holder.adapterGroupT8 != null) holder.adapterGroupT8.addGroup(group, type);
+        } else {
+            final adapterViewPagerGroupSelect.item holder = holderHashMap.get(enumRefKeyCommon.Suivi);
+            if (holder != null && holder.adapterGroupT8 != null) {
+                holder.adapterGroupT8.addGroup(group, enumRefKeyCommon.Suivi);
             }
-        } else if (holderHashMap != null
-                && holderHashMap.containsKey(enumRefKeyCommon.Suivi)) {
-            Objects.requireNonNull(holderHashMap.get(enumRefKeyCommon.Suivi)).adapterGroupT8.addGroup(group, enumRefKeyCommon.Suivi);
         }
     }
 
     @Override
     public void updateGroup(@NonNull modelGroup group) {
-        if (holderHashMap != null && holderHashMap.containsKey(enumRefKeyCommon.valueOf(group.getTypeGroup().toString()))) {
-            Objects.requireNonNull(holderHashMap.get(enumRefKeyCommon.valueOf(group.getTypeGroup().toString())))
-                    .adapterGroupT8.updateItem(group);
-        } else if (holderHashMap != null
-                && holderHashMap.containsKey(enumRefKeyCommon.Suivi) && fonctionUserPreferences.getModelGroupByRequest(group.getIdGroup(), enumRefActionGroupSuivi.suivi) != null) {
-            Objects.requireNonNull(holderHashMap.get(enumRefKeyCommon.Suivi)).adapterGroupT8.updateItem(group);
+        final enumRefKeyCommon type = typeOf(group);
+        final adapterViewPagerGroupSelect.item typed = type != null ? holderHashMap.get(type) : null;
+        if (typed != null && typed.adapterGroupT8 != null) {
+            typed.adapterGroupT8.updateItem(group);
+            return;
+        }
+        final adapterViewPagerGroupSelect.item suivi = holderHashMap.get(enumRefKeyCommon.Suivi);
+        if (suivi != null && suivi.adapterGroupT8 != null
+                && fonctionUserPreferences.getModelGroupByRequest(group.getIdGroup(), enumRefActionGroupSuivi.suivi) != null) {
+            suivi.adapterGroupT8.updateItem(group);
         }
     }
 
@@ -211,14 +230,30 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
      */
     @Override
     public void ReportedGroup(String idGroup, @NonNull ArrayList<enumRefKeyCommon> listModified) {
-        for (int i = 0; i < listModified.size(); i++) {
-            if (holderHashMap != null
-                    && holderHashMap.containsKey(listModified.get(i))
-                    && Objects.requireNonNull(holderHashMap.get(listModified.get(i))).adapterGroupT8.getItemPositionById(idGroup) != 0) {
-                Objects.requireNonNull(holderHashMap.get(listModified.get(i))).adapterGroupT8
-                        .notifyItemChanged(Objects.requireNonNull(holderHashMap.get(listModified.get(i)))
-                                .adapterGroupT8.getItemPositionById(idGroup));
-            }
+        for (enumRefKeyCommon key : listModified) {
+            final adapterViewPagerGroupSelect.item holder = holderHashMap.get(key);
+            if (holder == null || holder.adapterGroupT8 == null) continue;
+
+            // -1 : le groupe n'a pas de ligne dans cet onglet. L'ancien test « != 0 » écartait aussi la
+            // première ligne, et un groupe absent de la table faisait lever le déballage d'un Integer nul.
+            final int position = holder.adapterGroupT8.getItemPositionById(idGroup);
+            if (position == -1) continue;
+
+            // l'annonce part sur le fil d'affichage : cette méthode est appelée depuis le fil du flux
+            fonctionCallHandlerSecure.runOnUiThread(() -> holder.adapterGroupT8.notifyItemChanged(position));
+        }
+    }
+
+    /**
+     * Le type de groupe tel que l'application le range, ou {@code null} s'il est absent ou inconnu.
+     */
+    @Nullable
+    private static enumRefKeyCommon typeOf(@NonNull modelGroup group) {
+        if (group.getTypeGroup() == null) return null;
+        try {
+            return enumRefKeyCommon.valueOf(group.getTypeGroup().toString());
+        } catch (IllegalArgumentException e) {
+            return null;
         }
     }
 

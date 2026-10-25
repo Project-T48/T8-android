@@ -20,17 +20,22 @@ import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfaceActionGroup;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The type Adapter view pager group select.
  */
 public class adapterViewPagerGroupSelect extends RecyclerView.Adapter {
     /**
-     * The constant holderHashMap.
+     * Les lignes affichées, par onglet.
+     *
+     * <p>Une ligne retient sa vue, donc l'activité : elle est retirée quand la liste la recycle
+     * ({@link #onViewRecycled}) et quand le fragment perd sa vue ({@link #release()}). La table est
+     * lue depuis le fil du flux : d'où sa version concurrente.
      */
     @NonNull
-    public static HashMap<enumRefKeyCommon, item> holderHashMap = new HashMap<>();
+    public static final Map<enumRefKeyCommon, item> holderHashMap = new ConcurrentHashMap<>();
     /**
      * The Select group.
      */
@@ -87,9 +92,23 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter {
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         Log.e("onBindViewHolder", "onBindViewHolder: ");
         final item item = ((item) holder);
-        holderHashMap.remove(itemTags.get(position));
-        holderHashMap.put(itemTags.get(position), item);
+        // la ligne n'est publiée qu'une fois son adaptateur créé : le fil du flux la lit dès qu'elle est
+        // dans la table, et son adaptateur de groupes y valait null jusque-là
         item.lancement(itemTags.get(position), activity);
+        holderHashMap.put(itemTags.get(position), item);
+    }
+
+    @Override
+    public void onViewRecycled(@NonNull RecyclerView.ViewHolder holder) {
+        super.onViewRecycled(holder);
+        holderHashMap.values().remove(holder);
+    }
+
+    /**
+     * Retire de la table les lignes de cet adaptateur.
+     */
+    public void release() {
+        holderHashMap.values().removeIf(holder -> holder.owner() == this);
     }
 
     /**
@@ -148,6 +167,13 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter {
             fonctionUserPreferences.ApplyThemeForView(viewLayout.findViewById(R.id.layoutBackgroudGroupList), -1);
             recyclerView = viewLayout.findViewById(R.id.dynamic);
             infoReportGroup = viewLayout.findViewById(R.id.infoReportGroup);
+        }
+
+        /**
+         * L'adaptateur auquel appartient cette ligne.
+         */
+        adapterViewPagerGroupSelect owner() {
+            return adapterViewPagerGroupSelect.this;
         }
 
         /**

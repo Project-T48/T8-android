@@ -13,6 +13,7 @@ import static com.project_t48.t8.model.modelCommonWs.setGroupConnected;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -58,9 +59,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Le flux temps réel, vu par T8.
@@ -84,46 +88,113 @@ public class webSocketHiF {
             enumRefKeyCommon.All, enumRefKeyCommon.Public,
             enumRefKeyCommon.Protected, enumRefKeyCommon.Private};
 
+    private static final String TAG = "webSocketHiF";
+
+    /**
+     * Le nombre maximal d'envois gardés en attente de la clé privée de session. Ils sont rejoués à
+     * son arrivée, et oubliés à la fermeture du flux.
+     */
+    private static final int PENDING_MAX = 32;
+
     @SuppressLint("StaticFieldLeak")
     private static final Context context = T8Context.getAppContext();
 
-    @Nullable
-    public static interfaceNotificationWsGroup interfaceMessageGroup;
+    /**
+     * Garde de réentrance de {@link #disconnect()} : fermer le flux demande aux groupes de se
+     * quitter, ce qui passe par un envoi, dont l'échec fermait à son tour le flux.
+     */
+    private static final AtomicBoolean disconnecting = new AtomicBoolean(false);
+
+    private static final ConcurrentLinkedQueue<Runnable> pendingSends = new ConcurrentLinkedQueue<>();
+
+    /**
+     * Un seul fil pour écrire sur le flux : les envois partent dans l'ordre où ils sont demandés,
+     * et la fermeture passe après le dernier d'entre eux.
+     */
+    private static final ExecutorService writer = Executors.newSingleThreadExecutor(runnable -> {
+        final Thread thread = new Thread(runnable, "t8WsWriter");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     @Nullable
-    public static interfaceUpdateActivity updateActivity;
+    public static volatile interfaceNotificationWsGroup interfaceMessageGroup;
 
     @Nullable
-    private static interfaceActionFragmentGroup interfaceFragmentGroup;
+    public static volatile interfaceUpdateActivity updateActivity;
 
     @Nullable
-    private static interfaceNotificationWs interfaceMessageService;
+    private static volatile interfaceActionFragmentGroup interfaceFragmentGroup;
+
+    @Nullable
+    private static volatile interfaceNotificationWs interfaceMessageService;
 
     @Nullable
     private static ScheduledExecutorService service;
 
-    public static void attachListenerFragmentGroup(final interfaceActionFragmentGroup interfaceMessageGroup) {
-        interfaceFragmentGroup = interfaceMessageGroup;
+    /**
+     * L'écouteur du flux en cours. T7 prévient l'écouteur d'une fermeture même quand un flux plus
+     * récent l'a remplacé ; sans ce repère, la fermeture tardive de l'ancien flux défaisait le nouveau.
+     */
+    @Nullable
+    private static volatile listener active;
+
+    /**
+     * Protège les écouteurs : un détachement ne doit pas défaire un attachement fait entre-temps.
+     */
+    private static final Object listenerLock = new Object();
+
+    public static void attachListenerFragmentGroup(final interfaceActionFragmentGroup listener) {
+        synchronized (listenerLock) {
+            interfaceFragmentGroup = listener;
+        }
     }
 
-    public static void detachListenerFragmentGroup() {
-        interfaceFragmentGroup = null;
+    /**
+     * Retire l'écouteur, mais seulement s'il est toujours celui qui est enregistré.
+     *
+     * <p>Quand un fragment en remplace un autre, ou qu'une activité est recréée, la nouvelle instance
+     * s'attache avant que l'ancienne soit détruite : le {@code onDestroy} de celle-ci effaçait alors
+     * l'écouteur de la nouvelle, qui ne recevait plus rien. Il en va de même des trois suivants.
+     */
+    public static void detachListenerFragmentGroup(final interfaceActionFragmentGroup listener) {
+        synchronized (listenerLock) {
+            if (interfaceFragmentGroup == listener) interfaceFragmentGroup = null;
+        }
     }
 
     public static void attachListenerWsGroup(final interfaceNotificationWsGroup interfaceMessageGroup) {
-        webSocketHiF.interfaceMessageGroup = interfaceMessageGroup;
+        synchronized (listenerLock) {
+            webSocketHiF.interfaceMessageGroup = interfaceMessageGroup;
+        }
     }
 
-    public static void detachListenerWsGroup() {
-        interfaceMessageGroup = null;
+    public static void detachListenerWsGroup(final interfaceNotificationWsGroup listener) {
+        synchronized (listenerLock) {
+            if (interfaceMessageGroup == listener) interfaceMessageGroup = null;
+        }
     }
 
     public static void attachListenerForActivity(final interfaceUpdateActivity updateActivity) {
-        webSocketHiF.updateActivity = updateActivity;
+        synchronized (listenerLock) {
+            webSocketHiF.updateActivity = updateActivity;
+        }
     }
 
-    public static void detachListenerForActivity() {
-        updateActivity = null;
+    public static void detachListenerForActivity(final interfaceUpdateActivity listener) {
+        synchronized (listenerLock) {
+            if (updateActivity == listener) updateActivity = null;
+        }
+    }
+
+    /**
+     * Retire le service qui reçoit les événements du flux, s'il est toujours celui qui est
+     * enregistré : un service détruit ne doit pas rester retenu par la classe.
+     */
+    public static void detachMessageService(final interfaceNotificationWs listener) {
+        synchronized (listenerLock) {
+            if (interfaceMessageService == listener) interfaceMessageService = null;
+        }
     }
 
     // =====================================================================
@@ -146,28 +217,48 @@ public class webSocketHiF {
         final String version = fonctionUserPreferences.versionCodeT8()
                 + "-" + fonctionUserPreferences.getActualVersionModule().getVersionT8();
 
+        final listener current = new listener();
+        active = current;
         t8Call.run(() -> t8Client.get(context).stream()
-                .connect(id_user, idMachine, version, new listener()));
+                .connect(id_user, idMachine, version, current));
     }
 
     /**
      * Ferme le flux et remet à zéro ce qui n'a de sens qu'ouvert.
+     *
+     * <p>Sans réentrance : la fermeture demande aux groupes de se quitter, et l'envoi de cette
+     * demande peut échouer et refermer le flux. Sans la garde, la boucle finissait en
+     * {@code StackOverflowError} à chaque perte de connexion.
      */
     public static void disconnect() {
-        if (fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, context)) {
-            if (interfaceMessageGroup != null) interfaceMessageGroup.disconnectFromAllGroup();
-            context.stopService(new Intent(context, serviceGroup.class));
-        }
+        if (!disconnecting.compareAndSet(false, true)) return;
+        try {
+            pendingSends.clear();
+            if (fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, context)) {
+                final interfaceNotificationWsGroup group = interfaceMessageGroup;
+                if (group != null) group.disconnectFromAllGroup();
+                context.stopService(new Intent(context, serviceGroup.class));
+            }
 
-        t8Call.run(() -> t8Client.get(context).stream().close());
-        setConnected(false);
-        setGroupConnected(new HashMap<>());
-        fonctionUserPreferences.setPrivateKey(null);
+            // sur le fil d'écriture : la demande de départ des groupes part avant la fermeture
+            writer.execute(() -> {
+                try {
+                    t8Client.get(context).stream().close();
+                } catch (Exception e) {
+                    Log.w(TAG, "fermeture du flux : " + e);
+                }
+            });
+            setConnected(false);
+            setGroupConnected(new HashMap<>());
+            fonctionUserPreferences.setPrivateKey(null);
 
-        if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, context)) {
-            context.stopService(new Intent(context, serviceStartWebSocket.class));
+            if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, context)) {
+                context.stopService(new Intent(context, serviceStartWebSocket.class));
+            }
+            removeAutoClosing();
+        } finally {
+            disconnecting.set(false);
         }
-        removeAutoClosing();
     }
 
     /**
@@ -199,11 +290,14 @@ public class webSocketHiF {
 
     /**
      * Demande l'inscription à des groupes.
+     *
+     * <p>Sans clé privée de session — flux pas encore ouvert, ou clé pas encore arrivée —, la
+     * demande attend : fermer le flux pour cela le tuait au moment même où la clé arrivait.
      */
     public static void sendMsgRegisteredGroup(@Nullable ArrayList<modelGroup> groups) {
         final String key = actionKey(k -> k.getKeyGroup());
         if (!isReady() || key == null) {
-            disconnect();
+            waitForKey(() -> sendMsgRegisteredGroup(groups));
             return;
         }
         scheduleAutoClosing();
@@ -212,13 +306,15 @@ public class webSocketHiF {
 
     /**
      * Se retire de groupes.
+     *
+     * <p>Sans flux ouvert il n'y a rien à quitter : le serveur retire de lui-même l'utilisateur dont
+     * la connexion tombe. Rien n'est donc fermé ni mis en attente ici — c'est ce qui bouclait avec
+     * {@link #disconnect()}.
      */
     public static void sendMsgDisconnectGroup(@NonNull ArrayList<String> idGroups) {
         final String key = actionKey(k -> k.getKeyDisconnectGroup());
-        if (!isReady() || key == null || idGroups.isEmpty()) {
-            disconnect();
-            return;
-        }
+        if (!isReady() || key == null || idGroups.isEmpty()) return;
+
         if (!fonctionProtectedUser.isMyServiceRunning(serviceWait.class, context)) {
             context.startService(new Intent(context, serviceWait.class));
         }
@@ -237,9 +333,10 @@ public class webSocketHiF {
      * Signale un utilisateur, un groupe ou un média.
      */
     public static void sendMsgReport(@Nullable modelReportedWsRequest report) {
+        if (report == null) return;
         final String key = actionKey(k -> k.getKeySignal());
-        if (!isReady() || key == null || report == null) {
-            disconnect();
+        if (!isReady() || key == null) {
+            waitForKey(() -> sendMsgReport(report));
             return;
         }
         send(enumWs.notificationReportWs, report, key);
@@ -249,9 +346,10 @@ public class webSocketHiF {
      * Diffuse une modification de profil aux autres sessions.
      */
     public static void sendMsgUpdateUser(@Nullable modelUserUpdate updateUser) {
+        if (updateUser == null || updateUser.getKeyForUpdate() == null) return;
         final String key = actionKey(k -> k.getKeyUpdate());
-        if (!isReady() || key == null || updateUser == null || updateUser.getKeyForUpdate() == null) {
-            disconnect();
+        if (!isReady() || key == null) {
+            waitForKey(() -> sendMsgUpdateUser(updateUser));
             return;
         }
         send(enumWs.notificationUpdateUser, updateUser, null);
@@ -284,22 +382,56 @@ public class webSocketHiF {
      * Demande les profils publics d'utilisateurs.
      */
     public static void sendMsgRequestRegisteredUser(@Nullable modelUserRegistered registered) {
+        if (registered == null || registered.getKeyUserRegistered() == null) return;
+
+        // le serveur exige que le demandeur soit l'utilisateur de la session : on ne laisse pas
+        // l'appelant en décider
+        final String current = fonctionUserPreferences.getIdUserCurrent();
+        if (current == null || current.isEmpty()) return;
+        registered.setIdUserRegistered(current);
+
         final String key = actionKey(k -> k.getKeyRegisteredUser());
-        if (!isReady() || key == null || registered == null
-                || registered.getKeyUserRegistered() == null) {
-            disconnect();
+        if (!isReady() || key == null) {
+            waitForKey(() -> sendMsgRequestRegisteredUser(registered));
             return;
         }
         send(enumWs.registeredUserWs, registered, null);
     }
 
     /**
-     * L'envoi lui-même, hors du fil d'affichage.
+     * L'envoi lui-même, hors du fil d'affichage et dans l'ordre des demandes.
      */
     private static void send(@NonNull enumWs flag, @Nullable Object model, @Nullable String actionKey) {
-        t8Call.run(() -> {
-            if (!t8Client.get(context).stream().send(flag, model, actionKey)) disconnect();
+        writer.execute(() -> {
+            try {
+                if (!t8Client.get(context).stream().send(flag, model, actionKey)) disconnect();
+            } catch (Exception e) {
+                Log.w(TAG, "envoi " + flag + " : " + e);
+            }
         });
+    }
+
+    /**
+     * Garde une demande qui ne peut pas partir tout de suite, en attendant la clé privée.
+     */
+    private static void waitForKey(@NonNull Runnable send) {
+        if (pendingSends.size() < PENDING_MAX) pendingSends.add(send);
+    }
+
+    /**
+     * Rejoue les demandes en attente — au plus celles qui attendent à l'appel : une demande qui
+     * trouve encore la clé absente se remet en file, elle ne doit pas faire tourner la boucle.
+     */
+    private static void flushPendingSends() {
+        for (int remaining = pendingSends.size(); remaining > 0; remaining--) {
+            final Runnable send = pendingSends.poll();
+            if (send == null) break;
+            try {
+                send.run();
+            } catch (Exception e) {
+                Log.w(TAG, "envoi en attente : " + e);
+            }
+        }
     }
 
     /**
@@ -324,70 +456,103 @@ public class webSocketHiF {
      * Ce que T8 fait de chaque événement du flux.
      *
      * <p>Les méthodes sont appelées depuis le thread du transport : tout ce qui touche à l'écran
-     * passe donc par les interfaces d'écoute, qui rebasculent elles-mêmes où il faut.
+     * passe donc par les interfaces d'écoute, qui rebasculent elles-mêmes où il faut. Une exception
+     * qui s'échapperait ici tuerait le fil d'OkHttp, donc le flux : chaque rappel l'attrape et la
+     * journalise.
      */
     static class listener implements streamListener {
 
         @Override
         public void onOpen() {
-            fonctionUserPreferences.setPrivateKey(null);
-            setConnected(true);
-            if (updateActivity != null) updateActivity.checkServiceGlobal(null);
+            safely("onOpen", () -> {
+                fonctionUserPreferences.setPrivateKey(null);
+                setConnected(true);
+                final interfaceUpdateActivity activity = updateActivity;
+                if (activity != null) activity.checkServiceGlobal(null);
+            });
         }
 
         /**
          * La clé privée de session. Son arrivée lève la fermeture automatique : le flux est utile.
+         * C'est aussi le moment où le service peut annoncer « connecté », et où partent les demandes
+         * qui n'attendaient que la clé.
          */
         @Override
         public void onPrivateKey(modelKeyPrivateUser privateKey) {
-            removeAutoClosing();
-            fonctionUserPreferences.setPrivateKey(privateKey);
+            safely("onPrivateKey", () -> {
+                removeAutoClosing();
+
+                // le serveur renouvelle la clé en cours de session, toutes les 24 h : la clé stockée est
+                // remplacée, le flux reste ouvert, et le service n'annonce pas une seconde « connexion »
+                // (notification et son). onOpen a effacé la clé : une clé déjà là est donc un renouvellement.
+                final modelKeyPrivateUser previous = fonctionUserPreferences.getPrivateKeyUser();
+                final boolean renewal = previous != null && previous.getKeyRegisteredUser() != null;
+
+                fonctionUserPreferences.setPrivateKey(privateKey);
+
+                if (!renewal) {
+                    final interfaceNotificationWs service = interfaceMessageService;
+                    if (service != null) service.notificationWs(enumWs.registeredPrivateKeyWs, null, null);
+                }
+                flushPendingSends();
+            });
         }
 
         @Override
         public void onNewGroup(modelGroup group) {
-            if (group == null) return;
-            if (interfaceFragmentGroup != null) interfaceFragmentGroup.addGroup(group);
+            safely("onNewGroup", () -> {
+                if (group == null) return;
+                final interfaceActionFragmentGroup fragment = interfaceFragmentGroup;
+                if (fragment != null) fragment.addGroup(group);
 
-            // le créateur a déjà son groupe en mémoire : seul un autre utilisateur l'ajoute
-            if (group.getIdUser().equals(fonctionUserPreferences.getIdUserCurrent())) return;
+                // le créateur a déjà son groupe en mémoire : seul un autre utilisateur l'ajoute
+                if (group.getIdGroup() == null
+                        || fonctionUserPreferences.getIdUserCurrent().equals(group.getIdUser())) return;
 
-            final enumRefKeyCommon type = enumRefKeyCommon.valueOf(group.getTypeGroup().toString());
-            final ArrayList<modelGroup> all = fonctionUserPreferences.getGroupByType(enumRefKeyCommon.All);
-            final ArrayList<modelGroup> byType = fonctionUserPreferences.getGroupByType(type);
-            all.add(group);
-            byType.add(group);
-            fonctionUserPreferences.setGroupByType(all, enumRefKeyCommon.All);
-            fonctionUserPreferences.setGroupByType(byType, type);
+                addGroupIfAbsent(enumRefKeyCommon.All, group);
+
+                // un type inconnu n'est ajouté qu'à la liste générale
+                final enumRefKeyCommon type = typeOf(group);
+                if (type != null) addGroupIfAbsent(type, group);
+            });
         }
 
         @Override
         public void onRegisteredGroups(modelRegisteredGroupsWs registered) {
-            removeAutoClosing();
-            if (registered == null) return;
+            safely("onRegisteredGroups", () -> {
+                removeAutoClosing();
+                if (registered == null) return;
 
-            for (modelGroup group : registered.getRegisteredGroups()) {
-                if (group.getInfoUser().getUserStatus(fonctionUserPreferences.getIdUserCurrent())
-                        .equals(enumRefActionGroupSuivi.suivi)
-                        && !getMapGroupConnected().containsKey(group.getIdGroup())) {
-                    addGroupConnected(group);
-                }
-                if (interfaceFragmentGroup != null) interfaceFragmentGroup.updateGroup(group);
-            }
+                final String current = fonctionUserPreferences.getIdUserCurrent();
+                final ArrayList<modelGroup> groups = registered.getRegisteredGroups();
+                if (groups != null) {
+                    final interfaceActionFragmentGroup fragment = interfaceFragmentGroup;
+                    for (modelGroup group : groups) {
+                        if (group == null) continue;
 
-            if (registered.getModelKeyUserGroup() != null) {
-                fonctionUserPreferences.setCommonKey(registered.getModelKeyUserGroup());
-            }
-            if (registered.getNbMessageGroupUsers() != null) {
-                for (modelNbMessageGroupUser user : registered.getNbMessageGroupUsers()) {
-                    serviceGroup.addUpdateNbMessageUserGroup(user);
+                        if (group.getIdGroup() != null && group.getInfoUser() != null
+                                && enumRefActionGroupSuivi.suivi.equals(group.getInfoUser().getUserStatus(current))
+                                && !getMapGroupConnected().containsKey(group.getIdGroup())) {
+                            addGroupConnected(group);
+                        }
+                        if (fragment != null) fragment.updateGroup(group);
+                    }
                 }
-            }
-            if (interfaceMessageGroup != null) {
-                interfaceMessageGroup.notificationWsGroup(enumWs.registeredGroupsAndKeysWs,
-                        fonctionUserPreferences.getIdUserCurrent(), null, null, null, null, null,
-                        null, registered.getRegisteredGroups());
-            }
+
+                if (registered.getModelKeyUserGroup() != null) {
+                    fonctionUserPreferences.setCommonKey(registered.getModelKeyUserGroup());
+                }
+                if (registered.getNbMessageGroupUsers() != null) {
+                    for (modelNbMessageGroupUser user : registered.getNbMessageGroupUsers()) {
+                        if (user != null) serviceGroup.addUpdateNbMessageUserGroup(user);
+                    }
+                }
+                final interfaceNotificationWsGroup group = interfaceMessageGroup;
+                if (group != null) {
+                    group.notificationWsGroup(enumWs.registeredGroupsAndKeysWs, current, null, null,
+                            null, null, null, null, groups);
+                }
+            });
         }
 
         /**
@@ -395,19 +560,21 @@ public class webSocketHiF {
          */
         @Override
         public void onUserRemoved(modelRemovedUserForGroupWs removed) {
-            removeAutoClosing();
-            if (removed == null || removed.getGroupsRemoved() == null) return;
+            safely("onUserRemoved", () -> {
+                removeAutoClosing();
+                if (removed == null || removed.getGroupsRemoved() == null) return;
 
-            for (Map.Entry<String, modelExtraGroupUser> entry : removed.getGroupsRemoved().entrySet()) {
-                if (removed.getIdUser().equals(fonctionUserPreferences.getIdUserCurrent())) {
-                    removeGroup(entry.getKey());
+                final boolean mine = fonctionUserPreferences.getIdUserCurrent().equals(removed.getIdUser());
+                final interfaceNotificationWsGroup group = interfaceMessageGroup;
+                for (Map.Entry<String, modelExtraGroupUser> entry : removed.getGroupsRemoved().entrySet()) {
+                    if (mine && entry.getKey() != null) removeGroup(entry.getKey());
+                    if (group != null) {
+                        group.notificationWsGroup(enumWs.notificationDisconnectToGroups,
+                                removed.getIdUser(), entry.getKey(), null, entry.getValue(), null,
+                                null, null, null);
+                    }
                 }
-                if (interfaceMessageGroup != null) {
-                    interfaceMessageGroup.notificationWsGroup(enumWs.notificationDisconnectToGroups,
-                            removed.getIdUser(), entry.getKey(), null, entry.getValue(), null, null,
-                            null, null);
-                }
-            }
+            });
         }
 
         /**
@@ -415,28 +582,33 @@ public class webSocketHiF {
          */
         @Override
         public void onRegisteredUsers(List<modelUserWs> users) {
-            if (users == null || users.isEmpty()) return;
+            safely("onRegisteredUsers", () -> {
+                if (users == null || users.isEmpty()) return;
 
-            final ArrayList<modelUserWs> received = new ArrayList<>(users);
-            addUserService(received);
+                final ArrayList<modelUserWs> received = new ArrayList<>(users);
+                received.removeIf(user -> user == null || user.getIdUser() == null);
 
-            final ArrayList<modelUserWs> toDownload = new ArrayList<>();
-            for (modelUserWs user : received) {
-                if (user.getPhotoUser() == null || user.getPhotoUser().isEmpty()) continue;
+                // comparé avant l'ajout : après, le profil reçu serait son propre témoin et la
+                // photo ne paraîtrait jamais avoir changé
+                final ArrayList<modelUserWs> toDownload = new ArrayList<>();
+                for (modelUserWs user : received) {
+                    if (user.getPhotoUser() == null || user.getPhotoUser().isEmpty()) continue;
 
-                final modelUserWs known = modelCommonWs.getUserService(user.getIdUser());
-                if (known == null || !user.getPhotoUser().equals(known.getPhotoUser())
-                        || getImageUser(user.getIdUser()) == null) {
-                    toDownload.add(user);
+                    final modelUserWs known = modelCommonWs.getKnownUser(user.getIdUser());
+                    if (known == null || !user.getPhotoUser().equals(known.getPhotoUser())
+                            || getImageUser(user.getIdUser()) == null) {
+                        toDownload.add(user);
+                    }
                 }
-            }
-            if (toDownload.isEmpty()) return;
+                addUserService(received);
+                if (toDownload.isEmpty()) return;
 
-            new callDownloadImageUserWs(context,
-                    fonctionModificationInterface.convertDpToPx(context, 100),
-                    fonctionModificationInterface.convertDpToPx(context, 100), false, null,
-                    (adapterGroupT8) null)
-                    .executeOrder(Executors.newSingleThreadExecutor(), toDownload);
+                new callDownloadImageUserWs(context,
+                        fonctionModificationInterface.convertDpToPx(context, 100),
+                        fonctionModificationInterface.convertDpToPx(context, 100), false, null,
+                        (adapterGroupT8) null)
+                        .executeOrder(Executors.newSingleThreadExecutor(), toDownload);
+            });
         }
 
         /**
@@ -447,36 +619,44 @@ public class webSocketHiF {
          */
         @Override
         public void onMessage(enumWs flag, modelMessageWs messageWs) {
-            if (interfaceMessageGroup == null || messageWs == null
-                    || messageWs.getMessage() == null) return;
+            safely("onMessage", () -> {
+                final interfaceNotificationWsGroup group = interfaceMessageGroup;
+                if (group == null || messageWs == null || messageWs.getMessage() == null) return;
 
-            messageWs.getMessage().setTagMessage(flag);
+                messageWs.getMessage().setTagMessage(flag);
 
-            // un appel en cours ne porte pas de groupe : il ne concerne que la conversation ouverte
-            final boolean presCall = flag == enumWs.presCallMessageWs
-                    || flag == enumWs.removePresCallMessageWs;
+                // un appel en cours ne porte pas de groupe : il ne concerne que la conversation ouverte
+                final boolean presCall = flag == enumWs.presCallMessageWs
+                        || flag == enumWs.removePresCallMessageWs;
 
-            interfaceMessageGroup.notificationWsGroup(flag, null,
-                    presCall ? null : messageWs.getMessage().getIdGroup(),
-                    presCall ? null : messageWs.getGroup(),
-                    null, messageWs.getMessage(), null, null, null);
+                group.notificationWsGroup(flag, null,
+                        presCall ? null : messageWs.getMessage().getIdGroup(),
+                        presCall ? null : messageWs.getGroup(),
+                        null, messageWs.getMessage(), null, null, null);
+            });
         }
 
         @Override
         public void onUserUpdate(modelUserUpdate update) {
-            if (update == null) return;
+            safely("onUserUpdate", () -> {
+                if (update == null) return;
 
-            if (interfaceMessageService != null) {
-                interfaceMessageService.notificationWs(enumWs.notificationUpdateUser, null, update);
-            }
-            if (update.getIdUser().equals(fonctionUserPreferences.getIdUserCurrent())) {
-                fonctionUserPreferences.updateUser(fonctionUserPreferences.getIdUserCurrent(), update);
-                if (interfaceMessageGroup != null) {
-                    interfaceMessageGroup.notificationWsGroup(enumWs.notificationUpdateUser,
-                            null, null, null, null, null, update, null, null);
+                final interfaceNotificationWs service = interfaceMessageService;
+                if (service != null) {
+                    service.notificationWs(enumWs.notificationUpdateUser, null, update);
                 }
-            }
-            if (updateActivity != null) updateActivity.updateUserInApp(update);
+                final String current = fonctionUserPreferences.getIdUserCurrent();
+                if (current.equals(update.getIdUser())) {
+                    fonctionUserPreferences.updateUser(current, update);
+                    final interfaceNotificationWsGroup group = interfaceMessageGroup;
+                    if (group != null) {
+                        group.notificationWsGroup(enumWs.notificationUpdateUser,
+                                null, null, null, null, null, update, null, null);
+                    }
+                }
+                final interfaceUpdateActivity activity = updateActivity;
+                if (activity != null) activity.updateUserInApp(update);
+            });
         }
 
         /**
@@ -485,41 +665,45 @@ public class webSocketHiF {
          */
         @Override
         public void onReport(modelReportedWsResponse report) {
-            if (report == null) return;
+            safely("onReport", () -> {
+                if (report == null) return;
 
-            if (report.getRefReport() == enumRefReport.group) {
-                final ArrayList<enumRefKeyCommon> found = new ArrayList<>();
+                final interfaceNotificationWsGroup group = interfaceMessageGroup;
+                if (report.getRefReport() == enumRefReport.group) {
+                    final ArrayList<enumRefKeyCommon> found = new ArrayList<>();
 
-                for (enumRefKeyCommon extension : GroupExtensions) {
-                    final ArrayList<modelGroup> groups = fonctionUserPreferences.getGroupByType(extension);
-                    for (modelGroup group : groups) {
-                        if (group.getIdGroup().equals(report.getIdExtra())) {
-                            found.add(extension);
-                            group.setReported(true);
-                            fonctionUserPreferences.setGroupByType(groups, extension);
-                            break;
+                    for (enumRefKeyCommon extension : GroupExtensions) {
+                        final ArrayList<modelGroup> groups = fonctionUserPreferences.getGroupByType(extension);
+                        for (modelGroup candidate : groups) {
+                            if (candidate.getIdGroup() != null
+                                    && candidate.getIdGroup().equals(report.getIdExtra())) {
+                                found.add(extension);
+                                candidate.setReported(true);
+                                fonctionUserPreferences.setGroupByType(groups, extension);
+                                break;
+                            }
                         }
                     }
-                }
-                if (report.getIdExtra() == null || found.isEmpty()) return;
+                    if (report.getIdExtra() == null || found.isEmpty()) return;
 
-                if (interfaceFragmentGroup != null) {
-                    interfaceFragmentGroup.ReportedGroup(report.getIdExtra(), found);
-                }
-                if (interfaceMessageGroup != null) {
-                    interfaceMessageGroup.notificationWsGroup(enumWs.notificationReportWs,
-                            null, null, null, null, null, null, report, null);
-                }
+                    final interfaceActionFragmentGroup fragment = interfaceFragmentGroup;
+                    if (fragment != null) fragment.ReportedGroup(report.getIdExtra(), found);
+                    if (group != null) {
+                        group.notificationWsGroup(enumWs.notificationReportWs,
+                                null, null, null, null, null, null, report, null);
+                    }
 
-            } else if (report.getRefReport() == enumRefReport.media) {
-                if (interfaceMessageGroup != null && report.getIdExtra() != null) {
-                    interfaceMessageGroup.notificationWsGroup(enumWs.notificationReportWs,
-                            null, null, null, null, null, null, report, null);
-                }
+                } else if (report.getRefReport() == enumRefReport.media) {
+                    if (group != null && report.getIdExtra() != null) {
+                        group.notificationWsGroup(enumWs.notificationReportWs,
+                                null, null, null, null, null, null, report, null);
+                    }
 
-            } else if (interfaceMessageService != null) {
-                interfaceMessageService.notificationWs(enumWs.notificationReportWs, report, null);
-            }
+                } else {
+                    final interfaceNotificationWs service = interfaceMessageService;
+                    if (service != null) service.notificationWs(enumWs.notificationReportWs, report, null);
+                }
+            });
         }
 
         /**
@@ -538,9 +722,10 @@ public class webSocketHiF {
          */
         @Override
         public void onUnknownEvent(enumWs flag, modelInfoWs header, @Nullable String payload) {
-            if (interfaceMessageService != null) {
-                interfaceMessageService.notificationWs(flag, null, null);
-            }
+            safely("onUnknownEvent", () -> {
+                final interfaceNotificationWs service = interfaceMessageService;
+                if (flag != null && service != null) service.notificationWs(flag, null, null);
+            });
         }
 
         /**
@@ -552,23 +737,88 @@ public class webSocketHiF {
          */
         @Override
         public void onClose(int code, String reason) {
-            setConnected(false);
-            notifyExit(enumWs.normalExitWs);
+            // la fermeture tardive d'un flux déjà remplacé ne concerne pas le flux en cours
+            if (active != this) return;
+
+            safely("onClose", () -> {
+                setConnected(false);
+                notifyExit(enumWs.normalExitWs);
+                // Le serveur ferme aussi les flux ouverts avec un jeton révoqué (déconnexion depuis un
+                // autre appareil) : quel qu'en soit le code, c'est une déconnexion normale, sans erreur.
+                // L'écran la finissait déjà en appelant disconnect() ; le faire ici couvre aussi
+                // l'absence d'écran, où la clé et les groupes d'une session morte restaient en place.
+                disconnect();
+            });
         }
 
         @Override
         public void onError(Throwable cause) {
-            setConnected(false);
-            notifyExit(enumWs.failureExitWs);
+            if (active != this) return;
+
+            safely("onError", () -> {
+                setConnected(false);
+                notifyExit(enumWs.failureExitWs);
+            });
         }
 
         private void notifyExit(@NonNull enumWs flag) {
-            if (interfaceMessageService != null) interfaceMessageService.notificationWs(flag, null, null);
-            if (interfaceMessageGroup != null) {
-                interfaceMessageGroup.notificationWsGroup(flag, null, null, null, null, null, null, null, null);
+            // les envois gardés visaient la session qui vient de tomber
+            pendingSends.clear();
+            try {
+                final interfaceNotificationWs service = interfaceMessageService;
+                if (service != null) service.notificationWs(flag, null, null);
+                final interfaceNotificationWsGroup group = interfaceMessageGroup;
+                if (group != null) {
+                    group.notificationWsGroup(flag, null, null, null, null, null, null, null, null);
+                }
+                final interfaceUpdateActivity activity = updateActivity;
+                if (activity != null) activity.checkServiceGlobal(flag);
+            } finally {
+                // la fermeture automatique doit tomber même si un écouteur a échoué
+                removeAutoClosing();
             }
-            if (updateActivity != null) updateActivity.checkServiceGlobal(flag);
-            removeAutoClosing();
         }
+    }
+
+    /**
+     * Exécute le corps d'un rappel du flux en attrapant ce qu'il lève : le rappel tourne sur le fil
+     * d'OkHttp, qu'une exception tuerait avec le flux.
+     */
+    private static void safely(@NonNull String callback, @NonNull Runnable body) {
+        // sur ce fil, une demande de profil ne doit pas attendre sa propre réponse
+        modelCommonWs.setOnSocketThread(true);
+        try {
+            body.run();
+        } catch (Exception e) {
+            Log.e(TAG, callback + " : " + e, e);
+        } finally {
+            modelCommonWs.setOnSocketThread(false);
+        }
+    }
+
+    /**
+     * Le type de groupe tel que l'application le range, ou {@code null} s'il est absent ou inconnu.
+     */
+    @Nullable
+    private static enumRefKeyCommon typeOf(@NonNull modelGroup group) {
+        if (group.getTypeGroup() == null) return null;
+        try {
+            return enumRefKeyCommon.valueOf(group.getTypeGroup().toString());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Ajoute le groupe à la liste conservée pour ce type, sauf s'il y est déjà : l'événement de
+     * création peut arriver deux fois, et le créateur a déjà le sien.
+     */
+    private static void addGroupIfAbsent(@NonNull enumRefKeyCommon key, @NonNull modelGroup group) {
+        final ArrayList<modelGroup> stored = fonctionUserPreferences.getGroupByType(key);
+        for (modelGroup known : stored) {
+            if (group.getIdGroup().equals(known.getIdGroup())) return;
+        }
+        stored.add(group);
+        fonctionUserPreferences.setGroupByType(stored, key);
     }
 }

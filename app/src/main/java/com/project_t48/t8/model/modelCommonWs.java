@@ -8,10 +8,12 @@ import com.projectt48.T6.model.modelUserRegistered;
 import com.projectt48.T6.model.modelUserWs;
 
 import android.graphics.Bitmap;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
@@ -20,15 +22,40 @@ import org.jetbrains.annotations.NotNull;
 import java.io.Serializable;
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
-import java.util.Objects;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 
 public class modelCommonWs implements Serializable {
-    public static final HashMap<String, modelNbMessageGroupUser> nbMessageGroupUsers = new HashMap<>();
-    private final static HashMap<String, modelUserWs> usersForServices = new HashMap<>();
-    private final static ArrayList<modelReportedUser> listUserReported = new ArrayList<>();
+    public static final ConcurrentHashMap<String, modelNbMessageGroupUser> nbMessageGroupUsers = new ConcurrentHashMap<>();
+
+    /**
+     * Combien de temps un appelant autorisé à attendre patiente avant de rendre la main sans le
+     * profil demandé : un utilisateur inconnu du serveur ne répond jamais.
+     */
+    private static final long USER_WAIT_MS = 5000L;
+    /**
+     * En dessous de ce délai, une demande déjà partie pour un profil n'est pas renvoyée : un écran
+     * qui se redessine redemanderait sinon le même profil à chaque passage.
+     */
+    private static final long USER_REQUEST_REPEAT_MS = 5000L;
+
+    private final static ConcurrentHashMap<String, modelUserWs> usersForServices = new ConcurrentHashMap<>();
+    private final static ConcurrentHashMap<String, Long> usersRequestedAt = new ConcurrentHashMap<>();
+    private static final Object usersMonitor = new Object();
+    /**
+     * Vrai sur le fil qui délivre les événements du flux : il ne doit jamais attendre une réponse
+     * que lui seul peut recevoir.
+     */
+    private static final ThreadLocal<Boolean> onSocketThread = ThreadLocal.withInitial(() -> false);
+    /**
+     * Lue depuis l'affichage, écrite depuis le flux et les services : une copie à chaque écriture
+     * (elles sont rares) garde les parcours à l'abri des modifications concurrentes.
+     */
+    private final static CopyOnWriteArrayList<modelReportedUser> listUserReported = new CopyOnWriteArrayList<>();
     private static final ConcurrentHashMap<String, Bitmap> imageUser = new ConcurrentHashMap<>();
     /**
      * Vrai tant que le flux temps réel est ouvert. C'était auparavant la référence au WebSocket
@@ -36,46 +63,108 @@ public class modelCommonWs implements Serializable {
      * imposait cette bibliothèque à tout ce qui consultait isReady().
      */
     private static volatile boolean connected = false;
+    /**
+     * Les groupes connectés, lus et modifiés depuis le flux, les services et l'affichage. La table
+     * synchronisée garde les clés nulles que les appelants lui ont toujours passées ; un parcours se
+     * fait sur une copie ({@link #getGroupConnectedReadOnly()}).
+     */
     @NonNull
-    private static HashMap<String, modelGroup> groupConnected = new HashMap<String, modelGroup>();
+    private static volatile Map<String, modelGroup> groupConnected = Collections.synchronizedMap(new HashMap<String, modelGroup>());
 
     public static void setConnected(boolean connected) {
         modelCommonWs.connected = connected;
     }
 
+    /**
+     * Le profil d'un utilisateur, demandé au serveur s'il n'est pas encore connu.
+     *
+     * <p>Sur un fil de travail, l'appel attend la réponse, au plus {@value #USER_WAIT_MS} ms. Sur le
+     * fil d'affichage ou celui du flux il n'attend jamais : la demande part, et l'appel rend le profil
+     * déjà connu ou {@code null} — l'appelant le trouvera au passage suivant.
+     */
     @Nullable
-    public synchronized static modelUserWs getUserService(String idUser) {
+    public static modelUserWs getUserService(@Nullable String idUser) {
+        if (idUser == null) return null;
 
-        ArrayList<String> idUsers = new ArrayList<>();
         if (!usersForServices.containsKey(idUser)) {
+            final ArrayList<String> idUsers = new ArrayList<>();
             idUsers.add(idUser);
             setUserService(idUsers);
         }
-        return modelCommonWs.usersForServices.get(idUser);
+        return usersForServices.get(idUser);
     }
 
-    public synchronized static void setUserService(@NonNull ArrayList<String> idUsers) {
-        boolean finished = false;
-        if (isReady() && fonctionUserPreferences.getPrivateKeyUser().getKeyRegisteredUser() != null) {
-            modelUserRegistered userRegistered = new modelUserRegistered();
-            userRegistered.setIdUserRegistered(fonctionUserPreferences.getIdUserCurrent());
-            userRegistered.setKeyUserRegistered(fonctionUserPreferences.getPrivateKeyUser().getKeyRegisteredUser());
-            userRegistered.setIdUsersRequest(idUsers);
-            webSocketHiF.sendMsgRequestRegisteredUser(userRegistered);
+    /**
+     * Le profil s'il est déjà en mémoire, sans rien demander à personne.
+     */
+    @Nullable
+    public static modelUserWs getKnownUser(@Nullable String idUser) {
+        return idUser == null ? null : usersForServices.get(idUser);
+    }
 
+    /**
+     * Demande au serveur les profils qui manquent, et les attend si le fil appelant le permet.
+     *
+     * <p>Une liste vide, ou des profils tous connus, rend la main aussitôt. Sans flux ouvert ou sans
+     * clé de session, rien ne peut arriver : l'appel ne patiente pas pour rien.
+     */
+    public static void setUserService(@NonNull ArrayList<String> idUsers) {
+        final ArrayList<String> missing = new ArrayList<>();
+        for (String id : idUsers) {
+            if (id != null && !usersForServices.containsKey(id) && !missing.contains(id)) missing.add(id);
         }
-        while (!finished) {
-            for (String id : idUsers) {
-                if (usersForServices.containsKey(id)) {
-                    finished = true;
-                } else {
-                    finished = false;
+        if (missing.isEmpty()) return;
+
+        final String key = fonctionUserPreferences.getPrivateKeyUser().getKeyRegisteredUser();
+        if (!isReady() || key == null) return;
+
+        final long now = System.nanoTime() / 1_000_000L;
+        final ArrayList<String> toRequest = new ArrayList<>();
+        for (String id : missing) {
+            final Long previous = usersRequestedAt.get(id);
+            if (previous == null || now - previous >= USER_REQUEST_REPEAT_MS) {
+                usersRequestedAt.put(id, now);
+                toRequest.add(id);
+            }
+        }
+        if (!toRequest.isEmpty()) {
+            final modelUserRegistered userRegistered = new modelUserRegistered();
+            userRegistered.setIdUserRegistered(fonctionUserPreferences.getIdUserCurrent());
+            userRegistered.setKeyUserRegistered(key);
+            userRegistered.setIdUsersRequest(toRequest);
+            webSocketHiF.sendMsgRequestRegisteredUser(userRegistered);
+        }
+
+        if (mustNotBlock()) return;
+
+        final long deadline = System.nanoTime() + USER_WAIT_MS * 1_000_000L;
+        synchronized (usersMonitor) {
+            while (!usersForServices.keySet().containsAll(missing)) {
+                final long left = (deadline - System.nanoTime()) / 1_000_000L;
+                if (left <= 0) break;
+                try {
+                    usersMonitor.wait(left);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
                     break;
                 }
-
             }
-
         }
+    }
+
+    /**
+     * Le fil d'affichage et celui du flux ne doivent pas attendre : le premier gèlerait l'écran,
+     * le second empêcherait la réponse attendue d'arriver.
+     */
+    private static boolean mustNotBlock() {
+        return Looper.myLooper() == Looper.getMainLooper() || onSocketThread.get();
+    }
+
+    /**
+     * Marque le fil courant comme celui qui délivre les événements du flux, le temps d'un rappel.
+     */
+    public static void setOnSocketThread(boolean on) {
+        onSocketThread.set(on);
     }
 
     /**
@@ -84,25 +173,39 @@ public class modelCommonWs implements Serializable {
      * @param idUser      the id user
      * @param modelUserWs the model user ws
      */
-    public static void addUserService(String idUser, modelUserWs modelUserWs) {
-        usersForServices.remove(idUser);
+    public static void addUserService(@Nullable String idUser, @Nullable modelUserWs modelUserWs) {
+        if (idUser == null || modelUserWs == null) return;
         usersForServices.put(idUser, modelUserWs);
+        usersRequestedAt.remove(idUser);
+        wakeUserWaiters();
     }
 
     public static void addUserService(@NonNull ArrayList<modelUserWs> map) {
 
         for (modelUserWs userWs : map) {
-            usersForServices.remove(userWs.getIdUser());
+            if (userWs == null || userWs.getIdUser() == null) continue;
             usersForServices.put(userWs.getIdUser(), userWs);
+            usersRequestedAt.remove(userWs.getIdUser());
+        }
+        wakeUserWaiters();
+    }
+
+    private static void wakeUserWaiters() {
+        synchronized (usersMonitor) {
+            usersMonitor.notifyAll();
         }
     }
 
     /**
-     * Sets id user reported 24 h.
+     * Remplace la liste des utilisateurs signalés par celle du serveur. Elle s'ajoutait à la
+     * précédente : chaque redémarrage du service doublait les entrées.
      */
     public static void setListUserReported(@Nullable ArrayList<modelReportedUser> modelReportedUsers) {
-        if (modelReportedUsers != null) listUserReported.addAll(modelReportedUsers);
-
+        if (modelReportedUsers == null) return;
+        synchronized (listUserReported) {
+            listUserReported.clear();
+            listUserReported.addAll(modelReportedUsers);
+        }
     }
 
     @Nullable
@@ -121,6 +224,10 @@ public class modelCommonWs implements Serializable {
     /**
      * Is user reported 24 h boolean.
      *
+     * <p>Le nom date du premier signalement (24 h) : l'expulsion dure en réalité 24 h, 72 h puis
+     * 168 h selon le nombre de signalements, et reste définitive au quatrième, comme dans
+     * {@link fonctionUser#checkReportUserActual}.
+     *
      * @param idUser the id user
      * @return the boolean
      */
@@ -130,9 +237,14 @@ public class modelCommonWs implements Serializable {
         for (modelReportedUser modelReportedUser : listUserReported) {
             if (modelReportedUser.getIdUserReported().equals(idUser)) {
 
-                long futureReport = modelReportedUser.getLastDateReport() + 86400000;
-                long actualReport = new Timestamp(System.currentTimeMillis()).getTime();
-                if (futureReport > actualReport) isReported = true;
+                final int hours = fonctionUser.timeReported(modelReportedUser);
+                if (hours < 0) {
+                    isReported = true; // expulsion définitive
+                } else {
+                    long futureReport = modelReportedUser.getLastDateReport() + hours * 3600000L;
+                    long actualReport = new Timestamp(System.currentTimeMillis()).getTime();
+                    if (futureReport > actualReport) isReported = true;
+                }
                 break;
             }
         }
@@ -143,27 +255,31 @@ public class modelCommonWs implements Serializable {
      * Sets id user reported 24 h.
      */
     public static void addUserReported(@NonNull modelReportedUser report) {
-        for (modelReportedUser modelReportedUser : listUserReported) {
-            if (modelReportedUser.getIdUserReported().equals(report.getIdUserReported())) {
-                listUserReported.remove(modelReportedUser);
-                break;
+        synchronized (listUserReported) {
+            for (modelReportedUser modelReportedUser : listUserReported) {
+                if (modelReportedUser.getIdUserReported().equals(report.getIdUserReported())) {
+                    listUserReported.remove(modelReportedUser);
+                    break;
+                }
             }
+            listUserReported.add(report);
         }
-        listUserReported.add(report);
-
     }
 
     @NonNull
     public static ArrayList<modelGroup> getGroupConnectedReadOnly() {
+        // la copie se fait sous le verrou de la table : un parcours concurrent d'une table
+        // modifiée lève ConcurrentModificationException
         return new ArrayList<>(groupConnected.values());
     }
 
-    public static void setGroupConnected(@Nullable HashMap<String, modelGroup> groupConnected) {
-        if (groupConnected == null) groupConnected = new HashMap<>();
-        modelCommonWs.groupConnected = groupConnected;
+    public static void setGroupConnected(@Nullable Map<String, modelGroup> groupConnected) {
+        modelCommonWs.groupConnected = Collections.synchronizedMap(
+                groupConnected != null ? new HashMap<>(groupConnected) : new HashMap<String, modelGroup>());
     }
 
-    public static HashMap<String, modelGroup> getMapGroupConnected() {
+    @NonNull
+    public static Map<String, modelGroup> getMapGroupConnected() {
         return groupConnected;
     }
 
@@ -181,35 +297,34 @@ public class modelCommonWs implements Serializable {
 
     @Nullable
     public static ArrayList<modelMessageGroup> getMapMessageGroups(String idGroup) {
-        if (getMapGroupConnected() == null) groupConnected = new HashMap<>();
-        if (getMapGroupConnected().get(idGroup) != null
-                && Objects.requireNonNull(getMapGroupConnected().get(idGroup)).getInfoMessage().getMessageGroups() != null) {
+        final modelGroup group = groupConnected.get(idGroup);
+        if (group != null && group.getInfoMessage() != null
+                && group.getInfoMessage().getMessageGroups() != null) {
 
-            return Objects.requireNonNull(getMapGroupConnected().get(idGroup)).getInfoMessage().getMessageGroups();
+            return group.getInfoMessage().getMessageGroups();
         } else {
             return null;
         }
     }
 
     public static void addMessageToGroup(String idGroup, boolean first, modelMessageGroup messageGroup) {
-        if (getMapGroupConnected() != null && getMapGroupConnected().get(idGroup) != null
-                && getMapGroupConnected().get(idGroup).getInfoMessage().getMessageGroups() != null) {
-            if (first)
-                getMapGroupConnected().get(idGroup).getInfoMessage().getMessageGroups().add(0, messageGroup);
-            if (!first)
-                getMapGroupConnected().get(idGroup).getInfoMessage().getMessageGroups().add(messageGroup);
+        final ArrayList<modelMessageGroup> messages = getMapMessageGroups(idGroup);
+        if (messages == null) return;
 
+        // la liste est parcourue ailleurs sous son propre verrou (serviceGroup)
+        synchronized (messages) {
+            if (first) messages.add(0, messageGroup);
+            else messages.add(messageGroup);
         }
     }
 
     public static void addMessageToGroup(String idGroup, boolean first, @NonNull ArrayList<modelMessageGroup> messagesGroup) {
-        if (getMapGroupConnected() != null && getMapGroupConnected().get(idGroup) != null
-                && getMapGroupConnected().get(idGroup).getInfoMessage().getMessageGroups() != null) {
-            if (first)
-                getMapGroupConnected().get(idGroup).getInfoMessage().getMessageGroups().addAll(0, messagesGroup);
-            if (!first)
-                getMapGroupConnected().get(idGroup).getInfoMessage().getMessageGroups().addAll(messagesGroup);
+        final ArrayList<modelMessageGroup> messages = getMapMessageGroups(idGroup);
+        if (messages == null) return;
 
+        synchronized (messages) {
+            if (first) messages.addAll(0, messagesGroup);
+            else messages.addAll(messagesGroup);
         }
     }
 

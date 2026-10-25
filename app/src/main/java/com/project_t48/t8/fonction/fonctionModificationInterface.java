@@ -174,12 +174,12 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
     public static void DisplayDialog(@NonNull Context context, AlertDialog source) {
         try {
             if (!((Activity) context).isFinishing() && !((Activity) context).isDestroyed()) {
-                if (context instanceof activityFirst) {
-                    if (activityFirst.alert != null && activityFirst.alert.isShowing()) {
-                        activityFirst.alert.dismiss();
+                if (context instanceof activityFirst first) {
+                    if (first.alert != null && first.alert.isShowing()) {
+                        first.alert.dismiss();
                     }
-                    activityFirst.alert = source;
-                    activityFirst.alert.show();
+                    first.alert = source;
+                    first.alert.show();
                 }
             }
         } catch (IllegalArgumentException e) {
@@ -311,10 +311,14 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
                 }
             } else {
                 if (!VideoTurn) {
-                    if (captureVideo.startRecordingVideo()) {
-                        MainAction.setBackground(context.getDrawable(R.drawable.rec));
-                        VideoTurn = true;
-                    }
+                    // la session de capture se configure sur le fil de la caméra : l'écran ne passe en
+                    // enregistrement que lorsque l'enregistreur tourne vraiment
+                    captureVideo.startRecordingVideo(started -> fonctionCallHandlerSecure.runOnUiThread(() -> {
+                        if (started) {
+                            MainAction.setBackground(context.getDrawable(R.drawable.rec));
+                            VideoTurn = true;
+                        }
+                    }));
                 } else {
                     captureVideo.stopRecordingVideo();
                     MainAction.setBackground(context.getResources().getDrawable(R.drawable.videocam, null));
@@ -368,13 +372,17 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
         });
 
         other_media_position.setOnClickListener(v -> {
+            // en mode vidéo c'est la caméra de la vidéo qu'on change : rouvrir celle de la photo
+            // ouvrirait un second aperçu par-dessus
             if (!frontCamera) {
                 other_media_position.setBackground(context.getDrawable(R.drawable.camera_front));
-                fonctionCaptureCamera.setCameraBack(frontCamera);
+                if (referenceAction) captureVideo.setCameraBack(frontCamera);
+                else fonctionCaptureCamera.setCameraBack(frontCamera);
                 frontCamera = true;
             } else {
                 other_media_position.setBackground(context.getDrawable(R.drawable.camera_rear));
-                fonctionCaptureCamera.setCameraBack(frontCamera);
+                if (referenceAction) captureVideo.setCameraBack(frontCamera);
+                else fonctionCaptureCamera.setCameraBack(frontCamera);
                 frontCamera = false;
             }
         });

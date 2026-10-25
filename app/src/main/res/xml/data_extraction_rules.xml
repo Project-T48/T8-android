@@ -1,35 +1,38 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Ce qui part en sauvegarde ou en transfert d'appareil (Android 12 et au-delà).
+
+    Les secrets sont chiffrés par une clé du Keystore, qui ne suit pas la sauvegarde : restaurés sur
+    un autre appareil, ces fichiers seraient illisibles. Ils restent donc de toute façon à l'écart,
+    et avec eux ce qui désigne l'appareil ou la session :
+      - t7-session.xml : jeton de session et jeton d'appareil de T7 ;
+      - wsPrivate.json, wsCommon.json : clé privée du flux et clés des groupes ;
+      - idUniqueGenerate*.json : identifiant d'installation — le restaurer ferait partager le même
+        identifiant à deux appareils, alors que le serveur ne garde qu'un flux par appareil ;
+      - idUserCurrent.json : l'utilisateur courant, qui n'a de sens qu'avec sa session.
+
+    allowBackup est à false dans le manifeste : la sauvegarde dans le nuage est coupée. Ces règles
+    couvrent le transfert d'appareil à appareil et gardent le résultat juste si cela change.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!--
-        TODO: Use <include> and <exclude> to control what is backed up.
-        The domain can be file, database, sharedpref, external or root.
-        Examples:
-
-        <include domain="file" path="file_to_include"/>
-        <exclude domain="file" path="file_to_exclude"/>
-        <include domain="file" path="include_folder"/>
-        <exclude domain="file" path="include_folder/file_to_exclude"/>
-        <exclude domain="file" path="exclude_folder"/>
-        <include domain="file" path="exclude_folder/file_to_include"/>
-
-        <include domain="sharedpref" path="include_shared_pref1.xml"/>
-        <include domain="database" path="db_name/file_to_include"/>
-        <exclude domain="database" path="db_name/include_folder/file_to_exclude"/>
-        <include domain="external" path="file_to_include"/>
-        <exclude domain="external" path="file_to_exclude"/>
-        <include domain="root" path="file_to_include"/>
-        <exclude domain="root" path="file_to_exclude"/>
-        -->
+        <exclude domain="sharedpref" path="t7-session.xml" />
+        <exclude domain="file" path="wsPrivate.json" />
+        <exclude domain="file" path="wsPrivate.json.tmp" />
+        <exclude domain="file" path="wsCommon.json" />
+        <exclude domain="file" path="wsCommon.json.tmp" />
+        <exclude domain="file" path="idUniqueGenerate.json" />
+        <exclude domain="file" path="idUniqueGenerateToFile.json" />
+        <exclude domain="file" path="idUserCurrent.json" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="sharedpref" path="t7-session.xml" />
+        <exclude domain="file" path="wsPrivate.json" />
+        <exclude domain="file" path="wsPrivate.json.tmp" />
+        <exclude domain="file" path="wsCommon.json" />
+        <exclude domain="file" path="wsCommon.json.tmp" />
+        <exclude domain="file" path="idUniqueGenerate.json" />
+        <exclude domain="file" path="idUniqueGenerateToFile.json" />
+        <exclude domain="file" path="idUserCurrent.json" />
     </device-transfer>
-    -->
 </data-extraction-rules>

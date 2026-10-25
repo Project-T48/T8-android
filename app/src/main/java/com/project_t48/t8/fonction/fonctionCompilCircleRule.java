@@ -186,6 +186,22 @@ public class fonctionCompilCircleRule {
         return MaxSize;
     }
 
+    /**
+     * Le plafond d'une image en octets, pour le comparer à la longueur réelle d'un fichier : la règle
+     * du cercle est en Mo, comme l'annonce « mb dans les messages ».
+     */
+    public long getSizeRuleBytes() {
+        return getSizeRule() * 1024L * 1024L;
+    }
+
+    /**
+     * Le plafond d'une vidéo en minutes, l'unité de {@code modelMedia.getSize()} pour une vidéo
+     * (comme les Mo pour une image) : la règle du cercle est en millisecondes.
+     */
+    public long getVideoDurationRuleMinutes() {
+        return getTimeDisplayMessageRule() / 60000L;
+    }
+
     public int getNumberRule() {
 
         int MaxSize = 0;

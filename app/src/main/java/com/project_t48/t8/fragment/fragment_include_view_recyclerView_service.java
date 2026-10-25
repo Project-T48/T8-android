@@ -738,18 +738,20 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                 mediaContentSend.setIdSend(fonctionIdUtil.generate(enumLength.idMedium));
 
                 if (mediaSelectedBrut.getMediaType() == com.projectt48.T6.enums.enumRefMedia.simpleImage) {
-                    mediaSelectedBrut.setSize(media.length());
+                    // en Mo comme les médias du sélecteur (voir readImage) et la règle du cercle
+                    mediaSelectedBrut.setSize(media.length() / (1024 * 1024));
                 } else if (mediaSelectedBrut.getMediaType() == com.projectt48.T6.enums.enumRefMedia.simpleVideo) {
                     MediaMetadataRetriever retriever = new MediaMetadataRetriever();
                     retriever.setDataSource(Objects.requireNonNull(context), Uri.fromFile(media));
                     String time = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
-                    long timeInSecond = Long.parseLong(time) / 1000;
+                    // en minutes comme les médias du sélecteur (voir readVideo)
+                    long timeInMinute = Long.parseLong(time) / 60000;
                     try {
                         retriever.release();
                     } catch (IOException e) {
                         e.printStackTrace();
                     }
-                    mediaSelectedBrut.setSize(timeInSecond);
+                    mediaSelectedBrut.setSize(timeInMinute);
                 }
                 mediaContentSend.setMediaSelectedBrut(mediaSelectedBrut);
 
@@ -761,8 +763,9 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                         && circleRule.infoCircleWs(R.integer.VIDEO, false))) {
                     boolean compress = fonctionUserPreferences.getCompressImage();
                     new Thread(() -> {
+                        // image : Mo contre une règle en Mo ; vidéo : minutes contre une règle en millisecondes, ramenée en minutes
                         if ((mediaContentSend.getMediaSelectedBrut().getSize() <= circleRule.getSizeRule() && mediaContentSend.getMediaSelectedBrut().getMediaType() == com.projectt48.T6.enums.enumRefMedia.simpleImage)
-                                || (mediaContentSend.getMediaSelectedBrut().getSize() <= circleRule.getTimeDisplayMessageRule() && mediaContentSend.getMediaSelectedBrut().getMediaType() == com.projectt48.T6.enums.enumRefMedia.simpleVideo) || (mediaContentSend.getMediaSelectedBrut().getMediaType() == com.projectt48.T6.enums.enumRefMedia.simpleImage && compress)) {
+                                || (mediaContentSend.getMediaSelectedBrut().getSize() <= circleRule.getVideoDurationRuleMinutes() && mediaContentSend.getMediaSelectedBrut().getMediaType() == com.projectt48.T6.enums.enumRefMedia.simpleVideo) || (mediaContentSend.getMediaSelectedBrut().getMediaType() == com.projectt48.T6.enums.enumRefMedia.simpleImage && compress)) {
                             if (sendImmediately) {
                             } else {
                                 cameraResult = true;

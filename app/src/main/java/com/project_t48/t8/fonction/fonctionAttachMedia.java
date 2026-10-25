@@ -87,19 +87,30 @@ public final class fonctionAttachMedia {
      * Réduit une image qui dépasse ce que le cercle de l'utilisateur autorise.
      */
     private void shrinkIfTooLarge(@NonNull modelMediaSend media) {
-        final int maxSize = new fonctionCompilCircleRule(
-                fonctionUserPreferences.getIdUserCurrent(), null).getSizeRule();
+        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(
+                fonctionUserPreferences.getIdUserCurrent(), null);
 
+        // getSize() est en Mo, tronqués : seule la longueur du fichier dit s'il dépasse vraiment la règle
         if (media.getMediaSelectedBrut().getMediaType() != enumRefMedia.simpleImage
-                || maxSize >= media.getMediaSelectedBrut().getSize()) return;
+                || rule.getSizeRuleBytes() >= new File(media.getMediaSelectedBrut().getPath()).length()) return;
 
+        // le nom est celui d'un fichier du cache, pas le chemin d'origine : celui-ci désigne un dossier
+        // qui n'existe pas sous le cache. L'identifiant d'envoi évite que deux images de même nom
+        // s'écrasent avant que le téléversement ne les lise.
+        final String id = media.getIdSend() == null || media.getIdSend().isEmpty()
+                ? String.valueOf(Math.abs(media.getMediaSelectedBrut().getPath().hashCode()))
+                : media.getIdSend();
         final File resized = new fonctionUser().ResizeImage(context,
                 media.getMediaSelectedBrut().getPath(),
-                "T8_Resize" + media.getMediaSelectedBrut().getPath(), maxSize * 1024);
+                "T8_Resize" + File.separator + id + ".jpg", rule.getSizeRule() * 1024);
+
+        // le fichier d'origine revient tel quel si l'image n'a pas pu être réduite
+        if (resized.getAbsolutePath().equals(media.getMediaSelectedBrut().getPath())) return;
 
         media.getMediaSelectedBrut().setPath(resized.getAbsolutePath());
         media.getMediaSelectedBrut().setName(resized.getName());
-        media.getMediaSelectedBrut().setSize(resized.length());
+        media.getMediaSelectedBrut().setExtension(".jpg");
+        media.getMediaSelectedBrut().setSize(resized.length() / (1024 * 1024));
     }
 
     private void enqueueUpload(@NonNull List<modelMediaSend> medias) {

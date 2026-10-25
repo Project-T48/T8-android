@@ -37,9 +37,17 @@ import java.util.ArrayList;
 public class fonctionUser {
 
     /**
-     * The Bmp file.
+     * Qualité JPEG plancher de ResizeImage : en dessous, l'image est abîmée et on réduit plutôt ses dimensions.
      */
-    private FileOutputStream bmpFile;
+    private static final int MIN_COMPRESS_QUALITY = 30;
+    /**
+     * Côté le plus court que ResizeImage accepte de produire en réduisant les dimensions.
+     */
+    private static final int MIN_SIDE = 320;
+    /**
+     * Nombre de pixels décodés au plus par ResizeImage (16 Mpx = 64 Mo en ARGB_8888).
+     */
+    private static final long MAX_DECODED_PIXELS = 16_000_000L;
 
     /**
      * Read image array list.
@@ -180,7 +188,7 @@ public class fonctionUser {
         boolean verif = false;
         // on verifie que l'user n'est pas éte signaler d'apres le schema suivant
         // 1 signalement = 24 heure  d'expulsion  : 86400000 milliseconds
-        // 2 signalement = 72 heure  d'expulsion : 169200000 milliseconds
+        // 2 signalement = 72 heure  d'expulsion : 259200000 milliseconds
         // 3 signalement = 168 heures (1 semaine)  d'expulsion :604800000 milliseconds
         // 4 signalement = expulsion definitive
         String messageValue = null;
@@ -191,12 +199,12 @@ public class fonctionUser {
         if (nbReport > 0) {
             long lastDateReport = modelReportedUser.getLastDateReport();
 
-            if (nbReport == 1 && currentDate < lastDateReport + 86400000 || (nbReport == 2 && currentDate < lastDateReport + 169200000)) {
+            if (nbReport == 1 && currentDate < lastDateReport + 86400000 || (nbReport == 2 && currentDate < lastDateReport + 259200000)) {
 
                 if (nbReport == 1) {
                     resteDate = String.valueOf(((lastDateReport + 86400000) - currentDate) / 3600000);
                 } else {
-                    resteDate = String.valueOf(((lastDateReport + 169200000) - currentDate) / 3600000);
+                    resteDate = String.valueOf(((lastDateReport + 259200000) - currentDate) / 3600000);
                 }
                 if (resteDate.equals("0")) {
                     resteDate = "moins d'une";
@@ -253,65 +261,99 @@ public class fonctionUser {
     /**
      * Resize image file.
      *
+     * <p>L'image est lue à taille réduite, puis recompressée en JPEG par paliers de qualité jusqu'à
+     * passer sous la limite ; si la qualité plancher ne suffit pas, les dimensions sont réduites à
+     * leur tour. Le fichier écrit est celui du dernier essai, pas une recompression à part.
+     *
+     * <p>Si l'image ne peut pas être lue ou écrite, c'est le fichier d'origine qui est rendu : l'appelant
+     * garde ainsi un chemin utilisable.
+     *
      * @param context  the context
      * @param filePath the file path
-     * @param fileName the file name
-     * @param MaxSize  the max size
+     * @param fileName le nom du fichier créé dans le cache, sous-dossier compris ; le dossier est créé au besoin
+     * @param MaxSize  the max size, en kilo-octets
      * @return the file
      */
     @NonNull
     public File ResizeImage(@NonNull Context context, String filePath, String fileName, int MaxSize) {
-        final int MAX_IMAGE_SIZE = MaxSize * 1024; // max final file size in kilobytes
+        final File source = new File(filePath);
+        final long maxBytes = Math.max(0, MaxSize) * 1024L; // max final file size in bytes
 
-        // First decode with inJustDecodeBounds=true to check dimensions of image
+        // First decode with inJustDecodeBounds=true to check dimensions of image : rien n'est chargé en mémoire
         final BitmapFactory.Options options = new BitmapFactory.Options();
         options.inJustDecodeBounds = true;
-        Bitmap bmpPic = BitmapFactory.decodeFile(filePath);
+        BitmapFactory.decodeFile(filePath, options);
+        if (options.outWidth <= 0 || options.outHeight <= 0) return source;
 
-        // Calculate inSampleSize(First we are going to resize the image to 800x800 image, in order to not have a big but very low quality image.
+        // Calculate inSampleSize(First we are going to resize the image to half its size, in order to not have a big but very low quality image.
         //resizing the image will already reduce the file size, but after resizing we will check the file size and start to compress image
-        options.inSampleSize = fonctionModificationInterface.calculateInSampleSize(options, bmpPic.getWidth() / 2, bmpPic.getHeight() / 2);
+        int sampleSize = Math.max(1, fonctionModificationInterface.calculateInSampleSize(options,
+                Math.max(1, options.outWidth / 2), Math.max(1, options.outHeight / 2)));
+        // une très grande image reste lourde même à moitié : on borne le nombre de pixels décodés
+        while ((long) (options.outWidth / sampleSize) * (options.outHeight / sampleSize) > MAX_DECODED_PIXELS) {
+            sampleSize *= 2;
+        }
+
         // Decode bitmap with inSampleSize set
         options.inJustDecodeBounds = false;
         options.inPreferredConfig = Bitmap.Config.ARGB_8888;
 
-        bmpPic = BitmapFactory.decodeFile(filePath, options);
+        Bitmap bmpPic = null;
+        for (int attempt = 0; attempt < 4 && bmpPic == null; attempt++) {
+            try {
+                options.inSampleSize = sampleSize;
+                bmpPic = BitmapFactory.decodeFile(filePath, options);
+                if (bmpPic == null) break; // fichier illisible : inutile de réessayer
+            } catch (OutOfMemoryError e) {
+                sampleSize *= 2;
+            }
+        }
+        if (bmpPic == null) return source;
 
         int compressQuality = 100; // quality decreasing by 5 every loop.
-        int streamLength;
-        do {
-            ByteArrayOutputStream bmpStream = new ByteArrayOutputStream();
-            Log.d("compressBitmap", "Quality: " + compressQuality);
-            bmpPic.compress(Bitmap.CompressFormat.JPEG, compressQuality, bmpStream);
-            byte[] bmpPicByteArray = bmpStream.toByteArray();
-            streamLength = bmpPicByteArray.length;
-            compressQuality -= 2;
-            Log.d("compressBitmap", "Size: " + streamLength + " kb" + MAX_IMAGE_SIZE);
-        } while (streamLength >= MAX_IMAGE_SIZE);
-        File dir = new File(context.getCacheDir().getPath());
-        File tempFile = new File(dir + File.separator + fileName);
+        byte[] bmpPicByteArray;
         try {
-            bmpFile = new FileOutputStream(tempFile);
-            if (!tempFile.exists()) {
-                tempFile.mkdir();
-                tempFile.createNewFile();
-            }
-            bmpPic.compress(Bitmap.CompressFormat.JPEG, 5, bmpFile);
-            bmpFile.flush();
-        } catch (IOException ignored) {
-            if (bmpFile != null) {
-                try {
-                    bmpFile.close();
-                } catch (IOException ignored1) {
+            while (true) {
+                final ByteArrayOutputStream bmpStream = new ByteArrayOutputStream();
+                Log.d("compressBitmap", "Quality: " + compressQuality);
+                bmpPic.compress(Bitmap.CompressFormat.JPEG, compressQuality, bmpStream);
+                bmpPicByteArray = bmpStream.toByteArray();
+                Log.d("compressBitmap", "Size: " + bmpPicByteArray.length + " bytes, max " + maxBytes);
+
+                if (bmpPicByteArray.length < maxBytes) break;
+
+                if (compressQuality > MIN_COMPRESS_QUALITY) {
+                    compressQuality = Math.max(MIN_COMPRESS_QUALITY, compressQuality - 5);
+                    continue;
                 }
+
+                // la qualité plancher ne suffit pas : on réduit les dimensions et on repart d'une qualité correcte
+                final int width = bmpPic.getWidth() * 3 / 4;
+                final int height = bmpPic.getHeight() * 3 / 4;
+                if (width < MIN_SIDE || height < MIN_SIDE) break; // on ne descend pas plus bas : c'est le mieux possible
+                final Bitmap smaller = Bitmap.createScaledBitmap(bmpPic, width, height, true);
+                if (smaller != bmpPic) bmpPic.recycle();
+                bmpPic = smaller;
+                compressQuality = 70;
             }
+        } catch (OutOfMemoryError e) {
+            return source;
         } finally {
-            if (bmpFile != null) {
-                try {
-                    bmpFile.close();
-                } catch (IOException ignored) {
-                }
-            }
+            bmpPic.recycle();
+        }
+
+        final File tempFile = new File(context.getCacheDir(), fileName);
+        final File parent = tempFile.getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) return source;
+
+        try (FileOutputStream bmpFile = new FileOutputStream(tempFile)) {
+            bmpFile.write(bmpPicByteArray);
+            bmpFile.flush();
+        } catch (IOException e) {
+            // un fichier à moitié écrit ne doit pas partir : on le retire et on garde l'original
+            //noinspection ResultOfMethodCallIgnored
+            tempFile.delete();
+            return source;
         }
 
         return tempFile;

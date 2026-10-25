@@ -185,15 +185,18 @@ public class fonctionPickerSelect implements adapterPicker.InterfacePicker {
 
                 compress = fonctionUserPreferences.getCompressImage();
 
+                final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
                 if (item.getMediaType() == enumRefMedia.simpleImage) {
+                    // la taille du média est en Mo (voir readImage), comme la règle du cercle
                     Size = item.getSize();
-                    maxSize = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null).getSizeRule();
+                    maxSize = rule.getSizeRule();
 
                 } else if (item.getMediaType() == enumRefMedia.simpleVideo) {
+                    // la durée du média est en minutes (voir readVideo), la règle du cercle en millisecondes
                     Size = item.getSize();
-                    maxSize = (int) new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null).getTimeDisplayMessageRule();
+                    maxSize = (int) rule.getVideoDurationRuleMinutes();
                 }
-                number = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null).getNumberRule();
+                number = rule.getNumberRule();
                 if (maxSize > 0 && maxSize >= Size || (compress && item.getMediaType() == enumRefMedia.simpleImage)) {
                     if (!IsMultipleSelect) {
                         new Thread(() -> {

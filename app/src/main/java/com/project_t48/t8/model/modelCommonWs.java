@@ -13,6 +13,7 @@ import android.os.Looper;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
@@ -223,6 +224,10 @@ public class modelCommonWs implements Serializable {
     /**
      * Is user reported 24 h boolean.
      *
+     * <p>Le nom date du premier signalement (24 h) : l'expulsion dure en réalité 24 h, 72 h puis
+     * 168 h selon le nombre de signalements, et reste définitive au quatrième, comme dans
+     * {@link fonctionUser#checkReportUserActual}.
+     *
      * @param idUser the id user
      * @return the boolean
      */
@@ -232,9 +237,14 @@ public class modelCommonWs implements Serializable {
         for (modelReportedUser modelReportedUser : listUserReported) {
             if (modelReportedUser.getIdUserReported().equals(idUser)) {
 
-                long futureReport = modelReportedUser.getLastDateReport() + 86400000;
-                long actualReport = new Timestamp(System.currentTimeMillis()).getTime();
-                if (futureReport > actualReport) isReported = true;
+                final int hours = fonctionUser.timeReported(modelReportedUser);
+                if (hours < 0) {
+                    isReported = true; // expulsion définitive
+                } else {
+                    long futureReport = modelReportedUser.getLastDateReport() + hours * 3600000L;
+                    long actualReport = new Timestamp(System.currentTimeMillis()).getTime();
+                    if (futureReport > actualReport) isReported = true;
+                }
                 break;
             }
         }

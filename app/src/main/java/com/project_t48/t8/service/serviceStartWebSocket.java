@@ -82,6 +82,11 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
 
     private volatile NotificationCompat.Builder notificationPresLaunch;
     /**
+     * Posé par onDestroy : un événement du flux arrivé ensuite ne doit pas reposer la notification
+     * de premier plan, qui resterait orpheline.
+     */
+    private volatile boolean destroyed = false;
+    /**
      * The Manager.
      */
     private NotificationManagerCompat manager;
@@ -120,6 +125,7 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
      */
     public void onDestroy() {
         super.onDestroy();
+        destroyed = true;
         // ce service ne doit plus rien recevoir du flux, ni être retenu par lui
         webSocketHiF.detachMessageService(this);
         // le service peut être détruit avant tout onStartCommand : le gestionnaire n'existe alors pas
@@ -161,7 +167,7 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
         // appelé aussi depuis le fil du flux : le constructeur n'est pas fait pour deux fils à la fois,
         // et le service peut avoir été détruit entre-temps
         final NotificationCompat.Builder builder = notificationPresLaunch;
-        if (builder == null || manager == null) return;
+        if (destroyed || builder == null || manager == null) return;
 
         // les actions sont posées une fois pour toutes à la construction (registerForegroundService) :
         // le drapeau « premier lancement » qui les ajoutait ici les perdait dès que onStartCommand

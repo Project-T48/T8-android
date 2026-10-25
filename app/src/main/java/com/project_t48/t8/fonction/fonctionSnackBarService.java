@@ -1,12 +1,15 @@
 package com.project_t48.t8.fonction;
 
+import android.app.Activity;
 import android.content.Context;
 import android.graphics.PixelFormat;
 import android.os.IBinder;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -80,10 +83,53 @@ public class fonctionSnackBarService {
 
     /**
      * Show.
+     *
+     * <p>Trois voies, de la plus simple à la plus pauvre : le message se pose dans l'écran de l'activité
+     * quand le contexte en est une (aucune permission), sinon dans une fenêtre de superposition si
+     * l'utilisateur l'a autorisée, sinon c'est un {@code Toast}. Sans cela, {@code addView} lève une
+     * {@code BadTokenException} sans la permission de superposition, et l'application se ferme à la
+     * première erreur à signaler.
      */
     public void show() {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
+            if (appplicationContext instanceof Activity activity
+                    && !activity.isFinishing() && !activity.isDestroyed()
+                    && showInActivity(activity)) {
+                return;
+            }
+            if (!Settings.canDrawOverlays(appplicationContext) || !showOverlay()) {
+                showToast();
+            }
+        });
+    }
 
+    /**
+     * Pose le message en bas de l'écran de l'activité.
+     *
+     * @return faux si le message n'a pu y être posé
+     */
+    private boolean showInActivity(@NonNull Activity activity) {
+        try {
+            final View content = activity.findViewById(android.R.id.content);
+            if (content == null) return false;
+
+            final Snackbar snackbar = Snackbar.make(content, text, duration);
+            if (externalCallback != null) snackbar.addCallback(externalCallback);
+            if (action != null) snackbar.setAction(action.text, action.listener);
+            snackbar.show();
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Pose la première des deux fenêtres de superposition ; la seconde suit à son rattachement.
+     *
+     * @return faux si le système a refusé la fenêtre
+     */
+    private boolean showOverlay() {
+        try {
             int LAYOUT_FLAG;
             LAYOUT_FLAG = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
             WindowManager.LayoutParams layoutParams = createDefaultLayoutParams(LAYOUT_FLAG, null);
@@ -95,7 +141,15 @@ public class fonctionSnackBarService {
                 }
 
             }, layoutParams);
-        });
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private void showToast() {
+        Toast.makeText(appplicationContext, text,
+                duration == Snackbar.LENGTH_SHORT ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
     }
 
     /**
@@ -111,7 +165,17 @@ public class fonctionSnackBarService {
                 onSnackbarContainerAttached(rootView, this);
             }
         };
-        windowManager.addView(snackbarContainer, createDefaultLayoutParams(WindowManager.LayoutParams.TYPE_APPLICATION_PANEL, rootView.getWindowToken()));
+        try {
+            windowManager.addView(snackbarContainer, createDefaultLayoutParams(WindowManager.LayoutParams.TYPE_APPLICATION_PANEL, rootView.getWindowToken()));
+        } catch (RuntimeException e) {
+            // la fenêtre racine est déjà posée : on la retire, et le message passe par un Toast
+            try {
+                windowManager.removeView(rootView);
+            } catch (RuntimeException ignored) {
+                // déjà retirée
+            }
+            showToast();
+        }
     }
 
     /**

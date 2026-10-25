@@ -10,6 +10,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
+import android.graphics.Paint;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
@@ -1058,26 +1059,30 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
         return toolbar;
     }
 
+    /**
+     * Rend une copie de l'image aux dimensions demandées, recadrée au centre.
+     *
+     * <p>L'image était recompressée en JPEG (qualité 50) puis relue avant d'être mise à l'échelle :
+     * perte visible, et un PNG transparent devenait noir. Les échelles horizontale et verticale étaient
+     * en outre indépendantes, et toute image non carrée se déformait. Une seule échelle est appliquée
+     * désormais, et ce qui dépasse est coupé.
+     *
+     * @return toujours une nouvelle image, que l'appelant peut garder : l'image reçue appartient à
+     * Glide, qui la reprend
+     */
     @Nullable
     public Bitmap getResizedBitmap(@Nullable Bitmap bm, int newWidth, int newHeight) {
-        if (bm != null) {
-            int width = bm.getWidth();
-            int height = bm.getHeight();
-            ByteArrayOutputStream bytearrayoutputstream = new ByteArrayOutputStream();
-            bm.compress(Bitmap.CompressFormat.JPEG, 50, bytearrayoutputstream);
-            byte[] bytes = bytearrayoutputstream.toByteArray();
-            bm = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+        if (bm == null) return null;
+        if (newWidth <= 0 || newHeight <= 0 || bm.getWidth() <= 0 || bm.getHeight() <= 0) return bm;
 
-            float scaleWidth = ((float) newWidth) / width;
-            float scaleHeight = ((float) newHeight) / height;
-            Matrix matrix = new Matrix();
-            matrix.postScale(scaleWidth, scaleHeight);
-            Bitmap resizedBitmap = Bitmap.createBitmap(bm, 0, 0, width, height, matrix, false);
-            bm.recycle();
-            return resizedBitmap;
-        } else {
-            return null;
-        }
+        final float scale = Math.max((float) newWidth / bm.getWidth(), (float) newHeight / bm.getHeight());
+        final Matrix matrix = new Matrix();
+        matrix.setScale(scale, scale);
+        matrix.postTranslate((newWidth - bm.getWidth() * scale) / 2F, (newHeight - bm.getHeight() * scale) / 2F);
+
+        final Bitmap resized = Bitmap.createBitmap(newWidth, newHeight, Bitmap.Config.ARGB_8888);
+        new Canvas(resized).drawBitmap(bm, matrix, new Paint(Paint.FILTER_BITMAP_FLAG));
+        return resized;
     }
 
     /**

@@ -9,29 +9,41 @@ import com.projectt48.T6.model.modelUserWs;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class fonctionFindCircleRuleCurrent {
 
     @androidx.annotation.Nullable
     private final modelUserWs userWs;
+    @androidx.annotation.Nullable
     private final String idCircleCurrent;
     private ArrayList<modelCircle> listOfCircle = new ArrayList<>();
     public fonctionFindCircleRuleCurrent(@NotNull String idUser) {
 
         this.userWs = getUserService(idUser);
         this.listOfCircle = fonctionUserPreferences.getCircleAll();
-        this.idCircleCurrent = new fonctionCompilCircleRule(idUser, null).getActualCircle().getIdCircle();
+        // sans profil ou sans cercles chargés (premier lancement sans réseau), il n'y a pas de cercle
+        // courant : toutes les règles valent 0, au lieu de lever une exception à l'ouverture du profil
+        final modelCircle actual = new fonctionCompilCircleRule(idUser, null).getActualCircle();
+        this.idCircleCurrent = actual != null ? actual.getIdCircle() : null;
+    }
+
+    @androidx.annotation.NonNull
+    private List<modelCirclePurchase> purchases() {
+        if (userWs == null || userWs.getModelCirclePurchases() == null) return Collections.emptyList();
+        return userWs.getModelCirclePurchases();
     }
 
     public int getNumberUserConversRule() {
         int MaxSize = 0;
         if (!listOfCircle.isEmpty()) {
-            for (modelCirclePurchase circlePurchase : userWs.getModelCirclePurchases()) {
+            for (modelCirclePurchase circlePurchase : purchases()) {
                 if (circlePurchase.isNumberUserConvers()) {
 
                     for (modelCircle circle : listOfCircle) {
                         if (circle.getIdCircle().equals(circlePurchase.getIdCircle())) {
-                            if (idCircleCurrent.equals(circle.getIdCircle())) {
+                            if (circle.getIdCircle().equals(idCircleCurrent)) {
                                 MaxSize = circle.getNumberUserConvers();
                                 break;
                             }
@@ -51,11 +63,11 @@ public class fonctionFindCircleRuleCurrent {
         long maxTime = 0;
         if (!listOfCircle.isEmpty()) {
 
-            for (modelCirclePurchase circlePurchase : userWs.getModelCirclePurchases()) {
+            for (modelCirclePurchase circlePurchase : purchases()) {
                 if (circlePurchase.isTimeDisplays()) {
                     for (modelCircle circle : listOfCircle) {
                         if (circle.getIdCircle().equals(circlePurchase.getIdCircle())) {
-                            if (idCircleCurrent.equals(circle.getIdCircle())) {
+                            if (circle.getIdCircle().equals(idCircleCurrent)) {
                                 maxTime = circle.getTimeDisplays();
                                 break;
                             }
@@ -73,12 +85,12 @@ public class fonctionFindCircleRuleCurrent {
     public int getSizeRule() {
         int MaxSize = 0;
         if (!listOfCircle.isEmpty()) {
-            for (modelCirclePurchase circlePurchase : userWs.getModelCirclePurchases()) {
+            for (modelCirclePurchase circlePurchase : purchases()) {
                 if (circlePurchase.isSizeExtraUser()) {
 
                     for (modelCircle circle : listOfCircle) {
                         if (circle.getIdCircle().equals(circlePurchase.getIdCircle())) {
-                            if (idCircleCurrent.equals(circle.getIdCircle())) {
+                            if (circle.getIdCircle().equals(idCircleCurrent)) {
                                 MaxSize = circle.getSizeExtraUser();
                                 break;
                             }
@@ -97,11 +109,11 @@ public class fonctionFindCircleRuleCurrent {
         int MaxSize = 0;
         if (!listOfCircle.isEmpty()) {
 
-            for (modelCirclePurchase circlePurchase : userWs.getModelCirclePurchases()) {
+            for (modelCirclePurchase circlePurchase : purchases()) {
                 if (circlePurchase.isNumberExtraUser()) {
                     for (modelCircle circle : listOfCircle) {
                         if (circle.getIdCircle().equals(circlePurchase.getIdCircle())) {
-                            if (idCircleCurrent.equals(circle.getIdCircle())) {
+                            if (circle.getIdCircle().equals(idCircleCurrent)) {
                                 MaxSize = circle.getNumberExtraUser();
                                 break;
                             }

@@ -14,6 +14,7 @@ import com.bumptech.glide.load.model.GlideUrl;
 import com.bumptech.glide.load.model.LazyHeaders;
 import com.bumptech.glide.request.RequestOptions;
 import com.project_t48.t8.R;
+import com.project_t48.t8.client.sessionStorageAndroid;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -64,8 +65,14 @@ public class fonctionCommonDownloadBitmap {
                 }
             }
         }
-        GlideUrl glideUrl = new GlideUrl(url, new LazyHeaders.Builder()
-                .build());
+        // le serveur de ressources exige le jeton de session sur chaque appel ; les images par défaut,
+        // publiques et hébergées ailleurs, ne le reçoivent pas
+        final LazyHeaders.Builder headers = new LazyHeaders.Builder();
+        if (!url.startsWith("https://" + urlRessourceDefault)) {
+            final String token = new sessionStorageAndroid(context).sessionToken();
+            if (token != null && !token.isBlank()) headers.addHeader("token", token);
+        }
+        GlideUrl glideUrl = new GlideUrl(url, headers.build());
 
         RequestOptions options = new RequestOptions()
                 .diskCacheStrategy(DiskCacheStrategy.NONE);

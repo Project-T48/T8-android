@@ -133,6 +133,13 @@ public class webSocketHiF {
     private static ScheduledExecutorService service;
 
     /**
+     * L'écouteur du flux en cours. T7 prévient l'écouteur d'une fermeture même quand un flux plus
+     * récent l'a remplacé ; sans ce repère, la fermeture tardive de l'ancien flux défaisait le nouveau.
+     */
+    @Nullable
+    private static volatile listener active;
+
+    /**
      * Protège les écouteurs : un détachement ne doit pas défaire un attachement fait entre-temps.
      */
     private static final Object listenerLock = new Object();
@@ -210,8 +217,10 @@ public class webSocketHiF {
         final String version = fonctionUserPreferences.versionCodeT8()
                 + "-" + fonctionUserPreferences.getActualVersionModule().getVersionT8();
 
+        final listener current = new listener();
+        active = current;
         t8Call.run(() -> t8Client.get(context).stream()
-                .connect(id_user, idMachine, version, new listener()));
+                .connect(id_user, idMachine, version, current));
     }
 
     /**
@@ -374,6 +383,13 @@ public class webSocketHiF {
      */
     public static void sendMsgRequestRegisteredUser(@Nullable modelUserRegistered registered) {
         if (registered == null || registered.getKeyUserRegistered() == null) return;
+
+        // le serveur exige que le demandeur soit l'utilisateur de la session : on ne laisse pas
+        // l'appelant en décider
+        final String current = fonctionUserPreferences.getIdUserCurrent();
+        if (current == null || current.isEmpty()) return;
+        registered.setIdUserRegistered(current);
+
         final String key = actionKey(k -> k.getKeyRegisteredUser());
         if (!isReady() || key == null) {
             waitForKey(() -> sendMsgRequestRegisteredUser(registered));
@@ -465,10 +481,19 @@ public class webSocketHiF {
         public void onPrivateKey(modelKeyPrivateUser privateKey) {
             safely("onPrivateKey", () -> {
                 removeAutoClosing();
+
+                // le serveur renouvelle la clé en cours de session, toutes les 24 h : la clé stockée est
+                // remplacée, le flux reste ouvert, et le service n'annonce pas une seconde « connexion »
+                // (notification et son). onOpen a effacé la clé : une clé déjà là est donc un renouvellement.
+                final modelKeyPrivateUser previous = fonctionUserPreferences.getPrivateKeyUser();
+                final boolean renewal = previous != null && previous.getKeyRegisteredUser() != null;
+
                 fonctionUserPreferences.setPrivateKey(privateKey);
 
-                final interfaceNotificationWs service = interfaceMessageService;
-                if (service != null) service.notificationWs(enumWs.registeredPrivateKeyWs, null, null);
+                if (!renewal) {
+                    final interfaceNotificationWs service = interfaceMessageService;
+                    if (service != null) service.notificationWs(enumWs.registeredPrivateKeyWs, null, null);
+                }
                 flushPendingSends();
             });
         }
@@ -712,14 +737,24 @@ public class webSocketHiF {
          */
         @Override
         public void onClose(int code, String reason) {
+            // la fermeture tardive d'un flux déjà remplacé ne concerne pas le flux en cours
+            if (active != this) return;
+
             safely("onClose", () -> {
                 setConnected(false);
                 notifyExit(enumWs.normalExitWs);
+                // Le serveur ferme aussi les flux ouverts avec un jeton révoqué (déconnexion depuis un
+                // autre appareil) : quel qu'en soit le code, c'est une déconnexion normale, sans erreur.
+                // L'écran la finissait déjà en appelant disconnect() ; le faire ici couvre aussi
+                // l'absence d'écran, où la clé et les groupes d'une session morte restaient en place.
+                disconnect();
             });
         }
 
         @Override
         public void onError(Throwable cause) {
+            if (active != this) return;
+
             safely("onError", () -> {
                 setConnected(false);
                 notifyExit(enumWs.failureExitWs);

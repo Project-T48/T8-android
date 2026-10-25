@@ -784,6 +784,13 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     }
 
     @Override
+    public void onStreamRestored() {
+        if (destroyed) return;
+        start();
+        newGroup();
+    }
+
+    @Override
     public void displayBubble() {
         if (bubbleMainChat != null && bubbleMainChat.getMinimalView() != null && !bubbleMainChat.getMinimalView().isShown()) {
             start();

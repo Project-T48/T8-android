@@ -18,6 +18,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
+import com.project_t48.t8.client.sessionStorageAndroid;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
@@ -55,7 +56,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 import androidx.annotation.Nullable;
@@ -89,12 +92,77 @@ public class fonctionUserPreferences {
      */
     private static volatile String idGenerateFallback;
 
+    /**
+     * Les fichiers qui portent des secrets : la clé privée du flux et les clés de chaque groupe.
+     * Ils sont chiffrés par le Keystore ({@link fonctionSecretCipher}) avant d'être écrits.
+     */
+    private static final EnumSet<enumRefKeyCommon> SECRET_KEYS =
+            EnumSet.of(enumRefKeyCommon.wsPrivate, enumRefKeyCommon.wsCommon);
+
+    /**
+     * Le JSON en clair des secrets, gardé en mémoire pour la durée du processus : le disque ne sert
+     * qu'à les retrouver au lancement suivant, et rien n'est déchiffré à chaque lecture. C'est aussi
+     * ce qui permet de travailler si le Keystore refuse d'écrire — le secret n'est alors jamais
+     * posé en clair sur le disque, il disparaît avec le processus.
+     */
+    private static final ConcurrentHashMap<enumRefKeyCommon, String> secretMemory = new ConcurrentHashMap<>();
+
+    /**
+     * Remise à zéro : efface les jetons de session de T7, les secrets du flux et les préférences par
+     * défaut. Sert au {@code cleanAndReboot}, quand l'utilisateur courant ne peut pas être retrouvé.
+     */
     public static void removeAllPreferences(Context context) {
         SharedPreferences spreferences = PreferenceManager.getDefaultSharedPreferences(context);
         SharedPreferences.Editor editor = spreferences.edit();
         editor.clear();
         editor.apply();
 
+        // les jetons de T7 (session et appareil) et les clés du flux ne survivent pas à une remise à
+        // zéro : sans eux, la sauvegarde d'un compte quitté ne servirait à personne
+        sessionStorageAndroid.clear(context);
+        purgeSecrets();
+    }
+
+    /**
+     * Efface la clé privée du flux et les clés des groupes, sur le disque comme en mémoire.
+     * Appelée à la déconnexion et à la remise à zéro.
+     */
+    public static void purgeSecrets() {
+        fileLock.writeLock().lock();
+        try {
+            for (enumRefKeyCommon key : SECRET_KEYS) {
+                secretMemory.remove(key);
+                final File file = fileOf(key);
+                file.delete();
+                new File(file.getPath() + ".tmp").delete();
+            }
+        } finally {
+            fileLock.writeLock().unlock();
+        }
+    }
+
+    /**
+     * Chiffre les secrets qu'une version précédente a écrits en clair. Appelée au lancement ; la
+     * lecture accepte de toute façon un fichier encore en clair, la migration n'est qu'un rattrapage.
+     */
+    public static void migrateSecrets() {
+        fileLock.writeLock().lock();
+        try {
+            for (enumRefKeyCommon key : SECRET_KEYS) {
+                final File file = fileOf(key);
+                if (!file.isFile()) continue;
+
+                final String stored = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+                if (stored.isBlank() || fonctionSecretCipher.isSealed(stored)) continue;
+
+                secretMemory.put(key, stored);
+                writeSecret(key, stored);
+            }
+        } catch (IOException | RuntimeException e) {
+            Log.w(TAG, "migration des secrets : " + e);
+        } finally {
+            fileLock.writeLock().unlock();
+        }
     }
 
     private static File fileOf(@NonNull enumRefKeyCommon key) {
@@ -106,27 +174,87 @@ public class fonctionUserPreferences {
      * voisin, renommé ensuite — un arrêt en cours d'écriture laisse l'ancien contenu, jamais un
      * fichier à moitié écrit.
      *
+     * <p>Les fichiers de secrets sont chiffrés ; écrire {@code null} sur l'un d'eux le supprime.
+     *
      * @param removeOldData conservé pour les appelants : l'ancien contenu est toujours remplacé
      */
     private static void writeObjectFormatJSON(@NonNull enumRefKeyCommon key, Serializable object, boolean removeOldData) {
-        final File file = fileOf(key);
-        final File temp = new File(file.getPath() + ".tmp");
         fileLock.writeLock().lock();
         try {
+            if (SECRET_KEYS.contains(key)) {
+                if (object == null) {
+                    purgeSecret(key);
+                } else {
+                    final String json = GSON.toJson(object);
+                    secretMemory.put(key, json);
+                    writeSecret(key, json);
+                }
+                return;
+            }
+
+            final File file = fileOf(key);
+            final File temp = new File(file.getPath() + ".tmp");
             try (Writer writer = new BufferedWriter(
                     new OutputStreamWriter(new FileOutputStream(temp), StandardCharsets.UTF_8))) {
                 writer.write(GSON.toJson(object));
+            } catch (IOException e) {
+                Log.w(TAG, "écriture de " + key + " : " + e);
+                temp.delete();
+                return;
             }
-            Files.move(temp.toPath(), file.toPath(),
-                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            replace(temp, file);
             if (key == enumRefKeyCommon.setting) settingCache = null;
             if (key == enumRefKeyCommon.idUserCurrent) idUserCache = null;
         } catch (Exception e) {
             Log.w(TAG, "écriture de " + key + " : " + e);
-            temp.delete();
         } finally {
             fileLock.writeLock().unlock();
         }
+    }
+
+    /**
+     * Pose le fichier temporaire à la place du fichier définitif, d'un bloc.
+     */
+    private static void replace(@NonNull File temp, @NonNull File file) {
+        try {
+            Files.move(temp.toPath(), file.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            Log.w(TAG, "remplacement de " + file.getName() + " : " + e);
+            temp.delete();
+        }
+    }
+
+    /**
+     * Écrit un secret chiffré. Si le Keystore refuse, l'ancien fichier est supprimé plutôt que
+     * laissé à une valeur périmée, et rien n'est écrit en clair. À appeler sous le verrou.
+     */
+    private static void writeSecret(@NonNull enumRefKeyCommon key, @NonNull String json) {
+        final File file = fileOf(key);
+        final String sealed = fonctionSecretCipher.seal(json, key.name());
+        if (sealed == null) {
+            Log.w(TAG, key + " non écrit : chiffrement indisponible");
+            file.delete();
+            return;
+        }
+
+        final File temp = new File(file.getPath() + ".tmp");
+        try (Writer writer = new BufferedWriter(
+                new OutputStreamWriter(new FileOutputStream(temp), StandardCharsets.UTF_8))) {
+            writer.write(sealed);
+        } catch (IOException e) {
+            Log.w(TAG, "écriture de " + key + " : " + e);
+            temp.delete();
+            return;
+        }
+        replace(temp, file);
+    }
+
+    private static void purgeSecret(@NonNull enumRefKeyCommon key) {
+        secretMemory.remove(key);
+        final File file = fileOf(key);
+        file.delete();
+        new File(file.getPath() + ".tmp").delete();
     }
 
     /**
@@ -135,9 +263,14 @@ public class fonctionUserPreferences {
      */
     @androidx.annotation.Nullable
     private static Object readObjectFromModel(@NonNull enumRefKeyCommon key, @NonNull Type model) {
-        final File file = fileOf(key);
         fileLock.readLock().lock();
         try {
+            if (SECRET_KEYS.contains(key)) {
+                final String json = readSecret(key);
+                return json != null ? GSON.fromJson(json, model) : null;
+            }
+
+            final File file = fileOf(key);
             if (!file.exists()) return null;
             try (BufferedReader br = new BufferedReader(
                     new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
@@ -149,6 +282,28 @@ public class fonctionUserPreferences {
         } finally {
             fileLock.readLock().unlock();
         }
+    }
+
+    /**
+     * Le JSON en clair d'un secret : la mémoire d'abord, puis le disque. Un fichier encore en clair
+     * (version précédente) est lu tel quel ; un fichier chiffré illisible — clé perdue, fichier venu
+     * d'un autre appareil — vaut une absence.
+     */
+    @androidx.annotation.Nullable
+    private static String readSecret(@NonNull enumRefKeyCommon key) throws IOException {
+        final String remembered = secretMemory.get(key);
+        if (remembered != null) return remembered;
+
+        final File file = fileOf(key);
+        if (!file.isFile()) return null;
+
+        final String stored = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+        if (stored.isBlank()) return null;
+
+        final String json = fonctionSecretCipher.isSealed(stored)
+                ? fonctionSecretCipher.open(stored, key.name()) : stored;
+        if (json != null) secretMemory.put(key, json);
+        return json;
     }
 
     /**

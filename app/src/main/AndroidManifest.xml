@@ -46,7 +46,7 @@
         android:supportsRtl="true"
         android:testOnly="false"
         android:theme="@style/theme"
-        android:usesCleartextTraffic="true"
+        android:usesCleartextTraffic="false"
         tools:targetApi="s">
 
         <activity

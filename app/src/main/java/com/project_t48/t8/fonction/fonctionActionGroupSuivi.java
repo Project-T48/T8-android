@@ -110,11 +110,11 @@ public final class fonctionActionGroupSuivi {
                 || group.getTypeGroup() == enumTypeGroup.Protected)) {
             announceJoin();
         } else if (group.getTypeGroup() == enumTypeGroup.Private
-                && (idUserInserted.equals(group.getIdUser())
+                && ((idUserInserted.equals(group.getIdUser())
                 && refActionGroupSuivi == enumRefActionGroupSuivi.banned)
                 || (idUserInserted.equals(group.getIdUser())
                 && refActionGroupSuivi == enumRefActionGroupSuivi.suivi)
-                || refActionGroupSuivi == enumRefActionGroupSuivi.request) {
+                || refActionGroupSuivi == enumRefActionGroupSuivi.request)) {
             announcePrivateAction();
         }
 
@@ -125,10 +125,6 @@ public final class fonctionActionGroupSuivi {
      * Enregistre le suivi et fait connaître le nouveau membre.
      */
     private void announceJoin() {
-        fonctionSnackBarService.make(context,
-                context.getResources().getTextArray(R.array.actionResultGroupSuivi)[0],
-                Snackbar.LENGTH_SHORT);
-
         final modelRequestGroup model = new modelRequestGroup();
         model.setIdUserRequest(group.getIdUser());
         model.setIdGroup(group.getIdGroup());
@@ -207,9 +203,10 @@ public final class fonctionActionGroupSuivi {
             case requestNo -> 5;
             default -> 6;
         };
+        // le message se créait sans être montré : le refus du serveur ne disait rien
         fonctionSnackBarService.make(context,
                 context.getResources().getTextArray(R.array.actionResultGroupSuivi)[message],
-                Snackbar.LENGTH_SHORT);
+                Snackbar.LENGTH_SHORT).show();
 
         if (disposeProgressButton != null) disposeProgressButton.Dispose();
     }

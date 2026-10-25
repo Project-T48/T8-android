@@ -1,7 +1,6 @@
 package com.project_t48.t8.fonction;
 
 import android.content.Context;
-import android.os.Handler;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -10,6 +9,7 @@ import java.sql.Timestamp;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.WeakHashMap;
 
 /**
  * The type Fonction date.
@@ -19,6 +19,13 @@ public class fonctionDate {
      * The Context.
      */
     private final Context context;
+
+    /**
+     * Le rang de la dernière demande d'affichage de chaque vue : l'ancien minuteur d'une vue qu'on
+     * relie le constate et s'arrête, au lieu de se relancer sans fin à côté du nouveau. Les clés sont
+     * faibles ; une valeur qui ne retient pas la vue ne l'empêche pas de disparaître.
+     */
+    private static final WeakHashMap<TextView, Integer> TICKERS = new WeakHashMap<>();
 
     /**
      * Instantiates a new Fonction date.
@@ -37,19 +44,27 @@ public class fonctionDate {
      * @param TimeIs     the time is
      */
     public void DateDynamiqueForTexView(final long milseconds, @NonNull TextView textView, boolean TimeIs) {
-        long second = milseconds / 1000;
+        // Le rang change à chaque demande : les minuteurs d'une liaison précédente de cette vue s'arrêtent.
+        final int rank = TICKERS.merge(textView, 1, Integer::sum);
+
+        // Les millisecondes passent telles quelles : elles étaient divisées par 1000 ici, puis encore
+        // dans convertMilisecond (un âge de 1970, « 56 ans »), et new Date(secondes) donnait janvier 1970.
         if (fonctionUserPreferences.getAutoTime()) {
-            final Handler someHandler = new Handler(context.getMainLooper());
-            someHandler.postDelayed(new Runnable() {
+            textView.setText(convertMilisecond(milseconds, TimeIs));
+            textView.postDelayed(new Runnable() {
                 @Override
                 public void run() {
-                    textView.setText(convertMilisecond(second, TimeIs));
-                    someHandler.postDelayed(this, 1000);
+                    // un minuteur qui se relançait sans fin retenait la vue, donc l'écran, après sa fermeture
+                    final Integer current = TICKERS.get(textView);
+                    if (current == null || current != rank || !textView.isAttachedToWindow()) return;
+
+                    textView.setText(convertMilisecond(milseconds, TimeIs));
+                    textView.postDelayed(this, 1000);
                 }
             }, 1000);
 
         } else {
-            textView.setText(new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(new Date(second)));
+            textView.setText(new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(new Date(milseconds)));
         }
 
     }

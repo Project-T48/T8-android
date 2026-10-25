@@ -9,6 +9,7 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.app.Notification;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -355,8 +356,25 @@ public class fonctionT8Dialog extends AppCompatActivity {
 
         layoutContentPopup.addView(viewotherlayout);
         alertDialog.setView(view);
-        alertDialog.getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
+        applyWindowType(alertDialog);
         alertDialog.show();
+    }
+
+    /**
+     * Pose le type de fenêtre du dialogue : « superposition » seulement quand le contexte n'a pas
+     * d'activité (service, application). Depuis une activité le dialogue suit cette activité ; le type
+     * imposé en toutes circonstances exigeait la permission de superposition, et le dialogue surgissait
+     * par-dessus les autres applications si l'utilisateur était parti entre-temps (un aperçu photo sur
+     * l'écran d'accueil).
+     */
+    private void applyWindowType(@NonNull AlertDialog dialog) {
+        Context unwrapped = context;
+        while (unwrapped instanceof ContextWrapper) {
+            if (unwrapped instanceof Activity) return;
+            unwrapped = ((ContextWrapper) unwrapped).getBaseContext();
+        }
+        final android.view.Window window = dialog.getWindow();
+        if (window != null) window.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
     }
 
     /**
@@ -557,33 +575,49 @@ public class fonctionT8Dialog extends AppCompatActivity {
         fonctionUserPreferences.ApplyThemeForView(warningReport, -1);
         fonctionUserPreferences.ApplyThemeForView(infoReport, -1);
         if (circleAccept) {
+            final AlertDialog dialog = alertDialog;
             send.setOnClickListener(v -> {
+                // un second appui pendant l'appel enverrait le signalement deux fois
+                send.setEnabled(false);
                 long currentTime = new Timestamp(System.currentTimeMillis()).getTime();
                 t8Call.run(() -> t8Client.get(context).reports().report(idReport,
                                 info.getUserInfo().getIdUser(), info.getUserWs().getIdUser(),
                                 nameOfModule, currentTime),
-                        reportRequest -> {
-                            if (reportRequest.equals("reportExist")) {
-                                warningReport.setText(context.getResources().getStringArray(R.array.value_report)[11]);
-                                warningReport.startAnimation(AnimationUtils.loadAnimation(context, R.anim.vibration_text));
-                                customView.startAnimation(AnimationUtils.loadAnimation(context, R.anim.vibration_ecran));
-                            } else if (reportRequest.equals("userDate")) {
-                                warningReport.setText(context.getResources().getStringArray(R.array.value_report)[12]);
-                                warningReport.startAnimation(AnimationUtils.loadAnimation(context, R.anim.vibration_text));
-                                customView.startAnimation(AnimationUtils.loadAnimation(context, R.anim.vibration_ecran));
-                            } else //si le report est passer on envoi au server l'ordre d'update .
-                            {
-                                if (idReport != null) {
-                                    modelReportedWsRequest reported = new modelReportedWsRequest();
-                                    reported.setDate(currentTime);
-                                    reported.setIdExtra(idReport);
-                                    reported.setIdUserExecuteRequest(info.getUserWs().getIdUser());
-                                    reported.setIdUserReported(info.getUserInfo().getIdUser());
-                                    reported.setKeyContentReport(nameOfModule);
-                                    webSocketHiF.sendMsgReport(reported);
+                        new t8Call.onResult<String>() {
+                            @Override
+                            public void onSuccess(String reportRequest) {
+                                // la boîte ne se ferme que sur un signalement parti : elle se fermait aussi
+                                // dans les deux cas de refus, avant que le message soit lu
+                                if ("reportExist".equals(reportRequest)) {
+                                    warningReport.setText(context.getResources().getStringArray(R.array.value_report)[11]);
+                                    warningReport.startAnimation(AnimationUtils.loadAnimation(context, R.anim.vibration_text));
+                                    customView.startAnimation(AnimationUtils.loadAnimation(context, R.anim.vibration_ecran));
+                                } else if ("userDate".equals(reportRequest)) {
+                                    warningReport.setText(context.getResources().getStringArray(R.array.value_report)[12]);
+                                    warningReport.startAnimation(AnimationUtils.loadAnimation(context, R.anim.vibration_text));
+                                    customView.startAnimation(AnimationUtils.loadAnimation(context, R.anim.vibration_ecran));
+                                } else //si le report est passer on envoi au server l'ordre d'update .
+                                {
+                                    if (idReport != null) {
+                                        modelReportedWsRequest reported = new modelReportedWsRequest();
+                                        reported.setDate(currentTime);
+                                        reported.setIdExtra(idReport);
+                                        reported.setIdUserExecuteRequest(info.getUserWs().getIdUser());
+                                        reported.setIdUserReported(info.getUserInfo().getIdUser());
+                                        reported.setKeyContentReport(nameOfModule);
+                                        webSocketHiF.sendMsgReport(reported);
+                                    }
+                                    dialog.dismiss();
                                 }
                             }
-                            alertDialog.dismiss();
+
+                            @Override
+                            public void onFailure(@Nullable String reason) {
+                                // l'échec réseau ne disait rien et le bouton restait sans effet visible
+                                warningReport.setText(R.string.error_text_url_server);
+                                warningReport.startAnimation(AnimationUtils.loadAnimation(context, R.anim.vibration_text));
+                                send.setEnabled(true);
+                            }
                         });
             });
         } else {
@@ -592,7 +626,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         }
 
         alertDialog.setView(customView);
-        alertDialog.getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
+        applyWindowType(alertDialog);
         alertDialog.show();
     }
 
@@ -606,9 +640,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
     public AlertDialog actionPhotoCamera(@NonNull byte[] imageEncode, @NonNull ActionCamera camera) {
         builder = new AlertDialog.Builder(context);
         alertDialog = builder.create();
-        int LAYOUT_FLAG;
-        LAYOUT_FLAG = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
-        alertDialog.getWindow().setType(LAYOUT_FLAG);
+        applyWindowType(alertDialog);
         alertDialog.setCancelable(false);
 
         Objects.requireNonNull(alertDialog.getWindow()).getAttributes().windowAnimations = R.style.AnimationTheme; //style id
@@ -673,9 +705,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
     public AlertDialog actionVideoCamera(@NonNull File mediaFile, @NonNull ActionCamera camera) {
         builder = new AlertDialog.Builder(context);
         alertDialog = builder.create();
-        int LAYOUT_FLAG;
-        LAYOUT_FLAG = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
-        alertDialog.getWindow().setType(LAYOUT_FLAG);
+        applyWindowType(alertDialog);
         alertDialog.setCancelable(false);
 
         Objects.requireNonNull(alertDialog.getWindow()).getAttributes().windowAnimations = R.style.AnimationTheme; //style id
@@ -687,10 +717,14 @@ public class fonctionT8Dialog extends AppCompatActivity {
 
         fonctionUserPreferences.ApplyThemeForView(layoutContentPopup, -1);
 
-        Uri u = Uri.parse(mediaFile.getPath());
+        // un chemin de fichier n'est pas une URI à analyser
+        Uri u = Uri.fromFile(mediaFile);
 
         PlayerView playerView = layoutContentPopup.findViewById(R.id.image_display_video_release);
         ExoPlayer player = new ExoPlayer.Builder(context).build();
+        final AlertDialog dialog = alertDialog;
+        // le lecteur n'était jamais libéré : décodeur matériel et mémoire retenus après chaque aperçu
+        dialog.setOnDismissListener(d -> player.release());
         playerView.setPlayer(player);
         player.addMediaItem(MediaItem.fromUri(u));
         player.setPlayWhenReady(false);
@@ -714,7 +748,10 @@ public class fonctionT8Dialog extends AppCompatActivity {
         Button send_display_video_release = layoutContentPopup.findViewById(R.id.send_display_video_release);
         send_display_video_release.setCompoundDrawables(icon, null, null, null);
         send_display_video_release.setText(context.getResources().getText(R.string.Camera_send));
-        send_display_video_release.setOnClickListener(v -> camera.CameraAction(true, enumRefMedia.simpleVideo, mediaFile));
+        send_display_video_release.setOnClickListener(v -> {
+            dialog.dismiss();
+            camera.CameraAction(true, enumRefMedia.simpleVideo, mediaFile);
+        });
 
         icon = null;
         icon = context.getResources().getDrawable(R.drawable.attach_file, null);
@@ -722,7 +759,10 @@ public class fonctionT8Dialog extends AppCompatActivity {
         Button add_message_display_video_release = layoutContentPopup.findViewById(R.id.add_message_display_video_release);
         add_message_display_video_release.setCompoundDrawables(null, null, icon, null);
         add_message_display_video_release.setText(context.getResources().getText(R.string.Camera_prepare));
-        add_message_display_video_release.setOnClickListener(v -> camera.CameraAction(false, enumRefMedia.simpleVideo, mediaFile));
+        add_message_display_video_release.setOnClickListener(v -> {
+            dialog.dismiss();
+            camera.CameraAction(false, enumRefMedia.simpleVideo, mediaFile);
+        });
 
         alertDialog.setView(view);
         return alertDialog;

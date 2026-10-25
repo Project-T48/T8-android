@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.fonctionRounted;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.model.modelCommonWs;
 import com.project_t48.t8.model.modelNotificationWs;
 import com.projectt48.T6.model.modelUserWs;
@@ -34,11 +35,6 @@ public class adapterNotificationWs extends RecyclerView.Adapter<adapterNotificat
      * The Activity context.
      */
     private final Context context;
-    /**
-     * The View.
-     */
-    private View view;
-
     public adapterNotificationWs(Context context) {
         this.context = context;
     }
@@ -68,7 +64,7 @@ public class adapterNotificationWs extends RecyclerView.Adapter<adapterNotificat
     @NonNull
     @Override
     public notificationWs onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_notification_ws, parent, false);
+        final View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_notification_ws, parent, false);
         return new notificationWs(view);
     }
 
@@ -85,17 +81,28 @@ public class adapterNotificationWs extends RecyclerView.Adapter<adapterNotificat
             item = getItem(position);
             holder.textViewNotificationWs.setText(item.getNotificationText());
 
+            // une ligne recyclée a pu masquer l'image ou le bouton : les deux sont décidés à chaque liaison
+            holder.imageNotificationWs.setOnClickListener(null);
             if (item.getIdUser() != null && modelCommonWs.getImageUser(item.getIdUser()) != null) {
-                modelUserWs userRequest = getUserService(item.getIdUser());
+                holder.imageNotificationWs.setVisibility(View.VISIBLE);
                 new fonctionRounted(modelCommonWs.getImageUser(item.getIdUser()), "#7CB342", context, holder.imageNotificationWs);
-                holder.imageNotificationWs.setOnClickListener(v -> new fonctionT8Dialog(context).dialogInfoPublic(view, userRequest, userRequest, null, null, null));
+                // le visiteur est l'utilisateur courant, la cible l'auteur de la notification ; sans l'un des
+                // deux profils la fiche ne s'ouvre pas
+                holder.imageNotificationWs.setOnClickListener(v -> {
+                    final modelUserWs me = modelCommonWs.getKnownUser(fonctionUserPreferences.getIdUserCurrent());
+                    final modelUserWs author = getUserService(item.getIdUser());
+                    if (me == null || author == null) return;
+                    new fonctionT8Dialog(context).dialogInfoPublic(v.getRootView(), me, author, null, null, null);
+                });
 
             } else if (item.getImageNotification() != null) {
+                holder.imageNotificationWs.setVisibility(View.VISIBLE);
                 holder.imageNotificationWs.setImageBitmap(item.getImageNotification());
             } else {
                 holder.imageNotificationWs.setVisibility(View.GONE);
             }
             if (item.getListenerButton() != null && item.getTextButton() != null) {
+                holder.buttonNotificationWs.setVisibility(View.VISIBLE);
                 holder.buttonNotificationWs.setText(item.getTextButton());
                 holder.buttonNotificationWs.setOnClickListener(item.getListenerButton());
             } else holder.buttonNotificationWs.setVisibility(View.GONE);

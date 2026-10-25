@@ -1,7 +1,5 @@
 package com.project_t48.t8.adapter;
 
-import static com.project_t48.t8.model.modelCommonWs.getMapMessageGroups;
-
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -16,54 +14,42 @@ import com.project_t48.t8.adapterFragment.adapterFragmentNormalUpdateMessage;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUpdateMessage;
 
-
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
+/**
+ * L'historique des modifications d'un message.
+ *
+ * <p>Le message est celui que la fiche affiche : il est gardé, et son historique relu à chaque
+ * affichage, puisque le serveur peut en remplacer la liste. La recherche du message dans toute la
+ * liste du groupe, à chaque liaison, déréférençait aussi la ligne d'attente d'un rechargement.
+ */
 public class adapterUpdateMessage extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
-    private final int TYPE_SIMPLE = 1;
-
     private final Context context;
-
-    private final String idGroup;
-    private final String idMessage;
+    private final modelMessageGroup message;
 
     /**
      * Instantiates a new Adapter message group.
      *
-     * @param context           the context
-     * @param messagesContainer the messages container
+     * @param context the context
+     * @param message le message dont l'historique s'affiche
      */
-    public adapterUpdateMessage(Context context, @NonNull RecyclerView messagesContainer, String idGroup, String idMessage) {
-
-        this.idGroup = idGroup;
-        this.idMessage = idMessage;
+    public adapterUpdateMessage(Context context, @NonNull modelMessageGroup message) {
         this.context = context;
+        this.message = message;
+    }
+
+    @NonNull
+    private List<modelUpdateMessage> updates() {
+        final List<modelUpdateMessage> updates = message.getUpdates();
+        return updates != null ? updates : Collections.emptyList();
     }
 
     @Nullable
     public modelUpdateMessage getItemNormal(int position) {
-
-        List<modelUpdateMessage> list = new ArrayList<>();
-        if (getMapMessageGroups(idGroup) != null) {
-            for (modelMessageGroup messageGroup : getMapMessageGroups(idGroup)) {
-                if (messageGroup.getIdMessage().equals(idMessage)) {
-                    list.addAll(messageGroup.getUpdates());
-                    break;
-                }
-            }
-        }
-
-        if (!list.isEmpty() && position > -1) {
-            return list.get(position);
-        }
-        return null;
-    }
-
-    @Override
-    public int getItemViewType(int position) {
-        return TYPE_SIMPLE;
+        final List<modelUpdateMessage> list = updates();
+        return position >= 0 && position < list.size() ? list.get(position) : null;
     }
 
     /**
@@ -72,16 +58,7 @@ public class adapterUpdateMessage extends RecyclerView.Adapter<RecyclerView.View
      * @return the item count
      */
     public int getItemCount() {
-        int size = 0;
-        if (getMapMessageGroups(idGroup) != null) {
-            for (modelMessageGroup messageGroup : getMapMessageGroups(idGroup)) {
-                if (messageGroup.getIdMessage().equals(idMessage)) {
-                    size = messageGroup.getUpdates().size();
-                    break;
-                }
-            }
-        }
-        return size;
+        return updates().size();
     }
 
     /**
@@ -105,8 +82,9 @@ public class adapterUpdateMessage extends RecyclerView.Adapter<RecyclerView.View
      * @param position the position
      */
     public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, int position) {
-        if (getItemCount() > position) {
-            ((adapterFragmentNormalUpdateMessage) holder).SimpleItem(getItemNormal(position), getItemNormal(position - 1), position);
+        final modelUpdateMessage item = getItemNormal(position);
+        if (item != null) {
+            ((adapterFragmentNormalUpdateMessage) holder).SimpleItem(item, getItemNormal(position - 1), position);
         }
     }
 }

@@ -565,7 +565,12 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
             }
 
             showAvatar(photoUserRequest, userRequest);
-            photoUserRequest.setOnClickListener(v -> new fonctionT8Dialog(activity).dialogInfoPublic(v.getRootView(), userRequest, userRequest, null, null, null));
+            // le visiteur est l'utilisateur courant, la cible le demandeur : le même profil des deux côtés
+            // ferait afficher la fiche d'un autre comme celle de son propre profil
+            photoUserRequest.setOnClickListener(v -> {
+                final modelUserWs me = getKnownUser(fonctionUserPreferences.getIdUserCurrent());
+                if (me != null) new fonctionT8Dialog(activity).dialogInfoPublic(v.getRootView(), me, userRequest, null, null, null);
+            });
             titleGroup.setText("Demande d'apartenance au group " + group.getName());
             titleUser.setText(userRequest.getName());
 

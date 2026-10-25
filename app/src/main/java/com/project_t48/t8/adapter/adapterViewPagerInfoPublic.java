@@ -1,6 +1,8 @@
 package com.project_t48.t8.adapter;
 
 import static android.view.View.GONE;
+import static android.view.View.VISIBLE;
+import static com.project_t48.t8.model.modelCommonWs.getMapMessageGroups;
 import static com.project_t48.t8.model.modelCommonWs.isReady;
 import static com.project_t48.t8.model.modelCommonWs.isUserReported24h;
 
@@ -15,6 +17,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -30,9 +33,13 @@ import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.projectt48.T6.model.modelCircle;
+import com.projectt48.T6.model.modelExtraGroupMessage;
 import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T6.model.modelMessageGroup;
 import com.project_t48.t8.model.modelPublicInfo;
 import com.projectt48.T6.model.modelUpdateMessage;
+import com.projectt48.T6.model.modelUserExtra;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
 import java.util.ArrayList;
@@ -41,15 +48,20 @@ import java.util.Date;
 
 public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
-    private static fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat;
     private final Context context;
     private final ArrayList<modelPublicInfo> infos;
+    /**
+     * L'écouteur des actions sur le message. Il était statique : le dernier dialogue ouvert le
+     * remplaçait, et il survivait à la fermeture du dialogue en retenant le chat.
+     */
+    @Nullable
+    private final fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat;
 
-    public adapterViewPagerInfoPublic(Context context, ArrayList<modelPublicInfo> infos, fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat) {
+    public adapterViewPagerInfoPublic(Context context, ArrayList<modelPublicInfo> infos, @Nullable fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat) {
 
         this.context = context;
         this.infos = infos;
-        adapterViewPagerInfoPublic.listenerActionButtonChat = listenerActionButtonChat;
+        this.listenerActionButtonChat = listenerActionButtonChat;
     }
 
     @Override
@@ -74,9 +86,10 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
                 return new itemUserGroup(view, context, getInfos(modelPublicInfo.UserGroup));
             case modelPublicInfo.Message:
                 view = LayoutInflater.from(context).inflate(R.layout.item_public_message, parent, false);
-                return new itemMessage(view, context, getInfos(modelPublicInfo.Message));
+                return new itemMessage(view, context, getInfos(modelPublicInfo.Message), listenerActionButtonChat);
             default:
-                return null;
+                // un onCreateViewHolder ne rend jamais null : RecyclerView lève sinon une erreur sans cause
+                throw new IllegalArgumentException("viewType " + viewType);
         }
 
     }
@@ -119,6 +132,19 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
         return infos.size();
     }
 
+    /**
+     * Un bouton inerte avec son libellé : {@code setEnabled(false)} suffit à le rendre inerte.
+     */
+    private static void disable(@NonNull Button button, @StringRes int text) {
+        button.setText(text);
+        button.setEnabled(false);
+    }
+
+    private static void enable(@NonNull Button button, @StringRes int text) {
+        button.setText(text);
+        button.setEnabled(true);
+    }
+
     private static class itemUser extends RecyclerView.ViewHolder {
         private final Context context;
         private final TextView titleUser;
@@ -134,7 +160,9 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             this.context = context;
             this.info = info;
 
-            circleName = new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getActualCircle().getName();
+            // un utilisateur sans cercle connu n'a pas de nom de cercle
+            final modelCircle circle = new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getActualCircle();
+            circleName = circle != null ? circle.getName() : "—";
 
             titleUser = view.findViewById(R.id.titleInfoUser);
             cercleUser = view.findViewById(R.id.CercleUser);
@@ -157,25 +185,22 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             nbMessageUser.setText(String.format(Locale.getDefault(), "%s %d %s", context.getResources().getTextArray(R.array.value_group_descriptif)[3], info.getUserInfo().getNbMessageDay(), context.getResources().getTextArray(R.array.value_group_descriptif)[4]));
             signatureUser.setText(String.format("%s\n%s", info.getUserInfo().getSignature(), context.getResources().getTextArray(R.array.value_group_descriptif)[1]));
 
-            if (info.getUserInfo().getIdUser().equals(info.getUserInfo().getIdUser())) {
-                signalUser.setText(R.string.report_user_disabled_autor);
-                signalUser.setClickable(false);
-                signalUser.setEnabled(false);
-                signalUser.setVisibility(View.GONE);
-            } else if (isUserReported24h(info.getUserInfo().getIdUser())) {
-                signalUser.setText(R.string.report_user_disabled_true_request);
-                signalUser.setClickable(false);
-                signalUser.setEnabled(false);
+            // on ne se signale pas soi-même : la cible de la fiche est comparée au visiteur, et non à elle-même
+            if (info.getUserInfo().getIdUser().equals(info.getUserWs().getIdUser())) {
+                disable(signalUser, R.string.report_user_disabled_autor);
+                signalUser.setVisibility(GONE);
             } else {
-                signalUser.setText(R.string.report_user_enable);
-                signalUser.setClickable(true);
-                signalUser.setEnabled(true);
-                signalUser.setOnClickListener(v -> {
-                    new fonctionT8Dialog(context, null).actionReport(info);
-                    signalUser.setText(R.string.report_user_enable);
-                    signalUser.setClickable(true);
-                    signalUser.setEnabled(true);
-                });
+                signalUser.setVisibility(VISIBLE);
+                if (isUserReported24h(info.getUserInfo().getIdUser())) {
+                    disable(signalUser, R.string.report_user_disabled_true_request);
+                } else {
+                    enable(signalUser, R.string.report_user_enable);
+                    signalUser.setOnClickListener(v -> {
+                        new fonctionT8Dialog(context, null).actionReport(info);
+                        // l'utilisateur est signalé : le bouton ne peut plus resservir
+                        disable(signalUser, R.string.report_user_disabled_true_request);
+                    });
+                }
             }
 
         }
@@ -187,6 +212,7 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
         private final TextView titleGroup;
         private final TextView descriptifGroup, isReported, nbMessage, nbUser, idGroup, date, status;
         private final RecyclerView tagGroup;
+        private final adapterGroupTag groupTag;
         private final Button signalGroup, inviteGroup, requestGroup;
         private final ImageButton favGroup;
         @NonNull
@@ -216,6 +242,11 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             status = view.findViewById(R.id.statusInfoGroup);
             tagGroup = view.findViewById(R.id.listTagGroup);
 
+            // le gestionnaire et l'adaptateur des étiquettes ne changent pas d'une liaison à l'autre
+            groupTag = new adapterGroupTag();
+            tagGroup.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
+            tagGroup.setAdapter(groupTag);
+
             fonctionUserPreferences.ApplyThemeForView(titleGroup, -1);
             fonctionUserPreferences.ApplyThemeForView(descriptifGroup, -1);
             fonctionUserPreferences.ApplyThemeForView(view.findViewById(R.id.layoutGroupPublic), -1);
@@ -233,6 +264,7 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
 
         public void createView(int position) {
 
+            final enumTypeGroup type = info.getGroup().getTypeGroup();
             titleGroup.setText(context.getResources().getTextArray(R.array.value_group_descriptif)[5] + " " + info.getGroup().getName());
             descriptifGroup.setText(context.getResources().getTextArray(R.array.value_group_descriptif)[6] + " " + info.getGroup().getDescriptif());
             idGroup.setText(String.format("%s %s", context.getResources().getTextArray(R.array.value_group_descriptif)[10], info.getGroup().getIdGroup()));
@@ -241,43 +273,48 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             if (fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), null) == null) {
                 nbUser.setVisibility(GONE);
                 nbMessage.setVisibility(GONE);
+                status.setVisibility(VISIBLE);
                 status.setText(context.getResources().getText(R.string.Group_Statut));
-                if (info.getGroup().getTypeGroup().equals(enumTypeGroup.Public) || (info.getGroup().getTypeGroup().equals(enumTypeGroup.Protected) && new fonctionCompilCircleRule(info.getUserWs().getIdUser(), null).getLawnLevel() == new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getLawnLevel()) || (info.getGroup().getTypeGroup().equals(enumTypeGroup.Private) && fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), enumRefActionGroupSuivi.suivi) != null)) {
+                if (type == enumTypeGroup.Public || (type == enumTypeGroup.Protected && new fonctionCompilCircleRule(info.getUserWs().getIdUser(), null).getLawnLevel() == new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getLawnLevel()) || (type == enumTypeGroup.Private && fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), enumRefActionGroupSuivi.suivi) != null)) {
                     status.setText(String.format("%s%s", status.getText().toString(), context.getResources().getText(R.string.Group_public)));
-                } else if (info.getGroup().getTypeGroup().equals(enumTypeGroup.Protected) && new fonctionCompilCircleRule(info.getUserWs().getIdUser(), null).getLawnLevel() != new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getLawnLevel()) {
+                } else if (type == enumTypeGroup.Protected && new fonctionCompilCircleRule(info.getUserWs().getIdUser(), null).getLawnLevel() != new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getLawnLevel()) {
                     status.setText(String.format("%s%s", status.getText().toString(), context.getResources().getText(R.string.Group_protected)));
-                } else if (info.getGroup().getTypeGroup().equals(enumTypeGroup.Private) && fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), enumRefActionGroupSuivi.suivi) == null) {
+                } else if (type == enumTypeGroup.Private && fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), enumRefActionGroupSuivi.suivi) == null) {
                     status.setText(status.getText().toString() + context.getResources().getText(R.string.Group_private));
                 }
             } else {
                 status.setVisibility(GONE);
-                nbUser.setText(String.format(Locale.getDefault(), "%s %d", context.getResources().getTextArray(R.array.value_group_descriptif)[9], info.getGroup().getInfoUser().getNbUser()));
+                nbUser.setVisibility(VISIBLE);
+                nbMessage.setVisibility(VISIBLE);
+                final int users = info.getGroup().getInfoUser() != null ? info.getGroup().getInfoUser().getNbUser() : 0;
+                nbUser.setText(String.format(Locale.getDefault(), "%s %d", context.getResources().getTextArray(R.array.value_group_descriptif)[9], users));
 
-                if (info.getGroup().getInfoMessage().getNbMessage() > 0) {
-                    nbMessage.setText(context.getResources().getText(R.string.Error_load_Message_title));
-                } else {
-                    nbMessage.setText(String.format(Locale.getDefault(), "%s %d", context.getResources().getTextArray(R.array.value_group_descriptif)[8], info.getGroup().getInfoMessage().getNbMessage()));
-                }
+                // le titre d'erreur « messages non chargés » s'affichait quand il y avait des messages, et le
+                // compteur quand il n'y en avait pas : le compteur est toujours affiché, le total annoncé par le
+                // serveur ou, s'il est plus grand, les messages déjà reçus
+                nbMessage.setText(String.format(Locale.getDefault(), "%s %d", context.getResources().getTextArray(R.array.value_group_descriptif)[8], countMessages()));
             }
             if (info.getGroup().isReported()) {
-                if (fonctionUserPreferences.getUsersExtra(fonctionUserPreferences.getIdUserCurrent()).isRead13Circle())
-                    isReported.setText(context.getResources().getText(R.string.media_13_circle_read_true));
-                else if (!fonctionUserPreferences.getUsersExtra(fonctionUserPreferences.getIdUserCurrent()).isRead13Circle())
-                    isReported.setText(context.getResources().getText(R.string.media_13_circle_read_false_alternativeOne));
+                isReported.setVisibility(VISIBLE);
+                final modelUserExtra userExtra = fonctionUserPreferences.getUsersExtra(fonctionUserPreferences.getIdUserCurrent());
+                isReported.setText(userExtra != null && userExtra.isRead13Circle()
+                        ? context.getResources().getText(R.string.media_13_circle_read_true)
+                        : context.getResources().getText(R.string.media_13_circle_read_false_alternativeOne));
 
             } else isReported.setVisibility(View.GONE);
 
-            if (info.getGroup().getTags() != null && !info.getGroup().getTags().isEmpty()) {
-                adapterGroupTag groupTag = new adapterGroupTag();
-                tagGroup.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
-                tagGroup.setAdapter(groupTag);
-                groupTag.addAll(info.getGroup().getTags());
-            } else tagGroup.setVisibility(GONE);
+            final boolean hasTags = info.getGroup().getTags() != null && !info.getGroup().getTags().isEmpty();
+            groupTag.setAll(hasTags ? info.getGroup().getTags() : null);
+            tagGroup.setVisibility(hasTags ? VISIBLE : GONE);
 
+            // une vue réutilisée repart de l'état par défaut : les boutons sont remontrés, puis masqués selon le groupe
+            requestGroup.setVisibility(VISIBLE);
+            inviteGroup.setVisibility(VISIBLE);
+            favGroup.setVisibility(VISIBLE);
             favGroup.setBackground(ContextCompat.getDrawable(context, R.drawable.favorite));
             fonctionUserPreferences.ApplyThemeForView(favGroup, R.color.color_Light_Green);
             if (!info.getUserInfo().getIdUser().equals(info.getUserWs().getIdUser())) {
-                if (info.getGroup().getTypeGroup().equals(enumTypeGroup.Private)) {
+                if (type == enumTypeGroup.Private) {
                     inviteGroup.setVisibility(GONE);
                     if (fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), null) != null) {
                         requestGroup.setVisibility(GONE);
@@ -290,7 +327,7 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
                             new fonctionActionGroupSuivi(context, fonctionUserPreferences.getIdUserCurrent(), System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.request, null, disposeProgressButton, position, null).send();
                         });
                     }
-                } else if (info.getGroup().getTypeGroup().equals(enumTypeGroup.Protected)) {
+                } else if (type == enumTypeGroup.Protected) {
                     inviteGroup.setVisibility(GONE);
                     requestGroup.setVisibility(GONE);
                     if (new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getLawnLevel() == new fonctionCompilCircleRule(info.getUserWs().getIdUser(), null).getLawnLevel()) {
@@ -301,7 +338,7 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
                             inviteGroup.setVisibility(GONE);
                         }
                     }
-                } else if (info.getGroup().getTypeGroup().equals(enumTypeGroup.Public)) {
+                } else if (type == enumTypeGroup.Public) {
                     requestGroup.setVisibility(GONE);
                     inviteGroup.setText(R.string.inviteGroup);
                     if (fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), null) == null) {
@@ -317,8 +354,12 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
                                 ArrayList<modelGroup> groupArrayList = new ArrayList<modelGroup>();
                                 groupArrayList.add(info.getGroup());
                                 webSocketHiF.sendMsgRegisteredGroup(groupArrayList);
+                                disposeInviteButton.GoneAndDisable();
+                            } else {
+                                // le flux est fermé : rien n'est parti, le bouton ne disparaît pas comme si c'était fait
+                                fonctionSnackBarService.make(context, context.getString(R.string.error_text_url_server), Snackbar.LENGTH_SHORT).show();
+                                disposeInviteButton.Dispose();
                             }
-                            disposeInviteButton.GoneAndDisable();
                         });
                     } else {
                         fonctionUserPreferences.ApplyThemeForView(favGroup, R.color.color_Red_Light);
@@ -332,32 +373,45 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             }
 
             if (info.getGroup() != null && info.getGroup().getIdUser() != null) {
+                signalGroup.setVisibility(VISIBLE);
                 if (info.getUserInfo().getIdUser().equals(info.getUserWs().getIdUser())) {
-                    signalGroup.setText(R.string.report_group_disabled_autor);
-                    signalGroup.setClickable(false);
-                    signalGroup.setEnabled(false);
+                    disable(signalGroup, R.string.report_group_disabled_autor);
                 } else {
                     if (info.getGroup().isReported()) {
-                        signalGroup.setText(R.string.report_group_disabled_friend_request);
-                        signalGroup.setClickable(false);
-                        signalGroup.setEnabled(false);
+                        disable(signalGroup, R.string.report_group_disabled_friend_request);
                     } else {
-                        signalGroup.setText(R.string.report_group_enable);
-                        signalGroup.setClickable(true);
-                        signalGroup.setEnabled(true);
+                        enable(signalGroup, R.string.report_group_enable);
                         signalGroup.setOnClickListener(v -> {
                             new fonctionT8Dialog(context, null).actionReport(info);
-                            signalGroup.setText(R.string.report_group_disabled_friend_request);
-                            signalGroup.setClickable(false);
-                            signalGroup.setEnabled(false);
+                            disable(signalGroup, R.string.report_group_disabled_friend_request);
                         });
                     }
                 }
             } else {
-                signalGroup.setClickable(false);
                 signalGroup.setEnabled(false);
                 signalGroup.setVisibility(View.GONE);
             }
+        }
+
+        /**
+         * Le nombre de messages du groupe : le total annoncé par le serveur, ou les messages déjà reçus
+         * quand ils sont plus nombreux.
+         */
+        private int countMessages() {
+            final modelExtraGroupMessage infoMessage = info.getGroup().getInfoMessage();
+            int count = infoMessage != null ? infoMessage.getNbMessage() : 0;
+            final ArrayList<modelMessageGroup> received = getMapMessageGroups(info.getGroup().getIdGroup());
+            if (received != null) {
+                int local = 0;
+                synchronized (received) {
+                    // la ligne d'attente d'un rechargement est un null dans la liste
+                    for (modelMessageGroup message : received) {
+                        if (message != null) local++;
+                    }
+                }
+                count = Math.max(count, local);
+            }
+            return count;
         }
     }
 
@@ -381,17 +435,20 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             fonctionUserPreferences.ApplyThemeForView(listUser, -1);
             fonctionUserPreferences.ApplyThemeForView(view.findViewById(R.id.layoutBackgroudGroupList), -1);
 
+            // la liste des membres ne dépend que de la fiche : gestionnaire et adaptateur sont posés une fois
+            listUser.setLayoutManager(new LinearLayoutManager(context));
+            listUser.setAdapter(new adapterInfoUserInGroup(context, info));
         }
 
         public void createView() {
-            listUser.setLayoutManager(new LinearLayoutManager(context));
-            listUser.setAdapter(new adapterInfoUserInGroup(context, info));
         }
     }
 
     private static class itemMessage extends RecyclerView.ViewHolder {
         private final Context context;
         private final modelPublicInfo info;
+        @Nullable
+        private final fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat;
         private final TextView vote;
         private final TextView infoListUpdateMessageGroup;
         private final View include_in_dialog;
@@ -401,10 +458,12 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
         private final ImageButton addVote;
         private final RecyclerView listUpdateMessage;
 
-        public itemMessage(@NonNull View view, Context context, modelPublicInfo info) {
+        public itemMessage(@NonNull View view, Context context, modelPublicInfo info,
+                           @Nullable fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat) {
             super(view);
             this.context = context;
             this.info = info;
+            this.listenerActionButtonChat = listenerActionButtonChat;
 
             listUpdateMessage = view.findViewById(R.id.listUpdateMessqageInfoPublic);
             infoListUpdateMessageGroup = view.findViewById(R.id.infoUpdateMessageInfoPublic);
@@ -427,26 +486,46 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
 
         }
 
+        /**
+         * Le texte actuel du message : sa dernière modification, ou son texte d'origine.
+         */
+        @Nullable
+        private static String currentText(@NonNull modelMessageGroup message) {
+            final ArrayList<modelUpdateMessage> updates = message.getUpdates();
+            if (updates != null && !updates.isEmpty()) return updates.get(updates.size() - 1).getNewMessage();
+            return message.getMessage();
+        }
+
         public void createView() {
+
+            // le message est testé avant d'être lu, et le gestionnaire est posé avant l'adaptateur
+            final modelMessageGroup message = info.getMessageGroup();
+            if (message == null) return;
 
             infoListUpdateMessageGroup.setVisibility(View.VISIBLE);
             infoListUpdateMessageGroup.setText(context.getResources().getString(R.string.info_list_update_message_group));
-            listUpdateMessage.setAdapter(new adapterUpdateMessage(context, listUpdateMessage, info.getMessageGroup().getIdGroup(), info.getMessageGroup().getIdMessage()));
             listUpdateMessage.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, true));
-            if (info.getMessageGroup() != null && info.getMessageGroup().getIdUser().equals(info.getUserWs().getIdUser())) {
+            final adapterUpdateMessage historyAdapter = new adapterUpdateMessage(context, message);
+            listUpdateMessage.setAdapter(historyAdapter);
+            if (message.getIdUser().equals(info.getUserWs().getIdUser())) {
 
                 include_in_dialog.setVisibility(View.VISIBLE);
-                messageEditText.setText(info.getMessageGroup().getMessage());
+                messageEditText.setText(message.getMessage());
                 send_new_value.setOnClickListener(v1 -> {
-                    modelPublicInfo temporarilyInfo = info;
+                    // un texte vide, ou identique au texte actuel, n'a rien à modifier
+                    final String newText = messageEditText.getText().toString().trim();
+                    if (newText.isEmpty() || newText.equals(currentText(message))) return;
+
                     modelUpdateMessage updateMessage = new modelUpdateMessage();
-                    updateMessage.setIdUser(info.getMessageGroup().getIdUser());
-                    updateMessage.setNewMessage(messageEditText.getText().toString());
+                    updateMessage.setIdUser(message.getIdUser());
+                    updateMessage.setNewMessage(newText);
                     updateMessage.setDate(System.currentTimeMillis());
-                    temporarilyInfo.getMessageGroup().setUpdate(updateMessage);
+                    message.setUpdate(updateMessage);
+                    // l'historique affiché suit la modification
+                    historyAdapter.notifyItemInserted(historyAdapter.getItemCount() - 1);
                     messageEditText.setText("");
                     if (listenerActionButtonChat != null)
-                        listenerActionButtonChat.onActionMessage(temporarilyInfo, enumWs.notificationUpdateMessageWs);
+                        listenerActionButtonChat.onActionMessage(info, enumWs.notificationUpdateMessageWs);
                 });
             } else {
                 include_in_dialog.setVisibility(View.GONE);
@@ -454,45 +533,39 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
 
             }
 
-            if (info.getMessageGroup().getIdUser().equals(info.getUserWs().getIdUser())) {
+            if (message.getIdUser().equals(info.getUserWs().getIdUser())) {
                 vote.setText(R.string.vote_disabled_autor);
                 signalMessage.setText(R.string.report_disabled_autor);
-                addVote.setClickable(false);
                 addVote.setEnabled(false);
                 addVote.setVisibility(View.GONE);
                 vote.setVisibility(View.GONE);
                 signalMessage.setVisibility(View.GONE);
             } else {
-                if (info.getMessageGroup().isUserVoted()) {
+                vote.setVisibility(View.VISIBLE);
+                addVote.setVisibility(View.VISIBLE);
+                signalMessage.setVisibility(View.VISIBLE);
+                if (message.isUserVoted()) {
                     vote.setText(R.string.vote_disabled_friend_true_request);
-                    addVote.setClickable(false);
                     addVote.setEnabled(false);
                 } else {
                     vote.setText(R.string.vote_enabled);
-                    addVote.setClickable(true);
                     addVote.setEnabled(true);
                     addVote.setOnClickListener(v -> {
-                        listenerActionButtonChat.onActionMessage(info, enumWs.notificationPointMessageAddWs);
+                        if (listenerActionButtonChat != null)
+                            listenerActionButtonChat.onActionMessage(info, enumWs.notificationPointMessageAddWs);
                         vote.setText(R.string.vote_disabled_friend_true_request);
-                        addVote.setClickable(false);
                         addVote.setEnabled(false);
                         addVote.setVisibility(View.GONE);
                     });
 
                 }
-                if (info.getMessageGroup().isUserReported()) {
-                    signalMessage.setText(R.string.report_disabled_friend_true_request);
-                    signalMessage.setClickable(false);
-                    signalMessage.setEnabled(false);
+                if (message.isUserReported()) {
+                    disable(signalMessage, R.string.report_disabled_friend_true_request);
                 } else {
-                    signalMessage.setText(R.string.report_message_enable);
-                    signalMessage.setClickable(true);
-                    signalMessage.setEnabled(true);
+                    enable(signalMessage, R.string.report_message_enable);
                     signalMessage.setOnClickListener(v -> {
                         new fonctionT8Dialog(context, null).actionReport(info);
-                        signalMessage.setText(R.string.report_disabled_friend_true_request);
-                        signalMessage.setClickable(false);
-                        signalMessage.setEnabled(false);
+                        disable(signalMessage, R.string.report_disabled_friend_true_request);
                     });
 
                 }

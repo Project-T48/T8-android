@@ -362,6 +362,10 @@
     <string name="group_connect_invit">connexion au groupe en tant qu\'invité</string>
     <string name="BannedUser">bannir ou rejeter la request cet utilisateur</string>
     <string name="AcceptUser">Accepter la request de cet utilisateur</string>
+    <string name="user_status_suivi">membre du groupe</string>
+    <string name="user_status_request">demande en attente</string>
+    <string name="user_status_banned">banni du groupe</string>
+    <string name="user_status_other">pas membre du groupe</string>
     <string-array name="value_report">
         <item>Attention tous signalement est publique (ici pas de delation anonyme) ,tous
             signalement vous coute 10 points , de plus vous ne pouvez pas signalez un membre

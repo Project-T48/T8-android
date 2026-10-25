@@ -1,10 +1,10 @@
 package com.project_t48.t8.model;
 
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 
 import androidx.annotation.Nullable;
 
+import com.project_t48.t8.fonction.fonctionDecodeBitmap;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 
 import java.io.File;
@@ -55,12 +55,21 @@ public class modelMediaContentRead implements Serializable {
     }
 
     /**
-     * Gets bitmap save.
+     * Le plus grand côté, en pixels, de l'image lue : de quoi remplir un écran, pas la pleine résolution
+     * d'une photo.
+     */
+    private static final int PREVIEW_SIDE = 1024;
+
+    /**
+     * L'image enregistrée du média, décodée en réduction, ou celle déjà en mémoire à défaut de
+     * fichier. Lire ne mémorise rien : le fichier est décodé à chaque appel, ce qui se fait donc hors
+     * du fil d'affichage.
      *
      * @param nameFile the name file
      * @param id_Group the id group
      * @return the bitmap save
      */
+    @Nullable
     public Bitmap getBitmapSave(String nameFile, String id_Group) {
         // le même dossier que la purge : fonctionUserPreferences en est la seule source
         File mediaStorageDir = fonctionUserPreferences.getGroupMediaDirectory(id_Group);
@@ -68,7 +77,7 @@ public class modelMediaContentRead implements Serializable {
 
         File mediaFile = new File(mediaStorageDir.getPath() + File.separator + nameFile);
         if (mediaFile.exists() && mediaFile.length() > 0) {
-            return bitmap = BitmapFactory.decodeFile(mediaFile.getPath());
+            return fonctionDecodeBitmap.decodeSampledBitmapFromResource(mediaFile.getPath(), PREVIEW_SIDE, PREVIEW_SIDE);
         } else {
             return getBitmapForMessage();
         }

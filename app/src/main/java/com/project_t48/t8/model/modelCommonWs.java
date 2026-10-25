@@ -21,7 +21,7 @@ import com.project_t48.t8.webSocket.webSocketHiF;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -64,10 +64,12 @@ public class modelCommonWs implements Serializable {
     /**
      * Les groupes connectés, lus et modifiés depuis le flux, les services et l'affichage. La table
      * synchronisée garde les clés nulles que les appelants lui ont toujours passées ; un parcours se
-     * fait sur une copie ({@link #getGroupConnectedReadOnly()}).
+     * fait sur une copie ({@link #snapshotGroups()}). Elle garde l'ordre d'arrivée des groupes, et
+     * c'est toujours la même instance : une référence obtenue plus tôt par {@link #getMapGroupConnected()}
+     * ne devient jamais périmée.
      */
     @NonNull
-    private static volatile Map<String, modelGroup> groupConnected = Collections.synchronizedMap(new HashMap<String, modelGroup>());
+    private static final Map<String, modelGroup> groupConnected = Collections.synchronizedMap(new LinkedHashMap<String, modelGroup>());
 
     public static void setConnected(boolean connected) {
         modelCommonWs.connected = connected;
@@ -264,16 +266,42 @@ public class modelCommonWs implements Serializable {
         }
     }
 
+    /**
+     * Une copie des groupes connectés, dans l'ordre où ils sont arrivés. Elle se fait sous le verrou
+     * de la table : un parcours concurrent d'une table modifiée lève ConcurrentModificationException.
+     */
     @NonNull
-    public static ArrayList<modelGroup> getGroupConnectedReadOnly() {
-        // la copie se fait sous le verrou de la table : un parcours concurrent d'une table
-        // modifiée lève ConcurrentModificationException
+    public static ArrayList<modelGroup> snapshotGroups() {
         return new ArrayList<>(groupConnected.values());
     }
 
-    public static void setGroupConnected(@Nullable Map<String, modelGroup> groupConnected) {
-        modelCommonWs.groupConnected = Collections.synchronizedMap(
-                groupConnected != null ? new HashMap<>(groupConnected) : new HashMap<String, modelGroup>());
+    /**
+     * Le groupe est-il connecté ?
+     */
+    public static boolean isGroupConnected(@Nullable String idGroup) {
+        return groupConnected.containsKey(idGroup);
+    }
+
+    /**
+     * L'ancien nom de {@link #snapshotGroups()}.
+     */
+    @NonNull
+    public static ArrayList<modelGroup> getGroupConnectedReadOnly() {
+        return snapshotGroups();
+    }
+
+    /**
+     * Remplace le contenu de la table par celui de {@code groups}, sans changer d'instance : ceux qui
+     * tiennent la table depuis {@link #getMapGroupConnected()} voient le nouveau contenu.
+     */
+    public static void setGroupConnected(@Nullable Map<String, modelGroup> groups) {
+        if (groups == groupConnected) return;
+        // la copie se fait avant de vider : si groups dérive de la table, il n'est plus vide
+        final Map<String, modelGroup> copy = groups != null ? new LinkedHashMap<>(groups) : new LinkedHashMap<String, modelGroup>();
+        synchronized (groupConnected) {
+            groupConnected.clear();
+            groupConnected.putAll(copy);
+        }
     }
 
     @NonNull
@@ -289,8 +317,9 @@ public class modelCommonWs implements Serializable {
     }
 
     @Nullable
-    public static Bitmap getImageUser(@NonNull String idUser) {
-        return imageUser.get(idUser);
+    public static Bitmap getImageUser(@Nullable String idUser) {
+        // la table n'accepte pas de clé nulle : un profil partiellement chargé n'a pas encore d'avatar
+        return idUser == null ? null : imageUser.get(idUser);
     }
 
     @Nullable
@@ -331,8 +360,11 @@ public class modelCommonWs implements Serializable {
 
     }
 
+    /**
+     * L'ancien nom de {@link #isGroupConnected(String)}.
+     */
     public static boolean getGroupConnectedReadOnly(String idGroup) {
-        return groupConnected.containsKey(idGroup);
+        return isGroupConnected(idGroup);
     }
 
     public static void removeGroup(String idGroup) {

@@ -33,7 +33,7 @@ import java.util.ArrayList;
 /**
  * The type Adapter internal item message.
  */
-public class adapterInternalItemMessage extends RecyclerView.Adapter {
+public class adapterInternalItemMessage extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     /**
      * The Type image.

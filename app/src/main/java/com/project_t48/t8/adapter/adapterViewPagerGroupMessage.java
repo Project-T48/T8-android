@@ -76,7 +76,7 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
         this.context = context;
         this.listenerServiceMessageGroup = listenerServiceMessageGroup;
         this.imgLastUserMessage = imgLastUserMessage;
-        for (modelGroup group : modelCommonWs.getGroupConnectedReadOnly()) {
+        for (modelGroup group : modelCommonWs.snapshotGroups()) {
             if (isDisplayable(group)) items.add(group);
         }
     }
@@ -92,7 +92,7 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
      */
     @NonNull
     public ArrayList<modelGroup> getItems() {
-        return modelCommonWs.getGroupConnectedReadOnly();
+        return modelCommonWs.snapshotGroups();
     }
 
     /**
@@ -102,7 +102,7 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
      */
     public void refresh() {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            final ArrayList<modelGroup> connected = modelCommonWs.getGroupConnectedReadOnly();
+            final ArrayList<modelGroup> connected = modelCommonWs.snapshotGroups();
             final HashMap<String, modelGroup> byId = new HashMap<>();
             for (modelGroup group : connected) {
                 if (isDisplayable(group)) byId.put(group.getIdGroup(), group);
@@ -208,7 +208,7 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
     @Nullable
     public modelGroup getItemFirst() {
         if (!items.isEmpty()) return items.get(0);
-        for (modelGroup group : modelCommonWs.getGroupConnectedReadOnly()) {
+        for (modelGroup group : modelCommonWs.snapshotGroups()) {
             if (isDisplayable(group)) return group;
         }
         return null;

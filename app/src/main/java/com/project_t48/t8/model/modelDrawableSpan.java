@@ -25,6 +25,7 @@ import android.graphics.drawable.Drawable;
 import android.text.style.ImageSpan;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import java.util.Objects;
 
@@ -61,15 +62,25 @@ public final class modelDrawableSpan
         return this.useTextAlpha;
     }
 
-    public int getSize(@NonNull Paint paint, @NonNull CharSequence text, int start, int end, @NonNull Paint.FontMetricsInt fontMetricsInt) {
+    public int getSize(@NonNull Paint paint, @NonNull CharSequence text, int start, int end, @Nullable Paint.FontMetricsInt fontMetricsInt) {
         Drawable drawable = getDrawable();
         Rect rect = drawable.getBounds();
-        Paint.FontMetricsInt fmPaint = paint.getFontMetricsInt();
 
-        int lineHeight = fmPaint.bottom - fmPaint.top;
-        int drHeight = Math.max(lineHeight, rect.bottom - rect.top);
-        int centerY = fmPaint.top + lineHeight / 2;
-        fmPaint.ascent = centerY - drHeight / 2;
+        // la mesure peut se faire sans métriques (Layout.getDesiredWidth) : il n'y a alors rien à ajuster
+        if (fontMetricsInt != null) {
+            Paint.FontMetricsInt fmPaint = paint.getFontMetricsInt();
+            int lineHeight = fmPaint.bottom - fmPaint.top;
+            int drHeight = rect.bottom - rect.top;
+            // une image plus haute que la ligne agrandit la ligne, des deux côtés ; sans cela elle était rognée.
+            // C'est le paramètre qui se modifie : paint.getFontMetricsInt() n'en rend qu'une copie.
+            if (drHeight > lineHeight) {
+                int centerY = fmPaint.top + lineHeight / 2;
+                fontMetricsInt.ascent = centerY - drHeight / 2;
+                fontMetricsInt.top = fontMetricsInt.ascent;
+                fontMetricsInt.descent = centerY + drHeight / 2;
+                fontMetricsInt.bottom = fontMetricsInt.descent;
+            }
+        }
 
         return rect.width() + this.paddingStart + this.paddingEnd;
     }

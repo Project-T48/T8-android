@@ -63,8 +63,7 @@ import java.util.concurrent.Executors;
 /**
  * The type Adapter group t 8.
  */
-public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionSecureDataForSQL.CancelForProtected,
-        fonctionLoadUsers.listener, fonctionSecureDataForSQL.displayError {
+public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoadUsers.listener {
     /**
      * The constant ViewGroup.
      */
@@ -451,14 +450,6 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionSecu
     }
 
     /**
-     * Cancel.
-     */
-    @Override
-    public void cancelProtect() {
-
-    }
-
-    /**
      * Remove item.
      *
      * @param actualPosition the actual position
@@ -507,18 +498,6 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionSecu
             modelRequestGroupUsers.addAll(0, requestGroupUsers);
             notifyItemRangeInserted(0, requestGroupUsers.size());
         });
-
-    }
-
-    /**
-     * Display error.
-     *
-     * @param message    the message
-     * @param reload     the reload
-     * @param contactDev the contact dev
-     */
-    @Override
-    public void DisplayError(String message) {
 
     }
 
@@ -714,7 +693,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionSecu
             dateView.setText(date);
 
             if (item.getTags() != null && !item.getTags().isEmpty()) {
-                adapterGroupTag groupTag = new adapterGroupTag(activity);
+                adapterGroupTag groupTag = new adapterGroupTag();
                 tags.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
                 tags.setAdapter(groupTag);
                 groupTag.addAll(item.getTags());
@@ -870,7 +849,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionSecu
                 name_groupe.setText(item.getName());
                 dateView.setText(date);
                 if (item.getTags() != null && !item.getTags().isEmpty()) {
-                    adapterGroupTag groupTag = new adapterGroupTag(activity);
+                    adapterGroupTag groupTag = new adapterGroupTag();
                     tags.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
                     tags.setAdapter(groupTag);
                     groupTag.addAll(item.getTags());

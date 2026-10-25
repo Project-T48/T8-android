@@ -1,7 +1,6 @@
 package com.project_t48.t8.fragment;
 
 import android.os.Bundle;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -46,14 +45,6 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
      */
     switch_Son,
     /**
-     * The Switch 3.
-     */
-    switch3,
-    /**
-     * The Switch 4.
-     */
-    switch4,
-    /**
      * The Setting auto start web socket.
      */
     settingAutoStartWebSocket,
@@ -77,14 +68,6 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
      * The Label switch son.
      */
     label_switch_Son,
-    /**
-     * The Label switch 3.
-     */
-    label_switch_3,
-    /**
-     * The Label switch 4.
-     */
-    label_switch_4,
     /**
      * The Label setting auto start web socket.
      */
@@ -192,7 +175,8 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
 
         label_Size_import.setText(MessageFormat.format("{0}{1}", Ressource, fonctionUserPreferences.getSizeImport()));
         SizeMessage = getView().findViewById(R.id.size_import_m_g);
-        SizeMessage.setMax(100);
+        // le curseur va de 5 à 100 (100 par défaut)
+        SizeMessage.setMin(5);
         SizeMessage.setProgress(fonctionUserPreferences.getSizeImport());
         spinner = getView().findViewById(R.id.spinner);
         adapter.setDropDownViewResource(R.layout.item_spiner);
@@ -296,7 +280,6 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
      * @param value the value
      */
     private void ListenerSubmit(@NonNull enumSetting key, Object value) {
-        Log.e("ListenerSubmit", "ListenerSubmit: " + key);
         if (key == enumSetting.design && fonctionUserPreferences.isDarkTheme() != (boolean) value ||
                 enumSetting.colorTheme == key && fonctionUserPreferences.getColorTheme() != (int) value) {
             new fonctionT8Dialog(getContext()).popupSettingReload(getActivity(), true);
@@ -325,12 +308,11 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
 
             @Override
             public void onStartTrackingTouch(SeekBar seekBar) {
-                Log.e("enregistrement", "onStartTrackingTouch: ");
             }
 
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
-                Size_spinner = Math.max(progressChangedValue, 5);
+                Size_spinner = progressChangedValue;
                 label_Size_import.setText(MessageFormat.format("{0}{1}", Ressource, Size_spinner));
                 // la taille d'import, pas la période de rafraîchissement : le curseur écrasait celle-ci
                 ListenerSubmit(enumSetting.sizeImport, Size_spinner);

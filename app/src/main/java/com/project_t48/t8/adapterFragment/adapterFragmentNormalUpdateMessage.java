@@ -41,14 +41,9 @@ public class adapterFragmentNormalUpdateMessage extends RecyclerView.ViewHolder 
         super(itemView);
         Message_creator = itemView.findViewById(R.id.txtMessage_creator);
         messageCreator = itemView.findViewById(R.id.constraintLayout_creator);
-        LinearLayout messageFriend = itemView.findViewById(R.id.constraintLayout_friend);
         date_creator = itemView.findViewById(R.id.txtInfo_creator);
         image_message_creator = itemView.findViewById(R.id.image_message_creator);
         point_creator = itemView.findViewById(R.id.text_mumber_creator);
-        TextView message_friend = itemView.findViewById(R.id.txtMessage_friend);
-        TextView date_friend = itemView.findViewById(R.id.txtInfo_friend);
-        ImageView image_message_friend = itemView.findViewById(R.id.image_message_friend);
-        TextView point_friend = itemView.findViewById(R.id.text_number_friend);
         layout_creator = itemView.findViewById(R.id.layout_creator);
         layout_friend = itemView.findViewById(R.id.layout_friend);
         DateJour = itemView.findViewById(R.id.layoutTime);

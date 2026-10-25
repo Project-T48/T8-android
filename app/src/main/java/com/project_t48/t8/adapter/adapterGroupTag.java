@@ -1,6 +1,5 @@
 package com.project_t48.t8.adapter;
 
-import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,7 +14,6 @@ import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 
 import java.util.ArrayList;
-import java.util.List;
 
 /**
  * The type Adapter group tag.
@@ -27,18 +25,11 @@ public class adapterGroupTag extends RecyclerView.Adapter<adapterGroupTag.MyView
      */
     @NonNull
     private final ArrayList<String> list;
-    /**
-     * The Context.
-     */
-    private final Context context;
 
     /**
      * Instantiates a new Adapter group tag.
-     *
-     * @param context the context
      */
-    public adapterGroupTag(Context context) {
-        this.context = context;
+    public adapterGroupTag() {
         list = new ArrayList<>();
 
     }
@@ -65,11 +56,7 @@ public class adapterGroupTag extends RecyclerView.Adapter<adapterGroupTag.MyView
      */
     @Nullable
     public String getItem(int position) {
-        List list = this.list;
-        if (list.size() > 0) {
-            return (String) list.get(position);
-        }
-        return null;
+        return position >= 0 && position < list.size() ? list.get(position) : null;
     }
 
     /**

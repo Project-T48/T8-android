@@ -112,7 +112,6 @@
     <string name="picker_Camera_Resize_Image">La taille de l\'image étant trop importante,
         elle sera compressée lors de l\'envoi</string>
     <string name="Group_Statut">"Statut du groupe : "</string>
-    <string name="Group_user_name">"\n Ce groupe a été créé par "</string>
     <string name="Group_public">"aucune condition d\'accès requis"</string>
     <string name="Group_protected">"avoir un niveau de droit equivalent"</string>
     <string name="Group_private">"avoir été invité par le créateur du groupe"</string>

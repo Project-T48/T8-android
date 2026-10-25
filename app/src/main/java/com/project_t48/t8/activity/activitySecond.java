@@ -110,22 +110,10 @@ public class activitySecond extends AppCompatActivity implements
      * The Adapter info t 8.
      */
     private com.project_t48.t8.adapter.adapterInfoT8 adapterInfoT8;
-
-/**
- * The Read user model.
- */
-    /**
-     * The Fragment.
-     */
-    private Fragment fragment;
     /**
      * The Temps.
      */
     private int temps;
-    /**
-     * The Start time.
-     */
-    private int startTime;
     /**
      * The Timer.
      */
@@ -143,10 +131,6 @@ public class activitySecond extends AppCompatActivity implements
      */
     private adapterMenu adapter;
 
-    /**
-     * The Left drawer.
-     */
-    private ListView left_drawer;
     /**
      * The Notification.
      */
@@ -340,8 +324,7 @@ public class activitySecond extends AppCompatActivity implements
             fonctionUserPreferences.ApplyThemeForView(mDrawerList, R.color.background_menu_DarkTheme);
 
         LayoutInflater inflater = getLayoutInflater();
-        left_drawer = findViewById(R.id.left_drawer);
-        ViewGroup header = (ViewGroup) inflater.inflate(R.layout.header_menu, left_drawer, false);
+        ViewGroup header = (ViewGroup) inflater.inflate(R.layout.header_menu, mDrawerList, false);
         buttonCheckServiceGlobal = header.findViewById(R.id.nav_header_check_global_service);
 
         name = header.findViewById(R.id.nav_header_name_user);
@@ -349,7 +332,7 @@ public class activitySecond extends AppCompatActivity implements
         final var currentUser = getUserService(fonctionUserPreferences.getIdUserCurrent());
         if (currentUser != null) name.setText(currentUser.getName());
 
-        left_drawer.addHeaderView(header, null, false);
+        mDrawerList.addHeaderView(header, null, false);
         drawerItem = new modelMenu[5];
         drawerItem[0] = new modelMenu(ContextCompat.getDrawable(this, R.drawable.question_answer), this.getResources().getString(R.string.item_menu_select_group), false);
         drawerItem[1] = new modelMenu(ContextCompat.getDrawable(this, R.drawable.build), this.getResources().getString(R.string.item_menu_newGroup), false);
@@ -390,7 +373,6 @@ public class activitySecond extends AppCompatActivity implements
             }
         });
         mDrawerList.setOnItemClickListener(new DrawerItemClickListener());
-        mDrawerLayout = findViewById(R.id.layoutSecondPanel);
         mDrawerLayout.addDrawerListener(mDrawerToggle);
         setupDrawerToggle();
     }
@@ -415,9 +397,6 @@ public class activitySecond extends AppCompatActivity implements
     protected void onResume() {
         super.onResume();
         initTimer(); // on recupere a interval regulier les info
-        if (fragment != null) {
-            mDrawerLayout.closeDrawer(mDrawerList);
-        }
     }
 
     /**
@@ -428,7 +407,6 @@ public class activitySecond extends AppCompatActivity implements
         // minuteur de plus, qu'aucun appel n'arrêtait
         stopTimer();
         temps = 0;
-//	startTime = 0;   // délai avant la mise en route (0 demarre immediatement)
         if (fonctionUserPreferences.getTimeRefresh() == 0) {
             temps = 30 * 1000;
         } else {
@@ -518,7 +496,7 @@ public class activitySecond extends AppCompatActivity implements
     }
 
     /**
-     * Le retour arrière : au fragment s'il sait quoi en faire, sinon deux appuis pour quitter.
+     * Le retour arrière : deux appuis pour quitter.
      *
      * <p>Ceci vivait dans {@code onBackPressed}, qui n'est plus appelé quand l'appareil est en
      * navigation par gestes — la méthode ne servait donc plus sur la plupart des téléphones
@@ -526,12 +504,7 @@ public class activitySecond extends AppCompatActivity implements
      * l'activité se terminait avant que le double appui ait la moindre chance d'être détecté.
      */
     private void handleBackPressed() {
-        Fragment fragment = getSupportFragmentManager().findFragmentById(R.id.content_frame);
         try {
-            if (fragment instanceof OnBackPressedListener) {
-                ((OnBackPressedListener) fragment).onBack();
-                return;
-            }
             if (TimeBackPressed + 2000 > System.currentTimeMillis()) {
                 fonctionModificationInterface.DisplayDialog(this,
                         new fonctionT8Dialog(this).Popup_QuitteAction(this, R.string.BackTitleExit,
@@ -542,16 +515,6 @@ public class activitySecond extends AppCompatActivity implements
             }
         } catch (Exception ignored) {
         }
-    }
-
-    /**
-     * On attach fragment.
-     *
-     * @param fragment the fragment
-     */
-    @Override
-    public void onAttachFragment(@NonNull Fragment fragment) {
-        super.onAttachFragment(fragment);
     }
 
     /**
@@ -604,16 +567,6 @@ public class activitySecond extends AppCompatActivity implements
             }
         });
 
-    }
-
-    /**
-     * The interface On back pressed listener.
-     */
-    public interface OnBackPressedListener {
-        /**
-         * On back.
-         */
-        void onBack();
     }
 
     /**

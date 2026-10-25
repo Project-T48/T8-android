@@ -268,7 +268,7 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             } else isReported.setVisibility(View.GONE);
 
             if (info.getGroup().getTags() != null && !info.getGroup().getTags().isEmpty()) {
-                adapterGroupTag groupTag = new adapterGroupTag(context);
+                adapterGroupTag groupTag = new adapterGroupTag();
                 tagGroup.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
                 tagGroup.setAdapter(groupTag);
                 groupTag.addAll(info.getGroup().getTags());

@@ -66,8 +66,11 @@ public class fragmentNewGroup extends Fragment
         implements fonctionPickerSelect.FonctionPickerResult,
         fonctionT8Dialog.ActionCamera {
 
-    @NonNull
-    String[] imageSelected = new String[4];
+    /**
+     * Les types de groupe, dans l'ordre du sélecteur (R.array.spiner_groupe).
+     */
+    private static final enumTypeGroup[] TYPES = {enumTypeGroup.Public, enumTypeGroup.Protected, enumTypeGroup.Private};
+
     /**
      * The View.
      */
@@ -95,13 +98,6 @@ public class fragmentNewGroup extends Fragment
      * The Img decodable string.
      */
     private String imgDecodableString = "";
-/**
- * The Item.
- */
-    /**
-     * The Ressource.
-     */
-    private String Ressource;
     @NonNull
     private enumTypeGroup value_spinner = enumTypeGroup.Public;
 /**
@@ -126,22 +122,8 @@ public class fragmentNewGroup extends Fragment
      * @return the fragment new group
      */
     @NonNull
-    public static final fragmentNewGroup CustomInstance() {
-        fragmentNewGroup groupActivity = new fragmentNewGroup();
-        Bundle bdl = new Bundle(1);
-        groupActivity.setArguments(bdl);
-        return groupActivity;
-    }
-
-    /**
-     * On create.
-     *
-     * @param savedInstanceState the saved instance state
-     */
-    @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        assert getArguments() != null;
+    public static fragmentNewGroup CustomInstance() {
+        return new fragmentNewGroup();
     }
 
     /**
@@ -165,7 +147,6 @@ public class fragmentNewGroup extends Fragment
     @Override
     public void onResume() {
         super.onResume();
-        imageSelected[0] = "";
         affichage();
     }
 
@@ -209,7 +190,7 @@ public class fragmentNewGroup extends Fragment
         tags.setVisibility(View.INVISIBLE);
         fonctionUserPreferences.ApplyThemeForView(tags, 1);
 
-        adapterGroupTag groupTag = new adapterGroupTag(getActivity());
+        adapterGroupTag groupTag = new adapterGroupTag();
 
         tags.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
         tags.setAdapter(groupTag);
@@ -243,33 +224,7 @@ public class fragmentNewGroup extends Fragment
         spinnerStatut.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                switch (position) {
-                    case 0 -> {
-                        value_spinner = enumTypeGroup.Public;
-                        Ressource = getActivity().getResources().getString(R.string.Group_Statut) + " "
-                                + value_spinner.toString() + " " + requireContext().getResources().getString(R.string.Group_public)
-                                + " " + getActivity().getResources().getString(R.string.Group_user_name)
-                                + getUserService(fonctionUserPreferences.getIdUserCurrent()).getName();
-                    }
-                    case 1 -> {
-                        value_spinner = enumTypeGroup.Protected;
-                        Ressource = getActivity().getResources().getString(R.string.Group_Statut) + " " + value_spinner.toString() + " " + getActivity().getResources().getString(R.string.Group_protected)
-                                + " " + getActivity().getResources().getString(R.string.Group_user_name) + getUserService(fonctionUserPreferences.getIdUserCurrent()).getName();
-                    }
-                    case 2 -> {
-                        value_spinner = enumTypeGroup.Private;
-                        Ressource = getActivity().getResources().getString(R.string.Group_Statut)
-                                + " " + value_spinner.toString() + " " + requireContext().getResources().getString(R.string.Group_private)
-                                + " " + getActivity().getResources().getString(R.string.Group_user_name) + getUserService(fonctionUserPreferences.getIdUserCurrent()).getName();
-                    }
-                    default -> {
-                        value_spinner = enumTypeGroup.Public;
-                        Ressource = getActivity().getResources().getString(R.string.Group_Statut) + " " + value_spinner.toString() + " " +
-                                requireContext().getResources().getString(R.string.Group_public) + " "
-                                + getActivity().getResources().getString(R.string.Group_user_name) + getUserService(fonctionUserPreferences.getIdUserCurrent()).getName();
-                    }
-                }
-
+                value_spinner = position >= 0 && position < TYPES.length ? TYPES[position] : enumTypeGroup.Public;
             }
 
             @Override

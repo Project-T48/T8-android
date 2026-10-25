@@ -25,11 +25,9 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.ui.PlayerView;
 import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
+import com.project_t48.t8.fonction.fonctionRounted;
 import com.project_t48.t8.model.modelMediaContentRead;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
 import java.util.ArrayList;
 
 /**
@@ -41,10 +39,6 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter {
      * The Type image.
      */
     public static final int TYPE_IMAGE = 3;
-    /**
-     * The Type son.
-     */
-    public static final int TYPE_SON = 4;
     /**
      * The Type video.
      */
@@ -68,10 +62,6 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter {
      * The Items list.
      */
     private final ArrayList<modelMediaContentRead> itemsList = new ArrayList<>();
-    /**
-     * The Timer message.
-     */
-    private timerMessage timerMessage;
 
     /**
      * Instantiates a new Adapter internal item message.
@@ -154,16 +144,6 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter {
         return itemsList.size();
     }
 
-    @Nullable
-    InputStream bitmap2InputStream(@Nullable Bitmap bm, int quality) {
-        if (bm != null) {
-            ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            bm.compress(Bitmap.CompressFormat.PNG, quality, baos);
-            InputStream is = new ByteArrayInputStream(baos.toByteArray());
-            return is;
-        } else return null;
-    }
-
     /**
      * The interface Inflater content media.
      */
@@ -175,26 +155,6 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter {
          * @param parent           the parent
          */
         void InterfaceInflaterContentMedia(modelMediaContentRead mediaContentRead, View parent);
-    }
-
-    /**
-     * The interface Timer message.
-     */
-    interface timerMessage {
-        /**
-         * Timer message.
-         */
-        void timerMessage();
-    }
-
-    /**
-     * The interface Timer intermediate.
-     */
-    interface timerIntermediate {
-        /**
-         * Timer intermediate.
-         */
-        void timerIntermediate();
     }
 
     /**
@@ -255,7 +215,10 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter {
                 } else {
                     BitmapFactory.Options options = new BitmapFactory.Options();
                     options.inPreferredConfig = Bitmap.Config.RGB_565;
-                    Bitmap bitmap = BitmapFactory.decodeStream(bitmap2InputStream(item.getBitmapSave(fileName, modelMessageGroup.getIdGroup()), 50), null, options);
+                    final Bitmap saved = item.getBitmapSave(fileName, modelMessageGroup.getIdGroup());
+                    Bitmap bitmap = saved != null
+                            ? BitmapFactory.decodeStream(fonctionRounted.bitmap2InputStream(saved, 50), null, options)
+                            : null;
                     if (bitmap != null) {
                         fonctionCallHandlerSecure.runOnUiThread(() -> itemImage.setImageBitmap(bitmap));
                     }

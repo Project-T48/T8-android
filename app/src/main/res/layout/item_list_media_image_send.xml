@@ -19,9 +19,4 @@
         android:indeterminate="false"
         android:max="100" />
 
-    <ImageView
-        android:id="@+id/image_result_send_media_image"
-        android:layout_width="50dp"
-        android:layout_height="50dp" />
-
 </androidx.cardview.widget.CardView>

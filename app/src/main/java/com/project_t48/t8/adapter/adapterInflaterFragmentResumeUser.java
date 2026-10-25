@@ -10,7 +10,6 @@ import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -190,8 +189,6 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
      */
     public void userUpdate(@NonNull modelUserUpdate userUpdate) {
         if (popupWindow != null && popupWindow.isShowing()) {
-            Log.e("userUpdate", "userUpdate: 1");
-
             popupWindow.dismiss();
         }
         switch (userUpdate.getRefUpdate()) {

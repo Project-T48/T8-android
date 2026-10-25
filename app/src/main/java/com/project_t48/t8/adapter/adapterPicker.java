@@ -4,7 +4,6 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -111,7 +110,6 @@ public class adapterPicker extends RecyclerView.Adapter {
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NotNull ViewGroup parent, int viewType) {
         View view;
-        Log.e("Tag", " " + viewType);
         switch (viewType) {
             case IMG:
                 view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_photo_picker, parent, false);

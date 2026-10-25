@@ -57,7 +57,6 @@ import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionPickerSelect;
 import com.project_t48.t8.fonction.fonctionPreCachingLayoutManager;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
-import com.project_t48.t8.fonction.fonctionSecureDataForSQL;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
@@ -88,7 +87,7 @@ import java.util.concurrent.Executors;
 /**
  * The type Fragment include view recycler view service.
  */
-public class fragment_include_view_recyclerView_service implements fonctionT8Dialog.ListenerActionButtonChat, fonctionT8Dialog.ActionCamera, fonctionSecureDataForSQL.CancelForProtected, adapterInternalItemMessage.inflaterContentMedia, interfaceOnLoadMoreListener, fonctionPickerSelect.FonctionPickerResult {
+public class fragment_include_view_recyclerView_service implements fonctionT8Dialog.ListenerActionButtonChat, fonctionT8Dialog.ActionCamera, adapterInternalItemMessage.inflaterContentMedia, interfaceOnLoadMoreListener, fonctionPickerSelect.FonctionPickerResult {
 
     /**
      * La durée d'affichage d'un message par auteur. Lue par les fils du flux comme par l'affichage :
@@ -106,10 +105,6 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
     @Nullable
     private Context context = null;
     private final ImageView addMedia, addCamera;
-    /**
-     * The Image selected.
-     */
-    private final String[] imageSelected = new String[4];
     /**
      * The Parent.
      */
@@ -136,10 +131,6 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
      */
     public Button sendButton;
     /**
-     * The Img last user message.
-     */
-    protected volatile ImageView imgLastUserMessage;
-    /**
      * The Adapter.
      */
     private adapterMessageGroup adapter;
@@ -150,7 +141,6 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
     @Nullable
     private String idMessagePresCall;
     private com.project_t48.t8.adapter.adapterSendMediaContent adapterSendMediaContent;
-    private String messageText;
     /**
      * The Camera result.
      */
@@ -167,12 +157,11 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
      * Instantiates a new Fragment include view recycler view service.
      *
      * @param context            the context
-     * @param imgLastUserMessage the img last user message
+     * @param imgLastUserMessage inutilisé : conservé pour l'appelant de la bulle
      * @param parent             the parent
      */
     public fragment_include_view_recyclerView_service(Context context, ImageView imgLastUserMessage, @NonNull View parent) {
         this.context = context;
-        this.imgLastUserMessage = imgLastUserMessage;
         this.messagesContainer = parent.findViewById(R.id.dynamic);
         View rootInclude = parent.findViewById(R.id.include);
         View mediaInclude = parent.findViewById(R.id.include_media);
@@ -438,12 +427,11 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         layoutManager.setStackFromEnd(true);
         layoutManager.setExtraLayoutSpace(height * 2);
         messagesContainer.setLayoutManager(layoutManager);
-        imageSelected[0] = "";
         sendButton.setOnClickListener(v -> {
             messageActualGroup.remove(getCurrentGroup().getIdGroup());
             messageActualGroup.put(getCurrentGroup().getIdGroup(), "");
 
-            messageText = message_user.getText().toString();
+            final String messageText = message_user.getText().toString();
             if (idMessagePresCall == null)
                 idMessagePresCall = fonctionIdUtil.generate(enumLength.idMedium);
             if (adapterSendMediaContent.getItemCount() != 0) {
@@ -671,13 +659,6 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
     }
 
     /**
-     * Cancel.
-     */
-    @Override
-    public void cancelProtect() {
-    }
-
-    /**
      * Picker result.
      *
      * @param multipleSelect the multiple select
@@ -817,7 +798,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
      */
     @Override
     public void onLoadMore() {
-        if (adapter.isReloading() != null && adapter.isReloading()) {
+        if (adapter.isReloading()) {
             fonctionCallHandlerSecure.runOnUiThread(() -> {
                 adapter.addReload(messagesContainer);
                 getReselectMessage(adapter.getItemCount(), fonctionUserPreferences.getSizeImport());
@@ -832,7 +813,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
      * @param nbWant  the nb want
      */
     private void getReselectMessage(int nbEntry, int nbWant) {
-        if (adapter != null && adapter.isReloading() != null && adapter.isReloading()) {
+        if (adapter != null && adapter.isReloading()) {
             ArrayList<String> idGroups = new ArrayList<String>();
             idGroups.add(getCurrentGroup().getIdGroup());
             new fonctionLoadMessages(context, idGroups, hashMapForMessage -> {

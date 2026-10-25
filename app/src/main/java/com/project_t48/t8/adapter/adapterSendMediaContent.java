@@ -15,7 +15,6 @@ import com.project_t48.t8.R;
 import com.projectt48.T6.model.modelMediaSend;
 
 import java.util.ArrayList;
-import java.util.List;
 
 /**
  * The type Adapter send media content.
@@ -51,24 +50,6 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<adapterSendMed
     }
 
     /**
-     * Add.
-     *
-     * @param message the message
-     */
-    public void add(@NonNull List<modelMediaSend> message) {
-        itemsList.addAll(message);
-    }
-
-    /**
-     * Remove.
-     *
-     * @param message the message
-     */
-    public void remove(@NonNull List<modelMediaSend> message) {
-        itemsList.removeAll(message);
-    }
-
-    /**
      * Remove.
      *
      * @param message the message
@@ -99,21 +80,7 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<adapterSendMed
      * @return the item
      */
     public modelMediaSend getItem(int position) {
-        if (itemsList != null) {
-            return itemsList.get(position);
-        } else {
-            return null;
-        }
-    }
-
-    /**
-     * Gets items list.
-     *
-     * @return the items list
-     */
-    @NonNull
-    public ArrayList<modelMediaSend> getItemsList() {
-        return itemsList;
+        return itemsList.get(position);
     }
 
     /**
@@ -153,7 +120,6 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<adapterSendMed
                 }
                 holder.progressBar.setProgress(item.getPourcent());
             }
-            holder.result.setVisibility(View.GONE);
 
         } else {
             holder.itemView.setVisibility(View.GONE);
@@ -167,7 +133,7 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<adapterSendMed
      */
     @Override
     public int getItemCount() {
-        return (null != itemsList ? itemsList.size() : 0);
+        return itemsList.size();
     }
 
     /**
@@ -184,11 +150,6 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<adapterSendMed
          */
         private final ProgressBar progressBar;
         /**
-         * The Result.
-         */
-        private final ImageView result;
-
-        /**
          * Instantiates a new Single item row holder.
          *
          * @param view the view
@@ -197,7 +158,6 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<adapterSendMed
             super(view);
             this.progressBar = view.findViewById(R.id.progressBar_send_media_image);
             this.itemImage = view.findViewById(R.id.img_id_send_media_image);
-            this.result = view.findViewById(R.id.image_result_send_media_image);
 
         }
     }

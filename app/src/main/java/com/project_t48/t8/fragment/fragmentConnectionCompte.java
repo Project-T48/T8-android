@@ -92,7 +92,7 @@ public class fragmentConnectionCompte extends Fragment {
         fonctionDisposeProgressButton disposeProgressButton = new fonctionDisposeProgressButton(getActivity(), validation, getActivity().getResources().getColor(R.color.color_Red_Light), 10, 8, true);
 
         validation.setOnClickListener(v -> {
-            if (identifiant_edit.getText().length() != 0 && password_edit.getText().length() != 0 && password_edit.getText().length() > 8) {
+            if (identifiant_edit.getText().length() != 0 && password_edit.getText().length() != 0 && password_edit.getText().length() >= 8) {
                 disposeProgressButton.left();
                 InputMethodManager imm = (InputMethodManager) getActivity().getSystemService(getActivity().INPUT_METHOD_SERVICE);
                 imm.hideSoftInputFromWindow(rootView.getWindowToken(), 0);

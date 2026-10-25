@@ -87,10 +87,10 @@ public class fonctionProtectedUser implements fonctionSecureDataForSQL.CancelFor
      */
     public static void save(@NonNull File file, byte[] bytes) {
         OutputStream output = null;
-        String nameFile = file.getPath().substring(file.getPath().lastIndexOf("/") + 1);
-        String dirFile = file.getPath().replace(nameFile, "");
-        File dir = new File(dirFile);
-        if (!dir.exists()) {
+        // le dossier parent du fichier : retirer le nom du chemin par remplacement de texte retirait aussi
+        // toute autre occurrence de ce nom dans le chemin
+        File dir = file.getParentFile();
+        if (dir != null && !dir.exists()) {
             dir.mkdirs();
         }
         try {

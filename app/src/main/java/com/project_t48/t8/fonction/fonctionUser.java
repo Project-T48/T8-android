@@ -1,9 +1,6 @@
 package com.project_t48.t8.fonction;
 
-import android.Manifest;
 import android.content.Context;
-import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -13,14 +10,10 @@ import android.graphics.Matrix;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.MediaStore;
-import android.provider.Settings;
 import android.util.Log;
 
-import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 import androidx.exifinterface.media.ExifInterface;
 
 import com.project_t48.t8.R;
@@ -435,47 +428,4 @@ public class fonctionUser {
         return result;
     }
 
-    /**
-     * User permissions.
-     *
-     * @param activity               the activity
-     * @param context2               the context 2
-     * @param activityResultLauncher the activity result launcher
-     */
-    public void UserPermissions(@NonNull AppCompatActivity activity, @NonNull Context context2, @NonNull ActivityResultLauncher<Intent> activityResultLauncher) {
-        final ArrayList<String> permissions = new ArrayList<>();
-        permissions.add(Manifest.permission.CAMERA);
-        permissions.add(Manifest.permission.RECORD_AUDIO);
-
-        // L'accès aux médias a changé de nom avec Android 13. Les trois READ_MEDIA_* étaient
-        // demandées à tout le monde : sur Android 8 à 12 elles n'existent pas, la demande n'y
-        // accordait donc rien et READ_EXTERNAL_STORAGE, la seule qui aurait marché, n'était jamais
-        // réclamée — la galerie restait vide sans que rien ne le signale.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            permissions.add(Manifest.permission.READ_MEDIA_IMAGES);
-            permissions.add(Manifest.permission.READ_MEDIA_VIDEO);
-            permissions.add(Manifest.permission.READ_MEDIA_AUDIO);
-            permissions.add(Manifest.permission.POST_NOTIFICATIONS);
-        } else {
-            permissions.add(Manifest.permission.READ_EXTERNAL_STORAGE);
-        }
-
-        final ArrayList<String> missing = new ArrayList<>();
-        for (String permission : permissions) {
-            if (ContextCompat.checkSelfPermission(context2, permission) != PackageManager.PERMISSION_GRANTED) {
-                missing.add(permission);
-            }
-        }
-        // ne redemander que ce qui manque : réclamer une permission déjà accordée rouvre une
-        // fenêtre système pour rien
-        if (!missing.isEmpty()) {
-            activity.requestPermissions(missing.toArray(new String[0]), 1);
-        }
-
-        if (!Settings.canDrawOverlays(context2)) {
-            Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:" + activity.getPackageName()));
-            fonctionCallHandlerSecure.runOnUiThread(() -> activityResultLauncher.launch(intent));
-        }
-    }
 }

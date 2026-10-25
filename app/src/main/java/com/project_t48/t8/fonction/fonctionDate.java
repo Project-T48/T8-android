@@ -5,7 +5,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 
-import java.sql.Timestamp;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -80,9 +79,9 @@ public class fonctionDate {
     public final String convertMilisecond(final long milseconds, final boolean timeIs) {
         long seconds = milseconds;
         if (timeIs) {
-            seconds = (seconds / 1000) - (new Timestamp(System.currentTimeMillis()).getTime() / 1000);
+            seconds = (seconds / 1000) - (System.currentTimeMillis() / 1000);
         } else {
-            seconds = Math.abs(new Timestamp(System.currentTimeMillis()).getTime() / 1000 - seconds / 1000);
+            seconds = Math.abs(System.currentTimeMillis() / 1000 - seconds / 1000);
         }
         long years = seconds / 31536000;
         long day = (seconds % 31536000) / 86400;

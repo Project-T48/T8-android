@@ -32,7 +32,6 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.UUID;
@@ -409,7 +408,7 @@ public class serviceUploadFile extends Worker {
         message.setIdGroup(job.idGroup);
         message.setIdMessage(job.idMessage);
         message.setIdUser(fonctionUserPreferences.getIdUserCurrent());
-        message.setDate(new Timestamp(System.currentTimeMillis()).getTime());
+        message.setDate(System.currentTimeMillis());
         message.setMessage(job.message);
         message.setKeyMessage(messageKey);
         webSocketHiF.sendMsgMessage(message);

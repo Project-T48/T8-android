@@ -32,7 +32,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.sql.Timestamp;
 import java.util.ArrayList;
 
 /**
@@ -198,7 +197,7 @@ public class fonctionUser {
         String messageValue = null;
         int nbReport = 0;
         if (modelReportedUser != null) nbReport = Math.round(modelReportedUser.getNumberReport());
-        long currentDate = new Timestamp(System.currentTimeMillis()).getTime();
+        long currentDate = System.currentTimeMillis();
         String resteDate;
         if (nbReport > 0) {
             long lastDateReport = modelReportedUser.getLastDateReport();

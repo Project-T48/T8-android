@@ -77,7 +77,6 @@ import com.project_t48.t8.webSocket.webSocketHiF;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
-import java.sql.Timestamp;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Objects;
@@ -122,26 +121,9 @@ public class fonctionT8Dialog extends AppCompatActivity {
      * The Button no.
      */
     button_no, /**
-     * The Inscription.
-     */
-    inscription, /**
-     * The Connect.
-     */
-    connect, /**
      * The Close.
      */
     close;
-    /**
-     * The Validation.
-     */
-    private Button validation;
-    /**
-     * The Identifiant edit.
-     */
-    private EditText identifiant_edit, /**
-     * The Password edit.
-     */
-    password_edit;
     /**
      * The Titre.
      */
@@ -149,12 +131,6 @@ public class fonctionT8Dialog extends AppCompatActivity {
      * The Message.
      */
     message, /**
-     * The Identifiant.
-     */
-    identifiant, /**
-     * The Password.
-     */
-    password, /**
      * The Label camera.
      */
     label_camera, /**
@@ -212,51 +188,14 @@ public class fonctionT8Dialog extends AppCompatActivity {
      * @param Fond      the fond
      * @param Logo      the logo
      * @param colorLogo the color logo
-     * @param Titre     the titre
+     * @param Titre     le titre, en ressource
      * @param terminate the terminate
      * @param modal     the modal
      * @return the alert dialog
      */
-    @SuppressLint("InflateParams")
     private AlertDialog CreateDialogForPopupType(
             int Animation, int Fond, int Logo, int colorLogo, int Titre, @Nullable Boolean terminate, boolean modal) {
-        builder = new AlertDialog.Builder(context);
-        alertDialog = builder.create();
-        alertDialog.setCancelable(!modal);
-        Objects.requireNonNull(alertDialog.getWindow()).getAttributes().windowAnimations = Animation; //style id
-        alertDialog.getWindow().setBackgroundDrawable(new ColorDrawable(Fond));
-        vi = (LayoutInflater) this.context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-        assert vi != null;
-        view = vi.inflate(R.layout.popup_type, null);
-        LayoutTitleDialog = view.findViewById(R.id.LayoutTitleDialog);
-        layoutContentPopup = view.findViewById(R.id.LayoutContentDialog);
-        fonctionUserPreferences.ApplyThemeForView(LayoutTitleDialog, Color.TRANSPARENT);
-        fonctionUserPreferences.ApplyThemeForView(view.findViewById(R.id.scrollView3), -1);
-
-        fonctionUserPreferences.ApplyThemeForCardView(view.findViewById(R.id.cardView_popupType), -1);
-        fonctionUserPreferences.ApplyThemeForCardView(view.findViewById(R.id.cardView_title_popup_type), -1);
-
-        imageLogo_popup = view.findViewById(R.id.image_popup_type);
-        imageLogo_popup.setImageDrawable(context.getResources().getDrawable(Logo, null));
-        fonctionUserPreferences.ApplyThemeForView(imageLogo_popup, colorLogo);
-
-        close = view.findViewById(R.id.close);
-        close.setBackgroundTintList(context.getResources().getColorStateList(R.color.color_Red_Light));
-        close.setText(context.getResources().getText(R.string.button_exit));
-        titre = view.findViewById(R.id.Label_titre);
-        titre.setText(Titre);
-        if (terminate != null) {
-            close.setOnClickListener(v -> {
-                if (terminate) {
-                    System.exit(0);
-                } else {
-                    alertDialog.cancel();
-                }
-            });
-        } else {
-            close.setVisibility(View.GONE);
-        }
-        return alertDialog;
+        return CreateDialogForPopupType(Animation, Fond, Logo, colorLogo, context.getText(Titre), terminate, modal);
     }
 
     /**
@@ -273,7 +212,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
      */
     @SuppressLint("InflateParams")
     private AlertDialog CreateDialogForPopupType(
-            int Animation, int Fond, int Logo, int colorLogo, String Titre, @Nullable Boolean terminate, boolean modal) {
+            int Animation, int Fond, int Logo, int colorLogo, CharSequence Titre, @Nullable Boolean terminate, boolean modal) {
         builder = new AlertDialog.Builder(context);
         alertDialog = builder.create();
         alertDialog.setCancelable(!modal);
@@ -578,7 +517,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
             send.setOnClickListener(v -> {
                 // un second appui pendant l'appel enverrait le signalement deux fois
                 send.setEnabled(false);
-                long currentTime = new Timestamp(System.currentTimeMillis()).getTime();
+                long currentTime = System.currentTimeMillis();
                 t8Call.run(() -> t8Client.get(context).reports().report(idReport,
                                 info.getUserInfo().getIdUser(), info.getUserWs().getIdUser(),
                                 nameOfModule, currentTime),
@@ -849,13 +788,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
      * @return the alert dialog
      */
     public AlertDialog popupInfo(int titre_value, int message_value, final boolean finish) {
-        alertDialog = CreateDialogForPopupType(R.style.AnimationTheme, android.graphics.Color.TRANSPARENT, R.drawable.info, R.color.color_Cyan_Light, titre_value, finish, true);
-        viewotherlayout = vi.inflate(R.layout.content_block_text, layoutContentPopup, false);
-        message = viewotherlayout.findViewById(R.id.message_popup);
-        message.setText(message_value);
-        layoutContentPopup.addView(viewotherlayout);
-        alertDialog.setView(view);
-        return alertDialog;
+        return popupInfo(context.getText(titre_value), context.getText(message_value), finish);
     }
 
     /**
@@ -866,7 +799,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
      * @param finish        the finish
      * @return the alert dialog
      */
-    public AlertDialog popupInfo(String titre_value, String message_value, final boolean finish) {
+    public AlertDialog popupInfo(CharSequence titre_value, CharSequence message_value, final boolean finish) {
         alertDialog = CreateDialogForPopupType(R.style.AnimationTheme, android.graphics.Color.TRANSPARENT, R.drawable.info, R.color.color_Cyan_Light, titre_value, finish, true);
         viewotherlayout = vi.inflate(R.layout.content_block_text, layoutContentPopup, false);
         message = viewotherlayout.findViewById(R.id.message_popup);
@@ -916,7 +849,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
 
             t8Call.run(() -> t8Client.get(context).groups().leave(group.getIdGroup(),
                             fonctionUserPreferences.getIdUserCurrent(),
-                            new Timestamp(System.currentTimeMillis()).getTime()),
+                            System.currentTimeMillis()),
                     new t8Call.onResult<String>() {
 
                         @Override

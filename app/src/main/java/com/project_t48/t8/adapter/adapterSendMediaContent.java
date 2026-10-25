@@ -12,6 +12,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.projectt48.T6.model.modelMediaSend;
 
 import java.util.ArrayList;
@@ -22,9 +23,10 @@ import java.util.ArrayList;
 public class adapterSendMediaContent extends RecyclerView.Adapter<adapterSendMediaContent.SingleItemRowHolder> {
 
     /**
-     * The constant itemsList.
+     * Les pièces jointes de cette liste. Elle appartient à l'adaptateur : partagée entre tous, elle
+     * faisait partir les médias d'une conversation dans une autre.
      */
-    private static final ArrayList<modelMediaSend> itemsList = new ArrayList<>();
+    private final ArrayList<modelMediaSend> itemsList = new ArrayList<>();
     /**
      * The M context.
      */
@@ -46,7 +48,12 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<adapterSendMed
      * @param message the message
      */
     public void add(modelMediaSend message) {
-        itemsList.add(message);
+        // la liste et son annonce changent ensemble, sur le fil d'affichage : les médias arrivent de
+        // fils secondaires pendant que RecyclerView lit la liste
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            itemsList.add(message);
+            notifyItemInserted(itemsList.size() - 1);
+        });
     }
 
     /**
@@ -55,22 +62,34 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<adapterSendMed
      * @param message the message
      */
     public void remove(modelMediaSend message) {
-        final int position = itemsList.indexOf(message);
-        if (position < 0) return;
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            final int position = itemsList.indexOf(message);
+            if (position < 0) return;
 
-        // le retrait ne prévenait personne : la liste raccourcissait sans que RecyclerView
-        // l'apprenne, et le décompte divergeait dès l'opération suivante
-        itemsList.remove(position);
-        notifyItemRemoved(position);
+            // le retrait ne prévenait personne : la liste raccourcissait sans que RecyclerView
+            // l'apprenne, et le décompte divergeait dès l'opération suivante
+            itemsList.remove(position);
+            notifyItemRemoved(position);
+        });
     }
 
     /**
      * Clear.
      */
     public void clear() {
-        int size = itemsList.size();
-        itemsList.clear();
-        notifyItemRangeRemoved(0, size);
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            int size = itemsList.size();
+            itemsList.clear();
+            notifyItemRangeRemoved(0, size);
+        });
+    }
+
+    /**
+     * Une copie des pièces jointes, dans l'ordre. À appeler sur le fil d'affichage.
+     */
+    @NonNull
+    public ArrayList<modelMediaSend> snapshot() {
+        return new ArrayList<>(itemsList);
     }
 
     /**
@@ -93,7 +112,7 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<adapterSendMed
     @NonNull
     @Override
     public SingleItemRowHolder onCreateViewHolder(@NonNull ViewGroup viewGroup, int i) {
-        View v = LayoutInflater.from(viewGroup.getContext()).inflate(R.layout.item_list_media_image_send, null);
+        View v = LayoutInflater.from(viewGroup.getContext()).inflate(R.layout.item_list_media_image_send, viewGroup, false);
         SingleItemRowHolder mh = new SingleItemRowHolder(v);
         return mh;
     }

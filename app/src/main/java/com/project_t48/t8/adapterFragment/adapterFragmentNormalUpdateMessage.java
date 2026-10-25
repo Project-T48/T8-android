@@ -1,9 +1,9 @@
 package com.project_t48.t8.adapterFragment;
 
 import static com.project_t48.t8.model.modelCommonWs.getImageUser;
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -20,12 +20,10 @@ import com.project_t48.t8.fonction.fonctionDate;
 import com.project_t48.t8.fonction.fonctionRounted;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T6.model.modelUpdateMessage;
-import com.projectt48.T6.model.modelUserWs;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
-import java.util.Objects;
 
 public class adapterFragmentNormalUpdateMessage extends RecyclerView.ViewHolder {
 
@@ -54,10 +52,11 @@ public class adapterFragmentNormalUpdateMessage extends RecyclerView.ViewHolder 
     public void SimpleItem(@NonNull modelUpdateMessage item, @Nullable modelUpdateMessage oldItem, int position) {
 
         fonctionUserPreferences.ApplyThemeForView(messageCreator, fonctionUserPreferences.getColorTheme());
-        modelUserWs userRequest = Objects.requireNonNull(getUserService(fonctionUserPreferences.getIdUserCurrent()));
-        String date = new fonctionDate(context).displayTimeString(item.getDate());
+        final String idCurrent = fonctionUserPreferences.getIdUserCurrent();
+        final fonctionDate dates = new fonctionDate(context);
+        String date = dates.displayTimeString(item.getDate());
         String heures = new SimpleDateFormat("HH.mm.ss", Locale.getDefault()).format(new Date(item.getDate()));
-        if (position - 1 > -1 && oldItem != null && !date.isEmpty() && !date.equals(new fonctionDate(context).displayTimeString(oldItem.getDate()))) {
+        if (position - 1 > -1 && oldItem != null && !date.isEmpty() && !date.equals(dates.displayTimeString(oldItem.getDate()))) {
             DateJour.setVisibility(View.VISIBLE);
             DateJour.setTextColor(ContextCompat.getColor(context, R.color.color_White));
             DateJour.setText(date);
@@ -74,12 +73,17 @@ public class adapterFragmentNormalUpdateMessage extends RecyclerView.ViewHolder 
 
         // on appelle la fonction date
         date_creator.setText("à " + heures);
-        if (oldItem != null && oldItem.getIdUser().equals(item.getIdUser()) &&
-                !date.isEmpty() && !date.equals(new fonctionDate(context).displayTimeString(oldItem.getDate()))) {
+        // une ligne recyclée a pu masquer l'avatar : il est remontré, puis masqué si le message précédent
+        // est du même auteur le même jour
+        image_message_creator.setVisibility(View.VISIBLE);
+        if (adapterFragmentRules.sameAuthorSameDay(dates, date, item, oldItem)) {
             image_message_creator.setVisibility(View.INVISIBLE);
         } else {
-            if (getImageUser(userRequest.getIdUser()) != null) {
-                new fonctionRounted(getImageUser(userRequest.getIdUser()), R.color.color_Light_Green, context, image_message_creator);
+            final Bitmap bitmap = getImageUser(idCurrent);
+            if (bitmap != null) {
+                new fonctionRounted(bitmap, R.color.color_Light_Green, context, image_message_creator);
+            } else {
+                image_message_creator.setImageDrawable(null);
             }
         }
 

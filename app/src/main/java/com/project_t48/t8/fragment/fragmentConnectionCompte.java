@@ -13,6 +13,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.project_t48.t8.R;
@@ -89,7 +90,7 @@ public class fragmentConnectionCompte extends Fragment {
     }
 
     private void show() {
-        fonctionDisposeProgressButton disposeProgressButton = new fonctionDisposeProgressButton(getActivity(), validation, getActivity().getResources().getColor(R.color.color_Red_Light), 10, 8, true);
+        fonctionDisposeProgressButton disposeProgressButton = new fonctionDisposeProgressButton(getActivity(), validation, ContextCompat.getColor(getActivity(), R.color.color_Red_Light), 10, 8, true);
 
         validation.setOnClickListener(v -> {
             if (identifiant_edit.getText().length() != 0 && password_edit.getText().length() != 0 && password_edit.getText().length() >= 8) {

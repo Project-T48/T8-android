@@ -6,7 +6,7 @@
  *  androidx.annotation.StringRes
  *  com.example.myapplication.enumButtonGravity
  *  kotlin.Metadata
- *  org.jetbrains.annotations.Nullable
+ *  androidx.annotation.Nullable
  */
 package com.project_t48.t8.model;
 
@@ -15,7 +15,7 @@ import androidx.annotation.StringRes;
 
 import com.project_t48.t8.enumClass.enumButtonGravity;
 
-import org.jetbrains.annotations.Nullable;
+import androidx.annotation.Nullable;
 
 public class modelSettingButtonDrawable {
     @StringRes

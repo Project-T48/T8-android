@@ -299,51 +299,5 @@
 
         </androidx.constraintlayout.widget.ConstraintLayout>
     </ScrollView>
-    <!--
-       <CheckBox
-                android:id="@+id/switch_setting_friend_mode"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:visibility="gone"
-                app:layout_constraintBottom_toTopOf="@+id/switch_setting_notif_externe"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toEndOf="@+id/label_switch_setting_friend_mode"
-                app:layout_constraintTop_toBottomOf="@+id/switch_setting_son" />
-
-            <TextView
-                android:id="@+id/label_switch_setting_friend_mode"
-                style="@style/other_label"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:visibility="gone"
-                app:layout_constraintBottom_toBottomOf="@+id/switch_setting_friend_mode"
-                app:layout_constraintEnd_toStartOf="@+id/switch_setting_friend_mode"
-                app:layout_constraintHorizontal_bias="0.0"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="@+id/switch_setting_friend_mode" />
-
-            <CheckBox
-                android:id="@+id/switch_setting_notif_externe"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:visibility="gone"
-                app:layout_constraintBottom_toTopOf="@+id/divider"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toEndOf="@+id/label_switch_setting_notif_externe"
-                app:layout_constraintTop_toBottomOf="@+id/switch_setting_friend_mode" />
-
-            <TextView
-                android:id="@+id/label_switch_setting_notif_externe"
-                style="@style/other_label"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:visibility="gone"
-                app:layout_constraintBottom_toBottomOf="@+id/switch_setting_notif_externe"
-                app:layout_constraintEnd_toStartOf="@+id/switch_setting_notif_externe"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="@+id/switch_setting_notif_externe" />
-    -->
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -10,7 +10,6 @@ import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -49,7 +48,6 @@ import com.project_t48.t8.interfaces.interfaceNotifyCircleUserChange;
 import com.projectt48.T6.model.modelUserUpdate;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
-import org.jetbrains.annotations.NotNull;
 
 import java.text.MessageFormat;
 
@@ -152,7 +150,6 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
      */
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        assert getArguments() != null;
         selected = getArguments().getString(KEY_Select);
     }
 
@@ -164,7 +161,7 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
      * @param savedInstanceState the saved instance state
      * @return the view
      */
-    public View onCreateView(@NotNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
 
         switch (selected) {
             case CIRCLE:
@@ -190,8 +187,6 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
      */
     public void userUpdate(@NonNull modelUserUpdate userUpdate) {
         if (popupWindow != null && popupWindow.isShowing()) {
-            Log.e("userUpdate", "userUpdate: 1");
-
             popupWindow.dismiss();
         }
         switch (userUpdate.getRefUpdate()) {

@@ -11,6 +11,7 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.viewpager2.widget.ViewPager2;
 
@@ -162,7 +163,7 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
         tab = tabLayout.newTab(); // Create a new Tab names "First Tab"
         tab.setText(name); // set the Text for the first Tab
         tab.setIcon(Logo); // set an icon for the first tab
-        tab.getIcon().setColorFilter(getResources().getColor(R.color.color_Green), PorterDuff.Mode.SRC_IN);
+        tab.getIcon().setColorFilter(ContextCompat.getColor(requireContext(), R.color.color_Green), PorterDuff.Mode.SRC_IN);
         tab.setTag(tag);
         adapter.addItem(tag);
         return tab;

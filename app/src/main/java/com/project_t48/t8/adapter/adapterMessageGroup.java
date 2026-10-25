@@ -13,7 +13,6 @@ import android.os.Handler;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AbsListView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -35,7 +34,6 @@ import com.project_t48.t8.fragment.fragment_include_view_recyclerView_service;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUserWs;
 
-import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -70,14 +68,9 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      */
     private com.project_t48.t8.interfaces.interfaceOnLoadMoreListener interfaceOnLoadMoreListener;
     /**
-     * The Loading.
+     * Vrai tant qu'un chargement d'anciens messages est en cours.
      */
-    @Nullable
-    private Boolean loading = null;
-    /**
-     * The First visible item.
-     */
-    private int firstVisibleItem;
+    private boolean loading = false;
 
     /**
      * Instantiates a new Adapter message group.
@@ -94,33 +87,25 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
         this.recyclerViewService = recyclerViewService;
         this.inflaterContentMedia = inflaterContentMedia;
         this.listenerActionButtonChat = listenerActionButtonChat;
-        RecyclerView.RecycledViewPool viewPool = new RecyclerView.RecycledViewPool();
         this.context = context;
-        messagesContainer.setRecycledViewPool(viewPool);
         messagesContainer.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
-            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
-                super.onScrolled(recyclerView, dx, dy);
-            }
-
             public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
                 super.onScrollStateChanged(recyclerView, newState);
-                if (newState == AbsListView.OnScrollListener.SCROLL_STATE_IDLE) {
-                    fonctionHelperRecyclerViewPosition visibleThreshold = fonctionHelperRecyclerViewPosition.createHelper(recyclerView);
-                    firstVisibleItem = visibleThreshold.findFirstCompletelyVisibleItemPosition() + 5;
-                    if (isReloading() != null && !isReloading() && firstVisibleItem <= 5 && getItemCount() >= 15) {
-                        if (interfaceOnLoadMoreListener != null) {
-                            setReload(true);
-                            firstVisibleItem = 1;
-                            interfaceOnLoadMoreListener.onLoadMore();
-                        }
-                    }
+                if (newState != RecyclerView.SCROLL_STATE_IDLE) return;
+
+                // arrivé en haut de la liste : les anciens messages se chargent, un chargement à la fois
+                final fonctionHelperRecyclerViewPosition helper = fonctionHelperRecyclerViewPosition.createHelper(recyclerView);
+                if (!loading && helper.findFirstCompletelyVisibleItemPosition() == 0 && getItemCount() >= 15
+                        && interfaceOnLoadMoreListener != null) {
+                    setReload(true);
+                    interfaceOnLoadMoreListener.onLoadMore();
                 }
             }
         });
     }
 
-    public Boolean isReloading() {
+    public boolean isReloading() {
         return loading;
     }
 
@@ -138,7 +123,7 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      *
      * @param loaded the loaded
      */
-    public void setReload(Boolean loaded) {
+    public void setReload(boolean loaded) {
         loading = loaded;
     }
 
@@ -223,7 +208,7 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      */
     @NonNull
     @Override
-    public RecyclerView.ViewHolder onCreateViewHolder(@NotNull ViewGroup parent, int viewType) {
+    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view;
         switch (viewType) {
             case TYPE_RELOAD_FIRST -> {
@@ -253,7 +238,7 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      * @param holder   the holder
      * @param position the position
      */
-    public void onBindViewHolder(@NotNull final RecyclerView.ViewHolder holder, int position) {
+    public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, int position) {
         if (getItemCount() > position) {
             Handler handler = new Handler();
             modelMessageGroup item = getItemNormal(position);
@@ -530,51 +515,6 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
             // getItemCount() désigne une position au-delà du dernier élément
             parent.smoothScrollToPosition(reverseOrder ? 0 : Math.max(0, getItemCount() - 1));
         });
-    }
-
-    /**
-     * Remove.
-     *
-     * @param message the message
-     */
-    public void remove(@NonNull List<modelMessageGroup> message) {
-        final List<modelMessageGroup> messages = getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup());
-        if (messages == null) return;
-
-        // la liste changeait sans que personne ne le dise : l'adaptateur et RecyclerView ne
-        // comptaient plus la même chose dès le retrait suivant
-        if (messages.removeAll(message)) notifyDataSetChanged();
-    }
-
-    /**
-     * Remove.
-     *
-     * @param i the
-     */
-    public void remove(int i) {
-        if (getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()) != null) {
-            getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).remove(i);
-            notifyItemRemoved(i);
-
-        }
-    }
-
-    /**
-     * Remove.
-     *
-     * @param message the message
-     */
-    public void remove(modelMessageGroup message) {
-        final List<modelMessageGroup> messages = getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup());
-        if (messages == null) return;
-
-        // l'index se prend avant : le chercher après la suppression rendait -1, et
-        // notifyItemRemoved(-1) fait sortir RecyclerView de ses bornes
-        final int position = messages.indexOf(message);
-        if (position < 0) return;
-
-        messages.remove(position);
-        notifyItemRemoved(position);
     }
 
     /**

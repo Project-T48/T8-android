@@ -3,9 +3,7 @@
 
     <string name="ServiceSWS">service global de gestion des appels webSocket</string>
     <string name="ServiceSG">service de premier plan de gestion des appels webSocket</string>
-    <string name="ServiceMT">service global de gestion des message Txt</string>
     <string name="ServiceWL">service de premier plan de gestion du Wait Lock</string>
-    <string name="ServiceUF">service global de gestion des upload file</string>
 
     <string name="app_name">T8</string>
     <string name="app_version">0.4.2-beta04</string>
@@ -15,14 +13,12 @@
 
     <string name="button_exit">Fermer la fenêtre .</string>
 
-    <string name="Chargement_Read_User">Récupération de votre compte</string>
     <string name="chargement_label">Chargement :</string>
     <string name="Chargement_Read_version">Vérification de la version de T8</string>
     <string name="Chargement_Read_All_Circle">Récupération d\'autres préférences </string>
     <string name="Chargement_Read_Group">Récupération de groupes de discussion</string>
     <string name="Chargement_Read_User_Group">Récupération des information public des créateurs
     </string>
-    <string name="Chargement_Read_key_Encrypt">Récupération de données de chiffrement</string>
 
     <string name="Enregistrement_connect">Me connecter</string>
     <string name="Enregistrement_inscript">M\'inscrire</string>
@@ -100,7 +96,6 @@
     <string name="newGroup_statut">"le status d\'accès de votre groupe *"</string>
     <string name="newGroup_background">"L\'image de fond de votre groupe"</string>
     <string name="newGroup_name">"Le nom de votre groupe *"</string>
-    <string name="newGroup_color">"Couleur de fond *"</string>
     <string name="newGroup_tag">"Tag de votre groupe (espace pour créé) *"</string>
 
 
@@ -117,7 +112,6 @@
     <string name="picker_Camera_Resize_Image">La taille de l\'image étant trop importante,
         elle sera compressée lors de l\'envoi</string>
     <string name="Group_Statut">"Statut du groupe : "</string>
-    <string name="Group_user_name">"\n Ce groupe a été créé par "</string>
     <string name="Group_public">"aucune condition d\'accès requis"</string>
     <string name="Group_protected">"avoir un niveau de droit equivalent"</string>
     <string name="Group_private">"avoir été invité par le créateur du groupe"</string>
@@ -131,15 +125,10 @@
     <string name="Connect_error_user">Impossible de vous connecter,
         vérifiez votre identifiant et mot de passe </string>
 
-    <string name="Bienvenue_Main_Label">Bienvenue</string>
-    <string name="Bienvenue_nom">Votre nom d\'inscrit</string>
-    <string name="Bienvenue_identifiant">Votre identifiant d\'inscrit</string>
     <string name="Bienvenue_DateNaissance">Votre date de naissance </string>
     <string name="Bienvenue_DateInscription">Votre durée d\'appartenance à T8 </string>
-    <string name="Bienvenue_Signature">Votre signature sur T8</string>
     <string name="Bienvenue_Read13Circle">Votre volonté à lire les contenus signalé par la
         communauté</string>
-    <string name="Bienvenue_id">Votre id d\'utilisateur</string>
 
     <string name="Change_name">Votre nouveau nom</string>
     <string name="Change_signe">Votre nouvelle signature</string>
@@ -148,7 +137,6 @@
 
 
     <string name="Bienvenue_cercle">Votre cercle </string>
-    <string name="Bienvenue_cercle_name">Son nom </string>
     <string name="Bienvenue_avantage">Les avantages liés à votre cercle </string>
     <string name="Bienvenue_avantage_none">Aucun avantage lié à votre cercle avez vous
         pensé à en acheter</string>
@@ -185,12 +173,7 @@
     <string name="setting_label_reselect">Autoriser la resélection de nouveau(x) groupe-messages -BETA-</string>
 
     <string name="error_title">Error</string>
-    <string name="error_text_connection">Une erreur au niveau de la connection a été détectée,
-        vérifiez que vous avez accès à internet et que vos données mobiles ou réseau Wi-Fi soient actifs.</string>
-    <string name="error_text_exception_suite"> ) a été détectée veuillez réessayer ultèrieurement
-        .</string>
     <string name="error_text_inconnue">Une erreur inconnue a été détectée .</string>
-    <string name="error_text_JSON">Une erreur de lecture de données a été détectée sur l\'url : (</string>
     <string name="error_text_InsertMessage">Une erreur  d\'insertion de message a été détectée
         (</string>
     <string name="error_text_url_server">Une erreur lors de l\'interrogation de HiF a été détectée
@@ -248,7 +231,6 @@
 
     <string name="button_info_ignored">Ignorer l\'info</string>
 
-    <string name="info_user_ws">Voir les info public de cet utilisateur</string>
 
     <string name="requestPrivateGroup">envoyer un demande de suivi au group</string>
     <string name="inviteGroup">me connecter au group en tan qu\'invité</string>
@@ -282,9 +264,6 @@
     <string name="Quite_groupe_descriptif">Voulez vous vraiment quitter le groupe </string>
     <string name="Quite_groupe_descriptif_fin">Tout retour en arrière sera impossible</string>
 
-    <string name="groupe_wait">Wait</string>
-    <string name="groupe_message_wait">Préparation  d\'élément en cours, attendez s\'il vous
-        plait</string>
 
     <string-array name="actionResultGroupSuivi">
         <item>réussite de l\'opération relecture connection à vos groupes suivis, attendez s\'il
@@ -307,8 +286,6 @@
         <item>connection impossible ,erreur oscurs sur le group</item>
     </string-array>
 
-    <string name="groupe_message_echec_">niveau de droit insufisant ,impossible de
-    continué</string>
 
     <string-array name="spiner_setting">
         <item>Faire un choix</item>
@@ -324,11 +301,6 @@
         <item>Private</item>
     </string-array>
 
-    <string-array name="return_purchase">
-        <item>Vous ne possédez pas assez de points</item>
-        <item>Impossible d\'effectuer l\'achat veuiller retenter l\'opération</item>
-        <item>réussite de l\'opération. (vous pouvez actualiser la page pour vérifier) </item>
-    </string-array>
 
     <string-array name="value_notification_service_upload">
         <item>Service de transfert de fichier </item>
@@ -353,10 +325,6 @@
 
     </string-array>
 
-    <string-array name="value_button_purchase_circle">
-        <item>Echanger </item>
-        <item>points</item>
-    </string-array>
 
     <string-array name="value_name_purchase">
         <item>Acheter le cercle </item>
@@ -392,7 +360,6 @@
     </string-array>
 
     <string name="group_connect_invit">connexion au groupe en tant qu\'invité</string>
-    <string name="connect_group_suivi_removed">inscription au groupe inpossible ,groupe suprimé des suivi</string>
     <string name="BannedUser">bannir ou rejeter la request cet utilisateur</string>
     <string name="AcceptUser">Accepter la request de cet utilisateur</string>
     <string-array name="value_report">

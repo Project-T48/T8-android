@@ -39,8 +39,7 @@ public class adapterFragmentPreCallView extends RecyclerView.ViewHolder {
     private final ConstraintLayout layout_friend;
     private final Context context;
     private final ImageView image_message_creator, image_message_friend;
-    private final LinearLayout messageFriend,
-            messageCreator;
+    private final LinearLayout messageCreator;
 
     public adapterFragmentPreCallView(@NonNull final View itemView, Context context) {
         super(itemView);
@@ -48,7 +47,6 @@ public class adapterFragmentPreCallView extends RecyclerView.ViewHolder {
         date_creator = itemView.findViewById(R.id.txtInfo_creator);
         image_message_creator = itemView.findViewById(R.id.image_message_creator);
         messageCreator = itemView.findViewById(R.id.constraintLayout_creator);
-        messageFriend = itemView.findViewById(R.id.constraintLayout_friend);
         viewFriend = itemView.findViewById(R.id.view_friend);
         date_friend = itemView.findViewById(R.id.txtInfo_friend);
         image_message_friend = itemView.findViewById(R.id.image_message_friend);

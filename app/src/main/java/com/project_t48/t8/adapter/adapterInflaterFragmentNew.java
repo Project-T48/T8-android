@@ -25,7 +25,6 @@ import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfaceCircleAnimFinish;
 import com.projectt48.T6.model.modelNew;
 
-import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -83,7 +82,6 @@ public class adapterInflaterFragmentNew extends Fragment {
      */
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        assert getArguments() != null;
         selected = enumRefModuleVersion.valueOf(getArguments().getString(KEY_Select));
         News = fonctionUserPreferences.getNews();
 
@@ -97,7 +95,7 @@ public class adapterInflaterFragmentNew extends Fragment {
      * @param savedInstanceState the saved instance state
      * @return the view
      */
-    public View onCreateView(@NotNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
 
         rootView = inflater.inflate(R.layout.inflater_purchase_circle, container, false);
         new Thread(() -> shownNew(compileNew(selected))).start();

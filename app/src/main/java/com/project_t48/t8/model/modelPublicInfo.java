@@ -4,8 +4,8 @@ import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUserWs;
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import java.io.Serializable;
 
@@ -15,7 +15,7 @@ public class modelPublicInfo implements Serializable {
     public static final int Group = 1;
     public static final int Message = 2;
     public static final int UserGroup = 3;
-    @NotNull
+    @NonNull
     private modelUserWs userWs = new modelUserWs(), userInfo = new modelUserWs();
     @Nullable
     private modelMessageGroup messageGroup = new modelMessageGroup();
@@ -23,7 +23,7 @@ public class modelPublicInfo implements Serializable {
     private modelGroup group = new modelGroup();
     private int type;
 
-    public modelPublicInfo(@NotNull modelUserWs userWs, @NotNull modelUserWs userInfo, @Nullable modelMessageGroup messageGroup, @Nullable modelGroup group, int type) {
+    public modelPublicInfo(@NonNull modelUserWs userWs, @NonNull modelUserWs userInfo, @Nullable modelMessageGroup messageGroup, @Nullable modelGroup group, int type) {
         this.userWs = userWs;
         this.userInfo = userInfo;
         this.messageGroup = messageGroup;
@@ -31,21 +31,21 @@ public class modelPublicInfo implements Serializable {
         this.type = type;
     }
 
-    @NotNull
+    @NonNull
     public modelUserWs getUserWs() {
         return userWs;
     }
 
-    public void setUserWs(@NotNull modelUserWs userWs) {
+    public void setUserWs(@NonNull modelUserWs userWs) {
         this.userWs = userWs;
     }
 
-    @NotNull
+    @NonNull
     public modelUserWs getUserInfo() {
         return userInfo;
     }
 
-    public void setUserInfo(@NotNull modelUserWs userInfo) {
+    public void setUserInfo(@NonNull modelUserWs userInfo) {
         this.userInfo = userInfo;
     }
 

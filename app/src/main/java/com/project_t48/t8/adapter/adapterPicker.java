@@ -4,7 +4,6 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -14,6 +13,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.cardview.widget.CardView;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import androidx.media3.exoplayer.ExoPlayer;
@@ -26,7 +26,6 @@ import com.project_t48.t8.fonction.fonctionDecodeBitmap;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T6.model.modelMedia;
 
-import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -109,9 +108,8 @@ public class adapterPicker extends RecyclerView.Adapter {
      */
     @NonNull
     @Override
-    public RecyclerView.ViewHolder onCreateViewHolder(@NotNull ViewGroup parent, int viewType) {
+    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view;
-        Log.e("Tag", " " + viewType);
         switch (viewType) {
             case IMG:
                 view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_photo_picker, parent, false);
@@ -139,7 +137,7 @@ public class adapterPicker extends RecyclerView.Adapter {
      * @param holder   the holder
      * @param position the position
      */
-    public void onBindViewHolder(@NotNull final RecyclerView.ViewHolder holder, int position) {
+    public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, int position) {
         if (getItem(position) != null) {
             final selected selected = list.get(position);
             if (selected.getMediaSelectedBrut().getMediaType() == enumRefMedia.simpleImage) {
@@ -348,7 +346,7 @@ public class adapterPicker extends RecyclerView.Adapter {
             cardView.setOnClickListener(v -> listener.interfacePickerPhoto(item, position, cardView, size));
             descriptif.setText(item.getName());
             fonctionUserPreferences.ApplyThemeForView(size, Color.TRANSPARENT);
-            size.setTextColor(context.getResources().getColor(R.color.color_White));
+            size.setTextColor(ContextCompat.getColor(context, R.color.color_White));
             size.setText(item.getSize().toString());
             if (selected.isSelected()) {
                 fonctionUserPreferences.ApplyThemeForCardView(cardView, R.color.color_Red_Light);
@@ -445,7 +443,7 @@ public class adapterPicker extends RecyclerView.Adapter {
             cardView.setOnClickListener(v -> listener.interfacePickerPhoto(item, position, cardView, size));
             descriptif.setText(item.getName());
             fonctionUserPreferences.ApplyThemeForView(size, Color.TRANSPARENT);
-            size.setTextColor(context.getResources().getColor(R.color.color_White));
+            size.setTextColor(ContextCompat.getColor(context, R.color.color_White));
             size.setText(String.valueOf(item.getSize()));
             if (selected.isSelected()) {
                 fonctionUserPreferences.ApplyThemeForCardView(cardView, R.color.color_Red_Light);

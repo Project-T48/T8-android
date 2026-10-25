@@ -14,6 +14,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
@@ -29,7 +30,6 @@ import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.model.modelPublicInfo;
 import com.projectt48.T6.model.modelUserWs;
 
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.concurrent.Executors;
@@ -97,8 +97,8 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
             date = view.findViewById(R.id.Date);
             photoUserRequest = view.findViewById(R.id.PhotoUser);
 
-            disposeBannedButton = new fonctionDisposeProgressButton(context, banned, context.getResources().getColor(R.color.color_Green), 10, 8, true);
-            disposeAcceptButton = new fonctionDisposeProgressButton(context, accept, context.getResources().getColor(R.color.color_Red_Light), 10, 8, true);
+            disposeBannedButton = new fonctionDisposeProgressButton(context, banned, ContextCompat.getColor(context, R.color.color_Green), 10, 8, true);
+            disposeAcceptButton = new fonctionDisposeProgressButton(context, accept, ContextCompat.getColor(context, R.color.color_Red_Light), 10, 8, true);
 
             if (fonctionUserPreferences.getIdUserCurrent().equals(info.getGroup().getIdUser())) {
                 accept.setVisibility(View.VISIBLE);
@@ -142,14 +142,14 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
                 if (fonctionUserPreferences.getIdUserCurrent().equals(info.getGroup().getIdUser())) {
                     if (refActionGroupSuivi.equals(enumRefActionGroupSuivi.suivi)) {
                         banned.setOnClickListener(v -> new fonctionActionGroupSuivi(context, userRequest.getIdUser(),
-                                new Timestamp(System.currentTimeMillis()).getTime(), info.getGroup(), enumRefActionGroupSuivi.banned,
+                                System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.banned,
                                 adapterInfoUserInGroup.this,
                                 disposeBannedButton, position, null).send());
                     } else banned.setVisibility(View.GONE);
 
                     if (refActionGroupSuivi.equals(enumRefActionGroupSuivi.request)) {
                         accept.setOnClickListener(v -> new fonctionActionGroupSuivi(context, userRequest.getIdUser(),
-                                new Timestamp(System.currentTimeMillis()).getTime(), info.getGroup(), enumRefActionGroupSuivi.suivi,
+                                System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.suivi,
                                 adapterInfoUserInGroup.this,
                                 disposeAcceptButton, position, null).send());
                     } else accept.setVisibility(View.GONE);

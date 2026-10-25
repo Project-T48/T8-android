@@ -21,6 +21,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -51,7 +52,6 @@ import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelUserWs;
 
 import java.io.File;
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -66,8 +66,11 @@ public class fragmentNewGroup extends Fragment
         implements fonctionPickerSelect.FonctionPickerResult,
         fonctionT8Dialog.ActionCamera {
 
-    @NonNull
-    String[] imageSelected = new String[4];
+    /**
+     * Les types de groupe, dans l'ordre du sélecteur (R.array.spiner_groupe).
+     */
+    private static final enumTypeGroup[] TYPES = {enumTypeGroup.Public, enumTypeGroup.Protected, enumTypeGroup.Private};
+
     /**
      * The View.
      */
@@ -95,13 +98,6 @@ public class fragmentNewGroup extends Fragment
      * The Img decodable string.
      */
     private String imgDecodableString = "";
-/**
- * The Item.
- */
-    /**
-     * The Ressource.
-     */
-    private String Ressource;
     @NonNull
     private enumTypeGroup value_spinner = enumTypeGroup.Public;
 /**
@@ -126,22 +122,8 @@ public class fragmentNewGroup extends Fragment
      * @return the fragment new group
      */
     @NonNull
-    public static final fragmentNewGroup CustomInstance() {
-        fragmentNewGroup groupActivity = new fragmentNewGroup();
-        Bundle bdl = new Bundle(1);
-        groupActivity.setArguments(bdl);
-        return groupActivity;
-    }
-
-    /**
-     * On create.
-     *
-     * @param savedInstanceState the saved instance state
-     */
-    @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        assert getArguments() != null;
+    public static fragmentNewGroup CustomInstance() {
+        return new fragmentNewGroup();
     }
 
     /**
@@ -165,7 +147,6 @@ public class fragmentNewGroup extends Fragment
     @Override
     public void onResume() {
         super.onResume();
-        imageSelected[0] = "";
         affichage();
     }
 
@@ -209,7 +190,7 @@ public class fragmentNewGroup extends Fragment
         tags.setVisibility(View.INVISIBLE);
         fonctionUserPreferences.ApplyThemeForView(tags, 1);
 
-        adapterGroupTag groupTag = new adapterGroupTag(getActivity());
+        adapterGroupTag groupTag = new adapterGroupTag();
 
         tags.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
         tags.setAdapter(groupTag);
@@ -218,9 +199,9 @@ public class fragmentNewGroup extends Fragment
          * The Date.
          */
         TextView date1 = view.findViewById(R.id.Date);
-        Timestamp date = new Timestamp(System.currentTimeMillis());
+        long date = System.currentTimeMillis();
 
-        date1.setText(new fonctionDate(getActivity()).convertMilisecond(date.getTime(), true));
+        date1.setText(new fonctionDate(getActivity()).convertMilisecond(date, true));
 
         /**
          * The Label info.
@@ -243,33 +224,7 @@ public class fragmentNewGroup extends Fragment
         spinnerStatut.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                switch (position) {
-                    case 0 -> {
-                        value_spinner = enumTypeGroup.Public;
-                        Ressource = getActivity().getResources().getString(R.string.Group_Statut) + " "
-                                + value_spinner.toString() + " " + requireContext().getResources().getString(R.string.Group_public)
-                                + " " + getActivity().getResources().getString(R.string.Group_user_name)
-                                + getUserService(fonctionUserPreferences.getIdUserCurrent()).getName();
-                    }
-                    case 1 -> {
-                        value_spinner = enumTypeGroup.Protected;
-                        Ressource = getActivity().getResources().getString(R.string.Group_Statut) + " " + value_spinner.toString() + " " + getActivity().getResources().getString(R.string.Group_protected)
-                                + " " + getActivity().getResources().getString(R.string.Group_user_name) + getUserService(fonctionUserPreferences.getIdUserCurrent()).getName();
-                    }
-                    case 2 -> {
-                        value_spinner = enumTypeGroup.Private;
-                        Ressource = getActivity().getResources().getString(R.string.Group_Statut)
-                                + " " + value_spinner.toString() + " " + requireContext().getResources().getString(R.string.Group_private)
-                                + " " + getActivity().getResources().getString(R.string.Group_user_name) + getUserService(fonctionUserPreferences.getIdUserCurrent()).getName();
-                    }
-                    default -> {
-                        value_spinner = enumTypeGroup.Public;
-                        Ressource = getActivity().getResources().getString(R.string.Group_Statut) + " " + value_spinner.toString() + " " +
-                                requireContext().getResources().getString(R.string.Group_public) + " "
-                                + getActivity().getResources().getString(R.string.Group_user_name) + getUserService(fonctionUserPreferences.getIdUserCurrent()).getName();
-                    }
-                }
-
+                value_spinner = position >= 0 && position < TYPES.length ? TYPES[position] : enumTypeGroup.Public;
             }
 
             @Override
@@ -387,7 +342,7 @@ public class fragmentNewGroup extends Fragment
         fonctionProgressButton.bindProgressButton(validation);
         fonctionButtonTextAnimator.attachTextChangeAnimator(validation);
         fonctionDisposeProgressButton disposeProgressButton =
-                new fonctionDisposeProgressButton(getContext(), validation, getContext().getResources().getColor(R.color.color_Blue_Grey_var_4, null),
+                new fonctionDisposeProgressButton(getContext(), validation, ContextCompat.getColor(getContext(), R.color.color_Blue_Grey_var_4),
                         10, 8, true);
 
         validation.setOnClickListener(v -> {
@@ -404,7 +359,7 @@ public class fragmentNewGroup extends Fragment
                 group.setTags(groupTag.getItems());
                 group.setBackground(imgDecodableString);
                 group.setTypeGroup(value_spinner);
-                group.setDate(date.getTime());
+                group.setDate(date);
 
                 new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(requireActivity().findViewById(R.id.include_media_picker), null, false, false, this, R.color.color_Indigo_Light, false);
                 new fonctionCreateGroup(getContext(), group, disposeProgressButton,

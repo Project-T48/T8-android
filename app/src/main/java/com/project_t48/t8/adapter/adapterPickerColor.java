@@ -15,7 +15,6 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfacePickerColor;
 
-import org.jetbrains.annotations.NotNull;
 
 /**
  * The type Adapter picker color.
@@ -103,7 +102,7 @@ public class adapterPickerColor extends RecyclerView.Adapter {
      */
     @NonNull
     @Override
-    public RecyclerView.ViewHolder onCreateViewHolder(@NotNull ViewGroup parent, int viewType) {
+    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view;
         view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_color_picker, parent, false);
         return new colorPicker(view, listener);
@@ -116,7 +115,7 @@ public class adapterPickerColor extends RecyclerView.Adapter {
      * @param holder   the holder
      * @param position the position
      */
-    public void onBindViewHolder(@NotNull final RecyclerView.ViewHolder holder, int position) {
+    public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, int position) {
         if (holders == null) holders = new RecyclerView.ViewHolder[getItemCount()];
         holders[position] = holder;
         ((colorPicker) holder).ViewColor(activityContext, getItem(position), position);

@@ -16,6 +16,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.snackbar.Snackbar;
@@ -141,7 +142,7 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
     }
 
     private void show() {
-        disposeProgressButton = new fonctionDisposeProgressButton(getActivity(), validation, getActivity().getResources().getColor(R.color.color_White),
+        disposeProgressButton = new fonctionDisposeProgressButton(getActivity(), validation, ContextCompat.getColor(getActivity(), R.color.color_White),
                 10, 8, true);
         photo_edit.setOnClickListener(v -> {
             new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(rootView.findViewById(R.id.include_media_picker),

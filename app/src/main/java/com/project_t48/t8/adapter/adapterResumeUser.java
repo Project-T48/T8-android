@@ -7,7 +7,6 @@ import androidx.fragment.app.FragmentPagerAdapter;
 
 import com.projectt48.T6.model.modelUserUpdate;
 
-import org.jetbrains.annotations.NotNull;
 
 /**
  * The type Adapter resume user.
@@ -53,7 +52,7 @@ public class adapterResumeUser extends FragmentPagerAdapter {
      * @param position the position
      * @return the item
      */
-    @NotNull
+    @NonNull
     @Override
     public Fragment getItem(int position) {
         return switch (position) {

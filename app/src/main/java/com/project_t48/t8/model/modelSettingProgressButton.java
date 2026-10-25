@@ -2,7 +2,7 @@ package com.project_t48.t8.model;
 
 import com.project_t48.t8.enumClass.enumButtonGravity;
 
-import org.jetbrains.annotations.Nullable;
+import androidx.annotation.Nullable;
 
 public final class modelSettingProgressButton {
 

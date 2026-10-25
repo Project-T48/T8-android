@@ -16,7 +16,6 @@ import androidx.annotation.Nullable;
 import com.project_t48.t8.R;
 import com.project_t48.t8.model.modelMenu;
 
-import org.jetbrains.annotations.NotNull;
 
 /**
  * The type Adapter menu.
@@ -69,10 +68,10 @@ public class adapterMenu extends ArrayAdapter<modelMenu> {
      * @param parent      the parent
      * @return the view
      */
-    @NotNull
+    @NonNull
     @SuppressLint("ViewHolder")
     @Override
-    public View getView(int position, View convertView, @NotNull ViewGroup parent) {
+    public View getView(int position, View convertView, @NonNull ViewGroup parent) {
 
         View listItem;
 

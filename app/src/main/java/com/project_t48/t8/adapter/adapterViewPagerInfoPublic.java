@@ -15,6 +15,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -34,7 +35,6 @@ import com.project_t48.t8.model.modelPublicInfo;
 import com.projectt48.T6.model.modelUpdateMessage;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Date;
@@ -205,8 +205,8 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             favGroup = view.findViewById(R.id.favgroup);
             inviteGroup = view.findViewById(R.id.buttonInvitGroup);
             requestGroup = view.findViewById(R.id.buttonRequestGroup);
-            disposeProgressButton = new fonctionDisposeProgressButton(context, requestGroup, context.getResources().getColor(R.color.color_Green), 10, 8, true);
-            disposeInviteButton = new fonctionDisposeProgressButton(context, inviteGroup, context.getResources().getColor(R.color.color_Green), 10, 8, true);
+            disposeProgressButton = new fonctionDisposeProgressButton(context, requestGroup, ContextCompat.getColor(context, R.color.color_Green), 10, 8, true);
+            disposeInviteButton = new fonctionDisposeProgressButton(context, inviteGroup, ContextCompat.getColor(context, R.color.color_Green), 10, 8, true);
 
             isReported = view.findViewById(R.id.isReportedInfoGroup);
             nbMessage = view.findViewById(R.id.nbMessageInfoGroup);
@@ -268,13 +268,13 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             } else isReported.setVisibility(View.GONE);
 
             if (info.getGroup().getTags() != null && !info.getGroup().getTags().isEmpty()) {
-                adapterGroupTag groupTag = new adapterGroupTag(context);
+                adapterGroupTag groupTag = new adapterGroupTag();
                 tagGroup.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
                 tagGroup.setAdapter(groupTag);
                 groupTag.addAll(info.getGroup().getTags());
             } else tagGroup.setVisibility(GONE);
 
-            favGroup.setBackground(context.getResources().getDrawable(R.drawable.favorite, null));
+            favGroup.setBackground(ContextCompat.getDrawable(context, R.drawable.favorite));
             fonctionUserPreferences.ApplyThemeForView(favGroup, R.color.color_Light_Green);
             if (!info.getUserInfo().getIdUser().equals(info.getUserWs().getIdUser())) {
                 if (info.getGroup().getTypeGroup().equals(enumTypeGroup.Private)) {
@@ -287,7 +287,7 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
                         requestGroup.setText(R.string.requestPrivateGroup);
                         requestGroup.setOnClickListener(view -> {
                             disposeProgressButton.left();
-                            new fonctionActionGroupSuivi(context, fonctionUserPreferences.getIdUserCurrent(), new Timestamp(System.currentTimeMillis()).getTime(), info.getGroup(), enumRefActionGroupSuivi.request, null, disposeProgressButton, position, null).send();
+                            new fonctionActionGroupSuivi(context, fonctionUserPreferences.getIdUserCurrent(), System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.request, null, disposeProgressButton, position, null).send();
                         });
                     }
                 } else if (info.getGroup().getTypeGroup().equals(enumTypeGroup.Protected)) {
@@ -295,7 +295,7 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
                     requestGroup.setVisibility(GONE);
                     if (new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getLawnLevel() == new fonctionCompilCircleRule(info.getUserWs().getIdUser(), null).getLawnLevel()) {
                         if (fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), enumRefActionGroupSuivi.suivi) == null) {
-                            favGroup.setOnClickListener(view -> new fonctionActionGroupSuivi(context, fonctionUserPreferences.getIdUserCurrent(), new Timestamp(System.currentTimeMillis()).getTime(), info.getGroup(), enumRefActionGroupSuivi.suivi, null, null, position, null).send());
+                            favGroup.setOnClickListener(view -> new fonctionActionGroupSuivi(context, fonctionUserPreferences.getIdUserCurrent(), System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.suivi, null, null, position, null).send());
                         } else {
                             fonctionUserPreferences.ApplyThemeForView(favGroup, R.color.color_Red_Light);
                             inviteGroup.setVisibility(GONE);
@@ -308,7 +308,7 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
 
                         favGroup.setOnClickListener(view -> {
                             disposeProgressButton.center();
-                            new fonctionActionGroupSuivi(context, fonctionUserPreferences.getIdUserCurrent(), new Timestamp(System.currentTimeMillis()).getTime(), info.getGroup(), enumRefActionGroupSuivi.suivi, null, disposeProgressButton, position, null).send();
+                            new fonctionActionGroupSuivi(context, fonctionUserPreferences.getIdUserCurrent(), System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.suivi, null, disposeProgressButton, position, null).send();
                         });
                         inviteGroup.setOnClickListener(view -> {
                             disposeInviteButton.right();
@@ -375,7 +375,7 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             this.info = info;
             infoList.setText(R.string.listUserGroup);
             listUser = view.findViewById(R.id.dynamic);
-            listUser.setBackground(context.getResources().getDrawable(R.drawable.shadow_type2, null));
+            listUser.setBackground(ContextCompat.getDrawable(context, R.drawable.shadow_type2));
 
             fonctionUserPreferences.ApplyThemeForView(infoList, -1);
             fonctionUserPreferences.ApplyThemeForView(listUser, -1);
@@ -442,7 +442,7 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
                     modelUpdateMessage updateMessage = new modelUpdateMessage();
                     updateMessage.setIdUser(info.getMessageGroup().getIdUser());
                     updateMessage.setNewMessage(messageEditText.getText().toString());
-                    updateMessage.setDate(new Timestamp(System.currentTimeMillis()).getTime());
+                    updateMessage.setDate(System.currentTimeMillis());
                     temporarilyInfo.getMessageGroup().setUpdate(updateMessage);
                     messageEditText.setText("");
                     if (listenerActionButtonChat != null)

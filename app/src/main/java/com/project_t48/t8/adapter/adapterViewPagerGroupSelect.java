@@ -1,13 +1,13 @@
 package com.project_t48.t8.adapter;
 
 import android.app.Activity;
-import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -23,18 +23,24 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The type Adapter view pager group select.
+ * Les pages de la liste des groupes, une par onglet.
+ *
+ * <p>Chaque onglet a un seul {@link adapterGroupT8}, créé avec l'onglet et gardé tant que ce
+ * fragment vit : les groupes que le flux livre pendant que la page n'est pas affichée y entrent
+ * aussi, et une page recyclée puis reliée retrouve sa liste, son défilement et son bandeau.
  */
 public class adapterViewPagerGroupSelect extends RecyclerView.Adapter {
     /**
-     * Les lignes affichées, par onglet.
-     *
-     * <p>Une ligne retient sa vue, donc l'activité : elle est retirée quand la liste la recycle
-     * ({@link #onViewRecycled}) et quand le fragment perd sa vue ({@link #release()}). La table est
-     * lue depuis le fil du flux : d'où sa version concurrente.
+     * Les listes de groupes par onglet. Lue depuis le fil du flux : d'où sa version concurrente.
      */
     @NonNull
-    public static final Map<enumRefKeyCommon, item> holderHashMap = new ConcurrentHashMap<>();
+    private final Map<enumRefKeyCommon, adapterGroupT8> pages = new ConcurrentHashMap<>();
+    /**
+     * Les pages actuellement liées, pour les détacher de leur liste quand la vue disparaît. Fil
+     * d'affichage seulement.
+     */
+    @NonNull
+    private final ArrayList<item> bound = new ArrayList<>();
     /**
      * The Select group.
      */
@@ -89,24 +95,34 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter {
      */
     @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
-        final item item = ((item) holder);
-        // la ligne n'est publiée qu'une fois son adaptateur créé : le fil du flux la lit dès qu'elle est
-        // dans la table, et son adaptateur de groupes y valait null jusque-là
-        item.lancement(itemTags.get(position), activity);
-        holderHashMap.put(itemTags.get(position), item);
+        final item page = ((item) holder);
+        page.lancement(itemTags.get(position));
+        if (!bound.contains(page)) bound.add(page);
     }
 
     @Override
     public void onViewRecycled(@NonNull RecyclerView.ViewHolder holder) {
         super.onViewRecycled(holder);
-        holderHashMap.values().remove(holder);
+        ((item) holder).detach();
+        bound.remove(holder);
     }
 
     /**
-     * Retire de la table les lignes de cet adaptateur.
+     * Détache les listes des pages affichées : une liste gardée retiendrait sinon la vue de la page,
+     * donc l'activité. À appeler quand le fragment perd sa vue.
      */
     public void release() {
-        holderHashMap.values().removeIf(holder -> holder.owner() == this);
+        for (item page : new ArrayList<>(bound)) page.detach();
+        bound.clear();
+    }
+
+    /**
+     * La liste de groupes de l'onglet, ou {@code null} si l'onglet n'existe pas. Peut être appelée
+     * depuis n'importe quel fil.
+     */
+    @Nullable
+    public adapterGroupT8 forTag(@Nullable enumRefKeyCommon tag) {
+        return tag != null ? pages.get(tag) : null;
     }
 
     /**
@@ -116,10 +132,27 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter {
      */
     public void addItem(enumRefKeyCommon tag) {
         if (!itemTags.contains(tag)) {
+            pages.put(tag, createPage(tag));
             itemTags.add(tag);
             notifyItemInserted(getItemCount() - 1);
         }
 
+    }
+
+    /**
+     * La liste de l'onglet, remplie de ce que les préférences conservent.
+     */
+    @NonNull
+    private adapterGroupT8 createPage(@NonNull enumRefKeyCommon refName) {
+        final adapterGroupT8 groups = new adapterGroupT8(activity, selectGroup, displayError, refName);
+        if (refName.equals(enumRefKeyCommon.RequestPrivateGroup)) {
+            groups.addRequest(fonctionUserPreferences.getRequestGroup(enumRefActionGroupSuivi.request));
+        } else if (refName.equals(enumRefKeyCommon.Suivi)) {
+            groups.addGroup(fonctionUserPreferences.getListModelGroupByRequest(enumRefActionGroupSuivi.suivi));
+        } else {
+            groups.addGroup(fonctionUserPreferences.getGroupByType(refName));
+        }
+        return groups;
     }
 
     /**
@@ -145,9 +178,10 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter {
          */
         final TextView infoReportGroup;
         /**
-         * The Adapter group t 8.
+         * La liste actuellement posée sur cette page.
          */
-        public com.project_t48.t8.adapter.adapterGroupT8 adapterGroupT8;
+        @Nullable
+        private adapterGroupT8 shown;
 
         /**
          * Instantiates a new Item.
@@ -162,35 +196,38 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter {
         }
 
         /**
-         * L'adaptateur auquel appartient cette ligne.
-         */
-        adapterViewPagerGroupSelect owner() {
-            return adapterViewPagerGroupSelect.this;
-        }
-
-        /**
-         * Lancement.
+         * Pose sur la page la liste de l'onglet.
          *
          * @param refName the ref name
          */
-        private void lancement(@NonNull enumRefKeyCommon refName, Context context) {
+        private void lancement(@NonNull enumRefKeyCommon refName) {
+            // une page réutilisée pour un autre onglet lâche d'abord la liste du précédent
+            detach();
             fonctionUserPreferences.ApplyThemeForView(recyclerView, -1);
             fonctionUserPreferences.ApplyThemeForView(infoReportGroup, R.color.color_Orange);
             infoReportGroup.setVisibility(View.GONE);
-            adapterGroupT8 = new adapterGroupT8(activity, selectGroup, displayError, infoReportGroup, refName);
-            LinearLayoutManager layoutManager = new LinearLayoutManager(context);
+            LinearLayoutManager layoutManager = new LinearLayoutManager(activity);
             layoutManager.setStackFromEnd(true);
             layoutManager.setReverseLayout(true);
             recyclerView.setItemViewCacheSize(20);
             recyclerView.setLayoutManager(layoutManager);
-            if (refName.equals(enumRefKeyCommon.RequestPrivateGroup)) {
-                adapterGroupT8.addRequest(fonctionUserPreferences.getRequestGroup(enumRefActionGroupSuivi.request));
-            } else if (refName.equals(enumRefKeyCommon.Suivi)) {
-                adapterGroupT8.addGroup(fonctionUserPreferences.getListModelGroupByRequest(enumRefActionGroupSuivi.suivi));
-            } else {
-                adapterGroupT8.addGroup(fonctionUserPreferences.getGroupByType(refName));
+
+            final adapterGroupT8 groups = pages.get(refName);
+            if (groups == null) return;
+            groups.attachReportBanner(infoReportGroup);
+            recyclerView.setAdapter(groups);
+            shown = groups;
+        }
+
+        /**
+         * Sépare la page de sa liste : la liste, qui survit à la page, ne doit pas retenir ses vues.
+         */
+        void detach() {
+            if (shown != null) {
+                shown.detachReportBanner();
+                recyclerView.setAdapter(null);
+                shown = null;
             }
-            recyclerView.setAdapter(adapterGroupT8);
         }
     }
 }

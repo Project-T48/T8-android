@@ -14,6 +14,7 @@ import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 
 import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The type Adapter group tag.
@@ -40,12 +41,12 @@ public class adapterGroupTag extends RecyclerView.Adapter<adapterGroupTag.MyView
      * @param item the item
      */
     public void add(String item) {
-
-        list.add(item);
-        // les deux notifications se cumulaient : après un notifyDataSetChanged, l'insertion
-        // déclarée en plus faisait compter un élément de trop à RecyclerView
-        fonctionCallHandlerSecure.runOnUiThread(() -> notifyItemInserted(list.size() - 1));
-
+        // la liste et son annonce changent ensemble, sur le fil d'affichage : RecyclerView la lit à
+        // chaque dessin
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            list.add(item);
+            notifyItemInserted(list.size() - 1);
+        });
     }
 
     /**
@@ -100,8 +101,26 @@ public class adapterGroupTag extends RecyclerView.Adapter<adapterGroupTag.MyView
      * Remove all.
      */
     public void removeAll() {
-        list.clear();
-        fonctionCallHandlerSecure.runOnUiThread(() -> notifyDataSetChanged());
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            list.clear();
+            notifyDataSetChanged();
+        });
+    }
+
+    /**
+     * Remplace toutes les étiquettes ; {@code null} vide la liste.
+     */
+    public void setAll(@Nullable List<String> items) {
+        final ArrayList<String> copy = items != null ? new ArrayList<>(items) : new ArrayList<>();
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            // une ligne reliée de nouveau au même groupe garde ses étiquettes, sans animation
+            if (list.equals(copy)) return;
+            final int previous = list.size();
+            list.clear();
+            list.addAll(copy);
+            if (previous > 0) notifyItemRangeRemoved(0, previous);
+            if (!copy.isEmpty()) notifyItemRangeInserted(0, copy.size());
+        });
     }
 
     /**
@@ -149,10 +168,12 @@ public class adapterGroupTag extends RecyclerView.Adapter<adapterGroupTag.MyView
      * @param item the item
      */
     public void addAll(@NonNull ArrayList<String> item) {
-
-        list.addAll(item);
-        notifyDataSetChanged();
-
+        final ArrayList<String> copy = new ArrayList<>(item);
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            final int start = list.size();
+            list.addAll(copy);
+            notifyItemRangeInserted(start, copy.size());
+        });
     }
 
     /**

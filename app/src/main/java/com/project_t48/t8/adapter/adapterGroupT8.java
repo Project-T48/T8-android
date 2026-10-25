@@ -1,16 +1,15 @@
 package com.project_t48.t8.adapter;
 
 import static android.view.View.GONE;
-import static com.project_t48.t8.fonction.fonctionCallHandlerSecure.runOnUiThread;
+import static android.view.View.VISIBLE;
 import static com.project_t48.t8.model.modelCommonWs.getImageUser;
+import static com.project_t48.t8.model.modelCommonWs.getKnownUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 import static com.project_t48.t8.model.modelCommonWs.isReady;
 
 import android.app.Activity;
-import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
-import android.os.Environment;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -36,7 +35,6 @@ import com.project_t48.t8.fonction.fonctionActionGroupSuivi;
 import com.project_t48.t8.fonction.fonctionLoadUsers;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
-import com.project_t48.t8.fonction.fonctionCompilCircleRule;
 import com.project_t48.t8.fonction.fonctionDate;
 import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
@@ -49,110 +47,119 @@ import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfaceActionGroup;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelRequestGroup;
+import com.projectt48.T6.model.modelUserExtra;
 import com.projectt48.T6.model.modelUserWs;
 import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
 
-import java.io.File;
 import java.text.MessageFormat;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.Executors;
 
 /**
- * The type Adapter group t 8.
+ * La liste des groupes d'un onglet : les groupes publics, protégés ou privés, les groupes suivis, ou
+ * les demandes d'adhésion, selon la clé de l'onglet.
+ *
+ * <p>Les listes ne sont lues et modifiées que sur le fil d'affichage : les méthodes d'ajout
+ * préparent leur travail sur un fil secondaire (les profils des auteurs sont peut-être à demander),
+ * puis déposent le résultat d'un bloc.
  */
 public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoadUsers.listener {
-    /**
-     * The constant ViewGroup.
-     */
-    private static final int ViewGroup = 1, /**
-     * The View group suivi.
-     */
-    ViewGroupSuivi = 0, ViewRequestGroupUser = 2;
-    /**
-     * The constant iReported.
-     */
-    private static int iReported = 0, /**
-     * The J reported.
-     */
-    jReported = 0;
-    /**
-     * The Select group.
-     */
+
+    private static final int TYPE_GROUP = 1, TYPE_SUIVI = 0, TYPE_REQUEST = 2;
+
     private final interfaceActionGroup selectGroup;
-    /**
-     * The Display error.
-     */
     private final fonctionSecureDataForSQL.displayError displayError;
-    /**
-     * The Context.
-     */
     private final Activity activity;
-    /**
-     * The Circle user.
-     */
-    private final String CircleUser;
-    /**
-     * The Map id position.
-     */
-    private final java.util.Map<String, Integer> mapIdPosition = java.util.Collections.synchronizedMap(new HashMap<>());
-    /**
-     * The User read reported.
-     */
-    private final boolean userReadReported;
-    /**
-     * The Info report group.
-     */
-    private final TextView infoReportGroup;
-/**
- * The Recycler view.
- */
-    /**
-     * The Ref name.
-     */
     private final enumRefKeyCommon refName;
-    /**
-     * The Model groups.
-     */
     @NonNull
     private final ArrayList<modelGroup> modelGroups;
     @NonNull
     private final ArrayList<modelRequestGroup> modelRequestGroupUsers;
     /**
-     * The View.
+     * Vrai quand l'utilisateur a accepté de voir les contenus signalés.
      */
-    private View view;
-/**
- * The Alert dialog.
- */
+    private boolean userReadReported;
+    /**
+     * Le bandeau de la page qui affiche cette liste, ou {@code null} quand aucune page ne l'affiche.
+     */
+    @Nullable
+    private TextView infoReportGroup;
+
     /**
      * Instantiates a new Adapter group t 8.
      *
-     * @param activity        the activity context
-     * @param selectGroup     the select group
-     * @param displayError    the display error
-     * @param infoReportGroup the info report group
-     * @param refName         the ref name
+     * @param activity     the activity context
+     * @param selectGroup  the select group
+     * @param displayError the display error
+     * @param refName      the ref name
      */
     public adapterGroupT8(Activity activity, interfaceActionGroup selectGroup,
                           fonctionSecureDataForSQL.displayError displayError,
-                          TextView infoReportGroup, enumRefKeyCommon refName) {
-        this.infoReportGroup = infoReportGroup;
+                          enumRefKeyCommon refName) {
         this.refName = refName;
         this.activity = activity;
         this.selectGroup = selectGroup;
         this.displayError = displayError;
         this.modelGroups = new ArrayList<>();
         this.modelRequestGroupUsers = new ArrayList<>();
-        // sans cercle connu (liste vide, profil pas encore arrivé) il n'y a pas d'identifiant à garder
-        final com.projectt48.T6.model.modelCircle actualCircle =
-                new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null).getActualCircle();
-        this.CircleUser = actualCircle != null ? actualCircle.getIdCircle() : null;
-        final com.projectt48.T6.model.modelUserExtra userExtra =
+        this.userReadReported = readReportedAllowed();
+    }
+
+    private static boolean readReportedAllowed() {
+        final modelUserExtra userExtra =
                 fonctionUserPreferences.getUsersExtra(fonctionUserPreferences.getIdUserCurrent());
-        this.userReadReported = userExtra != null && userExtra.isRead13Circle();
+        return userExtra != null && userExtra.isRead13Circle();
+    }
+
+    /**
+     * Rattache la liste au bandeau de la page qui l'affiche. À appeler sur le fil d'affichage.
+     *
+     * <p>Le réglage « lire les contenus signalés » a pu changer depuis le dernier affichage : la liste
+     * est alors redessinée.
+     */
+    public void attachReportBanner(@NonNull TextView banner) {
+        infoReportGroup = banner;
+        final boolean allowed = readReportedAllowed();
+        if (allowed != userReadReported) {
+            userReadReported = allowed;
+            notifyItemRangeChanged(0, getItemCount());
+        }
+        refreshReportBanner();
+    }
+
+    /**
+     * Libère le bandeau d'une page qui n'est plus affichée : il retient l'activité.
+     */
+    public void detachReportBanner() {
+        infoReportGroup = null;
+    }
+
+    /**
+     * Décide une fois pour toute la liste si le bandeau « contenus signalés » est affiché : il l'est
+     * quand des groupes signalés sont masqués, avec leur nombre.
+     */
+    private void refreshReportBanner() {
+        final TextView banner = infoReportGroup;
+        if (banner == null) return;
+
+        int reported = 0;
+        if (getItemType() != TYPE_REQUEST) {
+            for (modelGroup group : modelGroups) {
+                if (group.isReported()) reported++;
+            }
+        }
+        if (reported > 0 && !userReadReported) {
+            banner.setText(MessageFormat.format("{0} ({1}) {2}",
+                    activity.getString(R.string.media_13_circle_read_false_debut), reported,
+                    activity.getString(R.string.media_13_circle_read_false_fin)));
+            banner.setVisibility(VISIBLE);
+        } else {
+            banner.setVisibility(GONE);
+        }
     }
 
     /**
@@ -172,22 +179,23 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
     @Nullable
     public modelRequestGroup getItemRequest(int position) {
         List<modelRequestGroup> list = this.modelRequestGroupUsers;
-        if (list.size() > 0) {
+        if (position >= 0 && position < list.size()) {
             return list.get(position);
         } else return null;
     }
 
+    /**
+     * Remplace une demande par sa nouvelle version. Les demandes se reconnaissent à leur groupe et à
+     * l'utilisateur qui les a faites : l'objet relu des préférences n'est jamais celui de la liste.
+     */
     public void updateItemRequest(@NonNull modelRequestGroup requestGroup, modelRequestGroup actualRequest) {
-        List<modelRequestGroup> list = this.modelRequestGroupUsers;
-        for (int i = 0; i < list.size(); i++) {
-            if (requestGroup.equals(list.get(i))) {
-                list.set(i, actualRequest);
-                int finalI = i;
-                activity.runOnUiThread(() -> notifyItemChanged(finalI));
-                break;
+        activity.runOnUiThread(() -> {
+            final int index = indexOfRequest(requestGroup);
+            if (index >= 0) {
+                modelRequestGroupUsers.set(index, actualRequest);
+                notifyItemChanged(index);
             }
-        }
-
+        });
     }
 
     /**
@@ -195,22 +203,44 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
      *
      * @return the item type
      */
-
     public int getItemType() {
-        if (refName.equals(enumRefKeyCommon.Suivi)) return ViewGroupSuivi;
-        else if (refName.equals(enumRefKeyCommon.RequestPrivateGroup)) return ViewRequestGroupUser;
-        else return ViewGroup;
+        if (refName.equals(enumRefKeyCommon.Suivi)) return TYPE_SUIVI;
+        else if (refName.equals(enumRefKeyCommon.RequestPrivateGroup)) return TYPE_REQUEST;
+        else return TYPE_GROUP;
     }
 
+    /**
+     * Remplace le groupe de même identifiant, s'il figure dans la liste.
+     */
     public void updateItem(@NonNull modelGroup group) {
-        for (int i = 0; i < modelGroups.size(); i++) {
-            if (group.getIdGroup().equals(modelGroups.get(i).getIdGroup())) {
-                modelGroups.set(i, group);
-                int finalI = i;
-                activity.runOnUiThread(() -> notifyItemChanged(finalI));
-                break;
+        activity.runOnUiThread(() -> {
+            final int index = indexOfGroup(group.getIdGroup());
+            if (index >= 0) {
+                modelGroups.set(index, group);
+                notifyItemChanged(index);
+                refreshReportBanner();
             }
+        });
+    }
+
+    private int indexOfGroup(@Nullable String idGroup) {
+        if (idGroup == null) return -1;
+        for (int i = 0; i < modelGroups.size(); i++) {
+            if (idGroup.equals(modelGroups.get(i).getIdGroup())) return i;
         }
+        return -1;
+    }
+
+    private static boolean sameRequest(@NonNull modelRequestGroup a, @NonNull modelRequestGroup b) {
+        return a == b || (Objects.equals(a.getIdGroup(), b.getIdGroup())
+                && Objects.equals(a.getIdUserRequest(), b.getIdUserRequest()));
+    }
+
+    private int indexOfRequest(@NonNull modelRequestGroup request) {
+        for (int i = 0; i < modelRequestGroupUsers.size(); i++) {
+            if (sameRequest(request, modelRequestGroupUsers.get(i))) return i;
+        }
+        return -1;
     }
 
     /**
@@ -223,17 +253,14 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
     @NonNull
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-
+        final LayoutInflater inflater = LayoutInflater.from(parent.getContext());
         switch (getItemType()) {
-            case ViewGroupSuivi:
-                view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_group_suivi, parent, false);
-                return new groupSuiviView(view);
-            case ViewRequestGroupUser:
-                view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_request_private_group, parent, false);
-                return new requestGroupView(view);
+            case TYPE_SUIVI:
+                return new groupSuiviView(inflater.inflate(R.layout.item_group_suivi, parent, false));
+            case TYPE_REQUEST:
+                return new requestGroupView(inflater.inflate(R.layout.item_request_private_group, parent, false));
             default:
-                view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_group, parent, false);
-                return new groupView(view);
+                return new groupView(inflater.inflate(R.layout.item_group, parent, false));
         }
     }
 
@@ -244,171 +271,132 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
      * @param position the position
      */
     public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, int position) {
-
-        switch (getItemType()) {
-            case ViewGroup -> {
-                modelGroup item = getItemGroup(position);
-                if (item != null) {
-                    mapIdPosition.put(item.getIdGroup(), position);
-                    ((groupView) holder).customView(activity, item, position, selectGroup, displayError, CircleUser, this);
-                    if (item.isReported()) {
-                        iReported++;
-                        if (!infoReportGroup.isShown()) infoReportGroup.setVisibility(View.VISIBLE);
-                        if (!userReadReported) {
-                            infoReportGroup.setVisibility(View.VISIBLE);
-                            infoReportGroup.setText(MessageFormat.format("{0} ({1}) {2}", activity.getString(R.string.media_13_circle_read_false_debut), iReported, activity.getString(R.string.media_13_circle_read_false_fin)));
-                            ((groupView) holder).setVisibility(false);
-                        } else {
-                            ((groupView) holder).infoReportItemGroup.setVisibility(View.VISIBLE);
-                            ((groupView) holder).infoReportItemGroup.setText(MessageFormat.format("{0}", activity.getString(R.string.media_13_circle_read_true)));
-                        }
-                    } else {
-                        infoReportGroup.setVisibility(GONE);
-                        ((groupView) holder).infoReportItemGroup.setVisibility(GONE);
-                    }
-                } else {
-                    ((groupView) holder).setVisibility(false);
-                }
-            }
-            case ViewGroupSuivi -> {
-                modelGroup itemSuivi = getItemGroup(position);
-                if (itemSuivi != null) {
-                    if (itemSuivi.isReported()) {
-                        jReported++;
-                        if (!infoReportGroup.isShown()) infoReportGroup.setVisibility(View.VISIBLE);
-                        if (!userReadReported) {
-                            infoReportGroup.setText(MessageFormat.format("{0} ({1}) {2}", activity.getString(R.string.media_13_circle_read_false_debut), jReported, activity.getString(R.string.media_13_circle_read_false_fin)));
-                            ((groupSuiviView) holder).frameLayout.setVisibility(GONE);
-                        } else {
-                            ((groupSuiviView) holder).infoReportItemGroup.setVisibility(View.VISIBLE);
-                            ((groupSuiviView) holder).infoReportItemGroup.setText(MessageFormat.format("{0}", activity.getString(R.string.media_13_circle_read_true)));
-                        }
-                    } else {
-                        infoReportGroup.setVisibility(GONE);
-                        ((groupSuiviView) holder).infoReportItemGroup.setVisibility(GONE);
-                    }
-                    mapIdPosition.put(itemSuivi.getIdGroup(), position);
-                    ((groupSuiviView) holder).customView(activity, itemSuivi, position, selectGroup, displayError, this);
-                } else {
-                    ((groupSuiviView) holder).setVisibility(false);
-                    removeItem(position);
-                }
-            }
-            case ViewRequestGroupUser -> {
-                modelRequestGroup itemRequest = getItemRequest(position);
-                ((requestGroupView) holder).createView(itemRequest, position);
-            }
+        if (holder instanceof groupRowHolder) {
+            ((groupRowHolder) holder).bind(getItemGroup(position));
+        } else {
+            ((requestGroupView) holder).createView(getItemRequest(position));
         }
     }
 
     /**
-     * Add group.
+     * Ajoute un groupe, rangé sous la clé donnée.
      *
      * @param group     the group
      * @param keyCommon the key common
      */
     public void addGroup(@Nullable modelGroup group, enumRefKeyCommon keyCommon) {
+        if (group == null) return;
+        final ArrayList<modelGroup> one = new ArrayList<>();
+        one.add(group);
+        addGroups(one, keyCommon);
+    }
+
+    /**
+     * Ajoute des groupes, rangés sous la clé de la liste.
+     *
+     * @param temposModelGroups the tempos model groups
+     */
+    public void addGroup(@Nullable ArrayList<modelGroup> temposModelGroups) {
+        addGroups(temposModelGroups, refName);
+    }
+
+    /**
+     * Les groupes dont l'auteur est connu entrent aussitôt dans la liste ; les autres attendent le
+     * profil de leur auteur, une seule demande pour tous.
+     */
+    private void addGroups(@Nullable List<modelGroup> incoming, enumRefKeyCommon keyCommon) {
+        if (incoming == null || incoming.isEmpty()) return;
+        final ArrayList<modelGroup> snapshot = new ArrayList<>(incoming);
+
         new Thread(() -> {
-            if (group != null) {
+            final ArrayList<modelGroup> known = new ArrayList<>();
+            final ArrayList<modelGroup> unknown = new ArrayList<>();
+            final ArrayList<String> idUsers = new ArrayList<>();
+            for (modelGroup group : snapshot) {
+                if (group == null || group.getIdUser() == null) continue;
                 if (getUserService(group.getIdUser()) == null) {
-                    ArrayList<modelGroup> groups = new ArrayList();
-                    groups.add(group);
-                    ArrayList<String> idUserArrayList = new ArrayList<>();
-
-                    idUserArrayList.add(group.getIdUser());
-
-                    new fonctionLoadUsers(activity, this, idUserArrayList, keyCommon, groups).send();
-
+                    unknown.add(group);
+                    if (!idUsers.contains(group.getIdUser())) idUsers.add(group.getIdUser());
                 } else {
-                    activity.runOnUiThread(() -> {
-                        modelGroups.add(group);
-                        notifyItemInserted(modelGroups.size() - 1);
-                    });
+                    known.add(group);
                 }
             }
-        }).start();
-    }
-
-    public void addRequest(@Nullable modelRequestGroup requestGroupUser) {
-        new Thread(() -> {
-
-            if (requestGroupUser != null) {
-                if (getUserService(requestGroupUser.getIdUserRequest()) == null) {
-                    ArrayList<modelRequestGroup> groups = new ArrayList();
-                    groups.add(requestGroupUser);
-                    ArrayList<String> idUserArrayList = new ArrayList<>();
-
-                    idUserArrayList.add(requestGroupUser.getIdUserRequest());
-
-                    new fonctionLoadUsers(activity, this, idUserArrayList, groups).send();
-
-                } else {
-                    activity.runOnUiThread(() -> {
-                        modelRequestGroupUsers.add(requestGroupUser);
-                        notifyItemInserted(modelRequestGroupUsers.size() - 1);
-                    });
-                }
-            }
-        }).start();
-    }
-
-    public void addRequest(@Nullable ArrayList<modelRequestGroup> requestGroupUsers) {
-        ArrayList<modelRequestGroup> groupUserArrayList = new ArrayList<>();
-        ArrayList<String> idUserArrayList = new ArrayList<>();
-        new Thread(() -> {
-            if (requestGroupUsers != null && !requestGroupUsers.isEmpty()) {
-                for (modelRequestGroup requestGroupUser : requestGroupUsers) {
-                    if (requestGroupUser != null && !modelRequestGroupUsers.contains(requestGroupUser)) {
-                        if (getUserService(requestGroupUser.getIdUserRequest()) == null) {
-                            groupUserArrayList.add(requestGroupUser);
-                            if (!idUserArrayList.contains(requestGroupUser.getIdUserRequest())) {
-                                idUserArrayList.add(requestGroupUser.getIdUserRequest());
-                            }
-                        } else {
-                            modelRequestGroupUsers.add(requestGroupUser);
-                        }
-                    }
-                }
-                runOnUiThread(() -> notifyItemInserted(modelRequestGroupUsers.size() - 1));
-                if (!idUserArrayList.isEmpty()) {                    new fonctionLoadUsers(activity, this, idUserArrayList, groupUserArrayList).send();
-
-                }
-
+            if (!known.isEmpty()) activity.runOnUiThread(() -> insertGroups(known, false));
+            if (!idUsers.isEmpty()) {
+                new fonctionLoadUsers(activity, this, idUsers, keyCommon, unknown).send();
             }
         }).start();
     }
 
     /**
-     * Add group.
-     *
-     * @param temposModelGroups the tempos model groups
+     * Insère d'un bloc, sur le fil d'affichage, les groupes que la liste ne contient pas déjà. Les
+     * groupes se comparent par identifiant : le flux réémet des groupes déjà reçus.
      */
-    public void addGroup(@Nullable ArrayList<modelGroup> temposModelGroups) {
+    private void insertGroups(@NonNull List<modelGroup> toAdd, boolean atStart) {
+        final HashSet<String> present = new HashSet<>();
+        for (modelGroup group : modelGroups) present.add(group.getIdGroup());
 
-        ArrayList<modelGroup> groupNoRegistered = new ArrayList<>();
-        ArrayList<String> idUserArrayList = new ArrayList<>();
-        new Thread(() -> {
-            if (temposModelGroups != null && !temposModelGroups.isEmpty()) {
-                for (modelGroup group : temposModelGroups) {
-                    if (group != null && !modelGroups.contains(group)) {
-                        if (getUserService(group.getIdUser()) == null) {
-                            groupNoRegistered.add(group);
-                            if (!idUserArrayList.contains(group.getIdUser())) {
-                                idUserArrayList.add(group.getIdUser());
-                            }
-                        } else {
-                            modelGroups.add(group);
-                            runOnUiThread(() -> notifyItemInserted(modelGroups.size() - 1));
-                        }
-
-                    }
-                }
-                if (!idUserArrayList.isEmpty()) {                    new fonctionLoadUsers(activity, this, idUserArrayList, refName, groupNoRegistered).send();
-
-                }
-
+        final ArrayList<modelGroup> fresh = new ArrayList<>();
+        for (modelGroup group : toAdd) {
+            if (group != null && group.getIdGroup() != null && present.add(group.getIdGroup())) {
+                fresh.add(group);
             }
+        }
+        if (fresh.isEmpty()) return;
+
+        final int start = atStart ? 0 : modelGroups.size();
+        modelGroups.addAll(start, fresh);
+        notifyItemRangeInserted(start, fresh.size());
+        refreshReportBanner();
+    }
+
+    public void addRequest(@Nullable modelRequestGroup requestGroupUser) {
+        if (requestGroupUser == null) return;
+        final ArrayList<modelRequestGroup> one = new ArrayList<>();
+        one.add(requestGroupUser);
+        addRequest(one);
+    }
+
+    public void addRequest(@Nullable ArrayList<modelRequestGroup> requestGroupUsers) {
+        if (requestGroupUsers == null || requestGroupUsers.isEmpty()) return;
+        final ArrayList<modelRequestGroup> snapshot = new ArrayList<>(requestGroupUsers);
+
+        new Thread(() -> {
+            final ArrayList<modelRequestGroup> known = new ArrayList<>();
+            final ArrayList<modelRequestGroup> unknown = new ArrayList<>();
+            final ArrayList<String> idUsers = new ArrayList<>();
+            for (modelRequestGroup request : snapshot) {
+                if (request == null || request.getIdUserRequest() == null) continue;
+                if (getUserService(request.getIdUserRequest()) == null) {
+                    unknown.add(request);
+                    if (!idUsers.contains(request.getIdUserRequest())) idUsers.add(request.getIdUserRequest());
+                } else {
+                    known.add(request);
+                }
+            }
+            if (!known.isEmpty()) activity.runOnUiThread(() -> insertRequests(known, false));
+            if (!idUsers.isEmpty()) new fonctionLoadUsers(activity, this, idUsers, unknown).send();
         }).start();
+    }
+
+    private void insertRequests(@NonNull List<modelRequestGroup> toAdd, boolean atStart) {
+        final ArrayList<modelRequestGroup> fresh = new ArrayList<>();
+        for (modelRequestGroup request : toAdd) {
+            if (request == null || indexOfRequest(request) >= 0) continue;
+            boolean duplicate = false;
+            for (modelRequestGroup other : fresh) {
+                if (sameRequest(request, other)) {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (!duplicate) fresh.add(request);
+        }
+        if (fresh.isEmpty()) return;
+
+        final int start = atStart ? 0 : modelRequestGroupUsers.size();
+        modelRequestGroupUsers.addAll(start, fresh);
+        notifyItemRangeInserted(start, fresh.size());
     }
 
     /**
@@ -422,16 +410,24 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
     }
 
     /**
-     * Gets item position by id.
+     * La position du groupe dans la liste, ou -1 quand il n'y figure pas. À appeler sur le fil
+     * d'affichage : la position se lit dans la liste elle-même, qui change à chaque insertion.
      *
      * @param id the id
      * @return the item position by id
      */
     public int getItemPositionById(String id) {
-        // -1 quand le groupe n'a pas (encore) de ligne : la table rendait un Integer nul, dont le
-        // déballage levait une exception, et 0 est une position valide
-        final Integer position = id != null ? mapIdPosition.get(id) : null;
-        return position != null ? position : -1;
+        return indexOfGroup(id);
+    }
+
+    /**
+     * Redessine la ligne du groupe, si la liste en a une. Peut être appelée depuis n'importe quel fil.
+     */
+    public void notifyGroupChanged(@Nullable String idGroup) {
+        activity.runOnUiThread(() -> {
+            final int index = indexOfGroup(idGroup);
+            if (index >= 0) notifyItemChanged(index);
+        });
     }
 
     /**
@@ -441,12 +437,11 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
      */
     @Override
     public int getItemCount() {
-        if (getItemType() == ViewRequestGroupUser) {
-            return Math.max(modelRequestGroupUsers.size(), 0);
+        if (getItemType() == TYPE_REQUEST) {
+            return modelRequestGroupUsers.size();
         } else {
-            return Math.max(modelGroups.size(), 0);
+            return modelGroups.size();
         }
-
     }
 
     /**
@@ -455,23 +450,20 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
      * @param actualPosition the actual position
      */
     public void removeItem(int actualPosition) {
+        if (actualPosition < 0) return;
 
-        if (getItemType() == ViewRequestGroupUser) {
+        if (getItemType() == TYPE_REQUEST) {
             if (actualPosition < modelRequestGroupUsers.size()) {
                 modelRequestGroupUsers.remove(actualPosition);
                 notifyItemRemoved(actualPosition);
-                // le second argument est un nombre d'éléments, pas une position de fin : passer la
-                // taille entière annonçait des changements au-delà de la liste
-                notifyItemRangeChanged(actualPosition, modelRequestGroupUsers.size() - actualPosition);
             }
         } else {
             if (actualPosition < modelGroups.size()) {
                 modelGroups.remove(actualPosition);
                 notifyItemRemoved(actualPosition);
-                notifyItemRangeChanged(actualPosition, modelGroups.size() - actualPosition);
+                refreshReportBanner();
             }
         }
-
     }
 
     /**
@@ -482,27 +474,51 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
      * @param groups    the groups
      */
     @Override
-    public void FinishedUserForGroup(String idGroup, enumRefKeyCommon keyCommon, @NonNull ArrayList<modelGroup> groups) {
-
-        activity.runOnUiThread(() -> {
-            modelGroups.addAll(0, groups);
-            // les groupes sont insérés en tête, et la liste s'allonge : c'est une insertion, que
-            // notifyItemRangeChanged ne déclare pas. RecyclerView gardait donc un compte périmé.
-            notifyItemRangeInserted(0, groups.size());
-        });
+    public void FinishedUserForGroup(String idGroup, enumRefKeyCommon keyCommon, @Nullable ArrayList<modelGroup> groups) {
+        if (groups == null) return;
+        activity.runOnUiThread(() -> insertGroups(groups, true));
     }
 
     @Override
-    public void FinishedUserForRequestGroup(@NonNull ArrayList<modelRequestGroup> requestGroupUsers) {
-        activity.runOnUiThread(() -> {
-            modelRequestGroupUsers.addAll(0, requestGroupUsers);
-            notifyItemRangeInserted(0, requestGroupUsers.size());
-        });
-
+    public void FinishedUserForRequestGroup(@Nullable ArrayList<modelRequestGroup> requestGroupUsers) {
+        if (requestGroupUsers == null) return;
+        activity.runOnUiThread(() -> insertRequests(requestGroupUsers, true));
     }
 
     /**
-     * The type Group view.
+     * L'avatar de l'utilisateur, ou rien tant que son profil n'est pas connu.
+     */
+    private void showAvatar(@NonNull ImageView image, @Nullable modelUserWs user) {
+        if (user == null) {
+            image.setImageDrawable(null);
+            return;
+        }
+        final Bitmap bitmap = getImageUser(user.getIdUser());
+        if (bitmap != null) {
+            new fonctionRounted(bitmap, "#7CB342", activity, image);
+        } else {
+            // la ligne recyclée ne doit pas garder l'avatar du groupe précédent pendant le téléchargement
+            image.setImageDrawable(null);
+            final ArrayList<modelUserWs> userWs = new ArrayList<>();
+            userWs.add(user);
+            new callDownloadImageUserWs(activity, fonctionModificationInterface.convertDpToPx(activity, 100),
+                    fonctionModificationInterface.convertDpToPx(activity, 100), true, image, this)
+                    .executeOrder(Executors.newSingleThreadExecutor(), userWs);
+        }
+    }
+
+    /**
+     * Ouvre la fiche de l'auteur du groupe, quand les deux profils sont connus.
+     */
+    private void openAuthorSheet(@NonNull View clicked, @Nullable String idAuthor, @Nullable modelGroup group) {
+        final modelUserWs me = getKnownUser(fonctionUserPreferences.getIdUserCurrent());
+        final modelUserWs author = getKnownUser(idAuthor);
+        if (me == null || author == null) return;
+        new fonctionT8Dialog(activity).dialogInfoPublic(clicked.getRootView(), me, author, group, null, null);
+    }
+
+    /**
+     * Les demandes d'adhésion à un groupe privé.
      */
     class requestGroupView extends RecyclerView.ViewHolder {
         @NonNull
@@ -533,37 +549,44 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
             fonctionUserPreferences.ApplyThemeForView(date, -1);
         }
 
-        public void createView(@NonNull modelRequestGroup requestGroup, int position) {
-            // request user
-            modelUserWs userRequest = getUserService(requestGroup.getIdUserRequest());
-
-            Bitmap photoUserBitmap = getImageUser(userRequest.getIdUser());
-
-            if (photoUserBitmap != null) {
-                new fonctionRounted(photoUserBitmap, "#7CB342", activity, photoUserRequest);
-            } else {
-                ArrayList<modelUserWs> userWs = new ArrayList<modelUserWs>();
-                userWs.add(userRequest);
-                new callDownloadImageUserWs(activity, fonctionModificationInterface.convertDpToPx(activity, 100), fonctionModificationInterface.convertDpToPx(activity, 100), true, photoUserRequest, adapterGroupT8.this).executeOrder(Executors.newSingleThreadExecutor(), userWs);
+        public void createView(@Nullable modelRequestGroup requestGroup) {
+            // le profil du demandeur ou le groupe peuvent manquer : la ligne est alors vide, et non plantée
+            final modelUserWs userRequest = requestGroup != null ? getUserService(requestGroup.getIdUserRequest()) : null;
+            final modelGroup group = requestGroup != null
+                    ? fonctionUserPreferences.getModelGroupByRequest(requestGroup.getIdGroup(), null) : null;
+            if (requestGroup == null || userRequest == null || group == null) {
+                photoUserRequest.setImageDrawable(null);
+                photoUserRequest.setOnClickListener(null);
+                titleGroup.setText("");
+                titleUser.setText("");
+                banned.setVisibility(GONE);
+                accept.setVisibility(GONE);
+                return;
             }
 
-            photoUserRequest.setOnClickListener(v -> new fonctionT8Dialog(activity).dialogInfoPublic(view, userRequest, userRequest, null, null, null));
-            enumRefActionGroupSuivi refActionGroupSuivi = requestGroup.getRefActionGroupSuivi();
-            modelGroup group = fonctionUserPreferences.getModelGroupByRequest(requestGroup.getIdGroup(), null);
+            showAvatar(photoUserRequest, userRequest);
+            photoUserRequest.setOnClickListener(v -> new fonctionT8Dialog(activity).dialogInfoPublic(v.getRootView(), userRequest, userRequest, null, null, null));
             titleGroup.setText("Demande d'apartenance au group " + group.getName());
             titleUser.setText(userRequest.getName());
 
-            if (fonctionUserPreferences.getIdUserCurrent().equals(group.getIdUser())
-                    && refActionGroupSuivi.equals(enumRefActionGroupSuivi.request)) {
+            // les boutons sont remontrés quand la ligne recyclée redevient celle d'un propriétaire
+            final boolean owner = fonctionUserPreferences.getIdUserCurrent().equals(group.getIdUser())
+                    && requestGroup.getRefActionGroupSuivi() == enumRefActionGroupSuivi.request;
+            banned.setVisibility(owner ? VISIBLE : GONE);
+            accept.setVisibility(owner ? VISIBLE : GONE);
+            if (owner) {
+                banned.setEnabled(true);
+                accept.setEnabled(true);
                 banned.setText(R.string.BannedUser);
                 accept.setText(R.string.AcceptUser);
 
+                // la position se lit au clic : la liste a pu changer depuis la liaison
                 banned.setOnClickListener(v -> {
                     disposeBannedButton.right();
                     new fonctionActionGroupSuivi(activity, userRequest.getIdUser(),
                             System.currentTimeMillis(), group, enumRefActionGroupSuivi.banned,
                             null,
-                            disposeBannedButton, position, adapterGroupT8.this).send();
+                            disposeBannedButton, getBindingAdapterPosition(), adapterGroupT8.this).send();
                 });
 
                 accept.setOnClickListener(v -> {
@@ -571,292 +594,159 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
                     new fonctionActionGroupSuivi(activity, userRequest.getIdUser(),
                             System.currentTimeMillis(), group, enumRefActionGroupSuivi.suivi,
                             null,
-                            disposeAcceptButton, position, adapterGroupT8.this).send();
+                            disposeAcceptButton, getBindingAdapterPosition(), adapterGroupT8.this).send();
                 });
-            } else {
-                banned.setVisibility(View.GONE);
-                accept.setVisibility(GONE);
             }
         }
-    }
-
-    class groupView extends RecyclerView.ViewHolder {
-
-        /**
-         * The Date view.
-         */
-        private final TextView dateView;
-        /**
-         * The Name groupe.
-         */
-        private final TextView name_groupe;
-        /**
-         * The Image user.
-         */
-        private final ImageView image_user;
-        /**
-         * The Card view group.
-         */
-        private final CardView cardViewGroup;
-        /**
-         * The Background.
-         */
-        private final ConstraintLayout background;
-        /**
-         * The Tags.
-         */
-        private final RecyclerView tags;
-        /**
-         * The Info report item group.
-         */
-        private final TextView infoReportItemGroup;
-        /**
-         * The Frame layout.
-         */
-        private final FrameLayout frameLayout;
-        /**
-         * The Id user.
-         */
-        String idUser;
-
-        /**
-         * Instantiates a new Group view.
-         *
-         * @param itemView the item view
-         */
-        groupView(@NonNull View itemView) {
-            super(itemView);
-            cardViewGroup = itemView.findViewById(R.id.cardViewGroup);
-            background = itemView.findViewById(R.id.layout_group_item);
-            image_user = itemView.findViewById(R.id.PhotoUser);
-            name_groupe = itemView.findViewById(R.id.Connected);
-            dateView = itemView.findViewById(R.id.Date);
-            tags = itemView.findViewById(R.id.tags);
-            infoReportItemGroup = itemView.findViewById(R.id.infoReportItemGroup);
-            frameLayout = itemView.findViewById(R.id.item_group);
-        }
-
-        /**
-         * Sets visibility.
-         *
-         * @param isVisible the is visible
-         */
-        public void setVisibility(boolean isVisible) {
-            if (isVisible) {
-                itemView.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.WRAP_CONTENT, RecyclerView.LayoutParams.MATCH_PARENT));
-                itemView.setVisibility(View.VISIBLE);
-            } else {
-                itemView.setVisibility(View.GONE);
-                itemView.setLayoutParams(new RecyclerView.LayoutParams(0, 0));
-            }
-        }
-
-        /**
-         * Custom view.
-         *
-         * @param context        the context
-         * @param item           the item
-         * @param position       the position
-         * @param selectGroup    the select group
-         * @param displayError   the display error
-         * @param CircleUser     the circle user
-         * @param adapterGroupT8 the adapter group t 8
-         */
-        public void customView(@NonNull Context context, @Nullable modelGroup item, int position, interfaceActionGroup selectGroup, fonctionSecureDataForSQL.displayError displayError, String CircleUser, adapterGroupT8 adapterGroupT8) {
-            fonctionUserPreferences.ApplyThemeForView(infoReportItemGroup, R.color.color_Red_Light);
-
-            idUser = fonctionUserPreferences.getIdUserCurrent();
-            if (item != null) {
-                // on verifie que le group n'appartient pas a l'use
-
-                modelUserWs userService = getUserService(item.getIdUser());
-                modelUserWs userZero = getUserService(idUser);
-                Bitmap photoUserBitmap = getImageUser(userService.getIdUser());
-                if (photoUserBitmap != null) {
-                    new fonctionRounted(photoUserBitmap, "#7CB342", context, image_user);
-                } else {
-                    ArrayList<modelUserWs> userWs = new ArrayList<modelUserWs>();
-                    userWs.add(userService);
-                    new callDownloadImageUserWs(context, fonctionModificationInterface.convertDpToPx(context, 100), fonctionModificationInterface.convertDpToPx(context, 100), true, image_user, adapterGroupT8.this).executeOrder(Executors.newSingleThreadExecutor(), userWs);
-
-                }
-                frameLayout.setVisibility(View.VISIBLE);
-
-                fonctionUserPreferences.ApplyThemeForCardView(cardViewGroup, -1);
-                image_user.setOnClickListener(v -> new fonctionT8Dialog(context).dialogInfoPublic(view, userZero, userService, item, null, null));
-            }
-            String date = new fonctionDate(context).convertMilisecond(item.getDate(), false);
-            background.setVisibility(View.VISIBLE);
-            fonctionUserPreferences.ApplyThemeForView(background, -1);
-            fonctionUserPreferences.ApplyThemeForView(name_groupe, 1);
-            name_groupe.setText(item.getName());
-            dateView.setText(date);
-
-            if (item.getTags() != null && !item.getTags().isEmpty()) {
-                adapterGroupTag groupTag = new adapterGroupTag();
-                tags.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
-                tags.setAdapter(groupTag);
-                groupTag.addAll(item.getTags());
-            } else tags.setVisibility(GONE);
-        }
-
     }
 
     /**
-     * The type Group suivi view.
+     * Ce que les lignes d'un groupe ont en commun, qu'il soit public ou suivi.
      */
-    class groupSuiviView extends RecyclerView.ViewHolder {
+    abstract class groupRowHolder extends RecyclerView.ViewHolder {
 
-        /**
-         * The Date view.
-         */
         private final TextView dateView;
-        /**
-         * The Name groupe.
-         */
         private final TextView name_groupe;
-        /**
-         * The Purge.
-         */
-        private final ImageButton purge;
-        /**
-         * The Remove.
-         */
-        private final ImageButton remove;
-        /**
-         * The Image user.
-         */
         private final ImageView image_user;
-        /**
-         * The Card view group.
-         */
-        private final CardView cardViewGroup;
-        /**
-         * The Authorized.
-         */
-        private final ImageView authorized;
-        /**
-         * The Background.
-         */
+        final CardView cardViewGroup;
         private final ConstraintLayout background;
-        /**
-         * The Tags.
-         */
         private final RecyclerView tags;
-        /**
-         * The Info report item group.
-         */
+        private final adapterGroupTag tagsAdapter;
         private final TextView infoReportItemGroup;
-        /**
-         * The Frame layout.
-         */
         private final FrameLayout frameLayout;
         /**
-         * The Id user.
+         * Les paramètres de la ligne affichée, remis quand une ligne masquée est réutilisée.
          */
-        String idUser;
+        @Nullable
+        private final ViewGroup.LayoutParams shownParams;
+        private boolean rowVisible = true;
 
-        /**
-         * Instantiates a new Group suivi view.
-         *
-         * @param itemView the item view
-         */
-        groupSuiviView(@NonNull View itemView) {
+        groupRowHolder(@NonNull View itemView) {
             super(itemView);
             cardViewGroup = itemView.findViewById(R.id.cardViewGroup);
             background = itemView.findViewById(R.id.layout_group_item);
             image_user = itemView.findViewById(R.id.PhotoUser);
             name_groupe = itemView.findViewById(R.id.Connected);
             dateView = itemView.findViewById(R.id.Date);
-            authorized = itemView.findViewById(R.id.Unregistered);
-            purge = itemView.findViewById(R.id.ButtonPurge);
-            remove = itemView.findViewById(R.id.buttonRemove);
             tags = itemView.findViewById(R.id.tags);
             infoReportItemGroup = itemView.findViewById(R.id.infoReportItemGroup);
             frameLayout = itemView.findViewById(R.id.item_group);
+            shownParams = itemView.getLayoutParams();
 
+            // le gestionnaire et l'adaptateur des étiquettes ne changent pas d'une liaison à l'autre
+            tagsAdapter = new adapterGroupTag();
+            tags.setLayoutManager(new LinearLayoutManager(itemView.getContext(), LinearLayoutManager.HORIZONTAL, false));
+            tags.setAdapter(tagsAdapter);
         }
 
         /**
-         * Sets visibility.
-         *
-         * @param isVisible the is visible
+         * Montre ou masque toute la ligne. Une ligne masquée l'est aussi dans sa taille : GONE seul
+         * laisserait la liste lui réserver sa hauteur.
          */
-        public void setVisibility(boolean isVisible) {
-            if (isVisible) {
-                itemView.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.WRAP_CONTENT, RecyclerView.LayoutParams.MATCH_PARENT));
-                itemView.setVisibility(View.VISIBLE);
+        void setRowVisible(boolean visible) {
+            if (visible == rowVisible) return;
+            rowVisible = visible;
+            if (visible) {
+                itemView.setLayoutParams(shownParams != null ? shownParams
+                        : new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, RecyclerView.LayoutParams.WRAP_CONTENT));
+                itemView.setVisibility(VISIBLE);
             } else {
-                itemView.setVisibility(View.GONE);
+                itemView.setVisibility(GONE);
                 itemView.setLayoutParams(new RecyclerView.LayoutParams(0, 0));
             }
         }
 
         /**
-         * Custom view.
-         *
-         * @param context        the context
-         * @param item           the item
-         * @param position       the position
-         * @param selectGroup    the select group
-         * @param displayError   the display error
-         * @param adapterGroupT8 the adapter group t 8
+         * Lie la ligne à un groupe. Toute vue qu'une liaison précédente a pu masquer est remontrée.
          */
-        public void customView(@NonNull Context context, @NonNull modelGroup item, int position, @NonNull interfaceActionGroup selectGroup, fonctionSecureDataForSQL.displayError displayError, adapterGroupT8 adapterGroupT8) {
-
-            fonctionUserPreferences.ApplyThemeForView(infoReportItemGroup, R.color.color_Red_Light);
-            idUser = fonctionUserPreferences.getIdUserCurrent();
-            modelUserWs userService = getUserService(item.getIdUser());
-            modelUserWs userZero = getUserService(idUser);
-            if (userService != null && userZero != null) {
-                authorized.setVisibility(GONE);
-                frameLayout.setVisibility(GONE);
-
-                Bitmap photoUserBitmap = getImageUser(userService.getIdUser());
-
-                if (photoUserBitmap != null) {
-                    new fonctionRounted(photoUserBitmap, "#7CB342", context, image_user);
-                } else {
-                    ArrayList<modelUserWs> userWs = new ArrayList<modelUserWs>();
-                    userWs.add(userService);
-                    new callDownloadImageUserWs(context, fonctionModificationInterface.convertDpToPx(context, 100), fonctionModificationInterface.convertDpToPx(context, 100), true, image_user, adapterGroupT8.this).executeOrder(Executors.newSingleThreadExecutor(), userWs);
-                }
-                frameLayout.setVisibility(View.VISIBLE);
-                fonctionUserPreferences.ApplyThemeForCardView(cardViewGroup, -1);
-
-                cardViewGroup.setOnClickListener(v -> {
-                    if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext()) && isReady()) {
-                        if (!fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, T8Context.getAppContext())) {
-                            Intent display = new Intent(T8Context.getAppContext(), serviceGroup.class);
-                            T8Context.getAppContext().startService(display);
-                        } else {
-                            selectGroup.selectGroupSuivi(item.getIdGroup());
-                        }
-                    }
-                });
-
-                image_user.setOnClickListener(v -> new fonctionT8Dialog(context).dialogInfoPublic(view.getRootView(), userZero, userService, item, null, null));
-
-                purge.setOnClickListener(v -> {
-                    fonctionUserPreferences.purgeGroup(context, item.getIdGroup());
-                    fonctionSnackBarService.make(context, "purge du groupe terminé", Snackbar.LENGTH_LONG).show();
-                });
-                remove.setOnClickListener(v1 -> new fonctionT8Dialog(context).PopupGroupFirstAction(item, adapterGroupT8, position, displayError));
-                String date = new fonctionDate(context).convertMilisecond(item.getDate(), false);
-                background.setVisibility(View.VISIBLE);
-                fonctionUserPreferences.ApplyThemeForView(background, -1);
-                fonctionUserPreferences.ApplyThemeForView(name_groupe, 1);
-                name_groupe.setText(item.getName());
-                dateView.setText(date);
-                if (item.getTags() != null && !item.getTags().isEmpty()) {
-                    adapterGroupTag groupTag = new adapterGroupTag();
-                    tags.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
-                    tags.setAdapter(groupTag);
-                    groupTag.addAll(item.getTags());
-                } else tags.setVisibility(GONE);
-
+        void bind(@Nullable modelGroup item) {
+            if (item == null) {
+                setRowVisible(false);
+                return;
             }
 
+            // un groupe signalé reste caché tant que l'utilisateur n'a pas accepté de lire ces contenus
+            final boolean reported = item.isReported();
+            setRowVisible(!(reported && !userReadReported));
+
+            fonctionUserPreferences.ApplyThemeForView(infoReportItemGroup, R.color.color_Red_Light);
+            if (reported && userReadReported) {
+                infoReportItemGroup.setVisibility(VISIBLE);
+                infoReportItemGroup.setText(MessageFormat.format("{0}", activity.getString(R.string.media_13_circle_read_true)));
+            } else {
+                infoReportItemGroup.setVisibility(GONE);
+            }
+
+            frameLayout.setVisibility(VISIBLE);
+            background.setVisibility(VISIBLE);
+            fonctionUserPreferences.ApplyThemeForCardView(cardViewGroup, -1);
+            fonctionUserPreferences.ApplyThemeForView(background, -1);
+            fonctionUserPreferences.ApplyThemeForView(name_groupe, 1);
+            name_groupe.setText(item.getName());
+            dateView.setText(new fonctionDate(activity).convertMilisecond(item.getDate(), false));
+
+            showAvatar(image_user, getUserService(item.getIdUser()));
+            image_user.setOnClickListener(v -> openAuthorSheet(v, item.getIdUser(), item));
+
+            final ArrayList<String> itemTags = item.getTags();
+            final boolean hasTags = itemTags != null && !itemTags.isEmpty();
+            tagsAdapter.setAll(hasTags ? itemTags : null);
+            tags.setVisibility(hasTags ? VISIBLE : GONE);
+
+            bindSpecific(item);
+        }
+
+        void bindSpecific(@NonNull modelGroup item) {
+        }
+    }
+
+    /**
+     * Un groupe des onglets public, protégé et privé.
+     */
+    class groupView extends groupRowHolder {
+        groupView(@NonNull View itemView) {
+            super(itemView);
+        }
+    }
+
+    /**
+     * Un groupe suivi.
+     */
+    class groupSuiviView extends groupRowHolder {
+
+        private final ImageButton purge;
+        private final ImageButton remove;
+        private final ImageView authorized;
+
+        groupSuiviView(@NonNull View itemView) {
+            super(itemView);
+            authorized = itemView.findViewById(R.id.Unregistered);
+            purge = itemView.findViewById(R.id.ButtonPurge);
+            remove = itemView.findViewById(R.id.buttonRemove);
+        }
+
+        @Override
+        void bindSpecific(@NonNull modelGroup item) {
+            authorized.setVisibility(GONE);
+
+            cardViewGroup.setOnClickListener(v -> {
+                if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext()) && isReady()) {
+                    if (!fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, T8Context.getAppContext())) {
+                        Intent display = new Intent(T8Context.getAppContext(), serviceGroup.class);
+                        T8Context.getAppContext().startService(display);
+                    } else {
+                        selectGroup.selectGroupSuivi(item.getIdGroup());
+                    }
+                }
+            });
+
+            purge.setOnClickListener(v -> {
+                fonctionUserPreferences.purgeGroup(activity, item.getIdGroup());
+                fonctionSnackBarService.make(activity, "purge du groupe terminé", Snackbar.LENGTH_LONG).show();
+            });
+            // la position se lit au clic : la liste a pu changer depuis la liaison
+            remove.setOnClickListener(v -> new fonctionT8Dialog(activity).PopupGroupFirstAction(item,
+                    adapterGroupT8.this, getBindingAdapterPosition(), displayError));
         }
     }
 

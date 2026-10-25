@@ -17,10 +17,8 @@ import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
-import org.jetbrains.annotations.NotNull;
 
 import java.io.Serializable;
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -242,7 +240,7 @@ public class modelCommonWs implements Serializable {
                     isReported = true; // expulsion définitive
                 } else {
                     long futureReport = modelReportedUser.getLastDateReport() + hours * 3600000L;
-                    long actualReport = new Timestamp(System.currentTimeMillis()).getTime();
+                    long actualReport = System.currentTimeMillis();
                     if (futureReport > actualReport) isReported = true;
                 }
                 break;
@@ -283,7 +281,7 @@ public class modelCommonWs implements Serializable {
         return groupConnected;
     }
 
-    public static void setImageUser(@NotNull String idUser, @Nullable Bitmap btm) {
+    public static void setImageUser(@NonNull String idUser, @Nullable Bitmap btm) {
         if (btm != null) {
             imageUser.remove(idUser);
             imageUser.put(idUser, btm);
@@ -291,7 +289,7 @@ public class modelCommonWs implements Serializable {
     }
 
     @Nullable
-    public static Bitmap getImageUser(@NotNull String idUser) {
+    public static Bitmap getImageUser(@NonNull String idUser) {
         return imageUser.get(idUser);
     }
 

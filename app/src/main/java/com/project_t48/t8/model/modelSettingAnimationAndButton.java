@@ -6,7 +6,7 @@
  *  androidx.annotation.ColorInt
  *  androidx.annotation.ColorRes
  *  kotlin.Metadata
- *  org.jetbrains.annotations.Nullable
+ *  androidx.annotation.Nullable
  */
 package com.project_t48.t8.model;
 
@@ -15,7 +15,7 @@ import android.content.res.ColorStateList;
 import androidx.annotation.ColorInt;
 import androidx.annotation.ColorRes;
 
-import org.jetbrains.annotations.Nullable;
+import androidx.annotation.Nullable;
 
 public final class modelSettingAnimationAndButton {
     private boolean useCurrentTextColor = true;

@@ -21,7 +21,6 @@ import com.project_t48.t8.model.modelCommonWs;
 import com.project_t48.t8.model.modelNotificationWs;
 import com.projectt48.T6.model.modelUserWs;
 
-import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -79,7 +78,7 @@ public class adapterNotificationWs extends RecyclerView.Adapter<adapterNotificat
      * @param holder   the holder
      * @param position the position
      */
-    public void onBindViewHolder(@NotNull final notificationWs holder, int position) {
+    public void onBindViewHolder(@NonNull final notificationWs holder, int position) {
         modelNotificationWs item;
 
         if (getItem(position) != null) {

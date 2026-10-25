@@ -315,7 +315,7 @@ public class activitySecond extends AppCompatActivity implements
     void Lancement() {
 
         new fonctionModificationInterface(this, this).setupToolbar(0, 0,
-                getResources().getColor(R.color.color_Red_Light),
+                ContextCompat.getColor(this, R.color.color_Red_Light),
                 getString(R.string.app_name), null, false, false, null);
 
         if (!fonctionUserPreferences.isDarkTheme())

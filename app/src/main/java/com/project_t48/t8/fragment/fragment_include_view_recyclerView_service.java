@@ -75,7 +75,6 @@ import com.project_t48.t8.webSocket.webSocketHiF;
 
 import java.io.File;
 import java.io.IOException;
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
@@ -183,7 +182,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
      */
     public static boolean isObsolete(long date, @NonNull String idUser) {
 
-        long DateDisplay = new Timestamp(System.currentTimeMillis()).getTime() - date;
+        long DateDisplay = System.currentTimeMillis() - date;
         Long limit = idUser != null ? timeDisplayForUser.get(idUser) : null;
         if (limit == null) {
             final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(idUser, null);
@@ -373,7 +372,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                         message.setIdGroup(getCurrentGroup().getIdGroup());
                         message.setIdMessage(idMessagePresCall);
                         message.setIdUser(fonctionUserPreferences.getIdUserCurrent());
-                        message.setDate(new Timestamp(System.currentTimeMillis()).getTime());
+                        message.setDate(System.currentTimeMillis());
                         message.setMessage(null);
                         message.setKeyMessage(fonctionUserPreferences.getCommonKey(getCurrentGroup().getIdGroup()).getPresCall());
                         webSocketHiF.sendMsgMessage(message);
@@ -387,7 +386,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                         message.setIdGroup(getCurrentGroup().getIdGroup());
                         message.setIdMessage(idMessagePresCall);
                         message.setIdUser(fonctionUserPreferences.getIdUserCurrent());
-                        message.setDate(new Timestamp(System.currentTimeMillis()).getTime());
+                        message.setDate(System.currentTimeMillis());
                         message.setMessage(null);
                         message.setKeyMessage(fonctionUserPreferences.getCommonKey(getCurrentGroup().getIdGroup()).getDeletePresCall());
                         webSocketHiF.sendMsgMessage(message);
@@ -446,7 +445,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                     message.setIdGroup(getCurrentGroup().getIdGroup());
                     message.setIdMessage(idMessagePresCall);
                     message.setIdUser(fonctionUserPreferences.getIdUserCurrent());
-                    message.setDate(new Timestamp(System.currentTimeMillis()).getTime());
+                    message.setDate(System.currentTimeMillis());
                     message.setMessage(messageText);
                     message.setKeyMessage(fonctionUserPreferences.getCommonKey(getCurrentGroup().getIdGroup()).getMessageKey());
                     message_user.setText(null);
@@ -485,7 +484,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         message.setIdMessage(idMessagePresCall);
         message.setMediaSends(new ArrayList<>(MapOfMedia.values()));
         message.setIdUser(fonctionUserPreferences.getIdUserCurrent());
-        message.setDate(new Timestamp(System.currentTimeMillis()).getTime());
+        message.setDate(System.currentTimeMillis());
         message.setMessage(null);
         message.setKeyMessage(fonctionUserPreferences.getCommonKey(getCurrentGroup().getIdGroup()).getPresCall());
         webSocketHiF.sendMsgMessage(message);
@@ -569,7 +568,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                     modelMessageGroup messageAddOrLess = new modelMessageGroup();
                     messageAddOrLess.setIdGroup(info.getMessageGroup().getIdGroup());
                     messageAddOrLess.setIdMessage(info.getMessageGroup().getIdMessage());
-                    messageAddOrLess.setDate(new Timestamp(System.currentTimeMillis()).getTime());
+                    messageAddOrLess.setDate(System.currentTimeMillis());
                     messageAddOrLess.setIdUser(info.getMessageGroup().getIdUser()); // l'id de l'user qui envoie la requete
                     messageAddOrLess.setMessage(null);
 
@@ -692,7 +691,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                                 if (!MapOfMedia.containsKey(cle)) {
                                     modelMediaSend mediaContentSend = new modelMediaSend();
                                     mediaContentSend.setMediaSelectedBrut(entry.getValue().getMediaSelectedBrut());
-                                    mediaContentSend.setDate(new Timestamp(System.currentTimeMillis()).getTime());
+                                    mediaContentSend.setDate(System.currentTimeMillis());
                                     mediaContentSend.setIdSend(fonctionIdUtil.generate(enumLength.idMedium));
 
                                     MapOfMedia.putIfAbsent(cle, mediaContentSend);
@@ -742,7 +741,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                 mediaSelectedBrut.setName(media.getName());
                 mediaSelectedBrut.setMediaType(enumRefMedia);
                 mediaSelectedBrut.setExtension(media.getAbsolutePath().substring(media.getAbsolutePath().lastIndexOf(".")));
-                mediaContentSend.setDate(new Timestamp(System.currentTimeMillis()).getTime());
+                mediaContentSend.setDate(System.currentTimeMillis());
                 mediaContentSend.setIdSend(fonctionIdUtil.generate(enumLength.idMedium));
 
                 if (mediaSelectedBrut.getMediaType() == com.projectt48.T6.enums.enumRefMedia.simpleImage) {
@@ -893,7 +892,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
      */
     private void sendMessage(String idGroup, String idUser, String idMessage, String message,
                              boolean mediaContent, int duration) {
-        final long date = new Timestamp(System.currentTimeMillis()).getTime();
+        final long date = System.currentTimeMillis();
         t8Call.run(() -> t8Client.get(Objects.requireNonNull(context)).messages()
                         .send(idGroup, idUser, idMessage, message, mediaContent, date),
                 new t8Call.onResult<String>() {

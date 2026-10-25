@@ -15,7 +15,6 @@ import com.project_t48.t8.fonction.fonctionDate;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T6.model.modelExtraNews;
 
-import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -78,7 +77,7 @@ public class adapterExtraNew extends RecyclerView.Adapter<adapterExtraNew.extraN
      * @param holder   the holder
      * @param position the position
      */
-    public void onBindViewHolder(@NotNull final extraNew holder, int position) {
+    public void onBindViewHolder(@NonNull final extraNew holder, int position) {
         modelExtraNews item;
 
         if (getItem(position) != null) {

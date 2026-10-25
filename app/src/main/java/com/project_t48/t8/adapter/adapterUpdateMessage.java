@@ -16,7 +16,6 @@ import com.project_t48.t8.adapterFragment.adapterFragmentNormalUpdateMessage;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUpdateMessage;
 
-import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -94,7 +93,7 @@ public class adapterUpdateMessage extends RecyclerView.Adapter<RecyclerView.View
      */
     @NonNull
     @Override
-    public RecyclerView.ViewHolder onCreateViewHolder(@NotNull ViewGroup parent, int viewType) {
+    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         final View view = LayoutInflater.from(context).inflate(R.layout.item_message_group, parent, false);
         return new adapterFragmentNormalUpdateMessage(view, context);
     }
@@ -105,7 +104,7 @@ public class adapterUpdateMessage extends RecyclerView.Adapter<RecyclerView.View
      * @param holder   the holder
      * @param position the position
      */
-    public void onBindViewHolder(@NotNull final RecyclerView.ViewHolder holder, int position) {
+    public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, int position) {
         if (getItemCount() > position) {
             ((adapterFragmentNormalUpdateMessage) holder).SimpleItem(getItemNormal(position), getItemNormal(position - 1), position);
         }

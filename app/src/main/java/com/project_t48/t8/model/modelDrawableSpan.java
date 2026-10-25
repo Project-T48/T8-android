@@ -12,8 +12,8 @@
  *  kotlin.Metadata
  *  kotlin.jvm.internal.DefaultConstructorMarker
  *  kotlin.jvm.internal.Intrinsics
- *  org.jetbrains.annotations.NotNull
- *  org.jetbrains.annotations.Nullable
+ *  androidx.annotation.NonNull
+ *  androidx.annotation.Nullable
  */
 package com.project_t48.t8.model;
 
@@ -24,7 +24,7 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.text.style.ImageSpan;
 
-import org.jetbrains.annotations.NotNull;
+import androidx.annotation.NonNull;
 
 import java.util.Objects;
 
@@ -34,7 +34,7 @@ public final class modelDrawableSpan
     private int paddingStart;
     private int paddingEnd;
 
-    public modelDrawableSpan(@NotNull Drawable drawable, int paddingStart, int paddingEnd, boolean useTextAlpha) {
+    public modelDrawableSpan(@NonNull Drawable drawable, int paddingStart, int paddingEnd, boolean useTextAlpha) {
         super(Objects.requireNonNull(drawable));
         this.paddingStart = paddingStart;
         this.paddingEnd = paddingEnd;
@@ -61,7 +61,7 @@ public final class modelDrawableSpan
         return this.useTextAlpha;
     }
 
-    public int getSize(@NotNull Paint paint, @NotNull CharSequence text, int start, int end, @NotNull Paint.FontMetricsInt fontMetricsInt) {
+    public int getSize(@NonNull Paint paint, @NonNull CharSequence text, int start, int end, @NonNull Paint.FontMetricsInt fontMetricsInt) {
         Drawable drawable = getDrawable();
         Rect rect = drawable.getBounds();
         Paint.FontMetricsInt fmPaint = paint.getFontMetricsInt();
@@ -74,7 +74,7 @@ public final class modelDrawableSpan
         return rect.width() + this.paddingStart + this.paddingEnd;
     }
 
-    public void draw(@NotNull Canvas canvas, @NotNull CharSequence text, int start, int end, float x, int top, int y, int bottom, @NotNull Paint paint) {
+    public void draw(@NonNull Canvas canvas, @NonNull CharSequence text, int start, int end, float x, int top, int y, int bottom, @NonNull Paint paint) {
         Drawable drawable = getDrawable();
         canvas.save();
         Paint.FontMetricsInt fmPaint = paint.getFontMetricsInt();

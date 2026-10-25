@@ -15,6 +15,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentPagerAdapter;
@@ -129,7 +130,7 @@ public class fragmentScreenFirstConnection extends AppCompatActivity {
             dotContainer.addView(dot[i]);
         }
         if (dot.length > 0) {
-            dot[position].setTextColor(getResources().getColor(R.color.color_Red_Light));
+            dot[position].setTextColor(ContextCompat.getColor(this, R.color.color_Red_Light));
         }
     }
 

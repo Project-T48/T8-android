@@ -24,6 +24,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.cardview.widget.CardView;
 import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -53,7 +54,6 @@ import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
 
 import java.io.File;
-import java.sql.Timestamp;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -524,8 +524,8 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
             date = view.findViewById(R.id.Date);
             photoUserRequest = view.findViewById(R.id.PhotoUser);
 
-            disposeBannedButton = new fonctionDisposeProgressButton(activity.getApplicationContext(), banned, activity.getResources().getColor(R.color.color_Green), 10, 8, true);
-            disposeAcceptButton = new fonctionDisposeProgressButton(activity.getApplicationContext(), accept, activity.getResources().getColor(R.color.color_Red_Light), 10, 8, true);
+            disposeBannedButton = new fonctionDisposeProgressButton(activity.getApplicationContext(), banned, ContextCompat.getColor(activity, R.color.color_Green), 10, 8, true);
+            disposeAcceptButton = new fonctionDisposeProgressButton(activity.getApplicationContext(), accept, ContextCompat.getColor(activity, R.color.color_Red_Light), 10, 8, true);
 
             fonctionUserPreferences.ApplyThemeForCardView(card, -1);
             fonctionUserPreferences.ApplyThemeForView(titleGroup, -1);
@@ -561,7 +561,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
                 banned.setOnClickListener(v -> {
                     disposeBannedButton.right();
                     new fonctionActionGroupSuivi(activity, userRequest.getIdUser(),
-                            new Timestamp(System.currentTimeMillis()).getTime(), group, enumRefActionGroupSuivi.banned,
+                            System.currentTimeMillis(), group, enumRefActionGroupSuivi.banned,
                             null,
                             disposeBannedButton, position, adapterGroupT8.this).send();
                 });
@@ -569,7 +569,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
                 accept.setOnClickListener(v -> {
                     disposeAcceptButton.right();
                     new fonctionActionGroupSuivi(activity, userRequest.getIdUser(),
-                            new Timestamp(System.currentTimeMillis()).getTime(), group, enumRefActionGroupSuivi.suivi,
+                            System.currentTimeMillis(), group, enumRefActionGroupSuivi.suivi,
                             null,
                             disposeAcceptButton, position, adapterGroupT8.this).send();
                 });

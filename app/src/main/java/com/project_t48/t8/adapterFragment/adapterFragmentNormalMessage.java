@@ -13,6 +13,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
@@ -94,7 +95,7 @@ public class adapterFragmentNormalMessage extends RecyclerView.ViewHolder {
         if (position - 1 > -1 && oldItem != null && !date.isEmpty()
                 && !date.equals(new fonctionDate(context).displayTimeString(oldItem.getDate()))) {
             DateJour.setVisibility(View.VISIBLE);
-            DateJour.setTextColor(context.getResources().getColor(R.color.color_White, null));
+            DateJour.setTextColor(ContextCompat.getColor(context, R.color.color_White));
             DateJour.setText(date);
         } else {
             DateJour.setVisibility(View.GONE);

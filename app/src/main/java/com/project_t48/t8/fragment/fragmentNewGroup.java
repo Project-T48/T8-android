@@ -21,6 +21,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -51,7 +52,6 @@ import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelUserWs;
 
 import java.io.File;
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -199,9 +199,9 @@ public class fragmentNewGroup extends Fragment
          * The Date.
          */
         TextView date1 = view.findViewById(R.id.Date);
-        Timestamp date = new Timestamp(System.currentTimeMillis());
+        long date = System.currentTimeMillis();
 
-        date1.setText(new fonctionDate(getActivity()).convertMilisecond(date.getTime(), true));
+        date1.setText(new fonctionDate(getActivity()).convertMilisecond(date, true));
 
         /**
          * The Label info.
@@ -342,7 +342,7 @@ public class fragmentNewGroup extends Fragment
         fonctionProgressButton.bindProgressButton(validation);
         fonctionButtonTextAnimator.attachTextChangeAnimator(validation);
         fonctionDisposeProgressButton disposeProgressButton =
-                new fonctionDisposeProgressButton(getContext(), validation, getContext().getResources().getColor(R.color.color_Blue_Grey_var_4, null),
+                new fonctionDisposeProgressButton(getContext(), validation, ContextCompat.getColor(getContext(), R.color.color_Blue_Grey_var_4),
                         10, 8, true);
 
         validation.setOnClickListener(v -> {
@@ -359,7 +359,7 @@ public class fragmentNewGroup extends Fragment
                 group.setTags(groupTag.getItems());
                 group.setBackground(imgDecodableString);
                 group.setTypeGroup(value_spinner);
-                group.setDate(date.getTime());
+                group.setDate(date);
 
                 new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(requireActivity().findViewById(R.id.include_media_picker), null, false, false, this, R.color.color_Indigo_Light, false);
                 new fonctionCreateGroup(getContext(), group, disposeProgressButton,

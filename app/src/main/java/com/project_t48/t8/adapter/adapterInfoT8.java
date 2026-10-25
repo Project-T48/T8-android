@@ -10,12 +10,12 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.model.modelInfoT8;
 
-import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -82,16 +82,16 @@ public class adapterInfoT8 extends RecyclerView.Adapter<adapterInfoT8.infoT8> {
      * @param holder   the holder
      * @param position the position
      */
-    public void onBindViewHolder(@NotNull final infoT8 holder, int position) {
+    public void onBindViewHolder(@NonNull final infoT8 holder, int position) {
         modelInfoT8 item;
 
         if (getItem(position) != null) {
             item = getItem(position);
-            holder.imageInfo.setImageDrawable(activityContext.getResources().getDrawable(item.getImageFond(), null));
+            holder.imageInfo.setImageDrawable(ContextCompat.getDrawable(activityContext, item.getImageFond()));
             holder.textViewTitre.setText(item.getTitre());
-            holder.textViewTitre.setTextColor(activityContext.getResources().getColor(R.color.color_White));
+            holder.textViewTitre.setTextColor(ContextCompat.getColor(activityContext, R.color.color_White));
             holder.textViewinfo.setText(item.getInfo());
-            holder.textViewinfo.setTextColor(activityContext.getResources().getColor(R.color.color_White));
+            holder.textViewinfo.setTextColor(ContextCompat.getColor(activityContext, R.color.color_White));
             if (item.getInfoListener() != null && item.getListener() != null) {
                 holder.buttonAction.setText(item.getInfoListener());
                 holder.buttonAction.setOnClickListener(item.getListener());

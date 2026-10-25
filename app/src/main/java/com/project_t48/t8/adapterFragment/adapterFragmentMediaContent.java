@@ -14,6 +14,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -29,7 +30,7 @@ import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUserWs;
 
-import org.jetbrains.annotations.Nullable;
+import androidx.annotation.Nullable;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -94,8 +95,6 @@ public class adapterFragmentMediaContent extends RecyclerView.ViewHolder {
         this.listenerActionButtonChat = listenerActionButtonChat;
         this.inflaterContentMedia = inflaterContentMedia;
         this.currentGroup = currentGroup;
-        recyclerView_creator_for_media_content.setDrawingCacheEnabled(true);
-        recyclerView_creator_for_media_content.setDrawingCacheQuality(View.DRAWING_CACHE_QUALITY_AUTO);
 
         image_message_friend = parentView.findViewById(R.id.image_message_friend_for_media_content);
         point_friend = parentView.findViewById(R.id.text_number_friend_for_media_content);
@@ -196,7 +195,7 @@ public class adapterFragmentMediaContent extends RecyclerView.ViewHolder {
             recyclerView_creator_for_media_content.setAdapter(itemListDataAdapter);
             recyclerView_creator_for_media_content.setLayoutManager(layoutManager);
             recyclerView_creator_for_media_content.addItemDecoration(new fonctionPagerIndicator(
-                    context.getResources().getColor(R.color.color_Red_Dark), context.getResources().getColor(R.color.color_Blue_Dark)));
+                    ContextCompat.getColor(context, R.color.color_Red_Dark), ContextCompat.getColor(context, R.color.color_Blue_Dark)));
 
             // on appelle la fonction date
             date_creator.setText("à " + heures);

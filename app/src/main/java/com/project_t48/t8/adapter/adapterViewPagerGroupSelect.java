@@ -181,10 +181,7 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter {
             LinearLayoutManager layoutManager = new LinearLayoutManager(context);
             layoutManager.setStackFromEnd(true);
             layoutManager.setReverseLayout(true);
-            recyclerView.setHasFixedSize(false);
             recyclerView.setItemViewCacheSize(20);
-            recyclerView.setDrawingCacheEnabled(true);
-            recyclerView.setDrawingCacheQuality(View.DRAWING_CACHE_QUALITY_HIGH);
             recyclerView.setLayoutManager(layoutManager);
             if (refName.equals(enumRefKeyCommon.RequestPrivateGroup)) {
                 adapterGroupT8.addRequest(fonctionUserPreferences.getRequestGroup(enumRefActionGroupSuivi.request));

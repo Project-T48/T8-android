@@ -14,6 +14,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
@@ -198,7 +199,7 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
         public void lancement(@NonNull modelGroup group) {
             modelUserWs userGroup = getUserService(group.getIdUser());
             modelUserWs userRequest = getUserService(fonctionUserPreferences.getIdUserCurrent());
-            title_service.setTextColor(context.getResources().getColor(R.color.color_Blue_Light, null));
+            title_service.setTextColor(ContextCompat.getColor(context, R.color.color_Blue_Light));
             if (group.getName() != null && !group.getName().isEmpty())
                 title_service.setText(group.getName());
             else title_service.setText(group.getIdGroup());

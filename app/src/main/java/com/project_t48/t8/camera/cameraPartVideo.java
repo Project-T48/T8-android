@@ -1,7 +1,9 @@
 package com.project_t48.t8.camera;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.graphics.SurfaceTexture;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCaptureSession;
@@ -21,6 +23,7 @@ import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 
 import com.projectt48.T6.enums.enumLength;
 import com.project_t48.t8.fonction.fonctionIdUtil;
@@ -445,7 +448,11 @@ public class cameraPartVideo {
             throw new IllegalStateException("Camera closed");
         }
 
-        recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
+        // le micro est demandé avec la caméra mais reste facultatif : sans lui la vidéo est muette,
+        // alors que setAudioSource lèverait une exception et empêcherait tout enregistrement
+        final boolean withAudio = ContextCompat.checkSelfPermission(common.context,
+                Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        if (withAudio) recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
         recorder.setVideoSource(MediaRecorder.VideoSource.SURFACE);
         recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
 
@@ -458,7 +465,7 @@ public class cameraPartVideo {
         recorder.setVideoFrameRate(30);
         recorder.setVideoSize(mVideoSize.getWidth(), mVideoSize.getHeight());
         recorder.setVideoEncoder(MediaRecorder.VideoEncoder.H264);
-        recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
+        if (withAudio) recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
 
         WindowManager windowManager =
                 (WindowManager) common.context.getSystemService(Context.WINDOW_SERVICE);

@@ -75,7 +75,7 @@ final class fragmentUploadImage {
             medias.add(send);
             // ni groupe ni message à annoncer : le dépôt suffit
             WorkManager.getInstance(application).enqueue(new OneTimeWorkRequest.Builder(serviceUploadFile.class)
-                    .setInputData(serviceUploadFile.generateParams(1, dir, medias, null, null, null))
+                    .setInputData(serviceUploadFile.generateParams(dir, medias, null, null, null))
                     .build());
         }, "uploadImage").start();
     }

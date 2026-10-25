@@ -83,9 +83,12 @@ public final class fonctionCreateGroup {
 
     private void create() {
         final String tags = TextUtils.join(",", group.getTags());
+        // le fond choisi par le créateur, déposé sur le serveur de ressources ; sans choix, celui par défaut
+        final String background = group.getBackground() != null && !group.getBackground().isEmpty()
+                ? group.getBackground() : DEFAULT_BACKGROUND;
         t8Call.run(() -> t8Client.get(context).groups().create(group.getIdGroup(), group.getIdUser(),
                         group.getName(), group.getDescriptif(), group.getTypeGroup(),
-                        DEFAULT_BACKGROUND, tags, group.getDate()),
+                        background, tags, group.getDate()),
                 new t8Call.onResult<String>() {
 
                     @Override

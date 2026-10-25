@@ -38,6 +38,7 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.adapter.adapterNotificationWs;
 import com.project_t48.t8.adapter.adapterViewPagerGroupMessage;
+import com.project_t48.t8.fragment.fragmentGroup;
 import com.project_t48.t8.fragment.fragment_include_view_recyclerView_service;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.fonction.fonctionLoadMessages;
@@ -124,7 +125,11 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (!fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext())) {
             T8Context.getAppContext().stopService(new Intent(T8Context.getAppContext(), serviceGroup.class));
+            return START_NOT_STICKY;
         }
+        // un clic dans la liste des groupes arrive ici avec l'identifiant à ouvrir dans la bulle
+        final String idGroup = intent != null ? intent.getStringExtra(fragmentGroup.EXTRA_ID_GROUP) : null;
+        if (idGroup != null && !destroyed && bubbleMainChat != null) displayServiceGroup(idGroup);
         return START_NOT_STICKY;
     }
 
@@ -617,7 +622,10 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             final fragment_include_view_recyclerView_service view = bubble.getView_service();
             final var adapter = view != null ? view.getAdapter(null) : null;
-            if (adapter != null) adapter.notifyItemChanged(adapter.getItemIdPosition(message.getIdMessage()));
+            if (adapter == null) return;
+            // -1 : le message n'est pas dans la liste affichée, il n'y a rien à rafraîchir
+            final int position = adapter.getItemIdPosition(message.getIdMessage());
+            if (position >= 0) adapter.notifyItemChanged(position);
         });
     }
 

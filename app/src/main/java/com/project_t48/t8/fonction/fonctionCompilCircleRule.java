@@ -16,12 +16,19 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * The type Fonction compil circle rule.
  */
 public class fonctionCompilCircleRule {
 
+    /**
+     * Le profil de l'utilisateur, ou {@code null} tant que le serveur ne l'a pas rendu : toutes les
+     * règles retombent alors sur leur valeur par défaut au lieu de lever une exception.
+     */
+    @Nullable
     private final modelUserWs userWs;
     @Nullable
     private final modelCirclePurchase circlePurchaseSelected;
@@ -33,17 +40,52 @@ public class fonctionCompilCircleRule {
 
         this.userWs = getUserService(idUser);
         this.circlePurchaseSelected = circlePurchaseSelected;
-        this.listOfCircle = fonctionUserPreferences.getCircleAll();
-        this.idCircleCurrent = getActualCircle().getIdCircle();
+        final ArrayList<modelCircle> circles = fonctionUserPreferences.getCircleAll();
+        this.listOfCircle = circles != null ? circles : new ArrayList<modelCircle>();
+        // la liste peut être vide (cercles pas encore reçus) : il n'y a alors pas de cercle courant
+        final modelCircle actual = getActualCircle();
+        this.idCircleCurrent = actual != null ? actual.getIdCircle() : null;
 
     }
 
+    /**
+     * Vrai si la règle repose sur un profil et une liste de cercles connus. Sinon ce sont les valeurs
+     * par défaut qui sont rendues, et un appelant qui garde le résultat ne doit pas le figer.
+     */
+    public boolean isResolved() {
+        return userWs != null && !listOfCircle.isEmpty();
+    }
 
+    @Nullable
+    private String idUser() {
+        return userWs != null ? userWs.getIdUser() : null;
+    }
+
+    @NonNull
+    private List<modelCirclePurchase> purchases() {
+        if (userWs == null || userWs.getModelCirclePurchases() == null) return Collections.emptyList();
+        return userWs.getModelCirclePurchases();
+    }
+
+    /**
+     * Le cercle de repli : le deuxième de la liste, comme avant, ou le premier si elle n'en a qu'un.
+     * La liste ne doit pas être vide.
+     */
+    private modelCircle defaultCircle() {
+        return listOfCircle.size() > 1 ? listOfCircle.get(1) : listOfCircle.get(0);
+    }
+
+    /**
+     * @return le cercle demandé, le cercle de repli s'il n'existe pas, ou {@code null} si la liste
+     * des cercles est vide
+     */
+    @Nullable
     public modelCircle getModelForCircle(String id_Circle) {
+        if (listOfCircle.isEmpty()) return null;
 
-        modelCircle Circle = listOfCircle.get(1);
+        modelCircle Circle = defaultCircle();
         for (modelCircle modelForCircle : listOfCircle) {
-            if (modelForCircle.getIdCircle().equals(id_Circle)) {
+            if (modelForCircle.getIdCircle() != null && modelForCircle.getIdCircle().equals(id_Circle)) {
                 Circle = modelForCircle;
                 break;
             }
@@ -56,7 +98,7 @@ public class fonctionCompilCircleRule {
         int MaxSize = 5;
         if (!listOfCircle.isEmpty()) {
 
-            if (isUserReported24h(userWs.getIdUser())) {
+            if (isUserReported24h(idUser())) {
                 return getModelForCircle("5tV79Qge").getNumberUserConvers();
             } else if (circlePurchaseSelected != null) {
                 if (circlePurchaseSelected.isNumberUserConvers()) {
@@ -69,7 +111,7 @@ public class fonctionCompilCircleRule {
                 }
             } else {
 
-                for (modelCirclePurchase circlePurchase : userWs.getModelCirclePurchases()) {
+                for (modelCirclePurchase circlePurchase : purchases()) {
                     if (circlePurchase.isNumberUserConvers()) {
 
                         for (modelCircle circle : listOfCircle) {
@@ -93,11 +135,11 @@ public class fonctionCompilCircleRule {
     public int getLawnLevel() {
         int level = 0;
         if (!listOfCircle.isEmpty()) {
-            if (isUserReported24h(userWs.getIdUser())) {
+            if (isUserReported24h(idUser())) {
                 return getModelForCircle("5tV79Qge").getLawLevel();
             } else {
                 for (modelCircle circle : listOfCircle) {
-                    if (circle.getIdCircle().equals(getActualCircle().getIdCircle())) {
+                    if (idCircleCurrent != null && idCircleCurrent.equals(circle.getIdCircle())) {
                         level = circle.getLawLevel();
                         break;
                     }
@@ -112,7 +154,7 @@ public class fonctionCompilCircleRule {
         long maxTime = 7200000;
         if (!listOfCircle.isEmpty()) {
 
-            if (isUserReported24h(userWs.getIdUser())) {
+            if (isUserReported24h(idUser())) {
                 return getModelForCircle("5tV79Qge").getTimeDisplays();
             } else if (circlePurchaseSelected != null) {
                 if (circlePurchaseSelected.isTimeDisplays()) {
@@ -125,7 +167,7 @@ public class fonctionCompilCircleRule {
                 }
             } else {
 
-                for (modelCirclePurchase circlePurchase : userWs.getModelCirclePurchases()) {
+                for (modelCirclePurchase circlePurchase : purchases()) {
                     if (circlePurchase.isTimeDisplays()) {
 
                         for (modelCircle circle : listOfCircle) {
@@ -151,7 +193,7 @@ public class fonctionCompilCircleRule {
         int MaxSize = 2;
         if (!listOfCircle.isEmpty()) {
 
-            if (isUserReported24h(userWs.getIdUser())) {
+            if (isUserReported24h(idUser())) {
                 return getModelForCircle("5tV79Qge").getSizeExtraUser();
             } else if (circlePurchaseSelected != null) {
                 if (circlePurchaseSelected.isSizeExtraUser()) {
@@ -164,7 +206,7 @@ public class fonctionCompilCircleRule {
                 }
             } else {
 
-                for (modelCirclePurchase circlePurchase : userWs.getModelCirclePurchases()) {
+                for (modelCirclePurchase circlePurchase : purchases()) {
                     if (circlePurchase.isSizeExtraUser()) {
 
                         for (modelCircle circle : listOfCircle) {
@@ -207,7 +249,7 @@ public class fonctionCompilCircleRule {
         int MaxSize = 0;
         if (!listOfCircle.isEmpty()) {
 
-            if (isUserReported24h(userWs.getIdUser())) {
+            if (isUserReported24h(idUser())) {
                 return getModelForCircle("5tV79Qge").getNumberExtraUser();
             } else if (circlePurchaseSelected != null) {
                 if (circlePurchaseSelected.isNumberExtraUser()) {
@@ -220,7 +262,7 @@ public class fonctionCompilCircleRule {
                 }
             } else {
 
-                for (modelCirclePurchase circlePurchase : userWs.getModelCirclePurchases()) {
+                for (modelCirclePurchase circlePurchase : purchases()) {
                     if (circlePurchase.isNumberExtraUser()) {
 
                         for (modelCircle circle : listOfCircle) {
@@ -242,13 +284,14 @@ public class fonctionCompilCircleRule {
         return MaxSize;
     }
 
+    @Nullable
     public modelCircle getActualCircle() {
         if (!listOfCircle.isEmpty()) {
-            modelCircle modelCircle = listOfCircle.get(1);
-            if (isUserReported24h(userWs.getIdUser())) {
+            modelCircle modelCircle = defaultCircle();
+            if (isUserReported24h(idUser())) {
                 return getModelForCircle("5tV79Qge");
             } else {
-                for (modelCirclePurchase circlePurchase : userWs.getModelCirclePurchases()) {
+                for (modelCirclePurchase circlePurchase : purchases()) {
                     if (circlePurchase.isCircle()) {
                         for (modelCircle circle : listOfCircle) {
                             if (circle.getIdCircle().equals(circlePurchase.getIdCircle())) {
@@ -266,10 +309,10 @@ public class fonctionCompilCircleRule {
         boolean valueReturn = defaultValue;
         modelCircle circle = getActualCircle();
         if (!listOfCircle.isEmpty()) {
-            if (isUserReported24h(userWs.getIdUser())) {
+            if (isUserReported24h(idUser())) {
                 return false;
             } else {
-                for (modelCirclePurchase circlePurchase : userWs.getModelCirclePurchases()) {
+                for (modelCirclePurchase circlePurchase : purchases()) {
                     if (circlePurchase.getIdCircle().equals(circle.getIdCircle())) {
                         if (circlePurchase.isCircle()) {
                             // les identifiants de ressources ne sont plus des constantes de

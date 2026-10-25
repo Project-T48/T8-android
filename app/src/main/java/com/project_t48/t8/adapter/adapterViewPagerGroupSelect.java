@@ -92,9 +92,10 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter {
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         Log.e("onBindViewHolder", "onBindViewHolder: ");
         final item item = ((item) holder);
-        holderHashMap.remove(itemTags.get(position));
-        holderHashMap.put(itemTags.get(position), item);
+        // la ligne n'est publiée qu'une fois son adaptateur créé : le fil du flux la lit dès qu'elle est
+        // dans la table, et son adaptateur de groupes y valait null jusque-là
         item.lancement(itemTags.get(position), activity);
+        holderHashMap.put(itemTags.get(position), item);
     }
 
     @Override

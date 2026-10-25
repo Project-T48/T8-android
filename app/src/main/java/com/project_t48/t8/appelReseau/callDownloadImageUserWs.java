@@ -21,6 +21,8 @@ import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionCommonDownloadBitmap;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionRounted;
+import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUserWs;
 
 import org.jetbrains.annotations.NotNull;
@@ -127,25 +129,30 @@ public class callDownloadImageUserWs {
                 });
             }
 
+            final String idUser = modelUserWsArrayList.get(finalI).getIdUser();
             if (adapterMessageGroup != null) {
                 fonctionCallHandlerSecure.runOnUiThread(() -> {
                     for (int n = 0; n < adapterMessageGroup.getItemCount(); n++) {
-                        if (adapterMessageGroup.getItemCount() > n && adapterMessageGroup.getItemNormal(n) != null && !adapterMessageGroup.getItemNormal(n).isDownload()
-                                || (getImageUser(modelUserWsArrayList.get(finalI).getIdUser()) != bitmap[0]))
-                            if (modelUserWsArrayList.get(finalI).getIdUser().equals(adapterMessageGroup.getItemNormal(n).getIdUser())) {
-                                adapterMessageGroup.notifyItemChanged(n);
-                                adapterMessageGroup.getItemNormal(n).setDownload(true);
-                            }
+                        // une ligne d'attente (null) ou un message d'un autre auteur n'est pas concerné ;
+                        // la condition mélangeait && et || et déréférençait quand même la ligne nulle
+                        final modelMessageGroup message = adapterMessageGroup.getItemNormal(n);
+                        if (message == null || !idUser.equals(message.getIdUser())) continue;
+
+                        if (!message.isDownload() || getImageUser(idUser) != bitmap[0]) {
+                            adapterMessageGroup.notifyItemChanged(n);
+                            message.setDownload(true);
+                        }
                     }
                 });
             } else if (adapterGroupT8 != null) {
                 fonctionCallHandlerSecure.runOnUiThread(() -> {
                     for (int n = 0; n < adapterGroupT8.getItemCount(); n++) {
-                        if (adapterGroupT8.getItemCount() > n
-                                || (getImageUser(modelUserWsArrayList.get(finalI).getIdUser()) != bitmap[0]))
-                            if (modelUserWsArrayList.get(finalI).getIdUser().equals(adapterGroupT8.getItemGroup(finalI).getIdUser())) {
-                                adapterGroupT8.notifyItemChanged(n);
-                            }
+                        // la position de la liste des groupes, pas celle de l'utilisateur dans la liste
+                        // des profils téléchargés : finalI désignait le mauvais élément
+                        final modelGroup group = adapterGroupT8.getItemGroup(n);
+                        if (group != null && idUser.equals(group.getIdUser())) {
+                            adapterGroupT8.notifyItemChanged(n);
+                        }
                     }
                 });
             }

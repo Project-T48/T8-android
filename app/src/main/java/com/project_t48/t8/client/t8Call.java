@@ -3,6 +3,7 @@ package com.project_t48.t8.client;
 
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -102,6 +103,14 @@ public final class t8Call {
      * résultat n'intéresse pas l'écran.
      */
     public static void run(@NonNull Runnable action) {
-        POOL.execute(action);
+        POOL.execute(() -> {
+            try {
+                action.run();
+            } catch (Exception e) {
+                // une exception qui s'échappe d'un fil du pool arrête toute l'application : l'action
+                // est sans réponse attendue, il n'y a personne à qui la rendre
+                Log.e("t8Call", "action en arrière-plan : " + e, e);
+            }
+        });
     }
 }

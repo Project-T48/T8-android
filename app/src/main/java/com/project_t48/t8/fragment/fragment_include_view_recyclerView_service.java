@@ -90,7 +90,12 @@ import java.util.concurrent.Executors;
  */
 public class fragment_include_view_recyclerView_service implements fonctionT8Dialog.ListenerActionButtonChat, fonctionT8Dialog.ActionCamera, fonctionSecureDataForSQL.CancelForProtected, adapterInternalItemMessage.inflaterContentMedia, interfaceOnLoadMoreListener, fonctionPickerSelect.FonctionPickerResult {
 
-    private static final HashMap<String, Long> timeDisplayForUser = new HashMap<>();
+    /**
+     * La durée d'affichage d'un message par auteur. Lue par les fils du flux comme par l'affichage :
+     * la table est concurrente, et n'est remplie qu'avec une règle établie (voir
+     * {@link fonctionCompilCircleRule#isResolved()}).
+     */
+    private static final ConcurrentHashMap<String, Long> timeDisplayForUser = new ConcurrentHashMap<>();
 
     /**
      * Le contexte de la vue.
@@ -190,10 +195,14 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
     public static boolean isObsolete(long date, @NonNull String idUser) {
 
         long DateDisplay = new Timestamp(System.currentTimeMillis()).getTime() - date;
-        if (!timeDisplayForUser.containsKey(idUser) || timeDisplayForUser.get(idUser) == null) {
-            timeDisplayForUser.put(idUser, new fonctionCompilCircleRule(idUser, null).getTimeDisplayMessageRule());
+        Long limit = idUser != null ? timeDisplayForUser.get(idUser) : null;
+        if (limit == null) {
+            final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(idUser, null);
+            limit = rule.getTimeDisplayMessageRule();
+            // un profil encore inconnu donne la règle par défaut : la garder figerait cette valeur
+            if (idUser != null && rule.isResolved()) timeDisplayForUser.put(idUser, limit);
         }
-        return DateDisplay > timeDisplayForUser.get(idUser);
+        return DateDisplay > limit;
     }
 
     /**
@@ -222,26 +231,47 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
      * @param reported the reported
      */
     public void displayMessageReport(@NonNull modelReportedWsResponse reported) {
-        boolean continueT = true;
-        Map<String, modelGroup> mapGroupConnected = getMapGroupConnected();
-        for (Map.Entry<String, modelGroup> entry : mapGroupConnected.entrySet()) {
-            ArrayList<modelMessageGroup> tempoList = entry.getValue().getInfoMessage().getMessageGroups();
-            if (tempoList != null) {
+        // idExtra désigne le message signalé
+        final String idMessage = reported.getIdExtra();
+        if (idMessage == null) return;
+
+        final Map<String, modelGroup> mapGroupConnected = getMapGroupConnected();
+        final Map<String, modelGroup> snapshot;
+        synchronized (mapGroupConnected) {
+            snapshot = new HashMap<>(mapGroupConnected);
+        }
+
+        for (Map.Entry<String, modelGroup> entry : snapshot.entrySet()) {
+            final modelGroup group = entry.getValue();
+            final ArrayList<modelMessageGroup> tempoList = group != null && group.getInfoMessage() != null
+                    ? group.getInfoMessage().getMessageGroups() : null;
+            if (tempoList == null) continue;
+
+            int found = -1;
+            synchronized (tempoList) {
                 for (int i = 0; i < tempoList.size(); i++) {
-                    if (tempoList.get(i).getIdMessage().equals(reported.getIdExtra())) {
-                        tempoList.get(i).setUserReported(true);
-                        int finalI = i;
-                        fonctionCallHandlerSecure.runOnUiThread(() -> {
-                            if (getCurrentGroup().getIdGroup().equals(reported.getIdExtra())) {
-                                adapter.notifyItemChanged(finalI);
-                            }
-                        });
-                        continueT = false;
+                    final modelMessageGroup message = tempoList.get(i);
+                    if (message != null && idMessage.equals(message.getIdMessage())) {
+                        message.setUserReported(true);
+                        found = i;
                         break;
                     }
                 }
             }
-            if (!continueT) break;
+            if (found < 0) continue;
+
+            // c'était l'identifiant du message que l'on comparait à celui du groupe affiché ; c'est le
+            // groupe où le message a été trouvé qui doit être celui de l'écran
+            final String idGroupOfMessage = entry.getKey();
+            final int position = found;
+            fonctionCallHandlerSecure.runOnUiThread(() -> {
+                final modelGroup shown = getCurrentGroup();
+                if (adapter != null && shown != null && idGroupOfMessage != null
+                        && idGroupOfMessage.equals(shown.getIdGroup())) {
+                    adapter.notifyItemChanged(position);
+                }
+            });
+            return;
         }
     }
 
@@ -312,11 +342,8 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
      */
     private void displayMessage(@Nullable ArrayList<modelMessageGroup> items, @Nullable modelMessageGroup item, Boolean reverseOrder) {
 
-        if (adapter.isReloading() != null && adapter.isReloading()) {
-            fonctionCallHandlerSecure.runOnUiThread(() -> {
-                adapter.notifyItemRemoved(0);
-            });
-        }
+        // la ligne d'attente d'un rechargement est retirée par l'adaptateur quand ce qu'elle attend
+        // arrive : en annoncer le retrait ici, sans la retirer de la liste, désaccordait RecyclerView
         if (items != null && !items.isEmpty()) {
             adapter.addAll(items, reverseOrder);
         } else if (item != null) {
@@ -809,13 +836,17 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
             ArrayList<String> idGroups = new ArrayList<String>();
             idGroups.add(getCurrentGroup().getIdGroup());
             new fonctionLoadMessages(context, idGroups, hashMapForMessage -> {
+                final String idGroup = getCurrentGroup().getIdGroup();
+                final ArrayList<modelMessageGroup> received = hashMapForMessage.get(idGroup);
 
-                for (modelMessageGroup messageGroup : hashMapForMessage.get(getCurrentGroup().getIdGroup())) {
-                    if (!idUserArrayList.contains(messageGroup.getIdUser())) {
-                        idUserArrayList.add(messageGroup.getIdUser());
-                    }
-                }
                 try {
+                    if (received != null) {
+                        for (modelMessageGroup messageGroup : received) {
+                            if (messageGroup != null && !idUserArrayList.contains(messageGroup.getIdUser())) {
+                                idUserArrayList.add(messageGroup.getIdUser());
+                            }
+                        }
+                    }
                     // les profils alimentent le cache d'affichage ; l'écran n'attend rien de leur
                     // arrivée, les messages sont déjà là
                     new fonctionLoadUsers(context, new fonctionLoadUsers.listener() {
@@ -828,22 +859,39 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                         public void FinishedUserForRequestGroup(ArrayList<modelRequestGroup> requestGroupUsers) {
 
                         }
-                    }, idUserArrayList, getCurrentGroup().getIdGroup()).send();
-                    if (hashMapForMessage.isEmpty()) {
-                        fonctionSnackBarService.make(context, context.getResources().getString(R.string.Error_load_Message_title), Snackbar.LENGTH_LONG).show();
-
-                    } else {
-
-                        if (getMapMessageGroups(getCurrentGroup().getIdGroup()) != null) {
-                            addMessageToGroup(getCurrentGroup().getIdGroup(), true, hashMapForMessage.get(getCurrentGroup().getIdGroup()));
-
-                        }
-                    }
-
+                    }, idUserArrayList, idGroup).send();
                 } catch (Exception | Error e) {
                     e.printStackTrace();
                 }
+
+                final ArrayList<modelMessageGroup> current = getMapMessageGroups(idGroup);
+                if (received == null || current == null) {
+                    fonctionSnackBarService.make(context, context.getResources().getString(R.string.Error_load_Message_title), Snackbar.LENGTH_LONG).show();
+                    adapter.removeReload();
+                    return;
+                }
+
+                // le serveur rend tous les messages du groupe, pas une page : on ne garde que ceux que la
+                // liste n'a pas, sans quoi chaque rechargement la doublait
+                final java.util.HashSet<String> known = new java.util.HashSet<>();
+                synchronized (current) {
+                    for (modelMessageGroup message : current) {
+                        if (message != null && message.getIdMessage() != null) known.add(message.getIdMessage());
+                    }
+                }
+                final ArrayList<modelMessageGroup> missing = new ArrayList<>();
+                for (modelMessageGroup message : received) {
+                    if (message != null && message.getIdMessage() != null && known.add(message.getIdMessage())) {
+                        missing.add(message);
+                    }
+                }
+
+                // addAll retire la ligne d'attente, annonce l'insertion et lève l'indicateur de chargement :
+                // celui-ci restait levé, et le rechargement ne repartait plus
+                adapter.addAll(missing, true);
             }, (raison) -> {
+                // la ligne d'attente ne doit pas rester après un échec
+                adapter.removeReload();
                 if (fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, context)) {
                     if (interfaceMessageGroup != null) {
                         interfaceMessageGroup.disconnectFromAllGroup();
@@ -853,7 +901,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                 fonctionSnackBarService.make(context, context.getResources().getString(R.string.error_text_url_server), Snackbar.LENGTH_LONG).show();
 
             }).send();
-                }
+        }
     }
 
     /**

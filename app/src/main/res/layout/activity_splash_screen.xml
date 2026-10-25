@@ -54,7 +54,6 @@
         android:background="@drawable/shadow_type2"
         android:backgroundTint="@color/color_Blue_Grey_var_4"
         android:padding="8dp"
-        android:text="@string/app_version"
         android:textColor="@color/splash_text"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

@@ -17,6 +17,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.constraintlayout.widget.ConstraintLayout;
 
+import com.project_t48.t8.BuildConfig;
 import com.project_t48.t8.R;
 import com.project_t48.t8.client.sessionExpiry;
 import com.project_t48.t8.client.t8Call;
@@ -99,12 +100,13 @@ public class activityFirst extends AppCompatActivity implements fonctionFirstAct
         int versionActual = (fonctionUserPreferences.getActualVersionModule().getVersionT8());
         if (versionActual == 0) {
             modelActualVersionModule actualVersion = fonctionUserPreferences.getActualVersionModule();
-            actualVersion.setVersionT8(this.getResources().getInteger(R.integer.app_version_code));
+            actualVersion.setVersionT8(BuildConfig.VERSION_CODE);
             fonctionUserPreferences.setActualVersionModule(actualVersion);
         }
 
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
         info_chargement = findViewById(R.id.info_chargement);
+        ((TextView) findViewById(R.id.app_version)).setText(BuildConfig.VERSION_NAME);
         View logos = findViewById(R.id.turned);
 
         // on s'assure que la machine dispose d'un id unique long

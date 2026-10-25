@@ -30,7 +30,6 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.animation.AnimationUtils;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -616,7 +615,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         send_display_photo_release.setOnClickListener(v -> {
             // un enregistrement manqué ne part pas : le chemin envoyé désignerait un fichier absent
             if (!fonctionProtectedUser.save(file, imageEncode)) {
-                fonctionSnackBarService.make(context, "Impossible d'enregistrer la photo", Snackbar.LENGTH_SHORT).show();
+                fonctionSnackBarService.make(context, context.getString(R.string.camera_photo_save_failed), Snackbar.LENGTH_SHORT).show();
                 return;
             }
             alertDialog.dismiss();
@@ -630,7 +629,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         add_message_display_photo_release.setText(context.getResources().getText(R.string.Camera_prepare));
         add_message_display_photo_release.setOnClickListener(v -> {
             if (!fonctionProtectedUser.save(file, imageEncode)) {
-                fonctionSnackBarService.make(context, "Impossible d'enregistrer la photo", Snackbar.LENGTH_SHORT).show();
+                fonctionSnackBarService.make(context, context.getString(R.string.camera_photo_save_failed), Snackbar.LENGTH_SHORT).show();
                 return;
             }
             alertDialog.dismiss();
@@ -1010,52 +1009,6 @@ public class fonctionT8Dialog extends AppCompatActivity {
         layoutContentPopup.addView(viewotherlayout);
         alertDialog.setView(view);
         alertDialog.show();
-    }
-
-    /**
-     * Display permission alert dialog.
-     *
-     * @param activity the activity
-     * @param listener the listener
-     * @return the alert dialog
-     */
-    public AlertDialog displayPermission(@NonNull Activity activity, View.OnClickListener listener) {
-        alertDialog =
-                CreateDialogForPopupType(R.style.AnimationTheme, android.graphics.Color.TRANSPARENT, R.drawable.info, R.color.color_Green, R.string.Permission_title, null, true);
-
-        viewotherlayout = vi.inflate(R.layout.content_block_autorisation, layoutContentPopup, false);
-
-        message = viewotherlayout.findViewById(R.id.MessagePermissionTitle);
-        message.setText(R.string.Permission_message);
-
-        label_camera = viewotherlayout.findViewById(R.id.label_permission_camera);
-        label_camera.setText(R.string.Permission_camera);
-        fonctionUserPreferences.ApplyThemeForView(label_camera, -1);
-        fonctionUserPreferences.ApplyThemeForView(viewotherlayout.findViewById(R.id.layout_central_autorisation), -1);
-
-        label_external_storage = viewotherlayout.findViewById(R.id.label_permission_storage_externe);
-        label_external_storage.setText(R.string.Permission_external_storage);
-        fonctionUserPreferences.ApplyThemeForView(label_external_storage, -1);
-
-        button_no = viewotherlayout.findViewById(R.id.button_denied_permission);
-        button_no.setText(R.string.Permission_denied);
-        button_no.setOnClickListener(v -> {
-            alertDialog.cancel();
-            activity.finishAffinity();
-            activity.finishAndRemoveTask();
-            activity.finish();
-            System.exit(0);
-        });
-        button_yes = viewotherlayout.findViewById(R.id.button_validation_permission);
-        button_yes.setText(R.string.Permission_reload);
-        button_yes.setOnClickListener(listener);
-
-        layoutContentPopup.addView(viewotherlayout);
-        alertDialog.setView(view);
-        if (!((Activity) context).isFinishing()) {
-            alertDialog.show();
-        }
-        return alertDialog;
     }
 
     /**

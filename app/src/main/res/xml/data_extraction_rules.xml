@@ -10,6 +10,8 @@
       - idUniqueGenerate*.json : identifiant d'installation — le restaurer ferait partager le même
         identifiant à deux appareils, alors que le serveur ne garde qu'un flux par appareil ;
       - idUserCurrent.json : l'utilisateur courant, qui n'a de sens qu'avec sa session.
+      - T8, T8_capture : médias déchiffrés des groupes et prises de vue en attente d'envoi ;
+        ils sont privés à l'appareil et se retéléchargent depuis le serveur.
 
     allowBackup est à false dans le manifeste : la sauvegarde dans le nuage est coupée. Ces règles
     couvrent le transfert d'appareil à appareil et gardent le résultat juste si cela change.
@@ -24,6 +26,8 @@
         <exclude domain="file" path="idUniqueGenerate.json" />
         <exclude domain="file" path="idUniqueGenerateToFile.json" />
         <exclude domain="file" path="idUserCurrent.json" />
+        <exclude domain="file" path="T8" />
+        <exclude domain="file" path="T8_capture" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="t7-session.xml" />
@@ -34,5 +38,7 @@
         <exclude domain="file" path="idUniqueGenerate.json" />
         <exclude domain="file" path="idUniqueGenerateToFile.json" />
         <exclude domain="file" path="idUserCurrent.json" />
+        <exclude domain="file" path="T8" />
+        <exclude domain="file" path="T8_capture" />
     </device-transfer>
 </data-extraction-rules>

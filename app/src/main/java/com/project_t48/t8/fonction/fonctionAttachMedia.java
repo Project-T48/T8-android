@@ -8,6 +8,7 @@ import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkManager;
 import androidx.work.WorkRequest;
 
+import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.client.sessionExpiry;
 import com.project_t48.t8.client.t8Call;
@@ -113,7 +114,7 @@ public final class fonctionAttachMedia {
     private void tellRejected(int count, boolean sessionLost) {
         T8Context.getHandler().post(() -> {
             fonctionSnackBarService.make(context,
-                    count + (count > 1 ? " médias non envoyés" : " média non envoyé"),
+                    context.getResources().getQuantityString(R.plurals.media_not_sent, count, count),
                     Snackbar.LENGTH_LONG).show();
             if (sessionLost) sessionExpiry.handle(T8Context.getAppContext());
         });

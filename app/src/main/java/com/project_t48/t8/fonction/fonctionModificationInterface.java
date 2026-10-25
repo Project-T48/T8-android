@@ -327,7 +327,7 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
             overlay.setVisibility(View.GONE);
             closeButton.setVisibility(View.GONE);
             if (shown) {
-                fonctionSnackBarService.make(context, "Caméra indisponible", Snackbar.LENGTH_SHORT).show();
+                fonctionSnackBarService.make(context, context.getString(R.string.camera_unavailable), Snackbar.LENGTH_SHORT).show();
             }
         });
         // Rien ne fermait la caméra quand l'écran qui la porte disparaît (page quittée, conversation
@@ -374,7 +374,7 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
                         } else {
                             // le micro tenu par un appel ou une autre application fait échouer
                             // l'enregistreur : l'écran restait muet
-                            fonctionSnackBarService.make(context, "Impossible de démarrer l'enregistrement",
+                            fonctionSnackBarService.make(context, context.getString(R.string.camera_record_failed),
                                     Snackbar.LENGTH_SHORT).show();
                         }
                     }));

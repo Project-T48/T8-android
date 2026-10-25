@@ -32,7 +32,6 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.UUID;
@@ -72,7 +71,6 @@ public class serviceUploadFile extends Worker {
      * liste des médias et le texte du message — dépasse vite les 10 Ko que {@link Data} accepte.
      */
     private static final String KEY_PAYLOAD = "payload";
-    private static final String KEY_ID = "id";
     private static final String DIRECTORY_PAYLOADS = "uploads";
 
     private static final String NOTIFICATION_CHANNEL_ID = "t8_upload";
@@ -89,6 +87,17 @@ public class serviceUploadFile extends Worker {
     private static final long UPLOAD_TIMEOUT_MINUTES = 9;
 
     private static final String DEFAULT_MIME = "application/octet-stream";
+
+    private static final Gson GSON = new Gson();
+
+    /**
+     * Le sort d'un dépôt. Un échec définitif — dossier invalide, média sans chemin, fichier supprimé
+     * entre-temps — ne s'arrangera pas au second essai : il était pourtant retenté jusqu'à
+     * {@link #MAX_ATTEMPTS} fois, avec le délai exponentiel de WorkManager entre chaque.
+     */
+    private enum Outcome {
+        OK, RETRY, FAIL
+    }
 
     /**
      * Les appels en vol, pour les couper si le système arrête le travail.
@@ -120,7 +129,6 @@ public class serviceUploadFile extends Worker {
      */
     @NonNull
     public static Data generateParams(
-            int id,
             @NonNull String dir,
             @NonNull ArrayList<modelMediaSend> modelMediaSends,
             @Nullable String idGroup,
@@ -133,7 +141,7 @@ public class serviceUploadFile extends Worker {
         job.message = message;
         job.medias = modelMediaSends;
 
-        final Data.Builder data = new Data.Builder().putInt(KEY_ID, id);
+        final Data.Builder data = new Data.Builder();
         final String name = UUID.randomUUID() + ".json";
         if (writePayload(payloadFile(name), job)) data.putString(KEY_PAYLOAD, name);
         else Log.w(TAG, "commande de dépôt non écrite : le travail échouera");
@@ -150,7 +158,7 @@ public class serviceUploadFile extends Worker {
 
     private static boolean writePayload(@NonNull File file, @NonNull payload job) {
         try (Writer writer = Files.newBufferedWriter(file.toPath(), StandardCharsets.UTF_8)) {
-            new Gson().toJson(job, writer);
+            GSON.toJson(job, writer);
             return true;
         } catch (IOException | RuntimeException e) {
             Log.w(TAG, "écriture de la commande : " + e);
@@ -162,16 +170,24 @@ public class serviceUploadFile extends Worker {
     private static payload readPayload(@NonNull File file) {
         if (!file.isFile()) return null;
         try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
-            return new Gson().fromJson(reader, payload.class);
+            return GSON.fromJson(reader, payload.class);
         } catch (IOException | RuntimeException e) {
             Log.w(TAG, "lecture de la commande : " + e);
             return null;
         }
     }
 
+    /**
+     * Le temps qu'une prise de vue reste dans le dossier privé : de quoi attendre un envoi différé,
+     * pas de quoi encombrer l'appareil.
+     */
+    private static final long CAPTURE_MAX_AGE_MS = TimeUnit.DAYS.toMillis(30);
+
     @NonNull
     @Override
     public Result doWork() {
+        fonctionUserPreferences.purgeOldCaptures(CAPTURE_MAX_AGE_MS);
+
         final String name = getInputData().getString(KEY_PAYLOAD);
         final File file = name != null ? payloadFile(name) : null;
         final payload job = file != null ? readPayload(file) : null;
@@ -183,8 +199,15 @@ public class serviceUploadFile extends Worker {
         }
 
         if (!job.uploaded) {
-            if (!uploadAll(job)) {
+            final Outcome outcome = uploadAll(job);
+            if (outcome != Outcome.OK) {
+                // arrêté par le système : l'essai ne compte pas, il reprendra
                 if (isStopped()) return Result.retry();
+                if (outcome == Outcome.FAIL) {
+                    notifyFailure(job);
+                    file.delete();
+                    return Result.failure();
+                }
                 return giveUpOrRetry(file, job);
             }
             job.uploaded = true;
@@ -216,11 +239,12 @@ public class serviceUploadFile extends Worker {
     /**
      * Dépose tous les fichiers, quelques-uns à la fois, et attend la fin.
      *
-     * @return vrai si chaque fichier est arrivé
+     * @return {@link Outcome#OK} si chaque fichier est arrivé, {@link Outcome#FAIL} si l'un ne peut
+     * jamais l'être, sinon {@link Outcome#RETRY}
      */
-    private boolean uploadAll(@NonNull payload job) {
+    private Outcome uploadAll(@NonNull payload job) {
         final String dir = sanitizeDir(job.dir);
-        if (dir.isEmpty()) return false;
+        if (dir.isEmpty()) return Outcome.FAIL;
 
         final String token = new sessionStorageAndroid(getApplicationContext()).sessionToken();
         final OkHttpClient client = new OkHttpClient.Builder()
@@ -231,6 +255,7 @@ public class serviceUploadFile extends Worker {
 
         final int total = job.medias.size();
         final AtomicInteger succeeded = new AtomicInteger();
+        final AtomicInteger permanent = new AtomicInteger();
         final CountDownLatch finished = new CountDownLatch(total);
         final ExecutorService pool = Executors.newFixedThreadPool(Math.min(total, MAX_PARALLEL_UPLOADS));
 
@@ -238,7 +263,12 @@ public class serviceUploadFile extends Worker {
             for (modelMediaSend media : job.medias) {
                 pool.execute(() -> {
                     try {
-                        if (upload(client, media, dir, token)) succeeded.incrementAndGet();
+                        switch (upload(client, media, dir, token)) {
+                            case OK -> succeeded.incrementAndGet();
+                            case FAIL -> permanent.incrementAndGet();
+                            case RETRY -> {
+                            }
+                        }
                     } catch (Exception e) {
                         Log.w(TAG, "dépôt : " + e);
                     } finally {
@@ -255,21 +285,23 @@ public class serviceUploadFile extends Worker {
         } finally {
             pool.shutdownNow();
         }
-        return succeeded.get() == total;
+        if (permanent.get() > 0) return Outcome.FAIL;
+        return succeeded.get() == total ? Outcome.OK : Outcome.RETRY;
     }
 
     /**
      * Dépose un fichier.
      *
-     * @return vrai si le serveur l'a accepté
+     * @return {@link Outcome#OK} si le serveur l'a accepté, {@link Outcome#FAIL} si le média n'a pas de
+     * fichier à déposer, sinon {@link Outcome#RETRY}
      */
-    private boolean upload(@NonNull OkHttpClient client, @NonNull modelMediaSend media,
+    private Outcome upload(@NonNull OkHttpClient client, @NonNull modelMediaSend media,
                            @NonNull String dir, @Nullable String token) throws IOException {
         final modelMedia selected = media.getMediaSelectedBrut();
-        if (selected == null || selected.getPath() == null) return false;
+        if (selected == null || selected.getPath() == null) return Outcome.FAIL;
 
         final File file = new File(selected.getPath());
-        if (!file.isFile()) return false;
+        if (!file.isFile()) return Outcome.FAIL;
 
         final String fileName = selected.getName() != null ? selected.getName() : file.getName();
         final Context context = getApplicationContext();
@@ -313,7 +345,7 @@ public class serviceUploadFile extends Worker {
         try (Response response = call.execute()) {
             // un code d'erreur n'est pas une exception pour OkHttp : sans ce contrôle, un dépôt
             // refusé comptait comme réussi
-            return response.isSuccessful();
+            return response.isSuccessful() ? Outcome.OK : Outcome.RETRY;
         } finally {
             calls.remove(call);
             notifications.cancel(notificationId);
@@ -376,7 +408,7 @@ public class serviceUploadFile extends Worker {
         message.setIdGroup(job.idGroup);
         message.setIdMessage(job.idMessage);
         message.setIdUser(fonctionUserPreferences.getIdUserCurrent());
-        message.setDate(new Timestamp(System.currentTimeMillis()).getTime());
+        message.setDate(System.currentTimeMillis());
         message.setMessage(job.message);
         message.setKeyMessage(messageKey);
         webSocketHiF.sendMsgMessage(message);

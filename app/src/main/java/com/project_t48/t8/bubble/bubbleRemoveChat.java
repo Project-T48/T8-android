@@ -16,6 +16,11 @@ public class bubbleRemoveChat {
     private final View removeRoot;
     private final ImageView removeImg;
     private final WindowManager mWindowManager;
+    /**
+     * Vrai entre l'ajout de la fenêtre et son retrait ({@code isAttachedToWindow()} reste faux jusqu'au
+     * premier dessin).
+     */
+    private boolean added = false;
 
     public bubbleRemoveChat(@NonNull LayoutInflater inflater, WindowManager windowManager) {
         this.mWindowManager = windowManager;
@@ -32,11 +37,21 @@ public class bubbleRemoveChat {
         removeRoot.setVisibility(View.GONE);
         removeImg = removeRoot.findViewById(R.id.remove_img);
         mWindowManager.addView(removeRoot, paramsRemove);
-
+        added = true;
     }
 
+    /**
+     * Retire la fenêtre de suppression, si elle est posée : le service peut s'arrêter deux fois, ou
+     * l'ajout avoir échoué, et {@code removeView} lève alors une {@code IllegalArgumentException}.
+     */
     public void remove() {
-        mWindowManager.removeView(removeRoot);
+        if (!added) return;
+        added = false;
+        try {
+            mWindowManager.removeView(removeRoot);
+        } catch (IllegalArgumentException ignored) {
+            // déjà retirée par le système
+        }
     }
 
     public View getRemoveRoot() {

@@ -115,7 +115,8 @@ public class fonctionPickerSelect implements adapterPicker.InterfacePicker {
                 arrayList.addAll(fonctionUser.readImage(Objects.requireNonNull(context)));
                 for (modelMedia item : arrayList) {
                     adapterPicker.selected selected = new adapterPicker.selected();
-                    new fonctionDecodeBitmap(context).loadBitmapForFonctionPicker(item.getPath(), selected);
+                    // une simple affectation : elle lançait un fil par image de la galerie
+                    selected.setBitmap(item.getPath());
                     selected.setSelected(false);
                     selected.setAnimation(true);
                     selected.setMediaSelectedBrut(item);
@@ -166,6 +167,20 @@ public class fonctionPickerSelect implements adapterPicker.InterfacePicker {
         }).
 
                 start();
+    }
+
+    /**
+     * Le nombre d'éléments actuellement choisis. {@code list} garde aussi les éléments décochés (avec
+     * {@code selected = false}) : sa taille ne diminuait jamais, et après quelques cochages et
+     * décochages la limite était atteinte sans qu'aucun élément ne soit choisi, avec un « déjà choisis »
+     * faux dans le message.
+     */
+    private int selectedCount() {
+        int count = 0;
+        for (adapterPicker.selected entry : list.values()) {
+            if (entry.isSelected()) count++;
+        }
+        return count;
     }
 
     /**
@@ -268,7 +283,7 @@ public class fonctionPickerSelect implements adapterPicker.InterfacePicker {
                     } else {
                         new Thread(() -> {
                             if (!oldsPosition.contains(String.valueOf(position))) {
-                                if (number > list.size()) {
+                                if (number > selectedCount()) {
                                     if (maxSize < Size && (compress && item.getMediaType() == enumRefMedia.simpleImage)) {
                                         new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() -> Snackbar.make(parent,
                                                 context.getResources().getText(R.string.picker_Camera_Resize_Image), Snackbar.LENGTH_SHORT).setTextColor(context.getResources().getColor(R.color.color_Blue_Light)).show())).start();
@@ -290,7 +305,7 @@ public class fonctionPickerSelect implements adapterPicker.InterfacePicker {
                                 } else {
                                     new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() ->
                                             fonctionSnackBarService.make(context, Objects.requireNonNull(context).getResources().getString(R.string.picker_max_number_error_start) + number + Objects.requireNonNull(context).getResources().getString(R.string.picker_max_number_error_end) +
-                                                    list.size(), Snackbar.LENGTH_LONG).show()
+                                                    selectedCount(), Snackbar.LENGTH_LONG).show()
                                     )).start();
                                 }
                             } else {

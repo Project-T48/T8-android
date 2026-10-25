@@ -1,16 +1,14 @@
 package com.project_t48.t8.fonction;
 
-import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Rect;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.View;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.Interpolator;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.jetbrains.annotations.NotNull;
@@ -18,23 +16,13 @@ import org.jetbrains.annotations.NotNull;
 public class fonctionPagerIndicator extends RecyclerView.ItemDecoration {
 
     /**
-     * The Dp.
+     * Les dimensions des points, lues à la première peinture : la densité est celle de l'application,
+     * que {@code Resources.getSystem()} (la densité du système) ne donne pas toujours.
      */
-    private final float DP = Resources.getSystem().getDisplayMetrics().density;
-
-    /**
-     * The Dot background size.
-     */
-    private final int dotBackgroundSize = (int) (DP * 15);
-
-    /**
-     * The Dot size.
-     */
-    private final float dotSize = DP * 6;
-    /**
-     * The Dot padding.
-     */
-    private final float dotPadding = DP * 12;
+    private int dotBackgroundSize;
+    private float dotSize;
+    private float dotPadding;
+    private boolean measured = false;
 
     /**
      * The M interpolator.
@@ -65,9 +53,19 @@ public class fonctionPagerIndicator extends RecyclerView.ItemDecoration {
         this.colorDefault = colorDefault;
         this.colorActive = colorActive;
         mPaint = new Paint();
-        mPaint.setStrokeWidth(dotSize);
         mPaint.setStyle(Paint.Style.FILL_AND_STROKE);
         mPaint.setAntiAlias(true);
+    }
+
+    private void measure(@NonNull RecyclerView parent) {
+        if (measured) return;
+
+        final float density = parent.getResources().getDisplayMetrics().density;
+        dotBackgroundSize = (int) (density * 15);
+        dotSize = density * 6;
+        dotPadding = density * 12;
+        mPaint.setStrokeWidth(dotSize);
+        measured = true;
     }
 
     /**
@@ -81,12 +79,16 @@ public class fonctionPagerIndicator extends RecyclerView.ItemDecoration {
     public void onDrawOver(@NotNull Canvas c, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
         super.onDrawOver(c, parent, state);
 
-        int itemCount;
-        if (parent.getAdapter().getItemCount() <= 0) {
-            itemCount = 1;
-        } else {
-            itemCount = parent.getAdapter().getItemCount();
+        // une exception ici arrête l'application entière, pas seulement l'indicateur : tant que
+        // l'adaptateur ou le gestionnaire ne sont pas posés, ou qu'une mise en page est en cours, on ne
+        // dessine rien
+        final RecyclerView.Adapter<?> adapter = parent.getAdapter();
+        if (adapter == null || !(parent.getLayoutManager() instanceof LinearLayoutManager layoutManager)) {
+            return;
         }
+        measure(parent);
+
+        int itemCount = Math.max(1, adapter.getItemCount());
 
         // center horizontally, calculate width and subtract half from center
         float totalLength = dotSize * itemCount;
@@ -100,7 +102,6 @@ public class fonctionPagerIndicator extends RecyclerView.ItemDecoration {
         drawInactiveIndicators(c, indicatorStartX, indicatorPosY, itemCount);
 
         // find active page (which should be highlighted)
-        fonctionPreCachingLayoutManager layoutManager = (fonctionPreCachingLayoutManager) parent.getLayoutManager();
         int activePosition = layoutManager.findFirstVisibleItemPosition();
         if (activePosition == RecyclerView.NO_POSITION) {
             return;
@@ -108,9 +109,11 @@ public class fonctionPagerIndicator extends RecyclerView.ItemDecoration {
 
         // find offset of active page (if the user is scrolling)
         final View activeChild = layoutManager.findViewByPosition(activePosition);
+        if (activeChild == null || activeChild.getWidth() <= 0) {
+            return;
+        }
         int left = activeChild.getLeft();
         int width = activeChild.getWidth();
-        int right = activeChild.getRight();
 
         // on swipe the active item will be positioned from [-width, 0]
         // interpolate offset for smooth animation
@@ -184,46 +187,5 @@ public class fonctionPagerIndicator extends RecyclerView.ItemDecoration {
     public void getItemOffsets(@NonNull Rect outRect, @NonNull View view, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
         super.getItemOffsets(outRect, view, parent, state);
         outRect.bottom = 0;
-    }
-}
-
-/**
- * The type Auto scroll to timer.
- */
-class autoScrollToTimer {
-
-    private final Handler mHandler = new Handler(Looper.getMainLooper());
-    /**
-     * The Position.
-     */
-    private int position = 0;
-
-    /**
-     * Instantiates a new Auto scroll to timer.
-     *
-     * @param recyclerView the recycler view
-     * @param TimeDisplay  the time display
-     */
-    public autoScrollToTimer(@NonNull RecyclerView recyclerView, int TimeDisplay) {
-        TimeDisplay = TimeDisplay * 1000;
-        int finalTimeDisplay = TimeDisplay;
-        Runnable runnable = new Runnable() {
-            @Override
-            public void run() {
-                position++;
-                fonctionCallHandlerSecure.runOnUiThread(() -> {
-                    if (recyclerView.getAdapter().getItemCount() == position) {
-                        position = 0;
-                        recyclerView.smoothScrollToPosition(0);
-                    } else {
-                        recyclerView.smoothScrollToPosition(position);
-                    }
-                });
-                mHandler.postDelayed(this, finalTimeDisplay);
-            }
-        };
-        if (recyclerView != null && recyclerView.getAdapter() != null && recyclerView.getAdapter().getItemCount() > 1) {
-            mHandler.postDelayed(runnable, TimeDisplay);
-        }
     }
 }

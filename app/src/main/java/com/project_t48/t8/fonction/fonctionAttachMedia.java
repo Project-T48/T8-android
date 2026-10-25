@@ -1,18 +1,23 @@
 package com.project_t48.t8.fonction;
 
 import android.content.Context;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkManager;
 import androidx.work.WorkRequest;
 
+import com.project_t48.t8.T8Context;
+import com.project_t48.t8.client.sessionExpiry;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.service.serviceUploadFile;
 import com.projectt48.T6.enums.enumRefMedia;
 import com.projectt48.T6.model.modelMediaSend;
 import com.projectt48.T6.model.modelMessageGroup;
+import com.projectt48.T7.records.result;
+import com.google.android.material.snackbar.Snackbar;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -27,6 +32,8 @@ import java.util.List;
  * fichiers aura son remplaçant.
  */
 public final class fonctionAttachMedia {
+
+    private static final String TAG = "fonctionAttachMedia";
 
     private final Context context;
     private final modelMessageGroup messageGroup;
@@ -56,18 +63,22 @@ public final class fonctionAttachMedia {
      */
     private void register() {
         final ArrayList<modelMediaSend> accepted = new ArrayList<>();
+        int rejected = 0;
+        boolean sessionLost = false;
+        // une seule fois pour tous les médias : la règle relit les cercles à chaque construction
+        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(
+                fonctionUserPreferences.getIdUserCurrent(), null);
 
         for (modelMediaSend media : mediaContentSends) {
             final String path = media.getMediaSelectedBrut().getPath();
             if (path == null || path.isEmpty()) continue;
 
-            shrinkIfTooLarge(media);
-            accepted.add(media);
+            shrinkIfTooLarge(media, rule);
 
             final String remotePath = mainDir + "/" + messageGroup.getIdUser() + "/" + subDir
                     + "/" + media.getMediaSelectedBrut().getName();
 
-            t8Client.get(context).messages().attachMedia(
+            final result<String> outcome = t8Client.get(context).messages().attachMedia(
                     messageGroup.getIdMessage(),
                     media.getIdSend(),
                     messageGroup.getIdUser(),
@@ -77,19 +88,41 @@ public final class fonctionAttachMedia {
                     remotePath,
                     media.getMediaSelectedBrut().getSize(),
                     media.getDate());
+
+            // La réponse du serveur n'était pas lue : un média refusé (réseau, refus, session perdue)
+            // était quand même déposé, et l'écran ne l'apprenait jamais.
+            if (!outcome.successful()) {
+                Log.w(TAG, "média non enregistré : " + outcome.reason());
+                rejected++;
+                if (sessionExpiry.isSessionLost(outcome.reason())) sessionLost = true;
+                continue;
+            }
+            accepted.add(media);
         }
 
+        if (rejected > 0) tellRejected(rejected, sessionLost);
         if (accepted.isEmpty()) return;
         enqueueUpload(accepted);
     }
 
     /**
+     * Dit à l'utilisateur combien de médias n'ont pas été pris en compte, et le renvoie à la connexion
+     * si sa session est perdue : le contournement de {@code t8Call.run(Supplier, onResult)} laissait
+     * l'utilisateur à session expirée sans retour à la connexion par cet appel.
+     */
+    private void tellRejected(int count, boolean sessionLost) {
+        T8Context.getHandler().post(() -> {
+            fonctionSnackBarService.make(context,
+                    count + (count > 1 ? " médias non envoyés" : " média non envoyé"),
+                    Snackbar.LENGTH_LONG).show();
+            if (sessionLost) sessionExpiry.handle(T8Context.getAppContext());
+        });
+    }
+
+    /**
      * Réduit une image qui dépasse ce que le cercle de l'utilisateur autorise.
      */
-    private void shrinkIfTooLarge(@NonNull modelMediaSend media) {
-        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(
-                fonctionUserPreferences.getIdUserCurrent(), null);
-
+    private void shrinkIfTooLarge(@NonNull modelMediaSend media, @NonNull fonctionCompilCircleRule rule) {
         // getSize() est en Mo, tronqués : seule la longueur du fichier dit s'il dépasse vraiment la règle
         if (media.getMediaSelectedBrut().getMediaType() != enumRefMedia.simpleImage
                 || rule.getSizeRuleBytes() >= new File(media.getMediaSelectedBrut().getPath()).length()) return;
@@ -115,7 +148,7 @@ public final class fonctionAttachMedia {
 
     private void enqueueUpload(@NonNull List<modelMediaSend> medias) {
         final WorkRequest upload = new OneTimeWorkRequest.Builder(serviceUploadFile.class)
-                .setInputData(serviceUploadFile.generateParams(1, subDir,
+                .setInputData(serviceUploadFile.generateParams(subDir,
                         new ArrayList<>(medias), messageGroup.getIdGroup(),
                         messageGroup.getIdMessage(), messageGroup.getMessage()))
                 .build();

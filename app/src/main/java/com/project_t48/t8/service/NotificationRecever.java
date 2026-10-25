@@ -44,10 +44,15 @@ public class NotificationRecever extends BroadcastReceiver {
      */
     public void onReceive(@NonNull Context context, @NonNull Intent intent) {
 
-        switch (intent.getAction()) {
+        // un intent sans action n'a rien à demander
+        final String action = intent.getAction();
+        if (action == null) return;
+
+        switch (action) {
 
             case ACTION_Stop_serviceStartWebSocket:
-                webSocketHiF.disconnect();
+                // l'arrêt est voulu : aucune reconnexion ne doit le défaire
+                webSocketHiF.stop();
                 if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext()))
                     context.stopService(new Intent(T8Context.getAppContext(), serviceStartWebSocket.class));
                 if (fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, T8Context.getAppContext())) {
@@ -73,6 +78,8 @@ public class NotificationRecever extends BroadcastReceiver {
                 }
                 break;
             case ACTION_Restart_serviceStartWebSocket:
+                // « Relancer le service » : le flux se rouvre, la bulle reste en place
+                webSocketHiF.restart();
                 break;
         }
     }

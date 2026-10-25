@@ -84,8 +84,9 @@ public class fonctionProtectedUser implements fonctionSecureDataForSQL.CancelFor
      *
      * @param file  the file
      * @param bytes the bytes
+     * @return faux si l'écriture a échoué : l'appelant ne doit pas envoyer le chemin d'un fichier absent
      */
-    public static void save(@NonNull File file, byte[] bytes) {
+    public static boolean save(@NonNull File file, byte[] bytes) {
         OutputStream output = null;
         // le dossier parent du fichier : retirer le nom du chemin par remplacement de texte retirait aussi
         // toute autre occurrence de ce nom dans le chemin
@@ -96,13 +97,10 @@ public class fonctionProtectedUser implements fonctionSecureDataForSQL.CancelFor
         try {
             output = new FileOutputStream(file);
             output.write(bytes);
+            output.flush();
+            return true;
         } catch (IOException ignored) {
-            if (output != null) {
-                try {
-                    output.close();
-                } catch (IOException ignored1) {
-                }
-            }
+            return false;
         } finally {
             if (output != null) {
                 try {

@@ -7,6 +7,9 @@ import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Matrix;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.MediaStore;
@@ -18,6 +21,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.exifinterface.media.ExifInterface;
 
 import com.project_t48.t8.R;
 import com.projectt48.T6.enums.enumRefMedia;
@@ -28,7 +32,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.sql.Timestamp;
 import java.util.ArrayList;
 
 /**
@@ -194,7 +197,7 @@ public class fonctionUser {
         String messageValue = null;
         int nbReport = 0;
         if (modelReportedUser != null) nbReport = Math.round(modelReportedUser.getNumberReport());
-        long currentDate = new Timestamp(System.currentTimeMillis()).getTime();
+        long currentDate = System.currentTimeMillis();
         String resteDate;
         if (nbReport > 0) {
             long lastDateReport = modelReportedUser.getLastDateReport();
@@ -310,6 +313,20 @@ public class fonctionUser {
         }
         if (bmpPic == null) return source;
 
+        // Le décodage n'applique pas l'orientation EXIF et le JPEG réécrit ne la recopie pas : une photo
+        // prise en portrait (stockée en paysage + balise) repartait couchée. Les pixels sont donc remis
+        // droits ici. Un fond blanc remplace la transparence, que le JPEG rendrait noire.
+        try {
+            final Bitmap upright = uprightOnWhite(bmpPic, exifMatrix(filePath));
+            if (upright != bmpPic) {
+                bmpPic.recycle();
+                bmpPic = upright;
+            }
+        } catch (OutOfMemoryError e) {
+            bmpPic.recycle();
+            return source;
+        }
+
         int compressQuality = 100; // quality decreasing by 5 every loop.
         byte[] bmpPicByteArray;
         try {
@@ -357,6 +374,65 @@ public class fonctionUser {
         }
 
         return tempFile;
+    }
+
+    /**
+     * La transformation qui remet droite une image selon sa balise EXIF d'orientation.
+     *
+     * @return {@code null} si l'image est déjà droite ou si la balise est illisible
+     */
+    @Nullable
+    private static Matrix exifMatrix(@NonNull String filePath) {
+        final int orientation;
+        try {
+            orientation = new ExifInterface(filePath).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
+
+        final Matrix matrix = new Matrix();
+        switch (orientation) {
+            case ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90);
+            case ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180);
+            case ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270);
+            case ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1, 1);
+            case ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1, -1);
+            case ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.postRotate(90);
+                matrix.postScale(-1, 1);
+            }
+            case ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.postRotate(270);
+                matrix.postScale(-1, 1);
+            }
+            default -> {
+                return null;
+            }
+        }
+        return matrix;
+    }
+
+    /**
+     * Applique la transformation, et pose l'image sur un fond blanc si elle est transparente.
+     *
+     * @return l'image reçue si rien n'est à changer, sinon une nouvelle image (la reçue n'est pas libérée)
+     */
+    @NonNull
+    private static Bitmap uprightOnWhite(@NonNull Bitmap bitmap, @Nullable Matrix matrix) {
+        Bitmap result = bitmap;
+        if (matrix != null) {
+            result = Bitmap.createBitmap(bitmap, 0, 0, bitmap.getWidth(), bitmap.getHeight(), matrix, true);
+        }
+        if (result.hasAlpha()) {
+            final Bitmap flat = Bitmap.createBitmap(result.getWidth(), result.getHeight(), Bitmap.Config.ARGB_8888);
+            final Canvas canvas = new Canvas(flat);
+            canvas.drawColor(Color.WHITE);
+            canvas.drawBitmap(result, 0, 0, null);
+            if (result != bitmap) result.recycle();
+            result = flat;
+        }
+        return result;
     }
 
     /**

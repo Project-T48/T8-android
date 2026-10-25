@@ -1,13 +1,10 @@
 package com.project_t48.t8.camera;
 
 import static android.view.Surface.ROTATION_0;
-import static com.project_t48.t8.camera.cameraPartCommon.height;
-import static com.project_t48.t8.camera.cameraPartCommon.width;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.ImageFormat;
-import android.graphics.Point;
 import android.graphics.SurfaceTexture;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCaptureSession;
@@ -27,13 +24,9 @@ import android.util.Size;
 import android.util.SparseIntArray;
 import android.view.Surface;
 import android.view.WindowManager;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-
-import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
-import com.project_t48.t8.fonction.fonctionSnackBarService;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -43,6 +36,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Compares two {@code Size}s based on their areas.
@@ -71,8 +65,7 @@ public class cameraPartPhoto {
     private static final int STATE_WAITING_PRECAPTURE = 2;
     private static final int STATE_WAITING_NON_PRECAPTURE = 3;
     private static final int STATE_PICTURE_TAKEN = 4;
-    private static final int MAX_PREVIEW_WIDTH = 1920;
-    private static final int MAX_PREVIEW_HEIGHT = 1080;
+    private static final String TAG = "cameraPartPhoto";
     @Nullable
     /**
      * Le destinataire de la photo.
@@ -82,7 +75,6 @@ public class cameraPartPhoto {
      * n'obtenait alors jamais sa photo.
      */
     private final CameraResult result;
-    private static int displayRotation = ROTATION_0;
 
     static {
         ORIENTATIONS.append(ROTATION_0, 90);
@@ -122,43 +114,80 @@ public class cameraPartPhoto {
     @Nullable
     private volatile CameraCaptureSession mCaptureSession;
     @Nullable
-    private ImageReader mImageReader;
+    private volatile ImageReader mImageReader;
     private CaptureRequest.Builder mPreviewRequestBuilder;
     private CaptureRequest mPreviewRequest;
-    private int mState = STATE_PREVIEW;
+    /**
+     * Écrit par le fil d'affichage (le déclencheur) et par celui de la caméra (les rappels).
+     */
+    private volatile int mState = STATE_PREVIEW;
     private int mSensorOrientation;
     @Nullable
-    private Surface surface;    private final CameraDevice.StateCallback mStateCallback = new CameraDevice.StateCallback() {
+    private Surface surface;
+
+    /**
+     * Vrai de l'ouverture jusqu'à la fermeture voulue. Une ouverture qui n'aboutit qu'après la
+     * fermeture (celle-ci n'a pas pu attendre jusqu'au bout) referme aussitôt son appareil, au lieu de
+     * le laisser ouvert pour de bon.
+     */
+    private volatile boolean wanted = false;
+    /**
+     * Vrai tant que le permis du sémaphore appartient à l'ouverture en cours : un seul rappel le rend,
+     * une seule fois. {@code Semaphore.release()} ajoute un permis même quand rien n'est pris : une
+     * déconnexion après une ouverture réussie en créait un second, et la fermeture n'excluait plus
+     * l'ouverture.
+     */
+    private final AtomicBoolean openPending = new AtomicBoolean(false);
+
+    private void releaseOpenPermit() {
+        if (openPending.compareAndSet(true, false)) mCameraOpenCloseLock.release();
+    }
+
+    private final CameraDevice.StateCallback mStateCallback = new CameraDevice.StateCallback() {
 
         @Override
         public void onOpened(@NonNull CameraDevice cameraDevice) {
-            // This method is called when the camera is opened.  We start camera preview here.
-            mCameraOpenCloseLock.release();
-            common.mCameraDevice = cameraDevice;
-            startPreviewCamera();
-
+            // L'appareil s'enregistre AVANT que le permis soit rendu : closeCamera() attend ce permis,
+            // puis ferme l'appareil enregistré. Rendu d'abord, une fermeture passait entre les deux,
+            // ne trouvait rien à fermer, et la caméra restait ouverte après la fermeture de l'écran.
+            try {
+                if (!wanted) {
+                    cameraDevice.close();
+                    return;
+                }
+                common.mCameraDevice = cameraDevice;
+                startPreviewCamera();
+            } finally {
+                releaseOpenPermit();
+            }
         }
 
         @Override
         public void onDisconnected(@NonNull CameraDevice cameraDevice) {
-            mCameraOpenCloseLock.release();
-            cameraDevice.close();
-            common.mCameraDevice = null;
+            lost(cameraDevice);
         }
 
         @Override
         public void onError(@NonNull CameraDevice cameraDevice, int error) {
-            mCameraOpenCloseLock.release();
-            cameraDevice.close();
-            common.mCameraDevice = null;
+            Log.w(TAG, "erreur de la caméra : " + error);
+            lost(cameraDevice);
         }
 
     };
+
+    /**
+     * Le système a repris la caméra, ou elle est en erreur : l'appareil se ferme et l'écran, qui
+     * garderait sinon un aperçu figé, en est prévenu.
+     */
+    private void lost(@NonNull CameraDevice cameraDevice) {
+        releaseOpenPermit();
+        cameraDevice.close();
+        if (common.mCameraDevice == cameraDevice) common.mCameraDevice = null;
+        if (wanted) common.notifyLost();
+    }
+
     public cameraPartPhoto(@NonNull cameraPartCommon common, CameraResult result) {
         this.common = common;
-
-        width = common.textureView.getWidth();
-        height = common.textureView.getHeight();
         this.result = result;
     }
 
@@ -177,104 +206,59 @@ public class cameraPartPhoto {
         return choices[choices.length - 1];
     }
 
-    private void showToast(@NonNull final String text) {
-        fonctionCallHandlerSecure.runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                fonctionSnackBarService.make(common.context, text, Toast.LENGTH_SHORT).show();
-            }
-        });
-
-    }
-
-    @SuppressWarnings("SuspiciousNameCombination")
-    private void setUpCameraOutputs(int width, int height) {
-        CameraManager manager = (CameraManager) common.context.getSystemService(Context.CAMERA_SERVICE);
-        if (manager == null || common.mCameraId == null) return;
+    /**
+     * Prépare le lecteur d'images et les tailles pour la caméra choisie.
+     *
+     * <p>Les erreurs s'avalaient ici ({@code printStackTrace}, {@code NullPointerException} ignorée) :
+     * {@code onOpened} déréférençait ensuite des champs restés nuls, sur le fil de la caméra, ce qui
+     * arrête l'application sans écran d'erreur.
+     *
+     * @return faux si la caméra ne fournit pas de quoi faire l'aperçu et la prise de vue ; rien ne
+     * doit alors s'ouvrir
+     */
+    private boolean setUpCameraOutputs() {
+        final CameraManager manager = (CameraManager) common.context.getSystemService(Context.CAMERA_SERVICE);
+        final String cameraId = common.mCameraId;
+        if (manager == null || cameraId == null) return false;
         try {
-            CameraCharacteristics characteristics = manager.getCameraCharacteristics(common.mCameraId);
+            final CameraCharacteristics characteristics = manager.getCameraCharacteristics(cameraId);
 
             // un lecteur resté ouvert par une ouverture précédente fuirait ses tampons
-            if (mImageReader != null) {
-                mImageReader.close();
+            final ImageReader previous = mImageReader;
+            if (previous != null) {
+                previous.close();
                 mImageReader = null;
             }
 
-            Integer facing = characteristics.get(CameraCharacteristics.LENS_FACING);
-            if (facing != null) {
-
-                StreamConfigurationMap map = characteristics.get(
-                        CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
-                if (map != null) {
-
-                    // For still image captures, we use the largest available size.
-                    Size largest = Collections.max(
-                            Arrays.asList(map.getOutputSizes(ImageFormat.JPEG)),
-                            new CompareSizesByArea());
-                    mImageReader = ImageReader.newInstance(largest.getWidth(), largest.getHeight(),
-                            ImageFormat.JPEG, 20);
-                    mImageReader.setOnImageAvailableListener(
-                            mOnImageAvailableListener, common.mBackgroundHandler);
-
-                    WindowManager windowManager =
-                            (WindowManager) common.context.getSystemService(Context.WINDOW_SERVICE);
-                    if (windowManager != null) {
-                        displayRotation = windowManager.getDefaultDisplay().getRotation();
-                    }
-                    mSensorOrientation = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION);
-                    boolean swappedDimensions = false;
-                    switch (displayRotation) {
-                        case ROTATION_0:
-                        case Surface.ROTATION_180:
-                            if (mSensorOrientation == 90 || mSensorOrientation == 270) {
-                                swappedDimensions = true;
-                            }
-                            break;
-                        case Surface.ROTATION_90:
-                        case Surface.ROTATION_270:
-                            if (mSensorOrientation == 0 || mSensorOrientation == 180) {
-                                swappedDimensions = true;
-                            }
-                            break;
-                        default:
-                    }
-
-                    Point displaySize = new Point();
-                    if (windowManager != null) {
-                        windowManager.getDefaultDisplay().getSize(displaySize);
-                    }
-                    int rotatedPreviewWidth = width;
-                    int rotatedPreviewHeight = height;
-                    int maxPreviewWidth = displaySize.x;
-                    int maxPreviewHeight = displaySize.y;
-
-                    if (swappedDimensions) {
-                        rotatedPreviewWidth = height;
-                        rotatedPreviewHeight = width;
-                        maxPreviewWidth = displaySize.y;
-                        maxPreviewHeight = displaySize.x;
-                    }
-
-                    if (maxPreviewWidth > MAX_PREVIEW_WIDTH) {
-                        maxPreviewWidth = MAX_PREVIEW_WIDTH;
-                    }
-
-                    if (maxPreviewHeight > MAX_PREVIEW_HEIGHT) {
-                        maxPreviewHeight = MAX_PREVIEW_HEIGHT;
-                    }
-                    common.mPreviewSize = chooseOptimalSize(map.getOutputSizes(SurfaceTexture.class));
-
-                    int orientation = common.context.getResources().getConfiguration().orientation;
-                    Boolean available = characteristics.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
-                    common.mFlashSupported = available != null && available;
-                    // une distance de mise au point minimale nulle désigne un objectif à focale fixe
-                    Float minimumFocus = characteristics.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE);
-                    common.mAutoFocusSupported = minimumFocus != null && minimumFocus > 0;
-                }
+            final StreamConfigurationMap map = characteristics.get(
+                    CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
+            if (map == null) return false;
+            final Size[] jpegSizes = map.getOutputSizes(ImageFormat.JPEG);
+            final Size[] previewSizes = map.getOutputSizes(SurfaceTexture.class);
+            if (jpegSizes == null || jpegSizes.length == 0 || previewSizes == null || previewSizes.length == 0) {
+                return false;
             }
+
+            // For still image captures, we use the largest available size.
+            final Size largest = Collections.max(Arrays.asList(jpegSizes), new CompareSizesByArea());
+            final ImageReader reader = ImageReader.newInstance(largest.getWidth(), largest.getHeight(),
+                    ImageFormat.JPEG, 20);
+            reader.setOnImageAvailableListener(mOnImageAvailableListener, common.mBackgroundHandler);
+            mImageReader = reader;
+
+            final Integer sensorOrientation = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION);
+            mSensorOrientation = sensorOrientation != null ? sensorOrientation : 0;
+            common.mPreviewSize = chooseOptimalSize(previewSizes);
+
+            final Boolean available = characteristics.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
+            common.mFlashSupported = available != null && available;
+            // une distance de mise au point minimale nulle désigne un objectif à focale fixe
+            final Float minimumFocus = characteristics.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE);
+            common.mAutoFocusSupported = minimumFocus != null && minimumFocus > 0;
+            return true;
         } catch (CameraAccessException | IllegalArgumentException e) {
-            e.printStackTrace();
-        } catch (NullPointerException ignored) {
+            Log.w(TAG, "préparation de la caméra " + cameraId + " : " + e);
+            return false;
         }
     }
 
@@ -285,35 +269,58 @@ public class cameraPartPhoto {
         }
         // closeDevice() arrête le fil : sans lui les rappels tomberaient sur le fil d'affichage
         common.ensureBackgroundThread();
-        if (!common.ensureCameraId()) return;
-        setUpCameraOutputs(width, height);
-        common.configureTransform(width, height);
+        if (!common.ensureCameraId()) {
+            common.notifyLost();
+            return;
+        }
+        if (!setUpCameraOutputs()) {
+            Log.w(TAG, "caméra inutilisable : aucune configuration de flux");
+            common.notifyLost();
+            return;
+        }
+        common.configureTransform(common.textureView.getWidth(), common.textureView.getHeight());
         final CameraManager manager = (CameraManager) common.context.getSystemService(Context.CAMERA_SERVICE);
         if (manager == null) return;
 
         // même remarque que dans cameraPartVideo : un échec avant openCamera laissait le permis
         // pris, et la caméra hors service jusqu'au redémarrage de l'application
         boolean acquired = false;
-        boolean opening = false;
+        boolean failed = false;
         try {
             if (!mCameraOpenCloseLock.tryAcquire(2500, TimeUnit.MILLISECONDS)) {
-                throw new RuntimeException("Time out waiting to lock camera opening.");
-            }
-            acquired = true;
+                // lever une exception ici arrêtait l'application sur un simple clic
+                Log.w(TAG, "l'ouverture précédente de la caméra ne s'est pas terminée");
+                failed = true;
+            } else {
+                acquired = true;
 
-            opening = true;
-            manager.openCamera(common.mCameraId, mStateCallback, common.mBackgroundHandler);
+                wanted = true;
+                openPending.set(true);
+                manager.openCamera(common.mCameraId, mStateCallback, common.mBackgroundHandler);
+                // à partir d'ici le permis appartient au rappel d'ouverture, qui le rendra dans tous ses cas
+                acquired = false;
+            }
         } catch (CameraAccessException | SecurityException | IllegalArgumentException e) {
-            e.printStackTrace();
+            Log.w(TAG, "ouverture de la caméra : " + e);
+            failed = true;
         } catch (InterruptedException e) {
+            // le drapeau est reposé pour l'appelant ; rien n'est ouvert
             Thread.currentThread().interrupt();
-            throw new RuntimeException("Interrupted while trying to lock camera opening.", e);
+            failed = true;
         } finally {
-            if (acquired && !opening) mCameraOpenCloseLock.release();
+            if (acquired) {
+                openPending.set(false);
+                mCameraOpenCloseLock.release();
+            }
+            if (failed) wanted = false;
         }
+        if (failed) common.notifyLost();
     }
 
     public void closeCamera() {
+        // une ouverture qui n'aboutirait qu'après cette fermeture referme aussitôt son appareil
+        wanted = false;
+        common.onSurfaceReady = null;
         boolean acquired = false;
         try {
             // appelé depuis le fil d'affichage : une attente sans limite le figerait si l'ouverture ne
@@ -324,16 +331,18 @@ public class cameraPartPhoto {
                 session.close();
                 mCaptureSession = null;
             }
-            if (null != common.mCameraDevice) {
-                common.mCameraDevice.close();
+            final CameraDevice device = common.mCameraDevice;
+            if (null != device) {
+                device.close();
                 common.mCameraDevice = null;
             }
             if (surface != null) {
                 surface.release();
                 surface = null;
             }
-            if (null != mImageReader) {
-                mImageReader.close();
+            final ImageReader reader = mImageReader;
+            if (null != reader) {
+                reader.close();
                 mImageReader = null;
             }
 
@@ -345,29 +354,53 @@ public class cameraPartPhoto {
         }
     }
 
+    /**
+     * La vue n'a pas encore sa surface : l'aperçu démarrera quand elle arrivera. La première ouverture
+     * peut aboutir avant elle, et {@code startPreviewCamera} déréférençait alors {@code null} sur le
+     * fil de la caméra, ce qui arrêtait l'application.
+     */
+    private void waitForSurface() {
+        common.onSurfaceReady = this::startPreviewCamera;
+        // la surface a pu arriver entre la lecture et la pose du rappel
+        final Handler handler = common.mBackgroundHandler;
+        if (handler != null && common.textureView.isAvailable() && common.onSurfaceReady != null) {
+            common.onSurfaceReady = null;
+            handler.post(this::startPreviewCamera);
+        }
+    }
+
     private void startPreviewCamera() {
+        final CameraDevice device = common.mCameraDevice;
+        final ImageReader reader = mImageReader;
+        final Size previewSize = common.mPreviewSize;
+        if (device == null || reader == null || previewSize == null) {
+            // fermée entre-temps, ou mal préparée : il n'y a plus d'aperçu à démarrer
+            return;
+        }
+        final SurfaceTexture texture = common.textureView.getSurfaceTexture();
+        if (texture == null) {
+            waitForSurface();
+            return;
+        }
         try {
-            SurfaceTexture texture = common.textureView.getSurfaceTexture();
-
-
-            texture.setDefaultBufferSize(common.mPreviewSize.getWidth(), common.mPreviewSize.getHeight());
+            texture.setDefaultBufferSize(previewSize.getWidth(), previewSize.getHeight());
 
             // This is the output Surface we need to start preview.
             surface = new Surface(texture);
 
             // We set up a CaptureRequest.Builder with the output Surface.
-            mPreviewRequestBuilder = common.mCameraDevice.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
+            mPreviewRequestBuilder = device.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
             mPreviewRequestBuilder.addTarget(surface);
 
             // Here, we create a CameraCaptureSession for camera preview.
-            common.mCameraDevice.createCaptureSession(Arrays.asList(surface, mImageReader.getSurface()),
+            device.createCaptureSession(Arrays.asList(surface, reader.getSurface()),
                     new CameraCaptureSession.StateCallback() {
 
                         @Override
                         public void onConfigured(@NonNull CameraCaptureSession cameraCaptureSession) {
                             // The camera is already closed
                             if (null == common.mCameraDevice) {
-                                Log.e("1e1", "onConfigured: ");
+                                cameraCaptureSession.close();
                                 return;
                             }
 
@@ -381,20 +414,23 @@ public class cameraPartPhoto {
                                 mPreviewRequest = mPreviewRequestBuilder.build();
                                 mCaptureSession.setRepeatingRequest(mPreviewRequest,
                                         mCaptureCallback, common.mBackgroundHandler);
-                            } catch (CameraAccessException e) {
-                                e.printStackTrace();
+                            } catch (CameraAccessException | IllegalStateException e) {
+                                // session fermée entre-temps : il n'y a plus d'aperçu à lancer
+                                Log.w(TAG, "aperçu : " + e);
                             }
                         }
 
                         @Override
                         public void onConfigureFailed(
                                 @NonNull CameraCaptureSession cameraCaptureSession) {
-                            showToast("Failed" + cameraCaptureSession);
+                            Log.w(TAG, "la session de capture n'a pas pu être configurée");
+                            common.notifyLost();
                         }
-                    }, null
+                    }, common.mBackgroundHandler
             );
-        } catch (CameraAccessException e) {
-            e.printStackTrace();
+        } catch (CameraAccessException | IllegalStateException | IllegalArgumentException e) {
+            Log.w(TAG, "démarrage de l'aperçu : " + e);
+            common.notifyLost();
         }
     }
 
@@ -402,6 +438,10 @@ public class cameraPartPhoto {
      * Initiate a still image capture.
      */
     public void takePicture() {
+        // Tant que l'aperçu n'est pas prêt il n'y a ni session ni requête : lockFocus() levait alors une
+        // exception, et son rattrapage fermait puis rouvrait toute la caméra.
+        if (mCaptureSession == null || mPreviewRequestBuilder == null) return;
+
         // la mise au point ne se verrouille que sur un objectif qui sait la faire
         if (common.mAutoFocusSupported) {
             lockFocus();
@@ -460,7 +500,8 @@ public class cameraPartPhoto {
 
             WindowManager windowManager =
                     (WindowManager) common.context.getSystemService(Context.WINDOW_SERVICE);
-            if (null == common.mCameraDevice || windowManager == null) {
+            final CameraDevice device = common.mCameraDevice;
+            if (null == device || windowManager == null) {
                 return;
             }
             final CameraCaptureSession session = mCaptureSession;
@@ -470,7 +511,7 @@ public class cameraPartPhoto {
                 return;
             }
             final CaptureRequest.Builder captureBuilder =
-                    common.mCameraDevice.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE);
+                    device.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE);
             captureBuilder.addTarget(imageReader.getSurface());
 
             // Use the same AE and AF modes as the preview.

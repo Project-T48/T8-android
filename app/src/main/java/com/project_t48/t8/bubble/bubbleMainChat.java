@@ -3,6 +3,9 @@ package com.project_t48.t8.bubble;
 import static com.project_t48.t8.fonction.fonctionProtectedUser.convertDpToPixel;
 import static com.project_t48.t8.webSocket.webSocketHiF.interfaceMessageGroup;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
@@ -11,18 +14,20 @@ import android.graphics.Rect;
 import android.os.Build;
 import android.graphics.Point;
 import android.graphics.drawable.BitmapDrawable;
-import android.os.CountDownTimer;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.WindowManager;
+import android.view.animation.LinearInterpolator;
 import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -39,6 +44,8 @@ import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fragment.fragment_include_view_recyclerView_service;
 import com.project_t48.t8.interfaces.interfaceCircleAnimFinish;
 import com.project_t48.t8.service.serviceGroup;
+
+import java.util.function.IntUnaryOperator;
 
 public class bubbleMainChat {
 
@@ -62,10 +69,23 @@ public class bubbleMainChat {
     @NonNull
     private final adapterNotificationWs notificationWs;
     private final View widget;
-    public boolean clearAndBlock = true;
+    /**
+     * Vrai tant que le flux est coupé : la bulle ne s'ouvre pas. Écrit par le fil des événements, lu
+     * par le fil d'affichage.
+     */
+    private volatile boolean clearAndBlock = true;
+    /**
+     * Vrai entre l'ajout de la fenêtre et son retrait. {@code isAttachedToWindow()} ne convient pas :
+     * il reste faux jusqu'au premier dessin, alors que le gestionnaire de fenêtres connaît déjà la vue.
+     */
+    private boolean added = false;
+    /**
+     * L'animation de position en cours : une seule à la fois, pour que deux minuteurs ne se disputent
+     * pas la position, et annulée avec la bulle.
+     */
+    @Nullable
+    private ValueAnimator moveAnimator;
     private int x_init_cord = 0, y_init_cord = 0, x_init_margin = 0, y_init_margin = 0, remove_img_width = 0, remove_img_height = 0;
-    private boolean vibrateRight = false;
-    private String messageVibrate = "";
     public bubbleMainChat(@NonNull Context context,
                           @NonNull LayoutInflater inflater,
                           WindowManager manager,
@@ -90,7 +110,6 @@ public class bubbleMainChat {
         params.gravity = Gravity.TOP | Gravity.LEFT;
         params.x = 0;
         params.y = 100;
-        mWindowManager.addView(bubbleRoot, params);
         minimalView = bubbleRoot.findViewById(R.id.image_view);
         widget = bubbleRoot.findViewById(R.id.widget);
         widget.setBackgroundColor(context.getColor(android.R.color.transparent));
@@ -109,7 +128,7 @@ public class bubbleMainChat {
         notificationView.setVisibility(View.GONE);
 
         nbNotification = bubbleRoot.findViewById(R.id.nbNotification);
-        fonctionUserPreferences.ApplyThemeForView(notificationView, -1);
+        fonctionUserPreferences.ApplyThemeForView(nbNotification, -1);
         nbNotification.setVisibility(View.GONE);
 
         notificationView.setOnClickListener(view -> setVisibilityNotificationView(includeNotification.getVisibility() != View.VISIBLE));
@@ -141,7 +160,23 @@ public class bubbleMainChat {
         recyclerview.setLayoutManager(linearLayoutManager);
         refreshWindowSize();
         implementTouchListenerToFloatingWidgetView();
-        reduceLayout();
+        // la fenêtre est posée en dernier : une exception plus haut ne laisse pas de bulle fantôme à l'écran
+        mWindowManager.addView(bubbleRoot, params);
+        added = true;
+        try {
+            reduceLayout();
+        } catch (RuntimeException e) {
+            remove();
+            throw e;
+        }
+    }
+
+    /**
+     * Bloque ou débloque la bulle. Bloquée, elle se réduit : le flux est coupé, il n'y a rien à ouvrir.
+     */
+    public void setBlocked(boolean blocked) {
+        clearAndBlock = blocked;
+        if (blocked) reduceLayout();
     }
 
     public adapterNotificationWs getNotificationWs() {
@@ -194,12 +229,9 @@ public class bubbleMainChat {
     private void ExpanseView() {
         if (recyclerview != null) {
             if (!recyclerview.isShown() && !clearAndBlock) {
-                WindowManager.LayoutParams layoutParams =
-                        (WindowManager.LayoutParams) bubbleRoot.getLayoutParams();
-                layoutParams.x = 0;
-                layoutParams.y = 0;
-
-                layoutParams = new WindowManager.LayoutParams(
+                cancelMoveAnimation();
+                // params garde la position de la bulle : reduceLayout() la lui rend à la fermeture
+                final WindowManager.LayoutParams layoutParams = new WindowManager.LayoutParams(
                         WindowManager.LayoutParams.MATCH_PARENT,
                         WindowManager.LayoutParams.MATCH_PARENT,
                         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -210,7 +242,7 @@ public class bubbleMainChat {
                 minimalView.getLayoutParams().width = (int) convertDpToPixel(50, context);
 
                 minimalView.requestLayout();
-                mWindowManager.updateViewLayout(bubbleRoot, layoutParams);
+                if (added) mWindowManager.updateViewLayout(bubbleRoot, layoutParams);
             }
         }
     }
@@ -219,10 +251,32 @@ public class bubbleMainChat {
      * Retire la bulle de l'écran.
      *
      * <p>{@code removeView} lève une {@code IllegalArgumentException} sur une vue déjà retirée :
-     * le service pouvant s'arrêter deux fois, la vérification n'est pas de trop.
+     * le service pouvant s'arrêter deux fois, la vérification n'est pas de trop. L'animation en cours
+     * est arrêtée avec elle : son prochain pas mettrait à jour une fenêtre qui n'existe plus.
      */
     public void remove() {
-        if (bubbleRoot.isAttachedToWindow()) mWindowManager.removeView(bubbleRoot);
+        cancelMoveAnimation();
+        if (!added) return;
+        added = false;
+        try {
+            mWindowManager.removeView(bubbleRoot);
+        } catch (IllegalArgumentException ignored) {
+            // déjà retirée par le système
+        }
+    }
+
+    /**
+     * Applique la position à la fenêtre, si elle existe encore : un rappel d'animation ou un
+     * événement du flux peut arriver après le retrait de la bulle.
+     */
+    private void updateBubble(@NonNull WindowManager.LayoutParams layoutParams) {
+        if (added) mWindowManager.updateViewLayout(bubbleRoot, layoutParams);
+    }
+
+    private void cancelMoveAnimation() {
+        final ValueAnimator animator = moveAnimator;
+        moveAnimator = null;
+        if (animator != null) animator.cancel();
     }
 
     /**
@@ -253,7 +307,8 @@ public class bubbleMainChat {
                 minimalView.requestLayout();
                 recyclerview.setVisibility(View.GONE);
                 setVisibilityNotificationView(false);
-                mWindowManager.updateViewLayout(bubbleRoot, params);
+                cancelMoveAnimation();
+                updateBubble(params);
             });
         }
 
@@ -278,6 +333,9 @@ public class bubbleMainChat {
             // Handler() sans Looper est déprécié depuis Android 11, et ambigu : il prend celui du
             // thread courant, qui n'est pas garanti d'en avoir un
             final Handler handler_longClick = new Handler(Looper.getMainLooper());
+            // la tolérance du système : 5 pixels, ce n'est que 2 dp sur un écran dense, et un doigt qui
+            // bouge à peine faisait d'un appui un déplacement
+            final int touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
             long time_start = 0, time_end = 0;
             boolean isLongclick = false, inBounded = false;
             final Runnable runnable_longClick = new Runnable() {
@@ -302,6 +360,8 @@ public class bubbleMainChat {
                     case MotionEvent.ACTION_DOWN -> {
                         // l'écran a pu tourner depuis le geste précédent
                         refreshWindowSize();
+                        // reprendre la bulle arrête le rebond en cours
+                        cancelMoveAnimation();
                         time_start = System.currentTimeMillis();
                         handler_longClick.postDelayed(runnable_longClick, 600);
                         remove_img_width = removeChat.getRemoveImg().getLayoutParams().width;
@@ -343,7 +403,7 @@ public class bubbleMainChat {
                                 layoutParams.x = x_cord_remove + (Math.abs(removeChat.getRemoveRoot().getWidth() - minimalView.getWidth())) / 2;
                                 layoutParams.y = y_cord_remove + (Math.abs(removeChat.getRemoveRoot().getHeight() - minimalView.getHeight())) / 2;
 
-                                mWindowManager.updateViewLayout(bubbleRoot, layoutParams);
+                                updateBubble(layoutParams);
                                 break;
                             } else {
                                 inBounded = false;
@@ -363,7 +423,7 @@ public class bubbleMainChat {
                         }
                         layoutParams.x = x_cord_Destination;
                         layoutParams.y = y_cord_Destination;
-                        mWindowManager.updateViewLayout(bubbleRoot, layoutParams);
+                        updateBubble(layoutParams);
                     }
                     case MotionEvent.ACTION_UP -> {
                         isLongclick = false;
@@ -385,7 +445,7 @@ public class bubbleMainChat {
                         }
                         int x_diff = x_cord - x_init_cord;
                         int y_diff = y_cord - y_init_cord;
-                        if (Math.abs(x_diff) < 5 && Math.abs(y_diff) < 5) {
+                        if (Math.abs(x_diff) < touchSlop && Math.abs(y_diff) < touchSlop) {
                             time_end = System.currentTimeMillis();
                             if ((time_end - time_start) < 300) {
                                 // un appui court est un clic : le déclarer permet aux services
@@ -393,7 +453,7 @@ public class bubbleMainChat {
                                 v.performClick();
                                 if (clearAndBlock) {
                                     reduceLayout();
-                                    vibrateAndDisplayTxt(messageVibrate);
+                                    shake();
                                 } else {
                                     if (!recyclerview.isShown()) ExpanseView();
                                     else reduceLayout();
@@ -411,6 +471,17 @@ public class bubbleMainChat {
                         inBounded = false;
                         resetPosition(x_cord);
                     }
+                    // le système interrompt le geste (volet tiré, geste de navigation) : plus d'ACTION_UP à
+                    // attendre, la croix de suppression et l'appui long en attente se défont ici
+                    case MotionEvent.ACTION_CANCEL -> {
+                        handler_longClick.removeCallbacks(runnable_longClick);
+                        isLongclick = false;
+                        inBounded = false;
+                        layout_notification.setVisibility(View.VISIBLE);
+                        removeChat.getRemoveRoot().setVisibility(View.GONE);
+                        removeChat.getRemoveImg().getLayoutParams().height = remove_img_height;
+                        removeChat.getRemoveImg().getLayoutParams().width = remove_img_width;
+                    }
                     default -> {
                     }
                 }
@@ -419,34 +490,18 @@ public class bubbleMainChat {
         });
     }
 
-    private void vibrateAndDisplayTxt(String message) {
-        this.messageVibrate = message;
-        final int position = (bubbleRoot.getWidth()) + fonctionModificationInterface.convertDpToPx(context, 8);
-        long step = 50;
-        if (mWindowManager != null) {
-            new CountDownTimer(1000, 75) {
-                final WindowManager.LayoutParams mParams = (WindowManager.LayoutParams) bubbleRoot.getLayoutParams();
-
-                public void onTick(long t) {
-                    if (!vibrateRight) {
-                        new fonctionModificationInterface(context, null);
-                        mParams.x = (int) bounceValue(step, position);
-                        vibrateRight = true;
-                    } else {
-                        mParams.x = (int) bounceValue(step, -position);
-                        vibrateRight = false;
-                    }
-                    mWindowManager.updateViewLayout(bubbleRoot, mParams);
-                }
-
-                public void onFinish() {
-                    mParams.x = 0;
-                    mWindowManager.updateViewLayout(bubbleRoot, mParams);
-
-                }
-            }.start();
-        }
+    /**
+     * Secoue la bulle : elle est bloquée, le toucher ne l'ouvre pas.
+     */
+    private void shake() {
+        if (!added) return;
+        final int position = bubbleRoot.getWidth() + fonctionModificationInterface.convertDpToPx(context, 8);
+        final int startX = ((WindowManager.LayoutParams) bubbleRoot.getLayoutParams()).x;
+        final long step = 50;
+        // treize pas sur une seconde, un côté puis l'autre, puis retour à la position de départ
+        animateX(tick -> startX + (int) bounceValue(step, tick % 2 == 0 ? position : -position), startX, 1000, 13);
     }
+
     /**
      * Reset position.
      *
@@ -469,21 +524,7 @@ public class bubbleMainChat {
      */
     private void moveToLeft(final int x_cord_now) {
         final int x = szWindow.x - x_cord_now;
-
-        new CountDownTimer(500, 5) {
-            final WindowManager.LayoutParams mParams = (WindowManager.LayoutParams) bubbleRoot.getLayoutParams();
-
-            public void onTick(long t) {
-                long step = (500 - t) / 5;
-                mParams.x = -(int) bounceValue(step, x);
-                mWindowManager.updateViewLayout(bubbleRoot, mParams);
-            }
-
-            public void onFinish() {
-                mParams.x = 0;
-                mWindowManager.updateViewLayout(bubbleRoot, mParams);
-            }
-        }.start();
+        animateX(step -> -(int) bounceValue(step, x), 0, 500, 100);
     }
 
     /**
@@ -492,20 +533,50 @@ public class bubbleMainChat {
      * @param x_cord_now the x cord now
      */
     private void moveToRight(final int x_cord_now) {
-        new CountDownTimer(500, 5) {
-            final WindowManager.LayoutParams mParams = (WindowManager.LayoutParams) bubbleRoot.getLayoutParams();
+        animateX(step -> szWindow.x + (int) bounceValue(step, x_cord_now) - bubbleRoot.getWidth(),
+                szWindow.x - bubbleRoot.getWidth(), 500, 100);
+    }
 
-            public void onTick(long t) {
-                long step = (500 - t) / 5;
-                mParams.x = szWindow.x + (int) bounceValue(step, x_cord_now) - bubbleRoot.getWidth();
-                mWindowManager.updateViewLayout(bubbleRoot, mParams);
+    /**
+     * Anime l'abscisse de la bulle, une animation à la fois.
+     *
+     * <p>Chaque pas met la fenêtre à jour au rythme de l'affichage (et non cent fois en une demi-seconde)
+     * et seulement si elle existe encore : le service peut s'arrêter pendant un rebond. Une nouvelle
+     * animation, ou le retrait de la bulle, annule la précédente.
+     *
+     * @param xAtStep l'abscisse pour un pas de 0 à {@code steps}
+     * @param xEnd    l'abscisse posée à la fin, sauf si l'animation a été annulée
+     */
+    private void animateX(@NonNull IntUnaryOperator xAtStep, int xEnd, long durationMs, int steps) {
+        cancelMoveAnimation();
+        if (!added) return;
+
+        final WindowManager.LayoutParams mParams = (WindowManager.LayoutParams) bubbleRoot.getLayoutParams();
+        final ValueAnimator animator = ValueAnimator.ofInt(0, steps);
+        animator.setDuration(durationMs);
+        animator.setInterpolator(new LinearInterpolator());
+        animator.addUpdateListener(a -> {
+            mParams.x = xAtStep.applyAsInt((Integer) a.getAnimatedValue());
+            updateBubble(mParams);
+        });
+        animator.addListener(new AnimatorListenerAdapter() {
+            private boolean cancelled = false;
+
+            @Override
+            public void onAnimationCancel(Animator animation) {
+                cancelled = true;
             }
 
-            public void onFinish() {
-                mParams.x = szWindow.x - bubbleRoot.getWidth();
-                mWindowManager.updateViewLayout(bubbleRoot, mParams);
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (moveAnimator == animator) moveAnimator = null;
+                if (cancelled) return;
+                mParams.x = xEnd;
+                updateBubble(mParams);
             }
-        }.start();
+        });
+        moveAnimator = animator;
+        animator.start();
     }
 
     private int getStatusBarHeight() {

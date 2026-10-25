@@ -53,7 +53,7 @@ public final class sessionExpiry {
         final long last = lastHandled.get();
         if (now - last < BURST_MS || !lastHandled.compareAndSet(last, now)) return;
 
-        webSocketHiF.disconnect();
+        webSocketHiF.stop();
         context.startActivity(new Intent(context, activityCreateConnectionCompte.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 .putExtra(EXTRA_SESSION_EXPIRED, true));

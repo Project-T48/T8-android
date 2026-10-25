@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:dist="http://schemas.android.com/apk/distribution"
     xmlns:tools="http://schemas.android.com/tools"
     android:versionName="@string/app_version">
 
-    <dist:module dist:instant="true" />
     <uses-feature
         android:name="android.hardware.camera"
         android:required="true" />
@@ -42,10 +40,8 @@
         android:icon="@mipmap/logo"
         android:label="@string/app_name"
         android:largeHeap="true"
-        android:requestLegacyExternalStorage="true"
         android:roundIcon="@mipmap/logo_round"
         android:supportsRtl="true"
-        android:testOnly="false"
         android:theme="@style/theme"
         android:usesCleartextTraffic="false"
         tools:targetApi="s">
@@ -60,25 +56,13 @@
         </activity>
         <activity
             android:name=".activity.activitySecond"
-            android:exported="false">
-            <intent-filter>
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:exported="false" />
         <activity
             android:name=".fragment.fragmentScreenFirstConnection"
-            android:exported="false">
-            <intent-filter>
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:exported="false" />
         <activity
             android:name=".activity.activityCreateConnectionCompte"
-            android:exported="false">
-            <intent-filter>
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:exported="false" />
 
         <!-- remoteMessaging : depuis Android 14, un service au premier plan doit dire ce qu'il
              fait, et startForeground() lève une exception sans cette déclaration. Ces deux
@@ -86,23 +70,13 @@
         <service
             android:name=".service.serviceStartWebSocket"
             android:description="@string/ServiceSWS"
-            android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="remoteMessaging" />
         <service
             android:name=".service.serviceGroup"
             android:description="@string/ServiceSG"
-            android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="remoteMessaging" />
-        <!-- shortService : celui-ci n'attend que la clé de session, trente secondes au plus.
-             C'est le type prévu pour une tâche brève, et il ne demande aucune permission. -->
-        <service
-            android:name=".service.serviceWait"
-            android:description="@string/ServiceWL"
-            android:enabled="true"
-            android:exported="false"
-            android:foregroundServiceType="shortService" />
         <receiver
             android:name=".service.NotificationRecever"
             android:exported="false" />

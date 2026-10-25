@@ -35,7 +35,6 @@ import com.project_t48.t8.model.modelCommonWs;
 import com.project_t48.t8.model.modelReportedWsRequest;
 import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
-import com.project_t48.t8.service.serviceWait;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.enums.enumRefReport;
 import com.projectt48.T6.enums.enumWs;
@@ -63,6 +62,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -129,8 +129,21 @@ public class webSocketHiF {
     @Nullable
     private static volatile interfaceNotificationWs interfaceMessageService;
 
+    /**
+     * Le minuteur de la fermeture automatique : un seul exécuteur pour toute la vie du processus, et
+     * une seule échéance en cours, remplacée sous verrou. Chaque appel créait avant son propre
+     * exécuteur : deux appels simultanés en laissaient un, jamais arrêté, qui fermait un flux sain.
+     */
+    private static final ScheduledExecutorService closer = Executors.newSingleThreadScheduledExecutor(runnable -> {
+        final Thread thread = new Thread(runnable, "t8WsAutoClose");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    private static final Object autoClosingLock = new Object();
+
     @Nullable
-    private static ScheduledExecutorService service;
+    private static ScheduledFuture<?> autoClosing;
 
     /**
      * L'écouteur du flux en cours. T7 prévient l'écouteur d'une fermeture même quand un flux plus
@@ -268,19 +281,18 @@ public class webSocketHiF {
      * autorisé, un flux qui ne la reçoit pas ne sert à rien.
      */
     private static void scheduleAutoClosing() {
-        if (service != null) service.shutdownNow();
-        service = Executors.newScheduledThreadPool(1);
-
-        if (!fonctionProtectedUser.isMyServiceRunning(serviceWait.class, context)) {
-            context.startService(new Intent(context, serviceWait.class));
+        synchronized (autoClosingLock) {
+            if (autoClosing != null) autoClosing.cancel(false);
+            autoClosing = closer.schedule(webSocketHiF::disconnect, 30, TimeUnit.SECONDS);
         }
-        service.schedule(webSocketHiF::disconnect, 30, TimeUnit.SECONDS);
     }
 
     private static void removeAutoClosing() {
-        if (service != null) service.shutdownNow();
-        if (fonctionProtectedUser.isMyServiceRunning(serviceWait.class, context)) {
-            context.stopService(new Intent(context, serviceWait.class));
+        synchronized (autoClosingLock) {
+            if (autoClosing != null) {
+                autoClosing.cancel(false);
+                autoClosing = null;
+            }
         }
     }
 
@@ -315,9 +327,6 @@ public class webSocketHiF {
         final String key = actionKey(k -> k.getKeyDisconnectGroup());
         if (!isReady() || key == null || idGroups.isEmpty()) return;
 
-        if (!fonctionProtectedUser.isMyServiceRunning(serviceWait.class, context)) {
-            context.startService(new Intent(context, serviceWait.class));
-        }
         send(enumWs.notificationDisconnectToGroups, idGroups, key);
     }
 

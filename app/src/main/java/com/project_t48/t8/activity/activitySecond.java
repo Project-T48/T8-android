@@ -316,6 +316,8 @@ public class activitySecond extends AppCompatActivity implements
         new fonctionModificationInterface(this, this).playCircleAnimation(mDrawerLayout, mDrawerLayout.getBackground(), null, true,
                 true, () -> {
                 });
+        // les notifications se proposent une fois l'application ouverte, et un refus ne bloque rien
+        if (savedInstanceState == null) activityPermission.askNotificationsOnce(this);
     }
 
     /**

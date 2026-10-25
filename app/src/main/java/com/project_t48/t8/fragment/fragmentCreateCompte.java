@@ -28,6 +28,7 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterPicker;
 import com.project_t48.t8.adapter.adapterViewPagerConnectionCreationCompte;
 import com.project_t48.t8.activity.activityFirst;
+import com.project_t48.t8.activity.activityPermission;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.fonctionDecodeBitmap;
@@ -206,11 +207,14 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
     private void show(@NonNull Button validation) {
         disposeProgressButton = new fonctionDisposeProgressButton(getActivity(), validation, ContextCompat.getColor(getActivity(), R.color.color_White),
                 10, 8, true);
-        photo_edit.setOnClickListener(v -> {
-            new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(rootView.findViewById(R.id.include_media_picker),
-                    null, false, false, this, R.color.color_Cyan_Light, true);
-
-        });
+        photo_edit.setOnClickListener(v ->
+                // la galerie ne s'ouvre qu'avec l'accès aux photos, demandé à ce moment-là
+                activityPermission.ensure(requireContext(), activityPermission.Kind.MEDIA, () -> {
+                    // l'écran a pu être recréé pendant la demande : la prochaine pression rouvrira la galerie
+                    if (!isAdded() || getActivity() == null) return;
+                    new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(rootView.findViewById(R.id.include_media_picker),
+                            null, false, false, this, R.color.color_Cyan_Light, true);
+                }));
 
         validation.setOnClickListener(v -> {
             disposeProgressButton.left();

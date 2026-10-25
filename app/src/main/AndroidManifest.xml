@@ -107,6 +107,16 @@
             android:name=".service.NotificationRecever"
             android:exported="false" />
 
+        <!-- La demande de permission de la caméra et de la galerie, ouverte depuis la bulle (un service,
+             sans activité pour recevoir la réponse du système). Sa propre tâche, sans affinité : fermée,
+             elle laisse au premier plan l'application que la bulle surplombait. -->
+        <activity
+            android:name=".activity.activityPermission"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
     </application>
 
 </manifest>

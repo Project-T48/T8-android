@@ -59,6 +59,13 @@
         de profil)</string>
     <string name="Permission_reload">Revoir ma décision</string>
     <string name="Permission_denied">Fermer l\'application (refus)</string>
+    <string name="permission_camera_denied">La caméra ne peut pas s\'ouvrir sans votre autorisation. Vous pouvez l\'accorder dans les réglages de l\'application.</string>
+    <string name="permission_media_denied">La galerie ne peut pas s\'ouvrir sans votre autorisation d\'accéder aux photos et aux vidéos. Vous pouvez l\'accorder dans les réglages de l\'application.</string>
+    <string name="permission_overlay_title">Afficher la bulle de discussion</string>
+    <string name="permission_overlay_message">Les discussions s\'ouvrent dans une bulle qui flotte par-dessus les autres applications. Pour l\'afficher, T8 a besoin de l\'autorisation « Afficher par-dessus les autres applications ». Elle ne sert qu\'à cette bulle.</string>
+    <string name="permission_overlay_allow">Autoriser</string>
+    <string name="permission_overlay_later">Plus tard</string>
+    <string name="error_circles_missing">Les cercles n\'ont pas pu être chargés. Vérifiez votre connexion puis relancez T8.</string>
 
     <string name="BackTimeExit">Appuyer de nouveaux pour quitter T8</string>
 

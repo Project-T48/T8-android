@@ -28,6 +28,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
+import com.project_t48.t8.activity.activityPermission;
 import com.project_t48.t8.adapter.adapterGroupT8;
 import com.project_t48.t8.adapter.adapterGroupTag;
 import com.project_t48.t8.adapter.adapterPicker;
@@ -371,7 +372,13 @@ public class fragmentNewGroup extends Fragment
         galleryAdd = view.findViewById(R.id.add_media_content_by_gallery);
         galleryAdd.setOnClickListener(v -> {
             if (circleRule.infoCircleWs(R.integer.IMAGE, false) && circleRule.getSizeRule() > 0) {
-                new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(getActivity().findViewById(R.id.include_media_picker), null, false, false, this, R.color.color_Cyan_Light, true);
+                // la galerie ne s'ouvre qu'avec l'accès aux photos, demandé à ce moment-là
+                activityPermission.ensure(requireContext(), activityPermission.Kind.MEDIA, () -> {
+                    // l'écran a pu être recréé pendant la demande : la prochaine pression rouvrira la galerie
+                    final android.app.Activity host = getActivity();
+                    if (host == null || !isAdded()) return;
+                    new fonctionModificationInterface(host, host).ListenerPickerMedia(host.findViewById(R.id.include_media_picker), null, false, false, this, R.color.color_Cyan_Light, true);
+                });
             } else {
                 fonctionSnackBarService.make(getContext(), getContext().getResources().getString(R.string.picker_image_no_authorise), Snackbar.LENGTH_LONG).show();
             }
@@ -379,7 +386,8 @@ public class fragmentNewGroup extends Fragment
 
         cameraAdd = view.findViewById(R.id.add_media_content_by_camera);
         if (circleRule.infoCircleWs(R.integer.IMAGE, false) && circleRule.getSizeRule() > 0) {
-            new fonctionModificationInterface(getContext(), getActivity()).camera(getActivity().findViewById(R.id.include_camera), cameraAdd, null, true, this);
+            new fonctionModificationInterface(getContext(), getActivity()).camera(getActivity().findViewById(R.id.include_camera),
+                    activityPermission.gate(cameraAdd, activityPermission.Kind.CAMERA), null, true, this);
         } else {
             fonctionSnackBarService.make(getContext(), getContext().getResources().getString(R.string.picker_image_no_authorise), Snackbar.LENGTH_LONG).show();
         }

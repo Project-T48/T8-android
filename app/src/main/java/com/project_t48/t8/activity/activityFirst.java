@@ -2,38 +2,30 @@ package com.project_t48.t8.activity;
 
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
-import android.Manifest;
 import android.app.ActivityOptions;
 import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.os.Build;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.util.AndroidRuntimeException;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.animation.AnimationUtils;
 import android.widget.TextView;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.constraintlayout.widget.ConstraintLayout;
-import androidx.core.content.ContextCompat;
 
-import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
+import com.project_t48.t8.client.sessionExpiry;
 import com.project_t48.t8.client.t8Call;
+import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
 import com.project_t48.t8.fonction.fonctionFirstActivityCallNetwork;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
-import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
-import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fragment.fragmentScreenFirstConnection;
 import com.project_t48.t8.model.modelActualVersionModule;
@@ -63,7 +55,11 @@ public class activityFirst extends AppCompatActivity implements fonctionFirstAct
      */
     @Nullable
     public AlertDialog alert;
-    private Intent intent;
+    /**
+     * La clé qui dit que les cercles viennent d'être rechargés : si l'application n'en a toujours
+     * aucun, l'erreur est dite au lieu de recommencer sans fin.
+     */
+    private static final String EXTRA_CIRCLES_RELOADED = "EXTRA_CIRCLES_RELOADED";
     /**
      * The Info chargement.
      */
@@ -76,35 +72,30 @@ public class activityFirst extends AppCompatActivity implements fonctionFirstAct
      * @param savedInstanceState the saved instance state
      */
     protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+        // le thème se pose avant la création de l'écran : après, il n'est plus appliqué
         setTheme(fonctionUserPreferences.getThemes());
-        ActivityResultLauncher<Intent> activityResultLauncher =
-                this.registerForActivityResult(
-                        new ActivityResultContracts.StartActivityForResult(), result -> {
-                        });
+        super.onCreate(savedInstanceState);
         overridePendingTransition(R.anim.do_not_move, R.anim.do_not_move);
         setContentView(R.layout.activity_splash_screen);
         ConstraintLayout layout = findViewById(R.id.layoutSplashScreen);
-        lancemen();
+        // premier lancement : l'introduction prend la suite et relance cet écran à sa fin. Le démarrage
+        // ne continue pas en arrière-plan, sinon l'application s'ouvrirait par-dessus l'introduction.
+        if (lancemen()) return;
         new fonctionModificationInterface(this, this).playCircleAnimation(layout, layout.getBackground(), null, true,
                 true, () -> {
                 });
-        new Thread(() -> controlPermission(activityResultLauncher)).start();
-        ;
-    }
-
-    /**
-     * On resume.
-     */
-    @Override
-    protected void onResume() {
-        super.onResume();
+        // aucune permission n'est exigée ici : la caméra, la galerie et le micro se demandent à
+        // l'ouverture de la fonction, la superposition à l'ouverture d'un groupe. Un chat texte démarre
+        // sans rien accorder.
+        new fonctionFirstActivityCallNetwork(this, this, alert).callNetwork();
     }
 
     /**
      * Lancement.
+     *
+     * @return vrai si l'introduction du premier lancement a pris la suite : cet écran se ferme alors
      */
-    private void lancemen() {
+    private boolean lancemen() {
         int versionActual = (fonctionUserPreferences.getActualVersionModule().getVersionT8());
         if (versionActual == 0) {
             modelActualVersionModule actualVersion = fonctionUserPreferences.getActualVersionModule();
@@ -120,12 +111,12 @@ public class activityFirst extends AppCompatActivity implements fonctionFirstAct
 
         if (!fonctionUserPreferences.getFirstRead()) {
             startActivity(new Intent(this, fragmentScreenFirstConnection.class));
-        } else {
-            logos.setAnimation(AnimationUtils.loadAnimation(this, R.anim.fromtop));
-            getWindow().setFlags(67108864, 67108864);
+            finish();
+            return true;
         }
-
-        //
+        logos.setAnimation(AnimationUtils.loadAnimation(this, R.anim.fromtop));
+        getWindow().setFlags(67108864, 67108864);
+        return false;
     }
 
     /**
@@ -148,110 +139,15 @@ public class activityFirst extends AppCompatActivity implements fonctionFirstAct
         this.finish();
     }
 
-    /**
-     * On activity result.
-     *
-     * @param requestCode the request code
-     * @param resultCode  the result code
-     * @param data        the data
-     */
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == 123) {
-            if (!Settings.canDrawOverlays(this)) {
-                //Permission is not available. Display error text.
-                fonctionSnackBarService.make(this, "Draw over other app permission not available. Can't start the application without the permission",
-                        Snackbar.LENGTH_LONG).show();
-                this.finish();
-            }
-        }
-    }
-
-    /**
-     * Control permission.
-     *
-     * @param activityResultLauncher the activity result launcher
-     */
-    private void controlPermission(ActivityResultLauncher<Intent> activityResultLauncher) {
-        if (permissionsGranted() && Settings.canDrawOverlays(this)) {
-            new fonctionFirstActivityCallNetwork(this, this, alert).callNetwork();
-            return;
-        }
-
-        fonctionCallHandlerSecure.runOnUiThread(() -> {
-            if (alert != null && alert.isShowing()) {
-                alert.cancel();
-            }
-            alert = new fonctionT8Dialog(this).displayPermission(this, view -> {
-                if (!activityFirst.this.isFinishing()) {
-                    alert.cancel();
-                }
-                new fonctionUser().UserPermissions(this, this, activityResultLauncher);
-            });
-        });
-    }
-
-    /**
-     * L'application a-t-elle de quoi lire la caméra, le micro et la galerie ?
-     *
-     * <p>Les trois permissions {@code READ_MEDIA_*} n'existent qu'à partir d'Android 13. Elles
-     * étaient interrogées sans condition : sur Android 8 à 12 le système répond « refusé » pour une
-     * permission qu'il ne connaît pas, l'écran de demande revenait donc indéfiniment et le
-     * démarrage n'allait jamais plus loin.
-     *
-     * <p>Le double aiguillage sur {@code SDK_INT >= M} qui entourait ce contrôle est parti avec :
-     * {@code minSdk} vaut 26, la branche inférieure était inatteignable.
-     */
-    private boolean permissionsGranted() {
-        final String[] required = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                ? new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO,
-                Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_IMAGES,
-                Manifest.permission.READ_MEDIA_VIDEO}
-                : new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO,
-                Manifest.permission.READ_EXTERNAL_STORAGE};
-
-        for (String permission : required) {
-            if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        boolean verification = true;
-        for (String permission : permissions) {
-            if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_DENIED) {
-                verification = false;
-            }
-        }
-        if (!verification) {
-            this.finish();
-            return;
-        }
-
-        // l'activité se relançait en repassant son propre Intent à startActivity — celui-ci vient
-        // de l'extérieur et n'a pas à être renvoyé tel quel. recreate() fait le même travail sans
-        // faire transiter d'intention non vérifiée.
-        recreate();
-        completeSplash();
-    }
-
     private void completeSplash() {
-        intent = new Intent(this, activitySecond.class);
-        startApp();
-    }
+        // une instance détruite (rotation) ne lance rien : la nouvelle a sa propre séquence
+        if (isFinishing() || isDestroyed()) return;
 
-    /**
-     * Start app.
-     */
-    private void startApp() {
         final String idUser = fonctionUserPreferences.getIdUserCurrent();
         if (idUser.isEmpty()) {
-            cleanAndReboot();
+            // personne n'est connecté : la connexion, sans rien effacer
+            startActivity(new Intent(this, activityCreateConnectionCompte.class));
+            finish();
             return;
         }
 
@@ -266,39 +162,88 @@ public class activityFirst extends AppCompatActivity implements fonctionFirstAct
      * La suite du démarrage, une fois su si le profil de l'utilisateur courant est connu.
      */
     private void startApp(@NonNull String idUser, boolean userKnown) {
-        if (!idUser.isEmpty()) {
-            if (userKnown) {
-                ArrayList<modelCircle> model = fonctionUserPreferences.getCircleAll();
-                if (!model.isEmpty()) {
-                    modelCircle CircleUser = new fonctionCompilCircleRule(idUser, null).getActualCircle();
-                    if (CircleUser != null) {
-                        new Thread(() -> {
-                            try {
-                                ActivityOptions options = ActivityOptions.makeCustomAnimation(getApplicationContext(), R.anim.slide_down, R.anim.slide_up);
-                                startActivity(intent, options.toBundle());
-                                finish();
-                            } catch (AndroidRuntimeException | IllegalArgumentException e) {
-                                finish();
-                                e.printStackTrace();
-                            }
-                        }).start();
-                    } else {
-                        cleanAndReboot();
-                    }
-                } else {
-                    cleanAndReboot();
-                }
-            } else {
-                cleanAndReboot();
-            }
-        } else {
-            cleanAndReboot();
+        if (isFinishing() || isDestroyed()) return;
+
+        // le profil n'est pas en mémoire : le flux n'a pas encore rendu les profils, par exemple
+        // quand le réseau est lent. Ce n'est pas une raison d'effacer le compte : on demande au
+        // serveur s'il le connaît, et lui seul peut dire qu'il ne le connaît plus.
+        if (!userKnown) {
+            checkAccount(idUser);
+            return;
         }
 
+        final ArrayList<modelCircle> circles = fonctionUserPreferences.getCircleAll();
+        if (circles == null || circles.isEmpty() || new fonctionCompilCircleRule(idUser, null).getActualCircle() == null) {
+            reloadCircles();
+            return;
+        }
+        openMain();
     }
 
     /**
-     * Clean and reboot.
+     * Demande au serveur si le compte existe encore. Seule sa réponse « inconnu » est définitive et
+     * efface les préférences ; une session perdue ramène à la connexion, et une panne de réseau ou de
+     * serveur ouvre l'application avec ce qu'elle a en local.
+     */
+    private void checkAccount(@NonNull String idUser) {
+        t8Call.run(() -> t8Client.get(getApplicationContext()).users().exists(idUser), new t8Call.onResult<Boolean>() {
+            @Override
+            public void onSuccess(Boolean exists) {
+                if (isFinishing() || isDestroyed()) return;
+                if (Boolean.FALSE.equals(exists)) cleanAndReboot();
+                else openMain();
+            }
+
+            @Override
+            public void onFailure(@Nullable String reason) {
+                if (isFinishing() || isDestroyed()) return;
+                if (sessionExpiry.isSessionLost(reason)) {
+                    startActivity(new Intent(activityFirst.this, activityCreateConnectionCompte.class)
+                            .putExtra(sessionExpiry.EXTRA_SESSION_EXPIRED, true));
+                    finish();
+                } else {
+                    openMain();
+                }
+            }
+        });
+    }
+
+    /**
+     * Les cercles manquent : ils se rechargent une fois depuis le serveur, sans toucher au compte. Si
+     * l'application n'en a toujours aucun après ce passage, l'erreur est dite.
+     */
+    private void reloadCircles() {
+        if (getIntent().getBooleanExtra(EXTRA_CIRCLES_RELOADED, false)) {
+            if (alert != null && alert.isShowing()) alert.dismiss();
+            alert = new fonctionT8Dialog(this).popupInfo(getString(R.string.error_title),
+                    getString(R.string.error_circles_missing), true);
+            alert.show();
+            return;
+        }
+        // le numéro de version des cercles retombe à zéro : la séquence de démarrage les redemande
+        final modelActualVersionModule actual = fonctionUserPreferences.getActualVersionModule();
+        actual.setVersionCircle(0);
+        fonctionUserPreferences.setActualVersionModule(actual);
+        startActivity(new Intent(this, activityFirst.class).putExtra(EXTRA_CIRCLES_RELOADED, true));
+        finish();
+    }
+
+    /**
+     * Ouvre l'application.
+     */
+    private void openMain() {
+        try {
+            final ActivityOptions options = ActivityOptions.makeCustomAnimation(getApplicationContext(), R.anim.slide_down, R.anim.slide_up);
+            startActivity(new Intent(this, activitySecond.class), options.toBundle());
+        } catch (AndroidRuntimeException | IllegalArgumentException e) {
+            e.printStackTrace();
+        }
+        finish();
+    }
+
+    /**
+     * Efface le compte et repart de zéro. Réservé au cas où le serveur dit ne plus connaître
+     * l'utilisateur : aucun autre défaut ne justifie de déconnecter quelqu'un.
      */
     private void cleanAndReboot() {
         fonctionUserPreferences.removeAllPreferences(this);

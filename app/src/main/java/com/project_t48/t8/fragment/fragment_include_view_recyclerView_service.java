@@ -6,10 +6,10 @@ import static com.project_t48.t8.model.modelCommonWs.getMapMessageGroups;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.Drawable;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.text.Editable;
@@ -21,7 +21,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.PopupWindow;
@@ -34,6 +34,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
+import com.project_t48.t8.activity.activityPermission;
 import com.project_t48.t8.adapter.adapterInternalItemMessage;
 import com.project_t48.t8.adapter.adapterMessageGroup;
 import com.project_t48.t8.adapter.adapterPicker;
@@ -67,7 +68,6 @@ import com.projectt48.T6.model.modelMessageGroup;
 import com.project_t48.t8.model.modelPublicInfo;
 import com.projectt48.T6.model.modelReportedWsResponse;
 import com.projectt48.T6.model.modelRequestGroup;
-import com.projectt48.T6.model.modelUserWs;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
 import java.io.File;
@@ -125,7 +125,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
     /**
      * The Send button.
      */
-    public Button sendButton;
+    public ImageButton sendButton;
     /**
      * The Adapter.
      */
@@ -405,14 +405,18 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
             clear = true;
             PickerResult(multipleSelect, false);
             if (circleRule.infoCircleWs(R.integer.IMAGE, false) && circleRule.getSizeRule() > 0) {
-                new fonctionModificationInterface(context, null)
-                        .ListenerPickerMedia(parent.findViewById(R.id.include_media_picker), null, true, true, this, R.color.color_Cyan_Light, true);
+                // la galerie ne s'ouvre qu'avec l'accès aux photos et aux vidéos, demandé à ce moment-là
+                activityPermission.ensure(context, activityPermission.Kind.MEDIA, () ->
+                        new fonctionModificationInterface(context, null)
+                                .ListenerPickerMedia(parent.findViewById(R.id.include_media_picker), null, true, true, this, R.color.color_Cyan_Light, true));
             } else {
                 fonctionSnackBarService.make(context, context.getResources().getString(R.string.picker_image_no_authorise), Snackbar.LENGTH_LONG).show();
             }
         });
         if (circleRule.infoCircleWs(R.integer.IMAGE, false) && circleRule.getSizeRule() > 0) {
-            new fonctionModificationInterface(context, null).camera(parent.findViewById(R.id.include_camera), addCamera, null, true, this);
+            // la caméra ne s'ouvre qu'avec son autorisation, demandée au clic
+            new fonctionModificationInterface(context, null).camera(parent.findViewById(R.id.include_camera),
+                    activityPermission.gate(addCamera, activityPermission.Kind.CAMERA), null, true, this);
         } else {
             fonctionSnackBarService.make(context, context.getResources().getString(R.string.picker_image_no_authorise), Snackbar.LENGTH_LONG).show();
         }
@@ -483,7 +487,8 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         // par le WebSocket : rien n'oblige l'utilisateur à patienter, un échec se dira par le
         // bandeau d'erreur
         clear = true;
-        new fonctionModificationInterface(context, null).camera(parent, addCamera, null, true, this::CameraAction);
+        new fonctionModificationInterface(context, null).camera(parent,
+                activityPermission.gate(addCamera, activityPermission.Kind.CAMERA), null, true, this::CameraAction);
         new fonctionModificationInterface(context, null).ListenerPickerMedia(parent, null, true, true, this::PickerResult, R.color.color_Green, false);
         // les contrôles se rendent même sans liste de pièces jointes : sinon la saisie restait bloquée
         message_user.setEnabled(true); // on debloque les control
@@ -662,10 +667,16 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         ImageView imageViewMediaContent = customView.findViewById(R.id.detail_media_content_image);
         int index = mediaContentRead.getUrl().lastIndexOf("/");
         String fileName = mediaContentRead.getUrl().substring(index + 1);
-        Drawable mDrawable = new BitmapDrawable(Objects.requireNonNull(context).getResources(), mediaContentRead.getBitmapSave(fileName, getCurrentGroup().getIdGroup()));
-        imageViewMediaContent.setBackground(mDrawable);
-
         popupWindow.showAtLocation(parent, Gravity.CENTER, 0, 0);
+
+        // l'image se décode à part : l'aperçu s'ouvre tout de suite, l'image s'y pose à son arrivée
+        final String idGroup = getCurrentGroup().getIdGroup();
+        final android.content.res.Resources resources = Objects.requireNonNull(context).getResources();
+        new Thread(() -> {
+            final Bitmap saved = mediaContentRead.getBitmapSave(fileName, idGroup);
+            if (saved == null) return;
+            fonctionCallHandlerSecure.runOnUiThread(() -> imageViewMediaContent.setBackground(new BitmapDrawable(resources, saved)));
+        }, "mediaPreview").start();
 
     }
 

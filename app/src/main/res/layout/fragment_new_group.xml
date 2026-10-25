@@ -281,7 +281,7 @@
         android:layout_marginEnd="8dp"
         android:minHeight="50dp"
         tools:text="Button"
-        android:theme="@style/ButtonStylePink"
+        android:theme="@style/ThemeOverlay.T8.Button.Pink"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"

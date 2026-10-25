@@ -109,10 +109,7 @@ public class fragmentUser extends Fragment {
         rootView = null;
         rootView = inflater.inflate(R.layout.resume_user_connected, container, false);
         user = rootView.findViewById(R.id.imageView_user);
-        try {
-            init();
-        } catch (Exception ignored) {
-        }
+        init();
 
         tabLayout = rootView.findViewById(R.id.tabLayout);
         fonctionUserPreferences.ApplyThemeForView(tabLayout, -1);
@@ -191,8 +188,11 @@ public class fragmentUser extends Fragment {
             new fonctionRounted(getImageUser(fonctionUserPreferences.getIdUserCurrent()), R.color.color_Cyan_Light, rootView.getContext(), user);
 
         } else {
+            // le profil peut ne pas être chargé : l'avatar reste vide au lieu d'ajouter un élément nul à la liste
+            final modelUserWs me = getUserService(fonctionUserPreferences.getIdUserCurrent());
+            if (me == null) return;
             ArrayList<modelUserWs> userWs = new ArrayList<modelUserWs>();
-            userWs.add(getUserService(fonctionUserPreferences.getIdUserCurrent()));
+            userWs.add(me);
 
             new callDownloadImageUserWs(getActivity(), fonctionModificationInterface.convertDpToPx(getActivity(), 100),
                     fonctionModificationInterface.convertDpToPx(getActivity(), 100), true, user, (adapterGroupT8) null).executeOrder(Executors.newSingleThreadExecutor(), userWs);

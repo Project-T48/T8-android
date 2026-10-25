@@ -59,6 +59,17 @@
         de profil)</string>
     <string name="Permission_reload">Revoir ma décision</string>
     <string name="Permission_denied">Fermer l\'application (refus)</string>
+    <string name="permission_camera_denied">La caméra ne peut pas s\'ouvrir sans votre autorisation. Vous pouvez l\'accorder dans les réglages de l\'application.</string>
+    <string name="permission_media_denied">La galerie ne peut pas s\'ouvrir sans votre autorisation d\'accéder aux photos et aux vidéos. Vous pouvez l\'accorder dans les réglages de l\'application.</string>
+    <string name="permission_overlay_title">Afficher la bulle de discussion</string>
+    <string name="permission_overlay_message">Les discussions s\'ouvrent dans une bulle qui flotte par-dessus les autres applications. Pour l\'afficher, T8 a besoin de l\'autorisation « Afficher par-dessus les autres applications ». Elle ne sert qu\'à cette bulle.</string>
+    <string name="permission_overlay_allow">Autoriser</string>
+    <string name="permission_overlay_later">Plus tard</string>
+    <string name="send_message">Envoyer le message</string>
+    <string name="close">Fermer</string>
+    <string name="camera_close">Fermer la caméra</string>
+    <string name="message_author_photo">Photo de l\'auteur du message</string>
+    <string name="error_circles_missing">Les cercles n\'ont pas pu être chargés. Vérifiez votre connexion puis relancez T8.</string>
 
     <string name="BackTimeExit">Appuyer de nouveaux pour quitter T8</string>
 
@@ -181,6 +192,10 @@
         veuillez retenter l\'opération dans une trentaine de minutes
         ou contacter l\'équipe de développement.</string>
     <string name="error_Compte_Exist">Impossible de créer votre compte ,email deja atribués</string>
+    <string name="error_Compte_Refused">Inscription refusée : l\'adresse est déjà utilisée ou le mot de passe ne respecte pas les règles du serveur</string>
+    <string name="Inscription_pending">Votre demande est enregistrée : le compte sera ouvert après validation</string>
+    <string name="Inscription_closed">Les inscriptions sont fermées pour le moment</string>
+    <string name="error_field_required">Ce champ est obligatoire</string>
     <string name="error_Email_Invalid">Cette adresse mail n\'est pas valide</string>
     <string name="error_Group_Exist">Impossible de créer ce group ,un group possedant le
         même nom existe </string>

@@ -46,13 +46,12 @@
 
     <Button
         android:id="@+id/button_skip_action_info_t8"
-        style="@style/ButtonStyleBlue"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="32dp"
         android:layout_marginEnd="8dp"
         tools:text="Button"
-        android:theme="@style/ButtonStyleBlue"
+        android:theme="@style/ThemeOverlay.T8.Button.Blue"
         app:layout_constraintBottom_toBottomOf="@+id/button_action_info_t8"
         app:layout_constraintEnd_toStartOf="@id/button_action_info_t8"
         app:layout_constraintStart_toStartOf="parent"
@@ -61,12 +60,11 @@
 
     <Button
         android:id="@+id/button_action_info_t8"
-        style="@style/ButtonStyleRed"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginEnd="32dp"
         tools:text="Button"
-        android:theme="@style/ButtonStyleRed"
+        android:theme="@style/ThemeOverlay.T8.Button.Red"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/button_skip_action_info_t8"

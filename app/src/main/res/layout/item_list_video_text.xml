@@ -22,7 +22,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:background="@drawable/shadow_type1"
-            android:backgroundTint="#2d2d2d">
+            android:backgroundTint="@color/media_placeholder">
 
         </androidx.media3.ui.PlayerView>
 

@@ -1,0 +1,82 @@
+package com.project_t48.t8.fragment;
+
+import android.content.Context;
+
+import androidx.annotation.NonNull;
+import androidx.work.OneTimeWorkRequest;
+import androidx.work.WorkManager;
+
+import com.project_t48.t8.fonction.fonctionUser;
+import com.project_t48.t8.service.serviceUploadFile;
+import com.projectt48.T6.enums.enumRefMedia;
+import com.projectt48.T6.model.modelMedia;
+import com.projectt48.T6.model.modelMediaSend;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.UUID;
+
+/**
+ * Dépose une image seule (photo de profil, fond de groupe) sur le serveur de ressources, hors de tout
+ * message.
+ *
+ * <p>Le chemin distant suit celui des médias de message : le serveur range ce qui est déposé dans
+ * {@code RessourceUser/<idUser>/<dossier>/<nom>}, l'utilisateur étant celui du jeton de session. Le
+ * nom du fichier distant est fixé par l'appelant, pour que l'adresse de l'image soit connue avant
+ * même la fin du dépôt.
+ */
+final class fragmentUploadImage {
+
+    /**
+     * La racine des ressources d'un utilisateur, comme pour les médias d'un message.
+     */
+    private static final String MAIN_DIR = "RessourceUser";
+
+    private fragmentUploadImage() {
+    }
+
+    /**
+     * L'adresse, relative au serveur de ressources, d'un fichier déposé dans {@code dir}.
+     */
+    @NonNull
+    static String remotePath(@NonNull String idUser, @NonNull String dir, @NonNull String name) {
+        return MAIN_DIR + "/" + idUser + "/" + dir + "/" + name;
+    }
+
+    /**
+     * Réduit l'image si elle est lourde, puis fait déposer le fichier par un travail de fond. Rend la
+     * main immédiatement : la réduction décode l'image et ne se fait pas sur le fil d'affichage.
+     *
+     * @param dir       le dossier distant, sous {@code RessourceUser/<idUser>/}
+     * @param name      le nom du fichier distant
+     * @param localPath le chemin local de l'image choisie
+     * @param maxKb     la taille visée, en kilo-octets
+     */
+    static void enqueue(@NonNull Context context, @NonNull String dir, @NonNull String name,
+                        @NonNull String localPath, int maxKb) {
+        final Context application = context.getApplicationContext();
+        final String id = UUID.randomUUID().toString();
+        new Thread(() -> {
+            final File shrunk = new fonctionUser().ResizeImage(application, localPath,
+                    "T8_Resize" + File.separator + id + ".jpg", maxKb);
+
+            final modelMedia media = new modelMedia();
+            media.setMediaType(enumRefMedia.simpleImage);
+            media.setPath(shrunk.getAbsolutePath());
+            media.setName(name);
+            media.setExtension(".jpg");
+            media.setSize(shrunk.length() / (1024 * 1024));
+
+            final modelMediaSend send = new modelMediaSend();
+            send.setIdSend(id);
+            send.setMediaSelectedBrut(media);
+
+            final ArrayList<modelMediaSend> medias = new ArrayList<>();
+            medias.add(send);
+            // ni groupe ni message à annoncer : le dépôt suffit
+            WorkManager.getInstance(application).enqueue(new OneTimeWorkRequest.Builder(serviceUploadFile.class)
+                    .setInputData(serviceUploadFile.generateParams(1, dir, medias, null, null, null))
+                    .build());
+        }, "uploadImage").start();
+    }
+}

@@ -10,6 +10,7 @@ import static com.project_t48.t8.model.modelCommonWs.isReady;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -29,6 +30,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
+import com.project_t48.t8.activity.activityPermission;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.appelReseau.callDownloadImageUserWs;
 import com.project_t48.t8.fonction.fonctionActionGroupSuivi;
@@ -735,6 +737,13 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
             authorized.setVisibility(GONE);
 
             cardViewGroup.setOnClickListener(v -> {
+                // le groupe s'ouvre dans une bulle par-dessus les autres applications : sans cette
+                // autorisation, le service renonce. On explique à quoi elle sert au lieu de la
+                // réclamer dès le démarrage.
+                if (!Settings.canDrawOverlays(activity)) {
+                    activityPermission.explainOverlay(activity);
+                    return;
+                }
                 if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext()) && isReady()) {
                     if (!fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, T8Context.getAppContext())) {
                         Intent display = new Intent(T8Context.getAppContext(), serviceGroup.class);

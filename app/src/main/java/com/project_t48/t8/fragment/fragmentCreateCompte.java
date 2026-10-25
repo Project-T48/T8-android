@@ -1,9 +1,13 @@
 package com.project_t48.t8.fragment;
 
+import android.app.Activity;
 import android.app.DatePickerDialog;
+import android.content.Context;
 import android.content.Intent;
-import android.graphics.BitmapFactory;
+import android.graphics.Bitmap;
 import android.os.Bundle;
+import android.text.format.DateFormat;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -24,25 +28,41 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterPicker;
 import com.project_t48.t8.adapter.adapterViewPagerConnectionCreationCompte;
 import com.project_t48.t8.activity.activityFirst;
+import com.project_t48.t8.activity.activityPermission;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
+import com.project_t48.t8.fonction.fonctionDecodeBitmap;
 import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionPickerSelect;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
-import com.projectt48.T6.model.modelCirclePurchase;
-import com.projectt48.T6.model.modelMedia;
+import com.projectt48.T6.model.modelUserExtra;
 
-import java.text.SimpleDateFormat;
 import java.util.Calendar;
-import java.util.Locale;
+import java.util.Date;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class fragmentCreateCompte extends Fragment implements fonctionPickerSelect.FonctionPickerResult {
 
-    final Calendar myCalendar = Calendar.getInstance();
+    /**
+     * Le dossier distant de la photo de profil, sous {@code RessourceUser/<idUser>/}, et le nom du fichier.
+     * Hypothèse : le serveur de ressources range ce dépôt comme ceux des médias de message.
+     */
+    private static final String AVATAR_DIR = "ressources_Profil";
+    private static final String AVATAR_NAME = "avatar.jpg";
+    /**
+     * La taille visée, en kilo-octets, de la photo de profil déposée.
+     */
+    private static final int AVATAR_MAX_KB = 200;
+    private static final String STATE_BIRTH = "birth";
+    private static final String STATE_PHOTO = "photo";
+    /**
+     * L'âge proposé à l'ouverture du sélecteur de date de naissance.
+     */
+    private static final int DEFAULT_AGE_YEARS = 18;
+
     /**
      * Le bouton de validation de l'activité hôte, relu à chaque reprise.
      */
@@ -56,18 +76,40 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
     private ImageView photo_edit;
     private Switch switchRead_13_circle;
     private boolean read_13_cercle;
+    /**
+     * La date de naissance choisie, en millisecondes ; 0 tant qu'aucune n'est choisie.
+     */
     private long DateNaissance;
-    private modelCirclePurchase temposModel;
     private fonctionDisposeProgressButton disposeProgressButton;
     private ViewGroup rootView;
+    /**
+     * Le chemin local de la photo de profil choisie, ou {@code null}.
+     */
     @Nullable
-    private modelMedia selected;
+    private volatile String photoPath;
 
     /**
      * Constructeur sans argument : le FragmentManager recrée le fragment par réflexion après une rotation
      * ou un changement de thème.
      */
     public fragmentCreateCompte() {
+    }
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // la date et la photo choisies survivent à une rotation
+        if (savedInstanceState != null) {
+            DateNaissance = savedInstanceState.getLong(STATE_BIRTH, 0L);
+            photoPath = savedInstanceState.getString(STATE_PHOTO);
+        }
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putLong(STATE_BIRTH, DateNaissance);
+        outState.putString(STATE_PHOTO, photoPath);
     }
 
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
@@ -116,29 +158,41 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
 
         photo_edit = rootView.findViewById(R.id.photo);
 
-        DatePickerDialog.OnDateSetListener onDateSetListener = (view, year, month, day) -> {
-            myCalendar.set(Calendar.YEAR, year);
-            myCalendar.set(Calendar.MONTH, month);
-            myCalendar.set(Calendar.DAY_OF_MONTH, day);
-
-            String myFormat = "MM/dd/yy";
-            SimpleDateFormat dateFormat = new SimpleDateFormat(myFormat, Locale.US);
-            date_edit.setText(dateFormat.format(myCalendar.getTime()));
-            DateNaissance = myCalendar.getTimeInMillis();
-
-        };
-
-        temposModel = new modelCirclePurchase();
-        temposModel.setCircle(true);
-        temposModel.setNumberExtraUser(true);
-        temposModel.setSizeExtraUser(true);
-        temposModel.setTimeDisplays(true);
-        temposModel.setIdCircle("bN82j4Wi");
+        // la date de naissance se choisit dans un sélecteur ; elle s'affiche dans le format de la langue
+        if (DateNaissance > 0) date_edit.setText(formatBirth(DateNaissance));
+        date_edit.setOnClickListener(v -> showDatePicker());
+        final String chosenPhoto = photoPath;
+        if (chosenPhoto != null) new Thread(() -> showPhoto(chosenPhoto)).start();
 
         return rootView;
     }
 
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+    }
+
+    @NonNull
+    private String formatBirth(long millis) {
+        return DateFormat.getMediumDateFormat(requireContext()).format(new Date(millis));
+    }
+
+    /**
+     * Ouvre le sélecteur de date de naissance : sur la date déjà choisie, à défaut sur un adulte, et sans
+     * date future.
+     */
+    private void showDatePicker() {
+        final Calendar start = Calendar.getInstance();
+        if (DateNaissance > 0) start.setTimeInMillis(DateNaissance);
+        else start.add(Calendar.YEAR, -DEFAULT_AGE_YEARS);
+
+        final DatePickerDialog dialog = new DatePickerDialog(requireContext(), (picker, year, month, day) -> {
+            final Calendar chosen = Calendar.getInstance();
+            chosen.clear();
+            chosen.set(year, month, day);
+            DateNaissance = chosen.getTimeInMillis();
+            date_edit.setText(formatBirth(DateNaissance));
+        }, start.get(Calendar.YEAR), start.get(Calendar.MONTH), start.get(Calendar.DAY_OF_MONTH));
+        dialog.getDatePicker().setMaxDate(System.currentTimeMillis());
+        dialog.show();
     }
 
     @Override
@@ -153,11 +207,14 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
     private void show(@NonNull Button validation) {
         disposeProgressButton = new fonctionDisposeProgressButton(getActivity(), validation, ContextCompat.getColor(getActivity(), R.color.color_White),
                 10, 8, true);
-        photo_edit.setOnClickListener(v -> {
-            new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(rootView.findViewById(R.id.include_media_picker),
-                    null, false, false, this, R.color.color_Cyan_Light, true);
-
-        });
+        photo_edit.setOnClickListener(v ->
+                // la galerie ne s'ouvre qu'avec l'accès aux photos, demandé à ce moment-là
+                activityPermission.ensure(requireContext(), activityPermission.Kind.MEDIA, () -> {
+                    // l'écran a pu être recréé pendant la demande : la prochaine pression rouvrira la galerie
+                    if (!isAdded() || getActivity() == null) return;
+                    new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(rootView.findViewById(R.id.include_media_picker),
+                            null, false, false, this, R.color.color_Cyan_Light, true);
+                }));
 
         validation.setOnClickListener(v -> {
             disposeProgressButton.left();
@@ -179,11 +236,13 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
                 final String confirmation = verification_edit.getText().toString();
                 final String nom = nom_edit.getText().toString();
                 final String signatureTexte = signature.getText().toString();
+                // le contexte est pris ici : les appels partent sur un autre fil, où le fragment peut être détaché
+                final Context application = requireContext().getApplicationContext();
 
                 // La vérification d'existence se faisait par un appel réseau bloquant, sur le fil
                 // d'interface. Elle part maintenant en arrière-plan, et la création s'enchaîne
                 // dans sa réponse.
-                t8Call.run(() -> t8Client.get(getActivity()).accounts().emailTaken(email),
+                t8Call.run(() -> t8Client.get(application).accounts().emailTaken(email),
                         new t8Call.onResult<Boolean>() {
 
                             @Override
@@ -192,7 +251,7 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
                                     erreurCompte(R.string.error_Compte_Exist);
                                     return;
                                 }
-                                creerCompte(email, motDePasse, confirmation, nom, signatureTexte);
+                                creerCompte(application, email, motDePasse, confirmation, nom, signatureTexte);
                             }
 
                             @Override
@@ -232,18 +291,29 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
     public void PickerResult(@NonNull ConcurrentHashMap<String, adapterPicker.selected> multipleSelect, Boolean remove) {
 
         new Thread(() -> {
-
+            String chosen = null;
             for (Map.Entry<String, adapterPicker.selected> entry : multipleSelect.entrySet()) {
                 if (entry.getValue().isSelected()) {
-                    selected = entry.getValue().getMediaSelectedBrut();
-                    getActivity().runOnUiThread(() -> photo_edit.setImageBitmap(BitmapFactory.decodeFile(entry.getValue().getMediaSelectedBrut().getPath())));
+                    chosen = entry.getValue().getMediaSelectedBrut().getPath();
                     break;
-                } else {
-                    selected = null;
-                    requireActivity().runOnUiThread(() -> photo_edit.setImageBitmap(null));
                 }
             }
+            photoPath = chosen;
+            showPhoto(chosen);
         }).start();
+    }
+
+    /**
+     * Montre la photo choisie. L'image est décodée en réduction ici, sur un fil de travail : seul le
+     * résultat est posé sur le fil d'affichage.
+     */
+    private void showPhoto(@Nullable String path) {
+        final Bitmap preview = path != null ? fonctionDecodeBitmap.decodeSampledBitmapFromResource(path, 200, 200) : null;
+        final Activity activity = getActivity();
+        if (activity == null) return;
+        activity.runOnUiThread(() -> {
+            if (photo_edit != null && isAdded()) photo_edit.setImageBitmap(preview);
+        });
     }
 
     /**
@@ -253,31 +323,74 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
      * que le client fabriquait et que le serveur attribue désormais, et l'empreinte SHA-512 du mot
      * de passe — c'est le serveur qui hache, avec sel et coût.
      *
-     * <p>La photo de profil n'est pas encore envoyée : son dépôt passait par le FTP, déprécié et en
-     * attente de remplacement. Le compte est créé avec la photo par défaut.
+     * <p>La photo de profil choisie est déposée après la création : le dépôt demande une session, que
+     * seule une connexion ouvre. Le compte est donc connecté une fois, en silence, avec les identifiants
+     * qui viennent d'être saisis. Le serveur n'écrit l'adresse de la photo qu'à la création et ne connaît
+     * pas encore sa modification : la photo est déposée, mais le profil l'affichera quand le serveur
+     * saura la rattacher.
      */
-    private void creerCompte(String email, String motDePasse, String confirmation,
+    private void creerCompte(Context application, String email, String motDePasse, String confirmation,
                              String nom, String signatureTexte) {
-        t8Call.run(() -> t8Client.get(getActivity()).accounts()
+        t8Call.run(() -> t8Client.get(application).accounts()
                         .create(email, motDePasse, confirmation, nom, signatureTexte, null,
                                 DateNaissance, read_13_cercle),
                 new t8Call.onResult<String>() {
 
                     @Override
                     public void onSuccess(String idUser) {
-                        disposeProgressButton.Dispose();
-                        Intent intent = new Intent(getActivity(), activityFirst.class);
-                        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        startActivity(intent);
+                        final String photo = photoPath;
+                        if (photo == null) {
+                            ouvrirApplication();
+                            return;
+                        }
+                        deposerPhoto(application, email, motDePasse, photo);
                     }
 
                     @Override
                     public void onFailure(@Nullable String raison) {
-                        // refused : email déjà pris, ou mot de passe hors politique du serveur
-                        erreurCompte("refused".equals(raison)
-                                ? R.string.error_Compte_Exist : R.string.error_text_inconnue);
+                        if ("pending".equals(raison)) {
+                            // la demande est enregistrée mais le compte n'existe pas encore : ce n'est pas une erreur
+                            disposeProgressButton.Dispose();
+                            fonctionSnackBarService.make(getActivity(), getActivity().getString(R.string.Inscription_pending), Snackbar.LENGTH_LONG).show();
+                            return;
+                        }
+                        // refused : adresse déjà prise (course avec la vérification) ou mot de passe hors politique
+                        erreurCompte("refused".equals(raison) ? R.string.error_Compte_Refused
+                                : "registrationClosed".equals(raison) ? R.string.Inscription_closed
+                                : R.string.error_text_inconnue);
                     }
                 });
+    }
+
+    /**
+     * Ouvre une session avec les identifiants saisis, puis fait déposer la photo de profil. Un échec ne
+     * bloque pas l'inscription : le compte existe, seule la photo manque.
+     */
+    private void deposerPhoto(Context application, String email, String motDePasse, String photo) {
+        t8Call.run(() -> t8Client.get(application).accounts().login(email, motDePasse),
+                new t8Call.onResult<modelUserExtra>() {
+
+                    @Override
+                    public void onSuccess(modelUserExtra user) {
+                        fragmentUploadImage.enqueue(application, AVATAR_DIR, AVATAR_NAME, photo, AVATAR_MAX_KB);
+                        ouvrirApplication();
+                    }
+
+                    @Override
+                    public void onFailure(@Nullable String raison) {
+                        Log.w("fragmentCreateCompte", "photo de profil non déposée : " + raison);
+                        ouvrirApplication();
+                    }
+                });
+    }
+
+    private void ouvrirApplication() {
+        disposeProgressButton.Dispose();
+        final Activity activity = getActivity();
+        if (activity == null) return;
+        Intent intent = new Intent(activity, activityFirst.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(intent);
     }
 
     /**

@@ -25,7 +25,7 @@
         android:layout_height="50dp"
         android:background="@drawable/delete"
         android:backgroundTint="@color/color_Red_Light"
-        android:theme="@style/ButtonStyleRed"
+        android:theme="@style/ThemeOverlay.T8.Button.Red"
         app:layout_constraintBottom_toBottomOf="@+id/image_display_photo_release"
         app:layout_constraintEnd_toEndOf="@+id/image_display_photo_release"
         app:layout_constraintTop_toTopOf="@+id/image_display_photo_release"
@@ -33,13 +33,12 @@
 
     <Button
         android:id="@+id/send_display_photo_release"
-        style="@style/ButtonStylePink"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:layout_marginEnd="8dp"
         tools:text="Button"
-        android:theme="@style/ButtonStylePink"
+        android:theme="@style/ThemeOverlay.T8.Button.Pink"
         app:layout_constraintBottom_toBottomOf="@+id/add_message_display_photo_release"
         app:layout_constraintEnd_toStartOf="@+id/add_message_display_photo_release"
         app:layout_constraintStart_toStartOf="parent"
@@ -48,13 +47,12 @@
 
     <Button
         android:id="@+id/add_message_display_photo_release"
-        style="@style/ButtonStyleGreen"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:layout_marginEnd="8dp"
         tools:text="Button"
-        android:theme="@style/ButtonStyleGreen"
+        android:theme="@style/ThemeOverlay.T8.Button.Green"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/send_display_photo_release"

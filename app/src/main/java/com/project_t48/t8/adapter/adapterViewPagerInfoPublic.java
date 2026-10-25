@@ -454,7 +454,7 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
         private final View include_in_dialog;
         private final EditText messageEditText;
         private final Button signalMessage;
-        private final Button send_new_value;
+        private final ImageButton send_new_value;
         private final ImageButton addVote;
         private final RecyclerView listUpdateMessage;
 

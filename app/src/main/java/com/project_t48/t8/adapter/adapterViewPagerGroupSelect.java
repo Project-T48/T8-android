@@ -29,7 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * fragment vit : les groupes que le flux livre pendant que la page n'est pas affichée y entrent
  * aussi, et une page recyclée puis reliée retrouve sa liste, son défilement et son bandeau.
  */
-public class adapterViewPagerGroupSelect extends RecyclerView.Adapter {
+public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     /**
      * Les listes de groupes par onglet. Lue depuis le fil du flux : d'où sa version concurrente.
      */

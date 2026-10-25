@@ -56,10 +56,11 @@ public class activityCreateConnectionCompte extends AppCompatActivity
      */
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        // le thème se pose avant la création de l'écran : après, il n'est plus appliqué
+        setTheme(fonctionUserPreferences.getThemes());
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_new_user_panel);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        setTheme(fonctionUserPreferences.getThemes());
         vpPager = findViewById(R.id.view_pager_connection_create_compte);
         fonctionUserPreferences.ApplyThemeForView(vpPager, -1);
         dotContainer = findViewById(R.id.dotCreateConnexionContainer);
@@ -73,7 +74,8 @@ public class activityCreateConnectionCompte extends AppCompatActivity
         modificationInterface.createDot(0, 2, dotContainer);
 
         // arrivée ici parce que le serveur ne reconnaît plus la session : on dit pourquoi
-        if (getIntent().getBooleanExtra(sessionExpiry.EXTRA_SESSION_EXPIRED, false)) {
+        // une seule fois : sans cela la fenêtre revenait après chaque rotation
+        if (savedInstanceState == null && getIntent().getBooleanExtra(sessionExpiry.EXTRA_SESSION_EXPIRED, false)) {
             new fonctionT8Dialog(this).popupInfo(R.string.session_expired_title,
                     R.string.session_expired_message, false).show();
         }

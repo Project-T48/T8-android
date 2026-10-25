@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layout_gravity="bottom"
-    android:background="#22000000"
-    android:layoutDirection="inherit">
+    android:background="@color/exo_controls_scrim"
+    android:layoutDirection="inherit"
+    tools:ignore="Overdraw">
 
     <LinearLayout
         android:id="@+id/play_pause_layout"
@@ -40,7 +42,7 @@
             android:includeFontPadding="false"
             android:paddingStart="4dp"
             android:paddingEnd="4dp"
-            android:textColor="#FFBEBEBE"
+            android:textColor="@color/exo_controls_text"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -59,7 +61,7 @@
             android:includeFontPadding="false"
             android:paddingStart="4dp"
             android:paddingEnd="4dp"
-            android:textColor="#FFBEBEBE"
+            android:textColor="@color/exo_controls_text"
             android:textSize="14sp"
             android:textStyle="bold" />
 

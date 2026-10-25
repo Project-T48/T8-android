@@ -45,6 +45,7 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityFirst;
@@ -110,6 +111,10 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
      * The Video turn.
      */
     private boolean VideoTurn = false;
+    /**
+     * Vrai entre l'appui sur le bouton d'enregistrement et la réponse de la caméra.
+     */
+    private boolean startingVideo = false;
     /**
      * The Fonction capture camera.
      */
@@ -293,10 +298,54 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
         int height = size.y;
         Bitmap font = fastBlur(convertToBitmap(context.getResources().getDrawable(R.drawable.compte, null), width, height), 0.5f, 20);
         root.setBackground(new BitmapDrawable(context.getResources(), font));
-        close.setOnClickListener(v -> {
+
+        // Le retour au mode photo : la caméra qui se rouvre ouvre la photo, l'écran doit la montrer.
+        // Il restait en mode vidéo après une fermeture, icône « rec » comprise, et le bouton principal
+        // ne faisait plus rien (l'enregistreur n'existe qu'une fois la partie vidéo ouverte).
+        final Runnable photoMode = () -> {
+            referenceAction = false;
+            VideoTurn = false;
+            startingVideo = false;
+            timeRecord.setText(context.getResources().getString(R.string.CameraFonctionCapture));
+            MainAction.setBackground(context.getDrawable(R.drawable.camera_alt));
+            other_media_button.setBackground(context.getDrawable(R.drawable.videocam));
+        };
+        // La fermeture complète, par le bouton « fermer », à la disparition de l'écran ou quand le
+        // système reprend la caméra.
+        final Runnable shutDown = () -> {
             fonctionCaptureCamera.closeCamera();
             captureVideo.closeVideo();
             common.closeDevice();
+            photoMode.run();
+        };
+        final View overlay = root;
+        final View closeButton = close;
+        common.setOnLost(() -> {
+            final boolean shown = overlay.isShown();
+            shutDown.run();
+            overlay.setVisibility(View.GONE);
+            closeButton.setVisibility(View.GONE);
+            if (shown) {
+                fonctionSnackBarService.make(context, "Caméra indisponible", Snackbar.LENGTH_SHORT).show();
+            }
+        });
+        // Rien ne fermait la caméra quand l'écran qui la porte disparaît (page quittée, conversation
+        // fermée) : elle restait ouverte, avec son fil, jusqu'à la fin du processus.
+        overlay.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(@NonNull View v) {
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(@NonNull View v) {
+                shutDown.run();
+                overlay.setVisibility(View.GONE);
+                closeButton.setVisibility(View.GONE);
+            }
+        });
+
+        close.setOnClickListener(v -> {
+            shutDown.run();
             playCircleAnimation(root, root.getBackground(), null, false, false, () -> {
                 root.setVisibility(View.GONE);
                 close.setVisibility(View.GONE);
@@ -311,12 +360,21 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
                 }
             } else {
                 if (!VideoTurn) {
+                    // un second appui avant la réponse ne relance rien, et n'annonce pas d'échec
+                    if (startingVideo) return;
+                    startingVideo = true;
                     // la session de capture se configure sur le fil de la caméra : l'écran ne passe en
                     // enregistrement que lorsque l'enregistreur tourne vraiment
                     captureVideo.startRecordingVideo(started -> fonctionCallHandlerSecure.runOnUiThread(() -> {
+                        startingVideo = false;
                         if (started) {
                             MainAction.setBackground(context.getDrawable(R.drawable.rec));
                             VideoTurn = true;
+                        } else {
+                            // le micro tenu par un appel ou une autre application fait échouer
+                            // l'enregistreur : l'écran restait muet
+                            fonctionSnackBarService.make(context, "Impossible de démarrer l'enregistrement",
+                                    Snackbar.LENGTH_SHORT).show();
                         }
                     }));
                 } else {
@@ -349,26 +407,20 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
         }
 
         other_media_flash.setOnClickListener(v -> {
-            switch (flashCamera) {
-
-                case auto -> {
-                    other_media_flash.setBackground(context.getDrawable(R.drawable.flash_auto));
-                    common.setFlash(flashCamera);
-                    flashCamera = enumFlashCamera.on;
-                }
-                case on -> {
-                    other_media_flash.setBackground(context.getDrawable(R.drawable.flash_on));
-                    common.setFlash(flashCamera);
-                    flashCamera = enumFlashCamera.off;
-                }
-                case off -> {
-                    other_media_flash.setBackground(context.getDrawable(R.drawable.flash_off));
-                    common.setFlash(flashCamera);
-                    flashCamera = enumFlashCamera.auto;
-                }
-
-            }
-
+            // le mode suivant d'abord, puis son icône et son application : l'état initial est « auto »
+            // et le premier appui rejouait « auto », sans rien changer à l'écran
+            flashCamera = switch (flashCamera) {
+                case auto -> enumFlashCamera.on;
+                case on -> enumFlashCamera.off;
+                case off -> enumFlashCamera.auto;
+            };
+            final int icon = switch (flashCamera) {
+                case auto -> R.drawable.flash_auto;
+                case on -> R.drawable.flash_on;
+                case off -> R.drawable.flash_off;
+            };
+            other_media_flash.setBackground(context.getDrawable(icon));
+            common.setFlash(flashCamera);
         });
 
         other_media_position.setOnClickListener(v -> {

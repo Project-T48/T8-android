@@ -97,6 +97,8 @@ dependencies {
     //  - JavaMail, chargée pour le seul InternetAddress.validate() de la validation d'adresse —
     //    android.util.Patterns.EMAIL_ADDRESS fait la même chose sans dépendance.
 
+    // lit la balise d'orientation des photos réduites (ResizeImage) ; déjà tirée par Glide, déclarée ici
+    implementation 'androidx.exifinterface:exifinterface:1.4.2'
     implementation 'com.github.bumptech.glide:glide:4.16.0'
     annotationProcessor 'com.github.bumptech.glide:compiler:4.16.0'
 

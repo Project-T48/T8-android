@@ -3,13 +3,14 @@ package com.project_t48.t8.fragment;
 import static com.project_t48.t8.model.modelCommonWs.getImageUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
-import android.graphics.BitmapFactory;
+import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.AnimationUtils;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -33,6 +34,7 @@ import com.project_t48.t8.adapter.adapterGroupTag;
 import com.project_t48.t8.adapter.adapterPicker;
 import com.project_t48.t8.appelReseau.callDownloadImageUserWs;
 import com.project_t48.t8.fonction.fonctionCreateGroup;
+import com.project_t48.t8.fonction.fonctionDecodeBitmap;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumRefMedia;
 import com.projectt48.T6.enums.enumTypeGroup;
@@ -53,6 +55,7 @@ import com.projectt48.T6.model.modelUserWs;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
@@ -70,6 +73,24 @@ public class fragmentNewGroup extends Fragment
      * Les types de groupe, dans l'ordre du sélecteur (R.array.spiner_groupe).
      */
     private static final enumTypeGroup[] TYPES = {enumTypeGroup.Public, enumTypeGroup.Protected, enumTypeGroup.Private};
+
+    /**
+     * Une étiquette : lettres (accents compris), chiffres, tiret et soulignement, terminée par un blanc
+     * ou par la fin de la saisie. Le groupe 2 est vide quand c'est la fin de la saisie.
+     */
+    private static final Pattern TAG = Pattern.compile("([\\p{L}\\p{N}_-]+)(\\s|$)");
+
+    /**
+     * Le dossier distant du fond d'un groupe, sous {@code ressources_Group_<idGroup>/}, et le nom du
+     * fichier : l'adresse du fond est connue avant la fin du dépôt. Même rangement que les médias de
+     * message (hypothèse : le serveur de ressources place le dépôt sous {@code RessourceUser/<idUser>/}).
+     */
+    private static final String BACKGROUND_DIR = "background";
+    private static final String BACKGROUND_NAME = "background.jpg";
+    /**
+     * La taille visée, en kilo-octets, du fond déposé.
+     */
+    private static final int BACKGROUND_MAX_KB = 500;
 
     /**
      * The View.
@@ -97,7 +118,11 @@ public class fragmentNewGroup extends Fragment
     /**
      * The Img decodable string.
      */
-    private String imgDecodableString = "";
+    private volatile String imgDecodableString = "";
+    /**
+     * Vrai une fois l'écran lié à ses vues : la liaison ne se refait pas à chaque reprise.
+     */
+    private boolean bound;
     @NonNull
     private enumTypeGroup value_spinner = enumTypeGroup.Public;
 /**
@@ -137,8 +162,15 @@ public class fragmentNewGroup extends Fragment
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         view = inflater.inflate(R.layout.fragment_new_group, container, false);
+        bound = false;
 
         return view;
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        bound = false;
     }
 
     /**
@@ -147,20 +179,50 @@ public class fragmentNewGroup extends Fragment
     @Override
     public void onResume() {
         super.onResume();
+        // chaque reprise ajoutait un écouteur de plus sur les mêmes champs : la liaison se fait une fois
+        if (bound) return;
+        bound = true;
         affichage();
     }
 
+    /**
+     * Les étiquettes saisies, sans doublon et dans l'ordre. Sans {@code includeLast}, la dernière n'est
+     * prise que si un blanc la termine (elle est encore en cours de saisie) ; à la validation, elle
+     * compte aussi.
+     */
+    @NonNull
+    private static ArrayList<String> parseTags(@NonNull String text, boolean includeLast) {
+        final LinkedHashSet<String> tags = new LinkedHashSet<>();
+        final Matcher matcher = TAG.matcher(text);
+        while (matcher.find()) {
+            if (includeLast || !matcher.group(2).isEmpty()) tags.add(matcher.group(1));
+        }
+        return new ArrayList<>(tags);
+    }
+
+    /**
+     * Signale un champ obligatoire resté vide : message sur le champ et vibration, comme l'écran de
+     * connexion.
+     */
+    private void markMissing(@NonNull EditText field) {
+        field.setError(getString(R.string.error_field_required));
+        field.startAnimation(AnimationUtils.loadAnimation(requireContext(), R.anim.vibration_text));
+    }
+
     private void affichage() {
-        ArrayList<String> listTags = new ArrayList<>();
         user_logo = view.findViewById(R.id.PhotoUser);
 
         if (getImageUser(fonctionUserPreferences.getIdUserCurrent()) == null) {
 
-            ArrayList<modelUserWs> userWsArrayList = new ArrayList<>();
-            userWsArrayList.add(getUserService(fonctionUserPreferences.getIdUserCurrent()));
+            // le profil peut ne pas être chargé : l'avatar attend alors, plutôt que de planter le téléchargement
+            final modelUserWs me = getUserService(fonctionUserPreferences.getIdUserCurrent());
+            if (me != null) {
+                ArrayList<modelUserWs> userWsArrayList = new ArrayList<>();
+                userWsArrayList.add(me);
 
-            new callDownloadImageUserWs(getContext(), fonctionModificationInterface.convertDpToPx(requireContext(), 50),
-                    fonctionModificationInterface.convertDpToPx(getContext(), 50), true, user_logo, (adapterGroupT8) null).executeOrder(Executors.newSingleThreadExecutor(), userWsArrayList);
+                new callDownloadImageUserWs(getContext(), fonctionModificationInterface.convertDpToPx(requireContext(), 50),
+                        fonctionModificationInterface.convertDpToPx(getContext(), 50), true, user_logo, (adapterGroupT8) null).executeOrder(Executors.newSingleThreadExecutor(), userWsArrayList);
+            }
         } else {
             new fonctionRounted(getImageUser(fonctionUserPreferences.getIdUserCurrent()), "#7CB342", getContext(), user_logo);
         }
@@ -199,9 +261,8 @@ public class fragmentNewGroup extends Fragment
          * The Date.
          */
         TextView date1 = view.findViewById(R.id.Date);
-        long date = System.currentTimeMillis();
-
-        date1.setText(new fonctionDate(getActivity()).convertMilisecond(date, true));
+        // la date d'aperçu ; celle du groupe est prise à la validation
+        date1.setText(new fonctionDate(getActivity()).convertMilisecond(System.currentTimeMillis(), true));
 
         /**
          * The Label info.
@@ -296,24 +357,11 @@ public class fragmentNewGroup extends Fragment
                 String message = s.toString();
                 if (!message.isEmpty()) {
                     tags.setVisibility(View.VISIBLE);
-                    Matcher matcherFlag = Pattern.compile("[A-Za-z0-9-_]+\\s").matcher(message);
-
-                    while (matcherFlag.find()) {
-                        String flagType = matcherFlag.group();
-
-                        listTags.add(flagType);
-                        if (!groupTag.containItem(flagType)) {
-                            groupTag.add(flagType);
-                        }
-                    }
-                    groupTag.removeByList(listTags);
-                    listTags.clear();
-
+                    // seules les étiquettes terminées par un blanc s'affichent en puces
+                    groupTag.setAll(parseTags(message, false));
                 } else {
                     tags.setVisibility(View.GONE);
-                    if (groupTag.getItemCount() > 0) {
-                        groupTag.removeAll();
-                    }
+                    groupTag.setAll(null);
                 }
 
             }
@@ -346,27 +394,51 @@ public class fragmentNewGroup extends Fragment
                         10, 8, true);
 
         validation.setOnClickListener(v -> {
-            // verifiaction que les champs obligatoire sont repli
-            if (nom_edit != null && !nom_edit.getText().toString().isEmpty() && descriptif_edit != null && !descriptif_edit.getText().toString().isEmpty() &&
-                    !groupTag.getItems().isEmpty()) {
-                disposeProgressButton.left();
-                String id_group = fonctionIdUtil.generate(enumLength.idMedium);
-                modelGroup group = new modelGroup();
-                group.setDescriptif(descriptif_edit.getText().toString());
-                group.setName(nom_edit.getText().toString());
-                group.setIdGroup(id_group);
-                group.setIdUser(fonctionUserPreferences.getIdUserCurrent());
-                group.setTags(groupTag.getItems());
-                group.setBackground(imgDecodableString);
-                group.setTypeGroup(value_spinner);
-                group.setDate(date);
-
-                new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(requireActivity().findViewById(R.id.include_media_picker), null, false, false, this, R.color.color_Indigo_Light, false);
-                new fonctionCreateGroup(getContext(), group, disposeProgressButton,
-                        message -> fonctionSnackBarService.make(getContext(), message, Snackbar.LENGTH_LONG).show())
-                        .send();
-
+            // les champs obligatoires doivent être remplis : chacun de ceux qui manquent est signalé
+            final String name = nom_edit.getText().toString().trim();
+            final String descriptif = descriptif_edit.getText().toString().trim();
+            // la dernière étiquette compte même sans blanc après elle
+            final ArrayList<String> tagsEntered = parseTags(edit_tag.getText().toString(), true);
+            boolean missing = false;
+            if (name.isEmpty()) {
+                markMissing(nom_edit);
+                missing = true;
             }
+            if (descriptif.isEmpty()) {
+                markMissing(descriptif_edit);
+                missing = true;
+            }
+            if (tagsEntered.isEmpty()) {
+                markMissing(edit_tag);
+                missing = true;
+            }
+            if (missing) return;
+
+            disposeProgressButton.left();
+            final String userId = fonctionUserPreferences.getIdUserCurrent();
+            String id_group = fonctionIdUtil.generate(enumLength.idMedium);
+            modelGroup group = new modelGroup();
+            group.setDescriptif(descriptif);
+            group.setName(name);
+            group.setIdGroup(id_group);
+            group.setIdUser(userId);
+            group.setTags(tagsEntered);
+            group.setTypeGroup(value_spinner);
+            group.setDate(System.currentTimeMillis());
+
+            // le fond est déposé sur le serveur de ressources : le groupe porte son adresse, pas le chemin
+            // local, que les autres appareils ne peuvent pas lire
+            final String localBackground = imgDecodableString;
+            if (!localBackground.isEmpty()) {
+                final String dir = "ressources_Group_" + id_group + "/" + BACKGROUND_DIR;
+                group.setBackground(fragmentUploadImage.remotePath(userId, dir, BACKGROUND_NAME));
+                fragmentUploadImage.enqueue(requireContext(), dir, BACKGROUND_NAME, localBackground, BACKGROUND_MAX_KB);
+            }
+
+            new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(requireActivity().findViewById(R.id.include_media_picker), null, false, false, this, R.color.color_Indigo_Light, false);
+            new fonctionCreateGroup(getContext(), group, disposeProgressButton,
+                    message -> fonctionSnackBarService.make(getContext(), message, Snackbar.LENGTH_LONG).show())
+                    .send();
         });
     }
 
@@ -379,23 +451,39 @@ public class fragmentNewGroup extends Fragment
     @Override
     public void PickerResult(@NonNull ConcurrentHashMap<String, adapterPicker.selected> multipleSelect, Boolean remove) {
         new Thread(() -> {
-
+            String chosen = "";
             for (Map.Entry<String, adapterPicker.selected> entry : multipleSelect.entrySet()) {
                 if (entry.getValue().isSelected()) {
-                    requireActivity().runOnUiThread(() -> {
-                        new fonctionRounted(BitmapFactory.decodeFile(entry.getValue().getMediaSelectedBrut().getPath()), "#7CB342", this.getContext(), galleryAdd);
-                    });
-                    imgDecodableString = entry.getValue().getMediaSelectedBrut().getPath();
+                    chosen = entry.getValue().getMediaSelectedBrut().getPath();
                     break;
-                } else {
-                    imgDecodableString = "";
                 }
             }
+            imgDecodableString = chosen != null ? chosen : "";
+            showBackground(imgDecodableString);
         }).start();
     }
 
+    /**
+     * La photo prise devient le fond du groupe, comme un choix dans la galerie.
+     */
     @Override
     public void CameraAction(boolean sendImmediately, enumRefMedia type, File media) {
+        if (type != enumRefMedia.simpleImage || media == null) return;
+        imgDecodableString = media.getAbsolutePath();
+        new Thread(() -> showBackground(media.getAbsolutePath())).start();
+    }
 
+    /**
+     * Montre l'aperçu du fond. L'image est décodée en réduction ici, sur un fil de travail : seul le
+     * résultat est posé sur le fil d'affichage.
+     */
+    private void showBackground(@NonNull String path) {
+        final Bitmap preview = path.isEmpty() ? null : fonctionDecodeBitmap.decodeSampledBitmapFromResource(path, 200, 200);
+        final android.app.Activity activity = getActivity();
+        if (activity == null || preview == null) return;
+        activity.runOnUiThread(() -> {
+            if (galleryAdd != null && isAdded())
+                new fonctionRounted(preview, "#7CB342", getContext(), galleryAdd);
+        });
     }
 }

@@ -84,7 +84,7 @@ public class fragmentUser extends Fragment {
      * @param modelUserUpdate the model user update
      */
     public void notifyUserChange(modelUserUpdate modelUserUpdate) {
-        adapterResumeUser.modifyUser(modelUserUpdate);
+        if (adapterResumeUser != null) adapterResumeUser.modifyUser(modelUserUpdate);
     }
 
     /**

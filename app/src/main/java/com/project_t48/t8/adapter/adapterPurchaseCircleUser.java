@@ -24,6 +24,7 @@ import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfaceNotifyCircleUserChange;
 import com.projectt48.T6.model.modelCircle;
 import com.projectt48.T6.model.modelCirclePurchase;
+import com.projectt48.T6.model.modelUserWs;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,12 +47,11 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
      */
     private final View parent;
     /**
-     * The Circles.
+     * Les achats de l'utilisateur, relevés une fois à la création : le nombre de lignes et leur contenu
+     * viennent de la même liste, qui ne peut plus changer de taille entre deux appels.
      */
-    private ArrayList<modelCircle> circles;
-/**
- * The User.
- */
+    @NonNull
+    private final ArrayList<modelCirclePurchase> purchases = new ArrayList<>();
 
     /**
      * Instantiates a new Adapter purchase circle user.
@@ -64,6 +64,12 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
         this.context = context;
         this.parent = parent;
         adapterPurchaseCircleUser.notifyCircleUserChange = notifyCircleUserChange;
+
+        // le profil peut ne pas être connu : la liste reste alors vide
+        final String idUser = fonctionUserPreferences.getIdUserCurrent();
+        final modelUserWs user = idUser != null ? getUserService(idUser) : null;
+        final List<modelCirclePurchase> owned = user != null ? user.getModelCirclePurchases() : null;
+        if (owned != null) purchases.addAll(owned);
     }
 
     /**
@@ -73,12 +79,7 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
      */
     @Override
     public int getItemCount() {
-        if (fonctionUserPreferences.getIdUserCurrent() != null) {
-            circles = fonctionUserPreferences.getCircleAll();
-            return circles.size();
-        } else {
-            return 0;
-        }
+        return purchases.size();
     }
 
     /**
@@ -89,11 +90,16 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
      */
     @Nullable
     public modelCirclePurchase getItem(int position) {
-        List list = getUserService(fonctionUserPreferences.getIdUserCurrent()).getModelCirclePurchases();
-        if (list != null && list.size() > 0) {
-            return (modelCirclePurchase) list.get(position);
-        }
-        return null;
+        return position >= 0 && position < purchases.size() ? purchases.get(position) : null;
+    }
+
+    /**
+     * La part, de 0 à 100, des points de l'utilisateur dans le prix demandé. Un prix nul ou inconnu
+     * vaut un objectif atteint, plutôt qu'une division par zéro.
+     */
+    private static int percent(float points, int required) {
+        if (required <= 0) return 100;
+        return Math.max(0, Math.min(100, (int) (points * 100 / required)));
     }
 
     /**
@@ -118,77 +124,77 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
      */
     @Override
     public void onBindViewHolder(@NonNull CreateCircle holder, int position) {
-        modelCirclePurchase circlePurchase = getItem(position);
-        if (circlePurchase != null) {
-            fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
-            modelCircle circle = circleRule.getModelForCircle(circlePurchase.getIdCircle());
+        final modelCirclePurchase circlePurchase = getItem(position);
+        if (circlePurchase == null) return;
 
-            if (circle != null) {
-                holder.ProgressBarPurchase.setMax(100);
-                holder.textViewTitre.setText(circle.getName());
-                if (!circlePurchase.isCircle()) {
-                    ModelItemPurchase itemPurchase;
-                    itemPurchase = new ModelItemPurchase();
-                    itemPurchase.setIdCircle(circlePurchase.getIdCircle());
-                    itemPurchase.setReferenceItem(enumRefCircleCommon.values()[0]);
-                    itemPurchase.setNameItem(context.getResources().getStringArray(R.array.value_name_purchase)[0]);
-                    int pourcent = (int) (fonctionUserPreferences.getPoints() * 100 / circleRule.getPointRequiredForItem(itemPurchase.getReferenceItem(), circle));
-                    if (pourcent < 0) pourcent = 0;
-                    else if (pourcent > 100) pourcent = 100;
-                    if (circle.getPointEntry() == -1) {
-                        holder.textViewInfoReward.setText(context.getResources().getTextArray(R.array.value_name_purchase)[5]);
-                        holder.ProgressBarPurchase.setEnabled(false);
-                        holder.ProgressBarPurchase.setClickable(false);
-                        holder.ProgressBarPurchase.setVisibility(View.GONE);
-                    } else {
-                        holder.ProgressBarPurchase.setProgress(pourcent);
+        // une ligne recyclée repart de l'état par défaut : tout ce qui est masqué ci-dessous est remontré ici
+        holder.ProgressBarPurchase.setVisibility(View.VISIBLE);
+        holder.ProgressBarPurchase.setEnabled(true);
+        holder.ProgressBarPurchase.setClickable(true);
+        holder.textViewInfoReward.setVisibility(View.VISIBLE);
+        holder.itemPost.setVisibility(View.GONE);
 
+        final fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
+        final modelCircle circle = circleRule.getModelForCircle(circlePurchase.getIdCircle());
+        if (circle == null) {
+            holder.textViewTitre.setText("");
+            holder.ProgressBarPurchase.setVisibility(View.GONE);
+            holder.textViewInfoReward.setVisibility(View.GONE);
+            return;
+        }
+
+        holder.ProgressBarPurchase.setMax(100);
+        holder.textViewTitre.setText(circle.getName());
+        if (!circlePurchase.isCircle()) {
+            if (circle.getPointEntry() == -1) {
+                // le cercle n'est pas encore proposé : seul ce message s'affiche
+                holder.textViewInfoReward.setText(context.getResources().getTextArray(R.array.value_name_purchase)[5]);
+                holder.ProgressBarPurchase.setEnabled(false);
+                holder.ProgressBarPurchase.setClickable(false);
+                holder.ProgressBarPurchase.setVisibility(View.GONE);
+                return;
+            }
+            holder.ProgressBarPurchase.setProgress(percent(fonctionUserPreferences.getPoints(),
+                    circleRule.getPointRequiredForItem(enumRefCircleCommon.circle, circle)));
+
+            final ArrayList<String> rewards = circle.getNewReward();
+            if (rewards == null || rewards.isEmpty()) {
+                holder.textViewInfoReward.setVisibility(View.GONE);
+            } else {
+                final String[] labels = context.getResources().getStringArray(R.array.newRewardCircle);
+                StringBuilder compilTxt = new StringBuilder();
+                for (String newReward : rewards) {
+                    if (newReward.equals(enumParamCircle.modifMessage.name())) {
+                        compilTxt.append("\n").append(labels[1]);
                     }
-                    holder.itemPost.setVisibility(View.GONE);
-
-                    if (circle.getNewReward().size() == 0) {
-                        holder.textViewInfoReward.setVisibility(View.GONE);
-                    } else {
-                        StringBuilder compilTxt = new StringBuilder();
-                        for (String newReward : circle.getNewReward()) {
-                            if (newReward.equals(enumParamCircle.modifMessage.name())) {
-                                compilTxt.append("\n").append(context.getResources().getStringArray(R.array.newRewardCircle)[1]);
-                            }
-                            if (newReward.equals(enumParamCircle.imageMedia.name())) {
-                                compilTxt.append("\n").append(context.getResources().getStringArray(R.array.newRewardCircle)[2]);
-                            }
-                            if (newReward.equals(enumParamCircle.sonMedia.name())) {
-                                compilTxt.append("\n").append(context.getResources().getStringArray(R.array.newRewardCircle)[3]);
-                            }
-                            if (newReward.equals(enumParamCircle.videoMedia.name())) {
-                                compilTxt.append("\n").append(context.getResources().getStringArray(R.array.newRewardCircle)[4]);
-                            }
-                            if (newReward.equals(enumParamCircle.createProtectedGroup.name())) {
-                                compilTxt.append("\n").append(context.getResources().getStringArray(R.array.newRewardCircle)[5]);
-                            }
-                            if (newReward.equals(enumParamCircle.createPrivateGroup.name())) {
-                                compilTxt.append("\n").append(context.getResources().getStringArray(R.array.newRewardCircle)[6]);
-                            }
-
-                        }
-
-                        holder.textViewInfoReward.setText(String.format("%s%s", context.getResources().getStringArray(R.array.newRewardCircle)[0], compilTxt));
+                    if (newReward.equals(enumParamCircle.imageMedia.name())) {
+                        compilTxt.append("\n").append(labels[2]);
                     }
-
-                } else {
-                    holder.textViewInfoReward.setVisibility(View.GONE);
-                    holder.ProgressBarPurchase.setVisibility(View.GONE);
-                    holder.itemPost.setVisibility(View.VISIBLE);
-
-                    ArrayList<ModelItemPurchase> modelCirclePurchase = CompileModelItemPurchase(circle);
-                    holder.itemPurchase.setVisibility(View.GONE);
-                    AdapterInternalPurchaseCircle adapterInternalPurchaseCircle = new AdapterInternalPurchaseCircle(modelCirclePurchase);
-                    holder.itemPurchase.setVisibility(View.VISIBLE);
-                    holder.itemPurchase.setAdapter(adapterInternalPurchaseCircle);
-                    holder.itemPurchase.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
+                    if (newReward.equals(enumParamCircle.sonMedia.name())) {
+                        compilTxt.append("\n").append(labels[3]);
+                    }
+                    if (newReward.equals(enumParamCircle.videoMedia.name())) {
+                        compilTxt.append("\n").append(labels[4]);
+                    }
+                    if (newReward.equals(enumParamCircle.createProtectedGroup.name())) {
+                        compilTxt.append("\n").append(labels[5]);
+                    }
+                    if (newReward.equals(enumParamCircle.createPrivateGroup.name())) {
+                        compilTxt.append("\n").append(labels[6]);
+                    }
 
                 }
+
+                holder.textViewInfoReward.setText(String.format("%s%s", labels[0], compilTxt));
             }
+
+        } else {
+            holder.textViewInfoReward.setVisibility(View.GONE);
+            holder.ProgressBarPurchase.setVisibility(View.GONE);
+            holder.itemPost.setVisibility(View.VISIBLE);
+
+            holder.itemPurchase.setVisibility(View.VISIBLE);
+            holder.itemPurchase.setAdapter(new AdapterInternalPurchaseCircle(CompileModelItemPurchase(circle)));
         }
     }
 
@@ -196,12 +202,16 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
     private ArrayList<ModelItemPurchase> CompileModelItemPurchase(@NonNull modelCircle circle) {
         ArrayList<ModelItemPurchase> itemPurchases = new ArrayList<>();
 
+        final String[] names = context.getResources().getStringArray(R.array.value_name_purchase);
+        final enumRefCircleCommon[] refs = enumRefCircleCommon.values();
+        // le serveur peut annoncer plus d'articles que les libellés et les références n'en connaissent
+        final int count = Math.min(circle.getNbItemCircle(), Math.min(names.length, refs.length) - 1);
         ModelItemPurchase itemPurchase;
-        for (int i = 0; i < circle.getNbItemCircle(); i++) {
+        for (int i = 0; i < count; i++) {
 
             itemPurchase = new ModelItemPurchase();
-            itemPurchase.setNameItem(context.getResources().getStringArray(R.array.value_name_purchase)[i + 1]);
-            itemPurchase.setReferenceItem(enumRefCircleCommon.values()[i + 1]);
+            itemPurchase.setNameItem(names[i + 1]);
+            itemPurchase.setReferenceItem(refs[i + 1]);
 
             itemPurchase.setIdCircle(circle.getIdCircle());
             itemPurchases.add(itemPurchase);
@@ -289,6 +299,8 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
             ProgressBarPurchase = view.findViewById(R.id.progress_purchase_circle);
             itemPost = view.findViewById(R.id.cardView_item_service);
             itemPurchase = view.findViewById(R.id.recyclerView_purchase_circle);
+            // le layout manager ne change jamais : il est posé une fois, avant tout adaptateur
+            itemPurchase.setLayoutManager(new LinearLayoutManager(view.getContext(), LinearLayoutManager.VERTICAL, false));
 
         }
     }
@@ -309,14 +321,7 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
          * @param itemPurchases the item purchases
          */
         public AdapterInternalPurchaseCircle(ArrayList<adapterPurchaseCircleUser.ModelItemPurchase> itemPurchases) {
-
-            /**
-             * The Context.
-             */
             this.itemPurchases = itemPurchases;
-            /**
-             * The Parent.
-             */
         }
 
         /**
@@ -342,16 +347,23 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
         @Override
         public void onBindViewHolder(@NonNull ViewItemPurchase holder, int position) {
             adapterPurchaseCircleUser.ModelItemPurchase item = getItem(position);
-            fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
-            modelCircle circle = circleRule.getModelForCircle(item.getIdCircle());
+            // une ligne recyclée repart de l'état par défaut : barre visible, coche masquée
             holder.purchaseImageItem.setVisibility(View.INVISIBLE);
+            holder.ProgressBarPurchaseItem.setVisibility(View.VISIBLE);
+            if (item == null) return;
 
-            int pourcent = (int) (fonctionUserPreferences.getPoints() * 100 / circleRule.getPointRequiredForItem(item.getReferenceItem(), circle));
-            if (pourcent < 0) pourcent = 0;
-            else if (pourcent > 100) pourcent = 100;
+            final fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
+            final modelCircle circle = circleRule.getModelForCircle(item.getIdCircle());
 
             holder.ProgressBarPurchaseItem.setMax(100);
             holder.textViewTitre.setText(item.getNameItem());
+            if (circle == null) {
+                holder.ProgressBarPurchaseItem.setProgress(0);
+                return;
+            }
+
+            final int pourcent = percent(fonctionUserPreferences.getPoints(),
+                    circleRule.getPointRequiredForItem(item.getReferenceItem(), circle));
             if (pourcent == 100) {
                 holder.purchaseImageItem.setVisibility(View.VISIBLE);
                 holder.ProgressBarPurchaseItem.setVisibility(View.INVISIBLE);
@@ -369,20 +381,6 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
             return itemPurchases.size();
         }
 
-/**
- * Gets item count for false.
- *
- * @return the item count for false
- * <p>
- * Gets item.
- * @param position the position
- * @return the item
- * <p>
- * Gets item.
- * @param position the position
- * @return the item
- */
-
         /**
          * Gets item.
          *
@@ -391,11 +389,7 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
          */
         @Nullable
         public adapterPurchaseCircleUser.ModelItemPurchase getItem(int position) {
-            List list = itemPurchases;
-            if (list != null && list.size() > 0) {
-                return (adapterPurchaseCircleUser.ModelItemPurchase) list.get(position);
-            }
-            return null;
+            return position >= 0 && position < itemPurchases.size() ? itemPurchases.get(position) : null;
         }
     }
 

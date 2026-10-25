@@ -13,6 +13,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -21,6 +22,7 @@ import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.TextView;
+import android.widget.Toast;
 import android.widget.ToggleButton;
 
 import androidx.annotation.NonNull;
@@ -45,11 +47,15 @@ import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfaceCircleAnimFinish;
 import com.project_t48.t8.interfaces.interfaceNotifyCircleUserChange;
+import com.projectt48.T6.model.modelCircle;
+import com.projectt48.T6.model.modelUserExtra;
 import com.projectt48.T6.model.modelUserUpdate;
+import com.projectt48.T6.model.modelUserWs;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
 
 import java.text.MessageFormat;
+import java.util.concurrent.TimeUnit;
 
 /**
  * The type Adapter inflater fragment resume user.
@@ -108,8 +114,6 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
      */
     @Nullable
     private String selected;
-    private TextView label_avantage, labelLegacyAvantage;
-
     private ConstraintLayout layout;
 
     private View rootView;
@@ -150,7 +154,8 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
      */
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        selected = getArguments().getString(KEY_Select);
+        final Bundle arguments = getArguments();
+        selected = arguments != null ? arguments.getString(KEY_Select) : null;
     }
 
     /**
@@ -163,21 +168,53 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
      */
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
 
-        switch (selected) {
-            case CIRCLE:
-                rootView = inflater.inflate(R.layout.inflater_circle_user_, container, false);
-                new Thread(this::showCircle).start();
-                break;
-            case PURCHASE:
-                rootView = inflater.inflate(R.layout.inflater_purchase_circle, container, false);
-                new Thread(this::showPurchase).start();
-                break;
-            default:
-                rootView = inflater.inflate(R.layout.inflater_compte_user, container, false);
-                showUser();
-                break;
+        if (CIRCLE.equals(selected)) {
+            rootView = inflater.inflate(R.layout.inflater_circle_user_, container, false);
+            showCircle();
+        } else if (PURCHASE.equals(selected)) {
+            rootView = inflater.inflate(R.layout.inflater_purchase_circle, container, false);
+            // l'animation d'ouverture a besoin d'une vue attachée : elle part après l'affichage
+            rootView.post(this::showPurchase);
+        } else {
+            rootView = inflater.inflate(R.layout.inflater_compte_user, container, false);
+            showUser();
         }
         return rootView;
+    }
+
+    /**
+     * Les vues de l'écran sont partagées entre les onglets (champs statiques) : celles de cet onglet
+     * sont lâchées avec sa vue, pour ne retenir ni l'activité ni une fenêtre détruite.
+     */
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        if (!CIRCLE.equals(selected) && !PURCHASE.equals(selected)
+                && popupWindow != null && popupWindow.isShowing()) {
+            popupWindow.dismiss();
+        }
+        if (isMine(nom)) nom = null;
+        if (isMine(signature)) signature = null;
+        if (isMine(read_13_circle)) read_13_circle = null;
+        if (isMine(circle)) circle = null;
+        if (isMine(avantage)) avantage = null;
+        if (isMine(legacyAvantage)) legacyAvantage = null;
+        if (isMine(point)) point = null;
+        layout = null;
+        listCircle = null;
+        rootView = null;
+    }
+
+    /**
+     * Vrai si la vue appartient à la hiérarchie de ce fragment.
+     */
+    private boolean isMine(@Nullable View view) {
+        if (view == null || rootView == null) return false;
+        if (view == rootView) return true;
+        for (ViewParent parent = view.getParent(); parent != null; parent = parent.getParent()) {
+            if (parent == rootView) return true;
+        }
+        return false;
     }
 
     /**
@@ -185,10 +222,11 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
      *
      * @param userUpdate the user update
      */
-    public void userUpdate(@NonNull modelUserUpdate userUpdate) {
+    public static void userUpdate(@NonNull modelUserUpdate userUpdate) {
         if (popupWindow != null && popupWindow.isShowing()) {
             popupWindow.dismiss();
         }
+        if (userUpdate.getRefUpdate() == null) return;
         switch (userUpdate.getRefUpdate()) {
             case name:
                 if (nom != null) {
@@ -220,8 +258,6 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
         TextView label_date_inscription = rootView.findViewById(R.id.Date_Inscription_label);
         TextView label_read_13_circle = rootView.findViewById(R.id.Read_13_circle_label);
 
-        label_avantage = rootView.findViewById(R.id.label_avantage_circle);
-
         TextView id_user = rootView.findViewById(R.id.id_user);
         TextView date_inscription = rootView.findViewById(R.id.Date_Inscription);
         signature = rootView.findViewById(R.id.Signature);
@@ -251,28 +287,40 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
         label_date_inscription.setText(rootView.getResources().getString(R.string.Bienvenue_DateInscription));
         label_read_13_circle.setText(rootView.getResources().getString(R.string.Bienvenue_Read13Circle));
 
-        nom.setText(getUserService(fonctionUserPreferences.getIdUserCurrent()).getName());
+        // le profil et les infos du compte peuvent ne pas être arrivés : l'écran s'affiche vide plutôt que de planter
+        final String idCurrent = fonctionUserPreferences.getIdUserCurrent();
+        final modelUserWs user = getUserService(idCurrent);
+        final modelUserExtra extra = fonctionUserPreferences.getUsersExtra(idCurrent);
+
+        nom.setText(user != null ? user.getName() : "");
         modifNom.setOnClickListener(v -> {
-
-            modifEditText(createUserUpdate(enumRefUserUpdate.name, fonctionUserPreferences.getIdUserCurrent()), getUserService(fonctionUserPreferences.getIdUserCurrent()).getName());
+            final modelUserWs now = getUserService(idCurrent);
+            modifEditText(createUserUpdate(enumRefUserUpdate.name, idCurrent), now != null ? now.getName() : "");
         });
-        modifSignature.setOnClickListener(v -> modifEditText(createUserUpdate(enumRefUserUpdate.signature, fonctionUserPreferences.getIdUserCurrent()), getUserService(fonctionUserPreferences.getIdUserCurrent()).getSignature()));
+        modifSignature.setOnClickListener(v -> {
+            final modelUserWs now = getUserService(idCurrent);
+            modifEditText(createUserUpdate(enumRefUserUpdate.signature, idCurrent), now != null ? now.getSignature() : "");
+        });
         modifRead_13_circle.setOnClickListener(v -> {
-
-            modifCheck(createUserUpdate(enumRefUserUpdate.read13Circle, fonctionUserPreferences.getIdUserCurrent()), fonctionUserPreferences.getUsersExtra(fonctionUserPreferences.getIdUserCurrent()).isRead13Circle());
+            final modelUserExtra now = fonctionUserPreferences.getUsersExtra(idCurrent);
+            modifCheck(createUserUpdate(enumRefUserUpdate.read13Circle, idCurrent), now != null && now.isRead13Circle());
         });
-        identifiant.setText(fonctionUserPreferences.getUsersExtra(fonctionUserPreferences.getIdUserCurrent()).getEmail());
-        id_user.setText(fonctionUserPreferences.getIdUserCurrent());
-        signature.setText(getUserService(fonctionUserPreferences.getIdUserCurrent()).getSignature());
-        read_13_circle.setChecked(fonctionUserPreferences.getUsersExtra(fonctionUserPreferences.getIdUserCurrent()).isRead13Circle());
+        identifiant.setText(extra != null ? extra.getEmail() : "");
+        id_user.setText(idCurrent);
+        signature.setText(user != null ? user.getSignature() : "");
+        read_13_circle.setChecked(extra != null && extra.isRead13Circle());
 
-        if (fonctionUserPreferences.getUsersExtra(fonctionUserPreferences.getIdUserCurrent()).getDateNaissance() < 1) {
+        final Long birth = extra != null ? extra.getDateNaissance() : null;
+        if (birth == null || birth < 1) {
             date_naissance.setVisibility(GONE);
             label_date_naissance.setVisibility(GONE);
         } else {
-            new fonctionDate(getActivity()).DateDynamiqueForTexView(fonctionUserPreferences.getUsersExtra(fonctionUserPreferences.getIdUserCurrent()).getDateNaissance(), date_naissance, false);
+            new fonctionDate(getActivity()).DateDynamiqueForTexView(birth, date_naissance, false);
         }
-        new fonctionDate(getActivity()).DateDynamiqueForTexView(fonctionUserPreferences.getUsersExtra(fonctionUserPreferences.getIdUserCurrent()).getDateInscription(), date_inscription, false);
+        final Long registration = extra != null ? extra.getDateInscription() : null;
+        if (registration != null) {
+            new fonctionDate(getActivity()).DateDynamiqueForTexView(registration, date_inscription, false);
+        }
     }
 
 
@@ -292,8 +340,11 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
      * @param oldValue   the old value
      */
     private void modifEditText(@NonNull modelUserUpdate userUpdate, String oldValue) {
+        if (getContext() == null || layout == null) return;
         if (!isReady()) {
+            // sans connexion prête l'envoi échouerait : la fenêtre de modification ne s'ouvre pas
             new fonctionT8Dialog(getContext()).popupInfo(getContext().getResources().getStringArray(R.array.errorServiceGlobal)[0], getContext().getResources().getStringArray(R.array.errorServiceGlobal)[2], false).show();
+            return;
         }
         if (popupWindow == null || !popupWindow.isShowing()) modifUserCompte();
         if (!modifEditText.isShown()) modifEditText.setVisibility(View.VISIBLE);
@@ -319,8 +370,10 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
      * @param oldValue   the old value
      */
     private void modifCheck(@NonNull modelUserUpdate userUpdate, boolean oldValue) {
+        if (getContext() == null || layout == null) return;
         if (!isReady()) {
             new fonctionT8Dialog(getContext()).popupInfo(getContext().getResources().getStringArray(R.array.errorServiceGlobal)[0], getContext().getResources().getStringArray(R.array.errorServiceGlobal)[2], false).show();
+            return;
         }
 
         if (popupWindow == null || !popupWindow.isShowing()) modifUserCompte();
@@ -343,24 +396,45 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
      * @param userUpdate the user update
      */
     private void sendModif(@NonNull modelUserUpdate userUpdate) {
+        final Context context = getContext();
+        if (context == null) return;
+        // le contexte est lu ici : l'appel part sur un autre thread, où le fragment peut déjà être détaché
+        final Context application = context.getApplicationContext();
 
-        t8Call.run(() -> t8Client.get(getContext()).users().updateProfile(
+        t8Call.run(() -> t8Client.get(application).users().updateProfile(
                         userUpdate.getIdUser(), userUpdate.getRefUpdate(), userUpdate.getValueUpdate()),
-                resultUpdateUser -> {
-                    userUpdate.setKeyForUpdate(fonctionUserPreferences.getPrivateKeyUser().getKeyUpdate());
+                new t8Call.onResult<String>() {
+                    @Override
+                    public void onSuccess(String resultUpdateUser) {
+                        // le serveur nomme ce qu'il a refusé ; tout autre retour vaut acceptation, et
+                        // seule celle-ci mérite d'être diffusée aux autres sessions
+                        switch (resultUpdateUser) {
+                            case "refNoExist":
+                            case "userNoExist":
+                            case "internal":
+                                modifFailed(application);
+                                return;
+                            default:
+                                break;
+                        }
+                        userUpdate.setKeyForUpdate(fonctionUserPreferences.getPrivateKeyUser().getKeyUpdate());
+                        webSocketHiF.sendMsgUpdateUser(userUpdate);
+                        if (popupWindow != null && popupWindow.isShowing()) popupWindow.dismiss();
+                    }
 
-                    // le serveur nomme ce qu'il a refusé ; tout autre retour vaut acceptation, et
-                    // seule celle-ci mérite d'être diffusée aux autres sessions
-                    switch (resultUpdateUser) {
-                        case "refNoExist":
-                        case "userNoExist":
-                        case "internal":
-                            break;
-                        default:
-                            webSocketHiF.sendMsgUpdateUser(userUpdate);
-                            break;
+                    @Override
+                    public void onFailure(@Nullable String reason) {
+                        modifFailed(application);
                     }
                 });
+    }
+
+    /**
+     * La modification n'est pas passée : la fenêtre reste ouverte pour un nouvel essai. Un toast, car
+     * un Snackbar serait caché derrière cette fenêtre.
+     */
+    private static void modifFailed(@NonNull Context context) {
+        Toast.makeText(context, R.string.error_text_inconnue, Toast.LENGTH_LONG).show();
     }
 
     /**
@@ -391,133 +465,143 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
         resume[0] = "";
         resume[1] = "";
         resume[2] = "";
-        if (fonctionUser.checkReportUserActual(getContext(), getReportModelIdUser(fonctionUserPreferences.getIdUserCurrent()), false)) {
-            resume[0] += getContext().getString(R.string.user_circle_warning_13ème_debut) + " " + getReportModelIdUser(fonctionUserPreferences.getIdUserCurrent()).getNumberReport() + " " + getContext().getString(R.string.user_circle_warning_13ème_fin) + "\n";
+        final Context context = getContext();
+        final String idCurrent = fonctionUserPreferences.getIdUserCurrent();
+        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(idCurrent, null);
+        final modelCircle actual = rule.getActualCircle();
+        // sans profil ni cercles reçus il n'y a rien à décrire (et les règles courante et ancienne lèvent
+        // une exception sans cercle courant)
+        if (context == null || !rule.isResolved() || actual == null) return resume;
+
+        if (fonctionUser.checkReportUserActual(context, getReportModelIdUser(idCurrent), false)) {
+            resume[0] += context.getString(R.string.user_circle_warning_13ème_debut) + " " + getReportModelIdUser(idCurrent).getNumberReport() + " " + context.getString(R.string.user_circle_warning_13ème_fin) + "\n";
         }
 
-        fonctionCompilCircleRule rule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
-
-        fonctionFindCircleRuleCurrent circleRuleCurrent = new fonctionFindCircleRuleCurrent(fonctionUserPreferences.getIdUserCurrent());
-        fonctionFindCircleRuleLegacy circleRuleLegacy = new fonctionFindCircleRuleLegacy(fonctionUserPreferences.getIdUserCurrent());
+        fonctionFindCircleRuleCurrent circleRuleCurrent = new fonctionFindCircleRuleCurrent(idCurrent);
+        fonctionFindCircleRuleLegacy circleRuleLegacy = new fonctionFindCircleRuleLegacy(idCurrent);
 
         if (rule.infoCircleWs(R.integer.IMAGE, false)) {
             if (circleRuleCurrent.getSizeRule() != 0)
-                resume[0] += getContext().getString(R.string.user_circle_avantage_image_debut) + " " + circleRuleCurrent.getSizeRule() + " " + getContext().getString(R.string.user_circle_avantage_image_fin) + "\n";
+                resume[0] += context.getString(R.string.user_circle_avantage_image_debut) + " " + circleRuleCurrent.getSizeRule() + " " + context.getString(R.string.user_circle_avantage_image_fin) + "\n";
             if (circleRuleLegacy.getSizeRule() != 0)
-                resume[1] += getContext().getString(R.string.user_circle_avantage_image_debut) + " " + circleRuleLegacy.getSizeRule() + " " + getContext().getString(R.string.user_circle_avantage_image_fin) + "\n";
+                resume[1] += context.getString(R.string.user_circle_avantage_image_debut) + " " + circleRuleLegacy.getSizeRule() + " " + context.getString(R.string.user_circle_avantage_image_fin) + "\n";
         }
+        // la durée d'un média est en minutes (le texte l'annonce) alors que la règle est en millisecondes
         if (rule.infoCircleWs(R.integer.VIDEO, false)) {
             if (circleRuleCurrent.getTimeDisplayMessageRule() != 0)
-                resume[0] += getContext().getString(R.string.user_circle_avantage_video_debut) + " " + circleRuleCurrent.getTimeDisplayMessageRule() / 3600000 + " " + getContext().getString(R.string.user_circle_avantage_son_video_fin) + "\n";
+                resume[0] += context.getString(R.string.user_circle_avantage_video_debut) + " " + TimeUnit.MILLISECONDS.toMinutes(circleRuleCurrent.getTimeDisplayMessageRule()) + " " + context.getString(R.string.user_circle_avantage_son_video_fin) + "\n";
             if (circleRuleLegacy.getTimeDisplayMessageRule() != 0)
-                resume[1] += getContext().getString(R.string.user_circle_avantage_video_debut) + " " + circleRuleLegacy.getTimeDisplayMessageRule() / 3600000 + " " + getContext().getString(R.string.user_circle_avantage_son_video_fin) + "\n";
+                resume[1] += context.getString(R.string.user_circle_avantage_video_debut) + " " + TimeUnit.MILLISECONDS.toMinutes(circleRuleLegacy.getTimeDisplayMessageRule()) + " " + context.getString(R.string.user_circle_avantage_son_video_fin) + "\n";
 
         }
         if (rule.infoCircleWs(R.integer.SON, false)) {
             if (circleRuleCurrent.getTimeDisplayMessageRule() != 0)
-                resume[0] += getContext().getString(R.string.user_circle_avantage_son_debut) + " " + circleRuleCurrent.getTimeDisplayMessageRule() / 3600000 + " " + getContext().getString(R.string.user_circle_avantage_son_video_fin) + "\n";
+                resume[0] += context.getString(R.string.user_circle_avantage_son_debut) + " " + TimeUnit.MILLISECONDS.toMinutes(circleRuleCurrent.getTimeDisplayMessageRule()) + " " + context.getString(R.string.user_circle_avantage_son_video_fin) + "\n";
             if (circleRuleLegacy.getTimeDisplayMessageRule() != 0)
-                resume[1] += getContext().getString(R.string.user_circle_avantage_son_debut) + " " + circleRuleLegacy.getTimeDisplayMessageRule() / 3600000 + " " + getContext().getString(R.string.user_circle_avantage_son_video_fin) + "\n";
+                resume[1] += context.getString(R.string.user_circle_avantage_son_debut) + " " + TimeUnit.MILLISECONDS.toMinutes(circleRuleLegacy.getTimeDisplayMessageRule()) + " " + context.getString(R.string.user_circle_avantage_son_video_fin) + "\n";
         }
         if (circleRuleCurrent.getNumberRule() != 0)
-            resume[0] += getContext().getString(R.string.user_circle_avantage_number) + " " + circleRuleCurrent.getNumberRule() + " " + getContext().getString(R.string.user_circle_avantage_number_suite) + "\n";
+            resume[0] += context.getString(R.string.user_circle_avantage_number) + " " + circleRuleCurrent.getNumberRule() + " " + context.getString(R.string.user_circle_avantage_number_suite) + "\n";
         if (circleRuleLegacy.getNumberRule() != 0)
-            resume[1] += getContext().getString(R.string.user_circle_avantage_number) + " " + circleRuleLegacy.getNumberRule() + " " + getContext().getString(R.string.user_circle_avantage_number_suite) + "\n";
+            resume[1] += context.getString(R.string.user_circle_avantage_number) + " " + circleRuleLegacy.getNumberRule() + " " + context.getString(R.string.user_circle_avantage_number_suite) + "\n";
 
         if (circleRuleCurrent.getNumberUserConversRule() != 0)
-            resume[0] += getContext().getString(R.string.user_circle_avantage_nb_user) + " " + circleRuleCurrent.getNumberUserConversRule() + " " + getContext().getString(R.string.user_circle_avantage_nb_user_suite) + "\n";
+            resume[0] += context.getString(R.string.user_circle_avantage_nb_user) + " " + circleRuleCurrent.getNumberUserConversRule() + " " + context.getString(R.string.user_circle_avantage_nb_user_suite) + "\n";
         if (circleRuleLegacy.getNumberUserConversRule() != 0)
-            resume[1] += getContext().getString(R.string.user_circle_avantage_nb_user) + " " + circleRuleLegacy.getNumberUserConversRule() + " " + getContext().getString(R.string.user_circle_avantage_nb_user_suite) + "\n";
+            resume[1] += context.getString(R.string.user_circle_avantage_nb_user) + " " + circleRuleLegacy.getNumberUserConversRule() + " " + context.getString(R.string.user_circle_avantage_nb_user_suite) + "\n";
 
         if (circleRuleCurrent.getTimeDisplayMessageRule() != 0)
-            resume[0] += getContext().getString(R.string.user_circle_avantage_time_display) + " " + circleRuleCurrent.getTimeDisplayMessageRule() / 3600000 + " " + getContext().getString(R.string.user_circle_avantage_time_hours) + "\n";
+            resume[0] += context.getString(R.string.user_circle_avantage_time_display) + " " + TimeUnit.MILLISECONDS.toHours(circleRuleCurrent.getTimeDisplayMessageRule()) + " " + context.getString(R.string.user_circle_avantage_time_hours) + "\n";
         if (circleRuleLegacy.getTimeDisplayMessageRule() != 0)
-            resume[1] += getContext().getString(R.string.user_circle_avantage_time_display) + " " + circleRuleLegacy.getTimeDisplayMessageRule() / 3600000 + " " + getContext().getString(R.string.user_circle_avantage_time_hours) + "\n";
+            resume[1] += context.getString(R.string.user_circle_avantage_time_display) + " " + TimeUnit.MILLISECONDS.toHours(circleRuleLegacy.getTimeDisplayMessageRule()) + " " + context.getString(R.string.user_circle_avantage_time_hours) + "\n";
 
-        resume[2] = rule.getActualCircle().getName();
+        resume[2] = actual.getName() != null ? actual.getName() : "";
         return resume;
     }
 
+    /**
+     * Remplit l'écran Cercle (nom, avantages, points) : le même remplissage sert à l'ouverture et à
+     * chaque changement de cercle. Les deux blocs d'avantages sont remontrés avant d'être éventuellement
+     * masqués, puisqu'un nouvel achat peut en faire apparaître un.
+     */
+    private void bindCircleTexts(@Nullable TextView labelAvantage, @Nullable TextView labelLegacyAvantage) {
+        if (circle == null || avantage == null || legacyAvantage == null || point == null) return;
+        String[] rules = compilRuleCircle();
+        circle.setText(rules[2]);
+        if (rules[0].isEmpty()) {
+            if (labelAvantage != null) labelAvantage.setText(R.string.Bienvenue_avantage_none);
+            avantage.setVisibility(GONE);
+        } else {
+            if (labelAvantage != null) labelAvantage.setText(R.string.Bienvenue_avantage);
+            avantage.setVisibility(View.VISIBLE);
+            avantage.setText(rules[0]);
+        }
+        if (rules[1].isEmpty()) {
+            if (labelLegacyAvantage != null) labelLegacyAvantage.setText(R.string.Bienvenue_avantage_none);
+            legacyAvantage.setVisibility(GONE);
+        } else {
+            if (labelLegacyAvantage != null) labelLegacyAvantage.setText(R.string.Bienvenue_avantage);
+            legacyAvantage.setVisibility(View.VISIBLE);
+            legacyAvantage.setText(rules[1]);
+        }
+
+        point.setText(MessageFormat.format("Vous avez {0} point", fonctionUserPreferences.getPoints()));
+    }
+
     private void showCircle() {
+        layout = rootView.findViewById(R.id.layout_circle);
+        TextView label_avantage = rootView.findViewById(R.id.label_avantage_circle);
+        TextView labelLegacyAvantage = rootView.findViewById(R.id.label_avantage_legacy_circle);
 
-        fonctionCallHandlerSecure.runOnUiThread(() -> {
-            layout = rootView.findViewById(R.id.layout_circle);
-            label_avantage = rootView.findViewById(R.id.label_avantage_circle);
-            labelLegacyAvantage = rootView.findViewById(R.id.label_avantage_legacy_circle);
+        circle = rootView.findViewById(R.id.name_of_circle);
+        avantage = rootView.findViewById(R.id.avantage_circle);
+        legacyAvantage = rootView.findViewById(R.id.avantage_legacy_circle);
 
-            circle = rootView.findViewById(R.id.name_of_circle);
-            avantage = rootView.findViewById(R.id.avantage_circle);
-            legacyAvantage = rootView.findViewById(R.id.avantage_legacy_circle);
+        TextView labelBienvenue_circle = rootView.findViewById(R.id.label_info_circle_Bienvenue);
+        point = rootView.findViewById(R.id.nb_point_user);
 
-            TextView labelBienvenue_circle = rootView.findViewById(R.id.label_info_circle_Bienvenue);
-            point = rootView.findViewById(R.id.nb_point_user);
+        fonctionUserPreferences.ApplyThemeForView(rootView.findViewById(R.id.cardView_item_service), -1);
+        fonctionUserPreferences.ApplyThemeForView(layout, -1);
+        fonctionUserPreferences.ApplyThemeForView(labelBienvenue_circle, -1);
+        fonctionUserPreferences.ApplyThemeForView(circle, -1);
+        fonctionUserPreferences.ApplyThemeForView(avantage, -1);
+        fonctionUserPreferences.ApplyThemeForView(legacyAvantage, -1);
+        fonctionUserPreferences.ApplyThemeForView(point, -1);
 
-            fonctionUserPreferences.ApplyThemeForView(rootView.findViewById(R.id.cardView_item_service), -1);
-            fonctionUserPreferences.ApplyThemeForView(layout, -1);
-            fonctionUserPreferences.ApplyThemeForView(labelBienvenue_circle, -1);
-            fonctionUserPreferences.ApplyThemeForView(circle, -1);
-            fonctionUserPreferences.ApplyThemeForView(avantage, -1);
-            fonctionUserPreferences.ApplyThemeForView(legacyAvantage, -1);
-            fonctionUserPreferences.ApplyThemeForView(point, -1);
-
-            labelBienvenue_circle.setText(R.string.Bienvenue_cercle);
-            String[] rules = compilRuleCircle();
-            circle.setText(rules[2]);
-            if (rules[0].isEmpty()) {
-                label_avantage.setText(R.string.Bienvenue_avantage_none);
-                avantage.setVisibility(GONE);
-            } else {
-                label_avantage.setText(R.string.Bienvenue_avantage);
-                avantage.setText(rules[0]);
-            }
-            if (rules[1].isEmpty()) {
-                labelLegacyAvantage.setText(R.string.Bienvenue_avantage_none);
-                legacyAvantage.setVisibility(GONE);
-            } else {
-                labelLegacyAvantage.setText(R.string.Bienvenue_avantage);
-                legacyAvantage.setText(rules[1]);
-            }
-
-            point.setText(MessageFormat.format("Vous avez {0} point", fonctionUserPreferences.getPoints()));
-
-
-        });
+        labelBienvenue_circle.setText(R.string.Bienvenue_cercle);
+        bindCircleTexts(label_avantage, labelLegacyAvantage);
     }
 
     /**
      * Show purchase.
      */
     private void showPurchase() {
-        fonctionCallHandlerSecure.runOnUiThread(() -> {
-            LinearLayout layout = rootView.findViewById(R.id.layout_purchase);
-            TextView label_name = rootView.findViewById(R.id.name_of_purchase_label);
-            TextView labelBienvenue = rootView.findViewById(R.id.label_info_purchase_Bienvenue);
-            listCircle = rootView.findViewById(R.id.purchaseAndItem);
+        // la vue peut avoir été détruite entre la demande et l'exécution
+        if (rootView == null || getActivity() == null) return;
+        LinearLayout layout = rootView.findViewById(R.id.layout_purchase);
+        TextView label_name = rootView.findViewById(R.id.name_of_purchase_label);
+        TextView labelBienvenue = rootView.findViewById(R.id.label_info_purchase_Bienvenue);
+        listCircle = rootView.findViewById(R.id.purchaseAndItem);
 
-            fonctionUserPreferences.ApplyThemeForView(rootView.findViewById(R.id.cardView_item_service), -1);
-            fonctionUserPreferences.ApplyThemeForView(layout, -1);
-            fonctionUserPreferences.ApplyThemeForView(labelBienvenue, -1);
+        fonctionUserPreferences.ApplyThemeForView(rootView.findViewById(R.id.cardView_item_service), -1);
+        fonctionUserPreferences.ApplyThemeForView(layout, -1);
+        fonctionUserPreferences.ApplyThemeForView(labelBienvenue, -1);
 
-            labelBienvenue.setText(R.string.Bienvenue_purchase);
-            label_name.setText(R.string.Bienvenue_avantage_purchase);
-            listCircle.setVisibility(GONE);
+        labelBienvenue.setText(R.string.Bienvenue_purchase);
+        label_name.setText(R.string.Bienvenue_avantage_purchase);
+        listCircle.setVisibility(GONE);
 
+        adapterPurchaseCircleUser purchaseCircleUser = new adapterPurchaseCircleUser(getActivity(), listCircle, this::notifyCircleChange);
+        listCircle.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
+        fonctionUserPreferences.ApplyThemeForView(listCircle, -1);
+        listCircle.setAdapter(purchaseCircleUser);
+        final RecyclerView list = listCircle;
+        new fonctionModificationInterface(getContext(), getActivity()).playCircleAnimation(list, list.getBackground(), null, false, true, new interfaceCircleAnimFinish() {
+            @Override
+            public void animateFinish() {
+                list.setVisibility(View.VISIBLE);
+            }
         });
-        new Thread(() -> {
-            fonctionCallHandlerSecure.runOnUiThread(() -> {
-                adapterPurchaseCircleUser purchaseCircleUser = new adapterPurchaseCircleUser(getActivity(), listCircle, this::notifyCircleChange);
-                listCircle.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
-                fonctionUserPreferences.ApplyThemeForView(listCircle, -1);
-                listCircle.setAdapter(purchaseCircleUser);
-                new fonctionModificationInterface(getContext(), getActivity()).playCircleAnimation(listCircle, listCircle.getBackground(), null, false, true, new interfaceCircleAnimFinish() {
-                    @Override
-                    public void animateFinish() {
-                        listCircle.setVisibility(View.VISIBLE);
-                    }
-                });
-
-            });
-        }).start();
     }
 
     /**
@@ -526,25 +610,12 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
     @Override
     public void notifyCircleChange() {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-
-            String[] rules = compilRuleCircle();
-            circle.setText(rules[2]);
-            if (rules[0].isEmpty()) {
-                label_avantage.setText(R.string.Bienvenue_avantage_none);
-                avantage.setVisibility(GONE);
-            } else {
-                label_avantage.setText(R.string.Bienvenue_avantage);
-                avantage.setText(rules[0]);
-            }
-            if (rules[1].isEmpty()) {
-                labelLegacyAvantage.setText(R.string.Bienvenue_avantage_none);
-                legacyAvantage.setVisibility(GONE);
-            } else {
-                labelLegacyAvantage.setText(R.string.Bienvenue_avantage);
-                legacyAvantage.setText(rules[1]);
-            }
-            point.setText(MessageFormat.format("Vous avez {0} point", fonctionUserPreferences.getPoints()));
-
+            // le rappel est enregistré par l'onglet Achats, mais l'affichage à tenir à jour est celui de
+            // l'onglet Cercle : ses libellés sont retrouvés à côté du nom du cercle, et rien ne se passe
+            // tant que cet onglet n'est pas affiché
+            if (circle == null || !(circle.getParent() instanceof View)) return;
+            final View host = (View) circle.getParent();
+            bindCircleTexts(host.findViewById(R.id.label_avantage_circle), host.findViewById(R.id.label_avantage_legacy_circle));
         });
 
     }

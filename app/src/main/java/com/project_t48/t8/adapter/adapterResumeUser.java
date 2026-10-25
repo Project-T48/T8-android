@@ -26,14 +26,6 @@ public class adapterResumeUser extends FragmentPagerAdapter {
      * The Count.
      */
     private final int Count;
-/**
- * The Item.
- */
-    /**
-     * The Inflater fragment resume user.
-     */
-    @NonNull
-    adapterInflaterFragmentResumeUser inflaterFragmentResumeUser = new adapterInflaterFragmentResumeUser();
 
     /**
      * Instantiates a new Adapter resume user.
@@ -69,7 +61,8 @@ public class adapterResumeUser extends FragmentPagerAdapter {
      * @param userUpdate the user update
      */
     public void modifyUser(modelUserUpdate userUpdate) {
-        inflaterFragmentResumeUser.userUpdate(userUpdate);
+        // la mise à jour s'applique aux vues de l'onglet affiché, pas à une instance détachée créée ici
+        adapterInflaterFragmentResumeUser.userUpdate(userUpdate);
     }
 
     /**

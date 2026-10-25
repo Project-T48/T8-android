@@ -4,10 +4,8 @@ import static com.project_t48.t8.model.modelCommonWs.addMessageToGroup;
 import static com.project_t48.t8.model.modelCommonWs.getMapGroupConnected;
 import static com.project_t48.t8.model.modelCommonWs.getMapMessageGroups;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
-import static com.project_t48.t8.webSocket.webSocketHiF.interfaceMessageGroup;
 
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
@@ -56,12 +54,12 @@ import com.project_t48.t8.fonction.fonctionIdUtil;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionPickerSelect;
 import com.project_t48.t8.fonction.fonctionPreCachingLayoutManager;
-import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfaceOnLoadMoreListener;
 import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T6.model.modelKeyGroupUser;
 import com.projectt48.T6.model.modelMedia;
 import com.project_t48.t8.model.modelMediaContentRead;
 import com.projectt48.T6.model.modelMediaSend;
@@ -70,7 +68,6 @@ import com.project_t48.t8.model.modelPublicInfo;
 import com.projectt48.T6.model.modelReportedWsResponse;
 import com.projectt48.T6.model.modelRequestGroup;
 import com.projectt48.T6.model.modelUserWs;
-import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
 import java.io.File;
@@ -132,7 +129,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
     /**
      * The Adapter.
      */
-    private adapterMessageGroup adapter;
+    private volatile adapterMessageGroup adapter;
     /**
      * The Map of media.
      */
@@ -149,8 +146,65 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
      * The Clear.
      */
     private boolean clear;
-    private TextWatcher textWatcher;
-    private modelGroup currentModelGroup;
+    /**
+     * L'écouteur de la saisie : un seul pour toute la vie du contrôleur. Recréé à chaque groupe ouvert,
+     * il en laissait deux actifs, donc deux annonces de saisie par frappe.
+     */
+    private final TextWatcher textWatcher = new TextWatcher() {
+
+        @Override
+        public void afterTextChanged(Editable s) {
+        }
+
+        @Override
+        public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+        }
+
+        @Override
+        public void onTextChanged(@NonNull CharSequence s, int start, int before, int count) {
+            final modelGroup group = getCurrentGroup();
+            final adapterMessageGroup messages = adapter;
+            if (group == null || messages == null) return;
+
+            // le brouillon est le texte entier de la saisie : y ajouter la saisie répétait le texte à chaque frappe
+            final String idGroup = group.getIdGroup();
+            messageActualGroup.put(idGroup, s.toString());
+
+            final modelKeyGroupUser key = fonctionUserPreferences.getCommonKey(idGroup);
+            if (key == null) return;
+            final enumWs tagFutureMessage = messages.getTagFutureMessage(fonctionUserPreferences.getIdUserCurrent());
+            if (s.length() > 0 && tagFutureMessage == enumWs.presCallMessageWs) {
+                if (idMessagePresCall == null)
+                    idMessagePresCall = fonctionIdUtil.generate(enumLength.idMedium);
+                modelMessageGroup message = new modelMessageGroup();
+                message.setIdGroup(idGroup);
+                message.setIdMessage(idMessagePresCall);
+                message.setIdUser(fonctionUserPreferences.getIdUserCurrent());
+                message.setDate(System.currentTimeMillis());
+                message.setMessage(null);
+                message.setKeyMessage(key.getPresCall());
+                webSocketHiF.sendMsgMessage(message);
+            } else if (s.length() == 0 && tagFutureMessage == enumWs.notificationMessageWs) {
+                // le texte est vide : l'indicateur de saisie se retire. Effacer un caractère d'un texte
+                // qui en garde d'autres ne le retire pas.
+                if (idMessagePresCall == null)
+                    idMessagePresCall = fonctionIdUtil.generate(enumLength.idMedium);
+                modelMessageGroup message = new modelMessageGroup();
+                message.setIdGroup(idGroup);
+                message.setIdMessage(idMessagePresCall);
+                message.setIdUser(fonctionUserPreferences.getIdUserCurrent());
+                message.setDate(System.currentTimeMillis());
+                message.setMessage(null);
+                message.setKeyMessage(key.getDeletePresCall());
+                webSocketHiF.sendMsgMessage(message);
+                idMessagePresCall = null;
+            }
+        }
+    };
+    /**
+     * Le groupe affiché : écrit sur le fil d'affichage, lu par les fils du flux.
+     */
+    private volatile modelGroup currentModelGroup;
 
     /**
      * Instantiates a new Fragment include view recycler view service.
@@ -268,13 +322,15 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
     }
 
     public void actualizeList() {
-        if (getMapGroupConnected().get(getCurrentGroup().getIdGroup()) != null && Objects.requireNonNull(getMapGroupConnected().get(getCurrentGroup().getIdGroup())).getInfoMessage().getMessageGroups() != null && !Objects.requireNonNull(getMapGroupConnected().get(getCurrentGroup().getIdGroup())).getInfoMessage().getMessageGroups().isEmpty()) {
-            for (int i = 0; i < Objects.requireNonNull(getMapGroupConnected().get(getCurrentGroup().getIdGroup())).getInfoMessage().getMessageGroups().size(); i++) {
+        final modelGroup shown = getCurrentGroup();
+        if (shown == null) return;
+        final ArrayList<modelMessageGroup> list = getMapMessageGroups(shown.getIdGroup());
+        if (list == null) return;
 
-                if (Objects.requireNonNull(getMapGroupConnected().get(getCurrentGroup().getIdGroup())).getInfoMessage().getMessageGroups().get(i) != null) {
-                    Objects.requireNonNull(getMapGroupConnected().get(getCurrentGroup().getIdGroup())).getInfoMessage().getMessageGroups().get(i).setObsolete(isObsolete(Objects.requireNonNull(getMapGroupConnected().get(getCurrentGroup().getIdGroup())).getInfoMessage().getMessageGroups().get(i).getDate(), Objects.requireNonNull(getMapGroupConnected().get(getCurrentGroup().getIdGroup())).getInfoMessage().getMessageGroups().get(i).getIdUser()));
-
-                }
+        // les fils du flux écrivent dans cette liste sous son verrou : le parcours le prend aussi
+        synchronized (list) {
+            for (modelMessageGroup message : list) {
+                if (message != null) message.setObsolete(isObsolete(message.getDate(), message.getIdUser()));
             }
         }
     }
@@ -309,13 +365,12 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
             messagesContainer.setAdapter(getAdapter(messagesContainer));
             messagesContainer.setItemViewCacheSize(45);
             messagesContainer.setNestedScrollingEnabled(false);
+            // le brouillon du groupe revient dans la saisie sans annoncer de frappe : l'écouteur, qui
+            // est le seul, est retiré le temps de l'affectation. La saisie d'un autre groupe ne reste pas.
             message_user.removeTextChangedListener(textWatcher);
-            if (messageActualGroup.containsKey(getCurrentGroup().getIdGroup()) && messageActualGroup.get(getCurrentGroup().getIdGroup()) != null && !messageActualGroup.get(getCurrentGroup().getIdGroup()).isEmpty()) {
-                message_user.setText(messageActualGroup.get(getCurrentGroup().getIdGroup()));
-            } else {
-                messageActualGroup.remove(getCurrentGroup().getIdGroup());
-                messageActualGroup.put(getCurrentGroup().getIdGroup(), "");
-            }
+            final String draft = messageActualGroup.get(getCurrentGroup().getIdGroup());
+            message_user.setText(draft != null ? draft : "");
+            message_user.addTextChangedListener(textWatcher);
             initControls();
             fonctionUserPreferences.ApplyThemeForView(recyclerViewSendMediaContent, -1);
         });
@@ -344,58 +399,6 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
      * Init controls.
      */
     private void initControls() {
-        new Thread(() -> {
-            textWatcher = new TextWatcher() {
-
-                @Override
-                public void afterTextChanged(Editable s) {
-                }
-
-                @Override
-                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-                }
-
-                @Override
-                public void onTextChanged(@NonNull CharSequence s, int start, int before, int count) {
-                    String temposMessage = messageActualGroup.get(getCurrentGroup().getIdGroup());
-                    enumWs tagFutureMessage = adapter.getTagFutureMessage(fonctionUserPreferences.getIdUserCurrent());
-                    messageActualGroup.remove(getCurrentGroup().getIdGroup());
-                    if (temposMessage != null) {
-                        messageActualGroup.put(getCurrentGroup().getIdGroup(), temposMessage + s.toString());
-                    } else {
-                        messageActualGroup.put(getCurrentGroup().getIdGroup(), s.toString());
-                    }
-                    if (count > 0 && tagFutureMessage == enumWs.presCallMessageWs) {
-                        if (idMessagePresCall == null)
-                            idMessagePresCall = fonctionIdUtil.generate(enumLength.idMedium);
-                        modelMessageGroup message = new modelMessageGroup();
-                        message.setIdGroup(getCurrentGroup().getIdGroup());
-                        message.setIdMessage(idMessagePresCall);
-                        message.setIdUser(fonctionUserPreferences.getIdUserCurrent());
-                        message.setDate(System.currentTimeMillis());
-                        message.setMessage(null);
-                        message.setKeyMessage(fonctionUserPreferences.getCommonKey(getCurrentGroup().getIdGroup()).getPresCall());
-                        webSocketHiF.sendMsgMessage(message);
-                    } else if (count <= 0 && tagFutureMessage == enumWs.notificationMessageWs) {
-                        // remove
-                        if (idMessagePresCall == null)
-                            idMessagePresCall = fonctionIdUtil.generate(enumLength.idMedium);
-                        messageActualGroup.remove(getCurrentGroup().getIdGroup());
-                        messageActualGroup.put(getCurrentGroup().getIdGroup(), "");
-                        modelMessageGroup message = new modelMessageGroup();
-                        message.setIdGroup(getCurrentGroup().getIdGroup());
-                        message.setIdMessage(idMessagePresCall);
-                        message.setIdUser(fonctionUserPreferences.getIdUserCurrent());
-                        message.setDate(System.currentTimeMillis());
-                        message.setMessage(null);
-                        message.setKeyMessage(fonctionUserPreferences.getCommonKey(getCurrentGroup().getIdGroup()).getDeletePresCall());
-                        webSocketHiF.sendMsgMessage(message);
-                        idMessagePresCall = null;
-                    }
-                }
-            };
-            message_user.addTextChangedListener(textWatcher);
-        }).start();
         adapter.setInterfaceOnLoadMoreListener(this);
         fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
         addMedia.setOnClickListener((view) -> {
@@ -464,62 +467,68 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         if (idMessagePresCall == null)
             idMessagePresCall = fonctionIdUtil.generate(enumLength.idMedium);
 
-        String UserId = fonctionUserPreferences.getIdUserCurrent();
-        String MainDir = "RessourceUser";
-        String SubDir = "ressources_Group_" + getCurrentGroup().getIdGroup() + "/media_message_" + idMessagePresCall;
-        /**
-         * The Url media content.
-         */
-        String urlMediaContent = MainDir + "/" + UserId + "/" + SubDir + "/";
-
         message_user.setEnabled(false); // on bloque les control
         sendButton.setEnabled(false);
         addMedia.setEnabled(false);
         addCamera.setEnabled(false);
-        final ArrayList<modelMediaSend> list = new ArrayList<>(MapOfMedia.values());
+        // les pièces jointes affichées : celles du sélecteur comme celles de la caméra
+        final ArrayList<modelMediaSend> list = adapterSendMediaContent != null
+                ? adapterSendMediaContent.snapshot() : new ArrayList<>();
+
+        sendMediaMessage(idMessagePresCall, list);
+        idMessagePresCall = null;
+
+        // les contrôles étaient rendus après l'attente des deux appels — une attente tenue sur
+        // le fil d'affichage, qui figeait l'écran le temps du réseau. Le message est déjà parti
+        // par le WebSocket : rien n'oblige l'utilisateur à patienter, un échec se dira par le
+        // bandeau d'erreur
+        clear = true;
+        new fonctionModificationInterface(context, null).camera(parent, addCamera, null, true, this::CameraAction);
+        new fonctionModificationInterface(context, null).ListenerPickerMedia(parent, null, true, true, this::PickerResult, R.color.color_Green, false);
+        // les contrôles se rendent même sans liste de pièces jointes : sinon la saisie restait bloquée
+        message_user.setEnabled(true); // on debloque les control
+        sendButton.setEnabled(true);
+        addMedia.setEnabled(true);
+        addCamera.setEnabled(true);
+        recyclerViewSendMediaContent.setVisibility(View.GONE);
+        message_user.setText(null);
+        message_user.clearFocus();
+        InputMethodManager imm = (InputMethodManager) Objects.requireNonNull(context).getSystemService(Context.INPUT_METHOD_SERVICE);
+        assert imm != null;
+        imm.hideSoftInputFromWindow(message_user.getWindowToken(), 0);
+        MapOfMedia.clear();
+        if (adapterSendMediaContent != null) adapterSendMediaContent.clear();
+        PickerResult(multipleSelect, true);
+    }
+
+    /**
+     * Envoie un message qui porte ces médias : il est annoncé par le flux, les fichiers sont déposés,
+     * puis le message est enregistré. À appeler sur le fil d'affichage.
+     */
+    private void sendMediaMessage(@NonNull String idMessage, @NonNull ArrayList<modelMediaSend> medias) {
+        final String idGroup = getCurrentGroup().getIdGroup();
+        final String userId = fonctionUserPreferences.getIdUserCurrent();
+        final modelKeyGroupUser key = fonctionUserPreferences.getCommonKey(idGroup);
+        if (key == null) {
+            fonctionSnackBarService.make(context,
+                    context.getResources().getString(R.string.error_text_InsertMessage), Snackbar.LENGTH_SHORT).show();
+            return;
+        }
+        final String mainDir = "RessourceUser";
+        final String subDir = "ressources_Group_" + idGroup + "/media_message_" + idMessage;
 
         modelMessageGroup message = new modelMessageGroup();
-
-        message.setIdGroup(getCurrentGroup().getIdGroup());
-        message.setIdMessage(idMessagePresCall);
-        message.setMediaSends(new ArrayList<>(MapOfMedia.values()));
-        message.setIdUser(fonctionUserPreferences.getIdUserCurrent());
+        message.setIdGroup(idGroup);
+        message.setIdMessage(idMessage);
+        message.setMediaSends(new ArrayList<>(medias));
+        message.setIdUser(userId);
         message.setDate(System.currentTimeMillis());
         message.setMessage(null);
-        message.setKeyMessage(fonctionUserPreferences.getCommonKey(getCurrentGroup().getIdGroup()).getPresCall());
+        message.setKeyMessage(key.getPresCall());
         webSocketHiF.sendMsgMessage(message);
-        fonctionCallHandlerSecure.runOnUiThread(() -> {
 
-            new fonctionAttachMedia(context, message, MainDir, SubDir, list).send();
-
-            sendMessage(getCurrentGroup().getIdGroup(), UserId, idMessagePresCall, "", true,
-                    Snackbar.LENGTH_SHORT);
-            idMessagePresCall = null;
-
-            // les contrôles étaient rendus après l'attente des deux appels — une attente tenue sur
-            // le fil d'affichage, qui figeait l'écran le temps du réseau. Le message est déjà parti
-            // par le WebSocket : rien n'oblige l'utilisateur à patienter, un échec se dira par le
-            // bandeau d'erreur
-            if (adapterSendMediaContent != null) {
-                clear = true;
-                new fonctionModificationInterface(context, null).camera(parent, addCamera, null, true, this::CameraAction);
-                new fonctionModificationInterface(context, null).ListenerPickerMedia(parent, null, true, true, this::PickerResult, R.color.color_Green, false);
-                message_user.setEnabled(true); // on debloque les control
-                sendButton.setEnabled(true);
-                addMedia.setEnabled(true);
-                addCamera.setEnabled(true);
-                recyclerViewSendMediaContent.setVisibility(View.GONE);
-                message_user.setText(null);
-                message_user.clearFocus();
-                InputMethodManager imm = (InputMethodManager) Objects.requireNonNull(context).getSystemService(Context.INPUT_METHOD_SERVICE);
-                assert imm != null;
-                imm.hideSoftInputFromWindow(message_user.getWindowToken(), 0);
-                MapOfMedia.clear();
-                adapterSendMediaContent.clear();
-                adapterSendMediaContent.notifyDataSetChanged();
-                PickerResult(multipleSelect, true);
-            }
-        });
+        new fonctionAttachMedia(context, message, mainDir, subDir, medias).send();
+        sendMessage(idGroup, userId, idMessage, "", true, Snackbar.LENGTH_SHORT);
     }
 
     /**
@@ -541,16 +550,17 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
      *
      * @param messageGroup the message group
      */
-    public synchronized void includeMessageGroup(@NonNull modelMessageGroup messageGroup) {
-        modelUserWs userGroup = getUserService(messageGroup.getIdUser());
+    public void includeMessageGroup(@NonNull modelMessageGroup messageGroup) {
+        // un auteur encore inconnu est demandé au passage, sans attendre sur ce fil : le message
+        // s'affiche quand même, la ligne montrera un auteur provisoire
+        getUserService(messageGroup.getIdUser());
 
-        if (userGroup != null) {
-            if (getCurrentGroup().getIdGroup().equals(messageGroup.getIdGroup())) {
-                displayMessage(null, messageGroup, false);
-            } else {
-                if (messageGroup.getTagMessage() == enumWs.notificationMessageWs)
-                    addMessageToGroup(messageGroup.getIdGroup(), false, messageGroup);
-            }
+        final modelGroup shown = getCurrentGroup();
+        if (shown != null && shown.getIdGroup() != null && shown.getIdGroup().equals(messageGroup.getIdGroup())) {
+            if (adapter != null) displayMessage(null, messageGroup, false);
+        } else {
+            if (messageGroup.getTagMessage() == enumWs.notificationMessageWs)
+                addMessageToGroup(messageGroup.getIdGroup(), false, messageGroup);
         }
     }
 
@@ -600,7 +610,6 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                 } else if (action.equals(enumWs.notificationUpdateMessageWs)) {
 
                     info.getMessageGroup().setKeyMessage(fonctionUserPreferences.getCommonKey(info.getMessageGroup().getIdGroup()).getUpdateMessageKey());
-                    webSocketHiF.sendMsgMessage(info.getMessageGroup());
                     t8Call.run(() -> t8Client.get(context).messages().update(
                                     info.getMessageGroup().getIdGroup(), info.getMessageGroup().getIdMessage(),
                                     info.getMessageGroup().getMessage(), info.getMessageGroup().getDate()),
@@ -608,6 +617,9 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
 
                                 @Override
                                 public void onSuccess(String code) {
+                                    // la modification n'est diffusée aux autres membres qu'une fois
+                                    // acceptée par le serveur
+                                    webSocketHiF.sendMsgMessage(info.getMessageGroup());
                                 }
 
                                 @Override
@@ -665,63 +677,55 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
      */
     @Override
     public void PickerResult(@Nullable ConcurrentHashMap<String, adapterPicker.selected> multipleSelect, Boolean remove) {
-        new Thread(() -> {
-            this.multipleSelect = multipleSelect;
-            if (multipleSelect != null) {
-                if (clear) {
-                    multipleSelect.clear();
-                    this.multipleSelect.clear();
-                    clear = false;
-                } else if (!multipleSelect.isEmpty()) {
-                    if (remove != null && remove) {
-                        for (Entry<String, modelMediaSend> entry : MapOfMedia.entrySet()) {
-                            String cle = entry.getKey();
-                            modelMediaSend mediaContentSend = entry.getValue();
-                            if (!multipleSelect.containsKey(cle)) {
-                                adapterSendMediaContent.remove(mediaContentSend);
-                                MapOfMedia.remove(cle);
-                            }
-                        }
+        // la sélection du sélecteur, la liste des pièces jointes et les deux drapeaux ne bougent que
+        // sur le fil d'affichage : ils étaient lus et écrits depuis des fils imbriqués
+        fonctionCallHandlerSecure.runOnUiThread(() -> applyPickerResult(multipleSelect, remove));
+    }
 
-                        fonctionCallHandlerSecure.runOnUiThread(() -> adapterSendMediaContent.notifyDataSetChanged());
-                    } else {
-                        new Thread(() -> {
-                            for (Entry<String, adapterPicker.selected> entry : multipleSelect.entrySet()) {
-                                String cle = entry.getKey();
-                                if (!MapOfMedia.containsKey(cle)) {
-                                    modelMediaSend mediaContentSend = new modelMediaSend();
-                                    mediaContentSend.setMediaSelectedBrut(entry.getValue().getMediaSelectedBrut());
-                                    mediaContentSend.setDate(System.currentTimeMillis());
-                                    mediaContentSend.setIdSend(fonctionIdUtil.generate(enumLength.idMedium));
+    private void applyPickerResult(@Nullable ConcurrentHashMap<String, adapterPicker.selected> multipleSelect, Boolean remove) {
+        this.multipleSelect = multipleSelect;
+        if (multipleSelect == null) {
+            clear = false;
+            if (!cameraResult) clearAttachments();
+            return;
+        }
 
-                                    MapOfMedia.putIfAbsent(cle, mediaContentSend);
-                                    adapterSendMediaContent.add(mediaContentSend);
-                                }
-                            }
-
-                            fonctionCallHandlerSecure.runOnUiThread(() -> recyclerViewSendMediaContent.post(() -> adapterSendMediaContent.notifyDataSetChanged()));
-                        }).start();
-
-                    }
-
-                    fonctionCallHandlerSecure.runOnUiThread(() -> recyclerViewSendMediaContent.setVisibility(View.VISIBLE));
-                } else {
-                    if (!cameraResult) {
-
-                        fonctionCallHandlerSecure.runOnUiThread(() -> adapterSendMediaContent.clear());
-                        fonctionCallHandlerSecure.runOnUiThread(() -> recyclerViewSendMediaContent.setVisibility(View.GONE));
-                        MapOfMedia.clear();
+        if (clear) {
+            multipleSelect.clear();
+            clear = false;
+        } else if (!multipleSelect.isEmpty()) {
+            if (remove != null && remove) {
+                for (Entry<String, modelMediaSend> entry : MapOfMedia.entrySet()) {
+                    String cle = entry.getKey();
+                    if (!multipleSelect.containsKey(cle)) {
+                        adapterSendMediaContent.remove(entry.getValue());
+                        MapOfMedia.remove(cle);
                     }
                 }
             } else {
-                clear = false;
-                if (!cameraResult) {
-                    fonctionCallHandlerSecure.runOnUiThread(() -> adapterSendMediaContent.clear());
-                    fonctionCallHandlerSecure.runOnUiThread(() -> recyclerViewSendMediaContent.setVisibility(View.GONE));
-                    MapOfMedia.clear();
+                for (Entry<String, adapterPicker.selected> entry : multipleSelect.entrySet()) {
+                    String cle = entry.getKey();
+                    if (!MapOfMedia.containsKey(cle)) {
+                        modelMediaSend mediaContentSend = new modelMediaSend();
+                        mediaContentSend.setMediaSelectedBrut(entry.getValue().getMediaSelectedBrut());
+                        mediaContentSend.setDate(System.currentTimeMillis());
+                        mediaContentSend.setIdSend(fonctionIdUtil.generate(enumLength.idMedium));
+
+                        MapOfMedia.putIfAbsent(cle, mediaContentSend);
+                        adapterSendMediaContent.add(mediaContentSend);
+                    }
                 }
             }
-        }).start();
+            recyclerViewSendMediaContent.setVisibility(View.VISIBLE);
+        } else if (!cameraResult) {
+            clearAttachments();
+        }
+    }
+
+    private void clearAttachments() {
+        adapterSendMediaContent.clear();
+        recyclerViewSendMediaContent.setVisibility(View.GONE);
+        MapOfMedia.clear();
     }
 
     /**
@@ -731,63 +735,77 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
      * @param media           the media
      */
     @Override
-    public void CameraAction(boolean sendImmediately, enumRefMedia enumRefMedia, @Nullable File media) {
+    public void CameraAction(boolean sendImmediately, enumRefMedia mediaType, @Nullable File media) {
         new Thread(() -> {
-            if (media != null) {
-                modelMediaSend mediaContentSend = new modelMediaSend();
-                modelMedia mediaSelectedBrut = new modelMedia();
+            if (media == null) return;
 
-                mediaSelectedBrut.setPath(media.getAbsolutePath());
-                mediaSelectedBrut.setName(media.getName());
-                mediaSelectedBrut.setMediaType(enumRefMedia);
-                mediaSelectedBrut.setExtension(media.getAbsolutePath().substring(media.getAbsolutePath().lastIndexOf(".")));
-                mediaContentSend.setDate(System.currentTimeMillis());
-                mediaContentSend.setIdSend(fonctionIdUtil.generate(enumLength.idMedium));
+            modelMediaSend mediaContentSend = new modelMediaSend();
+            modelMedia mediaSelectedBrut = new modelMedia();
 
-                if (mediaSelectedBrut.getMediaType() == com.projectt48.T6.enums.enumRefMedia.simpleImage) {
-                    // en Mo comme les médias du sélecteur (voir readImage) et la règle du cercle
-                    mediaSelectedBrut.setSize(media.length() / (1024 * 1024));
-                } else if (mediaSelectedBrut.getMediaType() == com.projectt48.T6.enums.enumRefMedia.simpleVideo) {
-                    MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+            final String path = media.getAbsolutePath();
+            final int dot = path.lastIndexOf('.');
+            mediaSelectedBrut.setPath(path);
+            mediaSelectedBrut.setName(media.getName());
+            mediaSelectedBrut.setMediaType(mediaType);
+            // un fichier sans extension n'en déclare pas : substring(-1) levait une exception
+            mediaSelectedBrut.setExtension(dot >= 0 ? path.substring(dot) : "");
+            mediaContentSend.setDate(System.currentTimeMillis());
+            mediaContentSend.setIdSend(fonctionIdUtil.generate(enumLength.idMedium));
+
+            if (mediaType == enumRefMedia.simpleImage) {
+                // en Mo comme les médias du sélecteur (voir readImage) et la règle du cercle
+                mediaSelectedBrut.setSize(media.length() / (1024 * 1024));
+            } else if (mediaType == enumRefMedia.simpleVideo) {
+                MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+                // en minutes comme les médias du sélecteur (voir readVideo)
+                long timeInMinute = 0;
+                try {
                     retriever.setDataSource(Objects.requireNonNull(context), Uri.fromFile(media));
-                    String time = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
-                    // en minutes comme les médias du sélecteur (voir readVideo)
-                    long timeInMinute = Long.parseLong(time) / 60000;
+                    final String time = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+                    // une durée absente ou illisible donne une vidéo sans durée, non une exception
+                    if (time != null) timeInMinute = Long.parseLong(time) / 60000;
+                } catch (RuntimeException ignored) {
+                } finally {
                     try {
                         retriever.release();
-                    } catch (IOException e) {
-                        e.printStackTrace();
+                    } catch (IOException ignored) {
                     }
-                    mediaSelectedBrut.setSize(timeInMinute);
                 }
-                mediaContentSend.setMediaSelectedBrut(mediaSelectedBrut);
+                mediaSelectedBrut.setSize(timeInMinute);
+            }
+            mediaContentSend.setMediaSelectedBrut(mediaSelectedBrut);
 
-                fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
+            fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
 
-                if ((mediaContentSend.getMediaSelectedBrut().getMediaType() == com.projectt48.T6.enums.enumRefMedia.simpleImage
-                        && circleRule.infoCircleWs(R.integer.IMAGE, false))
-                        || (mediaContentSend.getMediaSelectedBrut().getMediaType() == com.projectt48.T6.enums.enumRefMedia.simpleVideo
-                        && circleRule.infoCircleWs(R.integer.VIDEO, false))) {
-                    boolean compress = fonctionUserPreferences.getCompressImage();
-                    new Thread(() -> {
-                        // image : Mo contre une règle en Mo ; vidéo : minutes contre une règle en millisecondes, ramenée en minutes
-                        if ((mediaContentSend.getMediaSelectedBrut().getSize() <= circleRule.getSizeRule() && mediaContentSend.getMediaSelectedBrut().getMediaType() == com.projectt48.T6.enums.enumRefMedia.simpleImage)
-                                || (mediaContentSend.getMediaSelectedBrut().getSize() <= circleRule.getVideoDurationRuleMinutes() && mediaContentSend.getMediaSelectedBrut().getMediaType() == com.projectt48.T6.enums.enumRefMedia.simpleVideo) || (mediaContentSend.getMediaSelectedBrut().getMediaType() == com.projectt48.T6.enums.enumRefMedia.simpleImage && compress)) {
-                            if (sendImmediately) {
-                            } else {
-                                cameraResult = true;
-                                fonctionCallHandlerSecure.runOnUiThread(() -> recyclerViewSendMediaContent.setVisibility(View.VISIBLE));
-                                mediaContentSend.setPosition(adapterSendMediaContent.getItemCount());
-                                adapterSendMediaContent.add(mediaContentSend);
-                                fonctionCallHandlerSecure.runOnUiThread(() -> recyclerViewSendMediaContent.post(() -> adapterSendMediaContent.notifyDataSetChanged()));
-                            }
-                        } else {
-                            fonctionCallHandlerSecure.runOnUiThread(() -> fonctionSnackBarService.make(context, context.getResources().getString(R.string.picker_max_size_error_start), Snackbar.LENGTH_LONG).show());
-                        }
-                    }).start();
+            if ((mediaType == enumRefMedia.simpleImage && circleRule.infoCircleWs(R.integer.IMAGE, false))
+                    || (mediaType == enumRefMedia.simpleVideo && circleRule.infoCircleWs(R.integer.VIDEO, false))) {
+                boolean compress = fonctionUserPreferences.getCompressImage();
+                // image : Mo contre une règle en Mo ; vidéo : minutes contre une règle en millisecondes, ramenée en minutes
+                if ((mediaSelectedBrut.getSize() <= circleRule.getSizeRule() && mediaType == enumRefMedia.simpleImage)
+                        || (mediaSelectedBrut.getSize() <= circleRule.getVideoDurationRuleMinutes() && mediaType == enumRefMedia.simpleVideo)
+                        || (mediaType == enumRefMedia.simpleImage && compress)) {
+                    if (sendImmediately) {
+                        // envoi immédiat : un message qui ne porte que ce média, sans toucher aux pièces
+                        // jointes en cours de rédaction
+                        final ArrayList<modelMediaSend> alone = new ArrayList<>();
+                        alone.add(mediaContentSend);
+                        fonctionCallHandlerSecure.runOnUiThread(() -> {
+                            if (getCurrentGroup() == null) return;
+                            sendMediaMessage(fonctionIdUtil.generate(enumLength.idMedium), alone);
+                        });
+                    } else {
+                        fonctionCallHandlerSecure.runOnUiThread(() -> {
+                            cameraResult = true;
+                            recyclerViewSendMediaContent.setVisibility(View.VISIBLE);
+                            mediaContentSend.setPosition(adapterSendMediaContent.getItemCount());
+                            adapterSendMediaContent.add(mediaContentSend);
+                        });
+                    }
                 } else {
-                    fonctionCallHandlerSecure.runOnUiThread(() -> fonctionSnackBarService.make(context, context.getResources().getString(R.string.picker_Camera_media_no_authorise), Snackbar.LENGTH_SHORT).show());
+                    fonctionCallHandlerSecure.runOnUiThread(() -> fonctionSnackBarService.make(context, context.getResources().getString(R.string.picker_max_size_error_start), Snackbar.LENGTH_LONG).show());
                 }
+            } else {
+                fonctionCallHandlerSecure.runOnUiThread(() -> fonctionSnackBarService.make(context, context.getResources().getString(R.string.picker_Camera_media_no_authorise), Snackbar.LENGTH_SHORT).show());
             }
         }).start();
     }
@@ -871,13 +889,9 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                 adapter.addAll(missing, true);
             }, (raison) -> {
                 // la ligne d'attente ne doit pas rester après un échec
+                // un chargement raté pendant un simple défilement ne coupe pas le chat : la connexion en
+                // temps réel appartient au service, seul l'indicateur d'attente est retiré
                 adapter.removeReload();
-                if (fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, context)) {
-                    if (interfaceMessageGroup != null) {
-                        interfaceMessageGroup.disconnectFromAllGroup();
-                    }
-                    context.stopService(new Intent(context, serviceGroup.class));
-                }
                 fonctionSnackBarService.make(context, context.getResources().getString(R.string.error_text_url_server), Snackbar.LENGTH_LONG).show();
 
             }).send();

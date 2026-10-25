@@ -4,6 +4,7 @@ import static com.project_t48.t8.model.modelCommonWs.getImageUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.view.View;
 import android.view.animation.AnimationUtils;
@@ -28,7 +29,6 @@ import com.projectt48.T6.model.modelUserWs;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
-import java.util.Objects;
 
 public class adapterFragmentPreCallView extends RecyclerView.ViewHolder {
 
@@ -59,10 +59,16 @@ public class adapterFragmentPreCallView extends RecyclerView.ViewHolder {
         if (item != null) {
             fonctionUserPreferences.ApplyThemeForView(messageCreator, fonctionUserPreferences.getColorTheme());
 
-            modelUserWs modelForUser = Objects.requireNonNull(getUserService(item.getIdUser()));
-            String date = new fonctionDate(context).displayTimeString(item.getDate());
+            // l'auteur peut être encore inconnu : la ligne s'affiche sans son nom, le profil est demandé au passage
+            final modelUserWs modelForUser = getUserService(item.getIdUser());
+            final fonctionDate dates = new fonctionDate(context);
+            String date = dates.displayTimeString(item.getDate());
             String heures = new SimpleDateFormat("HH.mm.ss", Locale.getDefault()).format(new Date(item.getDate()));
-            if (item.getIdUser().equals(fonctionUserPreferences.getIdUserCurrent())) {
+            final boolean hideAvatar = adapterFragmentRules.sameAuthorSameDay(dates, date, item, oldItem);
+            // une ligne recyclée a pu masquer les avatars : ils sont remontrés avant d'appliquer la règle
+            image_message_creator.setVisibility(View.VISIBLE);
+            image_message_friend.setVisibility(View.VISIBLE);
+            if (fonctionUserPreferences.getIdUserCurrent().equals(item.getIdUser())) {
                 layout_friend.setVisibility(View.GONE);
                 layout_creator.setVisibility(View.VISIBLE);
                 fonctionUserPreferences.ApplyThemeForView(layout_creator, -1);
@@ -77,14 +83,7 @@ public class adapterFragmentPreCallView extends RecyclerView.ViewHolder {
 
                 // on appelle la fonction date
                 date_creator.setText("à " + heures);
-                if (oldItem != null && oldItem.getIdUser().equals(item.getIdUser()) &&
-                        !date.isEmpty() && date.equals(new fonctionDate(context).displayTimeString(oldItem.getDate()))) {
-                    image_message_creator.setVisibility(View.INVISIBLE);
-                } else {
-                    if (getImageUser(modelForUser.getIdUser()) != null) {
-                        new fonctionRounted(getImageUser(modelForUser.getIdUser()), R.color.color_Light_Green, context, image_message_creator);
-                    }
-                }
+                showAvatar(image_message_creator, item.getIdUser(), hideAvatar);
             } else {
                 layout_friend.setVisibility(View.VISIBLE);
                 if (item.isPlayAnimation()) {
@@ -96,20 +95,30 @@ public class adapterFragmentPreCallView extends RecyclerView.ViewHolder {
                 viewFriend.setWebViewClient(new WebViewClient());
                 viewFriend.loadUrl("file:///android_asset/presCallAnim.html");
                 viewFriend.setBackgroundColor(Color.TRANSPARENT);
-                date_friend.setText("à " + heures + " par  " + modelForUser.getName());
-                if (oldItem != null && oldItem.getIdUser().equals(item.getIdUser()) &&
-                        !date.isEmpty() && date.equals(new fonctionDate(context).displayTimeString(oldItem.getDate()))) {
-                    image_message_friend.setVisibility(View.INVISIBLE);
-                } else {
-                    if (getImageUser(modelForUser.getIdUser()) != null) {
-                        new fonctionRounted(getImageUser(modelForUser.getIdUser()), R.color.color_Light_Green, context, image_message_friend);
-                    }
-                }
+                date_friend.setText("à " + heures + " par  " + (modelForUser != null ? modelForUser.getName() : "…"));
+                showAvatar(image_message_friend, item.getIdUser(), hideAvatar);
             }
         } else {
             layout_friend.setVisibility(View.GONE);
             layout_creator.setVisibility(View.GONE);
         }
 
+    }
+
+    /**
+     * L'avatar de l'auteur, masqué quand le message précédent est du même auteur le même jour.
+     */
+    private void showAvatar(@NonNull ImageView image, @Nullable String idUser, boolean hide) {
+        if (hide) {
+            image.setVisibility(View.INVISIBLE);
+            return;
+        }
+        final Bitmap bitmap = idUser != null ? getImageUser(idUser) : null;
+        if (bitmap != null) {
+            new fonctionRounted(bitmap, R.color.color_Light_Green, context, image);
+        } else {
+            // la ligne recyclée ne garde pas l'avatar d'un autre auteur
+            image.setImageDrawable(null);
+        }
     }
 }

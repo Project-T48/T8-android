@@ -2,6 +2,7 @@ package com.project_t48.t8.adapter;
 
 import static com.projectt48.T6.enums.enumWs.notificationMessageWs;
 import static com.projectt48.T6.enums.enumWs.presCallMessageWs;
+import static com.projectt48.T6.enums.enumWs.removePresCallMessageWs;
 import static com.project_t48.t8.fragment.fragment_include_view_recyclerView_service.isObsolete;
 import static com.project_t48.t8.model.modelCommonWs.addMessageToGroup;
 import static com.project_t48.t8.model.modelCommonWs.getImageUser;
@@ -10,6 +11,7 @@ import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.content.Context;
 import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -31,12 +33,13 @@ import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionTimeDisplay;
 import com.project_t48.t8.fragment.fragment_include_view_recyclerView_service;
+import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUserWs;
 
 
 import java.util.ArrayList;
-import java.util.Iterator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executors;
@@ -128,6 +131,21 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
     }
 
     /**
+     * Les messages du groupe affiché, ou {@code null} quand aucun groupe ne l'est.
+     */
+    @Nullable
+    private ArrayList<modelMessageGroup> messages() {
+        final modelGroup group = recyclerViewService.getCurrentGroup();
+        return group != null && group.getIdGroup() != null ? getMapMessageGroups(group.getIdGroup()) : null;
+    }
+
+    @Nullable
+    private String currentIdGroup() {
+        final modelGroup group = recyclerViewService.getCurrentGroup();
+        return group != null ? group.getIdGroup() : null;
+    }
+
+    /**
      * Gets item.
      *
      * @param position the position
@@ -135,31 +153,30 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      */
     @Nullable
     public modelMessageGroup getItemNormal(int position) {
-        List<modelMessageGroup> list = getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup());
-        if (list != null && !list.isEmpty() && position > -1) {
-            return list.get(position);
+        final List<modelMessageGroup> list = messages();
+        if (list == null) return null;
+        // la liste raccourcit sous le verrou d'un autre fil : taille et lecture vont ensemble
+        synchronized (list) {
+            return position >= 0 && position < list.size() ? list.get(position) : null;
         }
-        return null;
     }
 
     /**
-     * Gets item id.
+     * La position du message, ou -1 quand la liste affichée ne le contient pas.
      *
-     * @return the item id
+     * @return the item position
      */
     public int getItemIdPosition(String id) {
-        int position = 0;
-        List<modelMessageGroup> list = getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup());
-        if (list != null && !list.isEmpty()) {
+        final List<modelMessageGroup> list = messages();
+        if (list == null || id == null) return -1;
+        synchronized (list) {
             for (int i = 0; i < list.size(); i++) {
                 // la ligne d'attente d'un rechargement est un null dans la liste
-                if (list.get(i) != null && list.get(i).getIdMessage().equals(id)) {
-                    position = i;
-                }
-
+                final modelMessageGroup message = list.get(i);
+                if (message != null && id.equals(message.getIdMessage())) return i;
             }
         }
-        return position;
+        return -1;
     }
 
     /**
@@ -170,22 +187,14 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      */
     @Override
     public int getItemViewType(int position) {
-        int viewType = TYPE_SIMPLE;
-
-        if (getItemCount() > position && getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).get(position) != null) {
-            if (getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).get(position).getMediaSends() != null &&
-                    !getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).get(position).getMediaSends().isEmpty()) {
-                viewType = TYPE_CONTENT;
-                // on verifie si le message n'est pas contenue dans presCall
-            } else if (getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).get(position).getTagMessage() != null
-                    && getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).get(position).getTagMessage().equals(presCallMessageWs)) {
-                viewType = TYPE_PRES_CALL;
-            }
-        } else {
-            viewType = TYPE_RELOAD_FIRST;
+        final modelMessageGroup message = getItemNormal(position);
+        if (message == null) return TYPE_RELOAD_FIRST;
+        if (message.getMediaSends() != null && !message.getMediaSends().isEmpty()) return TYPE_CONTENT;
+        // on verifie si le message n'est pas contenue dans presCall
+        if (message.getTagMessage() != null && message.getTagMessage().equals(presCallMessageWs)) {
+            return TYPE_PRES_CALL;
         }
-
-        return viewType;
+        return TYPE_SIMPLE;
     }
 
     /**
@@ -194,9 +203,8 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      * @return the item count
      */
     public int getItemCount() {
-        if (getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()) != null)
-            return getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).size();
-        else return 0;
+        final List<modelMessageGroup> list = messages();
+        return list != null ? list.size() : 0;
     }
 
     /**
@@ -239,29 +247,27 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      * @param position the position
      */
     public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, int position) {
-        if (getItemCount() > position) {
-            Handler handler = new Handler();
-            modelMessageGroup item = getItemNormal(position);
-            switch (getItemViewType(position)) {
-                case TYPE_RELOAD_FIRST ->
-                        ((adapterFragmentProgressView) holder).progressBar.setIndeterminate(true);
-                case TYPE_PRES_CALL ->
-                        ((adapterFragmentPreCallView) holder).createView(item, getItemNormal(position - 1), position);
-                case TYPE_CONTENT -> {
-                    item = getItemNormal(position);
-                    item.setDownload(false);
-                    ((adapterFragmentMediaContent) holder).MediaItem(item, getItemNormal(position - 1), position); //si le corps
-                    new fonctionTimeDisplay(this, item.getIdMessage(), item.getIdUser(), item.getDate(), handler);
-                }
-                case TYPE_SIMPLE -> {
-                    item = getItemNormal(position);
-                    item.setDownload(false);
-                    ((adapterFragmentNormalMessage) holder).SimpleItem(item, getItemNormal(position - 1), position); //si le corps
-                    new fonctionTimeDisplay(this, item.getIdMessage(), item.getIdUser(), item.getDate(), handler);
-                }
-                default ->
-                        throw new IllegalStateException("Unexpected value: " + getItemViewType(position));
+        final modelMessageGroup item = getItemNormal(position);
+        switch (holder.getItemViewType()) {
+            case TYPE_RELOAD_FIRST ->
+                    ((adapterFragmentProgressView) holder).progressBar.setIndeterminate(true);
+            case TYPE_PRES_CALL ->
+                    ((adapterFragmentPreCallView) holder).createView(item, getItemNormal(position - 1), position);
+            case TYPE_CONTENT -> {
+                // la liste a pu raccourcir depuis l'annonce : une ligne sans message ne se lie pas
+                if (item == null) return;
+                item.setDownload(false);
+                ((adapterFragmentMediaContent) holder).MediaItem(item, getItemNormal(position - 1), position); //si le corps
+                new fonctionTimeDisplay(this, item.getIdMessage(), item.getIdUser(), item.getDate(), new Handler(Looper.getMainLooper()));
             }
+            case TYPE_SIMPLE -> {
+                if (item == null) return;
+                item.setDownload(false);
+                ((adapterFragmentNormalMessage) holder).SimpleItem(item, getItemNormal(position - 1), position); //si le corps
+                new fonctionTimeDisplay(this, item.getIdMessage(), item.getIdUser(), item.getDate(), new Handler(Looper.getMainLooper()));
+            }
+            default ->
+                    throw new IllegalStateException("Unexpected value: " + holder.getItemViewType());
         }
     }
 
@@ -273,8 +279,9 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      */
     public void addAll(@Nullable ArrayList<modelMessageGroup> messageGroups, boolean reverseOrder) {
         if (messageGroups == null) return;
+        final String idGroup = currentIdGroup();
+        if (idGroup == null) return;
 
-        final String idGroup = recyclerViewService.getCurrentGroup().getIdGroup();
         final ArrayList<modelMessageGroup> toAdd = new ArrayList<>();
         final ArrayList<modelUserWs> userGroups = new ArrayList<>();
         for (modelMessageGroup message : messageGroups) {
@@ -306,16 +313,30 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
 
             final boolean placeholder;
             final int start;
+            final ArrayList<modelMessageGroup> fresh = new ArrayList<>();
             synchronized (list) {
                 // la ligne d'attente d'un rechargement disparaît avec l'arrivée de ce qu'elle attendait
                 placeholder = list.removeIf(Objects::isNull);
+                // un message déjà dans la liste n'y entre pas une seconde fois : le flux réémet
+                // après une reconnexion
+                final HashSet<String> known = new HashSet<>();
+                for (modelMessageGroup message : list) {
+                    if (message.getIdMessage() != null) known.add(message.getIdMessage());
+                }
+                for (modelMessageGroup message : toAdd) {
+                    if (message.getIdMessage() == null || known.add(message.getIdMessage())) fresh.add(message);
+                }
                 start = reverseOrder ? 0 : list.size();
-                addMessageToGroup(idGroup, reverseOrder, toAdd);
+                addMessageToGroup(idGroup, reverseOrder, fresh);
             }
-            if (placeholder) notifyItemRemoved(0);
-            // toute la plage est annoncée : une seule insertion annoncée pour N éléments ajoutés
-            // laissait RecyclerView avec N - 1 éléments de retard
-            if (!toAdd.isEmpty()) notifyItemRangeInserted(start, toAdd.size());
+            // la liste affichée est celle du groupe courant : si l'écran en montre déjà un autre,
+            // il n'y a rien à annoncer
+            if (idGroup.equals(currentIdGroup())) {
+                if (placeholder) notifyItemRemoved(0);
+                // toute la plage est annoncée : une seule insertion annoncée pour N éléments ajoutés
+                // laissait RecyclerView avec N - 1 éléments de retard
+                if (!fresh.isEmpty()) notifyItemRangeInserted(start, fresh.size());
+            }
             setReload(false);
         });
     }
@@ -326,10 +347,9 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      * @param idUser the id user
      */
     public void removeUserPresCall(@NonNull String idUser) {
-        if (recyclerViewService == null || recyclerViewService.getCurrentGroup() == null
-                || recyclerViewService.getCurrentGroup().getIdGroup() == null) return;
+        final String idGroup = currentIdGroup();
+        if (idGroup == null) return;
 
-        final String idGroup = recyclerViewService.getCurrentGroup().getIdGroup();
         // la liste et l'annonce du retrait vont ensemble, sur le fil d'affichage : le fil brut qui
         // faisait ce travail modifiait la liste pendant que RecyclerView la lisait
         fonctionCallHandlerSecure.runOnUiThread(() -> {
@@ -364,118 +384,159 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      * @param idMessage the id message
      */
     public void obsoleteById(@Nullable String idMessage) {
-        if (idMessage != null && getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()) != null) {
-            for (int i = 0; i < getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).size(); i++) {
-                if (getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).get(i) != null && getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).get(i).getIdMessage() != null && getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).get(i).getIdMessage().equals(idMessage)
-                        && !getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).get(i).isObsolete()) {
-                    getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).get(i).setObsolete(true);
-                    int finalI = i;
-                    fonctionCallHandlerSecure.runOnUiThread(() -> notifyItemChanged(finalI));
+        final ArrayList<modelMessageGroup> list = messages();
+        if (idMessage == null || list == null) return;
+
+        // l'expiration d'un message ne touche pas à un rechargement en cours : l'indicateur reste tel quel
+        int expired = -1;
+        synchronized (list) {
+            for (int i = 0; i < list.size(); i++) {
+                final modelMessageGroup message = list.get(i);
+                if (message != null && idMessage.equals(message.getIdMessage()) && !message.isObsolete()) {
+                    message.setObsolete(true);
+                    expired = i;
                     break;
                 }
             }
-
         }
-        setReload(false);
+        if (expired >= 0) {
+            final int position = expired;
+            fonctionCallHandlerSecure.runOnUiThread(() -> notifyItemChanged(position));
+        }
     }
 
     @NonNull
     public enumWs getTagFutureMessage(String idUser) {
-        enumWs messageTag = presCallMessageWs;
-        ArrayList<modelMessageGroup> messageGroups = getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup());
-        if (messageGroups != null) {
-            for (int i = 0, messageGroupsSize = messageGroups.size(); i < messageGroupsSize; i++) {
-                modelMessageGroup messageGroup = messageGroups.get(i);
-
-                if (messageGroup != null && messageGroup.getTagMessage() != null)
-                    if (messageGroup.getTagMessage().equals(presCallMessageWs) && messageGroup.getIdUser().equals(idUser)) {
-                        messageTag = notificationMessageWs;
-                        break;
+        final ArrayList<modelMessageGroup> messageGroups = messages();
+        if (messageGroups != null && idUser != null) {
+            synchronized (messageGroups) {
+                for (modelMessageGroup messageGroup : messageGroups) {
+                    if (messageGroup != null && presCallMessageWs.equals(messageGroup.getTagMessage())
+                            && idUser.equals(messageGroup.getIdUser())) {
+                        return notificationMessageWs;
                     }
+                }
             }
         }
-        return messageTag;
+        return presCallMessageWs;
     }
 
     /**
-     * Add.
+     * Ajoute un message arrivé du flux.
+     *
+     * <p>Le travail se fait d'un bloc sur le fil d'affichage : la liste que RecyclerView lit ne change
+     * jamais ailleurs, et les annonces correspondent à ce qu'elle contient.
      *
      * @param parent       the parent
      * @param message      the message
      * @param reverseOrder the reverse order
      */
+    public void add(@NonNull RecyclerView parent, @Nullable modelMessageGroup message, boolean reverseOrder) {
+        if (message == null) return;
+        final String idGroup = currentIdGroup();
+        if (idGroup == null) return;
 
-    public synchronized void add(@NonNull RecyclerView parent, @Nullable modelMessageGroup message, boolean reverseOrder) {
+        final modelUserWs userGroup = getUserService(message.getIdUser());
+        if (userGroup != null && getImageUser(userGroup.getIdUser()) == null && userGroup.getPhotoUser() != null && !userGroup.getPhotoUser().isEmpty()) {
 
-        if (message != null) {
-            modelMessageGroup preCallMessageUser = null;
-            ArrayList<Integer> deleteOldFuturePresCallMessage = new ArrayList<>();
-            modelUserWs userGroup = getUserService(message.getIdUser());
+            ArrayList<modelUserWs> userWs = new ArrayList<modelUserWs>();
+            userWs.add(userGroup);
+            new callDownloadImageUserWs(context, fonctionModificationInterface.convertDpToPx(context, 50),
+                    fonctionModificationInterface.convertDpToPx(context, 50), false, null, this)
+                    .executeOrder(Executors.newSingleThreadExecutor(), userWs);
 
-            if (userGroup != null && getImageUser(userGroup.getIdUser()) == null && userGroup.getPhotoUser() != null && !userGroup.getPhotoUser().isEmpty()) {
+        }
 
-                ArrayList<modelUserWs> userWs = new ArrayList<modelUserWs>();
-                userWs.add(userGroup);
-                new callDownloadImageUserWs(context, fonctionModificationInterface.convertDpToPx(context, 50),
-                        fonctionModificationInterface.convertDpToPx(context, 50), false, null, this)
-                        .executeOrder(Executors.newSingleThreadExecutor(), userWs);
+        fonctionCallHandlerSecure.runOnUiThread(() -> insertMessage(parent, idGroup, message, reverseOrder));
+    }
 
-            }
-            // on recherche dans la liste si le message contient l'ordre PresCall ou removePrecall on suprime le message ou update
+    /**
+     * Range un message arrivé dans la liste du groupe, sur le fil d'affichage.
+     *
+     * <p>Un auteur qui tape a une ligne « présence d'appel » : le message qu'il envoie la remplace, sa
+     * fin de saisie la retire, une seconde annonce de saisie est ignorée.
+     */
+    private void insertMessage(@NonNull RecyclerView parent, @NonNull String idGroup,
+                               @NonNull modelMessageGroup message, boolean reverseOrder) {
+        final ArrayList<modelMessageGroup> list = getMapMessageGroups(idGroup);
+        if (list == null) return;
 
-            if (getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()) != null
-                    && getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).size() > 0 && message.getTagMessage() != null) {
+        // l'écran montre peut-être un autre groupe depuis l'arrivée du message : rien à annoncer alors,
+        // et seul un vrai message est gardé pour l'affichage futur
+        if (!idGroup.equals(currentIdGroup())) {
+            if (message.getTagMessage() == notificationMessageWs) addMessageToGroup(idGroup, reverseOrder, message);
+            return;
+        }
 
-                // on recherche les presCallMessage et on supprime les doublon s'ils existe dans le future
-                for (int i = 0; getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).size() > i; i++) {
-                    modelMessageGroup tempo = getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).get(i);
-                    // un message sans drapeau existe : le vérifier ici évite de le déréférencer
-                    if (tempo != null && tempo.getTagMessage() != null && tempo.getIdUser().equals(message.getIdUser())
-                            && tempo.getTagMessage().equals(presCallMessageWs)) {
-                        if (preCallMessageUser == null) preCallMessageUser = tempo;
-                        else deleteOldFuturePresCallMessage.add(i);
-
-                    }
+        final enumWs tag = message.getTagMessage();
+        int presCall = -1;
+        final ArrayList<Integer> duplicates = new ArrayList<>();
+        boolean alreadyThere = false;
+        synchronized (list) {
+            for (int i = 0; i < list.size(); i++) {
+                final modelMessageGroup row = list.get(i);
+                if (row == null) continue;
+                // un message déjà affiché ne revient pas une seconde fois (écho du serveur, reconnexion du flux)
+                if (row.getTagMessage() != presCallMessageWs && message.getIdMessage() != null
+                        && message.getIdMessage().equals(row.getIdMessage())) {
+                    alreadyThere = true;
+                } else if (tag != null && row.getTagMessage() == presCallMessageWs
+                        && Objects.equals(row.getIdUser(), message.getIdUser())) {
+                    if (presCall < 0) presCall = i;
+                    else duplicates.add(i);
                 }
-                // les positions sont retirées de la fin vers le début : dans l'autre sens, chaque
-                // suppression décale les suivantes et ce sont d'autres messages qui disparaissent.
-                // i est bien une position — indexOf(i) cherchait un Integer dans une liste de
-                // messages et rendait toujours -1, alors que la suppression, elle, portait sur la
-                // position.
-                for (int index = deleteOldFuturePresCallMessage.size() - 1; index >= 0; index--) {
-                    final int position = deleteOldFuturePresCallMessage.get(index);
-                    if (getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).size() <= position) continue;
-
-                    setReload(false);
-                    getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).remove(position);
-                    notifyRemoval(position);
-                }
-                if (preCallMessageUser != null) {
-                    switch (message.getTagMessage()) {
-                        case notificationMessageWs -> {
-                            getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).set(getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).indexOf(preCallMessageUser), message);
-                            setReload(false);
-                            setMessage(parent, reverseOrder);
-                        }
-                        case removePresCallMessageWs -> {
-                            modelMessageGroup finalPreCallMessageUser = preCallMessageUser;
-                            final int removed = getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).indexOf(finalPreCallMessageUser);
-                            setReload(false);
-                            getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup()).remove(finalPreCallMessageUser);
-                            notifyRemoval(removed);
-                        }
-                    }
-                } else {
-                    addMessageToGroup(recyclerViewService.getCurrentGroup().getIdGroup(), reverseOrder, message);
-                    setReload(false);
-                    setMessage(parent, reverseOrder);
-                }
-            } else {
-                addMessageToGroup(recyclerViewService.getCurrentGroup().getIdGroup(), reverseOrder, message);
-                setReload(false);
-                setMessage(parent, reverseOrder);
             }
         }
+        if (alreadyThere) return;
+
+        // les doublons de présence sont retirés de la fin vers le début : dans l'autre sens, chaque
+        // suppression décale les suivantes et ce sont d'autres messages qui disparaissent
+        for (int index = duplicates.size() - 1; index >= 0; index--) {
+            final int position = duplicates.get(index);
+            final boolean removed;
+            synchronized (list) {
+                removed = position < list.size();
+                if (removed) list.remove(position);
+            }
+            if (removed) {
+                setReload(false);
+                notifyRemoval(position);
+            }
+        }
+
+        if (presCall >= 0 && tag != null) {
+            switch (tag) {
+                case notificationMessageWs -> {
+                    // la ligne de saisie devient le message : même nombre de lignes, c'est une mise à jour
+                    synchronized (list) {
+                        list.set(presCall, message);
+                    }
+                    setReload(false);
+                    notifyItemChanged(presCall);
+                }
+                case removePresCallMessageWs -> {
+                    synchronized (list) {
+                        list.remove(presCall);
+                    }
+                    setReload(false);
+                    notifyRemoval(presCall);
+                }
+                case presCallMessageWs -> {
+                    // l'indicateur de saisie de cet auteur est déjà affiché
+                }
+                default -> appendMessage(parent, idGroup, message, reverseOrder);
+            }
+        } else if (tag != removePresCallMessageWs) {
+            // une fin de saisie sans indicateur affiché n'a rien à retirer et ne s'affiche pas
+            appendMessage(parent, idGroup, message, reverseOrder);
+        }
+    }
+
+    private void appendMessage(@NonNull RecyclerView parent, @NonNull String idGroup,
+                               @NonNull modelMessageGroup message, boolean reverseOrder) {
+        addMessageToGroup(idGroup, reverseOrder, message);
+        setReload(false);
+        setMessage(parent, reverseOrder);
     }
 
     /**
@@ -505,12 +566,15 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      * <p>Un seul message est ajouté par appel. La branche inversée annonçait pourtant
      * {@code getItemCount()} insertions en tête : RecyclerView ajoutait ce nombre à son propre
      * compte, qui divergeait aussitôt de celui de l'adaptateur.
+     *
+     * <p>Seule la ligne qui suit un message inséré en tête dépend de lui (son avatar se masque selon
+     * le message précédent) : c'est elle qui se met à jour, et non la ligne qui vient d'arriver.
      */
     private void setMessage(@NonNull RecyclerView parent, boolean reverseOrder) {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             final int position = reverseOrder ? 0 : getItemCount() - 1;
             notifyItemInserted(position);
-            if (getItemCount() - 1 > 0) notifyItemChanged(getItemCount() - 1);
+            if (reverseOrder && getItemCount() > 1) notifyItemChanged(1);
 
             // getItemCount() désigne une position au-delà du dernier élément
             parent.smoothScrollToPosition(reverseOrder ? 0 : Math.max(0, getItemCount() - 1));
@@ -523,7 +587,7 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      * @param parent the parent
      */
     public void addReload(@NonNull RecyclerView parent) {
-        final ArrayList<modelMessageGroup> list = getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup());
+        final ArrayList<modelMessageGroup> list = messages();
         if (list == null) return;
 
         synchronized (list) {
@@ -543,7 +607,7 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      * messages arrivent ; ceci couvre l'échec du chargement.
      */
     public void removeReload() {
-        final ArrayList<modelMessageGroup> list = getMapMessageGroups(recyclerViewService.getCurrentGroup().getIdGroup());
+        final ArrayList<modelMessageGroup> list = messages();
         boolean removed = false;
         if (list != null) {
             synchronized (list) {
@@ -558,4 +622,3 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
     }
 
 }
-

@@ -1,12 +1,12 @@
 package com.project_t48.t8.adapterFragment;
 
 import static com.project_t48.t8.model.modelCommonWs.getImageUser;
+import static com.project_t48.t8.model.modelCommonWs.getKnownUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.content.Context;
-import android.util.DisplayMetrics;
+import android.graphics.Bitmap;
 import android.view.View;
-import android.view.WindowManager;
 import android.view.animation.AnimationUtils;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -102,6 +102,16 @@ public class adapterFragmentMediaContent extends RecyclerView.ViewHolder {
         layout_creator = parentView.findViewById(R.id.layout_creator_for_media_content);
         creator_for_media_content = parentView.findViewById(R.id.layout_text_media_content);
         DateJour = parentView.findViewById(R.id.layoutTime_for_media_content);
+
+        // le gestionnaire et le repère de page ne dépendent pas du message : ils sont posés une fois,
+        // sans quoi chaque liaison ajoutait un repère de plus
+        final fonctionPreCachingLayoutManager layoutManager = new fonctionPreCachingLayoutManager(context);
+        layoutManager.setOrientation(LinearLayoutManager.HORIZONTAL);
+        layoutManager.setReverseLayout(false);
+        layoutManager.setExtraLayoutSpace(context.getResources().getDisplayMetrics().widthPixels);
+        recyclerView_creator_for_media_content.setLayoutManager(layoutManager);
+        recyclerView_creator_for_media_content.addItemDecoration(new fonctionPagerIndicator(
+                ContextCompat.getColor(context, R.color.color_Red_Dark), ContextCompat.getColor(context, R.color.color_Blue_Dark)));
     }
 
     /**
@@ -112,22 +122,25 @@ public class adapterFragmentMediaContent extends RecyclerView.ViewHolder {
      */
     public void MediaItem(@androidx.annotation.Nullable modelMessageGroup item, @Nullable modelMessageGroup oldItem, int position) {
         if (item != null) {
-            modelUserWs userReport = getUserService(item.getIdUser());
-            modelUserWs userRequest = getUserService(fonctionUserPreferences.getIdUserCurrent());
-            String date = new fonctionDate(context).displayTimeString(item.getDate());
+            // l'auteur peut être encore inconnu : la ligne s'affiche sans son avatar, le profil est demandé au passage
+            getUserService(item.getIdUser());
+            final String idCurrent = fonctionUserPreferences.getIdUserCurrent();
+            final fonctionDate dates = new fonctionDate(context);
+            final String date = dates.displayTimeString(item.getDate());
 
-            if (item.getMessage() == null || item.getMessage().isEmpty()) {
-                creator_for_media_content.setVisibility(View.GONE);
-            }
+            // une ligne recyclée a pu masquer ces vues : l'état par défaut est rétabli avant les exceptions
+            layout_creator.setVisibility(View.VISIBLE);
+            creator_for_media_content.setVisibility(
+                    item.getMessage() == null || item.getMessage().isEmpty() ? View.GONE : View.VISIBLE);
             if (item.getUpdates().isEmpty()) {
                 Message_creator.setText(item.getMessage());
             } else {
                 Message_creator.setText(item.getUpdates().get(item.getUpdates().size() - 1).getNewMessage());
             }
-            layout_creator.setOnClickListener((view) -> new fonctionT8Dialog(context,
-                    listenerActionButtonChat).dialogInfoPublic(itemView, userRequest, userReport, currentGroup, item, listenerActionButtonChat));
+            layout_creator.setOnClickListener((view) -> openInfo(item));
 
-            if (userReport.getIdUser().equals(userRequest.getIdUser())) {
+            final boolean hideAvatar = adapterFragmentRules.sameAuthorSameDay(dates, date, item, oldItem);
+            if (idCurrent.equals(item.getIdUser())) {
                 if (item.isPlayAnimation()) {
                     item.setPlayAnimation(false);
                     layout_creator.setAnimation(AnimationUtils.loadAnimation(context, R.anim.enter_by_right));
@@ -137,14 +150,7 @@ public class adapterFragmentMediaContent extends RecyclerView.ViewHolder {
                 point_creator.setVisibility(View.VISIBLE);
                 point_creator.setText(String.valueOf(item.getPoints()));
                 fonctionUserPreferences.ApplyThemeForView(layout_creator, -1);
-                if (oldItem != null && oldItem.getIdUser().equals(item.getIdUser()) &&
-                        !date.isEmpty() && date.equals(new fonctionDate(context).displayTimeString(oldItem.getDate()))) {
-                    image_message_creator.setVisibility(View.GONE);
-                } else {
-                    if (getImageUser(userRequest.getIdUser()) != null) {
-                        new fonctionRounted(getImageUser(userRequest.getIdUser()), R.color.color_Light_Green, context, image_message_creator);
-                    }
-                }
+                showAvatar(image_message_creator, idCurrent, hideAvatar);
                 point_friend.setVisibility(View.GONE);
                 image_message_friend.setVisibility(View.GONE);
             } else {
@@ -161,21 +167,11 @@ public class adapterFragmentMediaContent extends RecyclerView.ViewHolder {
                 fonctionUserPreferences.ApplyThemeForView(point_friend, -1);
                 point_friend.setVisibility(View.VISIBLE);
                 point_friend.setText(String.valueOf(item.getPoints()));
-                image_message_friend.setVisibility(View.VISIBLE);
-                if (oldItem != null && oldItem.getIdUser().equals(item.getIdUser()) &&
-                        !date.isEmpty() && !date.equals(new fonctionDate(context).displayTimeString(oldItem.getDate()))
-                ) {
-                    image_message_friend.setVisibility(View.GONE);
-                } else {
-                    if (getImageUser(userReport.getIdUser()) != null) {
-                        new fonctionRounted(getImageUser(userReport.getIdUser()), R.color.color_Light_Green, context, image_message_friend);
-                    }
-                }
-
+                showAvatar(image_message_friend, item.getIdUser(), hideAvatar);
             }
             String heures = new SimpleDateFormat("HH.mm.ss", Locale.getDefault()).format(new Date(item.getDate()));
-            if (position - 1 > 0 && oldItem != null && !date.isEmpty()
-                    && !date.equals(new fonctionDate(context).displayTimeString(oldItem.getDate()))) {
+            if (position - 1 > -1 && oldItem != null && !date.isEmpty()
+                    && !date.equals(dates.displayTimeString(oldItem.getDate()))) {
                 DateJour.setVisibility(View.VISIBLE);
                 DateJour.setText("le " + date);
             } else {
@@ -184,23 +180,41 @@ public class adapterFragmentMediaContent extends RecyclerView.ViewHolder {
             adapterInternalItemMessage itemListDataAdapter = new adapterInternalItemMessage(context, item,
                     inflaterContentMedia);
             fonctionUserPreferences.ApplyThemeForView(recyclerView_creator_for_media_content, 1);
-            fonctionPreCachingLayoutManager layoutManager = new fonctionPreCachingLayoutManager(context);
-            DisplayMetrics displayMetrics = new DisplayMetrics();
-            WindowManager windowManager = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
-            windowManager.getDefaultDisplay().getMetrics(displayMetrics);
-            int height = displayMetrics.widthPixels;
-            layoutManager.setOrientation(LinearLayoutManager.HORIZONTAL);
-            layoutManager.setReverseLayout(false);
-            layoutManager.setExtraLayoutSpace(height);
             recyclerView_creator_for_media_content.setAdapter(itemListDataAdapter);
-            recyclerView_creator_for_media_content.setLayoutManager(layoutManager);
-            recyclerView_creator_for_media_content.addItemDecoration(new fonctionPagerIndicator(
-                    ContextCompat.getColor(context, R.color.color_Red_Dark), ContextCompat.getColor(context, R.color.color_Blue_Dark)));
 
             // on appelle la fonction date
             date_creator.setText("à " + heures);
         } else {
             layout_creator.setVisibility(View.GONE);
+        }
+    }
+
+    /**
+     * La fiche du message, quand les deux profils sont connus.
+     */
+    private void openInfo(@NonNull modelMessageGroup item) {
+        final modelUserWs me = getKnownUser(fonctionUserPreferences.getIdUserCurrent());
+        final modelUserWs author = getKnownUser(item.getIdUser());
+        if (me == null || author == null) return;
+        new fonctionT8Dialog(context, listenerActionButtonChat)
+                .dialogInfoPublic(itemView, me, author, currentGroup, item, listenerActionButtonChat);
+    }
+
+    /**
+     * L'avatar de l'auteur, masqué quand le message précédent est du même auteur le même jour.
+     */
+    private void showAvatar(@NonNull ImageView image, @Nullable String idUser, boolean hide) {
+        if (hide) {
+            image.setVisibility(View.GONE);
+            return;
+        }
+        image.setVisibility(View.VISIBLE);
+        final Bitmap bitmap = idUser != null ? getImageUser(idUser) : null;
+        if (bitmap != null) {
+            new fonctionRounted(bitmap, R.color.color_Light_Green, context, image);
+        } else {
+            // la ligne recyclée ne garde pas l'avatar d'un autre auteur
+            image.setImageDrawable(null);
         }
     }
 }

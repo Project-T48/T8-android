@@ -144,6 +144,26 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter {
         return itemsList.size();
     }
 
+    // le lecteur d'une vidéo (décodeur matériel et fils de lecture) n'existe que tant que sa ligne est
+    // à l'écran : créé à l'attache, libéré au détachement ou au recyclage
+    @Override
+    public void onViewAttachedToWindow(@NonNull RecyclerView.ViewHolder holder) {
+        super.onViewAttachedToWindow(holder);
+        if (holder instanceof itemVideo) ((itemVideo) holder).startPlayer();
+    }
+
+    @Override
+    public void onViewDetachedFromWindow(@NonNull RecyclerView.ViewHolder holder) {
+        super.onViewDetachedFromWindow(holder);
+        if (holder instanceof itemVideo) ((itemVideo) holder).releasePlayer();
+    }
+
+    @Override
+    public void onViewRecycled(@NonNull RecyclerView.ViewHolder holder) {
+        super.onViewRecycled(holder);
+        if (holder instanceof itemVideo) ((itemVideo) holder).releasePlayer();
+    }
+
     /**
      * The interface Inflater content media.
      */
@@ -247,6 +267,16 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter {
          * The Player view.
          */
         PlayerView playerView;
+        /**
+         * La source de la ligne affichée, lue par le lecteur quand la ligne est attachée.
+         */
+        @Nullable
+        private Uri source;
+        /**
+         * Le lecteur de la ligne, présent seulement tant qu'elle est à l'écran.
+         */
+        @Nullable
+        private ExoPlayer player;
 
         /**
          * Instantiates a new Item video.
@@ -277,15 +307,29 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter {
 
                 if (!item.isDownload())
                     item.setDownload(true);
-                Uri uri = Uri.parse(context.getResources().getString(R.string.url_first_contact) + item.getUrl());
-                ExoPlayer player = new ExoPlayer.Builder(context).build();
-                player.setMediaItem(MediaItem.fromUri(uri));
-                player.prepare();
-
-                playerView.setPlayer(player);
-                player.setPlayWhenReady(false);
-                player.seekTo(0, 0);
+                releasePlayer();
+                source = Uri.parse(context.getResources().getString(R.string.url_first_contact) + item.getUrl());
+                // la ligne déjà à l'écran n'attend pas un nouvel attachement
+                if (itemView.isAttachedToWindow()) startPlayer();
             }
+        }
+
+        private void startPlayer() {
+            if (source == null || player != null) return;
+            player = new ExoPlayer.Builder(context).build();
+            player.setMediaItem(MediaItem.fromUri(source));
+            player.prepare();
+
+            playerView.setPlayer(player);
+            player.setPlayWhenReady(false);
+            player.seekTo(0, 0);
+        }
+
+        private void releasePlayer() {
+            if (player == null) return;
+            playerView.setPlayer(null);
+            player.release();
+            player = null;
         }
     }
 

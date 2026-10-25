@@ -1,7 +1,6 @@
 package com.project_t48.t8.fragment;
 
-import static com.project_t48.t8.adapter.adapterViewPagerGroupSelect.holderHashMap;
-
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.PorterDuff;
 import android.os.Bundle;
@@ -19,14 +18,14 @@ import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityCreateConnectionCompte;
+import com.project_t48.t8.adapter.adapterGroupT8;
 import com.project_t48.t8.adapter.adapterViewPagerGroupSelect;
-import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
-import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfaceActionFragmentGroup;
 import com.project_t48.t8.interfaces.interfaceActionGroup;
+import com.project_t48.t8.service.serviceGroup;
 import com.projectt48.T6.model.modelGroup;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
@@ -37,6 +36,11 @@ import java.util.Objects;
  * The type Fragment group.
  */
 public class fragmentGroup extends Fragment implements interfaceActionGroup, interfaceActionFragmentGroup {
+
+    /**
+     * La clé de l'identifiant du groupe à ouvrir, dans l'intention envoyée à {@code serviceGroup}.
+     */
+    public static final String EXTRA_ID_GROUP = "EXTRA_ID_GROUP";
 
     /**
      * The Tab.
@@ -196,31 +200,28 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
         final String current = fonctionUserPreferences.getIdUserCurrent();
         final enumRefKeyCommon type = typeOf(group);
 
-        // chaque ligne est lue une fois : entre containsKey et get, le recyclage de la liste peut la retirer
+        // l'événement entre dans la liste de son onglet même si la page n'est pas affichée
+        final adapterViewPagerGroupSelect pages = adapter;
+        if (pages == null) return;
         if (!Objects.equals(current, group.getIdUser())) {
-            final adapterViewPagerGroupSelect.item holder = type != null ? holderHashMap.get(type) : null;
-            if (holder != null && holder.adapterGroupT8 != null) holder.adapterGroupT8.addGroup(group, type);
+            final adapterGroupT8 groups = pages.forTag(type);
+            if (groups != null) groups.addGroup(group, type);
         } else {
-            final adapterViewPagerGroupSelect.item holder = holderHashMap.get(enumRefKeyCommon.Suivi);
-            if (holder != null && holder.adapterGroupT8 != null) {
-                holder.adapterGroupT8.addGroup(group, enumRefKeyCommon.Suivi);
-            }
+            final adapterGroupT8 groups = pages.forTag(enumRefKeyCommon.Suivi);
+            if (groups != null) groups.addGroup(group, enumRefKeyCommon.Suivi);
         }
     }
 
     @Override
     public void updateGroup(@NonNull modelGroup group) {
-        final enumRefKeyCommon type = typeOf(group);
-        final adapterViewPagerGroupSelect.item typed = type != null ? holderHashMap.get(type) : null;
-        if (typed != null && typed.adapterGroupT8 != null) {
-            typed.adapterGroupT8.updateItem(group);
-            return;
-        }
-        final adapterViewPagerGroupSelect.item suivi = holderHashMap.get(enumRefKeyCommon.Suivi);
-        if (suivi != null && suivi.adapterGroupT8 != null
-                && fonctionUserPreferences.getModelGroupByRequest(group.getIdGroup(), enumRefActionGroupSuivi.suivi) != null) {
-            suivi.adapterGroupT8.updateItem(group);
-        }
+        final adapterViewPagerGroupSelect pages = adapter;
+        if (pages == null) return;
+        // le groupe peut être affiché dans son onglet de type et dans « Suivi » : updateItem ne fait
+        // rien pour une liste qui ne le contient pas
+        final adapterGroupT8 typed = pages.forTag(typeOf(group));
+        if (typed != null) typed.updateItem(group);
+        final adapterGroupT8 suivi = pages.forTag(enumRefKeyCommon.Suivi);
+        if (suivi != null) suivi.updateItem(group);
     }
 
     /**
@@ -231,17 +232,12 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
      */
     @Override
     public void ReportedGroup(String idGroup, @NonNull ArrayList<enumRefKeyCommon> listModified) {
+        final adapterViewPagerGroupSelect pages = adapter;
+        if (pages == null) return;
         for (enumRefKeyCommon key : listModified) {
-            final adapterViewPagerGroupSelect.item holder = holderHashMap.get(key);
-            if (holder == null || holder.adapterGroupT8 == null) continue;
-
-            // -1 : le groupe n'a pas de ligne dans cet onglet. L'ancien test « != 0 » écartait aussi la
-            // première ligne, et un groupe absent de la table faisait lever le déballage d'un Integer nul.
-            final int position = holder.adapterGroupT8.getItemPositionById(idGroup);
-            if (position == -1) continue;
-
-            // l'annonce part sur le fil d'affichage : cette méthode est appelée depuis le fil du flux
-            fonctionCallHandlerSecure.runOnUiThread(() -> holder.adapterGroupT8.notifyItemChanged(position));
+            // la position se cherche sur le fil d'affichage : cette méthode est appelée depuis le fil du flux
+            final adapterGroupT8 groups = pages.forTag(key);
+            if (groups != null) groups.notifyGroupChanged(idGroup);
         }
     }
 
@@ -265,6 +261,11 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
      */
     @Override
     public void selectGroupSuivi(String idGroup) {
+        final Context context = getContext();
+        if (context == null || idGroup == null) return;
+        // le service de chat tourne déjà : il ouvre le groupe dans la bulle, comme le fait le premier
+        // clic qui le démarre. L'identifiant lui parvient par l'intention de démarrage.
+        context.startService(new Intent(context, serviceGroup.class).putExtra(EXTRA_ID_GROUP, idGroup));
     }
 
     /**

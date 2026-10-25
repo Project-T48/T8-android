@@ -1,7 +1,6 @@
 package com.project_t48.t8.adapter;
 
 import android.content.Context;
-import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.view.LayoutInflater;
@@ -16,17 +15,14 @@ import androidx.cardview.widget.CardView;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
-import androidx.media3.exoplayer.ExoPlayer;
-import androidx.media3.common.MediaItem;
-import androidx.media3.ui.PlayerView;
+import com.bumptech.glide.Glide;
 import com.project_t48.t8.R;
 import com.projectt48.T6.enums.enumRefMedia;
-import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
-import com.project_t48.t8.fonction.fonctionDecodeBitmap;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T6.model.modelMedia;
 
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,20 +31,20 @@ import java.util.List;
  */
 public class adapterPicker extends RecyclerView.Adapter {
     /**
+     * Le côté, en pixels, des vignettes décodées : la grille les montre à une centaine de dp.
+     */
+    private static final int THUMBNAIL_SIZE = 100;
+    /**
      * The List.
      */
     private final List<selected> list;
     /**
      * The Img.
      */
-    private final int IMG = 0, /**
+    private static final int IMG = 0, /**
      * The Vid.
      */
     VID = 1;
-    /**
-     * The View.
-     */
-    private final RecyclerView view;
     /**
      * The Activity context.
      */
@@ -70,7 +66,6 @@ public class adapterPicker extends RecyclerView.Adapter {
                          RecyclerView view, InterfacePicker listener) {
         this.activityContext = activityContext;
         this.list = group_modelList;
-        this.view = view;
         this.listener = listener;
     }
 
@@ -80,9 +75,9 @@ public class adapterPicker extends RecyclerView.Adapter {
      * @param item the item
      */
     public void add(@NonNull ArrayList<selected> item) {
+        final int start = this.list.size();
         this.list.addAll(item);
-        view.post(this::notifyDataSetChanged);
-        notifyDataSetChanged();
+        notifyItemRangeInserted(start, item.size());
     }
 
     /**
@@ -93,7 +88,7 @@ public class adapterPicker extends RecyclerView.Adapter {
      */
     @Nullable
     public selected getItem(int position) {
-        if (list != null && list.size() > 0) {
+        if (list != null && position >= 0 && position < list.size()) {
             return list.get(position);
         }
         return null;
@@ -119,17 +114,23 @@ public class adapterPicker extends RecyclerView.Adapter {
                 return new adapterPicker.Video(view, listener);
 
             default:
-                return null;
+                throw new IllegalStateException("type de ligne inconnu : " + viewType);
         }
 
     }
 
-/**
- * Gets item view type.
- *
- * @param position the position
- * @return the item view type
- */
+    /**
+     * Les vidéos ont leur propre ligne : sans ce type, toutes les lignes étaient créées pour une image.
+     *
+     * @param position the position
+     * @return the item view type
+     */
+    @Override
+    public int getItemViewType(int position) {
+        final selected item = getItem(position);
+        return item != null && item.getMediaSelectedBrut() != null
+                && item.getMediaSelectedBrut().getMediaType() == enumRefMedia.simpleVideo ? VID : IMG;
+    }
 
     /**
      * On bind view holder.
@@ -138,13 +139,12 @@ public class adapterPicker extends RecyclerView.Adapter {
      * @param position the position
      */
     public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, int position) {
-        if (getItem(position) != null) {
-            final selected selected = list.get(position);
-            if (selected.getMediaSelectedBrut().getMediaType() == enumRefMedia.simpleImage) {
-                ((Image) holder).ViewImage(activityContext, selected, position);
-            } else if (selected.getMediaSelectedBrut().getMediaType() == enumRefMedia.simpleVideo) {
-                ((Video) holder).ViewVideo(activityContext, selected, position); //si le corps comtient des mediaContent
-            }
+        final selected selected = getItem(position);
+        if (selected == null || selected.getMediaSelectedBrut() == null) return;
+        if (holder instanceof Image) {
+            ((Image) holder).ViewImage(activityContext, selected);
+        } else if (holder instanceof Video) {
+            ((Video) holder).ViewVideo(activityContext, selected);
         }
     }
 
@@ -154,11 +154,15 @@ public class adapterPicker extends RecyclerView.Adapter {
      * @return the item count
      */
     public int getItemCount() {
-        if (list != null && list.size() > 0) {
-            return list.size();
-        } else {
-            return 1;
-        }
+        return list != null ? list.size() : 0;
+    }
+
+    /**
+     * Colore la carte et la taille selon que la ligne est choisie ou non.
+     */
+    private static void applySelection(@NonNull CardView cardView, @NonNull TextView size, boolean selected) {
+        fonctionUserPreferences.ApplyThemeForCardView(cardView, selected ? R.color.color_Red_Light : R.color.color_Blue_Grey_var_3);
+        fonctionUserPreferences.ApplyThemeForView(size, selected ? R.color.color_light_Blue : R.color.color_Blue_Grey_var_3);
     }
 
     /**
@@ -285,11 +289,6 @@ public class adapterPicker extends RecyclerView.Adapter {
          */
         private final TextView size;
         /**
-         * The Item view.
-         */
-        @NonNull
-        private final View itemView;
-        /**
          * The Image.
          */
         private final ImageView image;
@@ -301,10 +300,6 @@ public class adapterPicker extends RecyclerView.Adapter {
          * The Card view.
          */
         protected CardView cardView;
-        /**
-         * The Date.
-         */
-        private TextView date;
 
         /**
          * Instantiates a new Image.
@@ -318,7 +313,6 @@ public class adapterPicker extends RecyclerView.Adapter {
             image = itemView.findViewById(R.id.img_id);
             descriptif = itemView.findViewById(R.id.title_id);
             size = itemView.findViewById(R.id.Size_img);
-            this.itemView = itemView;
             this.listener = listener;
         }
 
@@ -327,43 +321,29 @@ public class adapterPicker extends RecyclerView.Adapter {
          *
          * @param context  the context
          * @param selected the selected
-         * @param position the position
          */
-        private void ViewImage(@NonNull Context context, @NonNull selected selected, int position) {
-            modelMedia item = selected.getMediaSelectedBrut();
-            if (selected.getBitmap() == null) {
-                new Thread(() -> new fonctionDecodeBitmap(context).loadBitmapForPicker(item.getPath(), image, selected)).start();
-            } else {
-                new Thread(() -> {
-                    Bitmap bitmap = fonctionDecodeBitmap.decodeSampledBitmapFromResource(selected.getBitmap(), 100,
-                            100);
-                    fonctionCallHandlerSecure.runOnUiThread(() -> image.setImageBitmap(bitmap));
-                }).start();
-            }
+        private void ViewImage(@NonNull Context context, @NonNull selected selected) {
+            final modelMedia item = selected.getMediaSelectedBrut();
+            if (selected.getBitmap() == null) selected.setBitmap(item.getPath());
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            fonctionUserPreferences.ApplyThemeForCardView(cardView, R.color.color_Blue_Grey_var_3);
+            // Glide annule le chargement d'une vue réutilisée : la vignette d'une autre ligne ne s'y pose plus
+            Glide.with(image).load(selected.getBitmap())
+                    .override(THUMBNAIL_SIZE, THUMBNAIL_SIZE)
+                    .centerCrop()
+                    .error(R.drawable.bug_t8_black_192x192)
+                    .into(image);
 
-            cardView.setOnClickListener(v -> listener.interfacePickerPhoto(item, position, cardView, size));
+            // la position se lit au clic : la grille a pu changer depuis la liaison
+            cardView.setOnClickListener(v -> {
+                final int position = getBindingAdapterPosition();
+                if (position != RecyclerView.NO_POSITION)
+                    listener.interfacePickerPhoto(item, position, cardView, size);
+            });
             descriptif.setText(item.getName());
-            fonctionUserPreferences.ApplyThemeForView(size, Color.TRANSPARENT);
             size.setTextColor(ContextCompat.getColor(context, R.color.color_White));
-            size.setText(item.getSize().toString());
-            if (selected.isSelected()) {
-                fonctionUserPreferences.ApplyThemeForCardView(cardView, R.color.color_Red_Light);
-                fonctionUserPreferences.ApplyThemeForView(size, R.color.color_light_Blue);
-            } else {
-                fonctionUserPreferences.ApplyThemeForCardView(cardView, R.color.color_Blue_Grey_var_3);
-                fonctionUserPreferences.ApplyThemeForView(size, R.color.color_Blue_Grey_var_3);
-            }
-            if (selected.isAnimation()) {
-                itemView.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-                    @Override
-                    public void onLayoutChange(@NonNull View view, int i, int i1, int i2, int i3, int i4, int i5, int i6, int i7) {
-                        view.removeOnLayoutChangeListener(this);
-                    }
-                });
-                selected.setAnimation(false);
-            }
+            size.setText(String.valueOf(item.getSize()));
+            applySelection(cardView, size, selected.isSelected());
+            selected.setAnimation(false);
         }
 
     }
@@ -382,14 +362,9 @@ public class adapterPicker extends RecyclerView.Adapter {
          */
         private final TextView size;
         /**
-         * The Item view.
+         * La vignette de la vidéo : une image fixe, sans lecteur ni décodeur matériel par ligne.
          */
-        @NonNull
-        private final View itemView;
-        /**
-         * The Video.
-         */
-        private final PlayerView video;
+        private final ImageView video;
         /**
          * The Listener.
          */
@@ -398,10 +373,6 @@ public class adapterPicker extends RecyclerView.Adapter {
          * The Card view.
          */
         protected CardView cardView;
-        /**
-         * The Date.
-         */
-        private TextView date;
 
         /**
          * Instantiates a new Video.
@@ -415,7 +386,6 @@ public class adapterPicker extends RecyclerView.Adapter {
             video = itemView.findViewById(R.id.video_id);
             descriptif = itemView.findViewById(R.id.title_video_picker_id);
             size = itemView.findViewById(R.id.Size_video_picker);
-            this.itemView = itemView;
             this.listener = listener;
         }
 
@@ -424,43 +394,32 @@ public class adapterPicker extends RecyclerView.Adapter {
          *
          * @param context  the context
          * @param selected the selected
-         * @param position the position
          */
-        private void ViewVideo(@NonNull Context context, @NonNull selected selected, int position) {
-            modelMedia item = selected.getMediaSelectedBrut();
-            if (selected.getUri() == null) {
-                selected.setUri(Uri.parse(item.getPath()));
+        private void ViewVideo(@NonNull Context context, @NonNull selected selected) {
+            final modelMedia item = selected.getMediaSelectedBrut();
+            final String path = item.getPath();
+            if (selected.getUri() == null && path != null) {
+                selected.setUri(Uri.parse(path));
             }
 
-            ExoPlayer player = new ExoPlayer.Builder(context).build();
-            video.setPlayer(player);
-            player.setPlayWhenReady(false);
-            player.seekTo(0, 0);
-            player.addMediaItem(MediaItem.fromUri(selected.getUri()));
-            player.prepare();
+            // un chemin de fichier n'est pas une Uri pour Glide : il est donné comme fichier
+            final Object source = path != null && path.startsWith("/") ? new File(path) : selected.getUri();
+            Glide.with(video).load(source)
+                    .override(THUMBNAIL_SIZE, THUMBNAIL_SIZE)
+                    .centerCrop()
+                    .error(R.drawable.bug_t8_black_192x192)
+                    .into(video);
 
-            fonctionUserPreferences.ApplyThemeForCardView(cardView, R.color.color_Blue_Grey_var_3);
-            cardView.setOnClickListener(v -> listener.interfacePickerPhoto(item, position, cardView, size));
+            cardView.setOnClickListener(v -> {
+                final int position = getBindingAdapterPosition();
+                if (position != RecyclerView.NO_POSITION)
+                    listener.interfacePickerPhoto(item, position, cardView, size);
+            });
             descriptif.setText(item.getName());
-            fonctionUserPreferences.ApplyThemeForView(size, Color.TRANSPARENT);
             size.setTextColor(ContextCompat.getColor(context, R.color.color_White));
             size.setText(String.valueOf(item.getSize()));
-            if (selected.isSelected()) {
-                fonctionUserPreferences.ApplyThemeForCardView(cardView, R.color.color_Red_Light);
-                fonctionUserPreferences.ApplyThemeForView(size, R.color.color_light_Blue);
-            } else {
-                fonctionUserPreferences.ApplyThemeForCardView(cardView, R.color.color_Blue_Grey_var_3);
-                fonctionUserPreferences.ApplyThemeForView(size, R.color.color_Blue_Grey_var_3);
-            }
-            if (selected.isAnimation()) {
-                itemView.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-                    @Override
-                    public void onLayoutChange(@NonNull View view, int i, int i1, int i2, int i3, int i4, int i5, int i6, int i7) {
-                        view.removeOnLayoutChangeListener(this);
-                    }
-                });
-                selected.setAnimation(false);
-            }
+            applySelection(cardView, size, selected.isSelected());
+            selected.setAnimation(false);
         }
 
     }

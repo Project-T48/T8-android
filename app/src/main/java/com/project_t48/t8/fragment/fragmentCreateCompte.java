@@ -22,6 +22,7 @@ import androidx.fragment.app.Fragment;
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterPicker;
+import com.project_t48.t8.adapter.adapterViewPagerConnectionCreationCompte;
 import com.project_t48.t8.activity.activityFirst;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
@@ -42,7 +43,11 @@ import java.util.concurrent.ConcurrentHashMap;
 public class fragmentCreateCompte extends Fragment implements fonctionPickerSelect.FonctionPickerResult {
 
     final Calendar myCalendar = Calendar.getInstance();
-    private final Button validation;
+    /**
+     * Le bouton de validation de l'activité hôte, relu à chaque reprise.
+     */
+    @Nullable
+    private Button validation;
     private EditText identifiant_edit;
     private EditText nom_edit;
     private EditText password_edit, signature;
@@ -58,9 +63,11 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
     @Nullable
     private modelMedia selected;
 
-    public fragmentCreateCompte(Button validation) {
-
-        this.validation = validation;
+    /**
+     * Constructeur sans argument : le FragmentManager recrée le fragment par réflexion après une rotation
+     * ou un changement de thème.
+     */
+    public fragmentCreateCompte() {
     }
 
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
@@ -137,11 +144,13 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
     @Override
     public void onResume() {
         super.onResume();
+        validation = adapterViewPagerConnectionCreationCompte.validationButtonOf(getActivity());
+        if (validation == null) return;
         validation.setText(R.string.Inscription_validation);
-        show();
+        show(validation);
     }
 
-    private void show() {
+    private void show(@NonNull Button validation) {
         disposeProgressButton = new fonctionDisposeProgressButton(getActivity(), validation, ContextCompat.getColor(getActivity(), R.color.color_White),
                 10, 8, true);
         photo_edit.setOnClickListener(v -> {

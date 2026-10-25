@@ -13,12 +13,14 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <androidx.media3.ui.PlayerView
+        <ImageView
             android:id="@+id/video_id"
             android:layout_width="125dp"
             android:layout_height="125dp"
             android:layout_marginStart="4dp"
             android:background="#2d2d2d"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
             cardview:layout_constraintBottom_toTopOf="@+id/title_video_picker_id"
             cardview:layout_constraintEnd_toEndOf="parent"
             cardview:layout_constraintStart_toStartOf="parent"

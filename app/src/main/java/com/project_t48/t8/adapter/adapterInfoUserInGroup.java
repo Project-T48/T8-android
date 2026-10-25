@@ -1,6 +1,7 @@
 package com.project_t48.t8.adapter;
 
 import static com.project_t48.t8.model.modelCommonWs.getImageUser;
+import static com.project_t48.t8.model.modelCommonWs.getKnownUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.content.Context;
@@ -14,6 +15,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -24,7 +26,6 @@ import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionRounted;
-import com.project_t48.t8.fonction.fonctionSecureDataForSQL;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.model.modelPublicInfo;
@@ -38,10 +39,21 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
 
     private final Context context;
     private final modelPublicInfo info;
+    /**
+     * Les membres, dans l'ordre où ils ont été relevés à l'ouverture : la table de la fiche n'a pas
+     * d'ordre garanti, et la parcourir à chaque liaison donnait à deux lignes le même membre. Les
+     * statuts, eux, sont lus dans la table au moment d'afficher.
+     */
+    @NonNull
+    private final ArrayList<String> idUsers = new ArrayList<>();
 
     public adapterInfoUserInGroup(Context context, modelPublicInfo info) {
         this.context = context;
         this.info = info;
+        if (info.getGroup() != null && info.getGroup().getInfoUser() != null
+                && info.getGroup().getInfoUser().getMapUserAndStatus() != null) {
+            idUsers.addAll(info.getGroup().getInfoUser().getMapUserAndStatus().keySet());
+        }
     }
 
     @NonNull
@@ -60,21 +72,18 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
 
     @Override
     public int getItemCount() {
-        return info.getGroup().getInfoUser().getMapUserAndStatus().size();
+        return idUsers.size();
     }
 
-    @Nullable
-    public Map.Entry<String, enumRefActionGroupSuivi> getItemPosition(int position) {
-        Map.Entry<String, enumRefActionGroupSuivi> entry = null;
-        int i = 0;
-        for (Map.Entry value : info.getGroup().getInfoUser().getMapUserAndStatus().entrySet()) {
-            if (position == i) {
-                entry = value;
-                break;
-            }
-            i++;
-        }
-        return entry;
+    @StringRes
+    private static int statusLabel(@Nullable enumRefActionGroupSuivi status) {
+        if (status == null) return R.string.user_status_other;
+        return switch (status) {
+            case suivi -> R.string.user_status_suivi;
+            case request -> R.string.user_status_request;
+            case banned -> R.string.user_status_banned;
+            default -> R.string.user_status_other;
+        };
     }
 
     class item extends RecyclerView.ViewHolder {
@@ -85,7 +94,6 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
         Button accept, banned;
         TextView title, connected, date;
         ImageView photoUserRequest;
-        private fonctionSecureDataForSQL.displayError displayError;
 
         public item(@NonNull View view, @NonNull modelPublicInfo info) {
             super(view);
@@ -100,12 +108,8 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
             disposeBannedButton = new fonctionDisposeProgressButton(context, banned, ContextCompat.getColor(context, R.color.color_Green), 10, 8, true);
             disposeAcceptButton = new fonctionDisposeProgressButton(context, accept, ContextCompat.getColor(context, R.color.color_Red_Light), 10, 8, true);
 
-            if (fonctionUserPreferences.getIdUserCurrent().equals(info.getGroup().getIdUser())) {
-                accept.setVisibility(View.VISIBLE);
-                accept.setText(R.string.AcceptUser);
-                banned.setVisibility(View.VISIBLE);
-                banned.setText(R.string.BannedUser);
-            }
+            accept.setText(R.string.AcceptUser);
+            banned.setText(R.string.BannedUser);
             fonctionUserPreferences.ApplyThemeForView(title, -1);
             fonctionUserPreferences.ApplyThemeForView(connected, -1);
             fonctionUserPreferences.ApplyThemeForView(view.findViewById(R.id.layoutBackround), -1);
@@ -113,50 +117,69 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
         }
 
         public void createView(int position) {
-            Map.Entry<String, enumRefActionGroupSuivi> entry = getItemPosition(position);
-            if (entry != null) {
-                // request user
+            if (position < 0 || position >= idUsers.size()) return;
+            final String idUser = idUsers.get(position);
+            final Map<String, enumRefActionGroupSuivi> statuses = info.getGroup().getInfoUser().getMapUserAndStatus();
+            final enumRefActionGroupSuivi refActionGroupSuivi = statuses != null ? statuses.get(idUser) : null;
 
-                modelUserWs userRequest = getUserService(entry.getKey());
-                enumRefActionGroupSuivi refActionGroupSuivi = entry.getValue();
+            // request user
+            final modelUserWs userRequest = getUserService(idUser);
+            connected.setText(statusLabel(refActionGroupSuivi));
 
-                title.setText(userRequest.getName());
-                connected.setText(info.getGroup().getInfoUser().getUserStatus(userRequest.getIdUser()).toString());
+            // une ligne recyclée repart de l'état par défaut : les boutons sont remontrés puis masqués
+            // selon le statut du membre
+            final boolean owner = fonctionUserPreferences.getIdUserCurrent().equals(info.getGroup().getIdUser());
+            final boolean canBan = owner && refActionGroupSuivi == enumRefActionGroupSuivi.suivi;
+            final boolean canAccept = owner && refActionGroupSuivi == enumRefActionGroupSuivi.request;
+            banned.setVisibility(canBan ? View.VISIBLE : View.GONE);
+            accept.setVisibility(canAccept ? View.VISIBLE : View.GONE);
+            banned.setEnabled(true);
+            accept.setEnabled(true);
 
-                Bitmap photoUserBitmap = getImageUser(userRequest.getIdUser());
+            // le profil du membre peut manquer : la ligne s'affiche sans nom ni avatar, et sans action
+            if (userRequest == null) {
+                title.setText("");
+                photoUserRequest.setImageDrawable(null);
+                photoUserRequest.setOnClickListener(null);
+                banned.setVisibility(View.GONE);
+                accept.setVisibility(View.GONE);
+                return;
+            }
 
-                if (photoUserBitmap != null) {
-                    new fonctionRounted(photoUserBitmap, "#7CB342", context, photoUserRequest);
-                } else {
-                    ArrayList<modelUserWs> userWs = new ArrayList<modelUserWs>();
-                    userWs.add(userRequest);
-                    new callDownloadImageUserWs(context,
-                            fonctionModificationInterface.convertDpToPx(context, 100)
-                            , fonctionModificationInterface.convertDpToPx(context, 100),
-                            true,
-                            photoUserRequest,
-                            (adapterGroupT8) null).executeOrder(Executors.newSingleThreadExecutor(), userWs);
-                }
-                photoUserRequest.setOnClickListener(v -> new fonctionT8Dialog(context).dialogInfoPublic(itemView, userRequest, userRequest, null, null, null));
+            title.setText(userRequest.getName());
 
-                if (fonctionUserPreferences.getIdUserCurrent().equals(info.getGroup().getIdUser())) {
-                    if (refActionGroupSuivi.equals(enumRefActionGroupSuivi.suivi)) {
-                        banned.setOnClickListener(v -> new fonctionActionGroupSuivi(context, userRequest.getIdUser(),
-                                System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.banned,
-                                adapterInfoUserInGroup.this,
-                                disposeBannedButton, position, null).send());
-                    } else banned.setVisibility(View.GONE);
+            Bitmap photoUserBitmap = getImageUser(userRequest.getIdUser());
 
-                    if (refActionGroupSuivi.equals(enumRefActionGroupSuivi.request)) {
-                        accept.setOnClickListener(v -> new fonctionActionGroupSuivi(context, userRequest.getIdUser(),
-                                System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.suivi,
-                                adapterInfoUserInGroup.this,
-                                disposeAcceptButton, position, null).send());
-                    } else accept.setVisibility(View.GONE);
-                } else {
-                    accept.setVisibility(View.GONE);
-                    banned.setVisibility(View.GONE);
-                }
+            if (photoUserBitmap != null) {
+                new fonctionRounted(photoUserBitmap, "#7CB342", context, photoUserRequest);
+            } else {
+                photoUserRequest.setImageDrawable(null);
+                ArrayList<modelUserWs> userWs = new ArrayList<modelUserWs>();
+                userWs.add(userRequest);
+                new callDownloadImageUserWs(context,
+                        fonctionModificationInterface.convertDpToPx(context, 100)
+                        , fonctionModificationInterface.convertDpToPx(context, 100),
+                        true,
+                        photoUserRequest,
+                        (adapterGroupT8) null).executeOrder(Executors.newSingleThreadExecutor(), userWs);
+            }
+            // le visiteur est l'utilisateur courant, la cible le membre : la fiche n'est pas celle de son propre profil
+            photoUserRequest.setOnClickListener(v -> {
+                final modelUserWs me = getKnownUser(fonctionUserPreferences.getIdUserCurrent());
+                if (me != null) new fonctionT8Dialog(context).dialogInfoPublic(itemView, me, userRequest, null, null, null);
+            });
+
+            if (canBan) {
+                banned.setOnClickListener(v -> new fonctionActionGroupSuivi(context, userRequest.getIdUser(),
+                        System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.banned,
+                        adapterInfoUserInGroup.this,
+                        disposeBannedButton, getBindingAdapterPosition(), null).send());
+            }
+            if (canAccept) {
+                accept.setOnClickListener(v -> new fonctionActionGroupSuivi(context, userRequest.getIdUser(),
+                        System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.suivi,
+                        adapterInfoUserInGroup.this,
+                        disposeAcceptButton, getBindingAdapterPosition(), null).send());
             }
         }
     }

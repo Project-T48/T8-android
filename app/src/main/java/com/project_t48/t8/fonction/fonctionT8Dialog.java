@@ -21,7 +21,6 @@ import android.graphics.drawable.Drawable;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.CountDownTimer;
-import android.os.Environment;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Display;
@@ -51,6 +50,7 @@ import androidx.viewpager2.widget.ViewPager2;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.common.MediaItem;
 import androidx.media3.ui.PlayerView;
+import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityFirst;
@@ -672,9 +672,14 @@ public class fonctionT8Dialog extends AppCompatActivity {
         Button send_display_photo_release = layoutContentPopup.findViewById(R.id.send_display_photo_release);
         send_display_photo_release.setCompoundDrawables(icon, null, null, null);
         send_display_photo_release.setText(context.getResources().getText(R.string.Camera_send));
-        File file = new File(Environment.getExternalStorageDirectory() + "/DCIM/Camera/" + fonctionIdUtil.generate(enumLength.idShort) + ".jpg");
+        // dans le dossier privé de l'application, pas dans la galerie publique (voir getCaptureDirectory)
+        File file = new File(fonctionUserPreferences.getCaptureDirectory(), fonctionIdUtil.generate(enumLength.idShort) + ".jpg");
         send_display_photo_release.setOnClickListener(v -> {
-            fonctionProtectedUser.save(file, imageEncode);
+            // un enregistrement manqué ne part pas : le chemin envoyé désignerait un fichier absent
+            if (!fonctionProtectedUser.save(file, imageEncode)) {
+                fonctionSnackBarService.make(context, "Impossible d'enregistrer la photo", Snackbar.LENGTH_SHORT).show();
+                return;
+            }
             alertDialog.dismiss();
             camera.CameraAction(true, enumRefMedia.simpleImage, file);
         });
@@ -685,7 +690,10 @@ public class fonctionT8Dialog extends AppCompatActivity {
         add_message_display_photo_release.setCompoundDrawables(null, null, icon, null);
         add_message_display_photo_release.setText(context.getResources().getText(R.string.Camera_prepare));
         add_message_display_photo_release.setOnClickListener(v -> {
-            fonctionProtectedUser.save(file, imageEncode);
+            if (!fonctionProtectedUser.save(file, imageEncode)) {
+                fonctionSnackBarService.make(context, "Impossible d'enregistrer la photo", Snackbar.LENGTH_SHORT).show();
+                return;
+            }
             alertDialog.dismiss();
             camera.CameraAction(false, enumRefMedia.simpleImage, file);
         });

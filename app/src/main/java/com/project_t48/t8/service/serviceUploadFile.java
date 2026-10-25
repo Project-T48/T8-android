@@ -178,9 +178,17 @@ public class serviceUploadFile extends Worker {
         }
     }
 
+    /**
+     * Le temps qu'une prise de vue reste dans le dossier privé : de quoi attendre un envoi différé,
+     * pas de quoi encombrer l'appareil.
+     */
+    private static final long CAPTURE_MAX_AGE_MS = TimeUnit.DAYS.toMillis(30);
+
     @NonNull
     @Override
     public Result doWork() {
+        fonctionUserPreferences.purgeOldCaptures(CAPTURE_MAX_AGE_MS);
+
         final String name = getInputData().getString(KEY_PAYLOAD);
         final File file = name != null ? payloadFile(name) : null;
         final payload job = file != null ? readPayload(file) : null;

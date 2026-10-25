@@ -794,14 +794,65 @@ public class fonctionUserPreferences {
      * va les chercher. Le nettoyage visait auparavant le dossier Documents, pendant que la lecture se
      * faisait dans DCIM : la purge ne supprimait jamais rien de ce qui était affiché.
      *
+     * <p>Ce dossier est privé à l'application. Il était dans la galerie publique (DCIM) : les images de
+     * conversations qui doivent disparaître après un délai y restaient visibles de toute application
+     * autorisée à lire la galerie, et sauvegardées avec elle. Aucun code n'y écrit plus (le
+     * téléchargement par FTP a disparu avec T7) ; {@link #purgeGroup} nettoie aussi l'ancien dossier.
+     *
      * @return {@code null} si l'identifiant ne peut pas servir de nom de dossier
      */
     @androidx.annotation.Nullable
     public static File getGroupMediaDirectory(@androidx.annotation.Nullable String idGroup) {
-        if (idGroup == null || idGroup.isEmpty() || idGroup.contains("/") || idGroup.contains("\\")
-                || idGroup.equals(".") || idGroup.equals("..")) return null;
+        if (!isFolderName(idGroup)) return null;
+        return new File(T8Context.getAppContext().getFilesDir(), "T8/GroupId_" + idGroup);
+    }
+
+    private static boolean isFolderName(@androidx.annotation.Nullable String name) {
+        return name != null && !name.isEmpty() && !name.contains("/") && !name.contains("\\")
+                && !name.equals(".") && !name.equals("..");
+    }
+
+    /**
+     * L'ancien dossier public des médias d'un groupe, que la purge supprime encore.
+     */
+    @SuppressWarnings("deprecation")
+    @androidx.annotation.Nullable
+    private static File legacyGroupMediaDirectory(@androidx.annotation.Nullable String idGroup) {
+        if (!isFolderName(idGroup)) return null;
         return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM)
                 + "/T8/GroupId_" + idGroup);
+    }
+
+    /**
+     * Le dossier des photos et des vidéos prises dans l'application pour être envoyées. Elles
+     * s'écrivaient dans la galerie publique (DCIM/Camera, Movies) : elles y restaient après l'envoi,
+     * visibles de toute application qui lit la galerie, avant même que l'utilisateur ait choisi de les
+     * envoyer à un groupe privé — et l'écriture directe dans ces dossiers échoue sous le stockage
+     * cloisonné, l'envoi partant alors avec le chemin d'un fichier absent.
+     */
+    @NonNull
+    public static File getCaptureDirectory() {
+        final File directory = new File(T8Context.getAppContext().getFilesDir(), "T8_capture");
+        //noinspection ResultOfMethodCallIgnored
+        directory.mkdirs();
+        return directory;
+    }
+
+    /**
+     * Supprime les prises de vue plus vieilles que le délai : une photo « préparée pour le prochain
+     * envoi » et jamais envoyée ne reste pas indéfiniment.
+     */
+    public static void purgeOldCaptures(long maxAgeMs) {
+        final File[] files = getCaptureDirectory().listFiles();
+        if (files == null) return;
+
+        final long limit = System.currentTimeMillis() - maxAgeMs;
+        for (File file : files) {
+            if (file.isFile() && file.lastModified() < limit) {
+                //noinspection ResultOfMethodCallIgnored
+                file.delete();
+            }
+        }
     }
 
     /**
@@ -826,6 +877,9 @@ public class fonctionUserPreferences {
         if (directory == null) return;
 
         deleteDirectory(directory);
+        // l'ancien dossier public : il peut encore contenir des images d'avant le déplacement
+        final File legacy = legacyGroupMediaDirectory(idGroup);
+        if (legacy != null) deleteDirectory(legacy);
         try {
             context.deleteFile(idGroup);
         } catch (IllegalArgumentException ignored) {

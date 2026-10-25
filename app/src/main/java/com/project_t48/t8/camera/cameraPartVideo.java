@@ -12,7 +12,6 @@ import android.hardware.camera2.CameraMetadata;
 import android.hardware.camera2.CaptureRequest;
 import android.hardware.camera2.params.StreamConfigurationMap;
 import android.media.MediaRecorder;
-import android.os.Environment;
 import android.os.Handler;
 import android.util.Log;
 import android.util.Size;
@@ -25,6 +24,7 @@ import androidx.annotation.Nullable;
 
 import com.projectt48.T6.enums.enumLength;
 import com.project_t48.t8.fonction.fonctionIdUtil;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
 
 import java.io.File;
 import java.io.IOException;
@@ -449,10 +449,9 @@ public class cameraPartVideo {
         recorder.setVideoSource(MediaRecorder.VideoSource.SURFACE);
         recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
 
-        File mediaStorageDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES).getAbsolutePath());
-        if (!mediaStorageDir.exists()) {
-            mediaStorageDir.mkdirs();
-        }
+        // le dossier privé de l'application : l'écriture dans le dossier public Movies échoue sous le
+        // stockage cloisonné, et la vidéo y restait visible de toute application après l'envoi
+        File mediaStorageDir = fonctionUserPreferences.getCaptureDirectory();
         mediaFile = new File(mediaStorageDir.getPath() + File.separator + "T8_VID_" + fonctionIdUtil.generate(enumLength.idShort) + ".mp4");
         recorder.setOutputFile(mediaFile);
         recorder.setVideoEncodingBitRate(10000000);

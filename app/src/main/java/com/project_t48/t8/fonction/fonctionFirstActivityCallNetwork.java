@@ -244,7 +244,6 @@ public class fonctionFirstActivityCallNetwork {
         if (!modelCommonWs.isReady()) return;
 
         final ArrayList<modelGroup> groups = new ArrayList<>();
-        groups.addAll(fonctionUserPreferences.getGroupByType(enumRefKeyCommon.groupSuivi));
         groups.addAll(fonctionUserPreferences.getGroupByType(enumRefKeyCommon.All));
         if (groups.isEmpty()) return;
 

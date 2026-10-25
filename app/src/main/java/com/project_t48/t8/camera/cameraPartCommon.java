@@ -19,14 +19,27 @@ import android.view.WindowManager;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.project_t48.t8.T8Context;
 import com.project_t48.t8.enumClass.enumFlashCamera;
 
 public class cameraPartCommon {
 
-    public static int width = -1;
-    static int height = -1;
     @Nullable
     protected CameraDevice mCameraDevice;
+
+    /**
+     * Ce qu'il y a à faire quand le système reprend la caméra ouverte (un autre programme l'utilise,
+     * l'application passe en arrière-plan, la caméra est désactivée) : l'appareil est déjà fermé, il
+     * reste à retirer l'aperçu figé de l'écran. Posé par l'écran qui affiche la caméra.
+     */
+    @Nullable
+    volatile Runnable onLost = null;
+    /**
+     * Ce qu'il faut reprendre quand la surface d'aperçu devient disponible : l'ouverture peut aboutir
+     * avant que la vue ait sa surface, et l'aperçu attend alors qu'elle arrive.
+     */
+    @Nullable
+    volatile Runnable onSurfaceReady = null;
 
     protected boolean mFlashSupported;
     /**
@@ -53,14 +66,17 @@ public class cameraPartCommon {
 
         @Override
         public void onSurfaceTextureAvailable(SurfaceTexture texture, int width, int height) {
-            cameraPartCommon.width = width;
-            cameraPartCommon.height = height;
+            final Runnable ready = onSurfaceReady;
+            if (ready == null) return;
+
+            onSurfaceReady = null;
+            // l'aperçu se démarre sur le fil de la caméra, comme après une ouverture
+            final Handler handler = mBackgroundHandler;
+            if (handler != null) handler.post(ready);
         }
 
         @Override
         public void onSurfaceTextureSizeChanged(SurfaceTexture texture, int width, int height) {
-            cameraPartCommon.width = width;
-            cameraPartCommon.height = height;
             configureTransform(width, height);
         }
 
@@ -83,7 +99,26 @@ public class cameraPartCommon {
 
         this.context = context;
         this.textureView = textureView;
-        startBackgroundThread();
+        // le fil de la caméra ne démarre pas ici : l'écran de chaque conversation construit cet objet,
+        // caméra ouverte ou non, et chaque fil resté au repos retenait son écran. openCamera() et
+        // openVideo() le démarrent par ensureBackgroundThread().
+    }
+
+    /**
+     * Pose ce que l'écran fait quand le système reprend la caméra ou qu'elle ne peut pas s'ouvrir.
+     */
+    public void setOnLost(@Nullable Runnable onLost) {
+        this.onLost = onLost;
+    }
+
+    /**
+     * Prévient l'écran que la caméra est perdue, sur le fil d'affichage. Le message est toujours posté,
+     * jamais exécuté sur place : l'appelant tient parfois encore le permis d'ouverture, que la
+     * fermeture de l'écran attendrait alors en vain.
+     */
+    void notifyLost() {
+        final Runnable lost = onLost;
+        if (lost != null) T8Context.getHandler().post(lost);
     }
 
     void configureTransform(int viewWidth, int viewHeight) {

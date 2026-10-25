@@ -145,6 +145,7 @@
     ( avantage)</string>
     <string name="Bienvenue_new_T8">Les news de T8</string>
     <string name="Bienvenue_new_Server">Les news de HiF </string>
+    <string name="Bienvenue_new_none">Aucune nouveauté pour le moment</string>
 
     <string name="item_menu_select_group">Sélection du groupe de discution</string>
     <string name="item_menu_newGroup">Créer un nouveau groupe de discution</string>

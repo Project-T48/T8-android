@@ -21,14 +21,6 @@ import com.project_t48.t8.interfaces.interfacePickerColor;
  */
 public class adapterPickerColor extends RecyclerView.Adapter {
     /**
-     * The Holders.
-     */
-    static RecyclerView.ViewHolder[] holders;
-    /**
-     * The constant oldPosition.
-     */
-    private static int oldPosition = -1;
-    /**
      * The Listener.
      */
     protected final interfacePickerColor listener;
@@ -37,20 +29,10 @@ public class adapterPickerColor extends RecyclerView.Adapter {
      */
     private final int[] list;
     /**
-     * The Img.
+     * La couleur choisie : un état de cet adaptateur, et non plus des champs statiques qui gardaient la
+     * sélection (et les vues) d'un dialogue précédent.
      */
-    private final int IMG = 0, /**
-     * The Vid.
-     */
-    VID = 1;
-    /**
-     * The View.
-     */
-    private final RecyclerView view;
-    /**
-     * The Activity context.
-     */
-    private final Context activityContext;
+    private int selected = RecyclerView.NO_POSITION;
 
     /**
      * Instantiates a new Adapter picker color.
@@ -62,22 +44,8 @@ public class adapterPickerColor extends RecyclerView.Adapter {
      */
     public adapterPickerColor(Context activityContext, int[] colors,
                               RecyclerView view, interfacePickerColor listener) {
-        this.activityContext = activityContext;
         this.list = colors;
-        this.view = view;
         this.listener = listener;
-    }
-
-    /**
-     * Update check color.
-     *
-     * @param position the position
-     */
-    private static void updateCheckColor(int position) {
-
-        if (oldPosition > -1 && holders.length >= position && holders[position] != null)
-            ((colorPicker) holders[position]).check.setVisibility(View.GONE);
-
     }
 
     /**
@@ -87,7 +55,7 @@ public class adapterPickerColor extends RecyclerView.Adapter {
      * @return the item
      */
     public int getItem(int position) {
-        if (list != null) {
+        if (list != null && position >= 0 && position < list.length) {
             return list[position];
         }
         return 0;
@@ -105,7 +73,7 @@ public class adapterPickerColor extends RecyclerView.Adapter {
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view;
         view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_color_picker, parent, false);
-        return new colorPicker(view, listener);
+        return new colorPicker(view);
 
     }
 
@@ -116,9 +84,7 @@ public class adapterPickerColor extends RecyclerView.Adapter {
      * @param position the position
      */
     public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, int position) {
-        if (holders == null) holders = new RecyclerView.ViewHolder[getItemCount()];
-        holders[position] = holder;
-        ((colorPicker) holder).ViewColor(activityContext, getItem(position), position);
+        ((colorPicker) holder).ViewColor(getItem(position), position == selected);
 
     }
 
@@ -128,22 +94,14 @@ public class adapterPickerColor extends RecyclerView.Adapter {
      * @return the item count
      */
     public int getItemCount() {
-        if (list != null && list.length > 0) {
-            return list.length;
-        } else {
-            return 1;
-        }
+        return list != null ? list.length : 0;
     }
 
     /**
      * The type Color picker.
      */
-    static class colorPicker extends RecyclerView.ViewHolder {
+    class colorPicker extends RecyclerView.ViewHolder {
 
-        /**
-         * The Listener.
-         */
-        private final interfacePickerColor listener;
         /**
          * The Card view.
          */
@@ -161,33 +119,36 @@ public class adapterPickerColor extends RecyclerView.Adapter {
          * Instantiates a new Color picker.
          *
          * @param itemView the item view
-         * @param listener the listener
          */
-        colorPicker(@NonNull View itemView, interfacePickerColor listener) {
+        colorPicker(@NonNull View itemView) {
             super(itemView);
             cardView = itemView.findViewById(R.id.cardview_color_picker_id);
             colorView = itemView.findViewById(R.id.cardview_color);
             check = itemView.findViewById(R.id.checkColor);
             check.setVisibility(View.GONE);
-            this.listener = listener;
         }
 
         /**
          * View color.
          *
-         * @param context  the context
-         * @param color    the color
-         * @param position the position
+         * @param color   the color
+         * @param checked vrai si c'est la couleur choisie
          */
-        private void ViewColor(Context context, int color, int position) {
+        private void ViewColor(int color, boolean checked) {
 
             fonctionUserPreferences.ApplyThemeForCardView(cardView, Color.TRANSPARENT);
             fonctionUserPreferences.ApplyThemeForCardView(colorView, color);
+            // la coche est posée à chaque liaison : une ligne réutilisée ne garde pas celle d'une autre couleur
+            check.setVisibility(checked ? View.VISIBLE : View.GONE);
             colorView.setOnClickListener(v -> {
-                updateCheckColor(oldPosition);
-                oldPosition = position;
-                check.setVisibility(View.VISIBLE);
-                listener.interfacePickerColor(color);
+                // la position se lit au clic : la ligne a pu changer de place depuis la liaison
+                final int position = getBindingAdapterPosition();
+                if (position == RecyclerView.NO_POSITION) return;
+                final int old = selected;
+                selected = position;
+                if (old != RecyclerView.NO_POSITION) notifyItemChanged(old);
+                notifyItemChanged(position);
+                listener.interfacePickerColor(getItem(position));
             });
         }
     }

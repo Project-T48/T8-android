@@ -32,11 +32,6 @@ public class adapterInfoT8 extends RecyclerView.Adapter<adapterInfoT8.infoT8> {
      */
     private final Context activityContext;
     /**
-     * The View.
-     */
-    private View view;
-
-    /**
      * Instantiates a new Adapter info t 8.
      *
      * @param activityContext the activity context
@@ -55,11 +50,7 @@ public class adapterInfoT8 extends RecyclerView.Adapter<adapterInfoT8.infoT8> {
      */
     @Nullable
     public modelInfoT8 getItem(int position) {
-        List list = this.infoT8s;
-        if (list != null && list.size() > 0) {
-            return (modelInfoT8) list.get(position);
-        }
-        return null;
+        return infoT8s != null && position >= 0 && position < infoT8s.size() ? infoT8s.get(position) : null;
     }
 
     /**
@@ -72,7 +63,7 @@ public class adapterInfoT8 extends RecyclerView.Adapter<adapterInfoT8.infoT8> {
     @NonNull
     @Override
     public infoT8 onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_info_t8, parent, false);
+        final View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_info_t8, parent, false);
         return new infoT8(view);
     }
 
@@ -83,24 +74,26 @@ public class adapterInfoT8 extends RecyclerView.Adapter<adapterInfoT8.infoT8> {
      * @param position the position
      */
     public void onBindViewHolder(@NonNull final infoT8 holder, int position) {
-        modelInfoT8 item;
+        final modelInfoT8 item = getItem(position);
 
-        if (getItem(position) != null) {
-            item = getItem(position);
+        if (item != null) {
             holder.imageInfo.setImageDrawable(ContextCompat.getDrawable(activityContext, item.getImageFond()));
             holder.textViewTitre.setText(item.getTitre());
             holder.textViewTitre.setTextColor(ContextCompat.getColor(activityContext, R.color.color_White));
             holder.textViewinfo.setText(item.getInfo());
             holder.textViewinfo.setTextColor(ContextCompat.getColor(activityContext, R.color.color_White));
+            // une ligne réutilisée a pu masquer le bouton : il est remontré ou masqué à chaque liaison
             if (item.getInfoListener() != null && item.getListener() != null) {
+                holder.buttonAction.setVisibility(View.VISIBLE);
                 holder.buttonAction.setText(item.getInfoListener());
                 holder.buttonAction.setOnClickListener(item.getListener());
             } else {
                 holder.buttonAction.setVisibility(View.GONE);
-                holder.buttonAction.setVisibility(View.GONE);
+                holder.buttonAction.setOnClickListener(null);
             }
             holder.buttonSkip.setText(R.string.button_info_ignored);
-            holder.buttonSkip.setOnClickListener((v -> remove(item)));
+            // la position se lit au clic : la ligne a pu changer de place depuis la liaison
+            holder.buttonSkip.setOnClickListener(v -> remove(holder.getBindingAdapterPosition()));
         }
     }
 
@@ -111,47 +104,18 @@ public class adapterInfoT8 extends RecyclerView.Adapter<adapterInfoT8.infoT8> {
      */
     public void add(modelInfoT8 message) {
         this.infoT8s.add(message);
-        notifyDataSetChanged();
+        notifyItemInserted(infoT8s.size() - 1);
     }
 
     /**
-     * Add.
+     * Ignore une information : elle sort de la liste, puis la suppression est annoncée à sa place.
      *
-     * @param messages the messages
+     * @param position la position de la ligne
      */
-    public void add(@NonNull List<modelInfoT8> messages) {
-        this.infoT8s.addAll(messages);
-        notifyDataSetChanged();
-    }
-
-    /**
-     * Remove.
-     *
-     * @param message the message
-     */
-    void remove(@NonNull List<modelInfoT8> message) {
-        infoT8s.removeAll(message);
-        notifyDataSetChanged();
-    }
-
-    /**
-     * Remove.
-     *
-     * @param message the message
-     */
-    public void remove(modelInfoT8 message) {
-        infoT8s.remove(message);
-        notifyDataSetChanged();
-    }
-
-    /**
-     * Gets item id.
-     *
-     * @param position the position
-     * @return the item id
-     */
-    public long getItemId(int position) {
-        return position;
+    private void remove(int position) {
+        if (position < 0 || position >= infoT8s.size()) return;
+        infoT8s.remove(position);
+        notifyItemRemoved(position);
     }
 
     /**
@@ -161,11 +125,7 @@ public class adapterInfoT8 extends RecyclerView.Adapter<adapterInfoT8.infoT8> {
      */
     @Override
     public int getItemCount() {
-        if (infoT8s != null && infoT8s.size() > 0) {
-            return infoT8s.size();
-        } else {
-            return 0;
-        }
+        return infoT8s != null ? infoT8s.size() : 0;
     }
 
     /**

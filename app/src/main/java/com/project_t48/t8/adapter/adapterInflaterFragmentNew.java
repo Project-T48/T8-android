@@ -27,7 +27,6 @@ import com.projectt48.T6.model.modelNew;
 
 
 import java.util.ArrayList;
-import java.util.List;
 
 /**
  * The type Adapter inflater fragment new.
@@ -82,7 +81,9 @@ public class adapterInflaterFragmentNew extends Fragment {
      */
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        selected = enumRefModuleVersion.valueOf(getArguments().getString(KEY_Select));
+        final Bundle arguments = getArguments();
+        final String module = arguments != null ? arguments.getString(KEY_Select) : null;
+        selected = module != null ? enumRefModuleVersion.valueOf(module) : enumRefModuleVersion.T8android;
         News = fonctionUserPreferences.getNews();
 
     }
@@ -97,9 +98,21 @@ public class adapterInflaterFragmentNew extends Fragment {
      */
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
 
-        rootView = inflater.inflate(R.layout.inflater_purchase_circle, container, false);
-        new Thread(() -> shownNew(compileNew(selected))).start();
-        return rootView;
+        final View view = inflater.inflate(R.layout.inflater_purchase_circle, container, false);
+        rootView = view;
+        // l'animation d'ouverture a besoin d'une vue attachée : l'affichage part après la création, sur le
+        // fil d'interface, et seulement si cette vue est toujours celle du fragment
+        view.post(() -> {
+            if (rootView == view && isAdded()) shownNew(compileNew(selected));
+        });
+        return view;
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        rootView = null;
+        listCircle = null;
     }
 
     /**
@@ -112,7 +125,7 @@ public class adapterInflaterFragmentNew extends Fragment {
     private ArrayList<modelNew> compileNew(enumRefModuleVersion flag) {
         ArrayList<modelNew> news = new ArrayList<>();
         for (modelNew modelNew : News) {
-            if (modelNew.getModuleName().equals(flag)) {
+            if (modelNew != null && modelNew.getModuleName() == flag) {
                 news.add(modelNew);
             }
         }
@@ -125,44 +138,50 @@ public class adapterInflaterFragmentNew extends Fragment {
      * @param news the news
      */
     private void shownNew(@NonNull ArrayList<modelNew> news) {
-        getActivity().runOnUiThread(() -> {
-            LinearLayout layout = rootView.findViewById(R.id.layout_purchase);
-            rootView.findViewById(R.id.name_of_purchase_label).setVisibility(View.GONE);
-            TextView labelBienvenue = rootView.findViewById(R.id.label_info_purchase_Bienvenue);
-            listCircle = rootView.findViewById(R.id.purchaseAndItem);
+        final View root = rootView;
+        if (root == null || getActivity() == null) return;
+        LinearLayout layout = root.findViewById(R.id.layout_purchase);
+        root.findViewById(R.id.name_of_purchase_label).setVisibility(View.GONE);
+        TextView labelBienvenue = root.findViewById(R.id.label_info_purchase_Bienvenue);
+        listCircle = root.findViewById(R.id.purchaseAndItem);
 
-            fonctionUserPreferences.ApplyThemeForView(rootView.findViewById(R.id.cardView_item_service), 1);
-            fonctionUserPreferences.ApplyThemeForView(layout, -1);
-            fonctionUserPreferences.ApplyThemeForView(labelBienvenue, -1);
+        fonctionUserPreferences.ApplyThemeForView(root.findViewById(R.id.cardView_item_service), 1);
+        fonctionUserPreferences.ApplyThemeForView(layout, -1);
+        fonctionUserPreferences.ApplyThemeForView(labelBienvenue, -1);
 
-            if (news.get(0).getModuleName().equals(enumRefModuleVersion.T8android)) {
-                labelBienvenue.setText(R.string.Bienvenue_new_T8);
-            } else {
-                labelBienvenue.setText(R.string.Bienvenue_new_Server);
-            }
+        // le module est celui de l'onglet : la liste peut être vide, tant que rien n'a été publié pour lui
+        if (news.isEmpty()) {
+            labelBienvenue.setText(R.string.Bienvenue_new_none);
             listCircle.setVisibility(View.GONE);
-            adapterInternalNew internalNew = new adapterInternalNew(getContext(), news);
-            listCircle.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.VERTICAL, false));
-            fonctionUserPreferences.ApplyThemeForView(listCircle, -1);
-            listCircle.setAdapter(internalNew);
+            return;
+        }
+        if (selected == enumRefModuleVersion.T8android) {
+            labelBienvenue.setText(R.string.Bienvenue_new_T8);
+        } else {
+            labelBienvenue.setText(R.string.Bienvenue_new_Server);
+        }
+        listCircle.setVisibility(View.GONE);
+        adapterInternalNew internalNew = new adapterInternalNew(getContext(), news);
+        listCircle.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.VERTICAL, false));
+        fonctionUserPreferences.ApplyThemeForView(listCircle, -1);
+        listCircle.setAdapter(internalNew);
 
-            new fonctionModificationInterface(getContext(), getActivity()).playCircleAnimation(listCircle, listCircle.getBackground(), null, false,
-                    true, new interfaceCircleAnimFinish() {
-                        @Override
-                        public void animateFinish() {
-                            listCircle.setVisibility(View.VISIBLE);
+        final RecyclerView list = listCircle;
+        new fonctionModificationInterface(getContext(), getActivity()).playCircleAnimation(list, list.getBackground(), null, false,
+                true, new interfaceCircleAnimFinish() {
+                    @Override
+                    public void animateFinish() {
+                        list.setVisibility(View.VISIBLE);
 
-                        }
-                    });
-
-        });
+                    }
+                });
 
     }
 
     /**
      * The type Adapter internal new.
      */
-    public class adapterInternalNew extends RecyclerView.Adapter<adapterInternalNew.EmptyViewHolder> {
+    public static class adapterInternalNew extends RecyclerView.Adapter<adapterInternalNew.EmptyViewHolder> {
 
         /**
          * The Chat messages.
@@ -172,15 +191,6 @@ public class adapterInflaterFragmentNew extends Fragment {
          * The Context.
          */
         private final Context context;
-        /**
-         * The Holder.
-         */
-        private adapterInternalNew.EmptyViewHolder holder;
-        /**
-         * The View.
-         */
-        private View view;
-
         /**
          * Instantiates a new Adapter internal new.
          *
@@ -200,21 +210,7 @@ public class adapterInflaterFragmentNew extends Fragment {
          */
         @Nullable
         public modelNew getItem(int position) {
-            List list = this.chatMessages;
-            if (list != null) {
-                return (modelNew) list.get(position);
-            }
-            return null;
-        }
-
-        /**
-         * Gets item id.
-         *
-         * @param position the position
-         * @return the item id
-         */
-        public long getItemId(int position) {
-            return position;
+            return chatMessages != null && position >= 0 && position < chatMessages.size() ? chatMessages.get(position) : null;
         }
 
         /**
@@ -224,11 +220,7 @@ public class adapterInflaterFragmentNew extends Fragment {
          */
         @Override
         public int getItemCount() {
-            if (chatMessages != null && chatMessages.size() > 0) {
-                return chatMessages.size();
-            } else {
-                return 1;
-            }
+            return chatMessages != null ? chatMessages.size() : 0;
         }
 
         /**
@@ -240,7 +232,7 @@ public class adapterInflaterFragmentNew extends Fragment {
          */
         @NonNull
         public adapterInternalNew.EmptyViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_news_t8, parent, false);
+            final View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_news_t8, parent, false);
             return new adapterInternalNew.EmptyViewHolder(view);
         }
 
@@ -251,8 +243,8 @@ public class adapterInflaterFragmentNew extends Fragment {
          * @param position the position
          */
         public void onBindViewHolder(@NonNull adapterInternalNew.EmptyViewHolder holder, int position) {
-            this.holder = holder;
             modelNew item = getItem(position);
+            if (item == null) return;
             String deprecated;
             if (item.isDeprecated()) {
                 deprecated = "\n deprecated (version non fonctionnelle)";
@@ -275,26 +267,6 @@ public class adapterInflaterFragmentNew extends Fragment {
                     holder.layoutExpense.setVisibility(View.GONE);
                 }
             });
-        }
-
-        /**
-         * Add.
-         *
-         * @param message the message
-         */
-        public void add(modelNew message) {
-            this.chatMessages.add(message);
-            notifyDataSetChanged();
-        }
-
-        /**
-         * Add.
-         *
-         * @param messages the messages
-         */
-        public void add(@NonNull List<modelNew> messages) {
-            this.chatMessages.addAll(messages);
-            notifyDataSetChanged();
         }
 
         /**

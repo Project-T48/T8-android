@@ -1,6 +1,7 @@
 package com.project_t48.t8.adapter;
 
 import static com.project_t48.t8.model.modelCommonWs.getImageUser;
+import static com.project_t48.t8.model.modelCommonWs.getKnownUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 import static com.project_t48.t8.model.modelCommonWs.removeGroup;
 
@@ -29,6 +30,9 @@ import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelUserWs;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 
 /**
@@ -51,6 +55,14 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
      * The Img last user message.
      */
     protected volatile ImageView imgLastUserMessage;
+    /**
+     * Les groupes affichés, dans leur ordre d'arrivée. La table des groupes connectés n'a pas d'ordre
+     * et chaque lecture en fabrique une copie : le nombre de lignes et leur contenu viennent donc de
+     * cette liste, qui ne change que sur le fil d'affichage (la copie sur écriture permet aux
+     * services de la lire depuis un autre fil).
+     */
+    @NonNull
+    private final List<modelGroup> items = new CopyOnWriteArrayList<>();
 
     /**
      * Instantiates a new Adapter view pager group message.
@@ -64,7 +76,13 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
         this.context = context;
         this.listenerServiceMessageGroup = listenerServiceMessageGroup;
         this.imgLastUserMessage = imgLastUserMessage;
+        for (modelGroup group : modelCommonWs.getGroupConnectedReadOnly()) {
+            if (isDisplayable(group)) items.add(group);
+        }
+    }
 
+    private static boolean isDisplayable(@Nullable modelGroup group) {
+        return group != null && group.getIdGroup() != null && !group.getIdGroup().isEmpty();
     }
 
     /**
@@ -78,10 +96,38 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
     }
 
     /**
-     * Add item.
+     * Aligne la liste affichée sur les groupes connectés : les groupes partis sont retirés, les
+     * restants rafraîchis, les nouveaux ajoutés à la suite, et chaque changement est annoncé pour ce
+     * qu'il est.
      */
     public void refresh() {
-        fonctionCallHandlerSecure.runOnUiThread(() -> notifyItemInserted(getItemCount() - 1));
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            final ArrayList<modelGroup> connected = modelCommonWs.getGroupConnectedReadOnly();
+            final HashMap<String, modelGroup> byId = new HashMap<>();
+            for (modelGroup group : connected) {
+                if (isDisplayable(group)) byId.put(group.getIdGroup(), group);
+            }
+
+            for (int i = items.size() - 1; i >= 0; i--) {
+                if (!byId.containsKey(items.get(i).getIdGroup())) {
+                    items.remove(i);
+                    notifyItemRemoved(i);
+                }
+            }
+            for (int i = 0; i < items.size(); i++) {
+                final modelGroup latest = byId.remove(items.get(i).getIdGroup());
+                if (latest != null) items.set(i, latest);
+            }
+            if (!items.isEmpty()) notifyItemRangeChanged(0, items.size());
+
+            if (!byId.isEmpty()) {
+                final int start = items.size();
+                for (modelGroup group : connected) {
+                    if (isDisplayable(group) && byId.containsKey(group.getIdGroup())) items.add(group);
+                }
+                notifyItemRangeInserted(start, items.size() - start);
+            }
+        });
 
     }
 
@@ -93,21 +139,26 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
      */
     @Nullable
     modelGroup getItem(int position) {
-        if (modelCommonWs.getGroupConnectedReadOnly().size() >= position) {
-            return modelCommonWs.getGroupConnectedReadOnly().get(position);
-        } else {
-            return null;
-        }
+        return position >= 0 && position < items.size() ? items.get(position) : null;
     }
 
     /**
-     * Remove.
+     * Retire un groupe de la liste : il sort d'abord du modèle, puis la suppression est annoncée à
+     * la liste, qui ne compte plus l'élément.
      *
      * @param i the
      */
     public void remove(int i) {
-        notifyItemRemoved(i);
-        removeGroup(modelCommonWs.getGroupConnectedReadOnly().get(i).getIdGroup());
+        final modelGroup group = getItem(i);
+        if (group == null) return;
+        removeGroup(group.getIdGroup());
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            final int index = items.indexOf(group);
+            if (index >= 0) {
+                items.remove(index);
+                notifyItemRemoved(index);
+            }
+        });
     }
 
     /**
@@ -146,19 +197,21 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
      */
     @Override
     public int getItemCount() {
-        return modelCommonWs.getGroupConnectedReadOnly().size();
+        return items.size();
     }
 
     /**
-     * Gets item first.
+     * Le premier groupe affiché, ou à défaut un groupe connecté pas encore rendu dans la liste.
      *
      * @return the item first
      */
     @Nullable
     public modelGroup getItemFirst() {
-        if (modelCommonWs.getGroupConnectedReadOnly().size() > 0)
-            return modelCommonWs.getGroupConnectedReadOnly().get(0);
-        else return null;
+        if (!items.isEmpty()) return items.get(0);
+        for (modelGroup group : modelCommonWs.getGroupConnectedReadOnly()) {
+            if (isDisplayable(group)) return group;
+        }
+        return null;
     }
 
     /**
@@ -198,22 +251,29 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
 
         public void lancement(@NonNull modelGroup group) {
             modelUserWs userGroup = getUserService(group.getIdUser());
-            modelUserWs userRequest = getUserService(fonctionUserPreferences.getIdUserCurrent());
             title_service.setTextColor(ContextCompat.getColor(context, R.color.color_Blue_Light));
             if (group.getName() != null && !group.getName().isEmpty())
                 title_service.setText(group.getName());
             else title_service.setText(group.getIdGroup());
+            // une ligne recyclée garde l'avatar d'un autre groupe tant qu'aucun n'est posé pour celui-ci
+            img_service.setImageDrawable(null);
             if (userGroup != null && getImageUser(userGroup.getIdUser()) == null && userGroup.getPhotoUser() != null && !userGroup.getPhotoUser().isEmpty()) {
                 ArrayList<modelUserWs> userWs = new ArrayList<modelUserWs>();
                 userWs.add(userGroup);
                 new callDownloadImageUserWs(context, fonctionModificationInterface.convertDpToPx(context, 50),
-                        fonctionModificationInterface.convertDpToPx(context, 50), true, (View) img_service, (adapterMessageGroup) null)
+                        fonctionModificationInterface.convertDpToPx(context, 50), true, img_service, (adapterMessageGroup) null)
                         .executeOrder(Executors.newSingleThreadExecutor(), userWs);
             } else if (userGroup != null && getImageUser(userGroup.getIdUser()) != null) {
-                new fonctionRounted(getImageUser(userGroup.getIdUser()), "#7CB342", context, (ImageView) img_service);
+                new fonctionRounted(getImageUser(userGroup.getIdUser()), "#7CB342", context, img_service);
             }
 
-            img_service.setOnClickListener(v -> new fonctionT8Dialog(context).dialogInfoPublic(itemView.getRootView(), userRequest, userGroup, group, null, null));
+            img_service.setOnClickListener(v -> {
+                // sans le profil du visiteur ou celui du créateur, la fiche ne peut pas s'ouvrir
+                final modelUserWs me = getKnownUser(fonctionUserPreferences.getIdUserCurrent());
+                final modelUserWs author = getKnownUser(group.getIdUser());
+                if (me != null && author != null)
+                    new fonctionT8Dialog(context).dialogInfoPublic(itemView.getRootView(), me, author, group, null, null);
+            });
             layout_item.setOnClickListener(view -> listenerServiceMessageGroup.listenerDisplayGroup(group));
         }
     }

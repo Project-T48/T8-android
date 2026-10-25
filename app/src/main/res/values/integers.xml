@@ -1,13 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <integer name="nb_circle">13</integer>
-    <integer name="CIRCLE">0</integer>
     <integer name="SON">1</integer>
     <integer name="IMAGE">2</integer>
     <integer name="VIDEO">3</integer>
-    <integer name="NB_USER">4</integer>
-    <integer name="NB_EXTRAS">5</integer>
-    <integer name="SIZE_EXTRA">6</integer>
-    <integer name="TIME_DISPLAY">7</integer>
     <integer name="app_version_code">20</integer>
 </resources>

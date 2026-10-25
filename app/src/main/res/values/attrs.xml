@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <attr name="colorOneBackground" format="color" />
-    <attr name="colorTwoBackground" format="color" />
-    <attr name="colorThreeBackground" format="color" />
-</resources>

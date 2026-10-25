@@ -453,7 +453,8 @@ public class fonctionUserPreferences {
 
     @NonNull
     public static String versionCodeT8() {
-        return appContext().getResources().getString(R.string.app_version);
+        // la version de l'APK, déclarée dans build.gradle : plus de seconde copie dans les ressources
+        return com.project_t48.t8.BuildConfig.VERSION_NAME;
     }
 
     @NonNull

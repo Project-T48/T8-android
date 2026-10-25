@@ -4,8 +4,10 @@ import android.content.Context;
 import android.graphics.Matrix;
 import android.graphics.RectF;
 import android.graphics.SurfaceTexture;
+import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraDevice;
+import android.hardware.camera2.CameraManager;
 import android.hardware.camera2.CaptureRequest;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -27,9 +29,22 @@ public class cameraPartCommon {
     protected CameraDevice mCameraDevice;
 
     protected boolean mFlashSupported;
+    /**
+     * Vrai si la caméra ouverte sait faire la mise au point (une caméra frontale à focale fixe, non).
+     */
+    protected boolean mAutoFocusSupported;
     protected enumFlashCamera flash = enumFlashCamera.auto;
-    @NonNull
-    protected String mCameraId = String.valueOf(CameraCharacteristics.LENS_FACING_FRONT);
+    /**
+     * L'identifiant de la caméra ouverte, tel que le service le donne.
+     *
+     * <p>Il valait {@code String.valueOf(LENS_FACING_FRONT)} : une constante de direction prise pour
+     * un identifiant. Les identifiants sont des noms propres à l'appareil, rien ne garantit que "0"
+     * soit la caméra frontale — c'est même souvent la dorsale. Il se résout désormais par la
+     * direction de l'objectif, voir {@link #selectCamera(int)}.
+     */
+    @Nullable
+    protected String mCameraId = null;
+    protected int mLensFacing = CameraCharacteristics.LENS_FACING_FRONT;
     protected Context context;
     protected TextureView textureView;
     protected Size mPreviewSize;
@@ -119,7 +134,9 @@ public class cameraPartCommon {
                     requestBuilder.set(CaptureRequest.FLASH_MODE, CaptureRequest.FLASH_MODE_TORCH);
                 }
                 case off -> {
-                    requestBuilder.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF);
+                    // CONTROL_AE_MODE_OFF couperait l'exposition automatique, pas seulement le flash :
+                    // l'image sortirait noire ou surexposée. L'exposition reste donc active.
+                    requestBuilder.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON);
                     requestBuilder.set(CaptureRequest.FLASH_MODE, CaptureRequest.FLASH_MODE_OFF);
                 }
             }
@@ -129,6 +146,63 @@ public class cameraPartCommon {
 
     public void setFlash(enumFlashCamera flash) {
         this.flash = flash;
+    }
+
+    /**
+     * Cherche la caméra qui regarde dans la direction demandée ({@code LENS_FACING_FRONT} ou
+     * {@code LENS_FACING_BACK}). Sur un appareil qui n'a pas de caméra de ce côté, la première
+     * caméra disponible est rendue ; {@code null} si l'appareil n'en a aucune ou si le service est
+     * inaccessible.
+     */
+    @Nullable
+    String findCameraId(int lensFacing) {
+        final CameraManager manager = (CameraManager) context.getSystemService(Context.CAMERA_SERVICE);
+        if (manager == null) return null;
+
+        try {
+            final String[] ids = manager.getCameraIdList();
+            for (String id : ids) {
+                final Integer facing = manager.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING);
+                if (facing != null && facing == lensFacing) return id;
+            }
+            return ids.length > 0 ? ids[0] : null;
+        } catch (CameraAccessException | IllegalArgumentException e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    /**
+     * Choisit la caméra qui regarde dans la direction demandée.
+     *
+     * @return faux si aucune caméra n'a pu être trouvée ; le choix précédent est alors conservé
+     */
+    boolean selectCamera(int lensFacing) {
+        final String id = findCameraId(lensFacing);
+        if (id == null) return false;
+
+        mLensFacing = lensFacing;
+        mCameraId = id;
+        return true;
+    }
+
+    /**
+     * Rend l'identifiant de la caméra à ouvrir, en le résolvant à la première demande.
+     *
+     * @return faux si l'appareil n'a aucune caméra utilisable
+     */
+    boolean ensureCameraId() {
+        return mCameraId != null || selectCamera(mLensFacing);
+    }
+
+    /**
+     * Relance le fil de la caméra s'il a été arrêté par {@link #closeDevice()}. Sans lui, les rappels
+     * d'ouverture et les images retombaient sur le fil d'affichage — ou sur un gestionnaire nul.
+     */
+    synchronized void ensureBackgroundThread() {
+        if (mBackgroundThread == null) {
+            startBackgroundThread();
+        }
     }
 
     /**

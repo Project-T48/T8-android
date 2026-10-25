@@ -13,7 +13,7 @@ import android.hardware.camera2.CaptureRequest;
 import android.hardware.camera2.params.StreamConfigurationMap;
 import android.media.MediaRecorder;
 import android.os.Environment;
-import android.os.HandlerThread;
+import android.os.Handler;
 import android.util.Size;
 import android.util.SparseIntArray;
 import android.view.Surface;
@@ -33,6 +33,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 public class cameraPartVideo {
 
@@ -65,7 +66,12 @@ public class cameraPartVideo {
 
     private Size mVideoSize;
     @Nullable
-    private MediaRecorder mMediaRecorder;
+    private volatile MediaRecorder mMediaRecorder;
+    /**
+     * Vrai entre la demande d'enregistrement et la fin de la configuration de la session : une
+     * seconde demande dans l'intervalle fermerait la session que la première attend.
+     */
+    private boolean mRecordingStarting = false;
 
     @Nullable
     private Integer mSensorOrientation;
@@ -134,12 +140,14 @@ public class cameraPartVideo {
         }
     }
 
+    /**
+     * Change de caméra.
+     *
+     * @param face vrai si l'écran affiche la caméra frontale, qu'on remplace alors par la dorsale ;
+     *             faux pour l'inverse
+     */
     public void setCameraBack(boolean face) {
-        if (face) {
-            common.mCameraId = String.valueOf(CameraCharacteristics.LENS_FACING_BACK);
-            reopen();
-        } else {
-            common.mCameraId = String.valueOf(CameraCharacteristics.LENS_FACING_FRONT);
+        if (common.selectCamera(face ? CameraCharacteristics.LENS_FACING_BACK : CameraCharacteristics.LENS_FACING_FRONT)) {
             reopen();
         }
     }
@@ -159,6 +167,11 @@ public class cameraPartVideo {
         if (!common.textureView.isAvailable()) {
             common.textureView.setSurfaceTextureListener(common.mSurfaceTextureListener);
         }
+
+        // closeDevice() arrête le fil de la caméra ; les rappels d'ouverture y sont reçus, de sorte
+        // que closeVideo(), qui attend sur le fil d'affichage, ne les bloque plus
+        common.ensureBackgroundThread();
+        if (!common.ensureCameraId()) return;
 
         final CameraManager manager = (CameraManager) common.context.getSystemService(Context.CAMERA_SERVICE);
         if (manager == null) return;
@@ -186,14 +199,16 @@ public class cameraPartVideo {
                     cameraPartCommon.width, cameraPartCommon.height, mVideoSize);
 
             common.configureTransform(cameraPartCommon.width, cameraPartCommon.height);
+            final MediaRecorder previous = mMediaRecorder;
+            if (previous != null) previous.release();
             mMediaRecorder = new MediaRecorder();
             mMediaRecorder.setOnErrorListener((mediaRecorder, i, i1) -> reopen());
 
             // à partir d'ici le permis appartient au rappel d'ouverture, qui le rendra dans tous
             // ses cas — ouverture réussie, déconnexion ou erreur
             opening = true;
-            manager.openCamera(common.mCameraId, mStateCallback, null);
-        } catch (CameraAccessException | SecurityException | NullPointerException e) {
+            manager.openCamera(common.mCameraId, mStateCallback, common.mBackgroundHandler);
+        } catch (CameraAccessException | SecurityException | IllegalArgumentException | NullPointerException e) {
             e.printStackTrace();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -209,23 +224,30 @@ public class cameraPartVideo {
     }
 
     public void closeVideo() {
+        // appelé depuis le fil d'affichage : une attente sans limite le figerait si l'ouverture ne se
+        // termine jamais. Au-delà du délai on referme quand même, sans le permis.
+        boolean acquired = false;
         try {
-            mCameraOpenCloseLock.acquire();
+            acquired = mCameraOpenCloseLock.tryAcquire(2500, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            // on referme malgré tout : le drapeau est reposé pour l'appelant
+            Thread.currentThread().interrupt();
+        }
+
+        try {
             closePreviewSession();
 
             if (null != common.mCameraDevice) {
                 common.mCameraDevice.close();
                 common.mCameraDevice = null;
             }
-            if (null != mMediaRecorder) {
-                mMediaRecorder.release();
+            final MediaRecorder recorder = mMediaRecorder;
+            if (null != recorder) {
                 mMediaRecorder = null;
+                recorder.release();
             }
-
-        } catch (InterruptedException e) {
-            throw new RuntimeException("Interrupted while trying to lock camera closing.");
         } finally {
-            mCameraOpenCloseLock.release();
+            if (acquired) mCameraOpenCloseLock.release();
         }
     }
 
@@ -239,28 +261,44 @@ public class cameraPartVideo {
         try {
             closePreviewSession();
             SurfaceTexture texture = common.textureView.getSurfaceTexture();
-            assert texture != null;
+            if (texture == null) return;
             texture.setDefaultBufferSize(common.mPreviewSize.getWidth(), common.mPreviewSize.getHeight());
             mPreviewBuilder = common.mCameraDevice.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
             common.getAutoFlash(mPreviewBuilder);
-            Surface previewSurface = new Surface(texture);
+            final Surface previewSurface = new Surface(texture);
             mPreviewBuilder.addTarget(previewSurface);
 
-            common.mCameraDevice.createCaptureSession(Collections.singletonList(previewSurface),
-                    new CameraCaptureSession.StateCallback() {
+            try {
+                common.mCameraDevice.createCaptureSession(Collections.singletonList(previewSurface),
+                        new CameraCaptureSession.StateCallback() {
 
-                        @Override
-                        public void onConfigured(@NonNull CameraCaptureSession session) {
-                            mPreviewSession = session;
-                            updatePreview();
-                        }
+                            @Override
+                            public void onConfigured(@NonNull CameraCaptureSession session) {
+                                if (null == common.mCameraDevice) {
+                                    // la caméra s'est fermée pendant la configuration
+                                    session.close();
+                                    return;
+                                }
+                                mPreviewSession = session;
+                                updatePreview();
+                            }
 
-                        @Override
-                        public void onConfigureFailed(@NonNull CameraCaptureSession session) {
+                            @Override
+                            public void onConfigureFailed(@NonNull CameraCaptureSession session) {
+                                previewSurface.release();
+                            }
 
-                        }
-                    }, common.mBackgroundHandler);
-        } catch (CameraAccessException e) {
+                            @Override
+                            public void onClosed(@NonNull CameraCaptureSession session) {
+                                // la surface n'est rendue qu'une fois la session fermée
+                                previewSurface.release();
+                            }
+                        }, common.mBackgroundHandler);
+            } catch (CameraAccessException | IllegalStateException e) {
+                previewSurface.release();
+                throw e;
+            }
+        } catch (CameraAccessException | IllegalStateException e) {
             e.printStackTrace();
         }
     }
@@ -274,10 +312,9 @@ public class cameraPartVideo {
         }
         try {
             setUpCaptureRequestBuilder(mPreviewBuilder);
-            HandlerThread thread = new HandlerThread("VideoPreview");
-            thread.start();
             mPreviewSession.setRepeatingRequest(mPreviewBuilder.build(), null, common.mBackgroundHandler);
-        } catch (CameraAccessException e) {
+        } catch (CameraAccessException | IllegalStateException | NullPointerException e) {
+            // session fermée entre-temps : il n'y a plus d'aperçu à rafraîchir
             e.printStackTrace();
         }
     }
@@ -287,81 +324,164 @@ public class cameraPartVideo {
     }
 
     private synchronized void setUpMediaRecorder() throws IOException {
-        mMediaRecorder.setAudioSource(MediaRecorder.AudioSource.MIC);
-        mMediaRecorder.setVideoSource(MediaRecorder.VideoSource.SURFACE);
-        mMediaRecorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
+        final MediaRecorder recorder = mMediaRecorder;
+        if (recorder == null || mVideoSize == null) {
+            throw new IllegalStateException("Camera closed");
+        }
+
+        recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
+        recorder.setVideoSource(MediaRecorder.VideoSource.SURFACE);
+        recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
 
         File mediaStorageDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES).getAbsolutePath());
         if (!mediaStorageDir.exists()) {
             mediaStorageDir.mkdirs();
         }
         mediaFile = new File(mediaStorageDir.getPath() + File.separator + "T8_VID_" + fonctionIdUtil.generate(enumLength.idShort) + ".mp4");
-        mMediaRecorder.setOutputFile(mediaFile);
-        mMediaRecorder.setVideoEncodingBitRate(10000000);
-        mMediaRecorder.setVideoFrameRate(30);
-        mMediaRecorder.setVideoSize(mVideoSize.getWidth(), mVideoSize.getHeight());
-        mMediaRecorder.setVideoEncoder(MediaRecorder.VideoEncoder.H264);
-        mMediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
+        recorder.setOutputFile(mediaFile);
+        recorder.setVideoEncodingBitRate(10000000);
+        recorder.setVideoFrameRate(30);
+        recorder.setVideoSize(mVideoSize.getWidth(), mVideoSize.getHeight());
+        recorder.setVideoEncoder(MediaRecorder.VideoEncoder.H264);
+        recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
 
         WindowManager windowManager =
                 (WindowManager) common.context.getSystemService(Context.WINDOW_SERVICE);
 
         int rotation = windowManager.getDefaultDisplay().getRotation();
-        switch (mSensorOrientation) {
-            case SENSOR_ORIENTATION_DEFAULT_DEGREES ->
-                    mMediaRecorder.setOrientationHint(DEFAULT_ORIENTATIONS.get(rotation));
-            case SENSOR_ORIENTATION_INVERSE_DEGREES ->
-                    mMediaRecorder.setOrientationHint(INVERSE_ORIENTATIONS.get(rotation));
+        final Integer sensorOrientation = mSensorOrientation;
+        if (sensorOrientation != null) {
+            switch (sensorOrientation) {
+                case SENSOR_ORIENTATION_DEFAULT_DEGREES ->
+                        recorder.setOrientationHint(DEFAULT_ORIENTATIONS.get(rotation));
+                case SENSOR_ORIENTATION_INVERSE_DEGREES ->
+                        recorder.setOrientationHint(INVERSE_ORIENTATIONS.get(rotation));
+            }
         }
-        mMediaRecorder.prepare();
+        recorder.prepare();
     }
 
-    public synchronized boolean startRecordingVideo() {
-
-        final boolean[] result = {true};
-        if (null == common.mCameraDevice || !common.textureView.isAvailable() || null == common.mPreviewSize) {
-            return false;
+    /**
+     * Démarre l'enregistrement.
+     *
+     * <p>La session de capture ne se configure que quelques instants plus tard, sur le fil de la
+     * caméra, et l'enregistreur ne démarre qu'à ce moment-là. La méthode rendait pourtant vrai
+     * aussitôt : l'écran passait en « enregistrement » avant que rien n'enregistre, et un arrêt dans
+     * l'intervalle faisait échouer {@code stop()}. Le résultat arrive donc par {@code onStarted},
+     * une seule fois : sur le fil de la caméra, ou sur celui de l'appelant si l'échec est immédiat.
+     * L'appelant revient sur le fil d'affichage s'il en a besoin.
+     *
+     * @param onStarted vrai si l'enregistreur tourne, faux si le démarrage a échoué
+     */
+    public synchronized void startRecordingVideo(@NonNull Consumer<Boolean> onStarted) {
+        final MediaRecorder recorder = mMediaRecorder;
+        if (mRecordingStarting || recorder == null
+                || null == common.mCameraDevice || !common.textureView.isAvailable() || null == common.mPreviewSize) {
+            onStarted.accept(false);
+            return;
         }
+
+        mRecordingStarting = true;
+        // le drapeau retombe, puis l'appelant est prévenu : dans cet ordre, il peut relancer aussitôt
+        final Consumer<Boolean> done = started -> {
+            synchronized (cameraPartVideo.this) {
+                mRecordingStarting = false;
+            }
+            onStarted.accept(started);
+        };
+
+        Surface previewSurface = null;
         try {
             closePreviewSession();
             setUpMediaRecorder();
             SurfaceTexture texture = common.textureView.getSurfaceTexture();
-            assert texture != null;
+            if (texture == null) {
+                abandonRecording(recorder);
+                done.accept(false);
+                return;
+            }
             texture.setDefaultBufferSize(common.mPreviewSize.getWidth(), common.mPreviewSize.getHeight());
             mPreviewBuilder = common.mCameraDevice.createCaptureRequest(CameraDevice.TEMPLATE_RECORD);
             List<Surface> surfaces = new ArrayList<>();
 
             // Set up Surface for the camera preview
-            Surface previewSurface = new Surface(texture);
+            previewSurface = new Surface(texture);
+            final Surface sessionSurface = previewSurface;
             surfaces.add(previewSurface);
             mPreviewBuilder.addTarget(previewSurface);
 
             // Set up Surface for the MediaRecorder
-            Surface recorderSurface = mMediaRecorder.getSurface();
+            Surface recorderSurface = recorder.getSurface();
             surfaces.add(recorderSurface);
             mPreviewBuilder.addTarget(recorderSurface);
             common.mCameraDevice.createCaptureSession(surfaces, new CameraCaptureSession.StateCallback() {
 
                 @Override
                 public void onConfigured(@NonNull CameraCaptureSession cameraCaptureSession) {
-                    mPreviewSession = cameraCaptureSession;
-                    updatePreview();
-                    mMediaRecorder.start();
+                    boolean started = false;
+                    synchronized (cameraPartVideo.this) {
+                        // la caméra a pu être fermée, ou l'enregistreur remplacé, pendant la configuration
+                        if (mMediaRecorder == recorder && null != common.mCameraDevice) {
+                            mPreviewSession = cameraCaptureSession;
+                            updatePreview();
+                            try {
+                                recorder.start();
+                                started = true;
+                            } catch (RuntimeException e) {
+                                e.printStackTrace();
+                            }
+                        }
+                        if (!started) {
+                            cameraCaptureSession.close();
+                            if (mPreviewSession == cameraCaptureSession) mPreviewSession = null;
+                            abandonRecording(recorder);
+                        }
+                    }
+                    done.accept(started);
                 }
 
                 @Override
                 public void onConfigureFailed(@NonNull CameraCaptureSession cameraCaptureSession) {
-                    result[0] = false;
+                    sessionSurface.release();
+                    synchronized (cameraPartVideo.this) {
+                        abandonRecording(recorder);
+                    }
+                    done.accept(false);
+                }
+
+                @Override
+                public void onClosed(@NonNull CameraCaptureSession cameraCaptureSession) {
+                    sessionSurface.release();
                 }
             }, common.mBackgroundHandler);
-        } catch (CameraAccessException | IOException e) {
+        } catch (CameraAccessException | IOException | IllegalStateException e) {
             e.printStackTrace();
-            return false;
+            if (previewSurface != null) previewSurface.release();
+            abandonRecording(recorder);
+            done.accept(false);
         }
-        return result[0];
+    }
+
+    /**
+     * Remet l'enregistreur à zéro après un démarrage manqué, et retire le fichier vide qu'il a pu
+     * créer : sans cela, la tentative suivante réglait une source sur un enregistreur déjà préparé.
+     */
+    private void abandonRecording(@NonNull MediaRecorder recorder) {
+        try {
+            recorder.reset();
+        } catch (RuntimeException e) {
+            e.printStackTrace();
+        }
+        final File file = mediaFile;
+        if (file != null && file.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
+        }
+        mediaFile = null;
     }
 
     private void closePreviewSession() {
+        // les surfaces de l'aperçu sont rendues par le rappel onClosed de leur session
         if (mPreviewSession != null) {
             mPreviewSession.close();
             mPreviewSession = null;
@@ -369,9 +489,35 @@ public class cameraPartVideo {
     }
 
     public synchronized void stopRecordingVideo() {
-        mMediaRecorder.stop();
-        mMediaRecorder.reset();
-        common.mBackgroundHandler.post(new videoSaver(mediaFile, result));
+        final MediaRecorder recorder = mMediaRecorder;
+        final File file = mediaFile;
+        boolean recorded = false;
+
+        if (recorder != null) {
+            try {
+                recorder.stop();
+                recorded = true;
+            } catch (RuntimeException e) {
+                // arrêt trop tôt après le démarrage, ou enregistreur jamais démarré : stop() lève alors
+                // une exception et le fichier est vide, il ne doit pas partir
+                e.printStackTrace();
+                if (file != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    file.delete();
+                }
+            }
+            try {
+                recorder.reset();
+            } catch (RuntimeException e) {
+                e.printStackTrace();
+            }
+        }
+
+        if (recorded && file != null && result != null) {
+            final videoSaver saver = new videoSaver(file, result);
+            final Handler handler = common.mBackgroundHandler;
+            if (handler == null || !handler.post(saver)) saver.run();
+        }
         startPreview();
     }
 
@@ -396,7 +542,7 @@ public class cameraPartVideo {
 
         @Override
         public void run() {
-            if (mediaFile != null) {
+            if (mediaFile != null && result != null) {
                 result.FileVideo(mediaFile);
             }
         }

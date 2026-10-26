@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item name="include_media_picker" type="id" />
+    <!-- Le profil que l'avatar d'une vue doit montrer : une ligne recyclée refuse l'image d'un autre -->
+    <item name="avatar_user_id" type="id" />
 </resources>

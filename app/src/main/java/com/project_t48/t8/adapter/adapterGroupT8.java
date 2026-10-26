@@ -2,14 +2,12 @@ package com.project_t48.t8.adapter;
 
 import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
-import static com.project_t48.t8.model.modelCommonWs.getImageUser;
 import static com.project_t48.t8.model.modelCommonWs.getKnownUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 import static com.project_t48.t8.model.modelCommonWs.isReady;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.graphics.Bitmap;
 import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -32,20 +30,19 @@ import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityPermission;
 import com.project_t48.t8.T8Context;
-import com.project_t48.t8.appelReseau.callDownloadImageUserWs;
 import com.project_t48.t8.fonction.fonctionActionGroupSuivi;
 import com.project_t48.t8.fonction.fonctionLoadUsers;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.fonction.fonctionDate;
 import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
-import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
-import com.project_t48.t8.fonction.fonctionRounted;
 import com.project_t48.t8.fonction.fonctionSecureDataForSQL;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fonction.UserAvatarLoader;
+import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.interfaces.interfaceActionGroup;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelRequestGroup;
@@ -71,6 +68,11 @@ import java.util.Objects;
 public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoadUsers.listener {
 
     private static final int TYPE_GROUP = 1, TYPE_SUIVI = 0, TYPE_REQUEST = 2;
+    /**
+     * La taille demandée pour l'avatar d'une ligne (la vue en fait 50) : le double, comme avant, pour
+     * rester net sur un écran dense.
+     */
+    private static final int AVATAR_DP = 100;
 
     private final interfaceActionGroup selectGroup;
     private final fonctionSecureDataForSQL.displayError displayError;
@@ -153,14 +155,13 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
                 if (group.isReported()) reported++;
             }
         }
-        if (reported > 0 && !userReadReported) {
+        final boolean shown = reported > 0 && !userReadReported;
+        if (shown) {
             banner.setText(MessageFormat.format("{0} ({1}) {2}",
                     activity.getString(R.string.media_13_circle_read_false_debut), reported,
                     activity.getString(R.string.media_13_circle_read_false_fin)));
-            banner.setVisibility(VISIBLE);
-        } else {
-            banner.setVisibility(GONE);
         }
+        Views.setVisible(banner, shown);
     }
 
     /**
@@ -304,29 +305,33 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
     /**
      * Les groupes dont l'auteur est connu entrent aussitôt dans la liste ; les autres attendent le
      * profil de leur auteur, une seule demande pour tous.
+     *
+     * <p>Rien n'attend ici : {@code getUserService} patientait jusqu'à 5 s par auteur inconnu, ce qui
+     * obligeait à un fil par appel. Le tri se fait sur ce que la mémoire sait déjà
+     * ({@code getKnownUser}), et les profils qui manquent sont demandés d'un coup à
+     * {@link fonctionLoadUsers}, qui a son propre fil. Un groupe dont l'auteur est inconnu entre donc
+     * en tête de liste à l'arrivée du profil, comme le faisait déjà celui dont l'auteur n'avait pas
+     * répondu dans le délai.
      */
     private void addGroups(@Nullable List<modelGroup> incoming, enumRefKeyCommon keyCommon) {
         if (incoming == null || incoming.isEmpty()) return;
-        final ArrayList<modelGroup> snapshot = new ArrayList<>(incoming);
 
-        new Thread(() -> {
-            final ArrayList<modelGroup> known = new ArrayList<>();
-            final ArrayList<modelGroup> unknown = new ArrayList<>();
-            final ArrayList<String> idUsers = new ArrayList<>();
-            for (modelGroup group : snapshot) {
-                if (group == null || group.getIdUser() == null) continue;
-                if (getUserService(group.getIdUser()) == null) {
-                    unknown.add(group);
-                    if (!idUsers.contains(group.getIdUser())) idUsers.add(group.getIdUser());
-                } else {
-                    known.add(group);
-                }
+        final ArrayList<modelGroup> known = new ArrayList<>();
+        final ArrayList<modelGroup> unknown = new ArrayList<>();
+        final ArrayList<String> idUsers = new ArrayList<>();
+        for (modelGroup group : incoming) {
+            if (group == null || group.getIdUser() == null) continue;
+            if (getKnownUser(group.getIdUser()) == null) {
+                unknown.add(group);
+                if (!idUsers.contains(group.getIdUser())) idUsers.add(group.getIdUser());
+            } else {
+                known.add(group);
             }
-            if (!known.isEmpty()) activity.runOnUiThread(() -> insertGroups(known, false));
-            if (!idUsers.isEmpty()) {
-                new fonctionLoadUsers(activity, this, idUsers, keyCommon, unknown).send();
-            }
-        }).start();
+        }
+        if (!known.isEmpty()) activity.runOnUiThread(() -> insertGroups(known, false));
+        if (!idUsers.isEmpty()) {
+            new fonctionLoadUsers(activity, this, idUsers, keyCommon, unknown).send();
+        }
     }
 
     /**
@@ -358,26 +363,27 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
         addRequest(one);
     }
 
+    /**
+     * Même tri que {@link #addGroups} pour les demandes : celles dont le demandeur est connu entrent
+     * aussitôt, les autres à l'arrivée des profils.
+     */
     public void addRequest(@Nullable ArrayList<modelRequestGroup> requestGroupUsers) {
         if (requestGroupUsers == null || requestGroupUsers.isEmpty()) return;
-        final ArrayList<modelRequestGroup> snapshot = new ArrayList<>(requestGroupUsers);
 
-        new Thread(() -> {
-            final ArrayList<modelRequestGroup> known = new ArrayList<>();
-            final ArrayList<modelRequestGroup> unknown = new ArrayList<>();
-            final ArrayList<String> idUsers = new ArrayList<>();
-            for (modelRequestGroup request : snapshot) {
-                if (request == null || request.getIdUserRequest() == null) continue;
-                if (getUserService(request.getIdUserRequest()) == null) {
-                    unknown.add(request);
-                    if (!idUsers.contains(request.getIdUserRequest())) idUsers.add(request.getIdUserRequest());
-                } else {
-                    known.add(request);
-                }
+        final ArrayList<modelRequestGroup> known = new ArrayList<>();
+        final ArrayList<modelRequestGroup> unknown = new ArrayList<>();
+        final ArrayList<String> idUsers = new ArrayList<>();
+        for (modelRequestGroup request : requestGroupUsers) {
+            if (request == null || request.getIdUserRequest() == null) continue;
+            if (getKnownUser(request.getIdUserRequest()) == null) {
+                unknown.add(request);
+                if (!idUsers.contains(request.getIdUserRequest())) idUsers.add(request.getIdUserRequest());
+            } else {
+                known.add(request);
             }
-            if (!known.isEmpty()) activity.runOnUiThread(() -> insertRequests(known, false));
-            if (!idUsers.isEmpty()) new fonctionLoadUsers(activity, this, idUsers, unknown).send();
-        }).start();
+        }
+        if (!known.isEmpty()) activity.runOnUiThread(() -> insertRequests(known, false));
+        if (!idUsers.isEmpty()) new fonctionLoadUsers(activity, this, idUsers, unknown).send();
     }
 
     private void insertRequests(@NonNull List<modelRequestGroup> toAdd, boolean atStart) {
@@ -487,25 +493,12 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
     }
 
     /**
-     * L'avatar de l'utilisateur, ou rien tant que son profil n'est pas connu.
+     * L'avatar de l'utilisateur, ou rien tant que son profil n'est pas connu. La ligne recyclée ne
+     * garde pas l'avatar du groupe précédent pendant le téléchargement, et chaque ligne recharge le
+     * sien : le rafraîchissement des autres lignes du même auteur n'est plus nécessaire.
      */
     private void showAvatar(@NonNull ImageView image, @Nullable modelUserWs user) {
-        if (user == null) {
-            image.setImageDrawable(null);
-            return;
-        }
-        final Bitmap bitmap = getImageUser(user.getIdUser());
-        if (bitmap != null) {
-            new fonctionRounted(bitmap, "#7CB342", activity, image);
-        } else {
-            // la ligne recyclée ne doit pas garder l'avatar du groupe précédent pendant le téléchargement
-            image.setImageDrawable(null);
-            final ArrayList<modelUserWs> userWs = new ArrayList<>();
-            userWs.add(user);
-            new callDownloadImageUserWs(activity, fonctionModificationInterface.convertDpToPx(activity, 100),
-                    fonctionModificationInterface.convertDpToPx(activity, 100), true, image, this)
-                    .executeOrder(userWs);
-        }
+        UserAvatarLoader.load(image, user, AVATAR_DP);
     }
 
     /**
@@ -560,8 +553,8 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
                 photoUserRequest.setOnClickListener(null);
                 titleGroup.setText("");
                 titleUser.setText("");
-                banned.setVisibility(GONE);
-                accept.setVisibility(GONE);
+                Views.setVisible(banned, false);
+                Views.setVisible(accept, false);
                 return;
             }
 
@@ -578,8 +571,8 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
             // les boutons sont remontrés quand la ligne recyclée redevient celle d'un propriétaire
             final boolean owner = fonctionUserPreferences.getIdUserCurrent().equals(group.getIdUser())
                     && requestGroup.getRefActionGroupSuivi() == enumRefActionGroupSuivi.request;
-            banned.setVisibility(owner ? VISIBLE : GONE);
-            accept.setVisibility(owner ? VISIBLE : GONE);
+            Views.setVisible(banned, owner);
+            Views.setVisible(accept, owner);
             if (owner) {
                 banned.setEnabled(true);
                 accept.setEnabled(true);
@@ -676,12 +669,11 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
             setRowVisible(!(reported && !userReadReported));
 
             fonctionUserPreferences.ApplyThemeForView(infoReportItemGroup, R.color.color_Red_Light);
-            if (reported && userReadReported) {
-                infoReportItemGroup.setVisibility(VISIBLE);
+            final boolean reportShown = reported && userReadReported;
+            if (reportShown) {
                 infoReportItemGroup.setText(MessageFormat.format("{0}", activity.getString(R.string.media_13_circle_read_true)));
-            } else {
-                infoReportItemGroup.setVisibility(GONE);
             }
+            Views.setVisible(infoReportItemGroup, reportShown);
 
             frameLayout.setVisibility(VISIBLE);
             background.setVisibility(VISIBLE);
@@ -697,7 +689,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
             final ArrayList<String> itemTags = item.getTags();
             final boolean hasTags = itemTags != null && !itemTags.isEmpty();
             tagsAdapter.setAll(hasTags ? itemTags : null);
-            tags.setVisibility(hasTags ? VISIBLE : GONE);
+            Views.setVisible(tags, hasTags);
 
             bindSpecific(item);
         }

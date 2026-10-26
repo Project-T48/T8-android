@@ -76,7 +76,6 @@ import com.project_t48.t8.webSocket.webSocketHiF;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
-import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -269,17 +268,17 @@ public class fonctionT8Dialog extends AppCompatActivity {
 
         customProgressBar = viewotherlayout.findViewById(R.id.barTimerDialog);
         customProgressBar.setProgress(0);
-        customProgressBar.setTextDisplay(timeSecond + "\n secondes restantes");
+        customProgressBar.setTextDisplay(context.getString(R.string.timer_remaining_start, timeSecond));
 
         new CountDownTimer(timeSecond * 1000L, 1000) {
             public void onTick(long millisUntilFinished) {
                 timeCount[0]++;
-                customProgressBar.setTextDisplay(timeSecond - timeCount[0] + "s \n restantes");
+                customProgressBar.setTextDisplay(context.getString(R.string.timer_remaining, timeSecond - timeCount[0]));
                 customProgressBar.setProgress((timeCount[0] * 100) / timeSecond);
             }
 
             public void onFinish() {
-                customProgressBar.setTextDisplay("0 s\n restantes");
+                customProgressBar.setTextDisplay(context.getString(R.string.timer_remaining, 0));
                 customProgressBar.setProgress(100);
                 alertDialog.dismiss();
                 if (action != null) action.run();
@@ -360,17 +359,17 @@ public class fonctionT8Dialog extends AppCompatActivity {
         infos.add(new modelPublicInfo(userWs, userGroup, null, null, modelPublicInfo.User));
 
         TabLayout tabLayout = view.findViewById(R.id.tabLayout);
-        tabLayout.addTab(modificationInterface.setTab("info user", "user", tabLayout), true);
+        tabLayout.addTab(modificationInterface.setTab(context.getString(R.string.public_info_tab_user), "user", tabLayout), true);
 
         if (group != null) {
-            tabLayout.addTab(modificationInterface.setTab("info group", "createGroup", tabLayout));
+            tabLayout.addTab(modificationInterface.setTab(context.getString(R.string.public_info_tab_group), "createGroup", tabLayout));
             infos.add(new modelPublicInfo(userWs, userGroup, message, group, modelPublicInfo.Group));
 
-            tabLayout.addTab(modificationInterface.setTab("info user list", "listUserGroup", tabLayout));
+            tabLayout.addTab(modificationInterface.setTab(context.getString(R.string.public_info_tab_members), "listUserGroup", tabLayout));
             infos.add(new modelPublicInfo(userWs, userGroup, message, group, modelPublicInfo.UserGroup));
         }
         if (message != null) {
-            tabLayout.addTab(modificationInterface.setTab("info message", "createMessage", tabLayout));
+            tabLayout.addTab(modificationInterface.setTab(context.getString(R.string.public_info_tab_message), "createMessage", tabLayout));
             infos.add(new modelPublicInfo(userWs, userGroup, message, group, modelPublicInfo.Message));
         }
 
@@ -413,7 +412,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         modelCircle circleUserRequest = new fonctionCompilCircleRule(info.getUserWs().getIdUser(), null).getActualCircle();
         modelCircle circleUserReport = new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getActualCircle();
 
-        String idReport, reportValue;
+        String idReport;
         enumRefReport nameOfModule;
         boolean circleAccept = true;
 
@@ -431,66 +430,35 @@ public class fonctionT8Dialog extends AppCompatActivity {
         TextView infoReport = parentLayout.findViewById(R.id.infoReport);
         Button send = parentLayout.findViewById(R.id.validationReport);
 
-        warningReport.setText(context.getResources().getTextArray(R.array.value_report)[0]);
-        send.setText(context.getResources().getTextArray(R.array.value_report)[7]);
+        warningReport.setText(R.string.report_dialog_warning);
+        send.setText(R.string.report_dialog_validate);
+
+        // un membre ne signale pas un contenu dont l'auteur a un cercle supérieur au sien : le dialogue le dit
+        // au lieu de demander confirmation, et le bouton reste éteint
+        if (circleUserReport.getLawLevel() > circleUserRequest.getLawLevel()) circleAccept = false;
 
         if (info.getGroup() != null) {
-            if (circleUserReport.getLawLevel() > circleUserRequest.getLawLevel()) {
-                circleAccept = false;
-                reportValue = context.getResources().getStringArray(R.array.value_report)[10] + "\n";
-            } else {
-                reportValue = context.getResources().getStringArray(R.array.value_report)[1] + " " + context.getResources().getStringArray(R.array.value_report)[3];
-            }
-
             nameOfModule = enumRefReport.group;
             idReport = info.getGroup().getIdGroup();
-            infoReport.setText(MessageFormat.format("{0} {1} {2} {3} {4} {5} {6} {7}",
-                    reportValue,
-                    info.getGroup().getName(), // name
-                    context.getResources().getTextArray(R.array.value_report)[6], // possédant comme id
-                    info.getGroup().getIdGroup(),
-                    context.getResources().getTextArray(R.array.value_report)[5], // de l\'utilisateur
-                    info.getUserInfo().getName(),
-                    context.getResources().getTextArray(R.array.value_report)[6], // possédant comme id
-                    info.getUserInfo().getIdUser()
-            ));
+            infoReport.setText(context.getString(
+                    circleAccept ? R.string.report_dialog_confirm_group : R.string.report_dialog_refused_group,
+                    info.getGroup().getName(), info.getGroup().getIdGroup(),
+                    info.getUserInfo().getName(), info.getUserInfo().getIdUser()));
 
         } else if (info.getMessageGroup() != null) {
-            if (circleUserReport.getLawLevel() > circleUserRequest.getLawLevel()) {
-                circleAccept = false;
-                reportValue = context.getResources().getStringArray(R.array.value_report)[9];
-            } else {
-                // [4] est « le message » : [2] disait « l'utilisateur » devant l'identifiant d'un message
-                reportValue = context.getResources().getStringArray(R.array.value_report)[1] + " " + context.getResources().getStringArray(R.array.value_report)[4];
-            }
-
             nameOfModule = enumRefReport.media;
             idReport = info.getMessageGroup().getIdMessage();
-            infoReport.setText(MessageFormat.format("{0} {1} {2} {3} {4} {5} {6}",
-                    reportValue,
-                    context.getResources().getTextArray(R.array.value_report)[6], // possédant comme id
+            infoReport.setText(context.getString(
+                    circleAccept ? R.string.report_dialog_confirm_message : R.string.report_dialog_refused_message,
                     info.getMessageGroup().getIdMessage(),
-                    context.getResources().getTextArray(R.array.value_report)[5], // de l\'utilisateur
-                    info.getUserInfo().getName(),
-                    context.getResources().getTextArray(R.array.value_report)[6], // possédant comme id
-                    info.getUserInfo().getIdUser()
-            ));
+                    info.getUserInfo().getName(), info.getUserInfo().getIdUser()));
 
         } else {
-            if (circleUserReport.getLawLevel() > circleUserRequest.getLawLevel()) {
-                circleAccept = false;
-                reportValue = context.getResources().getStringArray(R.array.value_report)[8];
-            } else {
-                reportValue = context.getResources().getStringArray(R.array.value_report)[1] + " " + context.getResources().getTextArray(R.array.value_report)[2];
-            }
             nameOfModule = user;
             idReport = "";
-            infoReport.setText(MessageFormat.format("{0} {1} {2} {3}",
-                    reportValue,
-                    info.getUserInfo().getName(),
-                    context.getResources().getTextArray(R.array.value_report)[6], // possédant comme id
-                    info.getUserInfo().getIdUser()
-            ));
+            infoReport.setText(context.getString(
+                    circleAccept ? R.string.report_dialog_confirm_user : R.string.report_dialog_refused_user,
+                    info.getUserInfo().getName(), info.getUserInfo().getIdUser()));
         }
         if (circleAccept) {
             final AlertDialog dialog = alertDialog;
@@ -507,11 +475,11 @@ public class fonctionT8Dialog extends AppCompatActivity {
                                 // la boîte ne se ferme que sur un signalement parti : elle se fermait aussi
                                 // dans les deux cas de refus, avant que le message soit lu
                                 if ("reportExist".equals(reportRequest)) {
-                                    warningReport.setText(context.getResources().getStringArray(R.array.value_report)[11]);
+                                    warningReport.setText(R.string.report_dialog_already_content);
                                     warningReport.startAnimation(AnimationUtils.loadAnimation(context, R.anim.vibration_text));
                                     customView.startAnimation(AnimationUtils.loadAnimation(context, R.anim.vibration_ecran));
                                 } else if ("userDate".equals(reportRequest)) {
-                                    warningReport.setText(context.getResources().getStringArray(R.array.value_report)[12]);
+                                    warningReport.setText(R.string.report_dialog_already_user);
                                     warningReport.startAnimation(AnimationUtils.loadAnimation(context, R.anim.vibration_text));
                                     customView.startAnimation(AnimationUtils.loadAnimation(context, R.anim.vibration_ecran));
                                 } else //si le report est passer on envoi au server l'ordre d'update .
@@ -802,8 +770,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         int titre_value;
         String message_value;
         titre_value = R.string.Quite_groupe_Title;
-        message_value =
-                context.getString(R.string.Quite_groupe_descriptif) + " " + group.getName() + " " + context.getString(R.string.Quite_groupe_descriptif_fin);
+        message_value = context.getString(R.string.group_leave_message, group.getName());
 
         alertDialog = CreateDialogForPopupType(R.style.WindowAnimation_Slide,
                 android.graphics.Color.TRANSPARENT, R.drawable.info, R.color.color_Cyan_Light, titre_value, null, true);

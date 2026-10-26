@@ -349,8 +349,8 @@
     <string name="vote_enabled">Voter pour ce message</string>
 
     <string name="Quite_groupe_Title">Quitter le groupe </string>
-    <string name="Quite_groupe_descriptif">Voulez vous vraiment quitter le groupe </string>
-    <string name="Quite_groupe_descriptif_fin">Tout retour en arrière sera impossible</string>
+    <!-- La confirmation pour quitter un groupe : %1$s est le nom du groupe -->
+    <string name="group_leave_message">Voulez vous vraiment quitter le groupe %1$s Tout retour en arrière sera impossible</string>
 
 
     <string-array name="actionResultGroupSuivi">
@@ -438,39 +438,37 @@
     <string name="user_status_request">demande en attente</string>
     <string name="user_status_banned">banni du groupe</string>
     <string name="user_status_other">pas membre du groupe</string>
-    <string-array name="value_report">
-        <item>Attention tous signalement est publique (ici pas de delation anonyme) ,tous
-            signalement vous coute 10 points , de plus vous ne pouvez pas signalez un membre
-            possedant un cercle superieur au votre .</item>
-        <item>Vous vous aprétez a signaler </item>
-        <item>l\'utilisateur</item>
-        <item>le groupe </item>
-        <item>le message </item>
-        <item>appartenant a l\'utilisateur </item>
-        <item>possédant comme id </item>
-        <item>validez l\'ordre </item>
-        <item>
-            signalement impossible ,cet utilisateur possede un cercle qui vous est superieur
-            .L\'utilisateur
-        </item>
-        <item>
-            signalement impossible , ce message appartient a un utilisateur qui possede un cercle
-            qui vous est superieur .Le message
-        </item>
-        <item>
-            signalement impossible , ce group appartient a un utilisateur qui possede un cercle
-            qui vous est superieur .Le group
-        </item>
-        <item>
-            signalement impossible ,le signalement de ce group / message a déja eu lieu .vous ne
-            pouvez signaler qu\'une seule fois un tel contenue
-        </item>
-        <item>
-            signalement impossible ,le signalement de l\'utilisateur a déja eu lieu ces
-            derniere 24
-            heures par un membre de T8
-        </item>
-    </string-array>
+    <!-- Le dialogue de signalement. Chaque phrase de confirmation ou de refus nomme le contenu signalé
+         (%1$s…), puis son auteur ; le refus vaut quand l'auteur a un cercle supérieur au signaleur -->
+    <string name="report_dialog_warning">Attention tous signalement est publique (ici pas de delation anonyme) ,tous
+        signalement vous coute 10 points , de plus vous ne pouvez pas signalez un membre
+        possedant un cercle superieur au votre .</string>
+    <string name="report_dialog_validate">validez l\'ordre</string>
+    <string name="report_dialog_confirm_group">Vous vous aprétez a signaler le groupe %1$s possédant comme id %2$s
+        appartenant a l\'utilisateur %3$s possédant comme id %4$s</string>
+    <string name="report_dialog_refused_group">signalement impossible , ce group appartient a un utilisateur qui
+        possede un cercle qui vous est superieur .Le group\n%1$s possédant comme id %2$s
+        appartenant a l\'utilisateur %3$s possédant comme id %4$s</string>
+    <string name="report_dialog_confirm_message">Vous vous aprétez a signaler le message possédant comme id %1$s
+        appartenant a l\'utilisateur %2$s possédant comme id %3$s</string>
+    <string name="report_dialog_refused_message">signalement impossible , ce message appartient a un utilisateur
+        qui possede un cercle qui vous est superieur .Le message possédant comme id %1$s
+        appartenant a l\'utilisateur %2$s possédant comme id %3$s</string>
+    <string name="report_dialog_confirm_user">Vous vous aprétez a signaler l\'utilisateur %1$s possédant comme id %2$s</string>
+    <string name="report_dialog_refused_user">signalement impossible ,cet utilisateur possede un cercle qui vous est
+        superieur .L\'utilisateur %1$s possédant comme id %2$s</string>
+    <string name="report_dialog_already_content">signalement impossible ,le signalement de ce group / message a déja eu lieu .vous ne
+        pouvez signaler qu\'une seule fois un tel contenue</string>
+    <string name="report_dialog_already_user">signalement impossible ,le signalement de l\'utilisateur a déja eu lieu ces
+        derniere 24 heures par un membre de T8</string>
+    <!-- Le décompte avant la fermeture de T8 : %1$d secondes -->
+    <string name="timer_remaining_start">%1$d\nsecondes restantes</string>
+    <string name="timer_remaining">%1$ds\nrestantes</string>
+    <!-- Les onglets de la fiche publique -->
+    <string name="public_info_tab_user">info user</string>
+    <string name="public_info_tab_group">info group</string>
+    <string name="public_info_tab_members">info user list</string>
+    <string name="public_info_tab_message">info message</string>
     <string-array name="value_reported">
         <item>Ho no</item>
         <item>En raison d\'un possible manquemant au régles de bonne conduite un membre de T8

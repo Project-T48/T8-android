@@ -1,3 +1,9 @@
+<!--
+    Le fond des panneaux. Il est teinté par le layout (android:backgroundTint="@color/t8_surface" : blanc en
+    clair, bleu-gris en sombre) ; ses couches de contours noirs translucides ne se voient presque plus une
+    fois teintées. Une forme à une seule couche (bg_panel, RS-51) changerait l'aspect des deux thèmes : à
+    décider avec des captures claire et sombre. Même chose pour shadow_type2 et shadow_type3.
+-->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape>

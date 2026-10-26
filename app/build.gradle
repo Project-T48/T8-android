@@ -22,6 +22,9 @@ android {
     buildFeatures {
         // se déclarait dans gradle.properties, ce qui n'est plus supporté
         buildConfig true
+        // une classe de liaison par layout (com.project_t48.t8.databinding) : les écrans refaits y lisent
+        // leurs vues, sans findViewById ni coquille d'identifiant ; les autres écrans restent comme ils sont
+        viewBinding true
     }
 
     compileOptions {

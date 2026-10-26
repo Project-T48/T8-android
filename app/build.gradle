@@ -67,7 +67,7 @@ dependencies {
     // Le client de HiF, et par lui le contrat d'échange (T6), le chiffrement (globalEncrypt-vector)
     // et Gson. C'est ce qui remplace les jars locaux disparus — globalEncrypt et logFacility ne
     // sont plus référencés depuis un disque qui n'existe plus.
-    implementation('com.projectt48:T7:0.0.3') {
+    implementation('com.projectt48:T7:0.0.4') {
         // globalEncrypt-core embarque Spring Security pour son BCrypt. T7 ne hache rien — c'est le
         // serveur qui hache, avec sel et coût — et cette chaîne pèse une dizaine de mégaoctets pour
         // du code que l'application n'atteint jamais.

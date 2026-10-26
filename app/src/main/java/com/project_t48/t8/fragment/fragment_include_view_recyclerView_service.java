@@ -14,6 +14,7 @@ import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.DisplayMetrics;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -84,6 +85,22 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class fragment_include_view_recyclerView_service implements fonctionT8Dialog.ListenerActionButtonChat, fonctionT8Dialog.ActionCamera, adapterInternalItemMessage.inflaterContentMedia, interfaceOnLoadMoreListener, fonctionPickerSelect.FonctionPickerResult {
 
+    private static final String TAG = "ChatController";
+
+    /**
+     * Ce que l'écran fait de l'arrivée des profils d'auteurs : rien, ils alimentent le cache.
+     */
+    private static final fonctionLoadUsers.listener IGNORE_PROFILES = new fonctionLoadUsers.listener() {
+        @Override
+        public void FinishedUserForGroup(@Nullable String idGroup, @Nullable enumRefKeyCommon keyCommon,
+                                         @Nullable ArrayList<modelGroup> groups) {
+        }
+
+        @Override
+        public void FinishedUserForRequestGroup(@Nullable ArrayList<modelRequestGroup> requestGroupUsers) {
+        }
+    };
+
     /**
      * La durée d'affichage d'un message, par auteur : celle de son cercle. Lue par les fils du flux comme
      * par l'affichage ; l'adaptateur et le minuteur des lignes la partagent.
@@ -107,10 +124,6 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
      */
     @NonNull
     private final View parent;
-    /**
-     * The Id user array list.
-     */
-    private final ArrayList<String> idUserArrayList = new ArrayList<>();
     private final HashMap<String, String> messageActualGroup = new HashMap<>();
     /**
      * Les vues du contrôleur : la zone de saisie, la liste des messages, la liste des pièces jointes
@@ -817,29 +830,26 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                 final String idGroup = getCurrentGroup().getIdGroup();
                 final ArrayList<modelMessageGroup> received = hashMapForMessage.get(idGroup);
 
-                try {
-                    if (received != null) {
-                        for (modelMessageGroup messageGroup : received) {
-                            if (messageGroup != null && !idUserArrayList.contains(messageGroup.getIdUser())) {
-                                idUserArrayList.add(messageGroup.getIdUser());
-                            }
+                // les auteurs de cette page seulement, chacun une fois : la liste du contrôleur gardait tous
+                // les auteurs vus depuis le début, et chaque page les redemandait tous
+                final ArrayList<String> authors = new ArrayList<>();
+                if (received != null) {
+                    for (modelMessageGroup messageGroup : received) {
+                        if (messageGroup != null && messageGroup.getIdUser() != null
+                                && !authors.contains(messageGroup.getIdUser())) {
+                            authors.add(messageGroup.getIdUser());
                         }
                     }
-                    // les profils alimentent le cache d'affichage ; l'écran n'attend rien de leur
-                    // arrivée, les messages sont déjà là
-                    new fonctionLoadUsers(context, new fonctionLoadUsers.listener() {
-                        @Override
-                        public void FinishedUserForGroup(String idGroup, enumRefKeyCommon keyCommon, ArrayList<modelGroup> groups) {
-
-                        }
-
-                        @Override
-                        public void FinishedUserForRequestGroup(ArrayList<modelRequestGroup> requestGroupUsers) {
-
-                        }
-                    }, idUserArrayList, idGroup).send();
-                } catch (Exception | Error e) {
-                    e.printStackTrace();
+                }
+                // les profils alimentent le cache d'affichage ; l'écran n'attend rien de leur
+                // arrivée, les messages sont déjà là
+                if (!authors.isEmpty()) {
+                    try {
+                        new fonctionLoadUsers(context, IGNORE_PROFILES, authors, idGroup).send();
+                    } catch (RuntimeException e) {
+                        // un profil manquant ne doit pas empêcher d'afficher la page : l'erreur se lit au journal
+                        Log.w(TAG, "profils des auteurs non demandés", e);
+                    }
                 }
 
                 final ArrayList<modelMessageGroup> current = getMapMessageGroups(idGroup);

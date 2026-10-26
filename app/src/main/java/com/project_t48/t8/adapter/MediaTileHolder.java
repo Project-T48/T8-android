@@ -29,7 +29,7 @@ import java.io.File;
  * vignette ; la tuile s'écrit maintenant une fois.
  *
  * <p>Chaque liste règle sa tuile à la création, par les méthodes qui se chaînent ({@link #size},
- * {@link #titled}, {@link #badged}) : la taille de la carte, ses coins et son ombre
+ * {@link #corners}, {@link #titled}, {@link #badged}) : la taille de la carte, ses coins et son ombre
  * appartiennent à l'écran qui l'utilise. À la liaison, elle donne la vignette, le badge, le nom et le
  * clic ; au recyclage, {@link #clearThumbnail()} rend le bitmap.
  */
@@ -65,6 +65,19 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
         final ViewGroup.LayoutParams params = itemView.getLayoutParams();
         params.width = widthDp > 0 ? px(widthDp) : widthDp;
         params.height = heightDp > 0 ? px(heightDp) : heightDp;
+        return this;
+    }
+
+    /**
+     * Les coins et l'ombre de la carte, en dp. {@code compatPadding} réserve la place de l'ombre
+     * autour de la carte, comme sur les anciennes versions d'Android.
+     */
+    @NonNull
+    public MediaTileHolder corners(int radiusDp, int elevationDp, boolean compatPadding) {
+        tile.setRadius(px(radiusDp));
+        tile.setCardElevation(px(elevationDp));
+        tile.setUseCompatPadding(compatPadding);
+        tile.setPreventCornerOverlap(true);
         return this;
     }
 

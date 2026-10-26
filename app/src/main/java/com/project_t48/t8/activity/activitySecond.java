@@ -37,6 +37,7 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.adapter.adapterInfoT8;
 import com.project_t48.t8.adapter.adapterMenu;
+import com.project_t48.t8.client.sessionLogout;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.projectt48.T6.model.modelVersionModule;
@@ -59,6 +60,7 @@ import com.project_t48.t8.interfaces.interfaceUpdateActivity;
 import com.project_t48.t8.model.modelInfoT8;
 import com.project_t48.t8.model.modelMenu;
 import com.projectt48.T6.model.modelUserUpdate;
+import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
@@ -345,12 +347,13 @@ public class activitySecond extends AppCompatActivity implements
         if (currentUser != null) name.setText(currentUser.getName());
 
         mDrawerList.addHeaderView(header, null, false);
-        drawerItem = new modelMenu[5];
+        drawerItem = new modelMenu[6];
         drawerItem[0] = new modelMenu(ContextCompat.getDrawable(this, R.drawable.question_answer), this.getResources().getString(R.string.item_menu_select_group), false);
         drawerItem[1] = new modelMenu(ContextCompat.getDrawable(this, R.drawable.build), this.getResources().getString(R.string.item_menu_newGroup), false);
         drawerItem[2] = new modelMenu(ContextCompat.getDrawable(this, R.drawable.news), this.getResources().getString(R.string.item_menu_new), false);
         drawerItem[3] = new modelMenu(ContextCompat.getDrawable(this, R.drawable.build), this.getResources().getString(R.string.item_menu_setting), false);
         drawerItem[4] = new modelMenu(ContextCompat.getDrawable(this, R.drawable.account_box), this.getResources().getString(R.string.item_menu_compte), false);
+        drawerItem[5] = new modelMenu(ContextCompat.getDrawable(this, R.drawable.exit_app), this.getResources().getString(R.string.item_menu_logout), false);
         adapter = new adapterMenu(this, R.layout.menu, drawerItem);
         mDrawerList.setAdapter(adapter);
 
@@ -453,6 +456,25 @@ public class activitySecond extends AppCompatActivity implements
     }
 
     /**
+     * Demande confirmation, puis déconnecte : la session et les clés de cet appareil sont effacées, les
+     * services de discussion arrêtés, et l'écran de connexion reprend la main.
+     */
+    private void confirmLogout() {
+        fonctionModificationInterface.DisplayDialog(this,
+                new fonctionT8Dialog(this).Popup_QuitteAction(this, R.string.logout_title,
+                        R.string.logout_message, R.string.logout_yes, R.string.logout_no, this::logout));
+    }
+
+    private void logout() {
+        sessionLogout.run(this);
+        stopService(new Intent(this, serviceGroup.class));
+        stopService(new Intent(this, serviceStartWebSocket.class));
+        startActivity(new Intent(this, activityFirst.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        finish();
+    }
+
+    /**
      * Select item.
      *
      * @param position the position
@@ -473,6 +495,10 @@ public class activitySecond extends AppCompatActivity implements
                 break;
             case 5:
                 new fonctionModificationInterface(this, this).replaceFragmentWithAnimation(mDrawerLayout, mDrawerList, fragmentUser.CustomInstance(), "FragmentResumeUser", R.anim.slide_start, R.anim.slide_end);
+                break;
+
+            case 6:
+                confirmLogout();
                 break;
 
             default:

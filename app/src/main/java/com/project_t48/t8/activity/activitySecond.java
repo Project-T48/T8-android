@@ -2,7 +2,6 @@ package com.project_t48.t8.activity;
 
 import static com.project_t48.t8.model.modelCommonWs.getReportModelIdUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
-import static com.project_t48.t8.model.modelCommonWs.isReady;
 
 import android.content.Intent;
 import android.graphics.Color;
@@ -13,7 +12,6 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
-import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.ListView;
@@ -35,7 +33,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
-import com.project_t48.t8.T8Context;
 import com.project_t48.t8.adapter.adapterInfoT8;
 import com.project_t48.t8.adapter.adapterMenu;
 import com.project_t48.t8.client.sessionLogout;
@@ -44,7 +41,6 @@ import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.PointsText;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
-import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.fonction.fonctionSecureDataForSQL;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
@@ -63,7 +59,7 @@ import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
 import com.project_t48.t8.shell.BackPressRule;
 import com.project_t48.t8.shell.ServerStatusPoller;
-import com.project_t48.t8.shell.ServiceUiState;
+import com.project_t48.t8.shell.ServiceStateButton;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
 import java.util.ArrayList;
@@ -79,9 +75,9 @@ public class activitySecond extends AppCompatActivity implements
      */
     private ListView mDrawerList;
     /**
-     * The Button check service global.
+     * Le bouton d'état du service global, dans l'en-tête du tiroir.
      */
-    private Button buttonCheckServiceGlobal;
+    private ServiceStateButton serviceButton;
     /**
      * Le dialogue que cet écran affiche (sortie, nouvelle version, déconnexion), pour le fermer quand
      * l'écran passe en pause ou est détruit : un dialogue qui survit à son activité la retient. Il se
@@ -146,43 +142,8 @@ public class activitySecond extends AppCompatActivity implements
      */
     public void checkServiceGlobal(@Nullable enumWs error) {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            if (buttonCheckServiceGlobal == null) return;
-            final boolean ready = isReady();
-            // fermer le flux est la suite d'une fin annoncée, pas un effet de l'affichage du bouton
-            if (ServiceUiState.mustCloseStream(ready, error)) webSocketHiF.disconnect();
-            bindServiceButton(ServiceUiState.of(ready, error));
+            if (serviceButton != null) serviceButton.show(error);
         });
-    }
-
-    /**
-     * Écrit le texte du bouton et ce qu'un appui y fait.
-     *
-     * <p>Les états « arrêté » et « échec » proposaient trois écouteurs : deux démarraient le service
-     * sans regarder s'il tournait, le troisième seulement s'il ne tournait pas. Les fins annoncées ont
-     * déjà arrêté le service (voir {@code webSocketHiF.disconnect}) : la garde ne bloque rien après
-     * elles, et évite un second démarrage quand l'écran vient de se construire pendant que le
-     * service démarre.
-     */
-    private void bindServiceButton(@NonNull ServiceUiState state) {
-        switch (state) {
-            case CONNECTED:
-                buttonCheckServiceGlobal.setText(R.string.service_state_connected);
-                buttonCheckServiceGlobal.setOnClickListener(v -> webSocketHiF.disconnect());
-                break;
-            case FAILED:
-                buttonCheckServiceGlobal.setText(R.string.service_state_failed);
-                buttonCheckServiceGlobal.setOnClickListener(v -> startWebSocketService());
-                break;
-            default:
-                buttonCheckServiceGlobal.setText(R.string.service_state_stopped);
-                buttonCheckServiceGlobal.setOnClickListener(v -> startWebSocketService());
-                break;
-        }
-    }
-
-    private void startWebSocketService() {
-        if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext())) return;
-        T8Context.getAppContext().startService(new Intent(T8Context.getAppContext(), serviceStartWebSocket.class));
     }
 
     /**
@@ -343,7 +304,7 @@ public class activitySecond extends AppCompatActivity implements
 
         LayoutInflater inflater = getLayoutInflater();
         ViewGroup header = (ViewGroup) inflater.inflate(R.layout.header_menu, mDrawerList, false);
-        buttonCheckServiceGlobal = header.findViewById(R.id.nav_header_check_global_service);
+        serviceButton = new ServiceStateButton(header.findViewById(R.id.nav_header_check_global_service));
 
         name = header.findViewById(R.id.nav_header_name_user);
         name.setTextColor(Color.WHITE);

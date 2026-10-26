@@ -196,17 +196,15 @@ public final class fonctionActionGroupSuivi {
      */
     private void refuse(@NonNull enumRefReturnInsertUpdateGroupSuivi outcome) {
         final int message = switch (outcome) {
-            case lawnLevel -> 1;
-            case userNo -> 2;
-            case numberConversRulesMax -> 3;
-            case countNo -> 4;
-            case requestNo -> 5;
-            default -> 6;
+            case lawnLevel -> R.string.group_action_refused_law_level;
+            case userNo -> R.string.group_action_refused_no_access;
+            case numberConversRulesMax -> R.string.group_action_refused_max_users;
+            case countNo -> R.string.group_action_refused_count;
+            case requestNo -> R.string.group_action_refused_not_allowed;
+            default -> R.string.group_action_refused_unknown;
         };
         // le message se créait sans être montré : le refus du serveur ne disait rien
-        fonctionSnackBarService.make(context,
-                context.getResources().getTextArray(R.array.actionResultGroupSuivi)[message],
-                Snackbar.LENGTH_SHORT).show();
+        fonctionSnackBarService.make(context, context.getString(message), Snackbar.LENGTH_SHORT).show();
 
         if (disposeProgressButton != null) disposeProgressButton.Dispose();
     }

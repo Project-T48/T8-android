@@ -353,26 +353,22 @@
     <string name="group_leave_message">Voulez vous vraiment quitter le groupe %1$s Tout retour en arrière sera impossible</string>
 
 
-    <string-array name="actionResultGroupSuivi">
-        <item>réussite de l\'opération relecture connection à vos groupes suivis, attendez s\'il
-            vous plait</item>
-        <item>niveau de droit insufisant ,impossible de continué</item>
-        <item>vous ne possedé pas de droit acess a cette action ,impossible de continué</item>
-        <item>nombre maximum d\'utilisateur déja ateint ,impossible de continué</item>
-        <item>echec par nombre (etes vous sur d\'avoir suivis les regles),impossible de
-            continué</item>
-        <item>action non permise dans ce type de group,impossible de continué</item>
-        <item>erreur improbable veuiller retanté ulterieurement,impossible de continué</item>
-    </string-array>
+    <!-- Pourquoi le serveur a refusé une action sur un groupe suivi (voir fonctionActionGroupSuivi) -->
+    <string name="group_action_refused_law_level">niveau de droit insufisant ,impossible de continué</string>
+    <string name="group_action_refused_no_access">vous ne possedé pas de droit acess a cette action ,impossible de continué</string>
+    <string name="group_action_refused_max_users">nombre maximum d\'utilisateur déja ateint ,impossible de continué</string>
+    <string name="group_action_refused_count">echec par nombre (etes vous sur d\'avoir suivis les regles),impossible de
+        continué</string>
+    <string name="group_action_refused_not_allowed">action non permise dans ce type de group,impossible de continué</string>
+    <string name="group_action_refused_unknown">erreur improbable veuiller retanté ulterieurement,impossible de continué</string>
 
-    <string-array name="registerResultGroupSuivi">
-        <item>connection impossible ,bannissement detecter sur le group </item>
-        <item>connection impossible ,inscription incomplete sur le group </item>
-        <item>connection impossible ,inscription suprimé sur le group </item>
-        <item>connection impossible ,niveau de droit incompatible</item>
-        <item>connection impossible ,trop d\'utilisteur  sur le group </item>
-        <item>connection impossible ,erreur oscurs sur le group</item>
-    </string-array>
+    <!-- Pourquoi un groupe suivi ne s'ouvre pas à la connexion : %1$s est le nom du groupe -->
+    <string name="group_register_banned">connection impossible ,bannissement detecter sur le group %1$s</string>
+    <string name="group_register_request">connection impossible ,inscription incomplete sur le group %1$s</string>
+    <string name="group_register_deleted">connection impossible ,inscription suprimé sur le group %1$s</string>
+    <string name="group_register_law_level">connection impossible ,niveau de droit incompatible %1$s</string>
+    <string name="group_register_too_many">connection impossible ,trop d\'utilisteur  sur le group %1$s</string>
+    <string name="group_register_unknown">connection impossible ,erreur oscurs sur le group %1$s</string>
 
 
     <string-array name="spiner_setting">

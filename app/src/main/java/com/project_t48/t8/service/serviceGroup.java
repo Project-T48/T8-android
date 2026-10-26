@@ -535,7 +535,6 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 idUser, null, null, null);
 
         if (registeredGroups != null) {
-            final String[] results = resources.getStringArray(R.array.registerResultGroupSuivi);
             for (modelGroup group : registeredGroups) {
                 if (group == null || group.getInfoUser() == null) continue;
 
@@ -544,14 +543,13 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
                 switch (status) {
                     // chaque état a le texte qui le dit : le serveur répond lawnLevel quand les niveaux de droit
-                    // diffèrent (results[3]) et tooManyUser quand le groupe est plein (results[4]) ; les textes
-                    // étaient décalés d'un rang, et « jamais inscrit » disait « niveau de droit incompatible »
-                    case banned -> displayNotification(results[0] + group.getName());
-                    case delete -> displayNotification(results[2] + group.getName());
-                    case never -> displayNotification(results[5] + group.getName());
-                    case lawnLevel -> displayNotification(results[3] + group.getName());
-                    case tooManyUser -> displayNotification(results[4] + group.getName());
-                    case request -> displayNotification(results[1] + group.getName());
+                    // diffèrent et tooManyUser quand le groupe est plein
+                    case banned -> displayNotification(resources.getString(R.string.group_register_banned, group.getName()));
+                    case delete -> displayNotification(resources.getString(R.string.group_register_deleted, group.getName()));
+                    case never -> displayNotification(resources.getString(R.string.group_register_unknown, group.getName()));
+                    case lawnLevel -> displayNotification(resources.getString(R.string.group_register_law_level, group.getName()));
+                    case tooManyUser -> displayNotification(resources.getString(R.string.group_register_too_many, group.getName()));
+                    case request -> displayNotification(resources.getString(R.string.group_register_request, group.getName()));
                     case suivi -> fonctionUserPreferences.updateGroupByType(group);
                     default -> {
                     }

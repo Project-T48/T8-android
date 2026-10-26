@@ -1,34 +1,22 @@
 package com.project_t48.t8.adapter;
 
-import static android.view.View.GONE;
-import static android.view.View.VISIBLE;
 import static com.project_t48.t8.model.modelCommonWs.getKnownUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.app.Activity;
 import android.view.LayoutInflater;
-import android.view.View;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
-import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.cardview.widget.CardView;
-import androidx.constraintlayout.widget.ConstraintLayout;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.fonctionLoadUsers;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
-import com.project_t48.t8.fonction.fonctionDate;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.fonction.UserAvatarLoader;
-import com.project_t48.t8.fonction.Views;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelRequestGroup;
 import com.projectt48.T6.model.modelUserExtra;
@@ -48,11 +36,6 @@ import java.util.List;
 public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoadUsers.listener {
 
     private static final int TYPE_GROUP = 1, TYPE_SUIVI = 0, TYPE_REQUEST = 2;
-    /**
-     * La taille demandée pour l'avatar d'une ligne (la vue en fait 50) : le double, comme avant, pour
-     * rester net sur un écran dense.
-     */
-    private static final int AVATAR_DP = 100;
 
     private final GroupRowActions actions;
     private final Activity activity;
@@ -176,7 +159,8 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
         final LayoutInflater inflater = LayoutInflater.from(parent.getContext());
         final int type = getItemType();
         if (type == TYPE_REQUEST) return UserRequestRowHolder.inflate(inflater, parent);
-        return new GroupRowHolder(inflater.inflate(R.layout.item_group, parent, false), type == TYPE_SUIVI);
+        return GroupRowHolder.inflate(inflater, parent, type == TYPE_SUIVI, actions,
+                reportBanner::isReadAllowed, this::removeById);
     }
 
     /**
@@ -349,15 +333,6 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
     }
 
     /**
-     * L'avatar de l'utilisateur, ou rien tant que son profil n'est pas connu. La ligne recyclée ne
-     * garde pas l'avatar du groupe précédent pendant le téléchargement, et chaque ligne recharge le
-     * sien : le rafraîchissement des autres lignes du même auteur n'est plus nécessaire.
-     */
-    private void showAvatar(@NonNull ImageView image, @Nullable modelUserWs user) {
-        UserAvatarLoader.load(image, user, AVATAR_DP);
-    }
-
-    /**
      * Lie la ligne d'une demande d'adhésion à un groupe privé.
      */
     private void bindRequest(@NonNull UserRequestRowHolder row, @Nullable modelRequestGroup requestGroup) {
@@ -381,137 +356,6 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
                         progress, position, this::replaceRequest),
                 (progress, position) -> actions.answer(group, userRequest, enumRefActionGroupSuivi.suivi,
                         progress, position, this::replaceRequest));
-    }
-
-    /**
-     * La ligne d'un groupe, pour tous les onglets. Dans l'onglet des groupes suivis, elle ouvre le
-     * groupe au clic et montre les boutons « purger » et « quitter » ; ailleurs ces deux boutons restent
-     * masqués et la ligne n'a que l'avatar de l'auteur comme action.
-     */
-    class GroupRowHolder extends RecyclerView.ViewHolder {
-
-        private final TextView dateView;
-        private final TextView name_groupe;
-        private final ImageView image_user;
-        final CardView cardViewGroup;
-        private final ConstraintLayout background;
-        private final RecyclerView tags;
-        private final adapterGroupTag tagsAdapter;
-        private final TextView infoReportItemGroup;
-        private final FrameLayout frameLayout;
-        private final ImageButton purge;
-        private final ImageButton remove;
-        /**
-         * Vrai pour la ligne d'un groupe suivi.
-         */
-        private final boolean followed;
-        /**
-         * Les paramètres de la ligne affichée, remis quand une ligne masquée est réutilisée.
-         */
-        @Nullable
-        private final ViewGroup.LayoutParams shownParams;
-        private boolean rowVisible = true;
-
-        GroupRowHolder(@NonNull View itemView, boolean followed) {
-            super(itemView);
-            this.followed = followed;
-            cardViewGroup = itemView.findViewById(R.id.cardViewGroup);
-            background = itemView.findViewById(R.id.layout_group_item);
-            image_user = itemView.findViewById(R.id.PhotoUser);
-            name_groupe = itemView.findViewById(R.id.Connected);
-            dateView = itemView.findViewById(R.id.Date);
-            tags = itemView.findViewById(R.id.tags);
-            infoReportItemGroup = itemView.findViewById(R.id.infoReportItemGroup);
-            frameLayout = itemView.findViewById(R.id.item_group);
-            purge = itemView.findViewById(R.id.ButtonPurge);
-            remove = itemView.findViewById(R.id.buttonRemove);
-            shownParams = itemView.getLayoutParams();
-
-            // seul le nom prend la couleur choisie par l'utilisateur, une fois à la création : les fonds de la
-            // carte et de la ligne sont dans le layout
-            fonctionUserPreferences.tintAccent(name_groupe);
-
-            // un holder garde le même type de ligne toute sa vie : les boutons se posent une fois
-            Views.setVisible(purge, followed);
-            Views.setVisible(remove, followed);
-            if (followed) {
-                // les boutons occupent déjà le haut de la ligne suivie : sa carte est plus serrée
-                removeTopMargin(name_groupe);
-                removeTopMargin(tags);
-            }
-
-            // le gestionnaire et l'adaptateur des étiquettes ne changent pas d'une liaison à l'autre
-            tagsAdapter = new adapterGroupTag();
-            tags.setLayoutManager(new LinearLayoutManager(itemView.getContext(), LinearLayoutManager.HORIZONTAL, false));
-            tags.setAdapter(tagsAdapter);
-        }
-
-        private void removeTopMargin(@NonNull View view) {
-            ((ViewGroup.MarginLayoutParams) view.getLayoutParams()).topMargin = 0;
-        }
-
-        /**
-         * Montre ou masque toute la ligne. Une ligne masquée l'est aussi dans sa taille : GONE seul
-         * laisserait la liste lui réserver sa hauteur.
-         */
-        void setRowVisible(boolean visible) {
-            if (visible == rowVisible) return;
-            rowVisible = visible;
-            if (visible) {
-                itemView.setLayoutParams(shownParams != null ? shownParams
-                        : new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, RecyclerView.LayoutParams.WRAP_CONTENT));
-                itemView.setVisibility(VISIBLE);
-            } else {
-                itemView.setVisibility(GONE);
-                itemView.setLayoutParams(new RecyclerView.LayoutParams(0, 0));
-            }
-        }
-
-        /**
-         * Lie la ligne à un groupe. Toute vue qu'une liaison précédente a pu masquer est remontrée.
-         */
-        void bind(@Nullable modelGroup item) {
-            if (item == null) {
-                setRowVisible(false);
-                return;
-            }
-
-            // un groupe signalé reste caché tant que l'utilisateur n'a pas accepté de lire ces contenus
-            final boolean reported = item.isReported();
-            final boolean readAllowed = reportBanner.isReadAllowed();
-            setRowVisible(!(reported && !readAllowed));
-
-            final boolean reportShown = reported && readAllowed;
-            if (reportShown) {
-                infoReportItemGroup.setText(R.string.media_13_circle_read_true);
-            }
-            Views.setVisible(infoReportItemGroup, reportShown);
-
-            frameLayout.setVisibility(VISIBLE);
-            background.setVisibility(VISIBLE);
-            name_groupe.setText(item.getName());
-            dateView.setText(new fonctionDate(activity).convertMilisecond(item.getDate(), false));
-
-            showAvatar(image_user, getUserService(item.getIdUser()));
-            image_user.setOnClickListener(v -> actions.openAuthorSheet(v, item.getIdUser(), item));
-
-            final ArrayList<String> itemTags = item.getTags();
-            final boolean hasTags = itemTags != null && !itemTags.isEmpty();
-            tagsAdapter.setAll(hasTags ? itemTags : null);
-            Views.setVisible(tags, hasTags);
-
-            if (followed) bindFollowed(item);
-        }
-
-        /**
-         * Ce que seule la ligne d'un groupe suivi fait : ouvrir le groupe, le purger, le quitter.
-         */
-        private void bindFollowed(@NonNull modelGroup item) {
-            cardViewGroup.setOnClickListener(v -> actions.open(item));
-            purge.setOnClickListener(v -> actions.purge(item));
-            // la ligne se retire par l'identifiant du groupe : sa position a pu changer depuis le clic
-            remove.setOnClickListener(v -> actions.leave(item, () -> removeById(item.getIdGroup())));
-        }
     }
 
 }

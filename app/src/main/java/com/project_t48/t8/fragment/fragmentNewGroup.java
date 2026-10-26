@@ -48,16 +48,15 @@ import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.model.PickerItem;
+import com.project_t48.t8.newgroup.NewGroupForm;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelUserWs;
 
 import java.io.File;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.time.Clock;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * The type Fragment new group.
@@ -70,12 +69,6 @@ public class fragmentNewGroup extends Fragment
      * Les types de groupe, dans l'ordre du sélecteur (R.array.spiner_groupe).
      */
     private static final enumTypeGroup[] TYPES = {enumTypeGroup.Public, enumTypeGroup.Protected, enumTypeGroup.Private};
-
-    /**
-     * Une étiquette : lettres (accents compris), chiffres, tiret et soulignement, terminée par un blanc
-     * ou par la fin de la saisie. Le groupe 2 est vide quand c'est la fin de la saisie.
-     */
-    private static final Pattern TAG = Pattern.compile("([\\p{L}\\p{N}_-]+)(\\s|$)");
 
     /**
      * Le dossier distant du fond d'un groupe, sous {@code ressources_Group_<idGroup>/}, et le nom du
@@ -172,21 +165,6 @@ public class fragmentNewGroup extends Fragment
         if (bound) return;
         bound = true;
         affichage();
-    }
-
-    /**
-     * Les étiquettes saisies, sans doublon et dans l'ordre. Sans {@code includeLast}, la dernière n'est
-     * prise que si un blanc la termine (elle est encore en cours de saisie) ; à la validation, elle
-     * compte aussi.
-     */
-    @NonNull
-    private static ArrayList<String> parseTags(@NonNull String text, boolean includeLast) {
-        final LinkedHashSet<String> tags = new LinkedHashSet<>();
-        final Matcher matcher = TAG.matcher(text);
-        while (matcher.find()) {
-            if (includeLast || !matcher.group(2).isEmpty()) tags.add(matcher.group(1));
-        }
-        return new ArrayList<>(tags);
     }
 
     /**
@@ -308,7 +286,7 @@ public class fragmentNewGroup extends Fragment
                 if (!message.isEmpty()) {
                     tags.setVisibility(View.VISIBLE);
                     // seules les étiquettes terminées par un blanc s'affichent en puces
-                    groupTag.setAll(parseTags(message, false));
+                    groupTag.setAll(NewGroupForm.parseTags(message, false));
                 } else {
                     tags.setVisibility(View.GONE);
                     groupTag.setAll(null);
@@ -352,36 +330,19 @@ public class fragmentNewGroup extends Fragment
 
         validation.setOnClickListener(v -> {
             // les champs obligatoires doivent être remplis : chacun de ceux qui manquent est signalé
-            final String name = nom_edit.getText().toString().trim();
-            final String descriptif = descriptif_edit.getText().toString().trim();
-            // la dernière étiquette compte même sans blanc après elle
-            final ArrayList<String> tagsEntered = parseTags(edit_tag.getText().toString(), true);
-            boolean missing = false;
-            if (name.isEmpty()) {
-                markMissing(nom_edit);
-                missing = true;
-            }
-            if (descriptif.isEmpty()) {
-                markMissing(descriptif_edit);
-                missing = true;
-            }
-            if (tagsEntered.isEmpty()) {
-                markMissing(edit_tag);
-                missing = true;
-            }
-            if (missing) return;
+            final NewGroupForm form = NewGroupForm.read(nom_edit.getText(), descriptif_edit.getText(),
+                    edit_tag.getText(), value_spinner);
+            final Set<NewGroupForm.Field> missing = form.validate();
+            if (missing.contains(NewGroupForm.Field.NAME)) markMissing(nom_edit);
+            if (missing.contains(NewGroupForm.Field.DESCRIPTION)) markMissing(descriptif_edit);
+            if (missing.contains(NewGroupForm.Field.TAGS)) markMissing(edit_tag);
+            if (!missing.isEmpty()) return;
 
             disposeProgressButton.left();
             final String userId = fonctionUserPreferences.getIdUserCurrent();
             String id_group = fonctionIdUtil.generate(enumLength.idMedium);
-            modelGroup group = new modelGroup();
-            group.setDescriptif(descriptif);
-            group.setName(name);
-            group.setIdGroup(id_group);
-            group.setIdUser(userId);
-            group.setTags(tagsEntered);
-            group.setTypeGroup(value_spinner);
-            group.setDate(System.currentTimeMillis());
+            // le groupe est daté à la validation, non à l'affichage de l'écran
+            modelGroup group = form.toGroup(id_group, userId, Clock.systemDefaultZone());
 
             // le fond est déposé sur le serveur de ressources : le groupe porte son adresse, pas le chemin
             // local, que les autres appareils ne peuvent pas lire

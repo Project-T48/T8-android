@@ -7,32 +7,31 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.project_t48.t8.R;
-import com.project_t48.t8.adapter.adapterResumeUser;
+import com.project_t48.t8.databinding.ResumeUserConnectedBinding;
+import com.project_t48.t8.fonction.UserAvatarLoader;
 import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.fonction.UserAvatarLoader;
 import com.project_t48.t8.model.modelCommonWs;
+import com.project_t48.t8.profile.ProfilePagerAdapter;
 import com.project_t48.t8.profile.ProfileViewModel;
 import com.projectt48.T6.enums.enumRefUserUpdate;
 import com.projectt48.T6.model.modelUserUpdate;
-import com.projectt48.T6.model.modelUserWs;
-
-import java.util.ArrayList;
 
 /**
- * The type Fragment user.
+ * L'écran du profil : la photo de l'utilisateur et, dessous, les onglets Compte, Cercle et Achats.
+ *
+ * <p>Il pose l'état qu'ils partagent ({@link ProfileViewModel}), le relit à chaque création de sa vue et lui
+ * transmet les modifications que le flux annonce ; les onglets l'observent.
  */
 public class fragmentUser extends Fragment {
 
@@ -45,36 +44,10 @@ public class fragmentUser extends Fragment {
     private static final int PURCHASE_TAB = 2;
 
     /**
-     * The User.
+     * Les vues de l'écran, de {@link #onCreateView} à {@link #onDestroyView}.
      */
     @Nullable
-    private ImageView user;
-    /**
-     * The Root view.
-     */
-    @Nullable
-    private View rootView;
-/**
- * The User hash map.
- */
-/**
- * The Model for user.
- */
-    /**
-     * The Tab layout.
-     */
-    @Nullable
-    private TabLayout tabLayout;
-    /**
-     * The View pager.
-     */
-    @Nullable
-    private ViewPager2 viewPager;
-    /**
-     * Les pages du profil, créées avec la vue.
-     */
-    @Nullable
-    private adapterResumeUser adapterResumeUser;
+    private ResumeUserConnectedBinding views;
     /**
      * Le lien entre les onglets et les pages, détaché avec la vue.
      */
@@ -88,38 +61,29 @@ public class fragmentUser extends Fragment {
      */
     @NonNull
     public static fragmentUser CustomInstance() {
-        fragmentUser fragmentResumeUser = new fragmentUser();
-        Bundle bdl = new Bundle(0);
-        fragmentResumeUser.setArguments(bdl);
-        return fragmentResumeUser;
+        return new fragmentUser();
     }
 
     /**
-     * Notify user change.
+     * Relaie au profil une modification annoncée par le flux. Celle de la photo ne concerne pas les
+     * onglets : seul l'avatar du haut change. Les autres vont à l'état partagé, qui ne retient que celles
+     * de l'utilisateur connecté : le flux annonce aussi les modifications des autres membres.
      *
      * @param modelUserUpdate the model user update
      */
     public void notifyUserChange(modelUserUpdate modelUserUpdate) {
-        // le flux annonce aussi les modifications des autres membres : ce profil est celui de l'utilisateur
-        // connecté, et le nom d'un autre ne doit ni s'y écrire ni fermer la fenêtre de modification ouverte
-        if (!fonctionUserPreferences.getIdUserCurrent().equals(modelUserUpdate.getIdUser())) return;
         if (modelUserUpdate.getRefUpdate() == enumRefUserUpdate.photo) {
-            // la photo ne concerne pas les onglets : seul l'avatar du haut change. Le profil et le bitmap
-            // en mémoire sont déjà à jour, init() retélécharge l'image de la nouvelle adresse.
-            if (rootView != null && isAdded()) init();
+            // le profil et le bitmap en mémoire sont déjà à jour, init() retélécharge l'image de la
+            // nouvelle adresse
+            if (views != null && isAdded()
+                    && fonctionUserPreferences.getIdUserCurrent().equals(modelUserUpdate.getIdUser())) {
+                init();
+            }
             return;
         }
-        if (adapterResumeUser != null) adapterResumeUser.modifyUser(modelUserUpdate);
-    }
-
-    /**
-     * On create.
-     *
-     * @param savedInstanceState the saved instance state
-     */
-    @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+        if (views != null && isAdded()) {
+            new ViewModelProvider(this).get(ProfileViewModel.class).onUserUpdate(modelUserUpdate);
+        }
     }
 
     /**
@@ -130,18 +94,14 @@ public class fragmentUser extends Fragment {
      * @param savedInstanceState the saved instance state
      * @return the view
      */
+    @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        rootView = null;
-        rootView = inflater.inflate(R.layout.resume_user_connected, container, false);
+        views = ResumeUserConnectedBinding.inflate(inflater, container, false);
         // l'état partagé des onglets est relu à chaque vue : revenu sur l'écran, il n'a pas reçu ce que le
         // flux a annoncé entre-temps, alors que les préférences, elles, sont à jour
         new ViewModelProvider(this).get(ProfileViewModel.class).reload();
-        user = rootView.findViewById(R.id.imageView_user);
         init();
-
-        tabLayout = rootView.findViewById(R.id.tabLayout);
-        viewPager = rootView.findViewById(R.id.pager_user);
-        return rootView;
+        return views.getRoot();
     }
 
     /**
@@ -152,14 +112,11 @@ public class fragmentUser extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        if (viewPager == null || tabLayout == null) return;
-
         // un utilisateur signalé n'a pas la page des achats
-        final boolean report = fonctionUser.checkReportUserActual(getContext(), modelCommonWs.getReportModelIdUser(fonctionUserPreferences.getIdUserCurrent()), false);
-        adapterResumeUser = new adapterResumeUser(getChildFragmentManager(), getViewLifecycleOwner().getLifecycle(), report ? 2 : 3);
-        viewPager.setAdapter(adapterResumeUser);
+        final boolean report = fonctionUser.checkReportUserActual(requireContext(), modelCommonWs.getReportModelIdUser(fonctionUserPreferences.getIdUserCurrent()), false);
+        views.pagerUser.setAdapter(new ProfilePagerAdapter(getChildFragmentManager(), getViewLifecycleOwner().getLifecycle(), !report));
 
-        tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+        views.tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(@NonNull TabLayout.Tab tab) {
                 showPurchaseTab(tab.getPosition());
@@ -178,13 +135,13 @@ public class fragmentUser extends Fragment {
         });
 
         final int blue = ContextCompat.getColor(requireContext(), R.color.color_Blue_Dark);
-        tabMediator = new TabLayoutMediator(tabLayout, viewPager, (tab, position) -> {
+        tabMediator = new TabLayoutMediator(views.tabLayout, views.pagerUser, (tab, position) -> {
             tab.setText(TAB_NAMES[position]);
             tab.setIcon(TAB_ICONS[position]);
             if (tab.getIcon() != null) tab.getIcon().setColorFilter(blue, PorterDuff.Mode.SRC_IN);
         });
         tabMediator.attach();
-        showPurchaseTab(tabLayout.getSelectedTabPosition());
+        showPurchaseTab(views.tabLayout.getSelectedTabPosition());
     }
 
     /**
@@ -194,8 +151,8 @@ public class fragmentUser extends Fragment {
      * a plus rien à chercher ni de plantage possible.
      */
     private void showPurchaseTab(int selected) {
-        if (tabLayout == null) return;
-        final TabLayout.Tab purchase = tabLayout.getTabAt(PURCHASE_TAB);
+        if (views == null) return;
+        final TabLayout.Tab purchase = views.tabLayout.getTabAt(PURCHASE_TAB);
         if (purchase != null) purchase.view.setVisibility(selected == 0 ? View.GONE : View.VISIBLE);
     }
 
@@ -207,33 +164,20 @@ public class fragmentUser extends Fragment {
     public void onDestroyView() {
         if (tabMediator != null) tabMediator.detach();
         tabMediator = null;
-        if (viewPager != null) viewPager.setAdapter(null);
-        viewPager = null;
-        adapterResumeUser = null;
-        tabLayout = null;
-        user = null;
-        rootView = null;
+        if (views != null) views.pagerUser.setAdapter(null);
+        views = null;
         super.onDestroyView();
-    }
-
-    /**
-     * On resume.
-     */
-    @Override
-    public void onResume() {
-        super.onResume();
     }
 
     /**
      * Init.
      */
     private void init() {
-        if (user == null) return;
+        if (views == null) return;
         // le profil peut ne pas être chargé : l'avatar reste vide au lieu d'ajouter un élément nul à la liste.
         // La bordure est celle de tous les avatars : le cyan du seul cas « photo en cache » n'avait pas de pendant
         // quand la photo se téléchargeait (voir la Javadoc de UserAvatarLoader).
-        UserAvatarLoader.load(user, getUserService(fonctionUserPreferences.getIdUserCurrent()), 100);
+        UserAvatarLoader.load(views.imageViewUser, getUserService(fonctionUserPreferences.getIdUserCurrent()), 100);
     }
 
 }
-

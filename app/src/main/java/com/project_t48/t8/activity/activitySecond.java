@@ -7,6 +7,7 @@ import static com.project_t48.t8.model.modelCommonWs.isReady;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
@@ -63,6 +64,7 @@ import com.project_t48.t8.model.modelMenu;
 import com.projectt48.T6.model.modelUserUpdate;
 import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
+import com.project_t48.t8.shell.BackPressRule;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
 import java.util.ArrayList;
@@ -148,9 +150,9 @@ public class activitySecond extends AppCompatActivity implements
      */
     private RecyclerView recyclerViewInfoT8;
     /**
-     * The Time back pressed.
+     * L'instant (horloge monotone) du dernier appui sur retour annoncé par le message « appuyez encore ».
      */
-    private long TimeBackPressed;
+    private long lastBackPress = BackPressRule.NEVER;
     /**
      * The Point.
      */
@@ -557,16 +559,14 @@ public class activitySecond extends AppCompatActivity implements
      * l'activité se terminait avant que le double appui ait la moindre chance d'être détecté.
      */
     private void handleBackPressed() {
-        try {
-            if (TimeBackPressed + 2000 > System.currentTimeMillis()) {
-                fonctionModificationInterface.DisplayDialog(this,
-                        new fonctionT8Dialog(this).Popup_QuitteAction(this, R.string.BackTitleExit,
-                                R.string.BackInfoExit, null));
-            } else {
-                fonctionSnackBarService.make(this, this.getResources().getString(R.string.BackTimeExit), Snackbar.LENGTH_LONG).show();
-                TimeBackPressed = System.currentTimeMillis();
-            }
-        } catch (Exception ignored) {
+        final long now = SystemClock.elapsedRealtime();
+        if (BackPressRule.isSecondPress(lastBackPress, now)) {
+            fonctionModificationInterface.DisplayDialog(this,
+                    new fonctionT8Dialog(this).Popup_QuitteAction(this, R.string.BackTitleExit,
+                            R.string.BackInfoExit, null));
+        } else {
+            fonctionSnackBarService.make(this, this.getResources().getString(R.string.BackTimeExit), Snackbar.LENGTH_LONG).show();
+            lastBackPress = now;
         }
     }
 

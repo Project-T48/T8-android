@@ -40,6 +40,9 @@
 
     <color name="color_Light_Green">#64DD17</color> <!-- A700 -->
 
+    <!-- La bordure des avatars d'utilisateurs : le vert que les adaptateurs codaient en dur ("#7CB342") -->
+    <color name="color_Green_Avatar">#7CB342</color> <!-- Light Green 600 -->
+
     <color name="color_Orange">#FF9100</color> <!-- A400 -->
 
     <color name="color_Grey_var_3">#424242</color> <!-- 800 -->

@@ -16,10 +16,9 @@
     <color name="t8_background">#FAFAFA</color>
     <color name="t8_primary">@color/color_Blue_Light</color>
     <color name="t8_primary_dark">@color/color_Blue_Dark</color>
+    <!-- le fond du tiroir, et la teinte du bouton du bandeau d'information quand une carte attend -->
+    <color name="t8_menu_background">@color/color_White</color>
 
-    <!-- color du menu -->
-    <color name="background_menu_clearTheme">#FFFFFF</color>
-    <color name="background_menu_DarkTheme">#434650</color>
     <!-- l'entrée du tiroir qui désigne la page affichée : le bleu clair du thème, en transparence -->
     <color name="drawer_item_checked">#3300B0FF</color>
 

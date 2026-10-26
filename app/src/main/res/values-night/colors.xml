@@ -10,5 +10,6 @@
     <color name="t8_background">@color/color_Grey_var_4</color>
     <color name="t8_primary">@color/color_Grey_var_3</color>
     <color name="t8_primary_dark">@color/color_Grey_var_4</color>
+    <color name="t8_menu_background">#434650</color>
 
 </resources>

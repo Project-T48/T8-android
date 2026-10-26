@@ -13,7 +13,6 @@ import androidx.drawerlayout.widget.DrawerLayout;
 
 import com.google.android.material.navigation.NavigationView;
 import com.project_t48.t8.R;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
 
 /**
  * Le tiroir de l'écran principal : un {@code NavigationView} dont l'en-tête est {@code header_menu} et
@@ -81,10 +80,7 @@ public final class DrawerController {
         layout = activity.findViewById(R.id.layoutSecondPanel);
         navigation = activity.findViewById(R.id.left_drawer);
 
-        if (!fonctionUserPreferences.isDarkTheme())
-            fonctionUserPreferences.ApplyThemeForView(navigation, R.color.background_menu_clearTheme);
-        else
-            fonctionUserPreferences.ApplyThemeForView(navigation, R.color.background_menu_DarkTheme);
+        // le fond du tiroir vient du thème (t8_menu_background, activity_second_panel.xml), plus d'un « if » (AC-10)
         // les icônes portent leur propre teinte (colorControlNormal) : le tiroir ne la remplace pas
         navigation.setItemIconTintList(null);
         navigation.setNavigationItemSelectedListener(this::onItemSelected);

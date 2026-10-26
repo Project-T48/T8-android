@@ -52,6 +52,7 @@ public class ThemeColorsTest {
         EXPECTED.put("t8_background", new String[]{"#FAFAFA", "#212121"});
         EXPECTED.put("t8_primary", new String[]{"#2196F3", "#424242"});
         EXPECTED.put("t8_primary_dark", new String[]{"#2962FF", "#212121"});
+        EXPECTED.put("t8_menu_background", new String[]{"#FFFFFF", "#434650"});
     }
 
     private static Path res() {

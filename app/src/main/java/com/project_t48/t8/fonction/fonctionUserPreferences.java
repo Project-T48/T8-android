@@ -1058,7 +1058,9 @@ public class fonctionUserPreferences {
             color = Style;
         }
         try {
-            view.setBackgroundTintList(appContext().getResources().getColorStateList(color, null));
+            // les ressources de la vue, pas celles de l'application : une couleur sémantique (t8_*) change
+            // avec la configuration nuit/jour, que seul le contexte de la vue connaît à coup sûr
+            view.setBackgroundTintList(view.getContext().getResources().getColorStateList(color, null));
         } catch (Exception ignored) {
             view.setBackgroundTintList(ColorStateList.valueOf(color));
         }
@@ -1079,7 +1081,7 @@ public class fonctionUserPreferences {
             color = Style;
         }
         try {
-            cardView.setCardBackgroundColor(appContext().getResources().getColorStateList(color, null));
+            cardView.setCardBackgroundColor(cardView.getContext().getResources().getColorStateList(color, null));
         } catch (Exception ignored) {
             cardView.setCardBackgroundColor(ColorStateList.valueOf(color));
         }

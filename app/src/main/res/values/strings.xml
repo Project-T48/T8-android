@@ -481,6 +481,11 @@
         <item quantity="one">%d média non envoyé</item>
         <item quantity="other">%d médias non envoyés</item>
     </plurals>
+    <!-- Le solde de points : %1$s est déjà formaté selon la langue (voir PointsText) -->
+    <plurals name="user_points">
+        <item quantity="one">Vous avez %1$s point</item>
+        <item quantity="other">Vous avez %1$s points</item>
+    </plurals>
     <string name="item_menu_logout">Se déconnecter</string>
     <string name="logout_title">Se déconnecter ?</string>
     <string name="logout_message">Votre session et les clés de vos groupes seront effacées de cet appareil. Il faudra vous reconnecter pour retrouver vos discussions.</string>

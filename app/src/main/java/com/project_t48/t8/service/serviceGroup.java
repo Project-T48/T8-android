@@ -763,11 +763,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 } catch (NumberFormatException ignored) {
                     // un compteur qui n'est pas un nombre repart de zéro
                 }
-                if (nb == 0) {
-                    fonctionUserPreferences.ApplyThemeForView(counter, -1);
-                } else {
-                    fonctionUserPreferences.ApplyThemeForView(counter, R.color.color_Red_Light);
-                }
+                // « activé » : le compteur est rouge (bubble_counter_tint) dès qu'une notification est déjà comptée
+                counter.setActivated(nb != 0);
                 counter.setText(String.valueOf(nb + 1));
             }
             notifications.add(notificationWs);

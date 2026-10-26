@@ -272,7 +272,6 @@ public class ChatController {
             new fonctionModificationInterface(ctx, null).playCircleAnimation(parent, parent.getBackground(), null, false, true, () -> {
 
             });
-            fonctionUserPreferences.ApplyThemeForView(parent, -1);
             currentModelGroup = group;
 
             actualizeList();

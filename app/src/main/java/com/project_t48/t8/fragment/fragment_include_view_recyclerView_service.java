@@ -9,9 +9,7 @@ import android.content.Context;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
-import android.util.DisplayMetrics;
 import android.view.View;
-import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.ImageButton;
 import android.widget.EditText;
@@ -366,19 +364,16 @@ public class fragment_include_view_recyclerView_service {
             }
         });
         message_user.addTextChangedListener(textWatcher);
-        messagesContainer.setItemViewCacheSize(45);
+        // dix lignes détachées gardées pour un aller-retour de défilement : quarante-cinq, avec deux écrans
+        // de mise en page d'avance, retenaient pour une conversation de quoi remplir plusieurs écrans
+        messagesContainer.setItemViewCacheSize(10);
         messagesContainer.setNestedScrollingEnabled(false);
-        fonctionPreCachingLayoutManager layoutManager;
-        DisplayMetrics displayMetrics = new DisplayMetrics();
-        WindowManager windowManager = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
-        if (windowManager != null) {
-            windowManager.getDefaultDisplay().getMetrics(displayMetrics);
-        }
-        int height = displayMetrics.heightPixels;
-        layoutManager = new fonctionPreCachingLayoutManager(context);
+        // le dernier message est en bas. Le gestionnaire garde ses animations prédictives coupées : la
+        // liste est modifiée par le flux, et une insertion annoncée pendant une animation désaccorde
+        // RecyclerView. Son espace de mise en page d'avance est celui par défaut (600 px).
+        final fonctionPreCachingLayoutManager layoutManager = new fonctionPreCachingLayoutManager(context);
         layoutManager.setOrientation(LinearLayoutManager.VERTICAL);
         layoutManager.setStackFromEnd(true);
-        layoutManager.setExtraLayoutSpace(height * 2);
         messagesContainer.setLayoutManager(layoutManager);
         sendButton.setOnClickListener(v -> {
             if (getCurrentGroup() == null) return;

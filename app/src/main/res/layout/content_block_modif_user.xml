@@ -46,8 +46,7 @@
             app:layout_constraintBottom_toTopOf="@+id/buttonModif"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/labelModifView"
-            tools:ignore="SpeakableTextPresentCheck" />
+            app:layout_constraintTop_toBottomOf="@+id/labelModifView" />
 
         <CheckBox
             android:id="@+id/modifCheckbox"

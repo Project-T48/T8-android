@@ -23,7 +23,7 @@
     <ImageButton
         android:id="@+id/skip_display_photo_release"
         android:contentDescription="@string/camera_discard"
-        android:layout_width="42dp"
+        android:layout_width="48dp"
         android:layout_height="50dp"
         android:background="@drawable/delete"
         android:backgroundTint="@color/color_Red_Light"

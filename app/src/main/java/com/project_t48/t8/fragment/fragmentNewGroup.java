@@ -1,7 +1,5 @@
 package com.project_t48.t8.fragment;
 
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
-
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.text.Editable;
@@ -10,45 +8,38 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.AnimationUtils;
-import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityPermission;
-import com.project_t48.t8.adapter.adapterGroupT8;
-import com.project_t48.t8.adapter.adapterGroupTag;
-import com.project_t48.t8.fonction.fonctionCreateGroup;
-import com.project_t48.t8.fonction.fonctionDecodeBitmap;
-import com.projectt48.T6.enums.enumLength;
-import com.projectt48.T6.enums.enumRefMedia;
-import com.projectt48.T6.enums.enumTypeGroup;
+import com.project_t48.t8.databinding.FragmentNewGroupBinding;
 import com.project_t48.t8.fonction.fonctionButtonTextAnimator;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
-import com.project_t48.t8.fonction.fonctionDate;
+import com.project_t48.t8.fonction.fonctionCreateGroup;
+import com.project_t48.t8.fonction.fonctionDecodeBitmap;
 import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
 import com.project_t48.t8.fonction.fonctionIdUtil;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionPickerSelect;
 import com.project_t48.t8.fonction.fonctionProgressButton;
 import com.project_t48.t8.fonction.fonctionRounted;
-import com.project_t48.t8.fonction.UserAvatarLoader;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.model.PickerItem;
 import com.project_t48.t8.newgroup.GroupTypeSpinner;
 import com.project_t48.t8.newgroup.NewGroupForm;
+import com.project_t48.t8.newgroup.NewGroupPreview;
+import com.projectt48.T6.enums.enumLength;
+import com.projectt48.T6.enums.enumRefMedia;
+import com.projectt48.T6.enums.enumTypeGroup;
 import com.projectt48.T6.model.modelGroup;
-import com.projectt48.T6.model.modelUserWs;
 
 import java.io.File;
 import java.time.Clock;
@@ -57,7 +48,11 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The type Fragment new group.
+ * L'écran de création d'un groupe : le formulaire, l'aperçu de la ligne que le groupe aura dans la liste,
+ * et le choix d'un fond par la galerie ou la caméra.
+ *
+ * <p>Tout se lie dans {@link #onViewCreated}, une fois par vue : liée depuis {@code onResume}, la saisie
+ * ajoutait à chaque retour sur l'écran un écouteur de plus sur les mêmes champs.
  */
 public class fragmentNewGroup extends Fragment
         implements fonctionPickerSelect.FonctionPickerResult,
@@ -76,88 +71,42 @@ public class fragmentNewGroup extends Fragment
     private static final int BACKGROUND_MAX_KB = 500;
 
     /**
-     * The View.
+     * Les vues de l'écran, de {@link #onCreateView} à {@link #onDestroyView}.
      */
-    private View view;
+    @Nullable
+    private FragmentNewGroupBinding views;
     /**
-     * The Photo edit.
-     */
-    private ImageView galleryAdd, cameraAdd, /**
-     * The User logo.
-     */
-    user_logo;
-    /**
-     * The Nom edit.
-     */
-    private EditText nom_edit;
-    private EditText /**
-     * The Descriptif edit.
-     */
-            descriptif_edit;
-    private TextView /**
-     * The Name group.
-     */
-            name_group;
-    /**
-     * The Img decodable string.
+     * Le chemin local du fond choisi, ou une chaîne vide.
      */
     private volatile String imgDecodableString = "";
-    /**
-     * Vrai une fois l'écran lié à ses vues : la liaison ne se refait pas à chaque reprise.
-     */
-    private boolean bound;
     @NonNull
     private enumTypeGroup value_spinner = enumTypeGroup.Public;
-/**
- * The Tableau user.
- */
 
-/**
- * The Color theme.
- */
-
-    /**
-     * Custom instance fragment new group.
-     *
-     * @return the fragment new group
-     */
     @NonNull
     public static fragmentNewGroup CustomInstance() {
         return new fragmentNewGroup();
     }
 
-    /**
-     * On create view view.
-     *
-     * @param inflater           the inflater
-     * @param container          the container
-     * @param savedInstanceState the saved instance state
-     * @return the view
-     */
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        view = inflater.inflate(R.layout.fragment_new_group, container, false);
-        bound = false;
+        views = FragmentNewGroupBinding.inflate(inflater, container, false);
+        return views.getRoot();
+    }
 
-        return view;
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        final NewGroupPreview preview = new NewGroupPreview(views.demoNewGroup, requireContext());
+        bindTexts();
+        bindFields(preview);
+        bindMedia();
+        bindValidation();
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        bound = false;
-    }
-
-    /**
-     * On resume.
-     */
-    @Override
-    public void onResume() {
-        super.onResume();
-        // chaque reprise ajoutait un écouteur de plus sur les mêmes champs : la liaison se fait une fois
-        if (bound) return;
-        bound = true;
-        affichage();
+        views = null;
     }
 
     /**
@@ -181,153 +130,83 @@ public class fragmentNewGroup extends Fragment
         fonctionSnackBarService.make(requireContext(), getString(R.string.picker_image_no_authorise), Snackbar.LENGTH_LONG).show();
     }
 
-    private void affichage() {
-        user_logo = view.findViewById(R.id.PhotoUser);
+    private void bindTexts() {
+        views.textTitle.setText(R.string.new_group_title);
+        views.textInfo.setText(R.string.inscription_message);
+        views.textBackround.setText(R.string.new_group_background);
+    }
 
-        // le profil peut ne pas être chargé : l'avatar attend alors, plutôt que de planter le téléchargement
-        UserAvatarLoader.load(user_logo, getUserService(fonctionUserPreferences.getIdUserCurrent()), 50);
+    /**
+     * Les champs du formulaire : le type, et le nom et les étiquettes dont l'aperçu suit la saisie.
+     */
+    private void bindFields(@NonNull NewGroupPreview preview) {
+        GroupTypeSpinner.install(views.spinnerStatus, type -> value_spinner = type);
+        fonctionUserPreferences.tintAccent(views.editNameGroupe);
 
-        /**
-         * The Label title.
-         */
-        TextView label_title = view.findViewById(R.id.text_title);
-        label_title.setText(R.string.new_group_title);
-
-        //##                               partie include                                        ##
-
-        // les fonds de l'aperçu (ligne, carte) et des panneaux sont ceux des layouts ; seul le nom prend
-        // la couleur choisie par l'utilisateur
-        name_group = view.findViewById(R.id.Connected);
-        name_group.setVisibility(View.INVISIBLE);
-        fonctionUserPreferences.tintAccent(name_group);
-
-        view.findViewById(R.id.infoReportItemGroup).setVisibility(View.GONE);
-
-        RecyclerView tags = view.findViewById(R.id.tags);
-        tags.setVisibility(View.INVISIBLE);
-
-        adapterGroupTag groupTag = new adapterGroupTag();
-
-        tags.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
-        tags.setAdapter(groupTag);
-
-        /**
-         * The Date.
-         */
-        TextView date1 = view.findViewById(R.id.Date);
-        // la date d'aperçu ; celle du groupe est prise à la validation
-        date1.setText(new fonctionDate(getActivity()).convertMilisecond(System.currentTimeMillis(), true));
-
-        /**
-         * The Label info.
-         */
-        TextView label_info = view.findViewById(R.id.text_info);
-        label_info.setText(R.string.inscription_message);
-
-        GroupTypeSpinner.install(view.findViewById(R.id.spinner_status), type -> value_spinner = type);
-        TextView photo = view.findViewById(R.id.text_backround);
-        photo.setText(R.string.new_group_background);
-
-        descriptif_edit = view.findViewById(R.id.edit_descriptif);
-        nom_edit = view.findViewById(R.id.edit_name_groupe);
-        fonctionUserPreferences.tintAccent(nom_edit);
-
-        nom_edit.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-
-                if (nom_edit.getText().length() <= 0) name_group.setVisibility(View.INVISIBLE);
-                else {
-                    name_group.setVisibility(View.VISIBLE);
-                    name_group.setText(nom_edit.getText());
-                }
-            }
-
+        views.editNameGroupe.addTextChangedListener(new SimpleTextWatcher() {
             @Override
             public void afterTextChanged(Editable s) {
-
+                preview.showName(s.toString());
             }
         });
-
-        /**
-         * The Edit tag.
-         */
-        EditText edit_tag = view.findViewById(R.id.edit_tag);
-        edit_tag.addTextChangedListener(new TextWatcher() {
+        views.editTag.addTextChangedListener(new SimpleTextWatcher() {
             @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-
-            }
-
-            @Override
-            public void afterTextChanged(@NonNull Editable s) {
-
-                String message = s.toString();
-                if (!message.isEmpty()) {
-                    tags.setVisibility(View.VISIBLE);
-                    // seules les étiquettes terminées par un blanc s'affichent en puces
-                    groupTag.setAll(NewGroupForm.parseTags(message, false));
-                } else {
-                    tags.setVisibility(View.GONE);
-                    groupTag.setAll(null);
-                }
-
+            public void afterTextChanged(Editable s) {
+                preview.showTags(s.toString());
             }
         });
+    }
 
-        galleryAdd = view.findViewById(R.id.add_media_content_by_gallery);
-        galleryAdd.setOnClickListener(v -> {
+    /**
+     * Les deux façons de choisir un fond : la galerie et la caméra, chacune soumise à la règle du cercle.
+     */
+    private void bindMedia() {
+        views.includeMedia.addMediaContentByGallery.setOnClickListener(v -> {
             if (imageAllowed()) {
                 // la galerie ne s'ouvre qu'avec l'accès aux photos, demandé à ce moment-là
                 activityPermission.ensure(requireContext(), activityPermission.Kind.MEDIA, () -> {
                     // l'écran a pu être recréé pendant la demande : la prochaine pression rouvrira la galerie
                     final android.app.Activity host = getActivity();
-                    final View root = getView();
-                    if (host == null || !isAdded() || root == null) return;
+                    final FragmentNewGroupBinding current = views;
+                    if (host == null || !isAdded() || current == null) return;
                     // le sélecteur est celui du layout de l'écran : le chercher dans l'activité pouvait donner
                     // celui d'un autre fragment, encore affiché pendant la transition
-                    new fonctionModificationInterface(host, host).ListenerPickerMedia(root.findViewById(R.id.include_media_picker), null, false, false, this, R.color.color_Cyan_Light, true);
+                    new fonctionModificationInterface(host, host).ListenerPickerMedia(current.includeMediaPicker.getRoot(), null, false, false, this, R.color.color_Cyan_Light, true);
                 });
             } else {
                 showImageNotAllowed();
             }
         });
 
-        cameraAdd = view.findViewById(R.id.add_media_content_by_camera);
         if (imageAllowed()) {
-            new fonctionModificationInterface(getContext(), getActivity()).camera(view.findViewById(R.id.include_camera),
-                    activityPermission.gate(cameraAdd, activityPermission.Kind.CAMERA), null, true, this);
+            new fonctionModificationInterface(requireContext(), requireActivity()).camera(views.includeCamera.getRoot(),
+                    activityPermission.gate(views.includeMedia.addMediaContentByCamera, activityPermission.Kind.CAMERA), null, true, this);
         } else {
             // l'avertissement se donne au toucher : il s'affichait à chaque retour sur l'écran
-            cameraAdd.setOnClickListener(v -> showImageNotAllowed());
+            views.includeMedia.addMediaContentByCamera.setOnClickListener(v -> showImageNotAllowed());
         }
+    }
 
-        Button validation = view.findViewById(R.id.button_validation);
-        validation.setText(R.string.button_submit);
-        fonctionProgressButton.bindProgressButton(validation);
-        fonctionButtonTextAnimator.attachTextChangeAnimator(validation);
-        fonctionDisposeProgressButton disposeProgressButton =
-                new fonctionDisposeProgressButton(getContext(), validation, ContextCompat.getColor(getContext(), R.color.color_Blue_Grey_var_4),
-                        10, 8, true);
+    /**
+     * Le bouton de validation : lit le formulaire, signale les champs manquants, puis envoie le groupe.
+     */
+    private void bindValidation() {
+        final FragmentNewGroupBinding screen = views;
+        screen.buttonValidation.setText(R.string.button_submit);
+        fonctionProgressButton.bindProgressButton(screen.buttonValidation);
+        fonctionButtonTextAnimator.attachTextChangeAnimator(screen.buttonValidation);
+        final fonctionDisposeProgressButton disposeProgressButton =
+                new fonctionDisposeProgressButton(requireContext(), screen.buttonValidation,
+                        ContextCompat.getColor(requireContext(), R.color.color_Blue_Grey_var_4), 10, 8, true);
 
-        validation.setOnClickListener(v -> {
+        screen.buttonValidation.setOnClickListener(v -> {
             // les champs obligatoires doivent être remplis : chacun de ceux qui manquent est signalé
-            final NewGroupForm form = NewGroupForm.read(nom_edit.getText(), descriptif_edit.getText(),
-                    edit_tag.getText(), value_spinner);
+            final NewGroupForm form = NewGroupForm.read(screen.editNameGroupe.getText(), screen.editDescriptif.getText(),
+                    screen.editTag.getText(), value_spinner);
             final Set<NewGroupForm.Field> missing = form.validate();
-            if (missing.contains(NewGroupForm.Field.NAME)) markMissing(nom_edit);
-            if (missing.contains(NewGroupForm.Field.DESCRIPTION)) markMissing(descriptif_edit);
-            if (missing.contains(NewGroupForm.Field.TAGS)) markMissing(edit_tag);
+            if (missing.contains(NewGroupForm.Field.NAME)) markMissing(screen.editNameGroupe);
+            if (missing.contains(NewGroupForm.Field.DESCRIPTION)) markMissing(screen.editDescriptif);
+            if (missing.contains(NewGroupForm.Field.TAGS)) markMissing(screen.editTag);
             if (!missing.isEmpty()) return;
 
             disposeProgressButton.left();
@@ -345,7 +224,7 @@ public class fragmentNewGroup extends Fragment
                 fragmentUploadImage.enqueue(requireContext(), dir, BACKGROUND_NAME, localBackground, BACKGROUND_MAX_KB);
             }
 
-            new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(view.findViewById(R.id.include_media_picker), null, false, false, this, R.color.color_Indigo_Light, false);
+            new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(screen.includeMediaPicker.getRoot(), null, false, false, this, R.color.color_Indigo_Light, false);
             new fonctionCreateGroup(getContext(), group, disposeProgressButton,
                     message -> fonctionSnackBarService.make(getContext(), message, Snackbar.LENGTH_LONG).show())
                     .send();
@@ -392,8 +271,22 @@ public class fragmentNewGroup extends Fragment
         final android.app.Activity activity = getActivity();
         if (activity == null || preview == null) return;
         activity.runOnUiThread(() -> {
-            if (galleryAdd != null && isAdded())
-                new fonctionRounted(preview, R.color.color_Green_Avatar, requireContext(), galleryAdd);
+            final FragmentNewGroupBinding current = views;
+            if (current != null && isAdded())
+                new fonctionRounted(preview, R.color.color_Green_Avatar, requireContext(), current.includeMedia.addMediaContentByGallery);
         });
+    }
+
+    /**
+     * Un {@link TextWatcher} dont on ne réécrit que ce qui sert.
+     */
+    private abstract static class SimpleTextWatcher implements TextWatcher {
+        @Override
+        public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+        }
+
+        @Override
+        public void onTextChanged(CharSequence s, int start, int before, int count) {
+        }
     }
 }

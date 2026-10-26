@@ -460,7 +460,8 @@ public class fonctionT8Dialog extends AppCompatActivity {
                 circleAccept = false;
                 reportValue = context.getResources().getStringArray(R.array.value_report)[9];
             } else {
-                reportValue = context.getResources().getStringArray(R.array.value_report)[1] + " " + context.getResources().getStringArray(R.array.value_report)[2];
+                // [4] est « le message » : [2] disait « l'utilisateur » devant l'identifiant d'un message
+                reportValue = context.getResources().getStringArray(R.array.value_report)[1] + " " + context.getResources().getStringArray(R.array.value_report)[4];
             }
 
             nameOfModule = enumRefReport.media;

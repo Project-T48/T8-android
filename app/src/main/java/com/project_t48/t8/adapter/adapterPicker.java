@@ -49,7 +49,7 @@ public class adapterPicker extends RecyclerView.Adapter {
     /**
      * The Listener.
      */
-    protected InterfacePicker listener;
+    protected PickerSelectionListener listener;
 
     /**
      * Instantiates a new Adapter picker.
@@ -60,7 +60,7 @@ public class adapterPicker extends RecyclerView.Adapter {
      * @param listener        the listener
      */
     public adapterPicker(Context activityContext, ArrayList<selected> group_modelList,
-                         RecyclerView view, InterfacePicker listener) {
+                         RecyclerView view, PickerSelectionListener listener) {
         this.list = group_modelList;
         this.listener = listener;
     }
@@ -167,7 +167,7 @@ public class adapterPicker extends RecyclerView.Adapter {
         holder.setOnTileClick(v -> {
             final int position = holder.getBindingAdapterPosition();
             if (position != RecyclerView.NO_POSITION)
-                listener.interfacePickerPhoto(item, position, holder.tile(), holder.badge());
+                listener.onMediaClicked(item, position, holder.tile(), holder.badge());
         });
         holder.setTitle(item.getName());
         holder.setBadge(String.valueOf(item.getSize()));
@@ -186,21 +186,6 @@ public class adapterPicker extends RecyclerView.Adapter {
         cardView.setCardBackgroundColor(ContextCompat.getColor(context, selected ? R.color.color_Red_Light : R.color.color_Blue_Grey_var_3));
         size.setBackgroundTintList(ColorStateList.valueOf(
                 ContextCompat.getColor(context, selected ? R.color.color_light_Blue : R.color.color_Blue_Grey_var_3)));
-    }
-
-    /**
-     * The interface Interface picker.
-     */
-    public interface InterfacePicker {
-        /**
-         * Interface picker photo.
-         *
-         * @param item     the item
-         * @param position the position
-         * @param cardView the card view
-         * @param size     the size
-         */
-        void interfacePickerPhoto(modelMedia item, int position, CardView cardView, TextView size);
     }
 
     /**

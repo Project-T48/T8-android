@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
+import com.project_t48.t8.adapter.PickerSelectionListener;
 import com.project_t48.t8.adapter.adapterPicker;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumRefMedia;
@@ -25,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * The type Fonction picker select.
  */
-public class fonctionPickerSelect implements adapterPicker.InterfacePicker {
+public class fonctionPickerSelect implements PickerSelectionListener {
 
     /**
      * The Olds position.
@@ -108,7 +109,7 @@ public class fonctionPickerSelect implements adapterPicker.InterfacePicker {
 
             ArrayList<modelMedia> arrayList = new ArrayList<>();
             imageAdapter = new adapterPicker(Objects.requireNonNull(context), new ArrayList<>(),
-                    parent, fonctionPickerSelect.this::interfacePickerPhoto);
+                    parent, this);
 
             ArrayList<adapterPicker.selected> selecteds = new ArrayList<>();
             if (newReward[0]) {
@@ -187,15 +188,10 @@ public class fonctionPickerSelect implements adapterPicker.InterfacePicker {
     }
 
     /**
-     * Interface picker photo.
-     *
-     * @param item     the item
-     * @param position the position
-     * @param cardView the card view
-     * @param size     the size
+     * Une tuile est touchée : la sélection se met à jour hors du fil d'affichage.
      */
     @Override
-    public synchronized void interfacePickerPhoto(@NonNull modelMedia item, int position, CardView cardView, TextView size) {
+    public synchronized void onMediaClicked(@NonNull modelMedia item, int position, @NonNull CardView cardView, @NonNull TextView size) {
 
         new Thread(() -> {
 

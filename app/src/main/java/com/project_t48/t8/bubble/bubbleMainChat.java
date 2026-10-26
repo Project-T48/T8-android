@@ -146,7 +146,7 @@ public class bubbleMainChat {
 
         recyclerview = bubbleRoot.findViewById(R.id.tabService);
 
-        view_service = new fragment_include_view_recyclerView_service(context, bubbleRoot.findViewById(R.id.include_activity_message));
+        view_service = fragment_include_view_recyclerView_service.create(context, bubbleRoot.findViewById(R.id.include_activity_message));
 
         recyclerview.setVisibility(View.GONE);
         fonctionUserPreferences.ApplyThemeForView(recyclerview, -1);
@@ -253,9 +253,13 @@ public class bubbleMainChat {
      * <p>{@code removeView} lève une {@code IllegalArgumentException} sur une vue déjà retirée :
      * le service pouvant s'arrêter deux fois, la vérification n'est pas de trop. L'animation en cours
      * est arrêtée avec elle : son prochain pas mettrait à jour une fenêtre qui n'existe plus.
+     *
+     * <p>Le chat est fermé avec la bulle (sans effet s'il l'est déjà) : il retenait sinon le contexte et
+     * les écouteurs de ses vues, et répondait encore aux événements du flux qui arrivent après le retrait.
      */
     public void remove() {
         cancelMoveAnimation();
+        view_service.release();
         if (!added) return;
         added = false;
         try {

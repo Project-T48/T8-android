@@ -36,7 +36,6 @@ import com.projectt48.T6.model.modelReportedWsResponse;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * The type Fragment include view recycler view service.
@@ -53,13 +52,19 @@ public class fragment_include_view_recyclerView_service {
     });
 
     /**
-     * Le contexte de la vue.
+     * Le contexte de la vue, rendu par {@link #release()}.
      *
      * <p>Il était statique et réassigné par chaque constructeur : deux conversations ouvertes se
-     * partageaient donc le contexte de la dernière, et le contexte survivait à la vue.
+     * partageaient donc le contexte de la dernière, et le contexte survivait à la vue. Il est annoncé
+     * « nullable » parce qu'il l'est : après la fermeture de la bulle, plus rien ne l'utilise.
      */
     @Nullable
-    private Context context = null;
+    private volatile Context context;
+    /**
+     * Vrai après {@link #release()} : le contrôleur ne répond plus à rien. Lu par les fils du flux comme par
+     * l'affichage.
+     */
+    private volatile boolean released = false;
     /**
      * The Parent.
      */
@@ -89,7 +94,7 @@ public class fragment_include_view_recyclerView_service {
      * La liste des messages. Elle était publique et modifiable de partout ; personne ne la lisait de
      * l'extérieur, et l'état du chat ne se change que par les méthodes de cette classe.
      */
-    private RecyclerView messagesContainer;
+    private final RecyclerView messagesContainer;
     /**
      * The Adapter.
      */
@@ -100,12 +105,17 @@ public class fragment_include_view_recyclerView_service {
     private volatile modelGroup currentModelGroup;
 
     /**
-     * Instantiates a new Fragment include view recycler view service.
+     * Crée le contrôleur d'un panneau de chat. Il vit jusqu'à {@link #release()}, que l'appelant doit
+     * faire quand le panneau disparaît (la bulle le fait en se retirant).
      *
-     * @param context the context
+     * @param context le contexte de la bulle
      * @param parent  le panneau du chat (la liste des messages, la saisie, les pièces jointes)
      */
-    public fragment_include_view_recyclerView_service(Context context, @NonNull View parent) {
+    public static fragment_include_view_recyclerView_service create(@NonNull Context context, @NonNull View parent) {
+        return new fragment_include_view_recyclerView_service(context, parent);
+    }
+
+    private fragment_include_view_recyclerView_service(Context context, @NonNull View parent) {
         this.context = context;
         this.messagesContainer = parent.findViewById(R.id.dynamic);
         this.parent = parent;
@@ -134,12 +144,37 @@ public class fragment_include_view_recyclerView_service {
     }
 
     /**
+     * Ferme le contrôleur : la bulle qui le portait n'existe plus. Les composants rendent leurs vues et
+     * leur contexte, la liste lâche son adaptateur, et les appels et rappels qui arrivent après ne font
+     * plus rien. Sans effet la seconde fois.
+     *
+     * <p>Le contrôleur retenait le contexte et les écouteurs de ses vues aussi longtemps que la bulle ;
+     * c'est maintenant à elle de le fermer en se retirant.
+     */
+    public void release() {
+        if (released) return;
+        released = true;
+        adapter = null;
+        currentModelGroup = null;
+        context = null;
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            composer.release();
+            attachments.release();
+            history.release();
+            actions.release();
+            preview.release();
+            messagesContainer.setAdapter(null);
+        });
+    }
+
+    /**
      * Remove user from all group.
      *
      * @param idUser the id user
      */
     public void removeUserFromPreCallFromAllGroup(@NonNull String idUser) {
-        if (adapter != null) adapter.removeUserPresCall(idUser);
+        final adapterMessageGroup messages = adapter;
+        if (messages != null) messages.removeUserPresCall(idUser);
     }
 
     /**
@@ -147,8 +182,8 @@ public class fragment_include_view_recyclerView_service {
      */
     public void removeAllMessage() {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-
-            if (adapter != null) adapter.notifyDataSetChanged();
+            final adapterMessageGroup messages = adapter;
+            if (messages != null) messages.notifyDataSetChanged();
         });
 
     }
@@ -161,7 +196,7 @@ public class fragment_include_view_recyclerView_service {
     public void displayMessageReport(@NonNull modelReportedWsResponse reported) {
         // idExtra désigne le message signalé
         final String idMessage = reported.getIdExtra();
-        if (idMessage == null) return;
+        if (released || idMessage == null) return;
 
         final Map<String, modelGroup> mapGroupConnected = getMapGroupConnected();
         final Map<String, modelGroup> snapshot;
@@ -194,9 +229,10 @@ public class fragment_include_view_recyclerView_service {
             final int position = found;
             fonctionCallHandlerSecure.runOnUiThread(() -> {
                 final modelGroup shown = getCurrentGroup();
-                if (adapter != null && shown != null && idGroupOfMessage != null
+                final adapterMessageGroup messages = adapter;
+                if (messages != null && shown != null && idGroupOfMessage != null
                         && idGroupOfMessage.equals(shown.getIdGroup())) {
-                    adapter.notifyItemChanged(position);
+                    messages.notifyItemChanged(position);
                 }
             });
             return;
@@ -219,9 +255,13 @@ public class fragment_include_view_recyclerView_service {
      * @param group the group
      */
     public void displayGroup(modelGroup group) {
+        if (released) return;
         fonctionCallHandlerSecure.runOnUiThread(() -> {
+            // fermé entre l'appel et l'exécution : rien à afficher
+            final Context ctx = context;
+            if (released || ctx == null) return;
 
-            new fonctionModificationInterface(context, null).playCircleAnimation(parent, parent.getBackground(), null, false, true, () -> {
+            new fonctionModificationInterface(ctx, null).playCircleAnimation(parent, parent.getBackground(), null, false, true, () -> {
 
             });
             fonctionUserPreferences.ApplyThemeForView(parent, -1);
@@ -230,7 +270,7 @@ public class fragment_include_view_recyclerView_service {
             actualizeList();
             getUserService(fonctionUserPreferences.getIdUserCurrent());
 
-            new callDownloadImageUrl(context, getCurrentGroup().getBackground(), fonctionModificationInterface.convertDpToPx(context, 300), fonctionModificationInterface.convertDpToPx(context, 300), messagesContainer).executeOrder();
+            new callDownloadImageUrl(ctx, getCurrentGroup().getBackground(), fonctionModificationInterface.convertDpToPx(ctx, 300), fonctionModificationInterface.convertDpToPx(ctx, 300), messagesContainer).executeOrder();
 
             messagesContainer.setAdapter(getAdapter(messagesContainer));
             composer.onGroupOpened();
@@ -239,22 +279,12 @@ public class fragment_include_view_recyclerView_service {
     }
 
     /**
-     * Display message.
-     *
-     * @param items        the items
-     * @param item         the item
-     * @param reverseOrder the reverse order
+     * Ajoute à la liste un message arrivé du flux, en bas. La ligne d'attente d'un rechargement est retirée
+     * par l'adaptateur quand ce qu'elle attend arrive : en annoncer le retrait ici, sans la retirer de la
+     * liste, désaccordait RecyclerView.
      */
-    private void displayMessage(@Nullable ArrayList<modelMessageGroup> items, @Nullable modelMessageGroup item, Boolean reverseOrder) {
-
-        // la ligne d'attente d'un rechargement est retirée par l'adaptateur quand ce qu'elle attend
-        // arrive : en annoncer le retrait ici, sans la retirer de la liste, désaccordait RecyclerView
-        if (items != null && !items.isEmpty()) {
-            adapter.addAll(items, reverseOrder);
-        } else if (item != null) {
-            adapter.add(messagesContainer, item, reverseOrder);
-        }
-
+    private void displayMessage(@NonNull adapterMessageGroup messages, @NonNull modelMessageGroup message) {
+        messages.add(messagesContainer, message, false);
     }
 
     /**
@@ -283,9 +313,11 @@ public class fragment_include_view_recyclerView_service {
      */
     @Nullable
     public adapterMessageGroup getAdapter(@Nullable RecyclerView messagesContainer) {
-        if (adapter == null && messagesContainer != null) {
-            adapter = new adapterMessageGroup(Objects.requireNonNull(context), this, expiry, preview, actions, messagesContainer);
-            adapter.setInterfaceOnLoadMoreListener(history);
+        final Context ctx = context;
+        if (adapter == null && messagesContainer != null && ctx != null) {
+            final adapterMessageGroup created = new adapterMessageGroup(ctx, this, expiry, preview, actions, messagesContainer);
+            created.setInterfaceOnLoadMoreListener(history);
+            adapter = created;
         }
         return adapter;
     }
@@ -296,13 +328,15 @@ public class fragment_include_view_recyclerView_service {
      * @param messageGroup the message group
      */
     public void includeMessageGroup(@NonNull modelMessageGroup messageGroup) {
+        if (released) return;
         // un auteur encore inconnu est demandé au passage, sans attendre sur ce fil : le message
         // s'affiche quand même, la ligne montrera un auteur provisoire
         getUserService(messageGroup.getIdUser());
 
         final modelGroup shown = getCurrentGroup();
         if (shown != null && shown.getIdGroup() != null && shown.getIdGroup().equals(messageGroup.getIdGroup())) {
-            if (adapter != null) displayMessage(null, messageGroup, false);
+            final adapterMessageGroup messages = adapter;
+            if (messages != null) displayMessage(messages, messageGroup);
         } else {
             if (messageGroup.getTagMessage() == enumWs.notificationMessageWs)
                 addMessageToGroup(messageGroup.getIdGroup(), false, messageGroup);

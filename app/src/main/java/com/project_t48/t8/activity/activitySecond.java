@@ -65,6 +65,7 @@ import com.projectt48.T6.model.modelUserUpdate;
 import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
 import com.project_t48.t8.shell.BackPressRule;
+import com.project_t48.t8.shell.ServiceUiState;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
 import java.util.ArrayList;
@@ -168,46 +169,50 @@ public class activitySecond extends AppCompatActivity implements
     private int updateDialogShownForVersion = -1;
 
     /**
-     * Check service global.
+     * Met à jour le bouton d'état du service global. Appelé par le flux à l'ouverture et à chaque fin
+     * annoncée ({@code error} dit laquelle), et par l'écran quand il se construit ({@code null}).
      *
-     * @param error the error
+     * @param error le motif de fin annoncé par le flux, ou {@code null}
      */
-    public void checkServiceGlobal(enumWs error) {
+    public void checkServiceGlobal(@Nullable enumWs error) {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            if (buttonCheckServiceGlobal != null) {
-                if (isReady()) {
-                    buttonCheckServiceGlobal.setText(this.getResources().getStringArray(R.array.value_notification_service_group)[8]);
-                    buttonCheckServiceGlobal.setOnClickListener(v -> {
-                        webSocketHiF.disconnect();
-                    });
-                } else {
-                    if (error == enumWs.normalExitWs) {
-                        webSocketHiF.disconnect();
-                        buttonCheckServiceGlobal.setText(this.getResources().getStringArray(R.array.value_notification_service_group)[10]);
-                        buttonCheckServiceGlobal.setOnClickListener(v -> {
-                            Intent display = new Intent(T8Context.getAppContext(), serviceStartWebSocket.class);
-                            T8Context.getAppContext().startService(display);
-                        });
-                    } else if (error == enumWs.failureExitWs) {
-                        webSocketHiF.disconnect();
-                        buttonCheckServiceGlobal.setText(this.getResources().getStringArray(R.array.value_notification_service_group)[9]);
-                        buttonCheckServiceGlobal.setOnClickListener(v -> {
-                            Intent display = new Intent(T8Context.getAppContext(), serviceStartWebSocket.class);
-                            T8Context.getAppContext().startService(display);
-                        });
-                    } else {
-                        buttonCheckServiceGlobal.setText(this.getResources().getStringArray(R.array.value_notification_service_group)[10]);
-                        buttonCheckServiceGlobal.setOnClickListener(v -> {
-                            if (!fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext())) {
-                                Intent display = new Intent(T8Context.getAppContext(), serviceStartWebSocket.class);
-                                T8Context.getAppContext().startService(display);
-                            }
-
-                        });
-                    }
-                }
-            }
+            if (buttonCheckServiceGlobal == null) return;
+            final boolean ready = isReady();
+            // fermer le flux est la suite d'une fin annoncée, pas un effet de l'affichage du bouton
+            if (ServiceUiState.mustCloseStream(ready, error)) webSocketHiF.disconnect();
+            bindServiceButton(ServiceUiState.of(ready, error));
         });
+    }
+
+    /**
+     * Écrit le texte du bouton et ce qu'un appui y fait.
+     *
+     * <p>Les états « arrêté » et « échec » proposaient trois écouteurs : deux démarraient le service
+     * sans regarder s'il tournait, le troisième seulement s'il ne tournait pas. Les fins annoncées ont
+     * déjà arrêté le service (voir {@code webSocketHiF.disconnect}) : la garde ne bloque rien après
+     * elles, et évite un second démarrage quand l'écran vient de se construire pendant que le
+     * service démarre.
+     */
+    private void bindServiceButton(@NonNull ServiceUiState state) {
+        switch (state) {
+            case CONNECTED:
+                buttonCheckServiceGlobal.setText(R.string.service_state_connected);
+                buttonCheckServiceGlobal.setOnClickListener(v -> webSocketHiF.disconnect());
+                break;
+            case FAILED:
+                buttonCheckServiceGlobal.setText(R.string.service_state_failed);
+                buttonCheckServiceGlobal.setOnClickListener(v -> startWebSocketService());
+                break;
+            default:
+                buttonCheckServiceGlobal.setText(R.string.service_state_stopped);
+                buttonCheckServiceGlobal.setOnClickListener(v -> startWebSocketService());
+                break;
+        }
+    }
+
+    private void startWebSocketService() {
+        if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext())) return;
+        T8Context.getAppContext().startService(new Intent(T8Context.getAppContext(), serviceStartWebSocket.class));
     }
 
     /**

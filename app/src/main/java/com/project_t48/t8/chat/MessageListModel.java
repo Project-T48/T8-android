@@ -1,0 +1,378 @@
+package com.project_t48.t8.chat;
+
+import static com.projectt48.T6.enums.enumWs.notificationMessageWs;
+import static com.projectt48.T6.enums.enumWs.presCallMessageWs;
+import static com.projectt48.T6.enums.enumWs.removePresCallMessageWs;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.projectt48.T6.enums.enumWs;
+import com.projectt48.T6.model.modelMessageGroup;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * Les règles de la liste des messages d'un groupe, sans rien d'Android : ce qui entre, ce qui remplace
+ * quoi, ce qui sort. L'adaptateur de la liste n'a plus qu'à annoncer à RecyclerView ce que la liste
+ * dit avoir changé.
+ *
+ * <h2>La liste</h2>
+ * Elle appartient au groupe (le flux, le service et l'écran la lisent et y écrivent), pas à cette classe :
+ * chaque fonction reçoit la liste, la prend sous son verrou comme les autres écrivains, et rend la liste
+ * des {@link Change} que RecyclerView doit apprendre, dans l'ordre. Un message est une ligne ; une ligne
+ * {@code null} est la ligne d'attente d'un rechargement, en tête.
+ *
+ * <h2>La présence d'appel</h2>
+ * Un membre qui tape annonce « il écrit » : une ligne {@code presCallMessageWs} sans texte, qui porte
+ * l'identifiant du message à venir. Ensuite, pour cet auteur :
+ * <ul>
+ *   <li>son message définitif ({@code notificationMessageWs}) prend la place de la ligne — même nombre de
+ *       lignes, c'est une mise à jour et non une insertion (AD-51) ;</li>
+ *   <li>sa fin de saisie ({@code removePresCallMessageWs}) la retire ; sans ligne affichée, elle ne
+ *       s'affiche pas ;</li>
+ *   <li>une seconde annonce de saisie est ignorée : l'indicateur est déjà là ;</li>
+ *   <li>tout autre message de lui s'ajoute, la ligne reste (AD-50) : l'ancien code le jetait ;</li>
+ *   <li>des lignes en double pour le même auteur, venues d'avant, sont retirées en gardant la première.</li>
+ * </ul>
+ * Les lignes de présence de chaque auteur se trouvent d'un seul parcours ({@link #presenceRows}), qui sert
+ * aux trois questions qui les concernent (AD-62).
+ */
+public final class MessageListModel {
+
+    private MessageListModel() {
+    }
+
+    /**
+     * Ce que RecyclerView doit apprendre d'une modification de la liste.
+     */
+    public static final class Change {
+
+        public enum Kind {
+            /**
+             * {@code count} lignes sont apparues à partir de {@code position}.
+             */
+            INSERTED,
+            /**
+             * Le message qui était à {@code position} n'y est plus. Les lignes qui le suivaient sont à
+             * redessiner : leur avatar dépend du message précédent.
+             */
+            REMOVED,
+            /**
+             * La ligne d'attente d'un rechargement, à {@code position}, n'y est plus. Les messages qui la
+             * suivaient n'avaient pas de message précédent et n'en ont pas davantage.
+             */
+            WAIT_ROW_REMOVED,
+            /**
+             * La ligne à {@code position} montre un autre contenu, ou dépend d'un voisin qui a changé.
+             */
+            CHANGED
+        }
+
+        public final Kind kind;
+        public final int position;
+        public final int count;
+
+        private Change(@NonNull Kind kind, int position, int count) {
+            this.kind = kind;
+            this.position = position;
+            this.count = count;
+        }
+
+        static Change inserted(int position, int count) {
+            return new Change(Kind.INSERTED, position, count);
+        }
+
+        static Change removed(int position) {
+            return new Change(Kind.REMOVED, position, 1);
+        }
+
+        static Change waitRowRemoved(int position) {
+            return new Change(Kind.WAIT_ROW_REMOVED, position, 1);
+        }
+
+        static Change changed(int position) {
+            return new Change(Kind.CHANGED, position, 1);
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (!(other instanceof Change that)) return false;
+            return kind == that.kind && position == that.position && count == that.count;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(kind, position, count);
+        }
+
+        @NonNull
+        @Override
+        public String toString() {
+            return kind + "(" + position + (count != 1 ? ", " + count : "") + ")";
+        }
+    }
+
+    // ---- lectures ----
+
+    /**
+     * Le message à cette position. {@code null} pour la ligne d'attente et pour une position hors de la
+     * liste : celle-ci raccourcit sous le verrou d'un autre fil, et la position peut lui avoir survécu
+     * (AD-55).
+     */
+    @Nullable
+    public static modelMessageGroup itemAt(@NonNull List<modelMessageGroup> list, int position) {
+        synchronized (list) {
+            return position >= 0 && position < list.size() ? list.get(position) : null;
+        }
+    }
+
+    /**
+     * La position du message, ou -1 quand la liste ne le contient pas (AD-54).
+     */
+    public static int indexOf(@NonNull List<modelMessageGroup> list, @Nullable String idMessage) {
+        if (idMessage == null) return -1;
+        synchronized (list) {
+            for (int i = 0; i < list.size(); i++) {
+                // la ligne d'attente d'un rechargement est un null dans la liste
+                final modelMessageGroup message = list.get(i);
+                if (message != null && idMessage.equals(message.getIdMessage())) return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * L'étiquette que portera le prochain message de cet auteur : {@code notificationMessageWs} quand une
+     * ligne « il écrit » est déjà affichée pour lui (le message la remplacera), {@code presCallMessageWs}
+     * sinon (il va annoncer qu'il écrit).
+     */
+    @NonNull
+    public static enumWs tagFutureMessage(@NonNull List<modelMessageGroup> list, @Nullable String idUser) {
+        if (idUser == null) return presCallMessageWs;
+        synchronized (list) {
+            return presenceRows(list).containsKey(idUser) ? notificationMessageWs : presCallMessageWs;
+        }
+    }
+
+    // ---- écritures ----
+
+    /**
+     * Ajoute des messages chargés : les anciens en tête ({@code reverseOrder}), ou à la suite. La ligne
+     * d'attente du rechargement disparaît avec l'arrivée de ce qu'elle attendait, et un message déjà dans
+     * la liste n'y entre pas une seconde fois — le flux réémet après une reconnexion, et le serveur rend
+     * tous les messages du groupe. Un message sans identifiant entre toujours.
+     */
+    @NonNull
+    public static List<Change> addAll(@NonNull List<modelMessageGroup> list,
+                                      @NonNull List<modelMessageGroup> incoming, boolean reverseOrder) {
+        final List<Change> changes = new ArrayList<>();
+        synchronized (list) {
+            dropWaitRows(list, changes);
+
+            final Set<String> known = new HashSet<>();
+            for (modelMessageGroup message : list) {
+                if (message != null && message.getIdMessage() != null) known.add(message.getIdMessage());
+            }
+            final List<modelMessageGroup> fresh = new ArrayList<>();
+            for (modelMessageGroup message : incoming) {
+                if (message == null) continue;
+                if (message.getIdMessage() == null || known.add(message.getIdMessage())) fresh.add(message);
+            }
+            if (fresh.isEmpty()) return changes;
+
+            // toute la plage est annoncée : une seule insertion annoncée pour N éléments ajoutés
+            // laissait RecyclerView avec N - 1 éléments de retard
+            final int start = reverseOrder ? 0 : list.size();
+            list.addAll(start, fresh);
+            changes.add(Change.inserted(start, fresh.size()));
+        }
+        return changes;
+    }
+
+    /**
+     * Range un message arrivé du flux, en tête ({@code reverseOrder}) ou à la suite. Voir la présence
+     * d'appel dans la description de la classe.
+     */
+    @NonNull
+    public static List<Change> insert(@NonNull List<modelMessageGroup> list, @NonNull modelMessageGroup message,
+                                      boolean reverseOrder) {
+        final enumWs tag = message.getTagMessage();
+        final List<Change> changes = new ArrayList<>();
+        synchronized (list) {
+            // un message déjà affiché ne revient pas une seconde fois (écho du serveur, reconnexion du flux)
+            if (isShown(list, message.getIdMessage())) return changes;
+
+            // sans étiquette, un message n'est ni un indicateur ni sa fin : il ne cherche aucune ligne
+            final List<Integer> rows = tag != null ? presenceRows(list).get(message.getIdUser()) : null;
+            final int presCall = rows != null ? rows.get(0) : -1;
+
+            if (rows != null) {
+                // les doublons sont retirés de la fin vers le début : dans l'autre sens, chaque
+                // suppression décale les suivantes et ce sont d'autres messages qui disparaissent
+                for (int i = rows.size() - 1; i >= 1; i--) {
+                    list.remove((int) rows.get(i));
+                    changes.add(Change.removed(rows.get(i)));
+                }
+            }
+
+            if (presCall >= 0) {
+                switch (tag) {
+                    case notificationMessageWs -> {
+                        // la ligne de saisie devient le message : même nombre de lignes, c'est une mise à jour
+                        list.set(presCall, message);
+                        changes.add(Change.changed(presCall));
+                    }
+                    case removePresCallMessageWs -> {
+                        list.remove(presCall);
+                        changes.add(Change.removed(presCall));
+                    }
+                    case presCallMessageWs -> {
+                        // l'indicateur de saisie de cet auteur est déjà affiché
+                    }
+                    default -> append(list, message, reverseOrder, changes);
+                }
+            } else if (tag != removePresCallMessageWs) {
+                // une fin de saisie sans indicateur affiché n'a rien à retirer et ne s'affiche pas
+                append(list, message, reverseOrder, changes);
+            }
+        }
+        return changes;
+    }
+
+    /**
+     * Retire la ligne « il écrit » de cet auteur, quand il en a une : il a quitté le groupe ou le flux,
+     * sa fin de saisie ne viendra pas.
+     */
+    @NonNull
+    public static List<Change> removePresence(@NonNull List<modelMessageGroup> list, @NonNull String idUser) {
+        final List<Change> changes = new ArrayList<>();
+        synchronized (list) {
+            final List<Integer> rows = presenceRows(list).get(idUser);
+            if (rows == null) return changes;
+            // l'index se prend avant la suppression : l'annonce part après, une fois la liste à jour
+            list.remove((int) rows.get(0));
+            changes.add(Change.removed(rows.get(0)));
+        }
+        return changes;
+    }
+
+    /**
+     * Déclare obsolète le message de cet identifiant, s'il ne l'est pas déjà : sa durée d'affichage est
+     * écoulée. Ne touche à aucun autre état de la liste — en particulier pas à l'attente d'un rechargement
+     * (AD-61).
+     */
+    @NonNull
+    public static List<Change> markObsolete(@NonNull List<modelMessageGroup> list, @Nullable String idMessage) {
+        final List<Change> changes = new ArrayList<>();
+        if (idMessage == null) return changes;
+        synchronized (list) {
+            for (int i = 0; i < list.size(); i++) {
+                final modelMessageGroup message = list.get(i);
+                if (message != null && idMessage.equals(message.getIdMessage()) && !message.isObsolete()) {
+                    message.setObsolete(true);
+                    changes.add(Change.changed(i));
+                    break;
+                }
+            }
+        }
+        return changes;
+    }
+
+    /**
+     * Pose la ligne d'attente d'un rechargement en tête. Une seule ligne, même si le défilement redemande
+     * un chargement avant la fin du premier.
+     */
+    @NonNull
+    public static List<Change> addWaitRow(@NonNull List<modelMessageGroup> list) {
+        synchronized (list) {
+            if (!list.isEmpty() && list.get(0) == null) return Collections.emptyList();
+            list.add(0, null);
+            return Collections.singletonList(Change.inserted(0, 1));
+        }
+    }
+
+    /**
+     * Retire la ligne d'attente. Elle n'était retirée nulle part : le {@code null} posé par
+     * {@link #addWaitRow} restait dans la liste partagée du groupe, où chaque parcours le rencontrait.
+     * {@link #addAll} la retire quand les messages arrivent ; ceci couvre l'échec du chargement.
+     */
+    @NonNull
+    public static List<Change> removeWaitRow(@NonNull List<modelMessageGroup> list) {
+        final List<Change> changes = new ArrayList<>();
+        synchronized (list) {
+            dropWaitRows(list, changes);
+        }
+        return changes;
+    }
+
+    // ---- aides ----
+
+    /**
+     * Les positions des lignes « il écrit » de chaque auteur, dans l'ordre de la liste. Un auteur qui n'en a
+     * pas n'est pas dans la table. À appeler sous le verrou de la liste : elle se refait à chaque appel,
+     * car d'autres écrivains modifient la liste entre deux appels.
+     */
+    @NonNull
+    private static Map<String, List<Integer>> presenceRows(@NonNull List<modelMessageGroup> list) {
+        final Map<String, List<Integer>> rows = new HashMap<>();
+        for (int i = 0; i < list.size(); i++) {
+            final modelMessageGroup row = list.get(i);
+            if (row != null && row.getTagMessage() == presCallMessageWs) {
+                rows.computeIfAbsent(row.getIdUser(), user -> new ArrayList<>()).add(i);
+            }
+        }
+        return rows;
+    }
+
+    /**
+     * Vrai quand un vrai message de cet identifiant est déjà dans la liste. La ligne « il écrit » porte
+     * l'identifiant du message à venir : elle ne compte pas, sans quoi ce message ne remplacerait jamais
+     * l'indicateur.
+     */
+    private static boolean isShown(@NonNull List<modelMessageGroup> list, @Nullable String idMessage) {
+        if (idMessage == null) return false;
+        for (modelMessageGroup row : list) {
+            if (row != null && row.getTagMessage() != presCallMessageWs && idMessage.equals(row.getIdMessage())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Ajoute un message, en tête ou à la suite. En tête, la ligne qui le suivait se redessine : son avatar
+     * se masque selon le message précédent, et c'est maintenant lui — non la ligne qui vient d'arriver
+     * (AD-63). À la suite, aucun voisin ne dépend du nouveau.
+     */
+    private static void append(@NonNull List<modelMessageGroup> list, @NonNull modelMessageGroup message,
+                               boolean reverseOrder, @NonNull List<Change> changes) {
+        if (reverseOrder) {
+            list.add(0, message);
+            changes.add(Change.inserted(0, 1));
+            if (list.size() > 1) changes.add(Change.changed(1));
+        } else {
+            list.add(message);
+            changes.add(Change.inserted(list.size() - 1, 1));
+        }
+    }
+
+    /**
+     * Retire les lignes d'attente, de la fin vers le début.
+     */
+    private static void dropWaitRows(@NonNull List<modelMessageGroup> list, @NonNull List<Change> changes) {
+        for (int i = list.size() - 1; i >= 0; i--) {
+            if (list.get(i) == null) {
+                list.remove(i);
+                changes.add(Change.waitRowRemoved(i));
+            }
+        }
+    }
+}

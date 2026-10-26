@@ -134,6 +134,9 @@ public class fonctionPickerSelect implements adapterPicker.InterfacePicker {
                     selected.setSelected(false);
                     selected.setAnimation(true);
                     selected.setMediaSelectedBrut(item);
+                    // la table des éléments choisis est indexée par cet identifiant : sans lui, choisir une
+                    // vidéo levait une NullPointerException dans le fil du clic
+                    selected.setIdItem(fonctionIdUtil.generate(enumLength.idShort));
                     selecteds.add(selected);
                 }
             }

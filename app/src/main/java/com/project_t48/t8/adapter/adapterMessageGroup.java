@@ -23,10 +23,10 @@ import com.project_t48.t8.adapterFragment.LoadingRowHolder;
 import com.project_t48.t8.adapterFragment.TextMessageHolder;
 import com.project_t48.t8.adapterFragment.TypingRowHolder;
 import com.project_t48.t8.chat.MessageExpiry;
+import com.project_t48.t8.chat.LoadMoreScrollListener;
 import com.project_t48.t8.chat.MessageListModel;
 import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
-import com.project_t48.t8.fonction.fonctionHelperRecyclerViewPosition;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionTimeDisplay;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
@@ -74,13 +74,10 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
     private final adapterInternalItemMessage.inflaterContentMedia inflaterContentMedia;
     private final fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat;
     /**
-     * The Interface on load more listener.
+     * Demande les anciens messages quand la liste est remontée en haut, et sait si un chargement est en
+     * cours.
      */
-    private com.project_t48.t8.interfaces.interfaceOnLoadMoreListener interfaceOnLoadMoreListener;
-    /**
-     * Vrai tant qu'un chargement d'anciens messages est en cours.
-     */
-    private boolean loading = false;
+    private final LoadMoreScrollListener loadMore = new LoadMoreScrollListener(this::getItemCount);
 
     /**
      * Instantiates a new Adapter message group.
@@ -102,25 +99,14 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
         this.inflaterContentMedia = inflaterContentMedia;
         this.listenerActionButtonChat = listenerActionButtonChat;
         this.context = context;
-        messagesContainer.addOnScrollListener(new RecyclerView.OnScrollListener() {
-            @Override
-            public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
-                super.onScrollStateChanged(recyclerView, newState);
-                if (newState != RecyclerView.SCROLL_STATE_IDLE) return;
-
-                // arrivé en haut de la liste : les anciens messages se chargent, un chargement à la fois
-                final fonctionHelperRecyclerViewPosition helper = fonctionHelperRecyclerViewPosition.createHelper(recyclerView);
-                if (!loading && helper.findFirstCompletelyVisibleItemPosition() == 0 && getItemCount() >= 15
-                        && interfaceOnLoadMoreListener != null) {
-                    setReload(true);
-                    interfaceOnLoadMoreListener.onLoadMore();
-                }
-            }
-        });
+        messagesContainer.addOnScrollListener(loadMore);
     }
 
+    /**
+     * Vrai tant qu'un chargement d'anciens messages est en cours.
+     */
     public boolean isReloading() {
-        return loading;
+        return loadMore.isLoading();
     }
 
     /**
@@ -129,16 +115,14 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      * @param interfaceOnLoadMoreListener the interface on load more listener
      */
     public void setInterfaceOnLoadMoreListener(com.project_t48.t8.interfaces.interfaceOnLoadMoreListener interfaceOnLoadMoreListener) {
-        this.interfaceOnLoadMoreListener = interfaceOnLoadMoreListener;
+        loadMore.setListener(interfaceOnLoadMoreListener);
     }
 
     /**
-     * Sets reload.
-     *
-     * @param loaded the loaded
+     * Lève l'indicateur de chargement : les messages sont arrivés, ou la liste a changé d'une autre façon.
      */
-    public void setReload(boolean loaded) {
-        loading = loaded;
+    private void endReload() {
+        loadMore.setLoading(false);
     }
 
     /**
@@ -342,7 +326,7 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
                 // il n'y a rien à annoncer
                 if (idGroup.equals(currentIdGroup())) announce(changes);
             }
-            setReload(false);
+            endReload();
         });
     }
 
@@ -363,7 +347,7 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
 
             final List<MessageListModel.Change> changes = MessageListModel.removePresence(messages, idUser);
             if (changes.isEmpty()) return;
-            setReload(false);
+            endReload();
             announce(changes);
         });
     }
@@ -445,7 +429,7 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
 
         final List<MessageListModel.Change> changes = MessageListModel.insert(list, message, reverseOrder);
         if (changes.isEmpty()) return;
-        setReload(false);
+        endReload();
         announce(changes);
 
         for (MessageListModel.Change change : changes) {
@@ -486,7 +470,7 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
                 ? MessageListModel.removeWaitRow(list) : Collections.<MessageListModel.Change>emptyList();
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             announce(changes);
-            setReload(false);
+            endReload();
         });
     }
 

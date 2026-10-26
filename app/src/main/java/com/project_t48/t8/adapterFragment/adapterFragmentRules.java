@@ -10,12 +10,10 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.project_t48.t8.fonction.UserAvatarLoader;
-import com.project_t48.t8.fonction.fonctionDate;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
-import com.projectt48.T6.model.modelUpdateMessage;
 import com.projectt48.T6.model.modelUserWs;
 
 /**
@@ -56,26 +54,8 @@ final class adapterFragmentRules {
     }
 
     /**
-     * Vrai quand le message précédent est du même auteur, le même jour : la ligne n'a pas besoin de
-     * répéter l'avatar. {@code date} est le libellé du jour du message affiché.
-     */
-    static boolean sameAuthorSameDay(@NonNull fonctionDate dates, @NonNull String date,
-                                     @NonNull modelMessageGroup item, @Nullable modelMessageGroup previous) {
-        return previous != null && sameAuthorSameDay(dates, date, item.getIdUser(), previous.getIdUser(), previous.getDate());
-    }
-
-    static boolean sameAuthorSameDay(@NonNull fonctionDate dates, @NonNull String date,
-                                     @NonNull modelUpdateMessage item, @Nullable modelUpdateMessage previous) {
-        return previous != null && sameAuthorSameDay(dates, date, item.getIdUser(), previous.getIdUser(), previous.getDate());
-    }
-
-    private static boolean sameAuthorSameDay(@NonNull fonctionDate dates, @NonNull String date,
-                                             @Nullable String idUser, @Nullable String previousIdUser, long previousDate) {
-        return sameAuthorSameDay(idUser, previousIdUser, date, dates.displayTimeString(previousDate));
-    }
-
-    /**
-     * Vrai quand le message précédent est du même auteur, sous le même libellé de jour.
+     * Vrai quand le message précédent est du même auteur, sous le même libellé de jour : la ligne n'a
+     * pas besoin de répéter l'avatar.
      *
      * @param day         le libellé du jour du message affiché
      * @param previousDay le libellé du jour du message précédent, ou {@code null} s'il n'y en a pas

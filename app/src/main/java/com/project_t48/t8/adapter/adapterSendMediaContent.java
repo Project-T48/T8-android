@@ -1,7 +1,6 @@
 package com.project_t48.t8.adapter;
 
 import android.content.Context;
-import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -11,16 +10,24 @@ import android.widget.ProgressBar;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.project_t48.t8.R;
+import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.projectt48.T6.model.modelMediaSend;
 
+import java.io.File;
 import java.util.ArrayList;
 
 /**
  * The type Adapter send media content.
  */
 public class adapterSendMediaContent extends RecyclerView.Adapter<adapterSendMediaContent.SingleItemRowHolder> {
+
+    /**
+     * Le côté de la vignette dans {@code item_list_media_image_send}.
+     */
+    private static final int THUMBNAIL_DP = 50;
 
     /**
      * Les pièces jointes de cette liste. Elle appartient à l'adaptateur : partagée entre tous, elle
@@ -128,17 +135,21 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<adapterSendMed
         final modelMediaSend item = getItem(position);
         if (item != null) {
             getItem(position).setPosition(position);
-            holder.itemImage.setImageDrawable(Drawable.createFromPath(item.getMediaSelectedBrut().getPath()));
+            // la vignette est décodée à sa taille, hors du fil d'affichage : createFromPath lisait la photo
+            // en pleine résolution sur ce fil (près de 50 Mo pour 12 Mpx) à chaque liaison. Un chemin de
+            // fichier n'est pas une Uri pour Glide ; une vidéo y donne l'une de ses images.
+            final String path = item.getMediaSelectedBrut().getPath();
+            final int side = Math.max(1, Math.round(THUMBNAIL_DP * mContext.getResources().getDisplayMetrics().density));
+            Glide.with(holder.itemImage)
+                    .load(path != null && path.startsWith("/") ? new File(path) : path)
+                    .override(side, side)
+                    .centerCrop()
+                    .into(holder.itemImage);
 
             holder.progressBar.setIndeterminate(false);
-            if (item.getPourcent() <= 0) {
-                holder.progressBar.setVisibility(View.GONE);
-            } else {
-                if (holder.progressBar.getVisibility() == View.GONE) {
-                    holder.progressBar.setVisibility(View.VISIBLE);
-                }
-                holder.progressBar.setProgress(item.getPourcent());
-            }
+            final boolean uploading = item.getPourcent() > 0;
+            Views.setVisible(holder.progressBar, uploading);
+            if (uploading) holder.progressBar.setProgress(item.getPourcent());
 
         } else {
             holder.itemView.setVisibility(View.GONE);
@@ -153,6 +164,14 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<adapterSendMed
     @Override
     public int getItemCount() {
         return itemsList.size();
+    }
+
+    @Override
+    public void onViewRecycled(@NonNull SingleItemRowHolder holder) {
+        super.onViewRecycled(holder);
+        // la requête en cours s'arrête et le bitmap est rendu : la vue recyclée ne montre pas la vignette d'une autre
+        Glide.with(mContext.getApplicationContext()).clear(holder.itemImage);
+        holder.itemImage.setImageDrawable(null);
     }
 
     /**

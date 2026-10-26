@@ -33,11 +33,17 @@ import java.util.List;
  * The type Adapter purchase circle user.
  */
 public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurchaseCircleUser.CreateCircle> {
-    /*
-     * The constant notifyCircleUserChange.
+    /**
+     * Ce que l'écran des achats ferait savoir à l'écran Cercle quand un achat change le cercle.
+     *
+     * <p>Il était statique et réaffecté par chaque constructeur : le dernier adaptateur créé effaçait
+     * les autres. Il est maintenant propre à l'instance. Il n'est toujours <em>pas appelé</em> : cet
+     * écran ne montre que la progression vers chaque cercle, il n'achète rien. Et l'appeler ne
+     * rafraîchirait pas l'écran Cercle : le rappel enregistré est celui du fragment Achats, qui n'a
+     * pas les vues du fragment Cercle. Le brancher ou le retirer est la décision AD-143 du rapport.
      */
     @Nullable
-    private static interfaceNotifyCircleUserChange notifyCircleUserChange = null;
+    private final interfaceNotifyCircleUserChange notifyCircleUserChange;
     /**
      * The Context.
      */
@@ -60,10 +66,10 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
      * @param parent                 the parent
      * @param notifyCircleUserChange the notify circle user change
      */
-    public adapterPurchaseCircleUser(Context context, View parent, interfaceNotifyCircleUserChange notifyCircleUserChange) {
+    public adapterPurchaseCircleUser(Context context, View parent, @Nullable interfaceNotifyCircleUserChange notifyCircleUserChange) {
         this.context = context;
         this.parent = parent;
-        adapterPurchaseCircleUser.notifyCircleUserChange = notifyCircleUserChange;
+        this.notifyCircleUserChange = notifyCircleUserChange;
 
         // le profil peut ne pas être connu : la liste reste alors vide
         final String idUser = fonctionUserPreferences.getIdUserCurrent();

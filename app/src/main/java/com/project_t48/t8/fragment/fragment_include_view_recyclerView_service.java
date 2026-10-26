@@ -110,20 +110,13 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
     private final ArrayList<String> idUserArrayList = new ArrayList<>();
     private final HashMap<String, String> messageActualGroup = new HashMap<>();
     /**
-     * The Message user.
+     * Les vues du contrôleur : la zone de saisie, la liste des messages, la liste des pièces jointes
+     * et le bouton d'envoi. Elles étaient publiques et modifiables de partout ; personne ne les lisait
+     * de l'extérieur, et l'état du chat ne se change que par les méthodes de cette classe.
      */
-    public EditText message_user;
-    /**
-     * The Messages container.
-     */
-    public RecyclerView messagesContainer, /**
-     * The Recycler view send media content.
-     */
-    recyclerViewSendMediaContent;
-    /**
-     * The Send button.
-     */
-    public ImageButton sendButton;
+    private EditText message_user;
+    private RecyclerView messagesContainer, recyclerViewSendMediaContent;
+    private ImageButton sendButton;
     /**
      * The Adapter.
      */

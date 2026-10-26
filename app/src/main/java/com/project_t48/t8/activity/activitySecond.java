@@ -83,9 +83,12 @@ public class activitySecond extends AppCompatActivity implements
      */
     private Button buttonCheckServiceGlobal;
     /**
-     * The Alert.
+     * Le dialogue que cet écran affiche (sortie, nouvelle version, déconnexion), pour le fermer quand
+     * l'écran passe en pause ou est détruit : un dialogue qui survit à son activité la retient. Il se
+     * pose par {@link #showDialog}, de l'extérieur comme de l'intérieur.
      */
-    public AlertDialog alert;
+    @Nullable
+    private AlertDialog alert;
     /**
      * The Toolbar.
      */
@@ -251,6 +254,15 @@ public class activitySecond extends AppCompatActivity implements
             modelInfoT8.setInfoListener(infoListener);
             adapterInfoT8.add(modelInfoT8);
         }
+    }
+
+    /**
+     * Montre un dialogue de cet écran, à la place de celui qui était affiché.
+     */
+    public void showDialog(@NonNull AlertDialog dialog) {
+        if (alert != null && alert.isShowing()) alert.dismiss();
+        alert = dialog;
+        dialog.show();
     }
 
     /**

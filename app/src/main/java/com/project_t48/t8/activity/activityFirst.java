@@ -55,7 +55,7 @@ public class activityFirst extends AppCompatActivity implements fonctionFirstAct
      * retenait donc la dernière activité détruite.
      */
     @Nullable
-    public AlertDialog alert;
+    private AlertDialog alert;
     /**
      * La clé qui dit que les cercles viennent d'être rechargés : si l'application n'en a toujours
      * aucun, l'erreur est dite au lieu de recommencer sans fin.
@@ -119,6 +119,16 @@ public class activityFirst extends AppCompatActivity implements fonctionFirstAct
         logos.setAnimation(AnimationUtils.loadAnimation(this, R.anim.fromtop));
         getWindow().setFlags(67108864, 67108864);
         return false;
+    }
+
+    /**
+     * Montre un dialogue de cet écran, à la place de celui qui était affiché. Il est fermé avec
+     * l'activité.
+     */
+    public void showDialog(@NonNull AlertDialog dialog) {
+        if (alert != null && alert.isShowing()) alert.dismiss();
+        alert = dialog;
+        dialog.show();
     }
 
     /**

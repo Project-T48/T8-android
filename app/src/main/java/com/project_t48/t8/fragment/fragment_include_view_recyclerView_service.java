@@ -14,7 +14,6 @@ import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.DisplayMetrics;
-import android.util.Log;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -39,14 +38,12 @@ import com.project_t48.t8.adapter.adapterMessageGroup;
 import com.project_t48.t8.adapter.adapterPicker;
 import com.project_t48.t8.adapter.adapterSendMediaContent;
 import com.project_t48.t8.appelReseau.callDownloadImageUrl;
+import com.project_t48.t8.chat.ChatHistoryLoader;
 import com.project_t48.t8.chat.MessageExpiry;
 import com.project_t48.t8.fonction.fonctionAttachMedia;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
-import com.project_t48.t8.fonction.fonctionLoadMessages;
-import com.project_t48.t8.fonction.fonctionLoadUsers;
 import com.projectt48.T6.enums.enumLength;
-import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.projectt48.T6.enums.enumRefMedia;
 import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
@@ -59,7 +56,6 @@ import com.project_t48.t8.fonction.fonctionPreCachingLayoutManager;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.interfaces.interfaceOnLoadMoreListener;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelKeyGroupUser;
 import com.projectt48.T6.model.modelMedia;
@@ -68,7 +64,6 @@ import com.projectt48.T6.model.modelMediaSend;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.project_t48.t8.model.modelPublicInfo;
 import com.projectt48.T6.model.modelReportedWsResponse;
-import com.projectt48.T6.model.modelRequestGroup;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
 import java.io.File;
@@ -83,23 +78,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * The type Fragment include view recycler view service.
  */
-public class fragment_include_view_recyclerView_service implements fonctionT8Dialog.ListenerActionButtonChat, fonctionT8Dialog.ActionCamera, adapterInternalItemMessage.inflaterContentMedia, interfaceOnLoadMoreListener, fonctionPickerSelect.FonctionPickerResult {
-
-    private static final String TAG = "ChatController";
-
-    /**
-     * Ce que l'écran fait de l'arrivée des profils d'auteurs : rien, ils alimentent le cache.
-     */
-    private static final fonctionLoadUsers.listener IGNORE_PROFILES = new fonctionLoadUsers.listener() {
-        @Override
-        public void FinishedUserForGroup(@Nullable String idGroup, @Nullable enumRefKeyCommon keyCommon,
-                                         @Nullable ArrayList<modelGroup> groups) {
-        }
-
-        @Override
-        public void FinishedUserForRequestGroup(@Nullable ArrayList<modelRequestGroup> requestGroupUsers) {
-        }
-    };
+public class fragment_include_view_recyclerView_service implements fonctionT8Dialog.ListenerActionButtonChat, fonctionT8Dialog.ActionCamera, adapterInternalItemMessage.inflaterContentMedia, fonctionPickerSelect.FonctionPickerResult {
 
     /**
      * La durée d'affichage d'un message, par auteur : celle de son cercle. Lue par les fils du flux comme
@@ -125,6 +104,10 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
     @NonNull
     private final View parent;
     private final HashMap<String, String> messageActualGroup = new HashMap<>();
+    /**
+     * Le chargement des anciens messages, quand la liste remonte jusqu'en haut.
+     */
+    private final ChatHistoryLoader history;
     /**
      * Les vues du contrôleur : la zone de saisie, la liste des messages, la liste des pièces jointes
      * et le bouton d'envoi. Elles étaient publiques et modifiables de partout ; personne ne les lisait
@@ -231,7 +214,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         addMedia = mediaInclude.findViewById(R.id.add_media_content_by_gallery);
         addCamera = mediaInclude.findViewById(R.id.add_media_content_by_camera);
         recyclerViewSendMediaContent = parent.findViewById(R.id.recyclerSendMediaContentMessage);
-
+        history = new ChatHistoryLoader(context, messagesContainer, this::getCurrentGroup, () -> adapter);
     }
 
     /**
@@ -378,7 +361,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
      * Init controls.
      */
     private void initControls() {
-        adapter.setInterfaceOnLoadMoreListener(this);
+        adapter.setInterfaceOnLoadMoreListener(history);
         fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
         addMedia.setOnClickListener((view) -> {
             clear = true;
@@ -801,91 +784,6 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                 fonctionCallHandlerSecure.runOnUiThread(() -> fonctionSnackBarService.make(context, context.getResources().getString(R.string.picker_Camera_media_no_authorise), Snackbar.LENGTH_SHORT).show());
             }
         }).start();
-    }
-
-    /**
-     * On load more.
-     */
-    @Override
-    public void onLoadMore() {
-        if (adapter.isReloading()) {
-            fonctionCallHandlerSecure.runOnUiThread(() -> {
-                adapter.addReload(messagesContainer);
-                getReselectMessage(adapter.getItemCount(), fonctionUserPreferences.getSizeImport());
-            });
-        }
-    }
-
-    /**
-     * Gets reselect message.
-     *
-     * @param nbEntry the nb entry
-     * @param nbWant  the nb want
-     */
-    private void getReselectMessage(int nbEntry, int nbWant) {
-        if (adapter != null && adapter.isReloading()) {
-            ArrayList<String> idGroups = new ArrayList<String>();
-            idGroups.add(getCurrentGroup().getIdGroup());
-            new fonctionLoadMessages(context, idGroups, hashMapForMessage -> {
-                final String idGroup = getCurrentGroup().getIdGroup();
-                final ArrayList<modelMessageGroup> received = hashMapForMessage.get(idGroup);
-
-                // les auteurs de cette page seulement, chacun une fois : la liste du contrôleur gardait tous
-                // les auteurs vus depuis le début, et chaque page les redemandait tous
-                final ArrayList<String> authors = new ArrayList<>();
-                if (received != null) {
-                    for (modelMessageGroup messageGroup : received) {
-                        if (messageGroup != null && messageGroup.getIdUser() != null
-                                && !authors.contains(messageGroup.getIdUser())) {
-                            authors.add(messageGroup.getIdUser());
-                        }
-                    }
-                }
-                // les profils alimentent le cache d'affichage ; l'écran n'attend rien de leur
-                // arrivée, les messages sont déjà là
-                if (!authors.isEmpty()) {
-                    try {
-                        new fonctionLoadUsers(context, IGNORE_PROFILES, authors, idGroup).send();
-                    } catch (RuntimeException e) {
-                        // un profil manquant ne doit pas empêcher d'afficher la page : l'erreur se lit au journal
-                        Log.w(TAG, "profils des auteurs non demandés", e);
-                    }
-                }
-
-                final ArrayList<modelMessageGroup> current = getMapMessageGroups(idGroup);
-                if (received == null || current == null) {
-                    fonctionSnackBarService.make(context, context.getResources().getString(R.string.Error_load_Message_title), Snackbar.LENGTH_LONG).show();
-                    adapter.removeReload();
-                    return;
-                }
-
-                // le serveur rend tous les messages du groupe, pas une page : on ne garde que ceux que la
-                // liste n'a pas, sans quoi chaque rechargement la doublait
-                final java.util.HashSet<String> known = new java.util.HashSet<>();
-                synchronized (current) {
-                    for (modelMessageGroup message : current) {
-                        if (message != null && message.getIdMessage() != null) known.add(message.getIdMessage());
-                    }
-                }
-                final ArrayList<modelMessageGroup> missing = new ArrayList<>();
-                for (modelMessageGroup message : received) {
-                    if (message != null && message.getIdMessage() != null && known.add(message.getIdMessage())) {
-                        missing.add(message);
-                    }
-                }
-
-                // addAll retire la ligne d'attente, annonce l'insertion et lève l'indicateur de chargement :
-                // celui-ci restait levé, et le rechargement ne repartait plus
-                adapter.addAll(missing, true);
-            }, (raison) -> {
-                // la ligne d'attente ne doit pas rester après un échec
-                // un chargement raté pendant un simple défilement ne coupe pas le chat : la connexion en
-                // temps réel appartient au service, seul l'indicateur d'attente est retiré
-                adapter.removeReload();
-                fonctionSnackBarService.make(context, context.getResources().getString(R.string.error_text_url_server), Snackbar.LENGTH_LONG).show();
-
-            }).send();
-        }
     }
 
     /**

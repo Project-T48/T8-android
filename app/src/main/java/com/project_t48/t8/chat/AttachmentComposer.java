@@ -371,7 +371,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
                     }
                 }
                 case TOO_LARGE -> fonctionCallHandlerSecure.runOnUiThread(
-                        () -> showError(R.string.picker_max_size_error_start, Snackbar.LENGTH_LONG));
+                        () -> showError(R.string.picker_camera_too_large, Snackbar.LENGTH_LONG));
                 case NOT_ALLOWED -> fonctionCallHandlerSecure.runOnUiThread(
                         () -> showError(R.string.picker_Camera_media_no_authorise, Snackbar.LENGTH_SHORT));
             }

@@ -151,11 +151,14 @@
 
 
     <string name="picker_no_media_error">Votre périphérique ne contient pas de media </string>
-    <string name="picker_max_size_error_start">Ce média est trop volumineux
-        (veuiller activer la compression s\'il s\'agit d\'une image) taille max : </string>
-    <string name="picker_max_size_error_end"> - taille du média : </string>
-    <string name="picker_max_number_error_start">Le nombre de média(s) est trop important nombre max : </string>
-    <string name="picker_max_number_error_end"> - nombre(s) actuel(s) de média(s) : </string>
+    <!-- Le sélecteur refuse un média : %1$d est le plafond, puis %2$s la valeur du média (ou %2$d son nombre) -->
+    <string name="picker_max_size_error">Ce média est trop volumineux
+        (veuiller activer la compression s\'il s\'agit d\'une image) taille max : %1$d - taille du média : %2$s</string>
+    <!-- Refus d'un média pris à la caméra : le plafond n'est pas connu de cet écran, le texte s'arrête donc sur le libellé (inchangé) -->
+    <string name="picker_camera_too_large">Ce média est trop volumineux
+        (veuiller activer la compression s\'il s\'agit d\'une image) taille max :</string>
+    <string name="picker_max_number_error">Le nombre de média(s) est trop important nombre max : %1$d - nombre(s)
+        actuel(s) de média(s) : %2$d</string>
     <string name="picker_image_no_authorise">Votre groupe ne vous permet pas d\'afficher des images\media</string>
     <string name="picker_Camera_media_no_authorise">Votre cercle actuel ne possède pas toutes les
         autorisations à l\'envoi de ce media .Veuiller acquérir les autorisations nécessaires
@@ -235,13 +238,14 @@
     <string name="setting_label_switch_webSocket">Activer le demarrage automatiquement du service
         de Groupe .</string>
     <string name="setting_label_switch_auto_time">Activer le temps dynamique .</string>
-    <string name="setting_label_refresh">Fréquence d\'actualisation définie sur </string>
+    <!-- %1$s est la période, déjà écrite (voir DateUtils.formatElapsedTime) -->
+    <string name="setting_label_refresh">Fréquence d\'actualisation définie sur %1$s</string>
     <string name="setting_title_eco_internet">Paramètres d\'économie d\'internet</string>
     <string name="setting_title_resize_img">Compresser l\'image lors de l\'envoi \n
         (si sa taille est trop importante)</string>
     <string name="setting_title_eco_time">Paramètres d\'économie de l\'appareil</string>
-    <string name="setting_label_Size_import">Taille d\'importation par défaut de groupe -
-        messages, actuel :</string>
+    <string name="setting_label_size_import">Taille d\'importation par défaut de groupe -
+        messages, actuel : %1$d</string>
     <string name="setting_label_reselect">Autoriser la resélection de nouveau(x) groupe-messages -BETA-</string>
 
     <string name="error_title">Error</string>

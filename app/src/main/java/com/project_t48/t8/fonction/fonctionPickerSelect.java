@@ -304,8 +304,8 @@ public class fonctionPickerSelect implements adapterPicker.InterfacePicker {
                                     }).start();
                                 } else {
                                     new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() ->
-                                            fonctionSnackBarService.make(context, Objects.requireNonNull(context).getResources().getString(R.string.picker_max_number_error_start) + number + Objects.requireNonNull(context).getResources().getString(R.string.picker_max_number_error_end) +
-                                                    selectedCount(), Snackbar.LENGTH_LONG).show()
+                                            fonctionSnackBarService.make(context, Objects.requireNonNull(context).getString(R.string.picker_max_number_error, number, selectedCount()),
+                                                    Snackbar.LENGTH_LONG).show()
                                     )).start();
                                 }
                             } else {
@@ -331,7 +331,7 @@ public class fonctionPickerSelect implements adapterPicker.InterfacePicker {
 
                     new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() ->
                             fonctionSnackBarService.make(context,
-                                    Objects.requireNonNull(context).getResources().getString(R.string.picker_max_size_error_start) + maxSize + Objects.requireNonNull(context).getResources().getString(R.string.picker_max_size_error_end) + Size, Snackbar.LENGTH_LONG).show()
+                                    Objects.requireNonNull(context).getString(R.string.picker_max_size_error, maxSize, Size), Snackbar.LENGTH_LONG).show()
                     )).start();
                 }
             } else {

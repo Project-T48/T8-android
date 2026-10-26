@@ -4,21 +4,18 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/layoutSecondPanel"
-    style="@style/theme"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/backround_round">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/linearLayout3"
-        style="@style/theme"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
 
         <include
             android:id="@+id/toolbar"
-            style="@style/Main_label"
             layout="@layout/toolbar"
             android:layout_width="0dp"
             android:layout_height="48dp"
@@ -53,8 +50,7 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintHorizontal_bias="1.0"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/toolbar"
-            app:layout_constraintVertical_chainStyle="spread_inside" />
+            app:layout_constraintTop_toBottomOf="@+id/toolbar" />
 
         <ImageView
             android:id="@+id/triangle_info_T8"
@@ -64,7 +60,6 @@
             android:layout_marginEnd="16dp"
             android:background="@drawable/triangle_type1"
             android:backgroundTint="@android:color/white"
-            android:rotation="0"
             app:layout_constraintBottom_toBottomOf="@+id/ListtViewInfoT8"
             app:layout_constraintEnd_toEndOf="@+id/ListtViewInfoT8"
             app:layout_constraintHorizontal_bias="1.0"
@@ -93,14 +88,19 @@
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <ListView
+    <!-- Le tiroir : en-tête et entrées sont dans res/layout/header_menu.xml et res/menu/drawer_menu.xml.
+         La largeur suit celle de l'ancienne liste (l'écran moins la marge du DrawerLayout). -->
+    <com.google.android.material.navigation.NavigationView
         android:id="@+id/left_drawer"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_gravity="start"
         android:background="@color/color_White"
-        android:choiceMode="singleChoice"
-        android:dividerHeight="1dp"
-        android:headerDividersEnabled="false" />
+        app:headerLayout="@layout/header_menu"
+        app:itemBackground="@drawable/drawer_item_background"
+        app:itemTextAppearance="@style/TextAppearance.T8.DrawerItem"
+        app:itemTextColor="?android:attr/textColor"
+        app:itemVerticalPadding="16dp"
+        app:menu="@menu/drawer_menu" />
 
 </androidx.drawerlayout.widget.DrawerLayout>

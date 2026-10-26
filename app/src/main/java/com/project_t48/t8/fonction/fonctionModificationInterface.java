@@ -29,7 +29,6 @@ import android.view.animation.AccelerateDecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.PopupWindow;
 import android.widget.TextView;
 
@@ -39,7 +38,6 @@ import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
-import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -49,8 +47,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
 import com.project_t48.t8.R;
+import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.activity.activityFirst;
-import com.project_t48.t8.activity.activitySecond;
 import com.project_t48.t8.camera.cameraPartCommon;
 import com.project_t48.t8.camera.cameraPartPhoto;
 import com.project_t48.t8.camera.cameraPartVideo;
@@ -186,10 +184,8 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
     public static void DisplayDialog(@NonNull Context context, @Nullable AlertDialog source) {
         try {
             if (!((Activity) context).isFinishing() && !((Activity) context).isDestroyed() && source != null) {
-                if (context instanceof activityFirst first) {
-                    first.showDialog(source);
-                } else if (context instanceof activitySecond second) {
-                    second.showDialog(source);
+                if (context instanceof activityBase screen) {
+                    screen.showDialog(source);
                 } else {
                     source.show();
                 }
@@ -951,22 +947,17 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
     }
 
     /**
-     * Replace fragment with animation.
+     * Remplace le fragment de l'écran principal.
      *
-     * @param menuLayout     the menu layout
-     * @param menuList       the menu list
      * @param fragment       the fragment
      * @param id_key         the id key
      * @param AnimationStart the animation start
      * @param AnimationEnd   the animation end
      */
-    public void replaceFragmentWithAnimation(@Nullable DrawerLayout menuLayout, @Nullable ListView menuList, @NonNull Fragment fragment, String id_key, int AnimationStart, int AnimationEnd) {
+    public void replaceFragmentWithAnimation(@NonNull Fragment fragment, String id_key, int AnimationStart, int AnimationEnd) {
         Activity activity = (Activity) context;
         FragmentActivity fragmentActivity = (FragmentActivity) activity;
 
-        if (menuLayout != null && menuList != null) {
-            menuLayout.closeDrawer(menuList);
-        }
         FragmentManager fragmentManager = fragmentActivity.getSupportFragmentManager();
         fragmentManager.popBackStack();
         if (fragmentActivity.getSupportFragmentManager().findFragmentById(R.id.content_frame) != null) {

@@ -72,6 +72,15 @@
     <string name="intro_next">NEXT</string>
     <string name="intro_finish">Finish</string>
     <string name="info_t8_toggle">Afficher ou masquer les informations de T8</string>
+    <!-- Le bouton d'état du service global, dans l'en-tête du tiroir -->
+    <string name="service_state_connected">État du service global : fonctionnel</string>
+    <string name="service_state_failed">État du service global : dysfonctionnel</string>
+    <string name="service_state_stopped">État du service global : arrêté</string>
+    <!-- Dits par TalkBack sur l'icône du tiroir de l'écran principal -->
+    <string name="drawer_open">Ouvrir le menu</string>
+    <string name="drawer_close">Fermer le menu</string>
+    <!-- Le titre de la carte qui signale une erreur dans le bandeau d'information de l'écran principal -->
+    <string name="info_error_title">One Bug Or Two</string>
     <string name="camera_photo_preview">Aperçu de la photo prise</string>
     <string name="camera_discard">Supprimer la prise de vue</string>
     <string name="bubble_head">Bulle de discussion</string>
@@ -362,6 +371,8 @@
         <item>Relancer le service </item>
         <item>En attente de connection au service de groupe</item>
         <item>reussite de connection au service de groupe</item>
+        <!-- [8] à [10] : l'écran principal lit maintenant service_state_connected, _failed et _stopped ;
+             ils restent pour ne pas décaler [11], lu par index dans serviceGroup -->
         <item>Etat du service global : fonctionnel</item>
         <item>Etat du service global : disfonctionnel</item>
         <item>Etat du service global : arrété</item>

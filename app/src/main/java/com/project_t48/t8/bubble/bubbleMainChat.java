@@ -146,7 +146,7 @@ public class bubbleMainChat {
 
         recyclerview = bubbleRoot.findViewById(R.id.tabService);
 
-        view_service = new fragment_include_view_recyclerView_service(context, minimalView, bubbleRoot.findViewById(R.id.include_activity_message));
+        view_service = new fragment_include_view_recyclerView_service(context, bubbleRoot.findViewById(R.id.include_activity_message));
 
         recyclerview.setVisibility(View.GONE);
         fonctionUserPreferences.ApplyThemeForView(recyclerview, -1);

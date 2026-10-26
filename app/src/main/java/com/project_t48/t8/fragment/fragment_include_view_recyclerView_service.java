@@ -7,7 +7,6 @@ import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.content.Context;
 import android.view.View;
-import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -103,11 +102,10 @@ public class fragment_include_view_recyclerView_service {
     /**
      * Instantiates a new Fragment include view recycler view service.
      *
-     * @param context            the context
-     * @param imgLastUserMessage inutilisé : conservé pour l'appelant de la bulle
-     * @param parent             the parent
+     * @param context the context
+     * @param parent  le panneau du chat (la liste des messages, la saisie, les pièces jointes)
      */
-    public fragment_include_view_recyclerView_service(Context context, ImageView imgLastUserMessage, @NonNull View parent) {
+    public fragment_include_view_recyclerView_service(Context context, @NonNull View parent) {
         this.context = context;
         this.messagesContainer = parent.findViewById(R.id.dynamic);
         this.parent = parent;
@@ -209,7 +207,7 @@ public class fragment_include_view_recyclerView_service {
         return this.currentModelGroup;
     }
 
-    public void actualizeList() {
+    private void actualizeList() {
         final modelGroup shown = getCurrentGroup();
         if (shown == null) return;
         expiry.refresh(getMapMessageGroups(shown.getIdGroup()));

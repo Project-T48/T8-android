@@ -39,9 +39,6 @@ import com.project_t48.t8.T8Context;
 import com.project_t48.t8.adapter.adapterInfoT8;
 import com.project_t48.t8.adapter.adapterMenu;
 import com.project_t48.t8.client.sessionLogout;
-import com.project_t48.t8.client.t8Call;
-import com.project_t48.t8.client.t8Client;
-import com.projectt48.T6.model.modelVersionModule;
 import com.projectt48.T6.enums.enumRefUserUpdate;
 import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.PointsText;
@@ -65,12 +62,11 @@ import com.projectt48.T6.model.modelUserUpdate;
 import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
 import com.project_t48.t8.shell.BackPressRule;
+import com.project_t48.t8.shell.ServerStatusPoller;
 import com.project_t48.t8.shell.ServiceUiState;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
 import java.util.ArrayList;
-import java.util.Timer;
-import java.util.TimerTask;
 
 /**
  * The type Activity second.
@@ -118,18 +114,6 @@ public class activitySecond extends AppCompatActivity implements
      */
     private com.project_t48.t8.adapter.adapterInfoT8 adapterInfoT8;
     /**
-     * The Temps.
-     */
-    private int temps;
-    /**
-     * The Timer.
-     */
-    private Timer timer;
-    /**
-     * The Tache.
-     */
-    private TimerTask tache;
-    /**
      * The Drawer item.
      */
     private modelMenu[] drawerItem;
@@ -137,11 +121,6 @@ public class activitySecond extends AppCompatActivity implements
      * The Adapter.
      */
     private adapterMenu adapter;
-
-    /**
-     * The Notification.
-     */
-    private fonctionT8Dialog notification;
     /**
      * The Triangle recycler view info t 8.
      */
@@ -158,15 +137,6 @@ public class activitySecond extends AppCompatActivity implements
      * The Point.
      */
     private TextView point;
-    /**
-     * Vrai si le dernier sondage a échoué : l'erreur n'est ajoutée qu'au passage de « ça répond » à
-     * « ça ne répond plus », pas à chaque tentative.
-     */
-    private boolean lastPollFailed;
-    /**
-     * La version du serveur pour laquelle la fenêtre « nouvelle version » a déjà été montrée.
-     */
-    private int updateDialogShownForVersion = -1;
 
     /**
      * Met à jour le bouton d'état du service global. Appelé par le flux à l'ouverture et à chaque fin
@@ -279,8 +249,6 @@ public class activitySecond extends AppCompatActivity implements
     @Override
     protected void onPause() {
         super.onPause();
-        // le sondage n'a de sens que pour un écran visible ; onResume le relance
-        stopTimer();
         if (alert != null) {
             alert.dismiss();
         }
@@ -294,7 +262,6 @@ public class activitySecond extends AppCompatActivity implements
         // seulement si l'écouteur est encore le nôtre : une activité recréée s'attache avant que
         // l'ancienne soit détruite
         webSocketHiF.detachListenerForActivity(this);
-        stopTimer();
         super.onDestroy();
         if (alert != null) {
             alert.dismiss();
@@ -338,6 +305,23 @@ public class activitySecond extends AppCompatActivity implements
         new fonctionModificationInterface(this, this).playCircleAnimation(mDrawerLayout, mDrawerLayout.getBackground(), null, true,
                 true, () -> {
                 });
+        // le sondage du serveur suit la vie de l'écran : il part à onResume, s'arrête à onPause
+        getLifecycle().addObserver(new ServerStatusPoller(this, new ServerStatusPoller.Listener() {
+            @Override
+            public void onTick() {
+                updateUserPoints();
+            }
+
+            @Override
+            public void onNewVersion() {
+                showNewVersionNotice();
+            }
+
+            @Override
+            public void onUnreachable() {
+                DisplayError(getString(R.string.error_text_inconnue));
+            }
+        }));
         // les notifications se proposent une fois l'application ouverte, et un refus ne bloque rien
         if (savedInstanceState == null) activityPermission.askNotificationsOnce(this);
     }
@@ -425,54 +409,6 @@ public class activitySecond extends AppCompatActivity implements
                 }
         );
 
-    }
-
-    /**
-     * On resume.
-     */
-    @Override
-    protected void onResume() {
-        super.onResume();
-        initTimer(); // on recupere a interval regulier les info
-    }
-
-    /**
-     * Init timer.
-     */
-    private void initTimer() {
-        // onResume revient à chaque retour sur l'écran : sans cette ligne chaque retour empilait un
-        // minuteur de plus, qu'aucun appel n'arrêtait
-        stopTimer();
-        temps = 0;
-        if (fonctionUserPreferences.getTimeRefresh() == 0) {
-            temps = 30 * 1000;
-        } else {
-            temps = fonctionUserPreferences.getTimeRefresh() * 1000;
-        }
-        timer = new Timer("t8Refresh", true);             // création du timer, en fil démon
-        tache = new TimerTask() {     // création et spécification de la tache à effectuer
-            @Override
-            public void run() {
-                updateUserPoints();
-                TestInternet();
-            }
-        };
-        timer.scheduleAtFixedRate(tache, temps, temps);
-
-    }
-
-    /**
-     * Arrête le sondage régulier.
-     */
-    private void stopTimer() {
-        if (tache != null) {
-            tache.cancel();
-            tache = null;
-        }
-        if (timer != null) {
-            timer.cancel();
-            timer = null;
-        }
     }
 
     /**
@@ -576,47 +512,13 @@ public class activitySecond extends AppCompatActivity implements
     }
 
     /**
-     * Test internet.
+     * Annonce qu'une version plus récente de l'application existe. La fenêtre est modale et son
+     * bouton quitte l'application : une application plus ancienne que son serveur n'a plus de raison
+     * de rester ouverte.
      */
-    private void TestInternet() {
-
-        // demander ses versions au serveur suffit à savoir qu'il répond : le sondage HEAD de
-        // chaque URL que faisait verificationInternet n'apprenait rien de plus
-        t8Call.run(() -> t8Client.get(this).server().versions(),
-                new t8Call.onResult<modelVersionModule>() {
-
-                    @Override
-                    public void onSuccess(modelVersionModule versions) {
-                        lastPollFailed = false;
-                        fonctionUserPreferences.setNewVersionModule(versions);
-                        // la réponse peut arriver après la fermeture de l'écran : pas de dialogue sur une fenêtre morte
-                        if (isFinishing() || isDestroyed()) return;
-
-                        if (notification == null) {
-                            notification = new fonctionT8Dialog(activitySecond.this);
-                        }
-                        // la fenêtre n'est montrée qu'une fois par version du serveur, pas à chaque sondage
-                        if (fonctionUserPreferences.getActualVersionModule().getVersionT8()
-                                < versions.getVersionT8()
-                                && updateDialogShownForVersion != versions.getVersionT8()) {
-                            updateDialogShownForVersion = versions.getVersionT8();
-                            notification = new fonctionT8Dialog(activitySecond.this);
-                            try {
-                                fonctionModificationInterface.DisplayDialog(activitySecond.this,
-                                        notification.popupInfo(R.string.old_version, R.string.app_new_version, true));
-                            } catch (Exception ignored) {
-                            }
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@Nullable String raison) {
-                        // hors ligne, chaque tentative empilait la même carte d'erreur
-                        if (lastPollFailed) return;
-                        lastPollFailed = true;
-                        DisplayError(getString(R.string.error_text_inconnue));
-                    }
-                });
+    private void showNewVersionNotice() {
+        fonctionModificationInterface.DisplayDialog(this,
+                new fonctionT8Dialog(this).popupInfo(R.string.old_version, R.string.app_new_version, true));
     }
 
     /**

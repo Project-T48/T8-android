@@ -45,18 +45,51 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
     protected final TextView textView;
     protected final TextView pointsView;
 
+    /**
+     * Une ligne de layout item_message_out ou item_message_in.
+     */
     protected MessageRowHolder(@NonNull View itemView, @NonNull Context context, boolean mine) {
+        this(itemView, context, mine,
+                itemView.findViewById(R.id.message_day), itemView.findViewById(R.id.message_line),
+                itemView.findViewById(R.id.message_info), itemView.findViewById(R.id.message_avatar),
+                itemView.findViewById(R.id.message_bubble), itemView.findViewById(R.id.message_text),
+                itemView.findViewById(R.id.message_points));
+    }
+
+    /**
+     * Une ligne dont le layout a d'autres ids (le message avec média), qui donne ici les vues du côté
+     * de {@code mine}.
+     */
+    protected MessageRowHolder(@NonNull View itemView, @NonNull Context context, boolean mine,
+                               @NonNull TextView dayView, @NonNull View lineView, @NonNull TextView infoView,
+                               @NonNull ImageView avatarView, @NonNull View bubbleView,
+                               @NonNull TextView textView, @NonNull TextView pointsView) {
         super(itemView);
         this.context = context;
         this.mine = mine;
         this.dates = new fonctionDate(context);
-        dayView = itemView.findViewById(R.id.message_day);
-        lineView = itemView.findViewById(R.id.message_line);
-        infoView = itemView.findViewById(R.id.message_info);
-        avatarView = itemView.findViewById(R.id.message_avatar);
-        bubbleView = itemView.findViewById(R.id.message_bubble);
-        textView = itemView.findViewById(R.id.message_text);
-        pointsView = itemView.findViewById(R.id.message_points);
+        this.dayView = dayView;
+        this.lineView = lineView;
+        this.infoView = infoView;
+        this.avatarView = avatarView;
+        this.bubbleView = bubbleView;
+        this.textView = textView;
+        this.pointsView = pointsView;
+    }
+
+    /**
+     * Ce que devient l'avatar masqué : {@code INVISIBLE} garde sa place, {@code GONE} la rend.
+     */
+    protected int hiddenAvatarVisibility() {
+        return View.INVISIBLE;
+    }
+
+    /**
+     * Le texte du séparateur pour un jour.
+     */
+    @NonNull
+    protected String dayLabel(@NonNull String day) {
+        return day;
     }
 
     /**
@@ -73,7 +106,7 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
      */
     protected final void bindDay(@NonNull String day, @Nullable String previousDay, int position) {
         final boolean newDay = adapterFragmentRules.startsNewDay(position, day, previousDay);
-        if (newDay) dayView.setText(day);
+        if (newDay) dayView.setText(dayLabel(day));
         Views.setVisible(dayView, newDay);
     }
 
@@ -82,7 +115,7 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
      * le même jour.
      */
     protected final void bindAvatar(@Nullable String idUser, boolean hide) {
-        adapterFragmentRules.showAvatar(avatarView, idUser, hide, View.INVISIBLE);
+        adapterFragmentRules.showAvatar(avatarView, idUser, hide, hiddenAvatarVisibility());
     }
 
     /**

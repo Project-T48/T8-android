@@ -20,7 +20,7 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.adapterFragment.adapterFragmentMediaContent;
+import com.project_t48.t8.adapterFragment.MediaMessageHolder;
 import com.project_t48.t8.adapterFragment.adapterFragmentProgressView;
 import com.project_t48.t8.adapterFragment.TextMessageHolder;
 import com.project_t48.t8.adapterFragment.TypingRowHolder;
@@ -46,11 +46,11 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
 
     /**
      * Les types de ligne : l'attente d'un rechargement, un message de texte (à droite s'il est de
-     * l'utilisateur courant, à gauche sinon), un message avec média, un auteur qui écrit (du même côté
-     * que ses messages). Le type d'une ligne est son rang dans cette énumération.
+     * l'utilisateur courant, à gauche sinon), un message avec média (de même), un auteur qui écrit (du
+     * même côté que ses messages). Le type d'une ligne est son rang dans cette énumération.
      */
     private enum RowType {
-        RELOAD, TEXT_OUT, TEXT_IN, MEDIA, TYPING_OUT, TYPING_IN
+        RELOAD, TEXT_OUT, TEXT_IN, MEDIA_OUT, MEDIA_IN, TYPING_OUT, TYPING_IN
     }
 
     private final Context context;
@@ -180,7 +180,7 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
     public int getItemViewType(int position) {
         final modelMessageGroup message = getItemNormal(position);
         if (message == null) return RowType.RELOAD.ordinal();
-        if (message.getMediaSends() != null && !message.getMediaSends().isEmpty()) return RowType.MEDIA.ordinal();
+        if (message.getMediaSends() != null && !message.getMediaSends().isEmpty()) return (isMine(message) ? RowType.MEDIA_OUT : RowType.MEDIA_IN).ordinal();
         // on verifie si le message n'est pas contenue dans presCall
         if (message.getTagMessage() != null && message.getTagMessage().equals(presCallMessageWs)) {
             return (isMine(message) ? RowType.TYPING_OUT : RowType.TYPING_IN).ordinal();
@@ -221,9 +221,10 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
             case RELOAD -> {
                 return new adapterFragmentProgressView(inflater.inflate(R.layout.progress_bar_add_first, parent, false));
             }
-            case MEDIA -> {
+            case MEDIA_OUT, MEDIA_IN -> {
                 final View view = inflater.inflate(R.layout.item_message_group_media_content, parent, false);
-                return new adapterFragmentMediaContent(view, context, listenerActionButtonChat, inflaterContentMedia, recyclerViewService.getCurrentGroup());
+                return new MediaMessageHolder(view, context, type == RowType.MEDIA_OUT, listenerActionButtonChat,
+                        inflaterContentMedia, recyclerViewService.getCurrentGroup());
             }
             case TYPING_OUT, TYPING_IN -> {
                 final boolean mine = type == RowType.TYPING_OUT;
@@ -261,10 +262,10 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
             }
             case TYPING_OUT, TYPING_IN ->
                     ((TypingRowHolder) holder).bind(item, getItemNormal(position - 1));
-            case MEDIA -> {
+            case MEDIA_OUT, MEDIA_IN -> {
                 // la liste a pu raccourcir depuis l'annonce : une ligne sans message ne se lie pas
                 if (item == null) return;
-                ((adapterFragmentMediaContent) holder).MediaItem(item, getItemNormal(position - 1), position); //si le corps
+                ((MediaMessageHolder) holder).bind(item, getItemNormal(position - 1), position);
                 new fonctionTimeDisplay(this, item.getIdMessage(), item.getIdUser(), item.getDate(), new Handler(Looper.getMainLooper()));
             }
             case TEXT_OUT, TEXT_IN -> {

@@ -38,6 +38,7 @@
 
         <ImageView
             android:id="@+id/image_message_creator"
+            android:importantForAccessibility="no"
             android:layout_width="50dp"
             android:layout_height="50dp"
             android:layout_marginBottom="32dp"
@@ -111,6 +112,7 @@
 
         <ImageView
             android:id="@+id/image_message_friend"
+            android:importantForAccessibility="no"
             android:layout_width="50dp"
             android:layout_height="50dp"
             android:layout_marginBottom="32dp"

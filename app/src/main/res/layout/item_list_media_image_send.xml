@@ -6,6 +6,7 @@
 
     <ImageView
         android:id="@+id/img_id_send_media_image"
+        android:contentDescription="@string/attachment_image"
         android:layout_width="50dp"
         android:layout_height="50dp"
         android:background="@color/media_placeholder"

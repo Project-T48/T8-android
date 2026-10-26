@@ -53,6 +53,7 @@
 
                 <ImageButton
                     android:id="@+id/modifName"
+                    android:contentDescription="@string/profile_edit_name"
                     android:layout_width="33dp"
                     android:layout_height="0dp"
                     android:background="@drawable/shadow_type2"
@@ -191,6 +192,7 @@
 
                 <ImageButton
                     android:id="@+id/modifRead_13_circle"
+                    android:contentDescription="@string/profile_edit_read13"
                     android:layout_width="33dp"
                     android:layout_height="0dp"
                     android:background="@drawable/shadow_type2"
@@ -204,6 +206,7 @@
 
                 <ImageButton
                     android:id="@+id/modifSignature"
+                    android:contentDescription="@string/profile_edit_signature"
                     android:layout_width="33dp"
                     android:layout_height="wrap_content"
                     android:background="@drawable/shadow_type2"

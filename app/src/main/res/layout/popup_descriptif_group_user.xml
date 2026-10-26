@@ -27,6 +27,7 @@
 
             <ImageView
                 android:id="@+id/imageUserGroup"
+                android:contentDescription="@string/profile_photo"
                 android:layout_width="100dp"
                 android:layout_height="100dp"
                 android:background="@drawable/circle"

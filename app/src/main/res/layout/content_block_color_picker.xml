@@ -9,6 +9,7 @@
 
     <ImageView
         android:id="@+id/triangleColor"
+        android:importantForAccessibility="no"
         android:layout_width="15dp"
         android:layout_height="15dp"
         android:layout_marginTop="15dp"

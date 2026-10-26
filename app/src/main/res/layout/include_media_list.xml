@@ -17,6 +17,7 @@
 
         <ImageButton
             android:id="@+id/add_media_content_by_gallery"
+            android:contentDescription="@string/attach_from_gallery"
             android:layout_width="35dp"
             android:layout_height="35dp"
             android:layout_marginStart="8dp"
@@ -36,6 +37,7 @@
 
         <ImageButton
             android:id="@+id/add_media_content_by_camera"
+            android:contentDescription="@string/attach_from_camera"
             android:layout_width="35dp"
             android:layout_height="35dp"
             android:layout_marginStart="8dp"

@@ -31,6 +31,7 @@
 
                 <ImageButton
                     android:id="@+id/selected_media_button_return"
+                    android:contentDescription="@string/camera_switch"
                     android:layout_width="50dp"
                     android:layout_height="50dp"
                     android:background="@drawable/camera_rear"
@@ -43,6 +44,7 @@
 
                 <ImageButton
                     android:id="@+id/selected_media_buttonlight"
+                    android:contentDescription="@string/camera_flash"
                     android:layout_width="50dp"
                     android:layout_height="50dp"
                     android:background="@drawable/flash_auto"
@@ -109,6 +111,7 @@
 
             <ImageButton
                 android:id="@+id/selected_media_button"
+                android:contentDescription="@string/camera_capture"
                 android:layout_width="50dp"
                 android:layout_height="50dp"
                 android:background="@drawable/camera_alt"
@@ -122,6 +125,7 @@
 
             <ImageButton
                 android:id="@+id/other_media_button"
+                android:contentDescription="@string/camera_switch_mode"
                 android:layout_width="50dp"
                 android:layout_height="50dp"
                 android:layout_marginEnd="16dp"

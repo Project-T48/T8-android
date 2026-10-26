@@ -21,6 +21,7 @@
 
         <ImageView
             android:id="@+id/checkColor"
+            android:contentDescription="@string/color_selected"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             cardview:srcCompat="@drawable/check"

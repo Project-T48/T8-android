@@ -13,9 +13,10 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
-import androidx.viewpager.widget.ViewPager;
+import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterResumeUser;
 import com.project_t48.t8.fonction.fonctionUser;
@@ -34,8 +35,17 @@ import java.util.ArrayList;
 public class fragmentUser extends Fragment {
 
     /**
+     * Le nom et l'icône des onglets, dans l'ordre des pages. Le troisième (les achats) n'existe que
+     * pour un utilisateur non signalé.
+     */
+    private static final int[] TAB_NAMES = {R.string.profile_tab_account, R.string.profile_tab_circle, R.string.profile_tab_purchase};
+    private static final int[] TAB_ICONS = {R.drawable.account_box, R.drawable.circle, R.drawable.circle};
+    private static final int PURCHASE_TAB = 2;
+
+    /**
      * The User.
      */
+    @Nullable
     private ImageView user;
     /**
      * The Root view.
@@ -51,15 +61,23 @@ public class fragmentUser extends Fragment {
     /**
      * The Tab layout.
      */
+    @Nullable
     private TabLayout tabLayout;
     /**
      * The View pager.
      */
-    private ViewPager viewPager;
+    @Nullable
+    private ViewPager2 viewPager;
     /**
-     * The Adapter resume user.
+     * Les pages du profil, créées avec la vue.
      */
+    @Nullable
     private adapterResumeUser adapterResumeUser;
+    /**
+     * Le lien entre les onglets et les pages, détaché avec la vue.
+     */
+    @Nullable
+    private TabLayoutMediator tabMediator;
 
     /**
      * Custom instance fragment user.
@@ -119,24 +137,29 @@ public class fragmentUser extends Fragment {
         tabLayout = rootView.findViewById(R.id.tabLayout);
         fonctionUserPreferences.ApplyThemeForView(tabLayout, -1);
         fonctionUserPreferences.ApplyThemeForView(rootView.findViewById(R.id.layoutUserImageResume), -1);
+        viewPager = rootView.findViewById(R.id.pager_user);
+        return rootView;
+    }
 
-        tabLayout.addTab(setTab("Resume User", "User", R.drawable.account_box), true);
-        tabLayout.addTab(setTab("Resume circle", "circle", R.drawable.circle));
-        boolean report = fonctionUser.checkReportUserActual(getContext(), modelCommonWs.getReportModelIdUser(fonctionUserPreferences.getIdUserCurrent()), false);
-        if (!report) {
-            tabLayout.addTab(setTab("purchase circle", "purchase", R.drawable.circle));
-            ((ViewGroup) tabLayout.getChildAt(0)).getChildAt(2).setVisibility(View.GONE);//hides the tab
-        }
+    /**
+     * Les pages se posent une fois la vue créée : l'adaptateur se lie au cycle de vie de la vue, qui
+     * n'existe pas avant (le fragment, lui, peut survivre à sa vue sur la pile arrière). Il se
+     * recrée donc avec chaque vue, au lieu d'être gardé par le fragment.
+     */
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        if (viewPager == null || tabLayout == null) return;
+
+        // un utilisateur signalé n'a pas la page des achats
+        final boolean report = fonctionUser.checkReportUserActual(getContext(), modelCommonWs.getReportModelIdUser(fonctionUserPreferences.getIdUserCurrent()), false);
+        adapterResumeUser = new adapterResumeUser(getChildFragmentManager(), getViewLifecycleOwner().getLifecycle(), report ? 2 : 3);
+        viewPager.setAdapter(adapterResumeUser);
+
         tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(@NonNull TabLayout.Tab tab) {
-                viewPager.setCurrentItem(tab.getPosition());
-                if (!report) {
-                    ((ViewGroup) tabLayout.getChildAt(0)).getChildAt(2).setVisibility(View.VISIBLE);//hides the tab
-                    if (tab.getPosition() == 0) {
-                        ((ViewGroup) tabLayout.getChildAt(0)).getChildAt(2).setVisibility(View.GONE);//hides the tab
-                    }
-                }
+                showPurchaseTab(tab.getPosition());
             }
 
             @Override
@@ -151,12 +174,43 @@ public class fragmentUser extends Fragment {
 
         });
 
-        if (adapterResumeUser == null)
-            adapterResumeUser = new adapterResumeUser(getChildFragmentManager(), tabLayout.getTabCount());
-        viewPager = rootView.findViewById(R.id.pager_user);
-        viewPager.setAdapter(adapterResumeUser);
-        viewPager.addOnPageChangeListener(new TabLayout.TabLayoutOnPageChangeListener(tabLayout));
-        return rootView;
+        final int blue = ContextCompat.getColor(requireContext(), R.color.color_Blue_Dark);
+        tabMediator = new TabLayoutMediator(tabLayout, viewPager, (tab, position) -> {
+            tab.setText(TAB_NAMES[position]);
+            tab.setIcon(TAB_ICONS[position]);
+            if (tab.getIcon() != null) tab.getIcon().setColorFilter(blue, PorterDuff.Mode.SRC_IN);
+        });
+        tabMediator.attach();
+        showPurchaseTab(tabLayout.getSelectedTabPosition());
+    }
+
+    /**
+     * L'onglet des achats ne se montre qu'une fois quitté le premier onglet, comme avant. Il se cache
+     * par la vue que {@code TabLayout.Tab} expose, et non plus en allant chercher le troisième enfant
+     * de la rangée interne du {@code TabLayout} : sans troisième onglet (utilisateur signalé), il n'y
+     * a plus rien à chercher ni de plantage possible.
+     */
+    private void showPurchaseTab(int selected) {
+        if (tabLayout == null) return;
+        final TabLayout.Tab purchase = tabLayout.getTabAt(PURCHASE_TAB);
+        if (purchase != null) purchase.view.setVisibility(selected == 0 ? View.GONE : View.VISIBLE);
+    }
+
+    /**
+     * Le lien écoute l'adaptateur et les pages sont des fragments du gestionnaire enfant : on les
+     * lâche avec la vue, sans quoi la pile arrière en garderait des copies orphelines.
+     */
+    @Override
+    public void onDestroyView() {
+        if (tabMediator != null) tabMediator.detach();
+        tabMediator = null;
+        if (viewPager != null) viewPager.setAdapter(null);
+        viewPager = null;
+        adapterResumeUser = null;
+        tabLayout = null;
+        user = null;
+        rootView = null;
+        super.onDestroyView();
     }
 
     /**
@@ -168,27 +222,10 @@ public class fragmentUser extends Fragment {
     }
 
     /**
-     * Sets tab.
-     *
-     * @param name the name
-     * @param tag  the tag
-     * @param Logo the logo
-     * @return the tab
-     */
-    @NonNull
-    private TabLayout.Tab setTab(String name, String tag, int Logo) {
-        TabLayout.Tab tab = tabLayout.newTab(); // Create a new Tab names "First Tab"
-        tab.setText(name); // set the Text for the first Tab
-        tab.setIcon(Logo); // set an icon for the first tab
-        tab.getIcon().setColorFilter(ContextCompat.getColor(requireContext(), R.color.color_Blue_Dark), PorterDuff.Mode.SRC_IN);
-        tab.setTag(tag);
-        return tab;
-    }
-
-    /**
      * Init.
      */
     private void init() {
+        if (user == null) return;
         // le profil peut ne pas être chargé : l'avatar reste vide au lieu d'ajouter un élément nul à la liste.
         // La bordure est celle de tous les avatars : le cyan du seul cas « photo en cache » n'avait pas de pendant
         // quand la photo se téléchargeait (voir la Javadoc de UserAvatarLoader).

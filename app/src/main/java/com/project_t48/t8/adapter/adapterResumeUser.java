@@ -1,20 +1,22 @@
 package com.project_t48.t8.adapter;
 
-import android.view.ViewGroup;
-
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
-import androidx.fragment.app.FragmentPagerAdapter;
+import androidx.lifecycle.Lifecycle;
+import androidx.viewpager2.adapter.FragmentStateAdapter;
 
 import com.projectt48.T6.model.modelUserUpdate;
 
 
 /**
- * The type Adapter resume user.
+ * Les pages du profil : Compte, Cercle et, pour un utilisateur non signalé, Achats.
+ *
+ * <p>Un {@link FragmentStateAdapter} (ViewPager2) : l'ancien {@code FragmentPagerAdapter} est déprécié
+ * et gardait tous les fragments en mémoire. Il se crée avec la vue de {@code fragmentUser}, sur son
+ * cycle de vie, et non avec le fragment.
  */
-public class adapterResumeUser extends FragmentPagerAdapter {
+public class adapterResumeUser extends FragmentStateAdapter {
     /**
      * The constant USER.
      */
@@ -26,30 +28,36 @@ public class adapterResumeUser extends FragmentPagerAdapter {
      */
     PURCHASE = "Purchase";
     /**
-     * The Count.
+     * Le nombre de pages.
      */
-    private final int Count;
+    private final int count;
+    /**
+     * Le gestionnaire qui porte les pages : la mise à jour du profil les cherche dedans.
+     */
+    @NonNull
+    private final FragmentManager fragmentManager;
 
     /**
-     * Instantiates a new Adapter resume user.
-     *
-     * @param fm    the fm
-     * @param Count the count
+     * @param fm        le gestionnaire des fragments enfants de l'écran du profil
+     * @param lifecycle le cycle de vie de la vue de l'écran (et non celui du fragment, qui lui survit
+     *                  quand l'écran est sur la pile arrière)
+     * @param count     le nombre de pages : 2, ou 3 avec les Achats
      */
-    public adapterResumeUser(@NonNull FragmentManager fm, int Count) {
-        super(fm);
-        this.Count = Count;
+    public adapterResumeUser(@NonNull FragmentManager fm, @NonNull Lifecycle lifecycle, int count) {
+        super(fm, lifecycle);
+        this.fragmentManager = fm;
+        this.count = count;
     }
 
     /**
-     * Gets item.
+     * La page de la position.
      *
-     * @param position the position
-     * @return the item
+     * @param position la position
+     * @return la page
      */
     @NonNull
     @Override
-    public Fragment getItem(int position) {
+    public Fragment createFragment(int position) {
         return switch (position) {
             case 1 -> adapterInflaterFragmentResumeUser.CustomInstance(CIRCLE);
             case 2 -> adapterInflaterFragmentResumeUser.CustomInstance(PURCHASE);
@@ -59,56 +67,30 @@ public class adapterResumeUser extends FragmentPagerAdapter {
     }
 
     /**
-     * L'onglet Compte tel que le pager l'a instancié ou retrouvé, ou {@code null} tant qu'il n'est pas
-     * attaché. C'est lui qui montre le nom, la signature et la lecture des contenus signalés : la mise
-     * à jour du profil lui est adressée.
+     * Applique la modification du profil à la page Compte, qui montre le nom, la signature et la
+     * lecture des contenus signalés.
      *
-     * <p>Les vues de ces onglets étaient des champs statiques partagés, pour que la mise à jour les
-     * atteigne sans connaître le fragment. Le pager connaît le fragment, il le garde donc ici.
-     */
-    @Nullable
-    private adapterInflaterFragmentResumeUser accountTab;
-
-    @NonNull
-    @Override
-    public Object instantiateItem(@NonNull ViewGroup container, int position) {
-        final Object item = super.instantiateItem(container, position);
-        // aussi après une rotation : le pager retrouve alors le fragment que le système a restauré
-        if (isAccount(position) && item instanceof adapterInflaterFragmentResumeUser tab) accountTab = tab;
-        return item;
-    }
-
-    @Override
-    public void destroyItem(@NonNull ViewGroup container, int position, @NonNull Object object) {
-        if (object == accountTab) accountTab = null;
-        super.destroyItem(container, position, object);
-    }
-
-    /**
-     * L'onglet Compte est tout onglet qui n'est ni le Cercle ni les Achats (voir {@link #getItem}).
-     */
-    private static boolean isAccount(int position) {
-        return position != 1 && position != 2;
-    }
-
-    /**
-     * Modify user.
+     * <p>La page est cherchée parmi les fragments du gestionnaire, et non gardée dans l'adaptateur :
+     * l'ancien pager la retenait à son instanciation, ce que ViewPager2 ne permet pas, et le
+     * gestionnaire retrouve aussi celle que le système a restaurée après une rotation. Les pages
+     * Cercle et Achats n'ont pas ces vues : la mise à jour y est sans effet. Une page dont la vue
+     * n'existe pas se remplira de nouveau à son prochain affichage.
      *
-     * @param userUpdate the user update
+     * @param userUpdate la modification confirmée
      */
     public void modifyUser(modelUserUpdate userUpdate) {
-        // la mise à jour s'applique aux vues de l'onglet Compte affiché : s'il n'est pas attaché, il se
-        // remplira de nouveau à son prochain affichage
-        if (accountTab != null) accountTab.userUpdate(userUpdate);
+        for (Fragment page : fragmentManager.getFragments()) {
+            if (page instanceof adapterInflaterFragmentResumeUser tab) tab.userUpdate(userUpdate);
+        }
     }
 
     /**
-     * Gets count.
+     * Le nombre de pages.
      *
-     * @return the count
+     * @return 2, ou 3 avec les Achats
      */
     @Override
-    public int getCount() {
-        return Count;
+    public int getItemCount() {
+        return count;
     }
 }

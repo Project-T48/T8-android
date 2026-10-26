@@ -207,7 +207,7 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
      * fenêtre de modification si elle est ouverte. Sans effet sur les vues d'un onglet qui n'en a pas
      * (Cercle, Achats) ou dont la vue est détruite : il se remplit de nouveau à son prochain affichage.
      *
-     * <p>Appelée par {@link adapterResumeUser#modifyUser} sur l'instance de l'onglet Compte.
+     * <p>Appelée par {@link adapterResumeUser#modifyUser} sur chacune des pages du profil.
      *
      * @param userUpdate la modification confirmée
      */

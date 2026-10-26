@@ -63,6 +63,11 @@
     <string name="group_tab_public">Public</string>
     <string name="group_tab_protected">Protected</string>
     <string name="group_tab_private">Private</string>
+    <string name="profile_tab_account">Resume User</string>
+    <string name="profile_tab_circle">Resume circle</string>
+    <string name="profile_tab_purchase">purchase circle</string>
+    <string name="news_tab_t8">new T8</string>
+    <string name="news_tab_server">new Server</string>
     <string name="info_t8_toggle">Afficher ou masquer les informations de T8</string>
     <string name="camera_photo_preview">Aperçu de la photo prise</string>
     <string name="camera_discard">Supprimer la prise de vue</string>

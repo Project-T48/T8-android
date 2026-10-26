@@ -3,46 +3,34 @@ package com.project_t48.t8.adapter;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
-import androidx.fragment.app.FragmentPagerAdapter;
+import androidx.lifecycle.Lifecycle;
+import androidx.viewpager2.adapter.FragmentStateAdapter;
 
 import com.projectt48.T6.enums.enumRefModuleVersion;
 
 /**
- * The type Adapter new.
+ * Les deux pages des nouveautés : celles de l'application, puis celles du serveur.
  */
-public class adapterNew extends FragmentPagerAdapter {
-    /**
-     * The constant T8.
-     */
-    private final static String T8 = "T8", /**
-     * The Server.
-     */
-    SERVER = "server";
-    /**
-     * The Count.
-     */
-    private final int Count;
+public class adapterNew extends FragmentStateAdapter {
+    private static final int PAGES = 2;
 
     /**
-     * Instantiates a new Adapter new.
-     *
-     * @param fm    the fm
-     * @param Count the count
+     * @param fm        le gestionnaire des fragments enfants de l'écran des nouveautés
+     * @param lifecycle le cycle de vie de la vue de l'écran
      */
-    public adapterNew(@NonNull FragmentManager fm, int Count) {
-        super(fm);
-        this.Count = Count;
+    public adapterNew(@NonNull FragmentManager fm, @NonNull Lifecycle lifecycle) {
+        super(fm, lifecycle);
     }
 
     /**
-     * Gets item.
+     * La page de la position.
      *
-     * @param position the position
-     * @return the item
+     * @param position la position
+     * @return la page
      */
     @NonNull
     @Override
-    public Fragment getItem(int position) {
+    public Fragment createFragment(int position) {
         if (position == 1) {
             return adapterInflaterFragmentNew.CustomInstance(enumRefModuleVersion.HiF);
         }
@@ -50,13 +38,8 @@ public class adapterNew extends FragmentPagerAdapter {
 
     }
 
-    /**
-     * Gets count.
-     *
-     * @return the count
-     */
     @Override
-    public int getCount() {
-        return Count;
+    public int getItemCount() {
+        return PAGES;
     }
 }

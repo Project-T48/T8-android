@@ -29,7 +29,7 @@ import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fragment.fragmentGroup;
-import com.project_t48.t8.fragment.fragmentNewGroup;
+import com.project_t48.t8.newgroup.NewGroupFragment;
 import com.project_t48.t8.fragment.fragmentSetting;
 import com.project_t48.t8.fragment.fragmentTimeline;
 import com.project_t48.t8.fragment.fragmentUser;
@@ -207,7 +207,7 @@ public class activitySecond extends activityBase implements
                 show(new fragmentGroup(), "fragmentSelectGroup");
                 break;
             case NEW_GROUP:
-                show(fragmentNewGroup.CustomInstance(), "NewChatGroupActivity");
+                show(NewGroupFragment.newInstance(), "NewChatGroupActivity");
                 break;
             case NEWS:
                 show(new fragmentTimeline(), "Timeline_news");

@@ -82,6 +82,7 @@
     <string name="circle_acquired">Cercle acquis</string>
     <string name="player_play">Lire</string>
     <string name="player_pause">Mettre en pause</string>
+    <string name="message_hint">Écrire un message</string>
     <string name="error_circles_missing">Les cercles n\'ont pas pu être chargés. Vérifiez votre connexion puis relancez T8.</string>
 
     <string name="BackTimeExit">Appuyer de nouveaux pour quitter T8</string>

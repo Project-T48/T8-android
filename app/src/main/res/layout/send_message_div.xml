@@ -9,6 +9,7 @@
     <!-- la saisie grandit avec le texte, jusqu'à cinq lignes : une hauteur fixe de 35 dp rognait le texte -->
     <EditText
         android:id="@+id/message_user"
+        android:hint="@string/message_hint"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"

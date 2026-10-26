@@ -161,6 +161,8 @@
 
                 <TextView
                     android:id="@+id/Read_13_circle_label"
+                    android:labelFor="@id/Read_13_circle"
+                    android:text="@string/Bienvenue_Read13Circle"
                     style="@style/Menu_label"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"

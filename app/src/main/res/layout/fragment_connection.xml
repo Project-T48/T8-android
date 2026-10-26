@@ -25,13 +25,14 @@
 
     <TextView
         android:id="@+id/text_password_connection"
+        android:labelFor="@id/pasword_connection"
+        android:text="@string/Inscription_mots_de_passe"
         style="@style/div_message_chat"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:layout_marginTop="8dp"
         android:layout_marginEnd="8dp"
-        tools:text="TextView"
         app:layout_constraintBottom_toBottomOf="@+id/pasword_connection"
         app:layout_constraintEnd_toStartOf="@+id/pasword_connection"
         app:layout_constraintHorizontal_bias="0.065"
@@ -41,13 +42,14 @@
 
     <TextView
         android:id="@+id/textidentifiant_connection"
+        android:labelFor="@id/identifiant_connection"
+        android:text="@string/Inscription_identifiant"
         style="@style/div_message_chat"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:layout_marginTop="8dp"
         android:layout_marginEnd="8dp"
-        tools:text="TextView"
         app:layout_constraintBottom_toBottomOf="@+id/identifiant_connection"
         app:layout_constraintEnd_toStartOf="@id/identifiant_connection"
         app:layout_constraintStart_toStartOf="parent"

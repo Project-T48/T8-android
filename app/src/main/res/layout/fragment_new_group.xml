@@ -91,6 +91,8 @@
 
                 <TextView
                     android:id="@+id/name_group"
+                    android:labelFor="@id/edit_name_groupe"
+                    android:text="@string/newGroup_name"
                     style="@style/label_new_compte"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -107,6 +109,7 @@
 
                 <EditText
                     android:id="@+id/edit_name_groupe"
+                    android:importantForAutofill="no"
                     style="@style/label_new_compte"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -123,6 +126,8 @@
 
                 <TextView
                     android:id="@+id/status_group"
+                    android:labelFor="@id/spinner_status"
+                    android:text="@string/newGroup_statut"
                     style="@style/label_new_compte"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -130,7 +135,6 @@
                     android:layout_marginEnd="8dp"
                     android:layout_marginBottom="8dp"
                     android:minHeight="50dp"
-                    tools:text="TextView"
                     app:layout_constraintBottom_toTopOf="@+id/text_color"
                     app:layout_constraintEnd_toStartOf="@+id/spinner_status"
                     app:layout_constraintStart_toStartOf="parent"
@@ -183,13 +187,14 @@
 
                 <TextView
                     android:id="@+id/text_descriptif"
+                    android:labelFor="@id/edit_descriptif"
+                    android:text="@string/newGroup_descriptif"
                     style="@style/label_new_compte"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:layout_marginEnd="8dp"
                     android:layout_marginBottom="8dp"
-                    tools:text="TextView"
                     app:layout_constraintBottom_toTopOf="@+id/edit_descriptif"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
@@ -198,6 +203,7 @@
 
                 <EditText
                     android:id="@+id/edit_descriptif"
+                    android:importantForAutofill="no"
                     style="@style/label_new_compte"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -213,11 +219,12 @@
 
                 <TextView
                     android:id="@+id/text_tag"
+                    android:labelFor="@id/edit_tag"
+                    android:text="@string/newGroup_tag"
                     style="@style/label_new_compte"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    tools:text="TextView"
                     app:layout_constraintBottom_toTopOf="@id/edit_tag"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
@@ -226,6 +233,7 @@
 
                 <EditText
                     android:id="@+id/edit_tag"
+                    android:importantForAutofill="no"
                     style="@style/label_new_compte"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"

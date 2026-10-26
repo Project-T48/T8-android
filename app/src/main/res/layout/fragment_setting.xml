@@ -43,6 +43,8 @@
 
             <TextView
                 android:id="@+id/label_switch_setting_black_theme"
+                android:labelFor="@id/switch_setting_black_theme"
+                android:text="@string/setting_label_switch_1"
                 style="@style/other_label"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -67,6 +69,8 @@
 
             <TextView
                 android:id="@+id/label_switch_setting_son"
+                android:labelFor="@id/switch_setting_son"
+                android:text="@string/setting_label_switch_2"
                 style="@style/other_label"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -93,6 +97,8 @@
 
             <TextView
                 android:id="@+id/label_switch_setting_compression_image"
+                android:labelFor="@id/switch_setting_compression_image"
+                android:text="@string/setting_title_resize_img"
                 style="@style/other_label"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -185,6 +191,8 @@
 
             <TextView
                 android:id="@+id/Label_switch_setting_time"
+                android:labelFor="@id/switch_setting_time"
+                android:text="@string/setting_label_switch_auto_time"
                 style="@style/other_label"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -231,6 +239,8 @@
 
             <TextView
                 android:id="@+id/Label_switch_setting_reselect"
+                android:labelFor="@id/switch_setting_reselect"
+                android:text="@string/setting_label_reselect"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -250,6 +260,8 @@
 
             <TextView
                 android:id="@+id/label_color_theme"
+                android:labelFor="@id/colorTheme"
+                android:text="@string/setting_label_color_theme"
                 style="@style/other_label"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -286,6 +298,8 @@
 
             <TextView
                 android:id="@+id/labelSettingAutoStartWebSocket"
+                android:labelFor="@id/settingAutoStartWebSocket"
+                android:text="@string/setting_label_switch_webSocket"
                 style="@style/other_label"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"

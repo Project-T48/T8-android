@@ -119,28 +119,8 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
         TextView message = rootView.findViewById(R.id.message_inscription);
         message.setText(R.string.Inscription_message);
 
-        TextView identifiant = rootView.findViewById(R.id.textidentifiant_inscription);
-        identifiant.setText(R.string.Inscription_identifiant);
-
-        TextView password = rootView.findViewById(R.id.text_password_inscription);
-        password.setText(R.string.Inscription_mots_de_passe);
-
-        TextView password_verification = rootView.findViewById(R.id.textpassword2);
-        password_verification.setText(R.string.Inscription_verification_mots_de_passe);
-
-        TextView nom = rootView.findViewById(R.id.textnom);
-        nom.setText(R.string.Inscription_Nom);
-
         TextView photo = rootView.findViewById(R.id.text_photo);
         photo.setText(R.string.Inscription_Photo);
-        TextView date = rootView.findViewById(R.id.text_date);
-        date.setText(R.string.Inscription_Date);
-
-        TextView text_signature = rootView.findViewById(R.id.text_signature);
-        text_signature.setText(R.string.Inscription_Signature);
-
-        TextView read_13_circle = rootView.findViewById(R.id.text_read_13_circle);
-        read_13_circle.setText(R.string.Inscription_Read);
 
         identifiant_edit = rootView.findViewById(R.id.identifiant_inscription);
 

@@ -270,11 +270,6 @@ public class fragmentNewGroup extends Fragment
         label_info.setText(R.string.Inscription_message);
         fonctionUserPreferences.ApplyThemeForView(label_info, -1);
 
-        /**
-         * The Nom.
-         */
-        TextView nom = view.findViewById(R.id.name_group);
-        nom.setText(R.string.newGroup_name);
         Spinner spinnerStatut = view.findViewById(R.id.spinner_status);
         ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(getContext(), R.array.spiner_groupe, R.layout.item_spiner);
         adapter.setDropDownViewResource(R.layout.item_spiner);
@@ -293,18 +288,6 @@ public class fragmentNewGroup extends Fragment
         });
         TextView photo = view.findViewById(R.id.text_backround);
         photo.setText(R.string.newGroup_background);
-
-        /**
-         * The Statu.
-         */
-        TextView statu = view.findViewById(R.id.status_group);
-        statu.setText(R.string.newGroup_statut);
-
-        /**
-         * The Label descriptif.
-         */
-        TextView label_descriptif = view.findViewById(R.id.text_descriptif);
-        label_descriptif.setText(R.string.newGroup_descriptif);
 
         descriptif_edit = view.findViewById(R.id.edit_descriptif);
         nom_edit = view.findViewById(R.id.edit_name_groupe);
@@ -331,9 +314,6 @@ public class fragmentNewGroup extends Fragment
 
             }
         });
-
-        TextView label_tag = view.findViewById(R.id.text_tag);
-        label_tag.setText(R.string.newGroup_tag);
 
         /**
          * The Edit tag.

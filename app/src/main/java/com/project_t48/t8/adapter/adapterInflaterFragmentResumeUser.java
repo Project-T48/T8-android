@@ -43,6 +43,7 @@ import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fonction.PointsText;
 import com.project_t48.t8.interfaces.interfaceCircleAnimFinish;
 import com.project_t48.t8.interfaces.interfaceNotifyCircleUserChange;
 import com.projectt48.T6.model.modelCircle;
@@ -52,7 +53,6 @@ import com.projectt48.T6.model.modelUserWs;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
 
-import java.text.MessageFormat;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -534,7 +534,7 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
             legacyAvantage.setText(rules[1]);
         }
 
-        point.setText(MessageFormat.format("Vous avez {0} point", fonctionUserPreferences.getPoints()));
+        point.setText(PointsText.format(point.getResources(), fonctionUserPreferences.getPoints()));
     }
 
     private void showCircle() {

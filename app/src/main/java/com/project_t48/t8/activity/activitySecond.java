@@ -43,6 +43,7 @@ import com.project_t48.t8.client.t8Client;
 import com.projectt48.T6.model.modelVersionModule;
 import com.projectt48.T6.enums.enumRefUserUpdate;
 import com.projectt48.T6.enums.enumWs;
+import com.project_t48.t8.fonction.PointsText;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
@@ -384,7 +385,7 @@ public class activitySecond extends AppCompatActivity implements
         recyclerViewInfoT8.setVisibility(View.GONE);
         checkServiceGlobal(null);
         point = header.findViewById(R.id.nav_header_point_user);
-        point.setText(String.format("Vous avez %s point", fonctionUserPreferences.getPoints()));
+        point.setText(PointsText.format(getResources(), fonctionUserPreferences.getPoints()));
         point.setTextColor(Color.WHITE);
 
         buttonInfoT8 = findViewById(R.id.button_recyclerViewStateT8);
@@ -412,7 +413,7 @@ public class activitySecond extends AppCompatActivity implements
     public void updateUserPoints() {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
                     if (point != null) {
-                        point.setText(String.format("Vous avez %s point", fonctionUserPreferences.getPoints()));
+                        point.setText(PointsText.format(getResources(), fonctionUserPreferences.getPoints()));
                     }
                 }
         );

@@ -494,7 +494,9 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             if (message.getIdUser().equals(info.getUserWs().getIdUser())) {
 
                 include_in_dialog.setVisibility(View.VISIBLE);
-                messageEditText.setText(message.getMessage());
+                // le champ propose le texte actuel : celui d'origine, plus ancien dès qu'une modification existe,
+                // aurait défait la dernière à l'envoi
+                messageEditText.setText(currentText(message));
                 send_new_value.setOnClickListener(v1 -> {
                     // un texte vide, ou identique au texte actuel, n'a rien à modifier
                     final String newText = messageEditText.getText().toString().trim();

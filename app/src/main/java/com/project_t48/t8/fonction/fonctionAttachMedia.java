@@ -4,6 +4,7 @@ import android.content.Context;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkManager;
 import androidx.work.WorkRequest;
@@ -15,6 +16,7 @@ import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.service.serviceUploadFile;
 import com.projectt48.T6.enums.enumRefMedia;
+import com.projectt48.T6.model.modelMedia;
 import com.projectt48.T6.model.modelMediaSend;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T7.records.result;
@@ -73,6 +75,60 @@ public final class fonctionAttachMedia {
     public static String remotePath(@NonNull String mainDir, @NonNull String idUser,
                                     @NonNull String subDir, @NonNull String name) {
         return mainDir + "/" + idUser + "/" + subDir + "/" + name;
+    }
+
+    /**
+     * Les médias d'un message tels que les autres membres les reçoivent par le flux : le nom, le
+     * genre, la taille et l'adresse <em>distante</em> où le fichier sera (ou est déjà) déposé —
+     * jamais le chemin du fichier sur le téléphone de l'auteur.
+     *
+     * <p>Le message est annoncé avant le dépôt, avec les objets de l'écran de saisie : leur chemin
+     * est local ({@code /storage/emulated/0/...}). Il ne dit rien au lecteur, mais il révèle
+     * l'arborescence du téléphone de l'auteur à chaque membre du groupe. L'adresse distante se calcule
+     * avant le dépôt ({@link #remotePath}) : le lecteur affiche alors la ligne, retombe sur l'image
+     * d'erreur tant que le fichier n'est pas arrivé, puis se rafraîchit quand le message définitif
+     * remplace l'annonce.
+     *
+     * <p>Les objets reçus ne sont pas modifiés : le dépôt les lit (et la réduction d'image les
+     * renomme) sur un autre fil. Un média sans nom n'a pas d'adresse et est écarté.
+     *
+     * @param idUser    l'auteur : son dossier sur le serveur de ressources
+     * @param idGroup   le groupe du message
+     * @param idMessage le message, dont le dossier se déduit avec {@link #subDir}
+     * @param medias    les médias à envoyer, ou {@code null}
+     * @return une liste neuve, vide si rien n'est annonçable
+     */
+    @NonNull
+    public static ArrayList<modelMediaSend> announcedMedias(@Nullable String idUser, @Nullable String idGroup,
+                                                            @Nullable String idMessage,
+                                                            @Nullable List<modelMediaSend> medias) {
+        final ArrayList<modelMediaSend> announced = new ArrayList<>();
+        if (medias == null || isEmpty(idUser) || isEmpty(idGroup) || isEmpty(idMessage)) return announced;
+
+        final String dir = subDir(idGroup, idMessage);
+        for (modelMediaSend sent : medias) {
+            final modelMedia source = sent != null ? sent.getMediaSelectedBrut() : null;
+            if (source == null || isEmpty(source.getName())) continue;
+
+            final modelMedia media = new modelMedia();
+            media.setName(source.getName());
+            media.setExtension(source.getExtension());
+            media.setMediaType(source.getMediaType());
+            media.setSize(source.getSize());
+            media.setPath(remotePath(MAIN_DIR, idUser, dir, source.getName()));
+
+            final modelMediaSend send = new modelMediaSend();
+            send.setIdSend(sent.getIdSend());
+            send.setPosition(sent.getPosition());
+            send.setDate(sent.getDate());
+            send.setMediaSelectedBrut(media);
+            announced.add(send);
+        }
+        return announced;
+    }
+
+    private static boolean isEmpty(@Nullable String value) {
+        return value == null || value.isEmpty();
     }
 
     /**

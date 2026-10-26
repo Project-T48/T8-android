@@ -413,47 +413,12 @@ public class serviceUploadFile extends Worker {
         message.setMessage(job.message);
         message.setKeyMessage(messageKey);
         // le message qui remplace l'annonce de saisie chez les autres membres : sans ses médias, la ligne
-        // du chat se vidait à l'arrivée du message et l'image n'apparaissait qu'à la prochaine ouverture du groupe
-        message.setMediaSends(announcedMedias(job));
+        // du chat se vidait à l'arrivée du message et l'image n'apparaissait qu'à la prochaine ouverture du groupe.
+        // L'adresse est la distante, comme dans l'annonce faite avant le dépôt : le fichier y est arrivé maintenant
+        message.setMediaSends(fonctionAttachMedia.announcedMedias(message.getIdUser(), job.idGroup,
+                job.idMessage, job.medias));
         webSocketHiF.sendMsgMessage(message);
         return true;
-    }
-
-    /**
-     * Les médias déposés, tels que les autres membres les lisent : le chemin est celui du serveur de
-     * ressources — le fichier y est arrivé —, pas celui du téléphone de l'auteur, qui ne regarde
-     * personne d'autre.
-     */
-    @NonNull
-    private static ArrayList<modelMediaSend> announcedMedias(@NonNull payload job) {
-        final ArrayList<modelMediaSend> announced = new ArrayList<>();
-        if (job.medias == null || isEmpty(job.idGroup) || isEmpty(job.idMessage)) return announced;
-
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
-        final String dir = fonctionAttachMedia.subDir(job.idGroup, job.idMessage);
-        for (modelMediaSend sent : job.medias) {
-            final modelMedia source = sent != null ? sent.getMediaSelectedBrut() : null;
-            if (source == null || isEmpty(source.getName())) continue;
-
-            final modelMedia media = new modelMedia();
-            media.setName(source.getName());
-            media.setExtension(source.getExtension());
-            media.setMediaType(source.getMediaType());
-            media.setSize(source.getSize());
-            media.setPath(fonctionAttachMedia.remotePath(fonctionAttachMedia.MAIN_DIR, idUser, dir, source.getName()));
-
-            final modelMediaSend send = new modelMediaSend();
-            send.setIdSend(sent.getIdSend());
-            send.setPosition(sent.getPosition());
-            send.setDate(sent.getDate());
-            send.setMediaSelectedBrut(media);
-            announced.add(send);
-        }
-        return announced;
-    }
-
-    private static boolean isEmpty(@Nullable String value) {
-        return value == null || value.isEmpty();
     }
 
     private void ensureChannel(@NonNull NotificationManager notifications) {

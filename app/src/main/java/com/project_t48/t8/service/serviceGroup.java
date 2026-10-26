@@ -543,11 +543,14 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 if (status == null) continue;
 
                 switch (status) {
+                    // chaque état a le texte qui le dit : le serveur répond lawnLevel quand les niveaux de droit
+                    // diffèrent (results[3]) et tooManyUser quand le groupe est plein (results[4]) ; les textes
+                    // étaient décalés d'un rang, et « jamais inscrit » disait « niveau de droit incompatible »
                     case banned -> displayNotification(results[0] + group.getName());
                     case delete -> displayNotification(results[2] + group.getName());
-                    case never -> displayNotification(results[3] + group.getName());
-                    case lawnLevel -> displayNotification(results[4] + group.getName());
-                    case tooManyUser -> displayNotification(results[5] + group.getName());
+                    case never -> displayNotification(results[5] + group.getName());
+                    case lawnLevel -> displayNotification(results[3] + group.getName());
+                    case tooManyUser -> displayNotification(results[4] + group.getName());
                     case request -> displayNotification(results[1] + group.getName());
                     case suivi -> fonctionUserPreferences.updateGroupByType(group);
                     default -> {

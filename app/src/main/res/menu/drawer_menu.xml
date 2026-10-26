@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Les six entrées du tiroir de l'écran principal, dans l'ordre où elles s'affichent. Les identifiants
+     sont ceux que lit DrawerController.Destination. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <group
+        android:id="@+id/drawer_group"
+        android:checkableBehavior="single">
+
+        <item
+            android:id="@+id/drawer_select_group"
+            android:icon="@drawable/question_answer"
+            android:title="@string/item_menu_select_group" />
+
+        <item
+            android:id="@+id/drawer_new_group"
+            android:icon="@drawable/add"
+            android:title="@string/item_menu_newGroup" />
+
+        <item
+            android:id="@+id/drawer_news"
+            android:icon="@drawable/news"
+            android:title="@string/item_menu_new" />
+
+        <item
+            android:id="@+id/drawer_settings"
+            android:icon="@drawable/build"
+            android:title="@string/item_menu_setting" />
+
+        <item
+            android:id="@+id/drawer_account"
+            android:icon="@drawable/account_box"
+            android:title="@string/item_menu_compte" />
+
+        <!-- ouvre une confirmation, ne désigne pas un écran : elle ne reste pas cochée -->
+        <item
+            android:id="@+id/drawer_logout"
+            android:checkable="false"
+            android:icon="@drawable/exit_app"
+            android:title="@string/item_menu_logout" />
+    </group>
+</menu>

@@ -2,26 +2,27 @@ package com.project_t48.t8.shell;
 
 import android.view.MenuItem;
 import android.view.View;
-import android.widget.ListView;
 
+import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
-import androidx.core.content.ContextCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 
+import com.google.android.material.navigation.NavigationView;
 import com.project_t48.t8.R;
-import com.project_t48.t8.adapter.adapterMenu;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.model.modelMenu;
 
 /**
- * Le tiroir de l'écran principal : son en-tête, ses six entrées, l'icône « hamburger » de la barre
- * d'outils qui l'ouvre.
+ * Le tiroir de l'écran principal : un {@code NavigationView} dont l'en-tête est {@code header_menu} et
+ * les six entrées {@code res/menu/drawer_menu.xml}, et l'icône « hamburger » de la barre d'outils qui
+ * l'ouvre.
  *
  * <p>Le tiroir ne sait pas ce que chaque entrée fait : il dit laquelle a été touchée, et l'écran agit.
+ * Avant, une {@code ListView} dont un en-tête décalait d'un cran les numéros de ligne ; les entrées
+ * se reconnaissent maintenant par leur identifiant de menu.
  */
 public final class DrawerController {
 
@@ -29,7 +30,33 @@ public final class DrawerController {
      * Les entrées du tiroir, dans l'ordre où elles s'affichent.
      */
     public enum Destination {
-        SELECT_GROUP, NEW_GROUP, NEWS, SETTINGS, ACCOUNT, LOGOUT
+        SELECT_GROUP(R.id.drawer_select_group),
+        NEW_GROUP(R.id.drawer_new_group),
+        NEWS(R.id.drawer_news),
+        SETTINGS(R.id.drawer_settings),
+        ACCOUNT(R.id.drawer_account),
+        LOGOUT(R.id.drawer_logout);
+
+        /**
+         * L'identifiant de l'entrée dans {@code drawer_menu.xml}.
+         */
+        @IdRes
+        final int menuItemId;
+
+        Destination(@IdRes int menuItemId) {
+            this.menuItemId = menuItemId;
+        }
+
+        /**
+         * L'entrée qui porte cet identifiant de menu, ou {@code null} s'il n'en est aucune.
+         */
+        @Nullable
+        static Destination ofMenuItem(@IdRes int menuItemId) {
+            for (Destination destination : values()) {
+                if (destination.menuItemId == menuItemId) return destination;
+            }
+            return null;
+        }
     }
 
     /**
@@ -40,8 +67,7 @@ public final class DrawerController {
     }
 
     private final DrawerLayout layout;
-    private final ListView list;
-    private final View header;
+    private final NavigationView navigation;
     private final ActionBarDrawerToggle toggle;
     private final Listener listener;
 
@@ -53,24 +79,15 @@ public final class DrawerController {
     public DrawerController(@NonNull AppCompatActivity activity, @NonNull Toolbar toolbar, @NonNull Listener listener) {
         this.listener = listener;
         layout = activity.findViewById(R.id.layoutSecondPanel);
-        list = activity.findViewById(R.id.left_drawer);
+        navigation = activity.findViewById(R.id.left_drawer);
 
         if (!fonctionUserPreferences.isDarkTheme())
-            fonctionUserPreferences.ApplyThemeForView(list, R.color.background_menu_clearTheme);
+            fonctionUserPreferences.ApplyThemeForView(navigation, R.color.background_menu_clearTheme);
         else
-            fonctionUserPreferences.ApplyThemeForView(list, R.color.background_menu_DarkTheme);
-
-        header = activity.getLayoutInflater().inflate(R.layout.header_menu, list, false);
-        list.addHeaderView(header, null, false);
-        final modelMenu[] items = new modelMenu[6];
-        items[0] = new modelMenu(ContextCompat.getDrawable(activity, R.drawable.question_answer), activity.getString(R.string.item_menu_select_group), false);
-        items[1] = new modelMenu(ContextCompat.getDrawable(activity, R.drawable.build), activity.getString(R.string.item_menu_newGroup), false);
-        items[2] = new modelMenu(ContextCompat.getDrawable(activity, R.drawable.news), activity.getString(R.string.item_menu_new), false);
-        items[3] = new modelMenu(ContextCompat.getDrawable(activity, R.drawable.build), activity.getString(R.string.item_menu_setting), false);
-        items[4] = new modelMenu(ContextCompat.getDrawable(activity, R.drawable.account_box), activity.getString(R.string.item_menu_compte), false);
-        items[5] = new modelMenu(ContextCompat.getDrawable(activity, R.drawable.exit_app), activity.getString(R.string.item_menu_logout), false);
-        list.setAdapter(new adapterMenu(activity, R.layout.menu, items));
-        list.setOnItemClickListener((parent, view, position, id) -> select(position));
+            fonctionUserPreferences.ApplyThemeForView(navigation, R.color.background_menu_DarkTheme);
+        // les icônes portent leur propre teinte (colorControlNormal) : le tiroir ne la remplace pas
+        navigation.setItemIconTintList(null);
+        navigation.setNavigationItemSelectedListener(this::onItemSelected);
 
         // le basculeur est attaché une fois construit : attaché à null, l'icône ne suivait jamais le tiroir
         toggle = new ActionBarDrawerToggle(activity, layout, toolbar, R.string.drawer_open, R.string.drawer_close);
@@ -83,7 +100,7 @@ public final class DrawerController {
      */
     @NonNull
     public View getHeader() {
-        return header;
+        return navigation.getHeaderView(0);
     }
 
     /**
@@ -95,22 +112,11 @@ public final class DrawerController {
         return toggle.onOptionsItemSelected(item);
     }
 
-    /**
-     * Une ligne a été touchée. Le numéro compte l'en-tête, qui est la ligne 0 ; l'en-tête n'est pas
-     * sélectionnable et n'arrive donc jamais ici.
-     */
-    private void select(int position) {
-        final Destination destination = destinationAt(position);
-        if (destination == null) return;
+    private boolean onItemSelected(@NonNull MenuItem item) {
+        final Destination destination = Destination.ofMenuItem(item.getItemId());
+        if (destination == null) return false;
         listener.onDestination(destination);
-        list.setItemChecked(position, true);
-        list.setSelection(position);
-        layout.closeDrawer(list);
-    }
-
-    @Nullable
-    private static Destination destinationAt(int position) {
-        final Destination[] all = Destination.values();
-        return position >= 1 && position <= all.length ? all[position - 1] : null;
+        layout.closeDrawer(navigation);
+        return true;
     }
 }

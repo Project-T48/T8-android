@@ -93,14 +93,19 @@
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <ListView
+    <!-- Le tiroir : en-tête et entrées sont dans res/layout/header_menu.xml et res/menu/drawer_menu.xml.
+         La largeur suit celle de l'ancienne liste (l'écran moins la marge du DrawerLayout). -->
+    <com.google.android.material.navigation.NavigationView
         android:id="@+id/left_drawer"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_gravity="start"
         android:background="@color/color_White"
-        android:choiceMode="singleChoice"
-        android:dividerHeight="1dp"
-        android:headerDividersEnabled="false" />
+        app:headerLayout="@layout/header_menu"
+        app:itemBackground="@drawable/drawer_item_background"
+        app:itemTextAppearance="@style/TextAppearance.T8.DrawerItem"
+        app:itemTextColor="?android:attr/textColor"
+        app:itemVerticalPadding="16dp"
+        app:menu="@menu/drawer_menu" />
 
 </androidx.drawerlayout.widget.DrawerLayout>

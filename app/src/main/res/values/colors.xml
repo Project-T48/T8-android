@@ -4,6 +4,8 @@
     <!-- color du menu -->
     <color name="background_menu_clearTheme">#FFFFFF</color>
     <color name="background_menu_DarkTheme">#434650</color>
+    <!-- l'entrée du tiroir qui désigne la page affichée : le bleu clair du thème, en transparence -->
+    <color name="drawer_item_checked">#3300B0FF</color>
 
 
     <color name="color_friend_message">#FF5252</color>

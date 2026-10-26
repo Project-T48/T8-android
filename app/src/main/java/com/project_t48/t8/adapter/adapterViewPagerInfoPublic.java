@@ -7,6 +7,7 @@ import static com.project_t48.t8.model.modelCommonWs.isReady;
 import static com.project_t48.t8.model.modelCommonWs.isUserReported24h;
 
 import android.content.Context;
+import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -43,8 +44,6 @@ import com.projectt48.T6.model.modelUserExtra;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
 import java.util.ArrayList;
-import java.util.Locale;
-import java.util.Date;
 
 public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -174,9 +173,10 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
         public void createView() {
 
             titleUser.setText(info.getUserInfo().getName());
-            cercleUser.setText(String.format("%s\n%s", context.getResources().getTextArray(R.array.value_group_descriptif)[0], circleName));
-            nbMessageUser.setText(String.format(Locale.getDefault(), "%s %d %s", context.getResources().getTextArray(R.array.value_group_descriptif)[3], info.getUserInfo().getNbMessageDay(), context.getResources().getTextArray(R.array.value_group_descriptif)[4]));
-            signatureUser.setText(String.format("%s\n%s", info.getUserInfo().getSignature(), context.getResources().getTextArray(R.array.value_group_descriptif)[1]));
+            cercleUser.setText(context.getString(R.string.info_user_circle, circleName));
+            final int messagesToday = info.getUserInfo().getNbMessageDay();
+            nbMessageUser.setText(context.getResources().getQuantityString(R.plurals.info_user_messages_day, messagesToday, messagesToday));
+            signatureUser.setText(context.getString(R.string.info_user_signature, info.getUserInfo().getSignature()));
 
             // on ne se signale pas soi-même : la cible de la fiche est comparée au visiteur, et non à elle-même
             if (info.getUserInfo().getIdUser().equals(info.getUserWs().getIdUser())) {
@@ -244,34 +244,40 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
         public void createView(int position) {
 
             final enumTypeGroup type = info.getGroup().getTypeGroup();
-            titleGroup.setText(context.getResources().getTextArray(R.array.value_group_descriptif)[5] + " " + info.getGroup().getName());
-            descriptifGroup.setText(context.getResources().getTextArray(R.array.value_group_descriptif)[6] + " " + info.getGroup().getDescriptif());
-            idGroup.setText(String.format("%s %s", context.getResources().getTextArray(R.array.value_group_descriptif)[10], info.getGroup().getIdGroup()));
-            date.setText(String.format("%s %s", context.getResources().getTextArray(R.array.value_group_descriptif)[7], new Date(info.getGroup().getDate())));
+            titleGroup.setText(context.getString(R.string.info_group_name, info.getGroup().getName()));
+            descriptifGroup.setText(context.getString(R.string.info_group_description, info.getGroup().getDescriptif()));
+            idGroup.setText(context.getString(R.string.info_group_id, info.getGroup().getIdGroup()));
+            // la date et l'heure selon la langue et le réglage 12 h / 24 h du téléphone : Date.toString() les
+            // écrivait toujours en anglais, avec le fuseau
+            date.setText(context.getString(R.string.info_group_date, DateUtils.formatDateTime(context, info.getGroup().getDate(),
+                    DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_SHOW_TIME)));
 
             if (fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), null) == null) {
                 nbUser.setVisibility(GONE);
                 nbMessage.setVisibility(GONE);
                 status.setVisibility(VISIBLE);
-                status.setText(context.getResources().getText(R.string.Group_Statut));
+                // sans condition reconnue le statut ne porte que son libellé
+                String condition = "";
                 if (type == enumTypeGroup.Public || (type == enumTypeGroup.Protected && new fonctionCompilCircleRule(info.getUserWs().getIdUser(), null).getLawnLevel() == new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getLawnLevel()) || (type == enumTypeGroup.Private && fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), enumRefActionGroupSuivi.suivi) != null)) {
-                    status.setText(String.format("%s%s", status.getText().toString(), context.getResources().getText(R.string.Group_public)));
+                    condition = context.getString(R.string.Group_public);
                 } else if (type == enumTypeGroup.Protected && new fonctionCompilCircleRule(info.getUserWs().getIdUser(), null).getLawnLevel() != new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getLawnLevel()) {
-                    status.setText(String.format("%s%s", status.getText().toString(), context.getResources().getText(R.string.Group_protected)));
+                    condition = context.getString(R.string.Group_protected);
                 } else if (type == enumTypeGroup.Private && fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), enumRefActionGroupSuivi.suivi) == null) {
-                    status.setText(status.getText().toString() + context.getResources().getText(R.string.Group_private));
+                    condition = context.getString(R.string.Group_private);
                 }
+                status.setText(context.getString(R.string.info_group_status, condition));
             } else {
                 status.setVisibility(GONE);
                 nbUser.setVisibility(VISIBLE);
                 nbMessage.setVisibility(VISIBLE);
                 final int users = info.getGroup().getInfoUser() != null ? info.getGroup().getInfoUser().getNbUser() : 0;
-                nbUser.setText(String.format(Locale.getDefault(), "%s %d", context.getResources().getTextArray(R.array.value_group_descriptif)[9], users));
+                nbUser.setText(context.getString(R.string.info_group_users, users));
 
                 // le titre d'erreur « messages non chargés » s'affichait quand il y avait des messages, et le
                 // compteur quand il n'y en avait pas : le compteur est toujours affiché, le total annoncé par le
                 // serveur ou, s'il est plus grand, les messages déjà reçus
-                nbMessage.setText(String.format(Locale.getDefault(), "%s %d", context.getResources().getTextArray(R.array.value_group_descriptif)[8], countMessages()));
+                final int messages = countMessages();
+                nbMessage.setText(context.getResources().getQuantityString(R.plurals.info_group_messages, messages, messages));
             }
             if (info.getGroup().isReported()) {
                 isReported.setVisibility(VISIBLE);

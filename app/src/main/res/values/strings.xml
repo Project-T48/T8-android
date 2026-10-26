@@ -162,7 +162,24 @@
     </string>
     <string name="picker_Camera_Resize_Image">La taille de l\'image étant trop importante,
         elle sera compressée lors de l\'envoi</string>
-    <string name="Group_Statut">"Statut du groupe : "</string>
+    <!-- La fiche publique d'un groupe : %1$s est la condition d'accès qui suit (Group_public, _protected, _private) -->
+    <string name="info_group_status">Statut du groupe : %1$s</string>
+    <string name="info_group_name">Ce groupe nommé %1$s</string>
+    <string name="info_group_description">Possede comme descriptif %1$s</string>
+    <string name="info_group_id">id unique du group %1$s</string>
+    <string name="info_group_date">date de creation %1$s</string>
+    <string name="info_group_users">nombre de participant au group %1$d</string>
+    <plurals name="info_group_messages">
+        <item quantity="one">%1$d message depuis sa creation</item>
+        <item quantity="other">%1$d messages depuis sa creation</item>
+    </plurals>
+    <!-- La fiche publique d'un utilisateur : %1$s est le nom de son cercle, puis sa signature -->
+    <string name="info_user_circle">Appartient au cercle\n%1$s</string>
+    <plurals name="info_user_messages_day">
+        <item quantity="one">a ecrit %1$d message au court des 24 heures</item>
+        <item quantity="other">a ecrit %1$d messages au court des 24 heures</item>
+    </plurals>
+    <string name="info_user_signature">%1$s\netant sa signature</string>
     <string name="Group_public">"aucune condition d\'accès requis"</string>
     <string name="Group_protected">"avoir un niveau de droit equivalent"</string>
     <string name="Group_private">"avoir été invité par le créateur du groupe"</string>
@@ -403,20 +420,6 @@
         <item>-l\'envoi de video dans les group</item>
         <item>-la creation de group protected </item>
         <item>-la creation de group private </item>
-    </string-array>
-
-    <string-array name="value_group_descriptif">
-        <item>Appartient au cercle </item>
-        <item> etant sa signature</item>
-        <item>Points</item>
-        <item>a ecrit </item>
-        <item>message(s) au court des 24 heures</item>
-        <item>Ce groupe nommé</item>
-        <item>Possede comme descriptif</item>
-        <item>date de creation </item>
-        <item>message(s) depuis sa creation</item>
-        <item>nombre de participant au group </item>
-        <item>id unique du group </item>
     </string-array>
 
     <string name="group_connect_invit">connexion au groupe en tant qu\'invité</string>

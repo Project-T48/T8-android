@@ -109,7 +109,6 @@ public class fragmentNewGroup extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         final NewGroupPreview preview = new NewGroupPreview(views.demoNewGroup, requireContext());
-        bindTexts();
         bindFields(preview);
         bindMedia();
         bindValidation();
@@ -141,12 +140,6 @@ public class fragmentNewGroup extends Fragment {
 
     private void showImageNotAllowed() {
         fonctionSnackBarService.make(requireContext(), getString(R.string.picker_image_no_authorise), Snackbar.LENGTH_LONG).show();
-    }
-
-    private void bindTexts() {
-        views.textTitle.setText(R.string.new_group_title);
-        views.textInfo.setText(R.string.inscription_message);
-        views.textBackround.setText(R.string.new_group_background);
     }
 
     /**
@@ -206,7 +199,6 @@ public class fragmentNewGroup extends Fragment {
      */
     private void bindValidation() {
         final FragmentNewGroupBinding screen = views;
-        screen.buttonValidation.setText(R.string.button_submit);
         fonctionProgressButton.bindProgressButton(screen.buttonValidation);
         fonctionButtonTextAnimator.attachTextChangeAnimator(screen.buttonValidation);
         final fonctionDisposeProgressButton disposeProgressButton =

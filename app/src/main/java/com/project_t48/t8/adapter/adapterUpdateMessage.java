@@ -10,7 +10,7 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.adapterFragment.adapterFragmentNormalUpdateMessage;
+import com.project_t48.t8.adapterFragment.EditHistoryHolder;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUpdateMessage;
 
@@ -71,8 +71,8 @@ public class adapterUpdateMessage extends RecyclerView.Adapter<RecyclerView.View
     @NonNull
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        final View view = LayoutInflater.from(context).inflate(R.layout.item_message_group, parent, false);
-        return new adapterFragmentNormalUpdateMessage(view, context);
+        final View view = LayoutInflater.from(context).inflate(R.layout.item_message_out, parent, false);
+        return new EditHistoryHolder(view, context);
     }
 
     /**
@@ -84,7 +84,7 @@ public class adapterUpdateMessage extends RecyclerView.Adapter<RecyclerView.View
     public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, int position) {
         final modelUpdateMessage item = getItemNormal(position);
         if (item != null) {
-            ((adapterFragmentNormalUpdateMessage) holder).SimpleItem(item, getItemNormal(position - 1), position);
+            ((EditHistoryHolder) holder).bind(item, getItemNormal(position - 1), position);
         }
     }
 }

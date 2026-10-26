@@ -6,13 +6,7 @@ import static com.project_t48.t8.model.modelCommonWs.getMapMessageGroups;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.content.Context;
-import android.text.Editable;
-import android.text.TextUtils;
-import android.text.TextWatcher;
 import android.view.View;
-import android.view.inputmethod.InputMethodManager;
-import android.widget.ImageButton;
-import android.widget.EditText;
 import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
@@ -25,23 +19,20 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterMessageGroup;
 import com.project_t48.t8.appelReseau.callDownloadImageUrl;
 import com.project_t48.t8.chat.AttachmentComposer;
+import com.project_t48.t8.chat.ChatComposer;
 import com.project_t48.t8.chat.ChatHistoryLoader;
 import com.project_t48.t8.chat.MediaPreviewPopup;
 import com.project_t48.t8.chat.MessageActions;
 import com.project_t48.t8.chat.MessageExpiry;
-import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
-import com.project_t48.t8.fonction.fonctionIdUtil;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionPreCachingLayoutManager;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T6.model.modelGroup;
-import com.projectt48.T6.model.modelKeyGroupUser;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelReportedWsResponse;
-import com.project_t48.t8.webSocket.webSocketHiF;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -75,7 +66,6 @@ public class fragment_include_view_recyclerView_service {
      */
     @NonNull
     private final View parent;
-    private final HashMap<String, String> messageActualGroup = new HashMap<>();
     /**
      * Le chargement des anciens messages, quand la liste remonte jusqu'en haut.
      */
@@ -93,79 +83,18 @@ public class fragment_include_view_recyclerView_service {
      */
     private final AttachmentComposer attachments;
     /**
-     * Les vues du contrôleur : la zone de saisie, la liste des messages, la liste des pièces jointes
-     * et le bouton d'envoi. Elles étaient publiques et modifiables de partout ; personne ne les lisait
-     * de l'extérieur, et l'état du chat ne se change que par les méthodes de cette classe.
+     * La zone de saisie : le champ, le bouton d'envoi, le brouillon de chaque groupe, l'annonce de saisie.
      */
-    private EditText message_user;
+    private final ChatComposer composer;
+    /**
+     * La liste des messages. Elle était publique et modifiable de partout ; personne ne la lisait de
+     * l'extérieur, et l'état du chat ne se change que par les méthodes de cette classe.
+     */
     private RecyclerView messagesContainer;
-    private ImageButton sendButton;
     /**
      * The Adapter.
      */
     private volatile adapterMessageGroup adapter;
-    @Nullable
-    private String idMessagePresCall;
-    /**
-     * Vrai le temps de remettre le brouillon dans la saisie : l'écouteur n'annonce alors rien.
-     */
-    private boolean restoringDraft = false;
-    /**
-     * L'écouteur de la saisie : un seul, posé une fois à la construction. Recréé à chaque groupe ouvert,
-     * il en laissait deux actifs, donc deux annonces de saisie par frappe.
-     */
-    private final TextWatcher textWatcher = new TextWatcher() {
-
-        @Override
-        public void afterTextChanged(Editable s) {
-        }
-
-        @Override
-        public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-        }
-
-        @Override
-        public void onTextChanged(@NonNull CharSequence s, int start, int before, int count) {
-            if (restoringDraft) return;
-            final modelGroup group = getCurrentGroup();
-            final adapterMessageGroup messages = adapter;
-            if (group == null || messages == null) return;
-
-            // le brouillon est le texte entier de la saisie : y ajouter la saisie répétait le texte à chaque frappe
-            final String idGroup = group.getIdGroup();
-            messageActualGroup.put(idGroup, s.toString());
-
-            final modelKeyGroupUser key = fonctionUserPreferences.getCommonKey(idGroup);
-            if (key == null) return;
-            final enumWs tagFutureMessage = messages.getTagFutureMessage(fonctionUserPreferences.getIdUserCurrent());
-            if (s.length() > 0 && tagFutureMessage == enumWs.presCallMessageWs) {
-                if (idMessagePresCall == null)
-                    idMessagePresCall = fonctionIdUtil.generate(enumLength.idMedium);
-                modelMessageGroup message = new modelMessageGroup();
-                message.setIdGroup(idGroup);
-                message.setIdMessage(idMessagePresCall);
-                message.setIdUser(fonctionUserPreferences.getIdUserCurrent());
-                message.setDate(System.currentTimeMillis());
-                message.setMessage(null);
-                message.setKeyMessage(key.getPresCall());
-                webSocketHiF.sendMsgMessage(message);
-            } else if (s.length() == 0 && tagFutureMessage == enumWs.notificationMessageWs) {
-                // le texte est vide : l'indicateur de saisie se retire. Effacer un caractère d'un texte
-                // qui en garde d'autres ne le retire pas.
-                if (idMessagePresCall == null)
-                    idMessagePresCall = fonctionIdUtil.generate(enumLength.idMedium);
-                modelMessageGroup message = new modelMessageGroup();
-                message.setIdGroup(idGroup);
-                message.setIdMessage(idMessagePresCall);
-                message.setIdUser(fonctionUserPreferences.getIdUserCurrent());
-                message.setDate(System.currentTimeMillis());
-                message.setMessage(null);
-                message.setKeyMessage(key.getDeletePresCall());
-                webSocketHiF.sendMsgMessage(message);
-                idMessagePresCall = null;
-            }
-        }
-    };
     /**
      * Le groupe affiché : écrit sur le fil d'affichage, lu par les fils du flux.
      */
@@ -181,16 +110,29 @@ public class fragment_include_view_recyclerView_service {
     public fragment_include_view_recyclerView_service(Context context, ImageView imgLastUserMessage, @NonNull View parent) {
         this.context = context;
         this.messagesContainer = parent.findViewById(R.id.dynamic);
-        View rootInclude = parent.findViewById(R.id.include);
         this.parent = parent;
-        sendButton = rootInclude.findViewById(R.id.send_message);
-        message_user = rootInclude.findViewById(R.id.message_user);
         actions = new MessageActions(context, this::getCurrentGroup);
         attachments = new AttachmentComposer(context, parent, this::getCurrentGroup,
                 (idGroup, idUser, idMessage) -> actions.record(idGroup, idUser, idMessage, "", true, Snackbar.LENGTH_SHORT));
+        composer = new ChatComposer(context, parent, this::getCurrentGroup, () -> adapter, new ChatComposer.Listener() {
+            @Override
+            public boolean hasAttachments() {
+                return attachments.hasAttachments();
+            }
+
+            @Override
+            public void sendAttachments(@NonNull String idMessage) {
+                attachments.send(idMessage);
+            }
+
+            @Override
+            public void recordText(@NonNull String idGroup, @NonNull String idUser, @NonNull String idMessage, @NonNull String text) {
+                actions.record(idGroup, idUser, idMessage, text, false, Snackbar.LENGTH_LONG);
+            }
+        });
         history = new ChatHistoryLoader(context, messagesContainer, this::getCurrentGroup, () -> adapter);
         preview = new MediaPreviewPopup(context);
-        wireControls();
+        setUpList();
     }
 
     /**
@@ -287,24 +229,13 @@ public class fragment_include_view_recyclerView_service {
             fonctionUserPreferences.ApplyThemeForView(parent, -1);
             currentModelGroup = group;
 
-            if (!messageActualGroup.containsKey(getCurrentGroup().getIdGroup()))
-                messageActualGroup.put(getCurrentGroup().getIdGroup(), "");
             actualizeList();
             getUserService(fonctionUserPreferences.getIdUserCurrent());
 
             new callDownloadImageUrl(context, getCurrentGroup().getBackground(), fonctionModificationInterface.convertDpToPx(context, 300), fonctionModificationInterface.convertDpToPx(context, 300), messagesContainer).executeOrder();
 
             messagesContainer.setAdapter(getAdapter(messagesContainer));
-            // le brouillon du groupe revient dans la saisie sans annoncer de frappe : l'écouteur, qui
-            // est le seul, ne dit rien le temps de l'affectation. La saisie d'un autre groupe ne reste pas.
-            restoringDraft = true;
-            try {
-                final String draft = messageActualGroup.get(getCurrentGroup().getIdGroup());
-                message_user.setText(draft != null ? draft : "");
-            } finally {
-                restoringDraft = false;
-            }
-            fonctionUserPreferences.ApplyThemeForView(message_user, -1);
+            composer.onGroupOpened();
             attachments.onGroupOpened();
         });
     }
@@ -329,11 +260,10 @@ public class fragment_include_view_recyclerView_service {
     }
 
     /**
-     * Câble les contrôles, une seule fois : ils ne dépendent pas du groupe affiché, qui se lit au clic.
-     * Les refaire à chaque groupe ouvert empilait les écouteurs de la caméra et de la saisie.
+     * Règle la liste des messages, une seule fois : ses réglages ne dépendent pas du groupe affiché. Les
+     * refaire à chaque groupe ouvert recréait son gestionnaire.
      */
-    private void wireControls() {
-        message_user.addTextChangedListener(textWatcher);
+    private void setUpList() {
         // dix lignes détachées gardées pour un aller-retour de défilement : quarante-cinq, avec deux écrans
         // de mise en page d'avance, retenaient pour une conversation de quoi remplir plusieurs écrans
         messagesContainer.setItemViewCacheSize(10);
@@ -345,56 +275,6 @@ public class fragment_include_view_recyclerView_service {
         layoutManager.setOrientation(LinearLayoutManager.VERTICAL);
         layoutManager.setStackFromEnd(true);
         messagesContainer.setLayoutManager(layoutManager);
-        sendButton.setOnClickListener(v -> {
-            if (getCurrentGroup() == null) return;
-            messageActualGroup.remove(getCurrentGroup().getIdGroup());
-            messageActualGroup.put(getCurrentGroup().getIdGroup(), "");
-
-            final String messageText = message_user.getText().toString();
-            if (idMessagePresCall == null)
-                idMessagePresCall = fonctionIdUtil.generate(enumLength.idMedium);
-            if (attachments.hasAttachments()) {
-                sendAttachments();
-            } else {
-                if (!TextUtils.isEmpty(messageText)) {
-                    actions.record(getCurrentGroup().getIdGroup(), fonctionUserPreferences.getIdUserCurrent(),
-                            idMessagePresCall, messageText, false, Snackbar.LENGTH_LONG);
-
-                    modelMessageGroup message = new modelMessageGroup();
-                    message.setIdGroup(getCurrentGroup().getIdGroup());
-                    message.setIdMessage(idMessagePresCall);
-                    message.setIdUser(fonctionUserPreferences.getIdUserCurrent());
-                    message.setDate(System.currentTimeMillis());
-                    message.setMessage(messageText);
-                    message.setKeyMessage(fonctionUserPreferences.getCommonKey(getCurrentGroup().getIdGroup()).getMessageKey());
-                    message_user.setText(null);
-                    message_user.clearFocus();
-                    InputMethodManager imm = (InputMethodManager) Objects.requireNonNull(context).getSystemService(Context.INPUT_METHOD_SERVICE);
-                    assert imm != null;
-                    imm.hideSoftInputFromWindow(message_user.getWindowToken(), 0);
-                    webSocketHiF.sendMsgMessage(message);
-                    idMessagePresCall = null;
-                }
-            }
-        });
-    }
-
-    private void sendAttachments() {
-        if (idMessagePresCall == null)
-            idMessagePresCall = fonctionIdUtil.generate(enumLength.idMedium);
-
-        message_user.setEnabled(false); // on bloque les control
-        sendButton.setEnabled(false);
-        attachments.send(idMessagePresCall);
-        idMessagePresCall = null;
-
-        message_user.setEnabled(true); // on debloque les control
-        sendButton.setEnabled(true);
-        message_user.setText(null);
-        message_user.clearFocus();
-        InputMethodManager imm = (InputMethodManager) Objects.requireNonNull(context).getSystemService(Context.INPUT_METHOD_SERVICE);
-        assert imm != null;
-        imm.hideSoftInputFromWindow(message_user.getWindowToken(), 0);
     }
 
     /**

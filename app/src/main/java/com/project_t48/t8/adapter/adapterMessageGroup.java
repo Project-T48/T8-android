@@ -2,7 +2,6 @@ package com.project_t48.t8.adapter;
 
 import static com.projectt48.T6.enums.enumWs.notificationMessageWs;
 import static com.projectt48.T6.enums.enumWs.presCallMessageWs;
-import static com.projectt48.T6.enums.enumWs.removePresCallMessageWs;
 import static com.project_t48.t8.model.modelCommonWs.addMessageToGroup;
 import static com.project_t48.t8.model.modelCommonWs.getMapMessageGroups;
 import static com.project_t48.t8.model.modelCommonWs.setUserService;
@@ -24,6 +23,7 @@ import com.project_t48.t8.adapterFragment.LoadingRowHolder;
 import com.project_t48.t8.adapterFragment.TextMessageHolder;
 import com.project_t48.t8.adapterFragment.TypingRowHolder;
 import com.project_t48.t8.chat.MessageExpiry;
+import com.project_t48.t8.chat.MessageListModel;
 import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionHelperRecyclerViewPosition;
@@ -36,12 +36,24 @@ import com.projectt48.T6.model.modelMessageGroup;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Supplier;
 
+/**
+ * La liste des messages du groupe affiché.
+ *
+ * <p>Les règles de la liste — ce qui entre, ce qui remplace quoi, la présence d'appel — sont dans
+ * {@link MessageListModel}, qui travaille sur la liste du groupe et dit ce qui a changé. L'adaptateur
+ * fait ce qui est d'Android : les types de ligne, les lignes, l'annonce des changements à RecyclerView, le
+ * défilement jusqu'au dernier message, et le chargement des anciens messages quand la liste est remontée
+ * jusqu'en haut.
+ *
+ * <p>La liste est celle du groupe, que le flux et le service modifient aussi : toute modification et son
+ * annonce se font d'un bloc sur le fil d'affichage, de sorte que RecyclerView ne lit jamais une liste en
+ * cours de changement.
+ */
 public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     /**
@@ -153,11 +165,7 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
     @Nullable
     public modelMessageGroup getItemNormal(int position) {
         final List<modelMessageGroup> list = messages();
-        if (list == null) return null;
-        // la liste raccourcit sous le verrou d'un autre fil : taille et lecture vont ensemble
-        synchronized (list) {
-            return position >= 0 && position < list.size() ? list.get(position) : null;
-        }
+        return list != null ? MessageListModel.itemAt(list, position) : null;
     }
 
     /**
@@ -167,15 +175,7 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      */
     public int getItemIdPosition(String id) {
         final List<modelMessageGroup> list = messages();
-        if (list == null || id == null) return -1;
-        synchronized (list) {
-            for (int i = 0; i < list.size(); i++) {
-                // la ligne d'attente d'un rechargement est un null dans la liste
-                final modelMessageGroup message = list.get(i);
-                if (message != null && id.equals(message.getIdMessage())) return i;
-            }
-        }
-        return -1;
+        return list != null ? MessageListModel.indexOf(list, id) : -1;
     }
 
     /**
@@ -287,6 +287,31 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
     }
 
     /**
+     * Annonce à RecyclerView ce que la liste dit avoir changé, une fois la liste à jour. À appeler sur le
+     * fil d'affichage.
+     *
+     * <p>Un retrait redessine les lignes qui le suivent : leur avatar dépend du message précédent. Le
+     * second argument de {@code notifyItemRangeChanged} est un nombre d'éléments, pas une position de
+     * fin : les appels passaient {@code getItemCount()} en partant d'une position quelconque, ce qui
+     * déclarait des changements au-delà de la liste.
+     */
+    private void announce(@NonNull List<MessageListModel.Change> changes) {
+        for (MessageListModel.Change change : changes) {
+            switch (change.kind) {
+                case INSERTED -> notifyItemRangeInserted(change.position, change.count);
+                case WAIT_ROW_REMOVED -> notifyItemRemoved(change.position);
+                case REMOVED -> {
+                    notifyItemRemoved(change.position);
+                    if (change.position < getItemCount()) {
+                        notifyItemRangeChanged(change.position, getItemCount() - change.position);
+                    }
+                }
+                case CHANGED -> notifyItemChanged(change.position);
+            }
+        }
+    }
+
+    /**
      * Add all.
      *
      * @param messageGroups the message groups
@@ -311,36 +336,11 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
         // depuis un autre fil laissait RecyclerView compter autre chose que l'adaptateur
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             final ArrayList<modelMessageGroup> list = getMapMessageGroups(idGroup);
-            if (list == null) {
-                setReload(false);
-                return;
-            }
-
-            final boolean placeholder;
-            final int start;
-            final ArrayList<modelMessageGroup> fresh = new ArrayList<>();
-            synchronized (list) {
-                // la ligne d'attente d'un rechargement disparaît avec l'arrivée de ce qu'elle attendait
-                placeholder = list.removeIf(Objects::isNull);
-                // un message déjà dans la liste n'y entre pas une seconde fois : le flux réémet
-                // après une reconnexion
-                final HashSet<String> known = new HashSet<>();
-                for (modelMessageGroup message : list) {
-                    if (message.getIdMessage() != null) known.add(message.getIdMessage());
-                }
-                for (modelMessageGroup message : toAdd) {
-                    if (message.getIdMessage() == null || known.add(message.getIdMessage())) fresh.add(message);
-                }
-                start = reverseOrder ? 0 : list.size();
-                addMessageToGroup(idGroup, reverseOrder, fresh);
-            }
-            // la liste affichée est celle du groupe courant : si l'écran en montre déjà un autre,
-            // il n'y a rien à annoncer
-            if (idGroup.equals(currentIdGroup())) {
-                if (placeholder) notifyItemRemoved(0);
-                // toute la plage est annoncée : une seule insertion annoncée pour N éléments ajoutés
-                // laissait RecyclerView avec N - 1 éléments de retard
-                if (!fresh.isEmpty()) notifyItemRangeInserted(start, fresh.size());
+            if (list != null) {
+                final List<MessageListModel.Change> changes = MessageListModel.addAll(list, toAdd, reverseOrder);
+                // la liste affichée est celle du groupe courant : si l'écran en montre déjà un autre,
+                // il n'y a rien à annoncer
+                if (idGroup.equals(currentIdGroup())) announce(changes);
             }
             setReload(false);
         });
@@ -361,25 +361,10 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
             final ArrayList<modelMessageGroup> messages = getMapMessageGroups(idGroup);
             if (messages == null) return;
 
-            int removed = -1;
-            synchronized (messages) {
-                for (int i = 0; i < messages.size(); i++) {
-                    final modelMessageGroup messageGroup = messages.get(i);
-                    if (messageGroup != null && idUser.equals(messageGroup.getIdUser())
-                            && presCallMessageWs.equals(messageGroup.getTagMessage())) {
-                        // l'index se prend avant la suppression, la notification part après :
-                        // l'ordre inverse annonçait un retrait alors que getItemCount() comptait
-                        // encore l'élément, ce que RecyclerView refuse
-                        removed = i;
-                        messages.remove(i);
-                        break;
-                    }
-                }
-            }
-            if (removed >= 0) {
-                setReload(false);
-                notifyRemoval(removed);
-            }
+            final List<MessageListModel.Change> changes = MessageListModel.removePresence(messages, idUser);
+            if (changes.isEmpty()) return;
+            setReload(false);
+            announce(changes);
         });
     }
 
@@ -393,37 +378,14 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
         if (idMessage == null || list == null) return;
 
         // l'expiration d'un message ne touche pas à un rechargement en cours : l'indicateur reste tel quel
-        int expired = -1;
-        synchronized (list) {
-            for (int i = 0; i < list.size(); i++) {
-                final modelMessageGroup message = list.get(i);
-                if (message != null && idMessage.equals(message.getIdMessage()) && !message.isObsolete()) {
-                    message.setObsolete(true);
-                    expired = i;
-                    break;
-                }
-            }
-        }
-        if (expired >= 0) {
-            final int position = expired;
-            fonctionCallHandlerSecure.runOnUiThread(() -> notifyItemChanged(position));
-        }
+        final List<MessageListModel.Change> changes = MessageListModel.markObsolete(list, idMessage);
+        if (!changes.isEmpty()) fonctionCallHandlerSecure.runOnUiThread(() -> announce(changes));
     }
 
     @NonNull
     public enumWs getTagFutureMessage(String idUser) {
         final ArrayList<modelMessageGroup> messageGroups = messages();
-        if (messageGroups != null && idUser != null) {
-            synchronized (messageGroups) {
-                for (modelMessageGroup messageGroup : messageGroups) {
-                    if (messageGroup != null && presCallMessageWs.equals(messageGroup.getTagMessage())
-                            && idUser.equals(messageGroup.getIdUser())) {
-                        return notificationMessageWs;
-                    }
-                }
-            }
-        }
-        return presCallMessageWs;
+        return messageGroups != null ? MessageListModel.tagFutureMessage(messageGroups, idUser) : presCallMessageWs;
     }
 
     /**
@@ -466,10 +428,8 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
     }
 
     /**
-     * Range un message arrivé dans la liste du groupe, sur le fil d'affichage.
-     *
-     * <p>Un auteur qui tape a une ligne « présence d'appel » : le message qu'il envoie la remplace, sa
-     * fin de saisie la retire, une seconde annonce de saisie est ignorée.
+     * Range un message arrivé dans la liste du groupe, sur le fil d'affichage, puis fait défiler jusqu'à
+     * lui s'il s'affiche. Les règles de la présence d'appel sont celles de {@link MessageListModel}.
      */
     private void insertMessage(@NonNull RecyclerView parent, @NonNull String idGroup,
                                @NonNull modelMessageGroup message, boolean reverseOrder) {
@@ -483,117 +443,18 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
             return;
         }
 
-        final enumWs tag = message.getTagMessage();
-        int presCall = -1;
-        final ArrayList<Integer> duplicates = new ArrayList<>();
-        boolean alreadyThere = false;
-        synchronized (list) {
-            for (int i = 0; i < list.size(); i++) {
-                final modelMessageGroup row = list.get(i);
-                if (row == null) continue;
-                // un message déjà affiché ne revient pas une seconde fois (écho du serveur, reconnexion du flux)
-                if (row.getTagMessage() != presCallMessageWs && message.getIdMessage() != null
-                        && message.getIdMessage().equals(row.getIdMessage())) {
-                    alreadyThere = true;
-                } else if (tag != null && row.getTagMessage() == presCallMessageWs
-                        && Objects.equals(row.getIdUser(), message.getIdUser())) {
-                    if (presCall < 0) presCall = i;
-                    else duplicates.add(i);
-                }
-            }
-        }
-        if (alreadyThere) return;
-
-        // les doublons de présence sont retirés de la fin vers le début : dans l'autre sens, chaque
-        // suppression décale les suivantes et ce sont d'autres messages qui disparaissent
-        for (int index = duplicates.size() - 1; index >= 0; index--) {
-            final int position = duplicates.get(index);
-            final boolean removed;
-            synchronized (list) {
-                removed = position < list.size();
-                if (removed) list.remove(position);
-            }
-            if (removed) {
-                setReload(false);
-                notifyRemoval(position);
-            }
-        }
-
-        if (presCall >= 0 && tag != null) {
-            switch (tag) {
-                case notificationMessageWs -> {
-                    // la ligne de saisie devient le message : même nombre de lignes, c'est une mise à jour
-                    synchronized (list) {
-                        list.set(presCall, message);
-                    }
-                    setReload(false);
-                    notifyItemChanged(presCall);
-                }
-                case removePresCallMessageWs -> {
-                    synchronized (list) {
-                        list.remove(presCall);
-                    }
-                    setReload(false);
-                    notifyRemoval(presCall);
-                }
-                case presCallMessageWs -> {
-                    // l'indicateur de saisie de cet auteur est déjà affiché
-                }
-                default -> appendMessage(parent, idGroup, message, reverseOrder);
-            }
-        } else if (tag != removePresCallMessageWs) {
-            // une fin de saisie sans indicateur affiché n'a rien à retirer et ne s'affiche pas
-            appendMessage(parent, idGroup, message, reverseOrder);
-        }
-    }
-
-    private void appendMessage(@NonNull RecyclerView parent, @NonNull String idGroup,
-                               @NonNull modelMessageGroup message, boolean reverseOrder) {
-        addMessageToGroup(idGroup, reverseOrder, message);
+        final List<MessageListModel.Change> changes = MessageListModel.insert(list, message, reverseOrder);
+        if (changes.isEmpty()) return;
         setReload(false);
-        setMessage(parent, reverseOrder);
-    }
+        announce(changes);
 
-    /**
-     * Annonce le retrait d'un message, une fois la liste effectivement à jour.
-     *
-     * <p>Le second argument de {@code notifyItemRangeChanged} est un nombre d'éléments, pas une
-     * position de fin : les appels passaient {@code getItemCount()} en partant d'une position
-     * quelconque, ce qui déclarait des changements au-delà de la liste.
-     *
-     * @param position l'index qu'occupait le message ; ignoré s'il est négatif — le message n'y
-     *                 était pas
-     */
-    private void notifyRemoval(int position) {
-        if (position < 0) return;
-
-        fonctionCallHandlerSecure.runOnUiThread(() -> {
-            notifyItemRemoved(position);
-            if (position < getItemCount()) {
-                notifyItemRangeChanged(position, getItemCount() - position);
+        for (MessageListModel.Change change : changes) {
+            if (change.kind == MessageListModel.Change.Kind.INSERTED) {
+                // getItemCount() désigne une position au-delà du dernier élément
+                parent.smoothScrollToPosition(reverseOrder ? 0 : Math.max(0, getItemCount() - 1));
+                break;
             }
-        });
-    }
-
-    /**
-     * Annonce l'arrivée d'un message et fait défiler jusqu'à lui.
-     *
-     * <p>Un seul message est ajouté par appel. La branche inversée annonçait pourtant
-     * {@code getItemCount()} insertions en tête : RecyclerView ajoutait ce nombre à son propre
-     * compte, qui divergeait aussitôt de celui de l'adaptateur.
-     *
-     * <p>Seule la ligne qui suit un message inséré en tête dépend de lui (son avatar se masque selon
-     * le message précédent) : c'est elle qui se met à jour, et non la ligne qui vient d'arriver.
-     */
-    private void setMessage(@NonNull RecyclerView parent, boolean reverseOrder) {
-        fonctionCallHandlerSecure.runOnUiThread(() -> {
-            final int position = reverseOrder ? 0 : getItemCount() - 1;
-            notifyItemInserted(position);
-            if (reverseOrder && getItemCount() > 1) notifyItemChanged(1);
-
-            // getItemCount() désigne une position au-delà du dernier élément
-            parent.smoothScrollToPosition(reverseOrder ? 0 : Math.max(0, getItemCount() - 1));
-        });
+        }
     }
 
     /**
@@ -605,12 +466,10 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
         final ArrayList<modelMessageGroup> list = messages();
         if (list == null) return;
 
-        synchronized (list) {
-            // une seule ligne d'attente, même si le défilement redemande un chargement avant la fin du premier
-            if (!list.isEmpty() && list.get(0) == null) return;
-            list.add(0, null);
-        }
-        notifyItemInserted(0);
+        // une seule ligne d'attente, même si le défilement redemande un chargement avant la fin du premier
+        final List<MessageListModel.Change> changes = MessageListModel.addWaitRow(list);
+        if (changes.isEmpty()) return;
+        announce(changes);
         parent.smoothScrollToPosition(0);
     }
 
@@ -623,15 +482,10 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      */
     public void removeReload() {
         final ArrayList<modelMessageGroup> list = messages();
-        boolean removed = false;
-        if (list != null) {
-            synchronized (list) {
-                removed = list.removeIf(Objects::isNull);
-            }
-        }
-        final boolean announce = removed;
+        final List<MessageListModel.Change> changes = list != null
+                ? MessageListModel.removeWaitRow(list) : Collections.<MessageListModel.Change>emptyList();
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            if (announce) notifyItemRemoved(0);
+            announce(changes);
             setReload(false);
         });
     }

@@ -5,9 +5,8 @@ import static com.projectt48.T6.enums.enumWs.presCallMessageWs;
 import static com.projectt48.T6.enums.enumWs.removePresCallMessageWs;
 import static com.project_t48.t8.fragment.fragment_include_view_recyclerView_service.isObsolete;
 import static com.project_t48.t8.model.modelCommonWs.addMessageToGroup;
-import static com.project_t48.t8.model.modelCommonWs.getImageUser;
 import static com.project_t48.t8.model.modelCommonWs.getMapMessageGroups;
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
+import static com.project_t48.t8.model.modelCommonWs.setUserService;
 
 import android.content.Context;
 import android.os.Handler;
@@ -25,21 +24,20 @@ import com.project_t48.t8.adapterFragment.adapterFragmentMediaContent;
 import com.project_t48.t8.adapterFragment.adapterFragmentNormalMessage;
 import com.project_t48.t8.adapterFragment.adapterFragmentPreCallView;
 import com.project_t48.t8.adapterFragment.adapterFragmentProgressView;
-import com.project_t48.t8.appelReseau.callDownloadImageUserWs;
 import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionHelperRecyclerViewPosition;
-import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionTimeDisplay;
 import com.project_t48.t8.fragment.fragment_include_view_recyclerView_service;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
-import com.projectt48.T6.model.modelUserWs;
 
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 
@@ -255,13 +253,11 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
             case TYPE_CONTENT -> {
                 // la liste a pu raccourcir depuis l'annonce : une ligne sans message ne se lie pas
                 if (item == null) return;
-                item.setDownload(false);
                 ((adapterFragmentMediaContent) holder).MediaItem(item, getItemNormal(position - 1), position); //si le corps
                 new fonctionTimeDisplay(this, item.getIdMessage(), item.getIdUser(), item.getDate(), new Handler(Looper.getMainLooper()));
             }
             case TYPE_SIMPLE -> {
                 if (item == null) return;
-                item.setDownload(false);
                 ((adapterFragmentNormalMessage) holder).SimpleItem(item, getItemNormal(position - 1), position); //si le corps
                 new fonctionTimeDisplay(this, item.getIdMessage(), item.getIdUser(), item.getDate(), new Handler(Looper.getMainLooper()));
             }
@@ -282,24 +278,14 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
         if (idGroup == null) return;
 
         final ArrayList<modelMessageGroup> toAdd = new ArrayList<>();
-        final ArrayList<modelUserWs> userGroups = new ArrayList<>();
+        final LinkedHashSet<String> authors = new LinkedHashSet<>();
         for (modelMessageGroup message : messageGroups) {
             if (message == null) continue;
             message.setObsolete(isObsolete(message.getDate(), message.getIdUser()));
             toAdd.add(message);
-
-            modelUserWs userGroup = getUserService(message.getIdUser());
-            if (userGroup != null && getImageUser(userGroup.getIdUser()) == null
-                    && userGroup.getPhotoUser() != null && !userGroup.getPhotoUser().isEmpty()
-                    && !userGroups.contains(userGroup)) {
-                userGroups.add(userGroup);
-            }
+            authors.add(message.getIdUser());
         }
-        if (!userGroups.isEmpty()) {
-            new callDownloadImageUserWs(context, fonctionModificationInterface.convertDpToPx(context, 50),
-                    fonctionModificationInterface.convertDpToPx(context, 50), false, null, this)
-                    .executeOrder(userGroups);
-        }
+        requestAuthors(authors);
 
         // la liste et ses annonces changent d'un seul tenant, sur le fil d'affichage : annoncer
         // depuis un autre fil laissait RecyclerView compter autre chose que l'adaptateur
@@ -435,18 +421,28 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
         final String idGroup = currentIdGroup();
         if (idGroup == null) return;
 
-        final modelUserWs userGroup = getUserService(message.getIdUser());
-        if (userGroup != null && getImageUser(userGroup.getIdUser()) == null && userGroup.getPhotoUser() != null && !userGroup.getPhotoUser().isEmpty()) {
-
-            ArrayList<modelUserWs> userWs = new ArrayList<modelUserWs>();
-            userWs.add(userGroup);
-            new callDownloadImageUserWs(context, fonctionModificationInterface.convertDpToPx(context, 50),
-                    fonctionModificationInterface.convertDpToPx(context, 50), false, null, this)
-                    .executeOrder(userWs);
-
-        }
+        final LinkedHashSet<String> authors = new LinkedHashSet<>();
+        authors.add(message.getIdUser());
+        requestAuthors(authors);
 
         fonctionCallHandlerSecure.runOnUiThread(() -> insertMessage(parent, idGroup, message, reverseOrder));
+    }
+
+    /**
+     * Demande d'un coup les profils des auteurs que la mémoire ne connaît pas encore.
+     *
+     * <p>La liste ne cherche plus les avatars : chaque ligne charge le sien en se liant
+     * ({@code UserAvatarLoader}), dès que le profil est connu. Il restait ici un appel
+     * {@code getUserService} par message — une demande réseau et, sur un fil de travail, une attente
+     * de 5 s par auteur — suivi d'un téléchargement qui rafraîchissait les lignes de l'auteur ; une
+     * seule demande groupée suffit.
+     */
+    private static void requestAuthors(@NonNull Collection<String> idUsers) {
+        final ArrayList<String> ids = new ArrayList<>();
+        for (String idUser : idUsers) {
+            if (idUser != null) ids.add(idUser);
+        }
+        if (!ids.isEmpty()) setUserService(ids);
     }
 
     /**

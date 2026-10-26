@@ -195,11 +195,124 @@ public class GroupListModelTest {
         final GroupListModel model = new GroupListModel();
         model.insertGroups(list(group("a")), false);
 
-        final List<modelGroup> snapshot = model.groups();
+        final List<GroupListModel.Row> snapshot = model.groupRows();
         model.insertGroups(list(group("b")), false);
 
         assertEquals(1, snapshot.size());
-        assertEquals(2, model.groups().size());
+        assertEquals(2, model.groupRows().size());
+    }
+
+    @Test
+    public void lesLignesPubliesPortentLesGroupesDansLOrdreDeLaListe() {
+        final GroupListModel model = new GroupListModel();
+        final modelGroup a = group("a");
+        final modelGroup b = group("b");
+        model.insertGroups(list(a, b), false);
+
+        final List<GroupListModel.Row> rows = model.groupRows();
+
+        assertSame(a, rows.get(0).item);
+        assertSame(b, rows.get(1).item);
+    }
+
+    // ---- révisions ----
+
+    @Test
+    public void uneLigneNeuveEstALaRevisionZero() {
+        final GroupListModel model = new GroupListModel();
+        model.insertGroups(list(group("a")), false);
+        model.insertRequests(Collections.singletonList(request("g1", "u1")), false);
+
+        assertEquals(0, model.groupRows().get(0).revision);
+        assertEquals(0, model.requestRows().get(0).revision);
+    }
+
+    @Test
+    public void toucherUnGroupePasseSaLigneALaRevisionSuivanteSansChangerSonObjet() {
+        final GroupListModel model = new GroupListModel();
+        final modelGroup a = group("a");
+        model.insertGroups(list(a, group("b")), false);
+        final GroupListModel.Row before = model.groupRows().get(0);
+
+        assertEquals(0, model.touchGroup("a"));
+
+        final GroupListModel.Row after = model.groupRows().get(0);
+        assertSame(a, after.item);
+        assertEquals(1, after.revision);
+        assertFalse(before.equals(after));
+        // les autres lignes ne bougent pas
+        assertEquals(0, model.groupRows().get(1).revision);
+    }
+
+    @Test
+    public void toucherUnGroupeAbsentNeChangeRien() {
+        final GroupListModel model = new GroupListModel();
+        model.insertGroups(list(group("a")), false);
+
+        assertEquals(-1, model.touchGroup("z"));
+        assertEquals(-1, model.touchGroup(null));
+        assertEquals(0, model.groupRows().get(0).revision);
+    }
+
+    @Test
+    public void remplacerUnGroupePasseSaLigneALaRevisionSuivanteMemeAvecLeMemeObjet() {
+        final GroupListModel model = new GroupListModel();
+        final modelGroup a = group("a");
+        model.insertGroups(list(a), false);
+
+        model.replaceGroup(a);
+
+        assertEquals(1, model.groupRows().get(0).revision);
+    }
+
+    @Test
+    public void remplacerUneDemandePasseSaLigneALaRevisionSuivante() {
+        final GroupListModel model = new GroupListModel();
+        model.insertRequests(Arrays.asList(request("g1", "u1"), request("g1", "u2")), false);
+
+        model.replaceRequest(request("g1", "u2"));
+
+        assertEquals(0, model.requestRows().get(0).revision);
+        assertEquals(1, model.requestRows().get(1).revision);
+    }
+
+    @Test
+    public void toucherToutPasseToutesLesLignesALaRevisionSuivante() {
+        final GroupListModel model = new GroupListModel();
+        model.insertGroups(list(group("a"), group("b")), false);
+        model.insertRequests(Collections.singletonList(request("g1", "u1")), false);
+
+        model.touchAll();
+
+        assertEquals(1, model.groupRows().get(0).revision);
+        assertEquals(1, model.groupRows().get(1).revision);
+        assertEquals(1, model.requestRows().get(0).revision);
+    }
+
+    @Test
+    public void deuxLignesSontEgalesQuandLObjetEtLaRevisionLeSont() {
+        final modelGroup a = group("a");
+
+        assertTrue(new GroupListModel.Row(a, 2).equals(new GroupListModel.Row(a, 2)));
+        assertEquals(new GroupListModel.Row(a, 2).hashCode(), new GroupListModel.Row(a, 2).hashCode());
+        assertFalse(new GroupListModel.Row(a, 2).equals(new GroupListModel.Row(a, 3)));
+        // même identifiant, autre objet
+        assertFalse(new GroupListModel.Row(a, 2).equals(new GroupListModel.Row(group("a"), 2)));
+        assertFalse(new GroupListModel.Row(a, 0).equals(null));
+        assertFalse(new GroupListModel.Row(a, 0).equals("a"));
+    }
+
+    @Test
+    public void unLotDInsertionNeTouchePasLesRevisionsDesLignesPresentes() {
+        final GroupListModel model = new GroupListModel();
+        model.insertGroups(list(group("a")), false);
+        model.touchGroup("a");
+
+        model.insertGroups(list(group("b")), true);
+
+        // « a » est maintenant en seconde position, à la révision qu'il avait
+        assertEquals(1, model.groupRows().get(1).revision);
+        assertEquals(0, model.groupRows().get(0).revision);
     }
 
     // ---- demandes ----

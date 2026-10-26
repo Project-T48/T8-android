@@ -12,27 +12,28 @@ import java.util.Objects;
  * Comment RecyclerView compare deux publications de la liste des groupes.
  *
  * <p>Deux lignes sont la même quand elles montrent le même groupe (même identifiant) ou la même demande
- * (même groupe, même demandeur). Leur contenu est le même quand c'est le même objet : un groupe relu du
- * serveur est un autre objet, donc sa ligne est redessinée ; un groupe resté le même ne l'est pas, et
- * l'insertion d'un voisin n'agite pas les lignes qui ne bougent pas. Ce que le flux change sur l'objet
- * même d'une ligne — un groupe marqué signalé — échappe à cette comparaison, et l'adaptateur le
- * redessine à la demande.
+ * (même groupe, même demandeur). Leur contenu est le même quand elles montrent le même objet à la même
+ * révision ({@link GroupListModel.Row#equals}) : un groupe relu du serveur est un autre objet, donc sa
+ * ligne est redessinée ; un groupe resté le même ne l'est pas, et l'insertion d'un voisin n'agite pas
+ * les lignes qui ne bougent pas. Ce que le flux change sur l'objet même d'une ligne — un groupe marqué
+ * signalé — se déclare au modèle ({@link GroupListModel#touchGroup}), qui passe la ligne à la révision
+ * suivante.
  */
-final class GroupListDiff extends DiffUtil.ItemCallback<Object> {
+final class GroupListDiff extends DiffUtil.ItemCallback<GroupListModel.Row> {
 
     @Override
-    public boolean areItemsTheSame(@NonNull Object oldItem, @NonNull Object newItem) {
-        if (oldItem instanceof modelGroup oldGroup && newItem instanceof modelGroup newGroup) {
+    public boolean areItemsTheSame(@NonNull GroupListModel.Row oldRow, @NonNull GroupListModel.Row newRow) {
+        if (oldRow.item instanceof modelGroup oldGroup && newRow.item instanceof modelGroup newGroup) {
             return Objects.equals(oldGroup.getIdGroup(), newGroup.getIdGroup());
         }
-        if (oldItem instanceof modelRequestGroup oldRequest && newItem instanceof modelRequestGroup newRequest) {
+        if (oldRow.item instanceof modelRequestGroup oldRequest && newRow.item instanceof modelRequestGroup newRequest) {
             return GroupListModel.sameRequest(oldRequest, newRequest);
         }
         return false;
     }
 
     @Override
-    public boolean areContentsTheSame(@NonNull Object oldItem, @NonNull Object newItem) {
-        return oldItem == newItem;
+    public boolean areContentsTheSame(@NonNull GroupListModel.Row oldRow, @NonNull GroupListModel.Row newRow) {
+        return oldRow.equals(newRow);
     }
 }

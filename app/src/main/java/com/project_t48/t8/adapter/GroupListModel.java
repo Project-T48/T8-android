@@ -18,21 +18,59 @@ import java.util.Set;
  * Ce que contient la liste d'un onglet : des groupes, ou les demandes d'adhésion à un groupe privé.
  *
  * <p>La classe ne connaît rien d'Android : elle garde les deux listes, écarte les doublons et sait où
- * se trouve chaque élément. Elle ne prévient personne — chaque mutation rend ce qui a changé (la plage
- * insérée, la position touchée) et l'adaptateur l'annonce à RecyclerView. Elle n'est pas sûre pour
- * plusieurs fils : la liste que RecyclerView lit ne change que sur le fil d'affichage, et c'est
- * l'adaptateur qui l'y ramène.
+ * se trouve chaque élément. Elle ne prévient personne — l'adaptateur en publie un instantané ({@link
+ * #groupRows}, {@link #requestRows}) après chaque mutation, et RecyclerView apprend la différence. Elle
+ * n'est pas sûre pour plusieurs fils : la liste que RecyclerView lit ne change que sur le fil
+ * d'affichage, et c'est l'adaptateur qui l'y ramène.
  *
  * <h2>Les positions</h2>
  * Les groupes se reconnaissent à leur identifiant, les demandes à leur groupe et à l'utilisateur qui les
  * a faites (l'objet relu des préférences n'est jamais celui de la liste). La table identifiant → position
  * est recalculée après chaque mutation : une table remplie à la liaison, comme le faisait l'adaptateur,
  * devenait fausse dès qu'un groupe entrait en tête ou en sortait (AD-10).
+ *
+ * <h2>Les révisions</h2>
+ * Le flux marque parfois un groupe signalé sur l'objet même de la liste : la comparaison de deux
+ * instantanés, qui ne regarde pas les champs, ne verrait rien. Chaque ligne porte donc un numéro de
+ * révision, que {@link #touchGroup}, {@link #replaceGroup} et {@link #replaceRequest} augmentent : la ligne
+ * dont le numéro a changé est redessinée.
  */
 final class GroupListModel {
 
     /**
-     * Une plage d'éléments insérée, telle que RecyclerView l'annonce.
+     * Une ligne de la liste telle que RecyclerView la compare : un groupe ou une demande, et le numéro de
+     * sa révision. Deux lignes sont égales quand elles montrent le même objet à la même révision. Une
+     * ligne ne change jamais : un changement donne une nouvelle ligne.
+     */
+    static final class Row {
+        /**
+         * Un {@code modelGroup} ou un {@code modelRequestGroup}.
+         */
+        final Object item;
+        final int revision;
+
+        Row(@NonNull Object item, int revision) {
+            this.item = item;
+            this.revision = revision;
+        }
+
+        Row revised(@NonNull Object newItem) {
+            return new Row(newItem, revision + 1);
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Row that && item == that.item && revision == that.revision;
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * System.identityHashCode(item) + revision;
+        }
+    }
+
+    /**
+     * Une plage d'éléments insérée.
      */
     static final class Range {
         final int start;
@@ -44,8 +82,8 @@ final class GroupListModel {
         }
     }
 
-    private final ArrayList<modelGroup> groups = new ArrayList<>();
-    private final ArrayList<modelRequestGroup> requests = new ArrayList<>();
+    private final ArrayList<Row> groups = new ArrayList<>();
+    private final ArrayList<Row> requests = new ArrayList<>();
     private final Map<String, Integer> groupPositions = new HashMap<>();
     private final Map<String, Integer> requestPositions = new HashMap<>();
 
@@ -60,14 +98,14 @@ final class GroupListModel {
      */
     @Nullable
     modelGroup groupAt(int position) {
-        return position >= 0 && position < groups.size() ? groups.get(position) : null;
+        return position >= 0 && position < groups.size() ? (modelGroup) groups.get(position).item : null;
     }
 
     /**
-     * Une copie de la liste, que l'on peut garder : la liste elle-même change.
+     * Un instantané de la liste, que l'on peut garder : la liste elle-même change.
      */
     @NonNull
-    List<modelGroup> groups() {
+    List<Row> groupRows() {
         return Collections.unmodifiableList(new ArrayList<>(groups));
     }
 
@@ -91,10 +129,10 @@ final class GroupListModel {
     @Nullable
     Range insertGroups(@NonNull List<modelGroup> toAdd, boolean atStart) {
         final Set<String> present = new HashSet<>(groupPositions.keySet());
-        final ArrayList<modelGroup> fresh = new ArrayList<>();
+        final ArrayList<Row> fresh = new ArrayList<>();
         for (modelGroup group : toAdd) {
             if (group != null && group.getIdGroup() != null && present.add(group.getIdGroup())) {
-                fresh.add(group);
+                fresh.add(new Row(group, 0));
             }
         }
         if (fresh.isEmpty()) return null;
@@ -106,14 +144,36 @@ final class GroupListModel {
     }
 
     /**
-     * Remplace le groupe de même identifiant.
+     * Remplace le groupe de même identifiant, et passe sa ligne à la révision suivante : elle est
+     * redessinée même si l'objet est resté le même.
      *
      * @return sa position, ou -1 quand la liste ne le contient pas
      */
     int replaceGroup(@NonNull modelGroup group) {
         final int index = indexOfGroup(group.getIdGroup());
-        if (index >= 0) groups.set(index, group);
+        if (index >= 0) groups.set(index, groups.get(index).revised(group));
         return index;
+    }
+
+    /**
+     * Passe la ligne du groupe à la révision suivante : le groupe a changé sur place, elle est
+     * redessinée.
+     *
+     * @return sa position, ou -1 quand la liste ne le contient pas
+     */
+    int touchGroup(@Nullable String idGroup) {
+        final int index = indexOfGroup(idGroup);
+        if (index >= 0) groups.set(index, groups.get(index).revised(groups.get(index).item));
+        return index;
+    }
+
+    /**
+     * Passe toutes les lignes à la révision suivante : ce dont elles dépendent a changé pour chacune (le
+     * réglage des contenus signalés).
+     */
+    void touchAll() {
+        for (int i = 0; i < groups.size(); i++) groups.set(i, groups.get(i).revised(groups.get(i).item));
+        for (int i = 0; i < requests.size(); i++) requests.set(i, requests.get(i).revised(requests.get(i).item));
     }
 
     /**
@@ -134,15 +194,17 @@ final class GroupListModel {
      */
     int reportedCount() {
         int reported = 0;
-        for (modelGroup group : groups) {
-            if (group.isReported()) reported++;
+        for (Row row : groups) {
+            if (((modelGroup) row.item).isReported()) reported++;
         }
         return reported;
     }
 
     private void reindexGroups() {
         groupPositions.clear();
-        for (int i = 0; i < groups.size(); i++) groupPositions.put(groups.get(i).getIdGroup(), i);
+        for (int i = 0; i < groups.size(); i++) {
+            groupPositions.put(((modelGroup) groups.get(i).item).getIdGroup(), i);
+        }
     }
 
     // ---- demandes ----
@@ -156,14 +218,14 @@ final class GroupListModel {
      */
     @Nullable
     modelRequestGroup requestAt(int position) {
-        return position >= 0 && position < requests.size() ? requests.get(position) : null;
+        return position >= 0 && position < requests.size() ? (modelRequestGroup) requests.get(position).item : null;
     }
 
     /**
-     * Une copie de la liste, que l'on peut garder : la liste elle-même change.
+     * Un instantané de la liste, que l'on peut garder : la liste elle-même change.
      */
     @NonNull
-    List<modelRequestGroup> requests() {
+    List<Row> requestRows() {
         return Collections.unmodifiableList(new ArrayList<>(requests));
     }
 
@@ -185,9 +247,9 @@ final class GroupListModel {
     @Nullable
     Range insertRequests(@NonNull List<modelRequestGroup> toAdd, boolean atStart) {
         final Set<String> present = new HashSet<>(requestPositions.keySet());
-        final ArrayList<modelRequestGroup> fresh = new ArrayList<>();
+        final ArrayList<Row> fresh = new ArrayList<>();
         for (modelRequestGroup request : toAdd) {
-            if (request != null && present.add(keyOf(request))) fresh.add(request);
+            if (request != null && present.add(keyOf(request))) fresh.add(new Row(request, 0));
         }
         if (fresh.isEmpty()) return null;
 
@@ -198,19 +260,22 @@ final class GroupListModel {
     }
 
     /**
-     * Remplace la demande du même groupe et du même utilisateur.
+     * Remplace la demande du même groupe et du même utilisateur, et passe sa ligne à la révision
+     * suivante : elle est redessinée même si l'objet est resté le même.
      *
      * @return sa position, ou -1 quand la liste ne la contient pas
      */
     int replaceRequest(@NonNull modelRequestGroup request) {
         final int index = indexOfRequest(request);
-        if (index >= 0) requests.set(index, request);
+        if (index >= 0) requests.set(index, requests.get(index).revised(request));
         return index;
     }
 
     private void reindexRequests() {
         requestPositions.clear();
-        for (int i = 0; i < requests.size(); i++) requestPositions.put(keyOf(requests.get(i)), i);
+        for (int i = 0; i < requests.size(); i++) {
+            requestPositions.put(keyOf((modelRequestGroup) requests.get(i).item), i);
+        }
     }
 
     /**

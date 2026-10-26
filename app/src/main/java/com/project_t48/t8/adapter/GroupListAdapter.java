@@ -24,7 +24,6 @@ import com.projectt48.T6.model.modelUserExtra;
 import com.projectt48.T6.model.modelUserWs;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -35,15 +34,15 @@ import java.util.List;
  * d'affichage : les méthodes d'ajout préparent leur travail sur un fil secondaire (les profils des
  * auteurs sont peut-être à demander), puis déposent le résultat d'un bloc. Après chaque changement
  * d'une liste, l'adaptateur en publie une copie ({@link ListAdapter#submitList}) et c'est
- * {@link GroupListDiff} qui dit à RecyclerView ce qui a bougé : plus aucune annonce à la main pour une
- * insertion ou un retrait.
+ * {@link GroupListDiff} qui dit à RecyclerView ce qui a bougé : plus aucune annonce à la main, ni pour
+ * une insertion ou un retrait, ni pour une ligne à redessiner.
  *
  * <p>Une ligne dont l'objet reste le même mais dont le contenu a changé — le flux marque un groupe
- * signalé sur l'objet même de la liste — n'est pas vue par la comparaison : elle est redessinée à la
- * demande ({@link #notifyGroupChanged}), à la position qu'elle occupe dans la liste que RecyclerView
- * montre, pas dans celle du modèle, qui peut avoir une publication d'avance.
+ * signalé sur l'objet même de la liste — porte un numéro de révision que le modèle augmente
+ * ({@link #notifyGroupChanged}) : la comparaison voit le numéro changer et redessine la ligne, à la
+ * place qu'elle a dans la liste que RecyclerView montre.
  */
-public class GroupListAdapter extends ListAdapter<Object, RecyclerView.ViewHolder>
+public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerView.ViewHolder>
         implements fonctionLoadUsers.listener {
 
     /**
@@ -114,7 +113,10 @@ public class GroupListAdapter extends ListAdapter<Object, RecyclerView.ViewHolde
      */
     public void attachReportBanner(@NonNull TextView banner) {
         reportBanner.attach(banner);
-        if (reportBanner.refreshSetting()) notifyItemRangeChanged(0, getItemCount());
+        if (reportBanner.refreshSetting()) {
+            model.touchAll();
+            publish();
+        }
         refreshReportBanner();
     }
 
@@ -136,56 +138,30 @@ public class GroupListAdapter extends ListAdapter<Object, RecyclerView.ViewHolde
      * Publie l'état du modèle : RecyclerView en reçoit la différence avec ce qu'il montre.
      */
     private void publish() {
-        submitList(Collections.<Object>unmodifiableList(mode == Mode.REQUESTS ? model.requests() : model.groups()));
-    }
-
-    /**
-     * La position de la ligne de ce groupe dans la liste que RecyclerView montre, ou -1.
-     */
-    private int shownPositionOfGroup(@Nullable String idGroup) {
-        if (idGroup == null) return -1;
-        final List<Object> shown = getCurrentList();
-        for (int i = 0; i < shown.size(); i++) {
-            if (shown.get(i) instanceof modelGroup group && idGroup.equals(group.getIdGroup())) return i;
-        }
-        return -1;
-    }
-
-    /**
-     * La position de la ligne de cette demande dans la liste que RecyclerView montre, ou -1.
-     */
-    private int shownPositionOfRequest(@NonNull modelRequestGroup request) {
-        final List<Object> shown = getCurrentList();
-        for (int i = 0; i < shown.size(); i++) {
-            if (shown.get(i) instanceof modelRequestGroup other && GroupListModel.sameRequest(request, other)) return i;
-        }
-        return -1;
+        submitList(mode == Mode.REQUESTS ? model.requestRows() : model.groupRows());
     }
 
     /**
      * Remplace la demande par sa nouvelle version. Les demandes se reconnaissent à leur groupe et à
      * l'utilisateur qui les a faites : l'objet relu des préférences n'est jamais celui de la liste.
+     *
+     * <p>L'objet a pu rester le même, avec une autre action : le modèle passe la ligne à la révision
+     * suivante, elle est redessinée dans tous les cas.
      */
     private void replaceRequest(@NonNull modelRequestGroup request) {
         activity.runOnUiThread(() -> {
-            if (model.replaceRequest(request) < 0) return;
-            publish();
-            // l'objet a pu rester le même, avec une autre action : la ligne est redessinée dans tous les cas
-            final int shown = shownPositionOfRequest(request);
-            if (shown >= 0) notifyItemChanged(shown);
+            if (model.replaceRequest(request) >= 0) publish();
         });
     }
 
     /**
-     * Remplace le groupe de même identifiant, s'il figure dans la liste.
+     * Remplace le groupe de même identifiant, s'il figure dans la liste. La ligne est redessinée même si
+     * l'objet est resté le même, avec un autre contenu.
      */
     public void updateItem(@NonNull modelGroup group) {
         activity.runOnUiThread(() -> {
             if (model.replaceGroup(group) < 0) return;
             publish();
-            // l'objet a pu rester le même, avec un autre contenu : la ligne est redessinée dans tous les cas
-            final int shown = shownPositionOfGroup(group.getIdGroup());
-            if (shown >= 0) notifyItemChanged(shown);
             refreshReportBanner();
         });
     }
@@ -197,8 +173,7 @@ public class GroupListAdapter extends ListAdapter<Object, RecyclerView.ViewHolde
      */
     public void notifyGroupChanged(@Nullable String idGroup) {
         activity.runOnUiThread(() -> {
-            final int shown = shownPositionOfGroup(idGroup);
-            if (shown >= 0) notifyItemChanged(shown);
+            if (model.touchGroup(idGroup) >= 0) publish();
             refreshReportBanner();
         });
     }
@@ -220,7 +195,7 @@ public class GroupListAdapter extends ListAdapter<Object, RecyclerView.ViewHolde
 
     @Override
     public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, int position) {
-        final Object item = getItem(position);
+        final Object item = getItem(position).item;
         if (holder instanceof GroupRowHolder row) {
             row.bind(item instanceof modelGroup group ? group : null);
         } else {

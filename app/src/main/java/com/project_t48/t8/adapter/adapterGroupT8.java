@@ -63,14 +63,10 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
     @NonNull
     private final GroupListModel model = new GroupListModel();
     /**
-     * Vrai quand l'utilisateur a accepté de voir les contenus signalés.
+     * Le bandeau des groupes signalés masqués, décidé pour toute la liste.
      */
-    private boolean userReadReported;
-    /**
-     * Le bandeau de la page qui affiche cette liste, ou {@code null} quand aucune page ne l'affiche.
-     */
-    @Nullable
-    private TextView infoReportGroup;
+    @NonNull
+    private final ReportBannerController reportBanner = new ReportBannerController(adapterGroupT8::readReportedAllowed);
 
     /**
      * @param activity l'activité qui porte la liste
@@ -82,7 +78,6 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
         this.refName = refName;
         this.activity = activity;
         this.actions = new GroupRowActions(activity, host);
-        this.userReadReported = readReportedAllowed();
     }
 
     private static boolean readReportedAllowed() {
@@ -98,12 +93,8 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
      * est alors redessinée.
      */
     public void attachReportBanner(@NonNull TextView banner) {
-        infoReportGroup = banner;
-        final boolean allowed = readReportedAllowed();
-        if (allowed != userReadReported) {
-            userReadReported = allowed;
-            notifyItemRangeChanged(0, getItemCount());
-        }
+        reportBanner.attach(banner);
+        if (reportBanner.refreshSetting()) notifyItemRangeChanged(0, getItemCount());
         refreshReportBanner();
     }
 
@@ -111,23 +102,14 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
      * Libère le bandeau d'une page qui n'est plus affichée : il retient l'activité.
      */
     public void detachReportBanner() {
-        infoReportGroup = null;
+        reportBanner.detach();
     }
 
     /**
-     * Décide une fois pour toute la liste si le bandeau « contenus signalés » est affiché : il l'est
-     * quand des groupes signalés sont masqués, avec leur nombre.
+     * Redécide le bandeau « contenus signalés » pour toute la liste, après chaque changement d'elle.
      */
     private void refreshReportBanner() {
-        final TextView banner = infoReportGroup;
-        if (banner == null) return;
-
-        final int reported = getItemType() != TYPE_REQUEST ? model.reportedCount() : 0;
-        final boolean shown = reported > 0 && !userReadReported;
-        if (shown) {
-            banner.setText(activity.getString(R.string.groups_reported_banner, reported));
-        }
-        Views.setVisible(banner, shown);
+        reportBanner.update(getItemType() != TYPE_REQUEST ? model.reportedCount() : 0);
     }
 
     /**
@@ -496,9 +478,10 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
 
             // un groupe signalé reste caché tant que l'utilisateur n'a pas accepté de lire ces contenus
             final boolean reported = item.isReported();
-            setRowVisible(!(reported && !userReadReported));
+            final boolean readAllowed = reportBanner.isReadAllowed();
+            setRowVisible(!(reported && !readAllowed));
 
-            final boolean reportShown = reported && userReadReported;
+            final boolean reportShown = reported && readAllowed;
             if (reportShown) {
                 infoReportItemGroup.setText(R.string.media_13_circle_read_true);
             }

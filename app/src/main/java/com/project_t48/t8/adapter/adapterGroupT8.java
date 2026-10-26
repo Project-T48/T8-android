@@ -253,14 +253,9 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         final LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-        switch (getItemType()) {
-            case TYPE_SUIVI:
-                return new groupSuiviView(inflater.inflate(R.layout.item_group_suivi, parent, false));
-            case TYPE_REQUEST:
-                return UserRequestRowHolder.inflate(inflater, parent);
-            default:
-                return new groupView(inflater.inflate(R.layout.item_group, parent, false));
-        }
+        final int type = getItemType();
+        if (type == TYPE_REQUEST) return UserRequestRowHolder.inflate(inflater, parent);
+        return new GroupRowHolder(inflater.inflate(R.layout.item_group, parent, false), type == TYPE_SUIVI);
     }
 
     /**
@@ -270,8 +265,8 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
      * @param position the position
      */
     public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, int position) {
-        if (holder instanceof groupRowHolder) {
-            ((groupRowHolder) holder).bind(getItemGroup(position));
+        if (holder instanceof GroupRowHolder) {
+            ((GroupRowHolder) holder).bind(getItemGroup(position));
         } else {
             bindRequest((UserRequestRowHolder) holder, getItemRequest(position));
         }
@@ -543,9 +538,11 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
     }
 
     /**
-     * Ce que les lignes d'un groupe ont en commun, qu'il soit public ou suivi.
+     * La ligne d'un groupe, pour tous les onglets. Dans l'onglet des groupes suivis, elle ouvre le
+     * groupe au clic et montre les boutons « purger » et « quitter » ; ailleurs ces deux boutons restent
+     * masqués et la ligne n'a que l'avatar de l'auteur comme action.
      */
-    abstract class groupRowHolder extends RecyclerView.ViewHolder {
+    class GroupRowHolder extends RecyclerView.ViewHolder {
 
         private final TextView dateView;
         private final TextView name_groupe;
@@ -556,6 +553,12 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
         private final adapterGroupTag tagsAdapter;
         private final TextView infoReportItemGroup;
         private final FrameLayout frameLayout;
+        private final ImageButton purge;
+        private final ImageButton remove;
+        /**
+         * Vrai pour la ligne d'un groupe suivi.
+         */
+        private final boolean followed;
         /**
          * Les paramètres de la ligne affichée, remis quand une ligne masquée est réutilisée.
          */
@@ -563,8 +566,9 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
         private final ViewGroup.LayoutParams shownParams;
         private boolean rowVisible = true;
 
-        groupRowHolder(@NonNull View itemView) {
+        GroupRowHolder(@NonNull View itemView, boolean followed) {
             super(itemView);
+            this.followed = followed;
             cardViewGroup = itemView.findViewById(R.id.cardViewGroup);
             background = itemView.findViewById(R.id.layout_group_item);
             image_user = itemView.findViewById(R.id.PhotoUser);
@@ -573,12 +577,27 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
             tags = itemView.findViewById(R.id.tags);
             infoReportItemGroup = itemView.findViewById(R.id.infoReportItemGroup);
             frameLayout = itemView.findViewById(R.id.item_group);
+            purge = itemView.findViewById(R.id.ButtonPurge);
+            remove = itemView.findViewById(R.id.buttonRemove);
             shownParams = itemView.getLayoutParams();
+
+            // un holder garde le même type de ligne toute sa vie : les boutons se posent une fois
+            Views.setVisible(purge, followed);
+            Views.setVisible(remove, followed);
+            if (followed) {
+                // les boutons occupent déjà le haut de la ligne suivie : sa carte est plus serrée
+                removeTopMargin(name_groupe);
+                removeTopMargin(tags);
+            }
 
             // le gestionnaire et l'adaptateur des étiquettes ne changent pas d'une liaison à l'autre
             tagsAdapter = new adapterGroupTag();
             tags.setLayoutManager(new LinearLayoutManager(itemView.getContext(), LinearLayoutManager.HORIZONTAL, false));
             tags.setAdapter(tagsAdapter);
+        }
+
+        private void removeTopMargin(@NonNull View view) {
+            ((ViewGroup.MarginLayoutParams) view.getLayoutParams()).topMargin = 0;
         }
 
         /**
@@ -634,42 +653,13 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
             tagsAdapter.setAll(hasTags ? itemTags : null);
             Views.setVisible(tags, hasTags);
 
-            bindSpecific(item);
+            if (followed) bindFollowed(item);
         }
 
-        void bindSpecific(@NonNull modelGroup item) {
-        }
-    }
-
-    /**
-     * Un groupe des onglets public, protégé et privé.
-     */
-    class groupView extends groupRowHolder {
-        groupView(@NonNull View itemView) {
-            super(itemView);
-        }
-    }
-
-    /**
-     * Un groupe suivi.
-     */
-    class groupSuiviView extends groupRowHolder {
-
-        private final ImageButton purge;
-        private final ImageButton remove;
-        private final ImageView authorized;
-
-        groupSuiviView(@NonNull View itemView) {
-            super(itemView);
-            authorized = itemView.findViewById(R.id.Unregistered);
-            purge = itemView.findViewById(R.id.ButtonPurge);
-            remove = itemView.findViewById(R.id.buttonRemove);
-        }
-
-        @Override
-        void bindSpecific(@NonNull modelGroup item) {
-            authorized.setVisibility(GONE);
-
+        /**
+         * Ce que seule la ligne d'un groupe suivi fait : ouvrir le groupe, le purger, le quitter.
+         */
+        private void bindFollowed(@NonNull modelGroup item) {
             cardViewGroup.setOnClickListener(v -> {
                 // le groupe s'ouvre dans une bulle par-dessus les autres applications : sans cette
                 // autorisation, le service renonce. On explique à quoi elle sert au lieu de la

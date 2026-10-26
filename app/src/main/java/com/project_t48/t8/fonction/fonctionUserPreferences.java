@@ -791,9 +791,10 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Le dossier des médias d'un groupe : celui où l'écran de lecture ({@code modelMediaContentRead})
-     * va les chercher. Le nettoyage visait auparavant le dossier Documents, pendant que la lecture se
-     * faisait dans DCIM : la purge ne supprimait jamais rien de ce qui était affiché.
+     * Le dossier local des médias d'un groupe, que {@link #purgeGroup} vide. Les médias des messages
+     * ne s'y lisent plus : le chat les affiche depuis le serveur de ressources (Glide, jeton de session),
+     * sans copie sur le téléphone. Ce dossier ne sert donc qu'à nettoyer ce que des versions
+     * précédentes y ont laissé.
      *
      * <p>Ce dossier est privé à l'application. Il était dans la galerie publique (DCIM) : les images de
      * conversations qui doivent disparaître après un délai y restaient visibles de toute application

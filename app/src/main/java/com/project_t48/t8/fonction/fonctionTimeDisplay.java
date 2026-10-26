@@ -1,10 +1,10 @@
 package com.project_t48.t8.fonction;
 
-import static com.project_t48.t8.fragment.fragment_include_view_recyclerView_service.isObsolete;
-
 import android.os.Handler;
 
 import androidx.annotation.NonNull;
+
+import com.project_t48.t8.chat.MessageExpiry;
 
 import java.lang.ref.WeakReference;
 import java.util.Set;
@@ -34,6 +34,10 @@ public class fonctionTimeDisplay implements Runnable {
      */
     private final WeakReference<com.project_t48.t8.adapter.adapterMessageGroup> adapterMessageGroup;
     /**
+     * La durée d'affichage des messages, celle que l'adaptateur partage avec ses lignes.
+     */
+    private final MessageExpiry expiry;
+    /**
      * The Id message.
      */
     private final String idMessage;
@@ -55,13 +59,15 @@ public class fonctionTimeDisplay implements Runnable {
      * Instantiates a new Time display.
      *
      * @param adapterMessageGroup the adapter message group
+     * @param expiry              la durée d'affichage des messages
      * @param idMessage           the id message
      * @param idUser              the id user
      * @param date                the date
      * @param handler             the handler
      */
-    public fonctionTimeDisplay(com.project_t48.t8.adapter.adapterMessageGroup adapterMessageGroup, String idMessage, String idUser, long date, @NonNull Handler handler) {
+    public fonctionTimeDisplay(com.project_t48.t8.adapter.adapterMessageGroup adapterMessageGroup, @NonNull MessageExpiry expiry, String idMessage, String idUser, long date, @NonNull Handler handler) {
         this.adapterMessageGroup = new WeakReference<>(adapterMessageGroup);
+        this.expiry = expiry;
         this.idMessage = idMessage;
         this.idUser = idUser;
         this.date = date;
@@ -86,7 +92,7 @@ public class fonctionTimeDisplay implements Runnable {
             return;
         }
 
-        if (isObsolete(date, idUser)) {
+        if (expiry.isObsolete(date, idUser)) {
             handler.removeCallbacks(this);
             finish();
             adapter.obsoleteById(idMessage);

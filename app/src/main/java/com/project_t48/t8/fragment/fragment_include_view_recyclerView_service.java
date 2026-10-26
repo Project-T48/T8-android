@@ -38,6 +38,7 @@ import com.project_t48.t8.adapter.adapterMessageGroup;
 import com.project_t48.t8.adapter.adapterPicker;
 import com.project_t48.t8.adapter.adapterSendMediaContent;
 import com.project_t48.t8.appelReseau.callDownloadImageUrl;
+import com.project_t48.t8.chat.MessageExpiry;
 import com.project_t48.t8.fonction.fonctionAttachMedia;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
@@ -84,11 +85,13 @@ import java.util.concurrent.ConcurrentHashMap;
 public class fragment_include_view_recyclerView_service implements fonctionT8Dialog.ListenerActionButtonChat, fonctionT8Dialog.ActionCamera, adapterInternalItemMessage.inflaterContentMedia, interfaceOnLoadMoreListener, fonctionPickerSelect.FonctionPickerResult {
 
     /**
-     * La durée d'affichage d'un message par auteur. Lue par les fils du flux comme par l'affichage :
-     * la table est concurrente, et n'est remplie qu'avec une règle établie (voir
-     * {@link fonctionCompilCircleRule#isResolved()}).
+     * La durée d'affichage d'un message, par auteur : celle de son cercle. Lue par les fils du flux comme
+     * par l'affichage ; l'adaptateur et le minuteur des lignes la partagent.
      */
-    private static final ConcurrentHashMap<String, Long> timeDisplayForUser = new ConcurrentHashMap<>();
+    private final MessageExpiry expiry = new MessageExpiry(idUser -> {
+        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(idUser, null);
+        return new MessageExpiry.Limit(rule.getTimeDisplayMessageRule(), rule.isResolved());
+    });
 
     /**
      * Le contexte de la vue.
@@ -219,26 +222,6 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
     }
 
     /**
-     * Is obsolete boolean.
-     *
-     * @param date   the date
-     * @param idUser the id user
-     * @return the boolean
-     */
-    public static boolean isObsolete(long date, @NonNull String idUser) {
-
-        long DateDisplay = System.currentTimeMillis() - date;
-        Long limit = idUser != null ? timeDisplayForUser.get(idUser) : null;
-        if (limit == null) {
-            final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(idUser, null);
-            limit = rule.getTimeDisplayMessageRule();
-            // un profil encore inconnu donne la règle par défaut : la garder figerait cette valeur
-            if (idUser != null && rule.isResolved()) timeDisplayForUser.put(idUser, limit);
-        }
-        return DateDisplay > limit;
-    }
-
-    /**
      * Remove user from all group.
      *
      * @param idUser the id user
@@ -315,15 +298,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
     public void actualizeList() {
         final modelGroup shown = getCurrentGroup();
         if (shown == null) return;
-        final ArrayList<modelMessageGroup> list = getMapMessageGroups(shown.getIdGroup());
-        if (list == null) return;
-
-        // les fils du flux écrivent dans cette liste sous son verrou : le parcours le prend aussi
-        synchronized (list) {
-            for (modelMessageGroup message : list) {
-                if (message != null) message.setObsolete(isObsolete(message.getDate(), message.getIdUser()));
-            }
-        }
+        expiry.refresh(getMapMessageGroups(shown.getIdGroup()));
     }
 
     /**
@@ -543,7 +518,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
     @Nullable
     public adapterMessageGroup getAdapter(@Nullable RecyclerView messagesContainer) {
         if (adapter == null && messagesContainer != null) {
-            adapter = new adapterMessageGroup(Objects.requireNonNull(context), this, this, this, messagesContainer);
+            adapter = new adapterMessageGroup(Objects.requireNonNull(context), this, expiry, this, this, messagesContainer);
         }
         return adapter;
     }

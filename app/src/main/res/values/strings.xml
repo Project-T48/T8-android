@@ -416,24 +416,20 @@
     </string-array>
 
 
-    <string-array name="value_name_purchase">
-        <item>Acheter le cercle </item>
-        <item>Taille d\'envoi lié a ce cercle</item>
-        <item>Nombre de médias lié par ce cercle </item>
-        <item>Nombre d\'utilisateurs par forum private lié à ce cercle</item>
-        <item>Temps de d\'affichage lié à ce cercle</item>
-        <item>Ce cercle n\'est pas encore disponible ,il le sera dans une prochaine update</item>
-    </string-array>
-
-    <string-array name="newRewardCircle">
-        <item>posséder ce cercle vous permettra de debloquer :</item>
-        <item>-la modification de vos messages</item>
-        <item>-l\'envoi d\'image dans les group</item>
-        <item>-l\'envoi de son dans les group</item>
-        <item>-l\'envoi de video dans les group</item>
-        <item>-la creation de group protected </item>
-        <item>-la creation de group private </item>
-    </string-array>
+    <!-- La boutique de cercles (voir PurchaseLabels) : ce que débloque un cercle, une ligne par droit -->
+    <string name="purchase_reward_header">posséder ce cercle vous permettra de debloquer :</string>
+    <string name="purchase_reward_modif_message">-la modification de vos messages</string>
+    <string name="purchase_reward_image">-l\'envoi d\'image dans les group</string>
+    <string name="purchase_reward_sound">-l\'envoi de son dans les group</string>
+    <string name="purchase_reward_video">-l\'envoi de video dans les group</string>
+    <string name="purchase_reward_protected_group">-la creation de group protected</string>
+    <string name="purchase_reward_private_group">-la creation de group private</string>
+    <!-- Les articles d'un cercle acquis -->
+    <string name="purchase_item_size">Taille d\'envoi lié a ce cercle</string>
+    <string name="purchase_item_media_count">Nombre de médias lié par ce cercle</string>
+    <string name="purchase_item_users">Nombre d\'utilisateurs par forum private lié à ce cercle</string>
+    <string name="purchase_item_time">Temps de d\'affichage lié à ce cercle</string>
+    <string name="purchase_circle_unavailable">Ce cercle n\'est pas encore disponible ,il le sera dans une prochaine update</string>
 
     <string name="group_connect_invit">connexion au groupe en tant qu\'invité</string>
     <string name="BannedUser">bannir ou rejeter la request cet utilisateur</string>

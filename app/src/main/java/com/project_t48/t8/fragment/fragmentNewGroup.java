@@ -10,12 +10,9 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.AnimationUtils;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
-import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -48,6 +45,7 @@ import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.model.PickerItem;
+import com.project_t48.t8.newgroup.GroupTypeSpinner;
 import com.project_t48.t8.newgroup.NewGroupForm;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelUserWs;
@@ -64,11 +62,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class fragmentNewGroup extends Fragment
         implements fonctionPickerSelect.FonctionPickerResult,
         fonctionT8Dialog.ActionCamera {
-
-    /**
-     * Les types de groupe, dans l'ordre du sélecteur (R.array.spiner_groupe).
-     */
-    private static final enumTypeGroup[] TYPES = {enumTypeGroup.Public, enumTypeGroup.Protected, enumTypeGroup.Private};
 
     /**
      * Le dossier distant du fond d'un groupe, sous {@code ressources_Group_<idGroup>/}, et le nom du
@@ -219,22 +212,7 @@ public class fragmentNewGroup extends Fragment
         TextView label_info = view.findViewById(R.id.text_info);
         label_info.setText(R.string.inscription_message);
 
-        Spinner spinnerStatut = view.findViewById(R.id.spinner_status);
-        ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(getContext(), R.array.spiner_groupe, R.layout.item_spiner);
-        adapter.setDropDownViewResource(R.layout.item_spiner);
-        adapter.setDropDownViewTheme(getContext().getTheme());
-
-        spinnerStatut.setAdapter(adapter);
-        spinnerStatut.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                value_spinner = position >= 0 && position < TYPES.length ? TYPES[position] : enumTypeGroup.Public;
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
+        GroupTypeSpinner.install(view.findViewById(R.id.spinner_status), type -> value_spinner = type);
         TextView photo = view.findViewById(R.id.text_backround);
         photo.setText(R.string.new_group_background);
 

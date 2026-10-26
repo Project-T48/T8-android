@@ -150,14 +150,14 @@ public class adapterInflaterFragmentNew extends Fragment {
 
         // le module est celui de l'onglet : la liste peut être vide, tant que rien n'a été publié pour lui
         if (news.isEmpty()) {
-            labelBienvenue.setText(R.string.Bienvenue_new_none);
+            labelBienvenue.setText(R.string.bienvenue_new_none);
             listCircle.setVisibility(View.GONE);
             return;
         }
         if (selected == enumRefModuleVersion.T8android) {
-            labelBienvenue.setText(R.string.Bienvenue_new_T8);
+            labelBienvenue.setText(R.string.bienvenue_new_t8);
         } else {
-            labelBienvenue.setText(R.string.Bienvenue_new_Server);
+            labelBienvenue.setText(R.string.bienvenue_new_server);
         }
         listCircle.setVisibility(View.GONE);
         adapterInternalNew internalNew = new adapterInternalNew(getContext(), news);

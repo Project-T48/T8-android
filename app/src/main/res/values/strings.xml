@@ -183,9 +183,9 @@
         <item quantity="other">a ecrit %1$d messages au court des 24 heures</item>
     </plurals>
     <string name="info_user_signature">%1$s\netant sa signature</string>
-    <string name="Group_public">"aucune condition d\'accès requis"</string>
-    <string name="Group_protected">"avoir un niveau de droit equivalent"</string>
-    <string name="Group_private">"avoir été invité par le créateur du groupe"</string>
+    <string name="group_public">"aucune condition d\'accès requis"</string>
+    <string name="group_protected">"avoir un niveau de droit equivalent"</string>
+    <string name="group_private">"avoir été invité par le créateur du groupe"</string>
 
     <string name="camera_send">envoyer immédiatement le media</string>
     <string name="camera_prepare">inclure le media dans le prochain envoi</string>
@@ -196,27 +196,27 @@
     <string name="connect_error_user">Impossible de vous connecter,
         vérifiez votre identifiant et mot de passe </string>
 
-    <string name="Bienvenue_DateNaissance">Votre date de naissance </string>
-    <string name="Bienvenue_DateInscription">Votre durée d\'appartenance à T8 </string>
-    <string name="Bienvenue_Read13Circle">Votre volonté à lire les contenus signalé par la
+    <string name="bienvenue_date_naissance">Votre date de naissance </string>
+    <string name="bienvenue_date_inscription">Votre durée d\'appartenance à T8 </string>
+    <string name="bienvenue_read13_circle">Votre volonté à lire les contenus signalé par la
         communauté</string>
 
-    <string name="Change_name">Votre nouveau nom</string>
-    <string name="Change_signe">Votre nouvelle signature</string>
-    <string name="Change_read13Circle">Votre nouvelle volonté à lire les contenus signalé par la
+    <string name="change_name">Votre nouveau nom</string>
+    <string name="change_signe">Votre nouvelle signature</string>
+    <string name="change_read13_circle">Votre nouvelle volonté à lire les contenus signalé par la
         communauté </string>
 
 
-    <string name="Bienvenue_cercle">Votre cercle </string>
-    <string name="Bienvenue_avantage">Les avantages liés à votre cercle </string>
-    <string name="Bienvenue_avantage_none">Aucun avantage lié à votre cercle avez vous
+    <string name="bienvenue_cercle">Votre cercle </string>
+    <string name="bienvenue_avantage">Les avantages liés à votre cercle </string>
+    <string name="bienvenue_avantage_none">Aucun avantage lié à votre cercle avez vous
         pensé à en acheter</string>
-    <string name="Bienvenue_purchase">Votre futur cercle</string>
-    <string name="Bienvenue_avantage_purchase">Echangez vos points contre un meilleur cercle ou item
+    <string name="bienvenue_purchase">Votre futur cercle</string>
+    <string name="bienvenue_avantage_purchase">Echangez vos points contre un meilleur cercle ou item
     ( avantage)</string>
-    <string name="Bienvenue_new_T8">Les news de T8</string>
-    <string name="Bienvenue_new_Server">Les news de HiF </string>
-    <string name="Bienvenue_new_none">Aucune nouveauté pour le moment</string>
+    <string name="bienvenue_new_t8">Les news de T8</string>
+    <string name="bienvenue_new_server">Les news de HiF </string>
+    <string name="bienvenue_new_none">Aucune nouveauté pour le moment</string>
     <!-- Sous le titre d'une nouveauté : sa version %1$s et son âge %2$s, puis l'état de cette version -->
     <string name="news_subtitle_deprecated">%1$s - %2$s\ndeprecated (version non fonctionnelle)</string>
     <string name="news_subtitle_maintained">%1$s - %2$s\nversion maintenue - fonctionnelle</string>
@@ -351,8 +351,8 @@
     <string name="button_info_ignored">Ignorer l\'info</string>
 
 
-    <string name="requestPrivateGroup">envoyer un demande de suivi au group</string>
-    <string name="inviteGroup">me connecter au group en tan qu\'invité</string>
+    <string name="request_private_group">envoyer un demande de suivi au group</string>
+    <string name="invite_group">me connecter au group en tan qu\'invité</string>
 
 
     <string name="vote_disabled_autor">Vous ne pouvez pas voter vos propres messages</string>
@@ -371,7 +371,7 @@
     <string name="report_group_disabled_friend_request">signalement déjà enregistré, vous ne
         pouvez plus signalé ce group</string>
 
-    <string name="listUserGroup">Liste des utilisateur connecté a ce group ( si ce group
+    <string name="list_user_group">Liste des utilisateur connecté a ce group ( si ce group
         est Private , liste complete des utilisteur avec leurs status acess )</string>
 
     <string name="vote_disabled_friend_true_request">Vote déjà enregistré, vous ne pouvez plus
@@ -379,7 +379,7 @@
 
     <string name="vote_enabled">Voter pour ce message</string>
 
-    <string name="Quite_groupe_Title">Quitter le groupe </string>
+    <string name="quite_groupe_title">Quitter le groupe </string>
     <!-- La confirmation pour quitter un groupe : %1$s est le nom du groupe -->
     <string name="group_leave_message">Voulez vous vraiment quitter le groupe %1$s Tout retour en arrière sera impossible</string>
 
@@ -455,8 +455,8 @@
     <string name="purchase_circle_unavailable">Ce cercle n\'est pas encore disponible ,il le sera dans une prochaine update</string>
 
     <string name="group_connect_invit">connexion au groupe en tant qu\'invité</string>
-    <string name="BannedUser">bannir ou rejeter la request cet utilisateur</string>
-    <string name="AcceptUser">Accepter la request de cet utilisateur</string>
+    <string name="banned_user">bannir ou rejeter la request cet utilisateur</string>
+    <string name="accept_user">Accepter la request de cet utilisateur</string>
     <string name="user_status_suivi">membre du groupe</string>
     <string name="user_status_request">demande en attente</string>
     <string name="user_status_banned">banni du groupe</string>

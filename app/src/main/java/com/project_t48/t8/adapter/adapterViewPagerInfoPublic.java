@@ -259,11 +259,11 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
                 // sans condition reconnue le statut ne porte que son libellé
                 String condition = "";
                 if (type == enumTypeGroup.Public || (type == enumTypeGroup.Protected && new fonctionCompilCircleRule(info.getUserWs().getIdUser(), null).getLawnLevel() == new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getLawnLevel()) || (type == enumTypeGroup.Private && fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), enumRefActionGroupSuivi.suivi) != null)) {
-                    condition = context.getString(R.string.Group_public);
+                    condition = context.getString(R.string.group_public);
                 } else if (type == enumTypeGroup.Protected && new fonctionCompilCircleRule(info.getUserWs().getIdUser(), null).getLawnLevel() != new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getLawnLevel()) {
-                    condition = context.getString(R.string.Group_protected);
+                    condition = context.getString(R.string.group_protected);
                 } else if (type == enumTypeGroup.Private && fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), enumRefActionGroupSuivi.suivi) == null) {
-                    condition = context.getString(R.string.Group_private);
+                    condition = context.getString(R.string.group_private);
                 }
                 status.setText(context.getString(R.string.info_group_status, condition));
             } else {
@@ -306,7 +306,7 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
                         favGroup.setActivated(true);
                     } else {
                         favGroup.setVisibility(GONE);
-                        requestGroup.setText(R.string.requestPrivateGroup);
+                        requestGroup.setText(R.string.request_private_group);
                         requestGroup.setOnClickListener(view -> {
                             disposeProgressButton.left();
                             new fonctionActionGroupSuivi(context, fonctionUserPreferences.getIdUserCurrent(), System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.request, null, disposeProgressButton, position, null).send();
@@ -325,7 +325,7 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
                     }
                 } else if (type == enumTypeGroup.Public) {
                     requestGroup.setVisibility(GONE);
-                    inviteGroup.setText(R.string.inviteGroup);
+                    inviteGroup.setText(R.string.invite_group);
                     if (fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), null) == null) {
 
                         favGroup.setOnClickListener(view -> {
@@ -412,7 +412,7 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             infoList = view.findViewById(R.id.infoReportGroup);
             this.context = context;
             this.info = info;
-            infoList.setText(R.string.listUserGroup);
+            infoList.setText(R.string.list_user_group);
             listUser = view.findViewById(R.id.dynamic);
             // ce fond n'est pas dans le layout, que partage la liste des groupes : il est teinté ici
             listUser.setBackground(ContextCompat.getDrawable(context, R.drawable.shadow_type2));

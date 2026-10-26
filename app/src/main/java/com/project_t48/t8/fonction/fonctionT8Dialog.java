@@ -769,7 +769,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
 
         int titre_value;
         String message_value;
-        titre_value = R.string.Quite_groupe_Title;
+        titre_value = R.string.quite_groupe_title;
         message_value = context.getString(R.string.group_leave_message, group.getName());
 
         alertDialog = CreateDialogForPopupType(R.style.WindowAnimation_Slide,

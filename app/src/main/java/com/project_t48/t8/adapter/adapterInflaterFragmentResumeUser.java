@@ -258,8 +258,8 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
         read_13_circle = rootView.findViewById(R.id.Read_13_circle);
         read_13_circle.setClickable(false);
 
-        label_date_naissance.setText(rootView.getResources().getString(R.string.Bienvenue_DateNaissance));
-        label_date_inscription.setText(rootView.getResources().getString(R.string.Bienvenue_DateInscription));
+        label_date_naissance.setText(rootView.getResources().getString(R.string.bienvenue_date_naissance));
+        label_date_inscription.setText(rootView.getResources().getString(R.string.bienvenue_date_inscription));
 
         // le profil et les infos du compte peuvent ne pas être arrivés : l'écran s'affiche vide plutôt que de planter
         final String idCurrent = fonctionUserPreferences.getIdUserCurrent();
@@ -325,9 +325,9 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
         modifEditText.setText(oldValue);
         if (modifCheck.isShown()) modifCheck.setVisibility(View.GONE);
         if (userUpdate.getRefUpdate() == enumRefUserUpdate.name)
-            labelModif.setText(getContext().getResources().getString(R.string.Change_name));
+            labelModif.setText(getContext().getResources().getString(R.string.change_name));
         else if (userUpdate.getRefUpdate() == enumRefUserUpdate.signature)
-            labelModif.setText(getContext().getResources().getString(R.string.Change_signe));
+            labelModif.setText(getContext().getResources().getString(R.string.change_signe));
         labelModif.setLabelFor(R.id.modifText);
 
         buttonModif.setText(getContext().getResources().getString(R.string.button_submit));
@@ -356,7 +356,7 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
         if (!modifCheck.isShown()) modifCheck.setVisibility(View.VISIBLE);
         modifCheck.setChecked(oldValue);
         if (userUpdate.getRefUpdate() == enumRefUserUpdate.read13Circle)
-            labelModif.setText(getContext().getResources().getString(R.string.Change_read13Circle));
+            labelModif.setText(getContext().getResources().getString(R.string.change_read13_circle));
         labelModif.setLabelFor(R.id.modifCheckbox);
 
         buttonModif.setText(getContext().getResources().getString(R.string.button_submit));
@@ -482,18 +482,18 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
         String[] rules = compilRuleCircle();
         circle.setText(rules[2]);
         if (rules[0].isEmpty()) {
-            if (labelAvantage != null) labelAvantage.setText(R.string.Bienvenue_avantage_none);
+            if (labelAvantage != null) labelAvantage.setText(R.string.bienvenue_avantage_none);
             avantage.setVisibility(GONE);
         } else {
-            if (labelAvantage != null) labelAvantage.setText(R.string.Bienvenue_avantage);
+            if (labelAvantage != null) labelAvantage.setText(R.string.bienvenue_avantage);
             avantage.setVisibility(View.VISIBLE);
             avantage.setText(rules[0]);
         }
         if (rules[1].isEmpty()) {
-            if (labelLegacyAvantage != null) labelLegacyAvantage.setText(R.string.Bienvenue_avantage_none);
+            if (labelLegacyAvantage != null) labelLegacyAvantage.setText(R.string.bienvenue_avantage_none);
             legacyAvantage.setVisibility(GONE);
         } else {
-            if (labelLegacyAvantage != null) labelLegacyAvantage.setText(R.string.Bienvenue_avantage);
+            if (labelLegacyAvantage != null) labelLegacyAvantage.setText(R.string.bienvenue_avantage);
             legacyAvantage.setVisibility(View.VISIBLE);
             legacyAvantage.setText(rules[1]);
         }
@@ -513,7 +513,7 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
         TextView labelBienvenue_circle = rootView.findViewById(R.id.label_info_circle_Bienvenue);
         point = rootView.findViewById(R.id.nb_point_user);
 
-        labelBienvenue_circle.setText(R.string.Bienvenue_cercle);
+        labelBienvenue_circle.setText(R.string.bienvenue_cercle);
         bindCircleTexts(label_avantage, labelLegacyAvantage);
     }
 
@@ -527,8 +527,8 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
         TextView labelBienvenue = rootView.findViewById(R.id.label_info_purchase_Bienvenue);
         listCircle = rootView.findViewById(R.id.purchaseAndItem);
 
-        labelBienvenue.setText(R.string.Bienvenue_purchase);
-        label_name.setText(R.string.Bienvenue_avantage_purchase);
+        labelBienvenue.setText(R.string.bienvenue_purchase);
+        label_name.setText(R.string.bienvenue_avantage_purchase);
         listCircle.setVisibility(GONE);
 
         adapterPurchaseCircleUser purchaseCircleUser = new adapterPurchaseCircleUser(getActivity(), listCircle, this::notifyCircleChange);

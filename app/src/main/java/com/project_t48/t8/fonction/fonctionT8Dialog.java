@@ -220,18 +220,14 @@ public class fonctionT8Dialog extends AppCompatActivity {
         view = vi.inflate(R.layout.popup_type, null);
         LayoutTitleDialog = view.findViewById(R.id.LayoutTitleDialog);
         layoutContentPopup = view.findViewById(R.id.LayoutContentDialog);
-        fonctionUserPreferences.ApplyThemeForView(LayoutTitleDialog, Color.TRANSPARENT);
-        fonctionUserPreferences.ApplyThemeForView(view.findViewById(R.id.scrollView3), -1);
-
-        fonctionUserPreferences.ApplyThemeForCardView(view.findViewById(R.id.cardView_popupType), -1);
-        fonctionUserPreferences.ApplyThemeForCardView(view.findViewById(R.id.cardView_title_popup_type), -1);
+        // les fonds du dialogue (panneau, cartes, titre transparent) sont dans popup_type.xml
 
         imageLogo_popup = view.findViewById(R.id.image_popup_type);
         imageLogo_popup.setImageDrawable(context.getResources().getDrawable(Logo, null));
+        // la couleur du logo dépend du dialogue (information, erreur, avertissement) : elle reste posée ici
         fonctionUserPreferences.ApplyThemeForView(imageLogo_popup, colorLogo);
 
         close = view.findViewById(R.id.close);
-        close.setBackgroundTintList(context.getResources().getColorStateList(R.color.color_Red_Light));
         close.setText(context.getResources().getText(R.string.button_exit));
         titre = view.findViewById(R.id.Label_titre);
         titre.setText(Titre);
@@ -267,7 +263,6 @@ public class fonctionT8Dialog extends AppCompatActivity {
 
         viewotherlayout = vi.inflate(R.layout.content_block_timer, layoutContentPopup, false);
         infoTimer = viewotherlayout.findViewById(R.id.infoTimerDialog);
-        fonctionUserPreferences.ApplyThemeForView(infoTimer, -1);
         infoTimer.setText(textInfo);
 
         customProgressBar = viewotherlayout.findViewById(R.id.barTimerDialog);
@@ -354,8 +349,6 @@ public class fonctionT8Dialog extends AppCompatActivity {
         layoutParams.height = height - fonctionModificationInterface.convertDpToPx(context, 150);
         mainLayout.setLayoutParams(layoutParams);
 
-        fonctionUserPreferences.ApplyThemeForView(view.findViewById(R.id.layoutDesignResumeUserGroup), -1);
-
         ViewPager2 vpPager = view.findViewById(R.id.view_pager_resume_public);
         LinearLayout dotContainer = view.findViewById(R.id.dotResumePublicContainer);
         fonctionModificationInterface modificationInterface = new fonctionModificationInterface(context, null);
@@ -365,7 +358,6 @@ public class fonctionT8Dialog extends AppCompatActivity {
         infos.add(new modelPublicInfo(userWs, userGroup, null, null, modelPublicInfo.User));
 
         TabLayout tabLayout = view.findViewById(R.id.tabLayout);
-        fonctionUserPreferences.ApplyThemeForView(tabLayout, -1);
         tabLayout.addTab(modificationInterface.setTab("info user", "user", tabLayout), true);
 
         if (group != null) {
@@ -497,8 +489,6 @@ public class fonctionT8Dialog extends AppCompatActivity {
                     info.getUserInfo().getIdUser()
             ));
         }
-        fonctionUserPreferences.ApplyThemeForView(warningReport, -1);
-        fonctionUserPreferences.ApplyThemeForView(infoReport, -1);
         if (circleAccept) {
             final AlertDialog dialog = alertDialog;
             send.setOnClickListener(v -> {
@@ -574,7 +564,6 @@ public class fonctionT8Dialog extends AppCompatActivity {
         assert vi != null;
         view = vi.inflate(R.layout.content_block_display_photo_camera_release, null);
         layoutContentPopup = view.findViewById(R.id.layouts_display_photo_release);
-        fonctionUserPreferences.ApplyThemeForView(layoutContentPopup, -1);
 
         imageLogo_popup = view.findViewById(R.id.image_display_photo_release);
         Bitmap bitmap = BitmapFactory.decodeByteArray(imageEncode, 0, imageEncode.length);
@@ -647,8 +636,6 @@ public class fonctionT8Dialog extends AppCompatActivity {
         assert vi != null;
         view = vi.inflate(R.layout.content_block_display_video_camera_release, null);
         layoutContentPopup = view.findViewById(R.id.layouts_display_video_release);
-
-        fonctionUserPreferences.ApplyThemeForView(layoutContentPopup, -1);
 
         // un chemin de fichier n'est pas une URI à analyser
         Uri u = Uri.fromFile(mediaFile);
@@ -744,8 +731,8 @@ public class fonctionT8Dialog extends AppCompatActivity {
         ImageView triangle = customView.findViewById(R.id.triangleColor);
         RecyclerView gallery = parentLayout.findViewById(R.id.recyclerViewColor);
 
+        // la couleur d'accent est le choix de l'utilisateur, pas une couleur du thème : elle se pose ici
         fonctionUserPreferences.ApplyThemeForView(triangle, 1);
-        fonctionUserPreferences.ApplyThemeForView(parentLayout, 1);
 
         gallery.setAdapter(new adapterPickerColor(root.getContext(), color, gallery, interfacePickerColor));
 
@@ -931,7 +918,6 @@ public class fonctionT8Dialog extends AppCompatActivity {
         listError.addAll(map);
         messagelist.setAdapter(listError);
         messagelist.setLayoutManager(new LinearLayoutManager(activity));
-        fonctionUserPreferences.ApplyThemeForView(messagelist, -1);
         Log.e("PopupErrorInternet", "PopupErrorInternet: ");
         if (contactDev) {
             button_contactDev.setText(R.string.item_menu_contac_dev);
@@ -969,7 +955,6 @@ public class fonctionT8Dialog extends AppCompatActivity {
         button_reload = viewotherlayout.findViewById(R.id.button_reload);
         message = viewotherlayout.findViewById(R.id.text_reload);
 
-        fonctionUserPreferences.ApplyThemeForView(message, -1);
         if (required_reload) {
             button_reload.setText(R.string.Setting_reload_Button_reload);
             message.setText(R.string.Setting_reload_Message_theme);

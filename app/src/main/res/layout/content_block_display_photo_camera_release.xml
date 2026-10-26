@@ -4,6 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/layouts_display_photo_release"
     style="@style/backgroundWhitePadding_2"
+    android:backgroundTint="@color/t8_surface"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 

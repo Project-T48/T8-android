@@ -261,7 +261,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     void registerForegroundService() {
         createNotificationChannel();
         NotificationCompat.BigTextStyle bigTextStyle = new NotificationCompat.BigTextStyle();
-        notificationPresLaunch = new NotificationCompat.Builder(T8Context.getAppContext(), Service_Running_Notification_ID).setContentTitle("T8 Service group").setSmallIcon(R.drawable.question_answer).setStyle(bigTextStyle).setColor(ContextCompat.getColor(T8Context.getAppContext(), R.color.color_Blue_Light)).setWhen(System.currentTimeMillis());
+        notificationPresLaunch = new NotificationCompat.Builder(T8Context.getAppContext(), Service_Running_Notification_ID).setContentTitle(getString(R.string.notification_title_group)).setSmallIcon(R.drawable.question_answer).setStyle(bigTextStyle).setColor(ContextCompat.getColor(T8Context.getAppContext(), R.color.color_Blue_Light)).setWhen(System.currentTimeMillis());
         // Take advantage of MediaStyle features
 
         startForeground(FINAL_ID_Service, notificationPresLaunch.build());
@@ -270,7 +270,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     private void createNotificationChannel() {
         manager = NotificationManagerCompat.from(T8Context.getAppContext());
         if (manager.getNotificationChannel(Service_Running_Notification_ID) == null) {
-            NotificationChannel serviceChannel = new NotificationChannel(Service_Running_Notification_ID, "T8 Service group", NotificationManager.IMPORTANCE_DEFAULT);
+            NotificationChannel serviceChannel = new NotificationChannel(Service_Running_Notification_ID, getString(R.string.notification_title_group), NotificationManager.IMPORTANCE_DEFAULT);
             manager.createNotificationChannel(serviceChannel);
         }
     }
@@ -287,7 +287,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             stopSelf();
             return;
         }
-        fonctionCallHandlerSecure.runOnUiThread(() -> displayNotification(getResources().getStringArray(R.array.value_notification_service_group)[7]));
+        fonctionCallHandlerSecure.runOnUiThread(() -> displayNotification(getString(R.string.notification_group_connected)));
         WindowManager mWindowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
         //Init LayoutInflater : au thème choisi par l'utilisateur, pas à celui du système (un service
         // n'a pas l'AppCompat d'une activité)
@@ -369,7 +369,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             firstIntent.setAction(ACTION_Display);
             PendingIntent firstPendingIntent;
             firstPendingIntent = PendingIntent.getBroadcast(T8Context.getAppContext(), 0, firstIntent, FLAG_IMMUTABLE);
-            notificationPresLaunch.addAction(R.drawable.send, T8Context.getAppContext().getResources().getStringArray(R.array.value_notification_service_group)[11], firstPendingIntent);
+            notificationPresLaunch.addAction(R.drawable.send, getString(R.string.notification_group_show_bubble), firstPendingIntent);
         }
         notificationPresLaunch.setContentText(message);
         manager.notify(FINAL_ID_Service, notificationPresLaunch.build());
@@ -529,7 +529,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         final Resources resources = T8Context.getAppContext().getResources();
         final String nameUser = nameOf(idUser);
 
-        displayNotification(resources.getStringArray(R.array.value_notification_service_group)[6]);
+        displayNotification(resources.getString(R.string.notification_group_waiting));
         displayNotificationToCenterPanel(bubble,
                 nameUser + " .Bienvenue nous preparons quelques elements avant de vous de connecter ",
                 idUser, null, null, null);

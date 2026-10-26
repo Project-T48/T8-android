@@ -147,7 +147,7 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         registerForegroundService();
-        displayNotification(getResources().getStringArray(R.array.value_notification_service_group)[1]);
+        displayNotification(getString(R.string.notification_global_searching));
         startWebSocket();
         return START_STICKY;
     }
@@ -186,7 +186,7 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
     private void createNotificationChannel() {
         manager = NotificationManagerCompat.from(T8Context.getAppContext());
         if (manager.getNotificationChannel(Service_Running_Notification_ID) == null) {
-            NotificationChannel serviceChannel = new NotificationChannel(Service_Running_Notification_ID, "WebSocket Service", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel serviceChannel = new NotificationChannel(Service_Running_Notification_ID, getString(R.string.notification_channel_websocket), NotificationManager.IMPORTANCE_LOW);
             manager.createNotificationChannel(serviceChannel);
         }
     }
@@ -198,19 +198,19 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
         createNotificationChannel();
         NotificationCompat.BigTextStyle bigTextStyle = new NotificationCompat.BigTextStyle();
         Bitmap largeIconBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.t8);
-        final NotificationCompat.Builder builder = new NotificationCompat.Builder(this, Service_Running_Notification_ID).setContentTitle("T8 Service WebSocket").setSmallIcon(R.drawable.question_answer).setStyle(bigTextStyle).setColor(ContextCompat.getColor(this, R.color.color_Blue_Light)).setWhen(System.currentTimeMillis()).setLargeIcon(largeIconBitmap);
+        final NotificationCompat.Builder builder = new NotificationCompat.Builder(this, Service_Running_Notification_ID).setContentTitle(getString(R.string.notification_title_websocket)).setSmallIcon(R.drawable.question_answer).setStyle(bigTextStyle).setColor(ContextCompat.getColor(this, R.color.color_Blue_Light)).setWhen(System.currentTimeMillis()).setLargeIcon(largeIconBitmap);
 
         // les deux actions, dès la première notification : startForeground() la publie avant tout
         // displayNotification(). Les actions diffèrent par leur action d'intention, d'où deux
         // PendingIntent distincts malgré le même code de requête.
         Intent stopIntent = new Intent(this, NotificationRecever.class);
         stopIntent.setAction(ACTION_Stop);
-        builder.addAction(R.drawable.exit_app, getResources().getStringArray(R.array.value_notification_service_group)[4],
+        builder.addAction(R.drawable.exit_app, getString(R.string.notification_global_stop),
                 PendingIntent.getBroadcast(this, 0, stopIntent, FLAG_IMMUTABLE));
 
         Intent restartIntent = new Intent(this, NotificationRecever.class);
         restartIntent.setAction(ACTION_Restart);
-        builder.addAction(R.drawable.update, getResources().getStringArray(R.array.value_notification_service_group)[5],
+        builder.addAction(R.drawable.update, getString(R.string.notification_global_restart),
                 PendingIntent.getBroadcast(this, 0, restartIntent, FLAG_IMMUTABLE));
 
         notificationPresLaunch = builder;
@@ -223,7 +223,7 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
     @Override
     public void notificationWs(@NotNull enumWs wsEnum, @Nullable modelReportedWsResponse report, @Nullable modelUserUpdate update) {
         if (wsEnum == enumWs.failureExitWs || wsEnum == enumWs.normalExitWs) {
-            displayNotification(getResources().getStringArray(R.array.value_notification_service_group)[3]);
+            displayNotification(getString(R.string.notification_global_lost));
             if (player != null) {
                 player.release();
             }
@@ -237,7 +237,7 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
             fonctionCallHandlerSecure.runOnUiThread(() -> {
                 player = new fonctionT8Dialog(Objects.requireNonNull(context), null).NotificationSonore(R.raw.connexion_ws);
             });
-            displayNotification(getResources().getStringArray(R.array.value_notification_service_group)[2]);
+            displayNotification(getString(R.string.notification_global_connected));
         } else if (wsEnum == enumWs.notificationReportWs) {
             // un signalement sans contenu, ou sans utilisateur signalé, n'a rien à afficher
             if (report != null && report.getRefReport() != null && report.getReportedUser() != null) {

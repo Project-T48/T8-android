@@ -315,8 +315,8 @@ public class serviceUploadFile extends Worker {
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(true)
                 .setWhen(System.currentTimeMillis())
-                .setContentTitle(context.getResources().getStringArray(R.array.value_notification_service_upload)[1])
-                .setContentText(context.getResources().getStringArray(R.array.value_notification_service_upload)[2] + " de \n" + fileName)
+                .setContentTitle(context.getString(R.string.upload_notification_title))
+                .setContentText(context.getString(R.string.upload_notification_text, fileName))
                 .setTicker("T8")
                 .setSmallIcon(R.drawable.attach_file);
 
@@ -425,7 +425,7 @@ public class serviceUploadFile extends Worker {
         if (notifications.getNotificationChannel(NOTIFICATION_CHANNEL_ID) != null) return;
 
         final NotificationChannel channel = new NotificationChannel(NOTIFICATION_CHANNEL_ID,
-                getApplicationContext().getResources().getStringArray(R.array.value_notification_service_upload)[0],
+                getApplicationContext().getString(R.string.upload_channel_name),
                 NotificationManager.IMPORTANCE_LOW);
         channel.enableVibration(false);
         notifications.createNotificationChannel(channel);
@@ -440,16 +440,17 @@ public class serviceUploadFile extends Worker {
                 (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         ensureChannel(notifications);
 
-        final String detail = job != null && job.medias != null && !job.medias.isEmpty()
+        final String name = job != null && job.medias != null && !job.medias.isEmpty()
                 && job.medias.get(0).getMediaSelectedBrut() != null
-                && job.medias.get(0).getMediaSelectedBrut().getName() != null
-                ? job.medias.get(0).getMediaSelectedBrut().getName() + " : " : "";
+                ? job.medias.get(0).getMediaSelectedBrut().getName() : null;
+        final String error = context.getString(R.string.error_text_inconnue).trim();
+        final String text = name != null ? context.getString(R.string.upload_failed_named, name, error) : error;
         notifications.notify(NOTIFICATION_IDS.incrementAndGet(),
                 new NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID)
                         .setAutoCancel(true)
                         .setWhen(System.currentTimeMillis())
                         .setContentTitle(context.getString(R.string.error_title))
-                        .setContentText(detail + context.getString(R.string.error_text_inconnue).trim())
+                        .setContentText(text)
                         .setSmallIcon(R.drawable.attach_file)
                         .build());
     }

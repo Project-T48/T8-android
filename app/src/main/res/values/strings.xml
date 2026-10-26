@@ -386,30 +386,26 @@
     </string-array>
 
 
-    <string-array name="value_notification_service_upload">
-        <item>Service de transfert de fichier </item>
-        <item>Service</item>
-        <item>transfert en cours </item>
-        <item> fin du transfert .Merci d\'utiliser T8</item>
-    </string-array>
+    <!-- Le transfert de fichiers (serviceUploadFile) : le canal de notification, puis la notification ;
+         %1$s est le nom du fichier -->
+    <string name="upload_channel_name">Service de transfert de fichier</string>
+    <string name="upload_notification_title">Service</string>
+    <string name="upload_notification_text">transfert en cours de\n%1$s</string>
+    <!-- Le transfert a échoué : %1$s est le fichier, %2$s la raison -->
+    <string name="upload_failed_named">%1$s : %2$s</string>
 
-    <string-array name="value_notification_service_group">
-        <item>Connection au service global</item>
-        <item>recherche de connectivité au service global</item>
-        <item>reussite de connection au service global</item>
-        <item>perte de connection au service global</item>
-        <item>Arreter le service </item>
-        <item>Relancer le service </item>
-        <item>En attente de connection au service de groupe</item>
-        <item>reussite de connection au service de groupe</item>
-        <!-- [8] à [10] : l'écran principal lit maintenant service_state_connected, _failed et _stopped ;
-             ils restent pour ne pas décaler [11], lu par index dans serviceGroup -->
-        <item>Etat du service global : fonctionnel</item>
-        <item>Etat du service global : disfonctionnel</item>
-        <item>Etat du service global : arrété</item>
-        <item>Afficher le bubble group</item>
-
-    </string-array>
+    <!-- Les services de T8 : le titre et le canal de leur notification permanente, puis son texte et ses actions -->
+    <string name="notification_title_websocket">T8 Service WebSocket</string>
+    <string name="notification_channel_websocket">WebSocket Service</string>
+    <string name="notification_title_group">T8 Service group</string>
+    <string name="notification_global_searching">recherche de connectivité au service global</string>
+    <string name="notification_global_connected">reussite de connection au service global</string>
+    <string name="notification_global_lost">perte de connection au service global</string>
+    <string name="notification_global_stop">Arreter le service</string>
+    <string name="notification_global_restart">Relancer le service</string>
+    <string name="notification_group_waiting">En attente de connection au service de groupe</string>
+    <string name="notification_group_connected">reussite de connection au service de groupe</string>
+    <string name="notification_group_show_bubble">Afficher le bubble group</string>
 
 
     <!-- La boutique de cercles (voir PurchaseLabels) : ce que débloque un cercle, une ligne par droit -->

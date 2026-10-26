@@ -316,6 +316,15 @@ public class modelCommonWs implements Serializable {
         }
     }
 
+    /**
+     * Oublie l'avatar en mémoire d'un utilisateur : sa photo a changé, ou était absente et l'image de
+     * remplacement s'est rangée à sa place. Les écrans le retéléchargent à l'affichage suivant, depuis
+     * l'adresse que porte son profil.
+     */
+    public static void removeImageUser(@Nullable String idUser) {
+        if (idUser != null) imageUser.remove(idUser);
+    }
+
     @Nullable
     public static Bitmap getImageUser(@Nullable String idUser) {
         // la table n'accepte pas de clé nulle : un profil partiellement chargé n'a pas encore d'avatar

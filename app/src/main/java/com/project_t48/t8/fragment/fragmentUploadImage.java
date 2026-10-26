@@ -3,6 +3,8 @@ package com.project_t48.t8.fragment;
 import android.content.Context;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.work.ExistingWorkPolicy;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkManager;
 
@@ -54,6 +56,27 @@ final class fragmentUploadImage {
      */
     static void enqueue(@NonNull Context context, @NonNull String dir, @NonNull String name,
                         @NonNull String localPath, int maxKb) {
+        start(context, dir, name, localPath, maxKb, null, null);
+    }
+
+    /**
+     * Comme {@link #enqueue(Context, String, String, String, int)}, puis enchaîne un second travail
+     * qui ne part que si le dépôt a réussi — le rattachement de l'image à un profil, par exemple : le
+     * profil ne doit jamais pointer vers un fichier absent. La chaîne est gardée par WorkManager, donc
+     * elle survit à la mort du processus ; si le dépôt échoue pour de bon, la suite n'est pas lancée.
+     *
+     * @param chainName le nom de la chaîne : une chaîne du même nom, encore en attente, est remplacée
+     * @param then      le travail à lancer une fois l'image déposée
+     */
+    static void enqueue(@NonNull Context context, @NonNull String dir, @NonNull String name,
+                        @NonNull String localPath, int maxKb, @NonNull String chainName,
+                        @NonNull OneTimeWorkRequest then) {
+        start(context, dir, name, localPath, maxKb, chainName, then);
+    }
+
+    private static void start(@NonNull Context context, @NonNull String dir, @NonNull String name,
+                              @NonNull String localPath, int maxKb, @Nullable String chainName,
+                              @Nullable OneTimeWorkRequest then) {
         final Context application = context.getApplicationContext();
         final String id = UUID.randomUUID().toString();
         new Thread(() -> {
@@ -74,9 +97,15 @@ final class fragmentUploadImage {
             final ArrayList<modelMediaSend> medias = new ArrayList<>();
             medias.add(send);
             // ni groupe ni message à annoncer : le dépôt suffit
-            WorkManager.getInstance(application).enqueue(new OneTimeWorkRequest.Builder(serviceUploadFile.class)
+            final OneTimeWorkRequest upload = new OneTimeWorkRequest.Builder(serviceUploadFile.class)
                     .setInputData(serviceUploadFile.generateParams(dir, medias, null, null, null))
-                    .build());
+                    .build();
+            final WorkManager manager = WorkManager.getInstance(application);
+            if (then == null || chainName == null) {
+                manager.enqueue(upload);
+            } else {
+                manager.beginUniqueWork(chainName, ExistingWorkPolicy.REPLACE, upload).then(then).enqueue();
+            }
         }, "uploadImage").start();
     }
 }

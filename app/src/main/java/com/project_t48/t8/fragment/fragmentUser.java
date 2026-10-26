@@ -26,6 +26,7 @@ import com.project_t48.t8.fonction.fonctionRounted;
 import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.model.modelCommonWs;
+import com.projectt48.T6.enums.enumRefUserUpdate;
 import com.projectt48.T6.model.modelUserUpdate;
 import com.projectt48.T6.model.modelUserWs;
 
@@ -83,6 +84,15 @@ public class fragmentUser extends Fragment {
      * @param modelUserUpdate the model user update
      */
     public void notifyUserChange(modelUserUpdate modelUserUpdate) {
+        if (modelUserUpdate.getRefUpdate() == enumRefUserUpdate.photo) {
+            // la photo ne concerne pas les onglets : seul l'avatar du haut change. Le profil et le bitmap
+            // en mémoire sont déjà à jour, init() retélécharge l'image de la nouvelle adresse.
+            if (rootView != null && isAdded()
+                    && fonctionUserPreferences.getIdUserCurrent().equals(modelUserUpdate.getIdUser())) {
+                init();
+            }
+            return;
+        }
         if (adapterResumeUser != null) adapterResumeUser.modifyUser(modelUserUpdate);
     }
 

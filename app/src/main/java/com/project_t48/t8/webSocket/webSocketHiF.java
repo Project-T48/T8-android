@@ -36,6 +36,7 @@ import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.enums.enumRefReport;
+import com.projectt48.T6.enums.enumRefUserUpdate;
 import com.projectt48.T6.enums.enumWs;
 import com.projectt48.T6.model.modelExtraGroupUser;
 import com.projectt48.T6.model.modelGroup;
@@ -778,6 +779,10 @@ public class webSocketHiF {
                         group.notificationWsGroup(enumWs.notificationUpdateUser,
                                 null, null, null, null, null, update, null, null);
                     }
+                } else if (update.getRefUpdate() == enumRefUserUpdate.photo) {
+                    // la photo d'un autre : son profil connu garde l'ancienne adresse jusqu'à la prochaine
+                    // demande de fiche, qui peut ne jamais venir pendant cette session
+                    fonctionUserPreferences.updateUser(update.getIdUser(), update);
                 }
                 final interfaceUpdateActivity activity = updateActivity;
                 if (activity != null) activity.updateUserInApp(update);

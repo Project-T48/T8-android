@@ -169,6 +169,18 @@ public class fragmentNewGroup extends Fragment
         field.startAnimation(AnimationUtils.loadAnimation(requireContext(), R.anim.vibration_text));
     }
 
+    /**
+     * Le cercle du créateur autorise-t-il les images ? Sans cette règle, ni la galerie ni la caméra ne servent.
+     */
+    private boolean imageAllowed() {
+        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
+        return rule.infoCircleWs(R.integer.IMAGE, false) && rule.getSizeRule() > 0;
+    }
+
+    private void showImageNotAllowed() {
+        fonctionSnackBarService.make(requireContext(), getString(R.string.picker_image_no_authorise), Snackbar.LENGTH_LONG).show();
+    }
+
     private void affichage() {
         user_logo = view.findViewById(R.id.PhotoUser);
 
@@ -273,29 +285,31 @@ public class fragmentNewGroup extends Fragment
             }
         });
 
-        fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
-
         galleryAdd = view.findViewById(R.id.add_media_content_by_gallery);
         galleryAdd.setOnClickListener(v -> {
-            if (circleRule.infoCircleWs(R.integer.IMAGE, false) && circleRule.getSizeRule() > 0) {
+            if (imageAllowed()) {
                 // la galerie ne s'ouvre qu'avec l'accès aux photos, demandé à ce moment-là
                 activityPermission.ensure(requireContext(), activityPermission.Kind.MEDIA, () -> {
                     // l'écran a pu être recréé pendant la demande : la prochaine pression rouvrira la galerie
                     final android.app.Activity host = getActivity();
-                    if (host == null || !isAdded()) return;
-                    new fonctionModificationInterface(host, host).ListenerPickerMedia(host.findViewById(R.id.include_media_picker), null, false, false, this, R.color.color_Cyan_Light, true);
+                    final View root = getView();
+                    if (host == null || !isAdded() || root == null) return;
+                    // le sélecteur est celui du layout de l'écran : le chercher dans l'activité pouvait donner
+                    // celui d'un autre fragment, encore affiché pendant la transition
+                    new fonctionModificationInterface(host, host).ListenerPickerMedia(root.findViewById(R.id.include_media_picker), null, false, false, this, R.color.color_Cyan_Light, true);
                 });
             } else {
-                fonctionSnackBarService.make(getContext(), getContext().getResources().getString(R.string.picker_image_no_authorise), Snackbar.LENGTH_LONG).show();
+                showImageNotAllowed();
             }
         });
 
         cameraAdd = view.findViewById(R.id.add_media_content_by_camera);
-        if (circleRule.infoCircleWs(R.integer.IMAGE, false) && circleRule.getSizeRule() > 0) {
-            new fonctionModificationInterface(getContext(), getActivity()).camera(getActivity().findViewById(R.id.include_camera),
+        if (imageAllowed()) {
+            new fonctionModificationInterface(getContext(), getActivity()).camera(view.findViewById(R.id.include_camera),
                     activityPermission.gate(cameraAdd, activityPermission.Kind.CAMERA), null, true, this);
         } else {
-            fonctionSnackBarService.make(getContext(), getContext().getResources().getString(R.string.picker_image_no_authorise), Snackbar.LENGTH_LONG).show();
+            // l'avertissement se donne au toucher : il s'affichait à chaque retour sur l'écran
+            cameraAdd.setOnClickListener(v -> showImageNotAllowed());
         }
 
         Button validation = view.findViewById(R.id.button_validation);
@@ -331,7 +345,7 @@ public class fragmentNewGroup extends Fragment
                 fragmentUploadImage.enqueue(requireContext(), dir, BACKGROUND_NAME, localBackground, BACKGROUND_MAX_KB);
             }
 
-            new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(requireActivity().findViewById(R.id.include_media_picker), null, false, false, this, R.color.color_Indigo_Light, false);
+            new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(view.findViewById(R.id.include_media_picker), null, false, false, this, R.color.color_Indigo_Light, false);
             new fonctionCreateGroup(getContext(), group, disposeProgressButton,
                     message -> fonctionSnackBarService.make(getContext(), message, Snackbar.LENGTH_LONG).show())
                     .send();

@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.publicinfo.PublicInfoAccess;
+import com.project_t48.t8.adapter.publicinfo.PublicInfoGroupHolder;
 import com.project_t48.t8.adapter.publicinfo.PublicInfoMessageHolder;
 import com.project_t48.t8.fonction.fonctionActionGroupSuivi;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
@@ -77,8 +78,7 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
                 view = LayoutInflater.from(context).inflate(R.layout.item_public_user, parent, false);
                 return new itemUser(view, context, getInfos(modelPublicInfo.User));
             case modelPublicInfo.Group:
-                view = LayoutInflater.from(context).inflate(R.layout.item_public_group, parent, false);
-                return new itemGroup(view, context, getInfos(modelPublicInfo.Group));
+                return PublicInfoGroupHolder.create(parent);
             case modelPublicInfo.UserGroup:
                 view = LayoutInflater.from(context).inflate(R.layout.fragment_group_list, parent, false);
                 return new itemUserGroup(view, context, getInfos(modelPublicInfo.UserGroup));
@@ -112,7 +112,7 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
                 ((itemUser) holder).createView();
                 break;
             case modelPublicInfo.Group:
-                ((itemGroup) holder).createView(position);
+                ((PublicInfoGroupHolder) holder).bind(infos.get(position));
                 break;
             case modelPublicInfo.UserGroup:
                 ((itemUserGroup) holder).createView();

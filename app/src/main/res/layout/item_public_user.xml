@@ -4,6 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/layoutUserPublic"
     style="@style/backgroundWhitePadding_2"
+    android:backgroundTint="@color/t8_surface"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -48,6 +49,7 @@
         android:layout_marginTop="8dp"
         android:layout_marginEnd="8dp"
         android:background="@drawable/shadow_type1"
+        android:backgroundTint="@color/t8_surface"
         android:elevation="30dp"
         tools:text="TextView"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -64,6 +66,7 @@
         android:layout_marginTop="8dp"
         android:layout_marginEnd="8dp"
         android:background="@drawable/shadow_type2"
+        android:backgroundTint="@color/t8_surface"
         android:elevation="30dp"
         tools:text="TextView"
         android:textAlignment="center"
@@ -82,6 +85,7 @@
         android:layout_marginTop="8dp"
         android:layout_marginEnd="8dp"
         android:background="@drawable/shadow_type2"
+        android:backgroundTint="@color/t8_surface"
         android:elevation="30dp"
         tools:text="TextView"
         android:textAlignment="center"

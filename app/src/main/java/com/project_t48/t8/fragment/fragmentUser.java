@@ -1,6 +1,5 @@
 package com.project_t48.t8.fragment;
 
-import static com.project_t48.t8.model.modelCommonWs.getImageUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.graphics.PorterDuff;
@@ -18,13 +17,10 @@ import androidx.viewpager.widget.ViewPager;
 
 import com.google.android.material.tabs.TabLayout;
 import com.project_t48.t8.R;
-import com.project_t48.t8.adapter.adapterGroupT8;
 import com.project_t48.t8.adapter.adapterResumeUser;
-import com.project_t48.t8.appelReseau.callDownloadImageUserWs;
-import com.project_t48.t8.fonction.fonctionModificationInterface;
-import com.project_t48.t8.fonction.fonctionRounted;
 import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fonction.UserAvatarLoader;
 import com.project_t48.t8.model.modelCommonWs;
 import com.projectt48.T6.enums.enumRefUserUpdate;
 import com.projectt48.T6.model.modelUserUpdate;
@@ -193,19 +189,10 @@ public class fragmentUser extends Fragment {
      * Init.
      */
     private void init() {
-        if (getImageUser(fonctionUserPreferences.getIdUserCurrent()) != null) {
-            new fonctionRounted(getImageUser(fonctionUserPreferences.getIdUserCurrent()), R.color.color_Cyan_Light, rootView.getContext(), user);
-
-        } else {
-            // le profil peut ne pas être chargé : l'avatar reste vide au lieu d'ajouter un élément nul à la liste
-            final modelUserWs me = getUserService(fonctionUserPreferences.getIdUserCurrent());
-            if (me == null) return;
-            ArrayList<modelUserWs> userWs = new ArrayList<modelUserWs>();
-            userWs.add(me);
-
-            new callDownloadImageUserWs(getActivity(), fonctionModificationInterface.convertDpToPx(getActivity(), 100),
-                    fonctionModificationInterface.convertDpToPx(getActivity(), 100), true, user, (adapterGroupT8) null).executeOrder(userWs);
-        }
+        // le profil peut ne pas être chargé : l'avatar reste vide au lieu d'ajouter un élément nul à la liste.
+        // La bordure est celle de tous les avatars : le cyan du seul cas « photo en cache » n'avait pas de pendant
+        // quand la photo se téléchargeait (voir la Javadoc de UserAvatarLoader).
+        UserAvatarLoader.load(user, getUserService(fonctionUserPreferences.getIdUserCurrent()), 100);
     }
 
 }

@@ -37,6 +37,7 @@ import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionPickerSelect;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
+import com.project_t48.t8.service.serviceLinkAvatar;
 import com.projectt48.T6.model.modelUserExtra;
 
 import java.util.Calendar;
@@ -325,9 +326,8 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
      *
      * <p>La photo de profil choisie est déposée après la création : le dépôt demande une session, que
      * seule une connexion ouvre. Le compte est donc connecté une fois, en silence, avec les identifiants
-     * qui viennent d'être saisis. Le serveur n'écrit l'adresse de la photo qu'à la création et ne connaît
-     * pas encore sa modification : la photo est déposée, mais le profil l'affichera quand le serveur
-     * saura la rattacher.
+     * qui viennent d'être saisis. Le dépôt est suivi, dans la même chaîne de travaux, du rattachement de
+     * la photo au profil ({@link serviceLinkAvatar}) : il ne part qu'une fois le fichier arrivé.
      */
     private void creerCompte(Context application, String email, String motDePasse, String confirmation,
                              String nom, String signatureTexte) {
@@ -363,8 +363,8 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
     }
 
     /**
-     * Ouvre une session avec les identifiants saisis, puis fait déposer la photo de profil. Un échec ne
-     * bloque pas l'inscription : le compte existe, seule la photo manque.
+     * Ouvre une session avec les identifiants saisis, puis fait déposer la photo de profil et la
+     * rattacher au compte. Un échec ne bloque pas l'inscription : le compte existe, seule la photo manque.
      */
     private void deposerPhoto(Context application, String email, String motDePasse, String photo) {
         t8Call.run(() -> t8Client.get(application).accounts().login(email, motDePasse),
@@ -372,7 +372,18 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
 
                     @Override
                     public void onSuccess(modelUserExtra user) {
-                        fragmentUploadImage.enqueue(application, AVATAR_DIR, AVATAR_NAME, photo, AVATAR_MAX_KB);
+                        final String idUser = user.getIdUser();
+                        if (idUser == null || idUser.isEmpty()) {
+                            Log.w("fragmentCreateCompte", "photo de profil non déposée : compte sans identifiant");
+                            ouvrirApplication();
+                            return;
+                        }
+                        // le profil ne désigne la photo qu'une fois le fichier arrivé : le rattachement est
+                        // enchaîné au dépôt, il ne part pas si celui-ci échoue
+                        fragmentUploadImage.enqueue(application, AVATAR_DIR, AVATAR_NAME, photo, AVATAR_MAX_KB,
+                                "avatar_" + idUser,
+                                serviceLinkAvatar.request(idUser,
+                                        fragmentUploadImage.remotePath(idUser, AVATAR_DIR, AVATAR_NAME)));
                         ouvrirApplication();
                     }
 

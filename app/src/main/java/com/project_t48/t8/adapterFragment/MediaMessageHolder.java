@@ -18,7 +18,6 @@ import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionPagerIndicator;
 import com.project_t48.t8.fonction.fonctionPreCachingLayoutManager;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
 
@@ -107,7 +106,6 @@ public final class MediaMessageHolder extends MessageRowHolder {
         bindDay(day, previousDay, position);
 
         final adapterInternalItemMessage medias = new adapterInternalItemMessage(context, item, inflaterContentMedia);
-        fonctionUserPreferences.ApplyThemeForView(mediaList, 1);
         // une ligne recyclée repart du premier média, et sans média la zone n'est pas réservée
         Views.setVisible(mediaList, medias.getItemCount() != 0);
         mediaList.setAdapter(medias);

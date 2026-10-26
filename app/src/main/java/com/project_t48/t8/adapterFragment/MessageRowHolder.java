@@ -141,12 +141,15 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
      * la sienne, fixée par le layout.
      */
     protected final void tintBubble() {
-        if (mine) fonctionUserPreferences.ApplyThemeForView(bubbleView, fonctionUserPreferences.getColorTheme());
+        if (mine) fonctionUserPreferences.tintAccent(bubbleView);
     }
 
+    /**
+     * Écrit le compteur de points. Sa teinte (blanche ou bleu-gris selon le thème) est dans les layouts :
+     * elle était posée ici à chaque liaison.
+     */
     protected final void bindPoints(int points) {
         pointsView.setText(String.valueOf(points));
-        fonctionUserPreferences.ApplyThemeForView(pointsView, -1);
     }
 
     /**

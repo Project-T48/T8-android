@@ -1044,6 +1044,19 @@ public class fonctionUserPreferences {
         }
     }
 
+    /**
+     * Teinte le fond de la vue de la couleur d'accent que l'utilisateur a choisie dans les réglages.
+     *
+     * <p>C'est la seule teinte que le thème ne peut pas porter : elle change d'un utilisateur à l'autre,
+     * alors que {@code values/} et {@code values-night/} ne décrivent que le clair et le sombre. Les
+     * teintes du thème sont dans les ressources ({@code @color/t8_surface}, {@code backgroundTint}).
+     * Pas de lecture de ressource ici : {@code ApplyThemeForView} cherchait la couleur comme un
+     * identifiant de ressource et attrapait l'exception pour s'en passer.
+     */
+    public static void tintAccent(@NonNull View view) {
+        view.setBackgroundTintList(ColorStateList.valueOf(getColorTheme()));
+    }
+
     public static void ApplyThemeForView(@NonNull View view, int Style) {
         int color;
         if (Style == -1) {

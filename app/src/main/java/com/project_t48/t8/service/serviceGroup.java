@@ -39,7 +39,6 @@ import com.project_t48.t8.T8Context;
 import com.project_t48.t8.adapter.adapterNotificationWs;
 import com.project_t48.t8.adapter.adapterViewPagerGroupMessage;
 import com.project_t48.t8.fragment.fragmentGroup;
-import com.project_t48.t8.fragment.fragment_include_view_recyclerView_service;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.fonction.fonctionLoadMessages;
 import com.project_t48.t8.fonction.fonctionLoadUsers;
@@ -47,6 +46,7 @@ import com.project_t48.t8.bubble.bubbleMainChat;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.bubble.bubbleRemoveChat;
+import com.project_t48.t8.chat.ChatController;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.projectt48.T6.enums.enumWs;
 import com.projectt48.T6.model.modelReportedUser;
@@ -151,7 +151,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             } else {
                 if (!isDisplayedGroup(bubble, idGroup)) {
                     final modelGroup group = getMapGroupConnected().get(idGroup);
-                    if (group != null) bubble.getView_service().displayGroup(group);
+                    if (group != null) bubble.getChat().displayGroup(group);
                 } else {
                     if (getMapGroupConnected().containsKey(idGroup) && getMapGroupConnected().get(idGroup) != null) {
                         InsertNewGroupSuivi(Objects.requireNonNull(getMapGroupConnected().get(idGroup)));
@@ -407,8 +407,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         if (bubble == null) return;
 
         if (!isDisplayedGroup(bubble, group.getIdGroup())) {
-            bubble.getView_service().removeAllMessage();
-            bubble.getView_service().displayGroup(group);
+            bubble.getChat().removeAllMessage();
+            bubble.getChat().displayGroup(group);
         }
 
     }
@@ -488,7 +488,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             }
 
         } else if (wsEnum == enumWs.notificationReportWs) {
-            final fragment_include_view_recyclerView_service view = bubble.getView_service();
+            final ChatController view = bubble.getChat();
             if (report != null && view != null) view.displayMessageReport(report);
         }
     }
@@ -508,7 +508,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                             who, null, null, null);
                 }
                 fonctionCallHandlerSecure.runOnUiThread(() -> {
-                    final fragment_include_view_recyclerView_service view = bubble.getView_service();
+                    final ChatController view = bubble.getChat();
                     final var adapter = view != null ? view.getAdapter(null) : null;
                     // on notifie simplement que les preference ont changé
                     if (adapter != null) adapter.notifyDataSetChanged();
@@ -574,7 +574,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         });
 
         final modelGroup first = bubble.getAdapterViewPagerGroupMessage().getItemFirst();
-        final fragment_include_view_recyclerView_service view = bubble.getView_service();
+        final ChatController view = bubble.getChat();
         if (first != null && view != null) view.displayGroup(first);
     }
 
@@ -620,7 +620,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             }
         }
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            final fragment_include_view_recyclerView_service view = bubble.getView_service();
+            final ChatController view = bubble.getChat();
             final var adapter = view != null ? view.getAdapter(null) : null;
             if (adapter == null) return;
             // -1 : le message n'est pas dans la liste affichée, il n'y a rien à rafraîchir
@@ -647,7 +647,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 }
             }
         }
-        final fragment_include_view_recyclerView_service view = bubble.getView_service();
+        final ChatController view = bubble.getChat();
         if (view != null) view.includeMessageGroup(message);
     }
 
@@ -686,7 +686,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             }
         }
 
-        final fragment_include_view_recyclerView_service view = bubble.getView_service();
+        final ChatController view = bubble.getChat();
         if (view != null) view.includeMessageGroup(message);
 
         final modelUserWs user = getUserService(message.getIdUser());
@@ -703,7 +703,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         bubble.setBlocked(true);
         disconnectFromAllGroup();
 
-        final fragment_include_view_recyclerView_service view = bubble.getView_service();
+        final ChatController view = bubble.getChat();
         if (view != null) {
             final String who = idUser != null ? idUser : fonctionUserPreferences.getIdUserCurrent();
             fonctionCallHandlerSecure.runOnUiThread(() -> view.removeUserFromPreCallFromAllGroup(who));
@@ -732,7 +732,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
      * Ce groupe est-il celui que la bulle affiche en ce moment ?
      */
     private static boolean isDisplayedGroup(@NonNull bubbleMainChat bubble, @Nullable String idGroup) {
-        final fragment_include_view_recyclerView_service view = bubble.getView_service();
+        final ChatController view = bubble.getChat();
         final modelGroup displayed = view != null ? view.getCurrentGroup() : null;
         return displayed != null && displayed.getIdGroup() != null && displayed.getIdGroup().equals(idGroup);
     }
@@ -786,7 +786,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 if (!idList.contains(modelGroupSuivis.get(i).getIdGroup()))
                     idList.add(modelGroupSuivis.get(i).getIdGroup());
             }
-            if (bubble.getView_service() != null) bubble.getView_service().removeAllMessage();
+            if (bubble.getChat() != null) bubble.getChat().removeAllMessage();
             webSocketHiF.sendMsgDisconnectGroup(idList);
         }
     }

@@ -3,7 +3,6 @@ package com.project_t48.t8.adapter;
 import static com.projectt48.T6.enums.enumWs.notificationMessageWs;
 import static com.projectt48.T6.enums.enumWs.presCallMessageWs;
 import static com.projectt48.T6.enums.enumWs.removePresCallMessageWs;
-import static com.project_t48.t8.fragment.fragment_include_view_recyclerView_service.isObsolete;
 import static com.project_t48.t8.model.modelCommonWs.addMessageToGroup;
 import static com.project_t48.t8.model.modelCommonWs.getMapMessageGroups;
 import static com.project_t48.t8.model.modelCommonWs.setUserService;
@@ -24,13 +23,13 @@ import com.project_t48.t8.adapterFragment.MediaMessageHolder;
 import com.project_t48.t8.adapterFragment.LoadingRowHolder;
 import com.project_t48.t8.adapterFragment.TextMessageHolder;
 import com.project_t48.t8.adapterFragment.TypingRowHolder;
+import com.project_t48.t8.chat.MessageExpiry;
 import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionHelperRecyclerViewPosition;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionTimeDisplay;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.fragment.fragment_include_view_recyclerView_service;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
 
@@ -41,6 +40,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -54,7 +54,11 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
     }
 
     private final Context context;
-    private final fragment_include_view_recyclerView_service recyclerViewService;
+    /**
+     * Le groupe affiché, ou {@code null} : l'adaptateur lit ses messages dans la table du flux.
+     */
+    private final Supplier<modelGroup> currentGroup;
+    private final MessageExpiry expiry;
     private final adapterInternalItemMessage.inflaterContentMedia inflaterContentMedia;
     private final fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat;
     /**
@@ -70,15 +74,19 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      * Instantiates a new Adapter message group.
      *
      * @param context                  the context
+     * @param currentGroup             le groupe affiché, ou {@code null}
+     * @param expiry                   la durée d'affichage des messages, partagée avec le minuteur des lignes
      * @param inflaterContentMedia     the inflater content media
      * @param listenerActionButtonChat the listener action button chat
      * @param messagesContainer        the messages container
      */
-    public adapterMessageGroup(Context context, fragment_include_view_recyclerView_service recyclerViewService,
+    public adapterMessageGroup(Context context, Supplier<modelGroup> currentGroup,
+                               @NonNull MessageExpiry expiry,
                                adapterInternalItemMessage.inflaterContentMedia inflaterContentMedia,
                                fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat,
                                @NonNull RecyclerView messagesContainer) {
-        this.recyclerViewService = recyclerViewService;
+        this.currentGroup = currentGroup;
+        this.expiry = expiry;
         this.inflaterContentMedia = inflaterContentMedia;
         this.listenerActionButtonChat = listenerActionButtonChat;
         this.context = context;
@@ -126,13 +134,13 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      */
     @Nullable
     private ArrayList<modelMessageGroup> messages() {
-        final modelGroup group = recyclerViewService.getCurrentGroup();
+        final modelGroup group = currentGroup.get();
         return group != null && group.getIdGroup() != null ? getMapMessageGroups(group.getIdGroup()) : null;
     }
 
     @Nullable
     private String currentIdGroup() {
-        final modelGroup group = recyclerViewService.getCurrentGroup();
+        final modelGroup group = currentGroup.get();
         return group != null ? group.getIdGroup() : null;
     }
 
@@ -224,7 +232,7 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
             case MEDIA_OUT, MEDIA_IN -> {
                 final View view = inflater.inflate(R.layout.item_message_group_media_content, parent, false);
                 return new MediaMessageHolder(view, context, type == RowType.MEDIA_OUT, listenerActionButtonChat,
-                        inflaterContentMedia, recyclerViewService.getCurrentGroup());
+                        inflaterContentMedia, currentGroup.get());
             }
             case TYPING_OUT, TYPING_IN -> {
                 final boolean mine = type == RowType.TYPING_OUT;
@@ -233,7 +241,7 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
             case TEXT_OUT, TEXT_IN -> {
                 final boolean mine = type == RowType.TEXT_OUT;
                 return new TextMessageHolder(inflateSide(inflater, parent, mine), context, mine,
-                        listenerActionButtonChat, recyclerViewService.getCurrentGroup());
+                        listenerActionButtonChat, currentGroup.get());
             }
             default -> throw new IllegalStateException("Unexpected value: " + type);
         }
@@ -266,12 +274,12 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
                 // la liste a pu raccourcir depuis l'annonce : une ligne sans message ne se lie pas
                 if (item == null) return;
                 ((MediaMessageHolder) holder).bind(item, getItemNormal(position - 1), position);
-                new fonctionTimeDisplay(this, item.getIdMessage(), item.getIdUser(), item.getDate(), new Handler(Looper.getMainLooper()));
+                new fonctionTimeDisplay(this, expiry, item.getIdMessage(), item.getIdUser(), item.getDate(), new Handler(Looper.getMainLooper()));
             }
             case TEXT_OUT, TEXT_IN -> {
                 if (item == null) return;
                 ((TextMessageHolder) holder).bind(item, getItemNormal(position - 1), position);
-                new fonctionTimeDisplay(this, item.getIdMessage(), item.getIdUser(), item.getDate(), new Handler(Looper.getMainLooper()));
+                new fonctionTimeDisplay(this, expiry, item.getIdMessage(), item.getIdUser(), item.getDate(), new Handler(Looper.getMainLooper()));
             }
             default ->
                     throw new IllegalStateException("Unexpected value: " + holder.getItemViewType());
@@ -293,7 +301,7 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
         final LinkedHashSet<String> authors = new LinkedHashSet<>();
         for (modelMessageGroup message : messageGroups) {
             if (message == null) continue;
-            message.setObsolete(isObsolete(message.getDate(), message.getIdUser()));
+            message.setObsolete(expiry.isObsolete(message.getDate(), message.getIdUser()));
             toAdd.add(message);
             authors.add(message.getIdUser());
         }

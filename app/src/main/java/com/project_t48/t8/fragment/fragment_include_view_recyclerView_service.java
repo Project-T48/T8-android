@@ -6,39 +6,33 @@ import static com.project_t48.t8.model.modelCommonWs.getMapMessageGroups;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.content.Context;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.DisplayMetrics;
-import android.view.Gravity;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.ImageButton;
 import android.widget.EditText;
 import android.widget.ImageView;
-import android.widget.PopupWindow;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bumptech.glide.Glide;
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityPermission;
-import com.project_t48.t8.adapter.adapterInternalItemMessage;
 import com.project_t48.t8.adapter.adapterMessageGroup;
 import com.project_t48.t8.adapter.adapterPicker;
 import com.project_t48.t8.adapter.adapterSendMediaContent;
 import com.project_t48.t8.appelReseau.callDownloadImageUrl;
 import com.project_t48.t8.chat.ChatHistoryLoader;
+import com.project_t48.t8.chat.MediaPreviewPopup;
 import com.project_t48.t8.chat.MessageActions;
 import com.project_t48.t8.chat.MessageExpiry;
 import com.project_t48.t8.fonction.fonctionAttachMedia;
@@ -46,7 +40,6 @@ import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumRefMedia;
 import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
-import com.project_t48.t8.fonction.fonctionCommonDownloadBitmap;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
 import com.project_t48.t8.fonction.fonctionIdUtil;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
@@ -58,7 +51,6 @@ import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelKeyGroupUser;
 import com.projectt48.T6.model.modelMedia;
-import com.project_t48.t8.model.modelMediaContentRead;
 import com.projectt48.T6.model.modelMediaSend;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelReportedWsResponse;
@@ -76,7 +68,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * The type Fragment include view recycler view service.
  */
-public class fragment_include_view_recyclerView_service implements fonctionT8Dialog.ActionCamera, adapterInternalItemMessage.inflaterContentMedia, fonctionPickerSelect.FonctionPickerResult {
+public class fragment_include_view_recyclerView_service implements fonctionT8Dialog.ActionCamera, fonctionPickerSelect.FonctionPickerResult {
 
     /**
      * La durée d'affichage d'un message, par auteur : celle de son cercle. Lue par les fils du flux comme
@@ -110,6 +102,10 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
      * Voter, modifier et enregistrer un message.
      */
     private final MessageActions actions;
+    /**
+     * L'aperçu d'une image d'un message.
+     */
+    private final MediaPreviewPopup preview;
     /**
      * Les vues du contrôleur : la zone de saisie, la liste des messages, la liste des pièces jointes
      * et le bouton d'envoi. Elles étaient publiques et modifiables de partout ; personne ne les lisait
@@ -218,6 +214,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         recyclerViewSendMediaContent = parent.findViewById(R.id.recyclerSendMediaContentMessage);
         history = new ChatHistoryLoader(context, messagesContainer, this::getCurrentGroup, () -> adapter);
         actions = new MessageActions(context, this::getCurrentGroup);
+        preview = new MediaPreviewPopup(context);
     }
 
     /**
@@ -517,7 +514,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
     @Nullable
     public adapterMessageGroup getAdapter(@Nullable RecyclerView messagesContainer) {
         if (adapter == null && messagesContainer != null) {
-            adapter = new adapterMessageGroup(Objects.requireNonNull(context), this, expiry, this, actions, messagesContainer);
+            adapter = new adapterMessageGroup(Objects.requireNonNull(context), this, expiry, preview, actions, messagesContainer);
         }
         return adapter;
     }
@@ -539,42 +536,6 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
             if (messageGroup.getTagMessage() == enumWs.notificationMessageWs)
                 addMessageToGroup(messageGroup.getIdGroup(), false, messageGroup);
         }
-    }
-
-    /**
-     * Interface inflater content media.
-     *
-     * @param mediaContentRead the media content read
-     * @param parent           the parent
-     */
-    @Override
-    public void InterfaceInflaterContentMedia(@NonNull modelMediaContentRead mediaContentRead, View parent) {
-
-        //instantiate the popup.xml layout file
-        LayoutInflater layoutInflater = (LayoutInflater) context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-        assert layoutInflater != null;
-        View customView = layoutInflater.inflate(R.layout.popup_chat_media_content, null);
-        PopupWindow popupWindow = new PopupWindow(customView, WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
-        popupWindow.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        popupWindow.setOutsideTouchable(true);
-        popupWindow.setFocusable(true);
-
-        /**
-         * The Image view media content.
-         */
-        ImageView imageViewMediaContent = customView.findViewById(R.id.detail_media_content_image);
-        popupWindow.showAtLocation(parent, Gravity.CENTER, 0, 0);
-
-        // l'aperçu s'ouvre tout de suite, l'image s'y pose à son arrivée ; elle est décodée à la taille
-        // de la vue (250 dp), pas à celle de la photo
-        final Context appContext = Objects.requireNonNull(context).getApplicationContext();
-        final int side = Math.round(250 * context.getResources().getDisplayMetrics().density);
-        new fonctionCommonDownloadBitmap(context, context.getString(R.string.url_first_contact))
-                .setBackgroundGlide(mediaContentRead.getUrl())
-                .override(side, side)
-                .into(imageViewMediaContent);
-        // fermé avant l'arrivée de l'image, l'aperçu n'attend plus rien
-        popupWindow.setOnDismissListener(() -> Glide.with(appContext).clear(imageViewMediaContent));
     }
 
     /**

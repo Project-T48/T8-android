@@ -27,7 +27,7 @@ import java.util.UUID;
  * nom du fichier distant est fixé par l'appelant, pour que l'adresse de l'image soit connue avant
  * même la fin du dépôt.
  */
-final class fragmentUploadImage {
+public final class fragmentUploadImage {
 
     /**
      * La racine des ressources d'un utilisateur, comme pour les médias d'un message.
@@ -41,7 +41,7 @@ final class fragmentUploadImage {
      * L'adresse, relative au serveur de ressources, d'un fichier déposé dans {@code dir}.
      */
     @NonNull
-    static String remotePath(@NonNull String idUser, @NonNull String dir, @NonNull String name) {
+    public static String remotePath(@NonNull String idUser, @NonNull String dir, @NonNull String name) {
         return MAIN_DIR + "/" + idUser + "/" + dir + "/" + name;
     }
 
@@ -54,8 +54,8 @@ final class fragmentUploadImage {
      * @param localPath le chemin local de l'image choisie
      * @param maxKb     la taille visée, en kilo-octets
      */
-    static void enqueue(@NonNull Context context, @NonNull String dir, @NonNull String name,
-                        @NonNull String localPath, int maxKb) {
+    public static void enqueue(@NonNull Context context, @NonNull String dir, @NonNull String name,
+                               @NonNull String localPath, int maxKb) {
         start(context, dir, name, localPath, maxKb, null, null);
     }
 

@@ -23,14 +23,14 @@ import com.project_t48.t8.fonction.fonctionUserPreferences;
  * <p>Les fonds de la ligne et de sa carte sont ceux du layout ; seul le nom prend la couleur choisie par
  * l'utilisateur.
  */
-public final class NewGroupPreview {
+final class NewGroupPreview {
 
     @NonNull
     private final ItemGroupBinding row;
     @NonNull
     private final adapterGroupTag tags = new adapterGroupTag();
 
-    public NewGroupPreview(@NonNull ItemGroupBinding row, @NonNull Context context) {
+    NewGroupPreview(@NonNull ItemGroupBinding row, @NonNull Context context) {
         this.row = row;
 
         // le profil peut ne pas être chargé : l'avatar attend alors, plutôt que de planter le téléchargement
@@ -49,7 +49,7 @@ public final class NewGroupPreview {
     /**
      * Le nom saisi, ou rien tant que le champ est vide.
      */
-    public void showName(@NonNull CharSequence name) {
+    void showName(@NonNull CharSequence name) {
         if (name.length() == 0) {
             row.Connected.setVisibility(View.INVISIBLE);
         } else {
@@ -62,7 +62,7 @@ public final class NewGroupPreview {
      * Les étiquettes saisies : seules celles que termine un blanc s'affichent en puces, la dernière est encore
      * en cours de saisie.
      */
-    public void showTags(@NonNull String typed) {
+    void showTags(@NonNull String typed) {
         if (typed.isEmpty()) {
             row.tags.setVisibility(View.GONE);
             tags.setAll(null);

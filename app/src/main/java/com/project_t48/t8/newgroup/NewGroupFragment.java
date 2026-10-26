@@ -1,4 +1,4 @@
-package com.project_t48.t8.fragment;
+package com.project_t48.t8.newgroup;
 
 import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
@@ -32,9 +32,7 @@ import com.project_t48.t8.fonction.fonctionProgressButton;
 import com.project_t48.t8.fonction.fonctionRounted;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.newgroup.GroupTypeSpinner;
-import com.project_t48.t8.newgroup.NewGroupForm;
-import com.project_t48.t8.newgroup.NewGroupPreview;
+import com.project_t48.t8.fragment.fragmentUploadImage;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumTypeGroup;
 import com.projectt48.T6.model.modelGroup;
@@ -49,7 +47,7 @@ import java.util.Set;
  * <p>Tout se lie dans {@link #onViewCreated}, une fois par vue : liée depuis {@code onResume}, la saisie
  * ajoutait à chaque retour sur l'écran un écouteur de plus sur les mêmes champs.
  */
-public class fragmentNewGroup extends Fragment {
+public class NewGroupFragment extends Fragment {
 
     /**
      * Le dossier distant du fond d'un groupe, sous {@code ressources_Group_<idGroup>/}, et le nom du
@@ -82,8 +80,8 @@ public class fragmentNewGroup extends Fragment {
     private enumTypeGroup value_spinner = enumTypeGroup.Public;
 
     @NonNull
-    public static fragmentNewGroup CustomInstance() {
-        return new fragmentNewGroup();
+    public static NewGroupFragment newInstance() {
+        return new NewGroupFragment();
     }
 
     @Override

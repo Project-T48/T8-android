@@ -17,7 +17,7 @@ import java.util.function.Consumer;
  * La liste où l'on choisit le type du nouveau groupe. Ses libellés sont ceux de {@code R.array.spiner_groupe},
  * dans le même ordre que {@link #TYPES} : la position choisie désigne le type.
  */
-public final class GroupTypeSpinner {
+final class GroupTypeSpinner {
 
     /**
      * Les types de groupe, dans l'ordre des libellés de la liste.
@@ -31,21 +31,21 @@ public final class GroupTypeSpinner {
      * Le type à cette place de la liste ; hors liste, un groupe public.
      */
     @NonNull
-    public static enumTypeGroup typeAt(int position) {
+    static enumTypeGroup typeAt(int position) {
         return position >= 0 && position < TYPES.length ? TYPES[position] : enumTypeGroup.Public;
     }
 
     /**
      * Le nombre de types proposés : celui des libellés de la liste.
      */
-    public static int count() {
+    static int count() {
         return TYPES.length;
     }
 
     /**
      * Garnit la liste de ses libellés et annonce le type à chaque choix.
      */
-    public static void install(@NonNull Spinner spinner, @NonNull Consumer<enumTypeGroup> onChosen) {
+    static void install(@NonNull Spinner spinner, @NonNull Consumer<enumTypeGroup> onChosen) {
         final Context context = spinner.getContext();
         final ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(context, R.array.spiner_groupe, R.layout.item_spiner);
         adapter.setDropDownViewResource(R.layout.item_spiner);

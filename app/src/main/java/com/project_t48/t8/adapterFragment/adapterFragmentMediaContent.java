@@ -180,7 +180,11 @@ public class adapterFragmentMediaContent extends RecyclerView.ViewHolder {
             adapterInternalItemMessage itemListDataAdapter = new adapterInternalItemMessage(context, item,
                     inflaterContentMedia);
             fonctionUserPreferences.ApplyThemeForView(recyclerView_creator_for_media_content, 1);
+            // une ligne recyclée repart du premier média, et sans média la zone n'est pas réservée
+            recyclerView_creator_for_media_content.setVisibility(
+                    itemListDataAdapter.getItemCount() == 0 ? View.GONE : View.VISIBLE);
             recyclerView_creator_for_media_content.setAdapter(itemListDataAdapter);
+            recyclerView_creator_for_media_content.scrollToPosition(0);
 
             // on appelle la fonction date
             date_creator.setText("à " + heures);

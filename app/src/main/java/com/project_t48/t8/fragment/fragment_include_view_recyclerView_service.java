@@ -39,10 +39,9 @@ import com.project_t48.t8.adapter.adapterPicker;
 import com.project_t48.t8.adapter.adapterSendMediaContent;
 import com.project_t48.t8.appelReseau.callDownloadImageUrl;
 import com.project_t48.t8.chat.ChatHistoryLoader;
+import com.project_t48.t8.chat.MessageActions;
 import com.project_t48.t8.chat.MessageExpiry;
 import com.project_t48.t8.fonction.fonctionAttachMedia;
-import com.project_t48.t8.client.t8Call;
-import com.project_t48.t8.client.t8Client;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumRefMedia;
 import com.projectt48.T6.enums.enumWs;
@@ -62,7 +61,6 @@ import com.projectt48.T6.model.modelMedia;
 import com.project_t48.t8.model.modelMediaContentRead;
 import com.projectt48.T6.model.modelMediaSend;
 import com.projectt48.T6.model.modelMessageGroup;
-import com.project_t48.t8.model.modelPublicInfo;
 import com.projectt48.T6.model.modelReportedWsResponse;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
@@ -78,7 +76,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * The type Fragment include view recycler view service.
  */
-public class fragment_include_view_recyclerView_service implements fonctionT8Dialog.ListenerActionButtonChat, fonctionT8Dialog.ActionCamera, adapterInternalItemMessage.inflaterContentMedia, fonctionPickerSelect.FonctionPickerResult {
+public class fragment_include_view_recyclerView_service implements fonctionT8Dialog.ActionCamera, adapterInternalItemMessage.inflaterContentMedia, fonctionPickerSelect.FonctionPickerResult {
 
     /**
      * La durée d'affichage d'un message, par auteur : celle de son cercle. Lue par les fils du flux comme
@@ -108,6 +106,10 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
      * Le chargement des anciens messages, quand la liste remonte jusqu'en haut.
      */
     private final ChatHistoryLoader history;
+    /**
+     * Voter, modifier et enregistrer un message.
+     */
+    private final MessageActions actions;
     /**
      * Les vues du contrôleur : la zone de saisie, la liste des messages, la liste des pièces jointes
      * et le bouton d'envoi. Elles étaient publiques et modifiables de partout ; personne ne les lisait
@@ -215,6 +217,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         addCamera = mediaInclude.findViewById(R.id.add_media_content_by_camera);
         recyclerViewSendMediaContent = parent.findViewById(R.id.recyclerSendMediaContentMessage);
         history = new ChatHistoryLoader(context, messagesContainer, this::getCurrentGroup, () -> adapter);
+        actions = new MessageActions(context, this::getCurrentGroup);
     }
 
     /**
@@ -407,7 +410,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                 SendMediaContent();
             } else {
                 if (!TextUtils.isEmpty(messageText)) {
-                    sendMessage(getCurrentGroup().getIdGroup(), fonctionUserPreferences.getIdUserCurrent(),
+                    actions.record(getCurrentGroup().getIdGroup(), fonctionUserPreferences.getIdUserCurrent(),
                             idMessagePresCall, messageText, false, Snackbar.LENGTH_LONG);
 
                     modelMessageGroup message = new modelMessageGroup();
@@ -502,7 +505,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         webSocketHiF.sendMsgMessage(message);
 
         new fonctionAttachMedia(context, message, mainDir, subDir, medias).send();
-        sendMessage(idGroup, userId, idMessage, "", true, Snackbar.LENGTH_SHORT);
+        actions.record(idGroup, userId, idMessage, "", true, Snackbar.LENGTH_SHORT);
     }
 
     /**
@@ -514,7 +517,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
     @Nullable
     public adapterMessageGroup getAdapter(@Nullable RecyclerView messagesContainer) {
         if (adapter == null && messagesContainer != null) {
-            adapter = new adapterMessageGroup(Objects.requireNonNull(context), this, expiry, this, this, messagesContainer);
+            adapter = new adapterMessageGroup(Objects.requireNonNull(context), this, expiry, this, actions, messagesContainer);
         }
         return adapter;
     }
@@ -536,77 +539,6 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
             if (messageGroup.getTagMessage() == enumWs.notificationMessageWs)
                 addMessageToGroup(messageGroup.getIdGroup(), false, messageGroup);
         }
-    }
-
-    /**
-     * On action message.
-     *
-     * @param action the action
-     */
-    @Override
-    public void onActionMessage(@NonNull modelPublicInfo info, @NonNull enumWs action) {
-
-        new Thread(() -> {
-            if (info.getMessageGroup() != null) {
-                if (action.equals(enumWs.notificationPointMessageAddWs)) {
-                    modelMessageGroup messageAddOrLess = new modelMessageGroup();
-                    messageAddOrLess.setIdGroup(info.getMessageGroup().getIdGroup());
-                    messageAddOrLess.setIdMessage(info.getMessageGroup().getIdMessage());
-                    messageAddOrLess.setDate(System.currentTimeMillis());
-                    messageAddOrLess.setIdUser(info.getMessageGroup().getIdUser()); // l'id de l'user qui envoie la requete
-                    messageAddOrLess.setMessage(null);
-
-                    fonctionCallHandlerSecure.runOnUiThread(() -> {
-                        messageAddOrLess.setKeyMessage(fonctionUserPreferences.getCommonKey(getCurrentGroup().getIdGroup()).getAddKey());
-                        t8Call.run(() -> t8Client.get(context).messages().togglePoint(
-                                        getCurrentGroup().getIdGroup(), messageAddOrLess.getIdMessage(),
-                                        info.getUserInfo().getIdUser(), info.getUserWs().getIdUser()),
-                                new t8Call.onResult<String>() {
-
-                                    @Override
-                                    public void onSuccess(String code) {
-                                        // un vote est définitif : il est retenu ici quelle que soit la réponse
-                                        info.getMessageGroup().setUserVoted(true);
-                                        // « exist » : déjà compté ; « author » : son propre message. Seul un vote
-                                        // nouvellement enregistré s'annonce, sans quoi chaque membre connecté
-                                        // compterait un point de plus
-                                        if ("ok".equals(code)) webSocketHiF.sendMsgMessage(messageAddOrLess);
-                                    }
-
-                                    @Override
-                                    public void onFailure(@Nullable String raison) {
-                                        fonctionSnackBarService.make(context,
-                                                context.getString(R.string.Error_chat_Other),
-                                                Snackbar.LENGTH_SHORT).show();
-                                    }
-                                });
-                    });
-                } else if (action.equals(enumWs.notificationUpdateMessageWs)) {
-
-                    info.getMessageGroup().setKeyMessage(fonctionUserPreferences.getCommonKey(info.getMessageGroup().getIdGroup()).getUpdateMessageKey());
-                    t8Call.run(() -> t8Client.get(context).messages().update(
-                                    info.getMessageGroup().getIdGroup(), info.getMessageGroup().getIdMessage(),
-                                    info.getMessageGroup().getMessage(), info.getMessageGroup().getDate()),
-                            new t8Call.onResult<String>() {
-
-                                @Override
-                                public void onSuccess(String code) {
-                                    // la modification n'est diffusée aux autres membres qu'une fois
-                                    // acceptée par le serveur
-                                    webSocketHiF.sendMsgMessage(info.getMessageGroup());
-                                }
-
-                                @Override
-                                public void onFailure(@Nullable String raison) {
-                                    fonctionSnackBarService.make(context,
-                                            context.getString(R.string.Error_chat_Other),
-                                            Snackbar.LENGTH_SHORT).show();
-                                }
-                            });
-                }
-
-            }
-        }).start();
     }
 
     /**
@@ -784,31 +716,5 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                 fonctionCallHandlerSecure.runOnUiThread(() -> fonctionSnackBarService.make(context, context.getResources().getString(R.string.picker_Camera_media_no_authorise), Snackbar.LENGTH_SHORT).show());
             }
         }).start();
-    }
-
-    /**
-     * Dépose le message sur le serveur.
-     *
-     * <p>Le message est déjà parti par le WebSocket quand cet appel commence : cet enregistrement
-     * le rend durable, il ne conditionne pas son affichage. Seul son échec intéresse l'écran.
-     */
-    private void sendMessage(String idGroup, String idUser, String idMessage, String message,
-                             boolean mediaContent, int duration) {
-        final long date = System.currentTimeMillis();
-        t8Call.run(() -> t8Client.get(Objects.requireNonNull(context)).messages()
-                        .send(idGroup, idUser, idMessage, message, mediaContent, date),
-                new t8Call.onResult<String>() {
-
-                    @Override
-                    public void onSuccess(String code) {
-                    }
-
-                    @Override
-                    public void onFailure(@Nullable String raison) {
-                        fonctionSnackBarService.make(context,
-                                context.getResources().getString(R.string.error_text_InsertMessage),
-                                duration).show();
-                    }
-                });
     }
 }

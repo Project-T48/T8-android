@@ -25,6 +25,8 @@ import com.projectt48.T6.model.modelNew;
 
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * The type Adapter inflater fragment new.
@@ -148,14 +150,14 @@ public class adapterInflaterFragmentNew extends Fragment {
 
         // le module est celui de l'onglet : la liste peut être vide, tant que rien n'a été publié pour lui
         if (news.isEmpty()) {
-            labelBienvenue.setText(R.string.Bienvenue_new_none);
+            labelBienvenue.setText(R.string.bienvenue_new_none);
             listCircle.setVisibility(View.GONE);
             return;
         }
         if (selected == enumRefModuleVersion.T8android) {
-            labelBienvenue.setText(R.string.Bienvenue_new_T8);
+            labelBienvenue.setText(R.string.bienvenue_new_t8);
         } else {
-            labelBienvenue.setText(R.string.Bienvenue_new_Server);
+            labelBienvenue.setText(R.string.bienvenue_new_server);
         }
         listCircle.setVisibility(View.GONE);
         adapterInternalNew internalNew = new adapterInternalNew(getContext(), news);
@@ -187,6 +189,11 @@ public class adapterInflaterFragmentNew extends Fragment {
          * The Context.
          */
         private final Context context;
+        /**
+         * Les nouveautés dépliées, par position. Les lignes sont recyclées au défilement : l'état ne peut
+         * pas rester dans la vue, qui repasse à « repliée » à chaque liaison.
+         */
+        private final Set<Integer> expanded = new HashSet<>();
         /**
          * Instantiates a new Adapter internal new.
          *
@@ -241,24 +248,20 @@ public class adapterInflaterFragmentNew extends Fragment {
         public void onBindViewHolder(@NonNull adapterInternalNew.EmptyViewHolder holder, int position) {
             modelNew item = getItem(position);
             if (item == null) return;
-            String deprecated;
-            if (item.isDeprecated()) {
-                deprecated = "\n deprecated (version non fonctionnelle)";
-            } else {
-                deprecated = "\n version maintenue - fonctionnelle";
-            }
-
             holder.Title.setText(item.getIdNew());
-            holder.subtitle.setText(String.format("%s - %s%s", item.getIdNew(), new fonctionDate(context).convertMilisecond(item.getDate(), false), deprecated));
+            holder.subtitle.setText(context.getString(
+                    item.isDeprecated() ? R.string.news_subtitle_deprecated : R.string.news_subtitle_maintained,
+                    item.getIdNew(), new fonctionDate(context).convertMilisecond(item.getDate(), false)));
             holder.descriptif_courts.setText(item.getDescGlobalNew());
-            holder.layoutExpense.setVisibility(View.GONE);
+            holder.layoutExpense.setVisibility(expanded.contains(position) ? View.VISIBLE : View.GONE);
             holder.listRelease.setAdapter(new adapterExtraNew(context, item.getListExtraNew()));
             holder.itemView.setOnClickListener(view -> {
-                if (holder.layoutExpense.getVisibility() == View.GONE) {
-                    holder.layoutExpense.setVisibility(View.VISIBLE);
-                } else {
-                    holder.layoutExpense.setVisibility(View.GONE);
-                }
+                // la position se lit au clic : la liste a pu changer depuis la liaison
+                final int current = holder.getBindingAdapterPosition();
+                if (current == RecyclerView.NO_POSITION) return;
+                final boolean open = expanded.add(current);
+                if (!open) expanded.remove(current);
+                holder.layoutExpense.setVisibility(open ? View.VISIBLE : View.GONE);
             });
         }
 

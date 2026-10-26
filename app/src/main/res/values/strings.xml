@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
-    <string name="ServiceSWS">service global de gestion des appels webSocket</string>
-    <string name="ServiceSG">service de premier plan de gestion des appels webSocket</string>
+    <string name="service_sws">service global de gestion des appels webSocket</string>
+    <string name="service_sg">service de premier plan de gestion des appels webSocket</string>
 
     <string name="app_name">T8</string>
     <string name="old_version">Old version installed</string>
@@ -12,36 +12,36 @@
     <string name="button_exit">Fermer la fenêtre .</string>
 
     <string name="chargement_label">Chargement :</string>
-    <string name="Chargement_Read_version">Vérification de la version de T8</string>
-    <string name="Chargement_Read_All_Circle">Récupération d\'autres préférences </string>
-    <string name="Chargement_Read_Group">Récupération de groupes de discussion</string>
-    <string name="Chargement_Read_User_Group">Récupération des information public des créateurs
+    <string name="chargement_read_version">Vérification de la version de T8</string>
+    <string name="chargement_read_all_circle">Récupération d\'autres préférences </string>
+    <string name="chargement_read_group">Récupération de groupes de discussion</string>
+    <string name="chargement_read_user_group">Récupération des information public des créateurs
     </string>
 
-    <string name="Enregistrement_connect">Me connecter</string>
-    <string name="Enregistrement_inscript">M\'inscrire</string>
+    <string name="enregistrement_connect">Me connecter</string>
+    <string name="enregistrement_inscript">M\'inscrire</string>
 
-    <string name="FirstSplashScreen_Welcome">Bienvenue</string>
-    <string name="FirstSplashScreen_Intro">Vous venez de télécharger et de lancer T8 .
+    <string name="first_splash_screen_welcome">Bienvenue</string>
+    <string name="first_splash_screen_intro">Vous venez de télécharger et de lancer T8 .
         Et nous vous en remercions !! Voici quelques petites infos sur T8 pour bien commencer </string>
-    <string name="FirstSplashScreen_Honnor">T8 et l\'Honneur</string>
-    <string name="FirstSplashScreen_H_Intro">T8 veut croire à un réseau différent ,
+    <string name="first_splash_screen_honnor">T8 et l\'Honneur</string>
+    <string name="first_splash_screen_h_intro">T8 veut croire à un réseau différent ,
         où l\'utilisateur est responsable et bienveillant ,
         C\'est pourquoi toutes vos actions sont susceptibles de modifier votre expèrience avec T8 .
         Ainsi si vous êtes bon ,T8 sera généreux avec vous …
         mais attention si vous êtes mauvais attentez vous AU PIRE !!! :)</string>
-    <string name="FirstSplashScreen_Compte">T8 et les comptes</string>
-    <string name="FirstSplashScreen_C_Intro">T8 est une application, et qui dit appli dit compte .
+    <string name="first_splash_screen_compte">T8 et les comptes</string>
+    <string name="first_splash_screen_c_intro">T8 est une application, et qui dit appli dit compte .
         En créant un compte vous pouvez utiliser T8, et ses autres services .
         T8 ne vous vendra pas pour une poignée de dollars,
         ce qui veut dire que vos données resteront vos données</string>
-    <string name="FirstSplashScreen_NewFonction">T8 est incomplet !</string>
-    <string name="FirstSplashScreen_NF_Intro">T8 n\'est et ne sera jamais complet !
+    <string name="first_splash_screen_new_fonction">T8 est incomplet !</string>
+    <string name="first_splash_screen_nf_intro">T8 n\'est et ne sera jamais complet !
         Des fonctionnalités seront créés et d\'autres supprimées,
         pire encore des Bug existent (et seront corrigés) et … de nouveaux apparaîtront…
     </string>
-    <string name="FirstSplashScreen_Equipe">T8 est minuscule</string>
-    <string name="FirstSplashScreen_E_Intro">T8 est petit .Travail acharné d\'un seul développeur ,
+    <string name="first_splash_screen_equipe">T8 est minuscule</string>
+    <string name="first_splash_screen_e_intro">T8 est petit .Travail acharné d\'un seul développeur ,
         il n\'est pas puissant  … Mais cela ne dépend que de vous .</string>
 
     <string name="permission_camera_denied">La caméra ne peut pas s\'ouvrir sans votre autorisation. Vous pouvez l\'accorder dans les réglages de l\'application.</string>
@@ -101,6 +101,9 @@
     <string name="group_purge">Supprimer les médias enregistrés de ce groupe</string>
     <string name="group_leave">Quitter ce groupe</string>
     <string name="group_follow">Suivre ce groupe</string>
+    <!-- Le titre de la demande d'adhésion à un groupe privé : %1$s est le nom du groupe -->
+    <string name="group_request_title">Demande d\'appartenance au groupe %1$s</string>
+    <string name="group_purge_done">purge du groupe terminé</string>
     <string name="attachment_image">Pièce jointe</string>
     <string name="circle_acquired">Cercle acquis</string>
     <string name="player_play">Lire</string>
@@ -108,95 +111,118 @@
     <string name="message_hint">Écrire un message</string>
     <string name="error_circles_missing">Les cercles n\'ont pas pu être chargés. Vérifiez votre connexion puis relancez T8.</string>
 
-    <string name="BackTimeExit">Appuyer de nouveaux pour quitter T8</string>
+    <string name="back_time_exit">Appuyer de nouveaux pour quitter T8</string>
 
-    <string name="BackNoButton">Je veux rester !</string>
-    <string name="BackYesButton">Je pars ne me retiens pas</string>
-    <string name="BackTitleExit">Ne me quitte pas .</string>
-    <string name="BackInfoExit">Tu t\'apprêtes à me laisser seul es tu sûr de vouloir me quitter
+    <string name="back_no_button">Je veux rester !</string>
+    <string name="back_yes_button">Je pars ne me retiens pas</string>
+    <string name="back_title_exit">Ne me quitte pas .</string>
+    <string name="back_info_exit">Tu t\'apprêtes à me laisser seul es tu sûr de vouloir me quitter
         ?</string>
 
-    <string name="CameraFonctionCapture">mode capture</string>
-    <string name="CameraFonctionVideo">mode vidéo</string>
+    <string name="camera_fonction_capture">mode capture</string>
+    <string name="camera_fonction_video">mode vidéo</string>
 
-    <string name="Setting_reload_Title">Redémarrage de T8 nécessaire</string>
-    <string name="Setting_reload_Message_theme">L\'application de ce paramètre requiert le
+    <string name="setting_reload_title">Redémarrage de T8 nécessaire</string>
+    <string name="setting_reload_message_theme">L\'application de ce paramètre requiert le
         redémarrage de T8 pour être fonctionnel</string>
-    <string name="Setting_reload_Message_liste">Certains  paramètres  seront actifs au
+    <string name="setting_reload_message_liste">Certains  paramètres  seront actifs au
         prochain redémarrage de T8  </string>
-    <string name="Setting_reload_Button_reload">Relancer l\'appli dès maintenant</string>
-    <string name="Setting_reload_Button_exit">Fermer T8</string>
-    <string name="Setting_reload_Button_continute">Continuer à utiliser T8</string>
+    <string name="setting_reload_button_reload">Relancer l\'appli dès maintenant</string>
+    <string name="setting_reload_button_exit">Fermer T8</string>
+    <string name="setting_reload_button_continute">Continuer à utiliser T8</string>
 
-    <string name="Inscription_message">Seuls les champs marqués d\'une * sont obligatoires </string>
-    <string name="Inscription_identifiant">Votre identifiant (adresse mail) *</string>
-    <string name="Inscription_mots_de_passe">Votre mot de passe (8 caractères min) *</string>
-    <string name="Inscription_verification_mots_de_passe">La vérification de votre mot de passe *</string>
-    <string name="Inscription_Nom">Votre nom *</string>
-    <string name="Inscription_Photo">Votre photo de profil</string>
-    <string name="Inscription_Date">Votre date de naissance</string>
-    <string name="Inscription_Signature">Votre signature</string>
-    <string name="Inscription_Read">Votre volonté à lire les contenus signalé par la
+    <string name="inscription_message">Seuls les champs marqués d\'une * sont obligatoires </string>
+    <string name="inscription_identifiant">Votre identifiant (adresse mail) *</string>
+    <string name="inscription_mots_de_passe">Votre mot de passe (8 caractères min) *</string>
+    <string name="inscription_verification_mots_de_passe">La vérification de votre mot de passe *</string>
+    <string name="inscription_nom">Votre nom *</string>
+    <string name="inscription_photo">Votre photo de profil</string>
+    <string name="inscription_date">Votre date de naissance</string>
+    <string name="inscription_signature">Votre signature</string>
+    <string name="inscription_read">Votre volonté à lire les contenus signalé par la
         communauté</string>
 
-    <string name="newGroup_title">"ready for your group !"</string>
-    <string name="newGroup_descriptif">"Le descriptif de votre groupe *"</string>
-    <string name="newGroup_statut">"le status d\'accès de votre groupe *"</string>
-    <string name="newGroup_background">"L\'image de fond de votre groupe"</string>
-    <string name="newGroup_name">"Le nom de votre groupe *"</string>
-    <string name="newGroup_tag">"Tag de votre groupe (espace pour créé) *"</string>
+    <string name="new_group_title">"ready for your group !"</string>
+    <string name="new_group_descriptif">"Le descriptif de votre groupe *"</string>
+    <string name="new_group_statut">"le status d\'accès de votre groupe *"</string>
+    <string name="new_group_background">"L\'image de fond de votre groupe"</string>
+    <string name="new_group_name">"Le nom de votre groupe *"</string>
+    <string name="new_group_tag">"Tag de votre groupe (espace pour créé) *"</string>
 
 
     <string name="picker_no_media_error">Votre périphérique ne contient pas de media </string>
-    <string name="picker_max_size_error_start">Ce média est trop volumineux
-        (veuiller activer la compression s\'il s\'agit d\'une image) taille max : </string>
-    <string name="picker_max_size_error_end"> - taille du média : </string>
-    <string name="picker_max_number_error_start">Le nombre de média(s) est trop important nombre max : </string>
-    <string name="picker_max_number_error_end"> - nombre(s) actuel(s) de média(s) : </string>
+    <!-- Le sélecteur refuse un média : %1$d est le plafond, puis %2$s la valeur du média (ou %2$d son nombre) -->
+    <string name="picker_max_size_error">Ce média est trop volumineux
+        (veuiller activer la compression s\'il s\'agit d\'une image) taille max : %1$d - taille du média : %2$s</string>
+    <!-- Refus d'un média pris à la caméra : le plafond n'est pas connu de cet écran, le texte s'arrête donc sur le libellé (inchangé) -->
+    <string name="picker_camera_too_large">Ce média est trop volumineux
+        (veuiller activer la compression s\'il s\'agit d\'une image) taille max :</string>
+    <string name="picker_max_number_error">Le nombre de média(s) est trop important nombre max : %1$d - nombre(s)
+        actuel(s) de média(s) : %2$d</string>
     <string name="picker_image_no_authorise">Votre groupe ne vous permet pas d\'afficher des images\media</string>
-    <string name="picker_Camera_media_no_authorise">Votre cercle actuel ne possède pas toutes les
+    <string name="picker_camera_media_no_authorise">Votre cercle actuel ne possède pas toutes les
         autorisations à l\'envoi de ce media .Veuiller acquérir les autorisations nécessaires
     </string>
-    <string name="picker_Camera_Resize_Image">La taille de l\'image étant trop importante,
+    <string name="picker_camera_resize_image">La taille de l\'image étant trop importante,
         elle sera compressée lors de l\'envoi</string>
-    <string name="Group_Statut">"Statut du groupe : "</string>
-    <string name="Group_public">"aucune condition d\'accès requis"</string>
-    <string name="Group_protected">"avoir un niveau de droit equivalent"</string>
-    <string name="Group_private">"avoir été invité par le créateur du groupe"</string>
+    <!-- La fiche publique d'un groupe : %1$s est la condition d'accès qui suit (Group_public, _protected, _private) -->
+    <string name="info_group_status">Statut du groupe : %1$s</string>
+    <string name="info_group_name">Ce groupe nommé %1$s</string>
+    <string name="info_group_description">Possede comme descriptif %1$s</string>
+    <string name="info_group_id">id unique du group %1$s</string>
+    <string name="info_group_date">date de creation %1$s</string>
+    <string name="info_group_users">nombre de participant au group %1$d</string>
+    <plurals name="info_group_messages">
+        <item quantity="one">%1$d message depuis sa creation</item>
+        <item quantity="other">%1$d messages depuis sa creation</item>
+    </plurals>
+    <!-- La fiche publique d'un utilisateur : %1$s est le nom de son cercle, puis sa signature -->
+    <string name="info_user_circle">Appartient au cercle\n%1$s</string>
+    <plurals name="info_user_messages_day">
+        <item quantity="one">a ecrit %1$d message au court des 24 heures</item>
+        <item quantity="other">a ecrit %1$d messages au court des 24 heures</item>
+    </plurals>
+    <string name="info_user_signature">%1$s\netant sa signature</string>
+    <string name="group_public">"aucune condition d\'accès requis"</string>
+    <string name="group_protected">"avoir un niveau de droit equivalent"</string>
+    <string name="group_private">"avoir été invité par le créateur du groupe"</string>
 
-    <string name="Camera_send">envoyer immédiatement le media</string>
-    <string name="Camera_prepare">inclure le media dans le prochain envoi</string>
+    <string name="camera_send">envoyer immédiatement le media</string>
+    <string name="camera_prepare">inclure le media dans le prochain envoi</string>
 
 
-    <string name="Inscription_validation">Valider mon inscription</string>
+    <string name="inscription_validation">Valider mon inscription</string>
 
-    <string name="Connect_error_user">Impossible de vous connecter,
+    <string name="connect_error_user">Impossible de vous connecter,
         vérifiez votre identifiant et mot de passe </string>
 
-    <string name="Bienvenue_DateNaissance">Votre date de naissance </string>
-    <string name="Bienvenue_DateInscription">Votre durée d\'appartenance à T8 </string>
-    <string name="Bienvenue_Read13Circle">Votre volonté à lire les contenus signalé par la
+    <string name="bienvenue_date_naissance">Votre date de naissance </string>
+    <string name="bienvenue_date_inscription">Votre durée d\'appartenance à T8 </string>
+    <string name="bienvenue_read13_circle">Votre volonté à lire les contenus signalé par la
         communauté</string>
 
-    <string name="Change_name">Votre nouveau nom</string>
-    <string name="Change_signe">Votre nouvelle signature</string>
-    <string name="Change_read13Circle">Votre nouvelle volonté à lire les contenus signalé par la
+    <string name="change_name">Votre nouveau nom</string>
+    <string name="change_signe">Votre nouvelle signature</string>
+    <string name="change_read13_circle">Votre nouvelle volonté à lire les contenus signalé par la
         communauté </string>
 
 
-    <string name="Bienvenue_cercle">Votre cercle </string>
-    <string name="Bienvenue_avantage">Les avantages liés à votre cercle </string>
-    <string name="Bienvenue_avantage_none">Aucun avantage lié à votre cercle avez vous
+    <string name="bienvenue_cercle">Votre cercle </string>
+    <string name="bienvenue_avantage">Les avantages liés à votre cercle </string>
+    <string name="bienvenue_avantage_none">Aucun avantage lié à votre cercle avez vous
         pensé à en acheter</string>
-    <string name="Bienvenue_purchase">Votre futur cercle</string>
-    <string name="Bienvenue_avantage_purchase">Echangez vos points contre un meilleur cercle ou item
+    <string name="bienvenue_purchase">Votre futur cercle</string>
+    <string name="bienvenue_avantage_purchase">Echangez vos points contre un meilleur cercle ou item
     ( avantage)</string>
-    <string name="Bienvenue_new_T8">Les news de T8</string>
-    <string name="Bienvenue_new_Server">Les news de HiF </string>
-    <string name="Bienvenue_new_none">Aucune nouveauté pour le moment</string>
+    <string name="bienvenue_new_t8">Les news de T8</string>
+    <string name="bienvenue_new_server">Les news de HiF </string>
+    <string name="bienvenue_new_none">Aucune nouveauté pour le moment</string>
+    <!-- Sous le titre d'une nouveauté : sa version %1$s et son âge %2$s, puis l'état de cette version -->
+    <string name="news_subtitle_deprecated">%1$s - %2$s\ndeprecated (version non fonctionnelle)</string>
+    <string name="news_subtitle_maintained">%1$s - %2$s\nversion maintenue - fonctionnelle</string>
 
     <string name="item_menu_select_group">Sélection du groupe de discution</string>
-    <string name="item_menu_newGroup">Créer un nouveau groupe de discution</string>
+    <string name="item_menu_new_group">Créer un nouveau groupe de discution</string>
     <string name="item_menu_contac_dev">Contacter l\'équipe</string>
     <string name="item_menu_new">News by T8</string>
     <string name="item_menu_setting">Paramètres</string>
@@ -209,84 +235,124 @@
     <string name="setting_label_switch_1">Activer le mode sombre .</string>
     <string name="setting_label_color_theme">Modifier la couleur d\'accentuation  .</string>
     <string name="setting_label_switch_2">Activer les notifications sonores .</string>
-    <string name="setting_label_switch_webSocket">Activer le demarrage automatiquement du service
+    <string name="setting_label_switch_web_socket">Activer le demarrage automatiquement du service
         de Groupe .</string>
     <string name="setting_label_switch_auto_time">Activer le temps dynamique .</string>
-    <string name="setting_label_refresh">Fréquence d\'actualisation définie sur </string>
+    <!-- %1$s est la période, déjà écrite (voir DateUtils.formatElapsedTime) -->
+    <string name="setting_label_refresh">Fréquence d\'actualisation définie sur %1$s</string>
     <string name="setting_title_eco_internet">Paramètres d\'économie d\'internet</string>
     <string name="setting_title_resize_img">Compresser l\'image lors de l\'envoi \n
         (si sa taille est trop importante)</string>
     <string name="setting_title_eco_time">Paramètres d\'économie de l\'appareil</string>
-    <string name="setting_label_Size_import">Taille d\'importation par défaut de groupe -
-        messages, actuel :</string>
+    <string name="setting_label_size_import">Taille d\'importation par défaut de groupe -
+        messages, actuel : %1$d</string>
     <string name="setting_label_reselect">Autoriser la resélection de nouveau(x) groupe-messages -BETA-</string>
 
     <string name="error_title">Error</string>
     <string name="error_text_inconnue">Une erreur inconnue a été détectée .</string>
-    <string name="error_text_InsertMessage">Une erreur  d\'insertion de message a été détectée
+    <string name="error_text_insert_message">Une erreur  d\'insertion de message a été détectée
         (</string>
     <string name="error_text_url_server">Une erreur lors de l\'interrogation de HiF a été détectée
         veuillez retenter l\'opération dans une trentaine de minutes
         ou contacter l\'équipe de développement.</string>
-    <string name="error_Compte_Exist">Impossible de créer votre compte ,email deja atribués</string>
-    <string name="error_Compte_Refused">Inscription refusée : l\'adresse est déjà utilisée ou le mot de passe ne respecte pas les règles du serveur</string>
-    <string name="Inscription_pending">Votre demande est enregistrée : le compte sera ouvert après validation</string>
-    <string name="Inscription_closed">Les inscriptions sont fermées pour le moment</string>
+    <string name="error_compte_exist">Impossible de créer votre compte ,email deja atribués</string>
+    <string name="error_compte_refused">Inscription refusée : l\'adresse est déjà utilisée ou le mot de passe ne respecte pas les règles du serveur</string>
+    <string name="inscription_pending">Votre demande est enregistrée : le compte sera ouvert après validation</string>
+    <string name="inscription_closed">Les inscriptions sont fermées pour le moment</string>
     <string name="error_field_required">Ce champ est obligatoire</string>
-    <string name="error_Email_Invalid">Cette adresse mail n\'est pas valide</string>
-    <string name="error_Group_Exist">Impossible de créer ce group ,un group possedant le
+    <string name="error_email_invalid">Cette adresse mail n\'est pas valide</string>
+    <string name="error_group_exist">Impossible de créer ce group ,un group possedant le
         même nom existe </string>
 
     <string name="button_submit">Valider</string>
 
     <string name="media_13_circle_read_true"> ce contenu a été signalé par la communauté ,
         d\'aprés vos preference de compte vous pourrez continuer a intéragir avec eux</string>
-    <string name="media_13_circle_read_false_alternativeOne"> ce contenu a été signalé par la
+    <string name="media_13_circle_read_false_alternative_one"> ce contenu a été signalé par la
         communauté ,
         d\'aprés vos preference de compte vous avez choisir de ne pas  intéragir avec eux</string>
-    <string name="media_13_circle_read_false_debut"> certain contenu ont été signalés par la
-        communauté . </string>
-    <string name="media_13_circle_read_false_fin"> d\'aprés vos preference de compte vous avez
-        choisir de ne pas  intéragir avec eux </string>
+    <!-- Le bandeau de la liste des groupes : %1$d groupes signalés sont masqués -->
+    <string name="groups_reported_banner">certain contenu ont été signalés par la communauté . (%1$d)
+        d\'aprés vos preference de compte vous avez choisir de ne pas  intéragir avec eux</string>
 
-    <string name="Error_load_Message_title">Aucun message à afficher dans ce group</string>
+    <string name="error_load_message_title">Aucun message à afficher dans ce group</string>
 
-    <string name="Error_chat_Other">Une erreur inconnue s\'est produite, veuillez retenter
+    <string name="error_chat_other">Une erreur inconnue s\'est produite, veuillez retenter
         !</string>
 
-    <string name="Count_Message_User_inf_100">Félicitation votre message a été posté,  ceci était
-        le </string>
-    <string name="Count_Message_User_inf_100_fin"> message(s)</string>
-    <string name="Count_Message_User_inf_150">Incroyable vous avez écrit plus de 100 messages,
-        voici le nombre exact de message(s) que vous avez écrit </string>
-    <string name="Count_Message_User_sup_150">vous êtes un surhomme vous avez écrit plus de 150 messages,
-        pensez à faire une petite pause (tout de même),  votre nombre de message(s) est de
-    </string>
+    <!-- La bulle félicite l'utilisateur pour le nombre de messages qu'il a écrits (%1$d) : un premier palier,
+         puis 100 et 150 -->
+    <plurals name="message_count_first">
+        <item quantity="one">Félicitation votre message a été posté,  ceci était le %1$d message</item>
+        <item quantity="other">Félicitation votre message a été posté,  ceci était le %1$d messages</item>
+    </plurals>
+    <plurals name="message_count_hundred">
+        <item quantity="one">Incroyable vous avez écrit plus de 100 messages,
+            voici le nombre exact de message que vous avez écrit %1$d</item>
+        <item quantity="other">Incroyable vous avez écrit plus de 100 messages,
+            voici le nombre exact de messages que vous avez écrit %1$d</item>
+    </plurals>
+    <plurals name="message_count_record">
+        <item quantity="one">vous êtes un surhomme vous avez écrit plus de 150 messages,
+            pensez à faire une petite pause (tout de même),  votre nombre de message est de %1$d</item>
+        <item quantity="other">vous êtes un surhomme vous avez écrit plus de 150 messages,
+            pensez à faire une petite pause (tout de même),  votre nombre de messages est de %1$d</item>
+    </plurals>
 
-    <string name="user_circle_warning_13ème_debut">attention vous avez </string>
-    <string name="user_circle_warning_13ème_fin">signalement pour cela vous avez été placé
-        dans le 13ème cercle , vos droits son restrain</string>
-    <string name="user_circle_avantage_son_debut">intégrer  des sons de </string>
-    <string name="user_circle_avantage_video_debut">intégrer des vidéos de </string>
-    <string name="user_circle_avantage_son_video_fin"> minutes dans les messages </string>
-    <string name="user_circle_avantage_image_debut">intégrer  des images de </string>
-    <string name="user_circle_avantage_image_fin"> mb dans les messages</string>
+    <!-- Les événements du groupe affichés dans la bulle (voir serviceGroup) : %1$s est le nom de l'utilisateur,
+         %2$s celui du groupe ou la nouvelle valeur -->
+    <string name="user_unknown">un inconnu</string>
+    <string name="group_event_user_left">%1$s vient de ce deconnecter sur le group : %2$s</string>
+    <string name="group_event_name_changed">%1$s a changé de nom pour %2$s</string>
+    <string name="group_event_signature_changed">%1$s a changé de signature</string>
+    <string name="group_event_read13_applied">%1$s application de vos preference sur la lecture des contenus du 13 cercle</string>
+    <string name="group_event_user_connected">%1$s .Vient de se connecter .</string>
+    <string name="group_event_welcome">%1$s .Bienvenue nous preparons quelques elements avant de vous de connecter</string>
+    <string name="group_event_connected">%1$s .Connection reussie , vous pouvez maintenant discuter en toutes tranquilité</string>
+    <string name="group_event_message_updated">Une update message d\'%1$s sur le groupe %2$s</string>
+    <string name="group_event_typing">%1$s se prepare a envoyé un message sur le groupe %2$s</string>
+    <string name="group_event_new_message">Un nouveau message d\'%1$s sur le groupe %2$s</string>
+    <string name="group_event_action_update">voir l\'update</string>
+    <string name="group_event_action_open">acceder au group</string>
+    <string name="group_event_action_message">voir le message</string>
 
-    <string name="user_circle_avantage_nb_user">créer des groupes privés de :</string>
-    <string name="user_circle_avantage_nb_user_suite">personnes</string>
-    <string name="user_circle_avantage_number">Le nombre de médias par message peut-être de
-    </string>
-    <string name="user_circle_avantage_number_suite"> média </string>
-    <string name="user_circle_avantage_time_hours"> heure(s)</string>
-    <string name="user_circle_avantage_time_display">Afficher des messages de : </string>
+    <!-- L'écran Cercle du profil (voir CircleRulesText) : %1$d est le nombre de signalements, puis la valeur
+         de l'avantage, dans l'unité du texte -->
+    <plurals name="circle_warning_13th">
+        <item quantity="one">attention vous avez %1$d signalement pour cela vous avez été placé
+            dans le 13ème cercle , vos droits son restrain</item>
+        <item quantity="other">attention vous avez %1$d signalements pour cela vous avez été placé
+            dans le 13ème cercle , vos droits son restrain</item>
+    </plurals>
+    <string name="circle_advantage_image">intégrer des images de %1$d mb dans les messages</string>
+    <plurals name="circle_advantage_video">
+        <item quantity="one">intégrer des vidéos de %1$d minute dans les messages</item>
+        <item quantity="other">intégrer des vidéos de %1$d minutes dans les messages</item>
+    </plurals>
+    <plurals name="circle_advantage_sound">
+        <item quantity="one">intégrer des sons de %1$d minute dans les messages</item>
+        <item quantity="other">intégrer des sons de %1$d minutes dans les messages</item>
+    </plurals>
+    <plurals name="circle_advantage_number">
+        <item quantity="one">Le nombre de médias par message peut-être de %1$d média</item>
+        <item quantity="other">Le nombre de médias par message peut-être de %1$d médias</item>
+    </plurals>
+    <plurals name="circle_advantage_users">
+        <item quantity="one">créer des groupes privés de : %1$d personne</item>
+        <item quantity="other">créer des groupes privés de : %1$d personnes</item>
+    </plurals>
+    <plurals name="circle_advantage_hours">
+        <item quantity="one">Afficher des messages de : %1$d heure</item>
+        <item quantity="other">Afficher des messages de : %1$d heures</item>
+    </plurals>
 
     <string name="info_list_update_message_group">liste des modification de ce message</string>
 
     <string name="button_info_ignored">Ignorer l\'info</string>
 
 
-    <string name="requestPrivateGroup">envoyer un demande de suivi au group</string>
-    <string name="inviteGroup">me connecter au group en tan qu\'invité</string>
+    <string name="request_private_group">envoyer un demande de suivi au group</string>
+    <string name="invite_group">me connecter au group en tan qu\'invité</string>
 
 
     <string name="vote_disabled_autor">Vous ne pouvez pas voter vos propres messages</string>
@@ -305,7 +371,7 @@
     <string name="report_group_disabled_friend_request">signalement déjà enregistré, vous ne
         pouvez plus signalé ce group</string>
 
-    <string name="listUserGroup">Liste des utilisateur connecté a ce group ( si ce group
+    <string name="list_user_group">Liste des utilisateur connecté a ce group ( si ce group
         est Private , liste complete des utilisteur avec leurs status acess )</string>
 
     <string name="vote_disabled_friend_true_request">Vote déjà enregistré, vous ne pouvez plus
@@ -313,31 +379,27 @@
 
     <string name="vote_enabled">Voter pour ce message</string>
 
-    <string name="Quite_groupe_Title">Quitter le groupe </string>
-    <string name="Quite_groupe_descriptif">Voulez vous vraiment quitter le groupe </string>
-    <string name="Quite_groupe_descriptif_fin">Tout retour en arrière sera impossible</string>
+    <string name="quite_groupe_title">Quitter le groupe </string>
+    <!-- La confirmation pour quitter un groupe : %1$s est le nom du groupe -->
+    <string name="group_leave_message">Voulez vous vraiment quitter le groupe %1$s Tout retour en arrière sera impossible</string>
 
 
-    <string-array name="actionResultGroupSuivi">
-        <item>réussite de l\'opération relecture connection à vos groupes suivis, attendez s\'il
-            vous plait</item>
-        <item>niveau de droit insufisant ,impossible de continué</item>
-        <item>vous ne possedé pas de droit acess a cette action ,impossible de continué</item>
-        <item>nombre maximum d\'utilisateur déja ateint ,impossible de continué</item>
-        <item>echec par nombre (etes vous sur d\'avoir suivis les regles),impossible de
-            continué</item>
-        <item>action non permise dans ce type de group,impossible de continué</item>
-        <item>erreur improbable veuiller retanté ulterieurement,impossible de continué</item>
-    </string-array>
+    <!-- Pourquoi le serveur a refusé une action sur un groupe suivi (voir fonctionActionGroupSuivi) -->
+    <string name="group_action_refused_law_level">niveau de droit insufisant ,impossible de continué</string>
+    <string name="group_action_refused_no_access">vous ne possedé pas de droit acess a cette action ,impossible de continué</string>
+    <string name="group_action_refused_max_users">nombre maximum d\'utilisateur déja ateint ,impossible de continué</string>
+    <string name="group_action_refused_count">echec par nombre (etes vous sur d\'avoir suivis les regles),impossible de
+        continué</string>
+    <string name="group_action_refused_not_allowed">action non permise dans ce type de group,impossible de continué</string>
+    <string name="group_action_refused_unknown">erreur improbable veuiller retanté ulterieurement,impossible de continué</string>
 
-    <string-array name="registerResultGroupSuivi">
-        <item>connection impossible ,bannissement detecter sur le group </item>
-        <item>connection impossible ,inscription incomplete sur le group </item>
-        <item>connection impossible ,inscription suprimé sur le group </item>
-        <item>connection impossible ,niveau de droit incompatible</item>
-        <item>connection impossible ,trop d\'utilisteur  sur le group </item>
-        <item>connection impossible ,erreur oscurs sur le group</item>
-    </string-array>
+    <!-- Pourquoi un groupe suivi ne s'ouvre pas à la connexion : %1$s est le nom du groupe -->
+    <string name="group_register_banned">connection impossible ,bannissement detecter sur le group %1$s</string>
+    <string name="group_register_request">connection impossible ,inscription incomplete sur le group %1$s</string>
+    <string name="group_register_deleted">connection impossible ,inscription suprimé sur le group %1$s</string>
+    <string name="group_register_law_level">connection impossible ,niveau de droit incompatible %1$s</string>
+    <string name="group_register_too_many">connection impossible ,trop d\'utilisteur  sur le group %1$s</string>
+    <string name="group_register_unknown">connection impossible ,erreur oscurs sur le group %1$s</string>
 
 
     <string-array name="spiner_setting">
@@ -355,141 +417,117 @@
     </string-array>
 
 
-    <string-array name="value_notification_service_upload">
-        <item>Service de transfert de fichier </item>
-        <item>Service</item>
-        <item>transfert en cours </item>
-        <item> fin du transfert .Merci d\'utiliser T8</item>
-    </string-array>
+    <!-- Le transfert de fichiers (serviceUploadFile) : le canal de notification, puis la notification ;
+         %1$s est le nom du fichier -->
+    <string name="upload_channel_name">Service de transfert de fichier</string>
+    <string name="upload_notification_title">Service</string>
+    <string name="upload_notification_text">transfert en cours de\n%1$s</string>
+    <!-- Le transfert a échoué : %1$s est le fichier, %2$s la raison -->
+    <string name="upload_failed_named">%1$s : %2$s</string>
 
-    <string-array name="value_notification_service_group">
-        <item>Connection au service global</item>
-        <item>recherche de connectivité au service global</item>
-        <item>reussite de connection au service global</item>
-        <item>perte de connection au service global</item>
-        <item>Arreter le service </item>
-        <item>Relancer le service </item>
-        <item>En attente de connection au service de groupe</item>
-        <item>reussite de connection au service de groupe</item>
-        <!-- [8] à [10] : l'écran principal lit maintenant service_state_connected, _failed et _stopped ;
-             ils restent pour ne pas décaler [11], lu par index dans serviceGroup -->
-        <item>Etat du service global : fonctionnel</item>
-        <item>Etat du service global : disfonctionnel</item>
-        <item>Etat du service global : arrété</item>
-        <item>Afficher le bubble group</item>
-
-    </string-array>
+    <!-- Les services de T8 : le titre et le canal de leur notification permanente, puis son texte et ses actions -->
+    <string name="notification_title_websocket">T8 Service WebSocket</string>
+    <string name="notification_channel_websocket">WebSocket Service</string>
+    <string name="notification_title_group">T8 Service group</string>
+    <string name="notification_global_searching">recherche de connectivité au service global</string>
+    <string name="notification_global_connected">reussite de connection au service global</string>
+    <string name="notification_global_lost">perte de connection au service global</string>
+    <string name="notification_global_stop">Arreter le service</string>
+    <string name="notification_global_restart">Relancer le service</string>
+    <string name="notification_group_waiting">En attente de connection au service de groupe</string>
+    <string name="notification_group_connected">reussite de connection au service de groupe</string>
+    <string name="notification_group_show_bubble">Afficher le bubble group</string>
 
 
-    <string-array name="value_name_purchase">
-        <item>Acheter le cercle </item>
-        <item>Taille d\'envoi lié a ce cercle</item>
-        <item>Nombre de médias lié par ce cercle </item>
-        <item>Nombre d\'utilisateurs par forum private lié à ce cercle</item>
-        <item>Temps de d\'affichage lié à ce cercle</item>
-        <item>Ce cercle n\'est pas encore disponible ,il le sera dans une prochaine update</item>
-    </string-array>
-
-    <string-array name="newRewardCircle">
-        <item>posséder ce cercle vous permettra de debloquer :</item>
-        <item>-la modification de vos messages</item>
-        <item>-l\'envoi d\'image dans les group</item>
-        <item>-l\'envoi de son dans les group</item>
-        <item>-l\'envoi de video dans les group</item>
-        <item>-la creation de group protected </item>
-        <item>-la creation de group private </item>
-    </string-array>
-
-    <string-array name="value_group_descriptif">
-        <item>Appartient au cercle </item>
-        <item> etant sa signature</item>
-        <item>Points</item>
-        <item>a ecrit </item>
-        <item>message(s) au court des 24 heures</item>
-        <item>Ce groupe nommé</item>
-        <item>Possede comme descriptif</item>
-        <item>date de creation </item>
-        <item>message(s) depuis sa creation</item>
-        <item>nombre de participant au group </item>
-        <item>id unique du group </item>
-    </string-array>
+    <!-- La boutique de cercles (voir PurchaseLabels) : ce que débloque un cercle, une ligne par droit -->
+    <string name="purchase_reward_header">posséder ce cercle vous permettra de debloquer :</string>
+    <string name="purchase_reward_modif_message">-la modification de vos messages</string>
+    <string name="purchase_reward_image">-l\'envoi d\'image dans les group</string>
+    <string name="purchase_reward_sound">-l\'envoi de son dans les group</string>
+    <string name="purchase_reward_video">-l\'envoi de video dans les group</string>
+    <string name="purchase_reward_protected_group">-la creation de group protected</string>
+    <string name="purchase_reward_private_group">-la creation de group private</string>
+    <!-- Les articles d'un cercle acquis -->
+    <string name="purchase_item_size">Taille d\'envoi lié a ce cercle</string>
+    <string name="purchase_item_media_count">Nombre de médias lié par ce cercle</string>
+    <string name="purchase_item_users">Nombre d\'utilisateurs par forum private lié à ce cercle</string>
+    <string name="purchase_item_time">Temps de d\'affichage lié à ce cercle</string>
+    <string name="purchase_circle_unavailable">Ce cercle n\'est pas encore disponible ,il le sera dans une prochaine update</string>
 
     <string name="group_connect_invit">connexion au groupe en tant qu\'invité</string>
-    <string name="BannedUser">bannir ou rejeter la request cet utilisateur</string>
-    <string name="AcceptUser">Accepter la request de cet utilisateur</string>
+    <string name="banned_user">bannir ou rejeter la request cet utilisateur</string>
+    <string name="accept_user">Accepter la request de cet utilisateur</string>
     <string name="user_status_suivi">membre du groupe</string>
     <string name="user_status_request">demande en attente</string>
     <string name="user_status_banned">banni du groupe</string>
     <string name="user_status_other">pas membre du groupe</string>
-    <string-array name="value_report">
-        <item>Attention tous signalement est publique (ici pas de delation anonyme) ,tous
-            signalement vous coute 10 points , de plus vous ne pouvez pas signalez un membre
-            possedant un cercle superieur au votre .</item>
-        <item>Vous vous aprétez a signaler </item>
-        <item>l\'utilisateur</item>
-        <item>le groupe </item>
-        <item>le message </item>
-        <item>appartenant a l\'utilisateur </item>
-        <item>possédant comme id </item>
-        <item>validez l\'ordre </item>
-        <item>
-            signalement impossible ,cet utilisateur possede un cercle qui vous est superieur
-            .L\'utilisateur
-        </item>
-        <item>
-            signalement impossible , ce message appartient a un utilisateur qui possede un cercle
-            qui vous est superieur .Le message
-        </item>
-        <item>
-            signalement impossible , ce group appartient a un utilisateur qui possede un cercle
-            qui vous est superieur .Le group
-        </item>
-        <item>
-            signalement impossible ,le signalement de ce group / message a déja eu lieu .vous ne
-            pouvez signaler qu\'une seule fois un tel contenue
-        </item>
-        <item>
-            signalement impossible ,le signalement de l\'utilisateur a déja eu lieu ces
-            derniere 24
-            heures par un membre de T8
-        </item>
-    </string-array>
-    <string-array name="value_reported">
-        <item>Ho no</item>
-        <item>En raison d\'un possible manquemant au régles de bonne conduite un membre de T8
-        vous a signalez .</item>
-        <item>Ceci est votre  </item>
-        <item>Signalement </item>
-        <item>heure(s)</item>
-        <item>Pas de souci une erreur peut  arriver vous retrouverai tous vos droits dans </item>
-        <item>Attention nous vous rappelons que 4 signalement conduis a une inscription
-            definitive dans le 13ème cercle
-            ,vous retrouverai tous vos droits dans</item>
-        <item>Trop tard vous avez obtenue 4 avertissement , vous appartenai desormés au 13ème
-            cercle .
-        </item>
-    </string-array>
+    <!-- Le dialogue de signalement. Chaque phrase de confirmation ou de refus nomme le contenu signalé
+         (%1$s…), puis son auteur ; le refus vaut quand l'auteur a un cercle supérieur au signaleur -->
+    <string name="report_dialog_warning">Attention tous signalement est publique (ici pas de delation anonyme) ,tous
+        signalement vous coute 10 points , de plus vous ne pouvez pas signalez un membre
+        possedant un cercle superieur au votre .</string>
+    <string name="report_dialog_validate">validez l\'ordre</string>
+    <string name="report_dialog_confirm_group">Vous vous aprétez a signaler le groupe %1$s possédant comme id %2$s
+        appartenant a l\'utilisateur %3$s possédant comme id %4$s</string>
+    <string name="report_dialog_refused_group">signalement impossible , ce group appartient a un utilisateur qui
+        possede un cercle qui vous est superieur .Le group\n%1$s possédant comme id %2$s
+        appartenant a l\'utilisateur %3$s possédant comme id %4$s</string>
+    <string name="report_dialog_confirm_message">Vous vous aprétez a signaler le message possédant comme id %1$s
+        appartenant a l\'utilisateur %2$s possédant comme id %3$s</string>
+    <string name="report_dialog_refused_message">signalement impossible , ce message appartient a un utilisateur
+        qui possede un cercle qui vous est superieur .Le message possédant comme id %1$s
+        appartenant a l\'utilisateur %2$s possédant comme id %3$s</string>
+    <string name="report_dialog_confirm_user">Vous vous aprétez a signaler l\'utilisateur %1$s possédant comme id %2$s</string>
+    <string name="report_dialog_refused_user">signalement impossible ,cet utilisateur possede un cercle qui vous est
+        superieur .L\'utilisateur %1$s possédant comme id %2$s</string>
+    <string name="report_dialog_already_content">signalement impossible ,le signalement de ce group / message a déja eu lieu .vous ne
+        pouvez signaler qu\'une seule fois un tel contenue</string>
+    <string name="report_dialog_already_user">signalement impossible ,le signalement de l\'utilisateur a déja eu lieu ces
+        derniere 24 heures par un membre de T8</string>
+    <!-- Le décompte avant la fermeture de T8 : %1$d secondes -->
+    <string name="timer_remaining_start">%1$d\nsecondes restantes</string>
+    <string name="timer_remaining">%1$ds\nrestantes</string>
+    <!-- Les onglets de la fiche publique -->
+    <string name="public_info_tab_user">info user</string>
+    <string name="public_info_tab_group">info group</string>
+    <string name="public_info_tab_members">info user list</string>
+    <string name="public_info_tab_message">info message</string>
+    <!-- Ce que voit un utilisateur signalé (voir ReportedText) : la raison, puis la sanction -->
+    <string name="reported_title">Ho no</string>
+    <string name="reported_reason">En raison d\'un possible manquemant au régles de bonne conduite un membre de T8
+        vous a signalez .</string>
+    <!-- %1$d est un rang (« votre 2e signalement »), pas une quantité : pas de <plurals> -->
+    <string name="reported_short_ban" tools:ignore="PluralsCandidate">Ceci est votre %1$d Signalement\nPas de souci une erreur peut arriver vous
+        retrouverai tous vos droits dans %2$s</string>
+    <string name="reported_long_ban" tools:ignore="PluralsCandidate">Ceci est votre %1$d Signalement\nAttention nous vous rappelons que 4 signalement
+        conduis a une inscription definitive dans le 13ème cercle ,vous retrouverai tous vos droits dans %2$s</string>
+    <string name="reported_permanent">Trop tard vous avez obtenue 4 avertissement , vous appartenai desormés au 13ème
+        cercle .</string>
+    <plurals name="reported_hours">
+        <item quantity="one">%1$d heure</item>
+        <item quantity="other">%1$d heures</item>
+    </plurals>
+    <string name="reported_hours_under_one">moins d\'une heure</string>
+    <!-- Le décompte avant le redémarrage de T8, quand c'est l'utilisateur lui-même qui est signalé -->
+    <plurals name="reported_exit_days">
+        <item quantity="one">Dans 10 secondes l\'application redémarrera dans le mode 13ème cercles pour une
+            durée de %1$d jour .</item>
+        <item quantity="other">Dans 10 secondes l\'application redémarrera dans le mode 13ème cercles pour une
+            durée de %1$d jours .</item>
+    </plurals>
+    <string name="reported_exit_forever">Dans 10 secondes l\'application redémarrera dans le mode 13ème cercles pour une
+        durée de à vie .</string>
+    <!-- L'annonce, à tout le monde, qu'un autre utilisateur a été signalé ; l'auteur du signalement n'est
+         jamais nommé -->
+    <string name="reported_other_user">l\'utilisateur %1$s a été signalé.</string>
     <!-- le serveur ne reconnaît plus la session : jeton expiré ou révoqué -->
     <string name="session_expired_title">Session expirée</string>
     <string name="session_expired_message">Votre session a expiré. Reconnectez-vous pour reprendre là où vous en étiez.</string>
 
-    <!-- l'auteur d'un signalement n'est jamais nommé -->
-    <string-array name="value_reported_finish">
-        <item>l\'utilisateur </item>
-        <item> a été signalé.</item>
-        <item>vous venez d\'être signalé.</item>
-        <item>Dans 10 secondes l\'application redémarrera dans le mode 13ème cercles pour une
-        durée de </item>
-    </string-array>
-
-    <string-array name="errorServiceGlobal">
-        <item> Erreur Service manquant</item>
-        <item>Le fonctionnement de l\'envoie de message est dependant du service global selon
-            vos preferences vous aurez peut être à l\'activer manuellement</item>
-        <item> l\'activation du service global est fortement recommendé pour l\'envoie de la
-            mise ajour de votre profil
-            </item>
-    </string-array>
+    <!-- Le service global n'est pas prêt : titre, et ce que l'utilisateur doit faire pour modifier son profil -->
+    <string name="error_service_missing_title">Erreur Service manquant</string>
+    <string name="error_service_missing_profile">l\'activation du service global est fortement recommendé pour l\'envoie de la
+        mise ajour de votre profil</string>
 
 
     <!-- Décisions de connexion rendues par le serveur depuis la reprise des comptes par T10 -->
@@ -521,4 +559,23 @@
     <string name="logout_message">Votre session et les clés de vos groupes seront effacées de cet appareil. Il faudra vous reconnecter pour retrouver vos discussions.</string>
     <string name="logout_yes">Me déconnecter</string>
     <string name="logout_no">Rester connecté</string>
+    <!-- Le temps écoulé ou restant (voir ElapsedText) : « 2 ans3 jours4 h 05 min 03 sec », ou une tranche -->
+    <plurals name="time_years">
+        <item quantity="one">%1$d an</item>
+        <item quantity="other">%1$d ans</item>
+    </plurals>
+    <plurals name="time_days">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
+    <string name="time_hours_short">%1$d h</string>
+    <string name="time_minutes_short">%1$d min</string>
+    <!-- « sec » est une abréviation : elle ne s'accorde pas, pas de <plurals> -->
+    <string name="time_seconds_short" tools:ignore="PluralsCandidate">%1$d sec</string>
+    <string name="time_less_than_month">Il y a moins d\'un mois</string>
+    <string name="time_less_than_day">Il y a moins d\'un jour</string>
+    <string name="time_less_than_hour">Il y a moins d\'une heure</string>
+    <string name="time_about_minute">Il y a 1 minute environ</string>
+    <string name="time_few_seconds">Il y a quelques secondes</string>
+    <string name="time_unspecified">Temps non spécifié</string>
 </resources>

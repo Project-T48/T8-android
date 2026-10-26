@@ -286,7 +286,7 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
         cameraPartVideo captureVideo = new cameraPartVideo(common, this);
 
         timeRecord.setTextColor(context.getResources().getColor(R.color.color_Blue_Grey_var_4, null));
-        timeRecord.setText(context.getResources().getString(R.string.CameraFonctionCapture));
+        timeRecord.setText(context.getResources().getString(R.string.camera_fonction_capture));
 
         root.findViewById(R.id.font_texture_view).setAlpha(1);
         Display display = null;
@@ -309,7 +309,7 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
             referenceAction = false;
             VideoTurn = false;
             startingVideo = false;
-            timeRecord.setText(context.getResources().getString(R.string.CameraFonctionCapture));
+            timeRecord.setText(context.getResources().getString(R.string.camera_fonction_capture));
             MainAction.setBackground(context.getDrawable(R.drawable.camera_alt));
             other_media_button.setBackground(context.getDrawable(R.drawable.videocam));
         };
@@ -390,14 +390,14 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
         if (displayNoImageMedia) {
             other_media_button.setOnClickListener(v -> {
                 if (!referenceAction) {
-                    timeRecord.setText(context.getResources().getString(R.string.CameraFonctionVideo));
+                    timeRecord.setText(context.getResources().getString(R.string.camera_fonction_video));
                     MainAction.setBackground(context.getDrawable(R.drawable.videocam));
                     other_media_button.setBackground(context.getDrawable(R.drawable.camera_alt));
                     fonctionCaptureCamera.closeCamera();
                     captureVideo.openVideo();
                     referenceAction = true;
                 } else {
-                    timeRecord.setText(context.getResources().getString(R.string.CameraFonctionCapture));
+                    timeRecord.setText(context.getResources().getString(R.string.camera_fonction_capture));
                     MainAction.setBackground(context.getDrawable(R.drawable.camera_alt));
                     other_media_button.setBackground(context.getDrawable(R.drawable.videocam));
                     captureVideo.closeVideo();

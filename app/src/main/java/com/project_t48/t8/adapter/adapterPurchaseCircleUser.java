@@ -17,8 +17,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.enumClass.enumParamCircle;
 import com.projectt48.T6.enums.enumRefCircleCommon;
+import com.project_t48.t8.fonction.PurchaseLabels;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfaceNotifyCircleUserChange;
@@ -154,7 +154,7 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
         if (!circlePurchase.isCircle()) {
             if (circle.getPointEntry() == -1) {
                 // le cercle n'est pas encore proposé : seul ce message s'affiche
-                holder.textViewInfoReward.setText(context.getResources().getTextArray(R.array.value_name_purchase)[5]);
+                holder.textViewInfoReward.setText(R.string.purchase_circle_unavailable);
                 holder.ProgressBarPurchase.setEnabled(false);
                 holder.ProgressBarPurchase.setClickable(false);
                 holder.ProgressBarPurchase.setVisibility(View.GONE);
@@ -167,31 +167,15 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
             if (rewards == null || rewards.isEmpty()) {
                 holder.textViewInfoReward.setVisibility(View.GONE);
             } else {
-                final String[] labels = context.getResources().getStringArray(R.array.newRewardCircle);
-                StringBuilder compilTxt = new StringBuilder();
+                // l'en-tête, puis une ligne par droit que le cercle débloque ; un droit que l'application ne
+                // sait pas nommer n'ajoute rien
+                final StringBuilder compilTxt = new StringBuilder(context.getString(R.string.purchase_reward_header));
                 for (String newReward : rewards) {
-                    if (newReward.equals(enumParamCircle.modifMessage.name())) {
-                        compilTxt.append("\n").append(labels[1]);
-                    }
-                    if (newReward.equals(enumParamCircle.imageMedia.name())) {
-                        compilTxt.append("\n").append(labels[2]);
-                    }
-                    if (newReward.equals(enumParamCircle.sonMedia.name())) {
-                        compilTxt.append("\n").append(labels[3]);
-                    }
-                    if (newReward.equals(enumParamCircle.videoMedia.name())) {
-                        compilTxt.append("\n").append(labels[4]);
-                    }
-                    if (newReward.equals(enumParamCircle.createProtectedGroup.name())) {
-                        compilTxt.append("\n").append(labels[5]);
-                    }
-                    if (newReward.equals(enumParamCircle.createPrivateGroup.name())) {
-                        compilTxt.append("\n").append(labels[6]);
-                    }
-
+                    final int label = PurchaseLabels.reward(newReward);
+                    if (label != 0) compilTxt.append('\n').append(context.getString(label));
                 }
 
-                holder.textViewInfoReward.setText(String.format("%s%s", labels[0], compilTxt));
+                holder.textViewInfoReward.setText(compilTxt);
             }
 
         } else {
@@ -208,16 +192,13 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
     private ArrayList<ModelItemPurchase> CompileModelItemPurchase(@NonNull modelCircle circle) {
         ArrayList<ModelItemPurchase> itemPurchases = new ArrayList<>();
 
-        final String[] names = context.getResources().getStringArray(R.array.value_name_purchase);
-        final enumRefCircleCommon[] refs = enumRefCircleCommon.values();
-        // le serveur peut annoncer plus d'articles que les libellés et les références n'en connaissent
-        final int count = Math.min(circle.getNbItemCircle(), Math.min(names.length, refs.length) - 1);
+        // le serveur peut annoncer plus d'articles que l'application n'en nomme
         ModelItemPurchase itemPurchase;
-        for (int i = 0; i < count; i++) {
+        for (enumRefCircleCommon reference : PurchaseLabels.items(circle.getNbItemCircle())) {
 
             itemPurchase = new ModelItemPurchase();
-            itemPurchase.setNameItem(names[i + 1]);
-            itemPurchase.setReferenceItem(refs[i + 1]);
+            itemPurchase.setNameItem(context.getString(PurchaseLabels.item(reference)));
+            itemPurchase.setReferenceItem(reference);
 
             itemPurchase.setIdCircle(circle.getIdCircle());
             itemPurchases.add(itemPurchase);

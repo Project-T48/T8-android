@@ -15,7 +15,7 @@
         <item
             android:id="@+id/drawer_new_group"
             android:icon="@drawable/add"
-            android:title="@string/item_menu_newGroup" />
+            android:title="@string/item_menu_new_group" />
 
         <item
             android:id="@+id/drawer_news"

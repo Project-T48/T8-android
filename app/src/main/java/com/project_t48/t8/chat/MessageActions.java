@@ -103,7 +103,7 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
 
                                     @Override
                                     public void onFailure(@Nullable String raison) {
-                                        showError(R.string.Error_chat_Other, Snackbar.LENGTH_SHORT);
+                                        showError(R.string.error_chat_other, Snackbar.LENGTH_SHORT);
                                     }
                                 });
                     });
@@ -124,7 +124,7 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
 
                                 @Override
                                 public void onFailure(@Nullable String raison) {
-                                    showError(R.string.Error_chat_Other, Snackbar.LENGTH_SHORT);
+                                    showError(R.string.error_chat_other, Snackbar.LENGTH_SHORT);
                                 }
                             });
                 }
@@ -155,7 +155,7 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
 
                     @Override
                     public void onFailure(@Nullable String raison) {
-                        showError(R.string.error_text_InsertMessage, duration);
+                        showError(R.string.error_text_insert_message, duration);
                     }
                 });
     }

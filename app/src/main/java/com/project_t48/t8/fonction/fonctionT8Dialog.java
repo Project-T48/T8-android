@@ -76,7 +76,6 @@ import com.project_t48.t8.webSocket.webSocketHiF;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
-import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -269,17 +268,17 @@ public class fonctionT8Dialog extends AppCompatActivity {
 
         customProgressBar = viewotherlayout.findViewById(R.id.barTimerDialog);
         customProgressBar.setProgress(0);
-        customProgressBar.setTextDisplay(timeSecond + "\n secondes restantes");
+        customProgressBar.setTextDisplay(context.getString(R.string.timer_remaining_start, timeSecond));
 
         new CountDownTimer(timeSecond * 1000L, 1000) {
             public void onTick(long millisUntilFinished) {
                 timeCount[0]++;
-                customProgressBar.setTextDisplay(timeSecond - timeCount[0] + "s \n restantes");
+                customProgressBar.setTextDisplay(context.getString(R.string.timer_remaining, timeSecond - timeCount[0]));
                 customProgressBar.setProgress((timeCount[0] * 100) / timeSecond);
             }
 
             public void onFinish() {
-                customProgressBar.setTextDisplay("0 s\n restantes");
+                customProgressBar.setTextDisplay(context.getString(R.string.timer_remaining, 0));
                 customProgressBar.setProgress(100);
                 alertDialog.dismiss();
                 if (action != null) action.run();
@@ -360,17 +359,17 @@ public class fonctionT8Dialog extends AppCompatActivity {
         infos.add(new modelPublicInfo(userWs, userGroup, null, null, modelPublicInfo.User));
 
         TabLayout tabLayout = view.findViewById(R.id.tabLayout);
-        tabLayout.addTab(modificationInterface.setTab("info user", "user", tabLayout), true);
+        tabLayout.addTab(modificationInterface.setTab(context.getString(R.string.public_info_tab_user), "user", tabLayout), true);
 
         if (group != null) {
-            tabLayout.addTab(modificationInterface.setTab("info group", "createGroup", tabLayout));
+            tabLayout.addTab(modificationInterface.setTab(context.getString(R.string.public_info_tab_group), "createGroup", tabLayout));
             infos.add(new modelPublicInfo(userWs, userGroup, message, group, modelPublicInfo.Group));
 
-            tabLayout.addTab(modificationInterface.setTab("info user list", "listUserGroup", tabLayout));
+            tabLayout.addTab(modificationInterface.setTab(context.getString(R.string.public_info_tab_members), "listUserGroup", tabLayout));
             infos.add(new modelPublicInfo(userWs, userGroup, message, group, modelPublicInfo.UserGroup));
         }
         if (message != null) {
-            tabLayout.addTab(modificationInterface.setTab("info message", "createMessage", tabLayout));
+            tabLayout.addTab(modificationInterface.setTab(context.getString(R.string.public_info_tab_message), "createMessage", tabLayout));
             infos.add(new modelPublicInfo(userWs, userGroup, message, group, modelPublicInfo.Message));
         }
 
@@ -413,7 +412,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         modelCircle circleUserRequest = new fonctionCompilCircleRule(info.getUserWs().getIdUser(), null).getActualCircle();
         modelCircle circleUserReport = new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getActualCircle();
 
-        String idReport, reportValue;
+        String idReport;
         enumRefReport nameOfModule;
         boolean circleAccept = true;
 
@@ -431,65 +430,35 @@ public class fonctionT8Dialog extends AppCompatActivity {
         TextView infoReport = parentLayout.findViewById(R.id.infoReport);
         Button send = parentLayout.findViewById(R.id.validationReport);
 
-        warningReport.setText(context.getResources().getTextArray(R.array.value_report)[0]);
-        send.setText(context.getResources().getTextArray(R.array.value_report)[7]);
+        warningReport.setText(R.string.report_dialog_warning);
+        send.setText(R.string.report_dialog_validate);
+
+        // un membre ne signale pas un contenu dont l'auteur a un cercle supérieur au sien : le dialogue le dit
+        // au lieu de demander confirmation, et le bouton reste éteint
+        if (circleUserReport.getLawLevel() > circleUserRequest.getLawLevel()) circleAccept = false;
 
         if (info.getGroup() != null) {
-            if (circleUserReport.getLawLevel() > circleUserRequest.getLawLevel()) {
-                circleAccept = false;
-                reportValue = context.getResources().getStringArray(R.array.value_report)[10] + "\n";
-            } else {
-                reportValue = context.getResources().getStringArray(R.array.value_report)[1] + " " + context.getResources().getStringArray(R.array.value_report)[3];
-            }
-
             nameOfModule = enumRefReport.group;
             idReport = info.getGroup().getIdGroup();
-            infoReport.setText(MessageFormat.format("{0} {1} {2} {3} {4} {5} {6} {7}",
-                    reportValue,
-                    info.getGroup().getName(), // name
-                    context.getResources().getTextArray(R.array.value_report)[6], // possédant comme id
-                    info.getGroup().getIdGroup(),
-                    context.getResources().getTextArray(R.array.value_report)[5], // de l\'utilisateur
-                    info.getUserInfo().getName(),
-                    context.getResources().getTextArray(R.array.value_report)[6], // possédant comme id
-                    info.getUserInfo().getIdUser()
-            ));
+            infoReport.setText(context.getString(
+                    circleAccept ? R.string.report_dialog_confirm_group : R.string.report_dialog_refused_group,
+                    info.getGroup().getName(), info.getGroup().getIdGroup(),
+                    info.getUserInfo().getName(), info.getUserInfo().getIdUser()));
 
         } else if (info.getMessageGroup() != null) {
-            if (circleUserReport.getLawLevel() > circleUserRequest.getLawLevel()) {
-                circleAccept = false;
-                reportValue = context.getResources().getStringArray(R.array.value_report)[9];
-            } else {
-                reportValue = context.getResources().getStringArray(R.array.value_report)[1] + " " + context.getResources().getStringArray(R.array.value_report)[2];
-            }
-
             nameOfModule = enumRefReport.media;
             idReport = info.getMessageGroup().getIdMessage();
-            infoReport.setText(MessageFormat.format("{0} {1} {2} {3} {4} {5} {6}",
-                    reportValue,
-                    context.getResources().getTextArray(R.array.value_report)[6], // possédant comme id
+            infoReport.setText(context.getString(
+                    circleAccept ? R.string.report_dialog_confirm_message : R.string.report_dialog_refused_message,
                     info.getMessageGroup().getIdMessage(),
-                    context.getResources().getTextArray(R.array.value_report)[5], // de l\'utilisateur
-                    info.getUserInfo().getName(),
-                    context.getResources().getTextArray(R.array.value_report)[6], // possédant comme id
-                    info.getUserInfo().getIdUser()
-            ));
+                    info.getUserInfo().getName(), info.getUserInfo().getIdUser()));
 
         } else {
-            if (circleUserReport.getLawLevel() > circleUserRequest.getLawLevel()) {
-                circleAccept = false;
-                reportValue = context.getResources().getStringArray(R.array.value_report)[8];
-            } else {
-                reportValue = context.getResources().getStringArray(R.array.value_report)[1] + " " + context.getResources().getTextArray(R.array.value_report)[2];
-            }
             nameOfModule = user;
             idReport = "";
-            infoReport.setText(MessageFormat.format("{0} {1} {2} {3}",
-                    reportValue,
-                    info.getUserInfo().getName(),
-                    context.getResources().getTextArray(R.array.value_report)[6], // possédant comme id
-                    info.getUserInfo().getIdUser()
-            ));
+            infoReport.setText(context.getString(
+                    circleAccept ? R.string.report_dialog_confirm_user : R.string.report_dialog_refused_user,
+                    info.getUserInfo().getName(), info.getUserInfo().getIdUser()));
         }
         if (circleAccept) {
             final AlertDialog dialog = alertDialog;
@@ -506,11 +475,11 @@ public class fonctionT8Dialog extends AppCompatActivity {
                                 // la boîte ne se ferme que sur un signalement parti : elle se fermait aussi
                                 // dans les deux cas de refus, avant que le message soit lu
                                 if ("reportExist".equals(reportRequest)) {
-                                    warningReport.setText(context.getResources().getStringArray(R.array.value_report)[11]);
+                                    warningReport.setText(R.string.report_dialog_already_content);
                                     warningReport.startAnimation(AnimationUtils.loadAnimation(context, R.anim.vibration_text));
                                     customView.startAnimation(AnimationUtils.loadAnimation(context, R.anim.vibration_ecran));
                                 } else if ("userDate".equals(reportRequest)) {
-                                    warningReport.setText(context.getResources().getStringArray(R.array.value_report)[12]);
+                                    warningReport.setText(R.string.report_dialog_already_user);
                                     warningReport.startAnimation(AnimationUtils.loadAnimation(context, R.anim.vibration_text));
                                     customView.startAnimation(AnimationUtils.loadAnimation(context, R.anim.vibration_ecran));
                                 } else //si le report est passer on envoi au server l'ordre d'update .
@@ -588,7 +557,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         icon.setBounds(0, 0, WandH, WandH);
         Button send_display_photo_release = layoutContentPopup.findViewById(R.id.send_display_photo_release);
         send_display_photo_release.setCompoundDrawables(icon, null, null, null);
-        send_display_photo_release.setText(context.getResources().getText(R.string.Camera_send));
+        send_display_photo_release.setText(context.getResources().getText(R.string.camera_send));
         // dans le dossier privé de l'application, pas dans la galerie publique (voir getCaptureDirectory)
         File file = new File(fonctionUserPreferences.getCaptureDirectory(), fonctionIdUtil.generate(enumLength.idShort) + ".jpg");
         send_display_photo_release.setOnClickListener(v -> {
@@ -605,7 +574,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         icon.setBounds(0, 0, WandH, WandH);
         Button add_message_display_photo_release = layoutContentPopup.findViewById(R.id.add_message_display_photo_release);
         add_message_display_photo_release.setCompoundDrawables(null, null, icon, null);
-        add_message_display_photo_release.setText(context.getResources().getText(R.string.Camera_prepare));
+        add_message_display_photo_release.setText(context.getResources().getText(R.string.camera_prepare));
         add_message_display_photo_release.setOnClickListener(v -> {
             if (!fonctionProtectedUser.save(file, imageEncode)) {
                 fonctionSnackBarService.make(context, context.getString(R.string.camera_photo_save_failed), Snackbar.LENGTH_SHORT).show();
@@ -669,7 +638,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         icon.setBounds(0, 0, WandH, WandH);
         Button send_display_video_release = layoutContentPopup.findViewById(R.id.send_display_video_release);
         send_display_video_release.setCompoundDrawables(icon, null, null, null);
-        send_display_video_release.setText(context.getResources().getText(R.string.Camera_send));
+        send_display_video_release.setText(context.getResources().getText(R.string.camera_send));
         send_display_video_release.setOnClickListener(v -> {
             dialog.dismiss();
             camera.CameraAction(true, enumRefMedia.simpleVideo, mediaFile);
@@ -680,7 +649,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         icon.setBounds(0, 0, WandH, WandH);
         Button add_message_display_video_release = layoutContentPopup.findViewById(R.id.add_message_display_video_release);
         add_message_display_video_release.setCompoundDrawables(null, null, icon, null);
-        add_message_display_video_release.setText(context.getResources().getText(R.string.Camera_prepare));
+        add_message_display_video_release.setText(context.getResources().getText(R.string.camera_prepare));
         add_message_display_video_release.setOnClickListener(v -> {
             dialog.dismiss();
             camera.CameraAction(false, enumRefMedia.simpleVideo, mediaFile);
@@ -800,9 +769,8 @@ public class fonctionT8Dialog extends AppCompatActivity {
 
         int titre_value;
         String message_value;
-        titre_value = R.string.Quite_groupe_Title;
-        message_value =
-                context.getString(R.string.Quite_groupe_descriptif) + " " + group.getName() + " " + context.getString(R.string.Quite_groupe_descriptif_fin);
+        titre_value = R.string.quite_groupe_title;
+        message_value = context.getString(R.string.group_leave_message, group.getName());
 
         alertDialog = CreateDialogForPopupType(R.style.WindowAnimation_Slide,
                 android.graphics.Color.TRANSPARENT, R.drawable.info, R.color.color_Cyan_Light, titre_value, null, true);
@@ -860,8 +828,8 @@ public class fonctionT8Dialog extends AppCompatActivity {
      */
     public AlertDialog Popup_QuitteAction(@NonNull Activity activity, int titre_value, int message_value,
                                           @Nullable BackListener backListener) {
-        return Popup_QuitteAction(activity, titre_value, message_value, R.string.BackYesButton,
-                R.string.BackNoButton, backListener);
+        return Popup_QuitteAction(activity, titre_value, message_value, R.string.back_yes_button,
+                R.string.back_no_button, backListener);
     }
 
     /**
@@ -951,16 +919,16 @@ public class fonctionT8Dialog extends AppCompatActivity {
      */
     public void popupSettingReload(@NonNull Activity activity, boolean required_reload) {
 
-        alertDialog = CreateDialogForPopupType(R.style.WindowAnimation_Slide, android.graphics.Color.TRANSPARENT, R.drawable.device_information, R.color.color_Blue_Light, R.string.Setting_reload_Title, null, true);
+        alertDialog = CreateDialogForPopupType(R.style.WindowAnimation_Slide, android.graphics.Color.TRANSPARENT, R.drawable.device_information, R.color.color_Blue_Light, R.string.setting_reload_title, null, true);
 
         viewotherlayout = vi.inflate(R.layout.content_block_setting_reload, layoutContentPopup, false);
         button_reload = viewotherlayout.findViewById(R.id.button_reload);
         message = viewotherlayout.findViewById(R.id.text_reload);
 
         if (required_reload) {
-            button_reload.setText(R.string.Setting_reload_Button_reload);
-            message.setText(R.string.Setting_reload_Message_theme);
-            close.setText(R.string.Setting_reload_Button_exit);
+            button_reload.setText(R.string.setting_reload_button_reload);
+            message.setText(R.string.setting_reload_message_theme);
+            close.setText(R.string.setting_reload_button_exit);
             close.setOnClickListener(v -> {
                 alertDialog.cancel();
                 activity.finishAffinity();
@@ -977,9 +945,9 @@ public class fonctionT8Dialog extends AppCompatActivity {
                 activity.finish();
             });
         } else {
-            message.setText(R.string.Setting_reload_Message_liste);
-            button_reload.setText(R.string.Setting_reload_Button_reload);
-            close.setText(R.string.Setting_reload_Button_continute);
+            message.setText(R.string.setting_reload_message_liste);
+            button_reload.setText(R.string.setting_reload_button_reload);
+            close.setText(R.string.setting_reload_button_continute);
             close.setOnClickListener(v -> alertDialog.cancel());
             button_reload.setOnClickListener(v -> {
                 alertDialog.cancel();

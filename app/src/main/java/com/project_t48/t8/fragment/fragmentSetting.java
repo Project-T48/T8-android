@@ -24,7 +24,6 @@ import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfacePickerColor;
 
-import java.text.MessageFormat;
 
 /**
  * The type Fragment setting.
@@ -93,10 +92,6 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
      */
     private SeekBar SizeMessage;
     /**
-     * The Ressource.
-     */
-    private String Ressource;
-    /**
      * The Adapter.
      */
     private ArrayAdapter<CharSequence> adapter;
@@ -139,14 +134,12 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
         label_refresh = getView().findViewById(R.id.Label_titre_General_eco_internet);
         label_refresh.setText(R.string.setting_title_eco_internet);
 
-        Ressource = requireContext().getResources().getString(R.string.setting_label_refresh);
         label_refresh_time = getView().findViewById(R.id.label_refresh_time);
         refreshTimeLabel();
 
-        Ressource = requireContext().getResources().getString(R.string.setting_label_Size_import);
         label_Size_import = getView().findViewById(R.id.text_size_import_m_g);
 
-        label_Size_import.setText(MessageFormat.format("{0}{1}", Ressource, fonctionUserPreferences.getSizeImport()));
+        label_Size_import.setText(getString(R.string.setting_label_size_import, fonctionUserPreferences.getSizeImport()));
         SizeMessage = getView().findViewById(R.id.size_import_m_g);
         // le curseur va de 5 à 100 (100 par défaut)
         SizeMessage.setMin(5);
@@ -200,8 +193,7 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
         if (label_refresh_time == null || !isAdded()) return;
         // 0 : réglage jamais choisi, la période par défaut est de cinq minutes
         final int time = fonctionUserPreferences.getTimeRefresh() == 0 ? 300 : fonctionUserPreferences.getTimeRefresh();
-        final String label = requireContext().getResources().getString(R.string.setting_label_refresh);
-        label_refresh_time.setText(String.format("%s %s", label, DateUtils.formatElapsedTime(time)));
+        label_refresh_time.setText(getString(R.string.setting_label_refresh, DateUtils.formatElapsedTime(time)));
     }
 
     /**
@@ -275,7 +267,7 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
                 Size_spinner = progressChangedValue;
-                label_Size_import.setText(MessageFormat.format("{0}{1}", Ressource, Size_spinner));
+                label_Size_import.setText(getString(R.string.setting_label_size_import, Size_spinner));
                 // la taille d'import, pas la période de rafraîchissement : le curseur écrasait celle-ci
                 ListenerSubmit(enumSetting.sizeImport, Size_spinner);
             }

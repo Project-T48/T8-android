@@ -1,0 +1,81 @@
+package com.project_t48.t8.fonction;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
+
+import com.project_t48.t8.R;
+import com.project_t48.t8.enumClass.enumParamCircle;
+import com.projectt48.T6.enums.enumRefCircleCommon;
+
+/**
+ * Les libellés de la boutique de cercles : ce que débloque un cercle, et ce qu'un cercle acquis
+ * ajoute à chaque article.
+ *
+ * <h2>Pourquoi</h2>
+ * Les textes étaient des éléments de deux tableaux de ressources lus par position
+ * ({@code newRewardCircle[3]}, {@code value_name_purchase[i + 1]}) : le n-ième élément devait
+ * correspondre à la n-ième valeur d'une énumération, sans que rien ne le vérifie (RS-40). Insérer
+ * une valeur dans {@code enumRefCircleCommon} aurait affiché le texte « ce cercle n'est pas encore
+ * disponible » sur un article. Ici le lien se dit par le nom de la valeur.
+ */
+public final class PurchaseLabels {
+
+    /**
+     * Les articles d'un cercle acquis, dans l'ordre où l'écran les montre.
+     */
+    private static final enumRefCircleCommon[] ITEMS = {
+            enumRefCircleCommon.sizeExtraUser,
+            enumRefCircleCommon.numberExtraUser,
+            enumRefCircleCommon.numberUserConvers,
+            enumRefCircleCommon.timeDisplay,
+    };
+
+    private PurchaseLabels() {
+    }
+
+    /**
+     * Les articles qu'un cercle annonce, bornés à ceux que l'application sait nommer : le serveur peut
+     * en annoncer plus que les libellés n'en connaissent.
+     */
+    @NonNull
+    public static enumRefCircleCommon[] items(int announced) {
+        final int count = Math.max(0, Math.min(announced, ITEMS.length));
+        final enumRefCircleCommon[] items = new enumRefCircleCommon[count];
+        System.arraycopy(ITEMS, 0, items, 0, count);
+        return items;
+    }
+
+    /**
+     * Le libellé d'un article, ou 0 pour ce qui n'en est pas un (le cercle lui-même).
+     */
+    @StringRes
+    public static int item(@Nullable enumRefCircleCommon reference) {
+        if (reference == null) return 0;
+        return switch (reference) {
+            case sizeExtraUser -> R.string.purchase_item_size;
+            case numberExtraUser -> R.string.purchase_item_media_count;
+            case numberUserConvers -> R.string.purchase_item_users;
+            case timeDisplay -> R.string.purchase_item_time;
+            default -> 0;
+        };
+    }
+
+    /**
+     * La ligne qui annonce un droit que le cercle débloque, ou 0 pour un droit que l'application ne
+     * sait pas nommer (un serveur plus récent que l'application).
+     *
+     * @param reward le nom d'une valeur de {@link enumParamCircle}, tel que le serveur l'envoie
+     */
+    @StringRes
+    public static int reward(@Nullable String reward) {
+        if (reward == null) return 0;
+        if (reward.equals(enumParamCircle.modifMessage.name())) return R.string.purchase_reward_modif_message;
+        if (reward.equals(enumParamCircle.imageMedia.name())) return R.string.purchase_reward_image;
+        if (reward.equals(enumParamCircle.sonMedia.name())) return R.string.purchase_reward_sound;
+        if (reward.equals(enumParamCircle.videoMedia.name())) return R.string.purchase_reward_video;
+        if (reward.equals(enumParamCircle.createProtectedGroup.name())) return R.string.purchase_reward_protected_group;
+        if (reward.equals(enumParamCircle.createPrivateGroup.name())) return R.string.purchase_reward_private_group;
+        return 0;
+    }
+}

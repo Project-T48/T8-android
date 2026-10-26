@@ -37,7 +37,7 @@
             <TextView
                 android:id="@+id/textidentifiant_inscription"
                 android:labelFor="@id/identifiant_inscription"
-                android:text="@string/Inscription_identifiant"
+                android:text="@string/inscription_identifiant"
                 style="@style/div_message_chat"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -70,7 +70,7 @@
             <TextView
                 android:id="@+id/text_password_inscription"
                 android:labelFor="@id/pasword_inscription"
-                android:text="@string/Inscription_mots_de_passe"
+                android:text="@string/inscription_mots_de_passe"
                 style="@style/div_message_chat"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -102,7 +102,7 @@
             <TextView
                 android:id="@+id/textpassword2"
                 android:labelFor="@id/pasword2"
-                android:text="@string/Inscription_verification_mots_de_passe"
+                android:text="@string/inscription_verification_mots_de_passe"
                 style="@style/div_message_chat"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -135,7 +135,7 @@
             <TextView
                 android:id="@+id/textnom"
                 android:labelFor="@id/nom"
-                android:text="@string/Inscription_Nom"
+                android:text="@string/inscription_nom"
                 style="@style/div_message_chat"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -162,7 +162,7 @@
             <TextView
                 android:id="@+id/text_date"
                 android:labelFor="@id/date"
-                android:text="@string/Inscription_Date"
+                android:text="@string/inscription_date"
                 style="@style/div_message_chat"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -198,7 +198,7 @@
             <TextView
                 android:id="@+id/text_signature"
                 android:labelFor="@id/signature"
-                android:text="@string/Inscription_Signature"
+                android:text="@string/inscription_signature"
                 style="@style/div_message_chat"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -232,7 +232,7 @@
             <TextView
                 android:id="@+id/text_read_13_circle"
                 android:labelFor="@id/read_13_circle"
-                android:text="@string/Inscription_Read"
+                android:text="@string/inscription_read"
                 style="@style/div_message_chat"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"

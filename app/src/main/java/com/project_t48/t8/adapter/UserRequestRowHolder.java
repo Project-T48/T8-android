@@ -139,8 +139,8 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
      */
     public void setActions(boolean canBan, boolean canAccept,
                            @Nullable OnAction onBan, @Nullable OnAction onAccept) {
-        bindAction(banned, disposeBanned, R.string.BannedUser, canBan, onBan);
-        bindAction(accept, disposeAccept, R.string.AcceptUser, canAccept, onAccept);
+        bindAction(banned, disposeBanned, R.string.banned_user, canBan, onBan);
+        bindAction(accept, disposeAccept, R.string.accept_user, canAccept, onAccept);
     }
 
     private void bindAction(@NonNull Button button, @NonNull fonctionDisposeProgressButton progress,

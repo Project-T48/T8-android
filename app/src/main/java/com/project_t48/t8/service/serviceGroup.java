@@ -92,7 +92,6 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     public static final String ACTION_Display = "ACTION_Display";
     private static final String Service_Running_Notification_ID = "t8_003";
     private static final String TAG = "serviceGroup";
-    private static final String UNKNOWN_USER = "un inconnu";
     private final int FINAL_ID_Service = 33;
 
     /**
@@ -261,7 +260,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     void registerForegroundService() {
         createNotificationChannel();
         NotificationCompat.BigTextStyle bigTextStyle = new NotificationCompat.BigTextStyle();
-        notificationPresLaunch = new NotificationCompat.Builder(T8Context.getAppContext(), Service_Running_Notification_ID).setContentTitle("T8 Service group").setSmallIcon(R.drawable.question_answer).setStyle(bigTextStyle).setColor(ContextCompat.getColor(T8Context.getAppContext(), R.color.color_Blue_Light)).setWhen(System.currentTimeMillis());
+        notificationPresLaunch = new NotificationCompat.Builder(T8Context.getAppContext(), Service_Running_Notification_ID).setContentTitle(getString(R.string.notification_title_group)).setSmallIcon(R.drawable.question_answer).setStyle(bigTextStyle).setColor(ContextCompat.getColor(T8Context.getAppContext(), R.color.color_Blue_Light)).setWhen(System.currentTimeMillis());
         // Take advantage of MediaStyle features
 
         startForeground(FINAL_ID_Service, notificationPresLaunch.build());
@@ -270,7 +269,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     private void createNotificationChannel() {
         manager = NotificationManagerCompat.from(T8Context.getAppContext());
         if (manager.getNotificationChannel(Service_Running_Notification_ID) == null) {
-            NotificationChannel serviceChannel = new NotificationChannel(Service_Running_Notification_ID, "T8 Service group", NotificationManager.IMPORTANCE_DEFAULT);
+            NotificationChannel serviceChannel = new NotificationChannel(Service_Running_Notification_ID, getString(R.string.notification_title_group), NotificationManager.IMPORTANCE_DEFAULT);
             manager.createNotificationChannel(serviceChannel);
         }
     }
@@ -287,7 +286,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             stopSelf();
             return;
         }
-        fonctionCallHandlerSecure.runOnUiThread(() -> displayNotification(getResources().getStringArray(R.array.value_notification_service_group)[7]));
+        fonctionCallHandlerSecure.runOnUiThread(() -> displayNotification(getString(R.string.notification_group_connected)));
         WindowManager mWindowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
         //Init LayoutInflater : au thème choisi par l'utilisateur, pas à celui du système (un service
         // n'a pas l'AppCompat d'une activité)
@@ -350,7 +349,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                     @Override
                     public void onFailure(@Nullable String raison) {
                         fonctionSnackBarService.make(T8Context.getAppContext(),
-                                T8Context.getAppContext().getString(R.string.Error_chat_Other),
+                                T8Context.getAppContext().getString(R.string.error_chat_other),
                                 Snackbar.LENGTH_SHORT).show();
                     }
                 });
@@ -369,7 +368,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             firstIntent.setAction(ACTION_Display);
             PendingIntent firstPendingIntent;
             firstPendingIntent = PendingIntent.getBroadcast(T8Context.getAppContext(), 0, firstIntent, FLAG_IMMUTABLE);
-            notificationPresLaunch.addAction(R.drawable.send, T8Context.getAppContext().getResources().getStringArray(R.array.value_notification_service_group)[11], firstPendingIntent);
+            notificationPresLaunch.addAction(R.drawable.send, getString(R.string.notification_group_show_bubble), firstPendingIntent);
         }
         notificationPresLaunch.setContentText(message);
         manager.notify(FINAL_ID_Service, notificationPresLaunch.build());
@@ -483,7 +482,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 final modelGroup connected = getMapGroupConnected().get(idGroup);
                 if (connected != null) {
                     displayNotificationToCenterPanel(bubble,
-                            nameOf(idUser) + " vient de ce deconnecter sur le group : " + connected.getName(),
+                            getString(R.string.group_event_user_left, nameOf(idUser), connected.getName()),
                             idUser, null, null, null);
                 }
             }
@@ -499,13 +498,13 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         final String who = update.getIdUser();
         switch (update.getRefUpdate()) {
             case name -> displayNotificationToCenterPanel(bubble,
-                    nameOf(who) + " a changé de nom pour " + update.getValueUpdate(), who, null, null, null);
+                    getString(R.string.group_event_name_changed, nameOf(who), update.getValueUpdate()), who, null, null, null);
             case signature -> displayNotificationToCenterPanel(bubble,
-                    nameOf(who) + " a changé de signature", who, null, null, null);
+                    getString(R.string.group_event_signature_changed, nameOf(who)), who, null, null, null);
             case read13Circle -> {
                 if (current.equals(who)) {
                     displayNotificationToCenterPanel(bubble,
-                            nameOf(who) + " application de vos preference sur la lecture des contenus du 13 cercle",
+                            getString(R.string.group_event_read13_applied, nameOf(who)),
                             who, null, null, null);
                 }
                 fonctionCallHandlerSecure.runOnUiThread(() -> {
@@ -521,7 +520,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     private void onGroupsRegistered(@NonNull bubbleMainChat bubble, @NonNull String current,
                                     @NonNull String idUser, @Nullable ArrayList<modelGroup> registeredGroups) {
         if (!idUser.equals(current)) {
-            displayNotificationToCenterPanel(bubble, nameOf(idUser) + " .Vient de se connecter .",
+            displayNotificationToCenterPanel(bubble, getString(R.string.group_event_user_connected, nameOf(idUser)),
                     idUser, null, null, null);
             return;
         }
@@ -529,13 +528,12 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         final Resources resources = T8Context.getAppContext().getResources();
         final String nameUser = nameOf(idUser);
 
-        displayNotification(resources.getStringArray(R.array.value_notification_service_group)[6]);
+        displayNotification(resources.getString(R.string.notification_group_waiting));
         displayNotificationToCenterPanel(bubble,
-                nameUser + " .Bienvenue nous preparons quelques elements avant de vous de connecter ",
+                getString(R.string.group_event_welcome, nameUser),
                 idUser, null, null, null);
 
         if (registeredGroups != null) {
-            final String[] results = resources.getStringArray(R.array.registerResultGroupSuivi);
             for (modelGroup group : registeredGroups) {
                 if (group == null || group.getInfoUser() == null) continue;
 
@@ -543,12 +541,14 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 if (status == null) continue;
 
                 switch (status) {
-                    case banned -> displayNotification(results[0] + group.getName());
-                    case delete -> displayNotification(results[2] + group.getName());
-                    case never -> displayNotification(results[3] + group.getName());
-                    case lawnLevel -> displayNotification(results[4] + group.getName());
-                    case tooManyUser -> displayNotification(results[5] + group.getName());
-                    case request -> displayNotification(results[1] + group.getName());
+                    // chaque état a le texte qui le dit : le serveur répond lawnLevel quand les niveaux de droit
+                    // diffèrent et tooManyUser quand le groupe est plein
+                    case banned -> displayNotification(resources.getString(R.string.group_register_banned, group.getName()));
+                    case delete -> displayNotification(resources.getString(R.string.group_register_deleted, group.getName()));
+                    case never -> displayNotification(resources.getString(R.string.group_register_unknown, group.getName()));
+                    case lawnLevel -> displayNotification(resources.getString(R.string.group_register_law_level, group.getName()));
+                    case tooManyUser -> displayNotification(resources.getString(R.string.group_register_too_many, group.getName()));
+                    case request -> displayNotification(resources.getString(R.string.group_register_request, group.getName()));
                     case suivi -> fonctionUserPreferences.updateGroupByType(group);
                     default -> {
                     }
@@ -556,7 +556,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             }
         }
         displayNotificationToCenterPanel(bubble,
-                nameUser + " .Connection reussie , vous pouvez maintenant discuter en toutes tranquilité",
+                getString(R.string.group_event_connected, nameUser),
                 idUser, null, null, null);
 
         fonctionCallHandlerSecure.runOnUiThread(() -> {
@@ -606,8 +606,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         final String groupName = connected.getName();
         if (!isDisplayedGroup(bubble, idGroup) && !current.equals(message.getIdUser()) && groupName != null) {
             displayNotificationToCenterPanel(bubble,
-                    "Une update message d'" + nameOf(message.getIdUser()) + " sur le groupe " + groupName,
-                    message.getIdUser(), "voir l'update", v -> displayServiceGroup(idGroup), null);
+                    getString(R.string.group_event_message_updated, nameOf(message.getIdUser()), groupName),
+                    message.getIdUser(), getString(R.string.group_event_action_update), v -> displayServiceGroup(idGroup), null);
         }
 
         // on update le message pour inclure la derniere update
@@ -643,13 +643,24 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 final String groupName = groupName(message.getIdGroup());
                 if (groupName != null) {
                     displayNotificationToCenterPanel(bubble,
-                            nameOf(message.getIdUser()) + " se prepare a envoyé un message sur le groupe " + groupName,
-                            message.getIdUser(), "acceder au group", v -> displayServiceGroup(message.getIdGroup()), null);
+                            getString(R.string.group_event_typing, nameOf(message.getIdUser()), groupName),
+                            message.getIdUser(), getString(R.string.group_event_action_open), v -> displayServiceGroup(message.getIdGroup()), null);
                 }
             }
         }
         final ChatController view = bubble.getChat();
         if (view != null) view.includeMessageGroup(message);
+    }
+
+    /**
+     * La félicitation pour le nombre de messages écrits : un premier palier, puis au-delà de 100 et de 150.
+     */
+    @NonNull
+    private static String messageCountText(@NonNull Context context, int count) {
+        final Resources resources = context.getResources();
+        if (count < 100) return resources.getQuantityString(R.plurals.message_count_first, count, count);
+        if (count < 150) return resources.getQuantityString(R.plurals.message_count_hundred, count, count);
+        return resources.getQuantityString(R.plurals.message_count_record, count, count);
     }
 
     private void onNewMessage(@NonNull bubbleMainChat bubble, @NonNull String current,
@@ -671,17 +682,12 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                     final String groupName = groupName(message.getIdGroup());
                     if (groupName != null) {
                         displayNotificationToCenterPanel(bubble,
-                                "Un nouveau message d'" + nameOf(message.getIdUser()) + " sur le groupe " + groupName,
-                                message.getIdUser(), "voir le message", v -> displayServiceGroup(message.getIdGroup()), null);
+                                getString(R.string.group_event_new_message, nameOf(message.getIdUser()), groupName),
+                                message.getIdUser(), getString(R.string.group_event_action_message), v -> displayServiceGroup(message.getIdGroup()), null);
                     }
                 } else {
-                    if (nbMessage < 100) {
-                        displayNotificationToCenterPanel(bubble, context.getResources().getString(R.string.Count_Message_User_inf_100) + " " + nbMessage + " " + context.getResources().getString(R.string.Count_Message_User_inf_100_fin), message.getIdUser(), null, null, null);
-                    } else if (nbMessage < 150) {
-                        displayNotificationToCenterPanel(bubble, context.getResources().getString(R.string.Count_Message_User_inf_150) + " " + nbMessage, message.getIdUser(), null, null, null);
-                    } else {
-                        displayNotificationToCenterPanel(bubble, context.getResources().getString(R.string.Count_Message_User_sup_150) + " " + nbMessage, message.getIdUser(), null, null, null);
-                    }
+                    displayNotificationToCenterPanel(bubble, messageCountText(context, nbMessage),
+                            message.getIdUser(), null, null, null);
                     nbMessage++;
                 }
             }
@@ -717,7 +723,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     @NonNull
     private static String nameOf(@Nullable String idUser) {
         final modelUserWs user = getUserService(idUser);
-        return user != null && user.getName() != null ? user.getName() : UNKNOWN_USER;
+        return user != null && user.getName() != null ? user.getName()
+                : T8Context.getAppContext().getString(R.string.user_unknown);
     }
 
     /**

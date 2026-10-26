@@ -279,10 +279,10 @@ public class activitySecond extends activityBase implements
         final long now = SystemClock.elapsedRealtime();
         if (BackPressRule.isSecondPress(lastBackPress, now)) {
             fonctionModificationInterface.DisplayDialog(this,
-                    new fonctionT8Dialog(this).Popup_QuitteAction(this, R.string.BackTitleExit,
-                            R.string.BackInfoExit, null));
+                    new fonctionT8Dialog(this).Popup_QuitteAction(this, R.string.back_title_exit,
+                            R.string.back_info_exit, null));
         } else {
-            fonctionSnackBarService.make(this, this.getResources().getString(R.string.BackTimeExit), Snackbar.LENGTH_LONG).show();
+            fonctionSnackBarService.make(this, this.getResources().getString(R.string.back_time_exit), Snackbar.LENGTH_LONG).show();
             lastBackPress = now;
         }
     }

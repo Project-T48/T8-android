@@ -274,7 +274,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         final String userId = fonctionUserPreferences.getIdUserCurrent();
         final modelKeyGroupUser key = fonctionUserPreferences.getCommonKey(idGroup);
         if (key == null) {
-            showError(R.string.error_text_InsertMessage, Snackbar.LENGTH_SHORT);
+            showError(R.string.error_text_insert_message, Snackbar.LENGTH_SHORT);
             return;
         }
         final String mainDir = fonctionAttachMedia.MAIN_DIR;
@@ -371,9 +371,9 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
                     }
                 }
                 case TOO_LARGE -> fonctionCallHandlerSecure.runOnUiThread(
-                        () -> showError(R.string.picker_max_size_error_start, Snackbar.LENGTH_LONG));
+                        () -> showError(R.string.picker_camera_too_large, Snackbar.LENGTH_LONG));
                 case NOT_ALLOWED -> fonctionCallHandlerSecure.runOnUiThread(
-                        () -> showError(R.string.picker_Camera_media_no_authorise, Snackbar.LENGTH_SHORT));
+                        () -> showError(R.string.picker_camera_media_no_authorise, Snackbar.LENGTH_SHORT));
             }
         }).start();
     }

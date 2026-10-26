@@ -1,9 +1,9 @@
 package com.project_t48.t8.fragment;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
-import android.text.Html;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
@@ -46,6 +46,14 @@ public class fragmentScreenFirstConnection extends activityBase {
      */
     private TextView[] dot;
     /**
+     * La puce d'une pastille.
+     */
+    private static final String DOT = "•";
+    /**
+     * La couleur d'une pastille dont la page n'est pas affichée.
+     */
+    private ColorStateList dotInactive;
+    /**
      * The Adapter view pager.
      */
     private MyPagerAdapter adapterViewPager;
@@ -65,6 +73,7 @@ public class fragmentScreenFirstConnection extends activityBase {
         adapterViewPager = new MyPagerAdapter(this);
         vpPager.setAdapter(adapterViewPager);
         vpPager.setPageTransformer(new HingeTransformation());
+        createDot();
         Button skip = findViewById(R.id.Skip);
         skip.setText(R.string.intro_skip);
         skip.setOnClickListener(v -> leaveIntroduction());
@@ -103,7 +112,7 @@ public class fragmentScreenFirstConnection extends activityBase {
      * Met les pastilles et le libellé du bouton « suivant » à l'état de la page affichée.
      */
     private void showPage(int position) {
-        createDot(position);
+        colorDots(position);
         Next.setText(position + 1 < adapterViewPager.getItemCount() ? R.string.intro_next : R.string.intro_finish);
     }
 
@@ -122,18 +131,33 @@ public class fragmentScreenFirstConnection extends activityBase {
      *
      * @param position the position
      */
-    private void createDot(int position) {
+    private void createDot() {
         dot = new TextView[adapterViewPager.getItemCount()];
         dotContainer.removeAllViews();
-        for (int i = 0; i < adapterViewPager.getItemCount(); i++) {
+        for (int i = 0; i < dot.length; i++) {
             dot[i] = new TextView(this);
-            dot[i].setText(Html.fromHtml("&#8226;"));
+            dot[i].setText(DOT);
             dot[i].setTextSize(45);
             dot[i].setBackgroundColor(Color.TRANSPARENT);
             dotContainer.addView(dot[i]);
         }
-        if (dot.length > 0) {
-            dot[position].setTextColor(ContextCompat.getColor(this, R.color.color_Red_Light));
+        // la couleur qu'une pastille prend par défaut, pour la lui rendre quand sa page n'est plus la courante
+        if (dot.length > 0) dotInactive = dot[0].getTextColors();
+    }
+
+    /**
+     * Colore la pastille de la page affichée ; les autres reprennent leur couleur par défaut.
+     * Les pastilles ne sont plus recréées à chaque page.
+     *
+     * @param position the position
+     */
+    private void colorDots(int position) {
+        for (int i = 0; i < dot.length; i++) {
+            if (i == position) {
+                dot[i].setTextColor(ContextCompat.getColor(this, R.color.color_Red_Light));
+            } else {
+                dot[i].setTextColor(dotInactive);
+            }
         }
     }
 
@@ -147,11 +171,11 @@ public class fragmentScreenFirstConnection extends activityBase {
      * Les pages de l'introduction, dans l'ordre.
      */
     private static final List<IntroPage> PAGES = List.of(
-            new IntroPage(R.string.FirstSplashScreen_Welcome, R.string.FirstSplashScreen_Intro, R.drawable.check, R.color.color_Green),
-            new IntroPage(R.string.FirstSplashScreen_Honnor, R.string.FirstSplashScreen_H_Intro, R.drawable.verified, R.color.color_Blue_Dark),
-            new IntroPage(R.string.FirstSplashScreen_Compte, R.string.FirstSplashScreen_C_Intro, R.drawable.account_box, R.color.color_Pink_Dark),
-            new IntroPage(R.string.FirstSplashScreen_NewFonction, R.string.FirstSplashScreen_NF_Intro, R.drawable.bug_t8_black_192x192, R.color.color_Cyan_Dark),
-            new IntroPage(R.string.FirstSplashScreen_Equipe, R.string.FirstSplashScreen_E_Intro, R.drawable.search_t8_216x216, R.color.color_Deep_Purple_Light));
+            new IntroPage(R.string.first_splash_screen_welcome, R.string.first_splash_screen_intro, R.drawable.check, R.color.color_Green),
+            new IntroPage(R.string.first_splash_screen_honnor, R.string.first_splash_screen_h_intro, R.drawable.verified, R.color.color_Blue_Dark),
+            new IntroPage(R.string.first_splash_screen_compte, R.string.first_splash_screen_c_intro, R.drawable.account_box, R.color.color_Pink_Dark),
+            new IntroPage(R.string.first_splash_screen_new_fonction, R.string.first_splash_screen_nf_intro, R.drawable.bug_t8_black_192x192, R.color.color_Cyan_Dark),
+            new IntroPage(R.string.first_splash_screen_equipe, R.string.first_splash_screen_e_intro, R.drawable.search_t8_216x216, R.color.color_Deep_Purple_Light));
 
     /**
      * Les pages de l'introduction pour ViewPager2. Un {@link FragmentStateAdapter} : l'ancien

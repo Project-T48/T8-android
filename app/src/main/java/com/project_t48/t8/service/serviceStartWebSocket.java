@@ -31,6 +31,8 @@ import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.NightMode;
+import com.project_t48.t8.fonction.ReportedText;
+import com.project_t48.t8.fonction.StringSource;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
@@ -145,7 +147,7 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         registerForegroundService();
-        displayNotification(getResources().getStringArray(R.array.value_notification_service_group)[1]);
+        displayNotification(getString(R.string.notification_global_searching));
         startWebSocket();
         return START_STICKY;
     }
@@ -184,7 +186,7 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
     private void createNotificationChannel() {
         manager = NotificationManagerCompat.from(T8Context.getAppContext());
         if (manager.getNotificationChannel(Service_Running_Notification_ID) == null) {
-            NotificationChannel serviceChannel = new NotificationChannel(Service_Running_Notification_ID, "WebSocket Service", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel serviceChannel = new NotificationChannel(Service_Running_Notification_ID, getString(R.string.notification_channel_websocket), NotificationManager.IMPORTANCE_LOW);
             manager.createNotificationChannel(serviceChannel);
         }
     }
@@ -196,19 +198,19 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
         createNotificationChannel();
         NotificationCompat.BigTextStyle bigTextStyle = new NotificationCompat.BigTextStyle();
         Bitmap largeIconBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.t8);
-        final NotificationCompat.Builder builder = new NotificationCompat.Builder(this, Service_Running_Notification_ID).setContentTitle("T8 Service WebSocket").setSmallIcon(R.drawable.question_answer).setStyle(bigTextStyle).setColor(ContextCompat.getColor(this, R.color.color_Blue_Light)).setWhen(System.currentTimeMillis()).setLargeIcon(largeIconBitmap);
+        final NotificationCompat.Builder builder = new NotificationCompat.Builder(this, Service_Running_Notification_ID).setContentTitle(getString(R.string.notification_title_websocket)).setSmallIcon(R.drawable.question_answer).setStyle(bigTextStyle).setColor(ContextCompat.getColor(this, R.color.color_Blue_Light)).setWhen(System.currentTimeMillis()).setLargeIcon(largeIconBitmap);
 
         // les deux actions, dès la première notification : startForeground() la publie avant tout
         // displayNotification(). Les actions diffèrent par leur action d'intention, d'où deux
         // PendingIntent distincts malgré le même code de requête.
         Intent stopIntent = new Intent(this, NotificationRecever.class);
         stopIntent.setAction(ACTION_Stop);
-        builder.addAction(R.drawable.exit_app, getResources().getStringArray(R.array.value_notification_service_group)[4],
+        builder.addAction(R.drawable.exit_app, getString(R.string.notification_global_stop),
                 PendingIntent.getBroadcast(this, 0, stopIntent, FLAG_IMMUTABLE));
 
         Intent restartIntent = new Intent(this, NotificationRecever.class);
         restartIntent.setAction(ACTION_Restart);
-        builder.addAction(R.drawable.update, getResources().getStringArray(R.array.value_notification_service_group)[5],
+        builder.addAction(R.drawable.update, getString(R.string.notification_global_restart),
                 PendingIntent.getBroadcast(this, 0, restartIntent, FLAG_IMMUTABLE));
 
         notificationPresLaunch = builder;
@@ -221,7 +223,7 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
     @Override
     public void notificationWs(@NotNull enumWs wsEnum, @Nullable modelReportedWsResponse report, @Nullable modelUserUpdate update) {
         if (wsEnum == enumWs.failureExitWs || wsEnum == enumWs.normalExitWs) {
-            displayNotification(getResources().getStringArray(R.array.value_notification_service_group)[3]);
+            displayNotification(getString(R.string.notification_global_lost));
             if (player != null) {
                 player.release();
             }
@@ -235,7 +237,7 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
             fonctionCallHandlerSecure.runOnUiThread(() -> {
                 player = new fonctionT8Dialog(Objects.requireNonNull(context), null).NotificationSonore(R.raw.connexion_ws);
             });
-            displayNotification(getResources().getStringArray(R.array.value_notification_service_group)[2]);
+            displayNotification(getString(R.string.notification_global_connected));
         } else if (wsEnum == enumWs.notificationReportWs) {
             // un signalement sans contenu, ou sans utilisateur signalé, n'a rien à afficher
             if (report != null && report.getRefReport() != null && report.getReportedUser() != null) {
@@ -253,23 +255,17 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
                         // réponse ; l'affichage, lui, revient sur le fil d'affichage
                         t8Call.run(() -> {
                             final var reportedUser = getUserService(idReported);
-                            final String text = context.getResources().getStringArray(R.array.value_reported_finish)[0]
-                                    + (reportedUser != null ? reportedUser.getName() : "")
-                                    + context.getResources().getStringArray(R.array.value_reported_finish)[1];
+                            final String text = context.getString(R.string.reported_other_user,
+                                    reportedUser != null ? reportedUser.getName() : "");
                             fonctionCallHandlerSecure.runOnUiThread(() ->
                                     fonctionSnackBarService.make(context, text, Snackbar.LENGTH_SHORT).show());
                         });
                     } else {
                         // on regarde combient de signalement possede  l'user en ajoutant son signalement a la liste
-                        String duration = String.valueOf(fonctionUser.timeReported(modelCommonWs.getReportModelIdUser(fonctionUserPreferences.getIdUserCurrent())));
-
-                        if (Integer.parseInt(duration) != -1)
-                            duration = Integer.parseInt(duration) / 24 + "jour(s) .";
-                        else duration = " à vie .";
+                        final int banHours = fonctionUser.timeReported(modelCommonWs.getReportModelIdUser(fonctionUserPreferences.getIdUserCurrent()));
 
                         // sans le nom du signaleur ; la durée suit désormais la phrase qui l'annonce
-                        textMessage = context.getResources().getStringArray(R.array.value_reported)[1] + "\n"
-                                + context.getResources().getStringArray(R.array.value_reported_finish)[3] + duration;
+                        textMessage = ReportedText.exit(StringSource.of(context), banHours);
                         // deux chemins peuvent y mener (le décompte, ou le repli ci-dessous) : une fois suffit
                         final AtomicBoolean exited = new AtomicBoolean(false);
                         Runnable exitApp = () -> {
@@ -289,7 +285,7 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
                                     exitApp.run();
                                     return;
                                 }
-                                new fonctionT8Dialog(context).dialogTimerCount(10, context.getResources().getStringArray(R.array.value_reported)[0], textMessage, true, exitApp);
+                                new fonctionT8Dialog(context).dialogTimerCount(10, context.getString(R.string.reported_title), textMessage, true, exitApp);
                             } catch (RuntimeException e) {
                                 exitApp.run();
                             }

@@ -191,60 +191,41 @@ public class fonctionUser {
         int nbReport = 0;
         if (modelReportedUser != null) nbReport = Math.round(modelReportedUser.getNumberReport());
         long currentDate = System.currentTimeMillis();
-        String resteDate;
+        final StringSource texts = StringSource.of(context);
         if (nbReport > 0) {
             long lastDateReport = modelReportedUser.getLastDateReport();
 
             if (nbReport == 1 && currentDate < lastDateReport + 86400000 || (nbReport == 2 && currentDate < lastDateReport + 259200000)) {
 
-                if (nbReport == 1) {
-                    resteDate = String.valueOf(((lastDateReport + 86400000) - currentDate) / 3600000);
-                } else {
-                    resteDate = String.valueOf(((lastDateReport + 259200000) - currentDate) / 3600000);
-                }
-                if (resteDate.equals("0")) {
-                    resteDate = "moins d'une";
-                }
-                messageValue = context.getResources().getStringArray(R.array.value_reported)[1] + "\n"
-                        + context.getResources().getStringArray(R.array.value_reported)[2] + " " + nbReport + " "
-                        + context.getResources().getStringArray(R.array.value_reported)[3] + "\n " +
-                        context.getResources().getStringArray(R.array.value_reported)[5] + " " + resteDate + " " +
-                        context.getResources().getStringArray(R.array.value_reported)[4];
+                final long hoursLeft = ((lastDateReport + (nbReport == 1 ? 86400000L : 259200000L)) - currentDate) / 3600000;
+                messageValue = ReportedText.ban(texts, nbReport, hoursLeft);
                 if (displayAlert) {
                     String finalMessageValue = messageValue;
                     fonctionCallHandlerSecure.runOnUiThread(() -> {
-                        new fonctionT8Dialog(context).popupInfo(context.getResources().getStringArray(R.array.value_reported)[0], finalMessageValue, false).show();
+                        new fonctionT8Dialog(context).popupInfo(context.getString(R.string.reported_title), finalMessageValue, false).show();
 
                     });
                 }
                 verif = true;
 
             } else if (nbReport == 3 && currentDate < lastDateReport + 604800000) {
-                resteDate = String.valueOf(((lastDateReport + 604800000) - currentDate) / 3600000);
-                if (resteDate.equals("0")) {
-                    resteDate = "moins d'une";
-                }
-                messageValue = context.getResources().getStringArray(R.array.value_reported)[1] + "\n"
-                        + context.getResources().getStringArray(R.array.value_reported)[2] + " " + nbReport + " "
-                        + context.getResources().getStringArray(R.array.value_reported)[3] + "\n " +
-                        context.getResources().getStringArray(R.array.value_reported)[6] + " " + resteDate + " "
-                        + context.getResources().getStringArray(R.array.value_reported)[4];
+                final long hoursLeft = ((lastDateReport + 604800000L) - currentDate) / 3600000;
+                messageValue = ReportedText.ban(texts, nbReport, hoursLeft);
                 if (displayAlert) {
                     String finalMessageValue1 = messageValue;
                     fonctionCallHandlerSecure.runOnUiThread(() -> {
-                        new fonctionT8Dialog(context).popupInfo(context.getResources().getStringArray(R.array.value_reported)[0], finalMessageValue1, false).show();
+                        new fonctionT8Dialog(context).popupInfo(context.getString(R.string.reported_title), finalMessageValue1, false).show();
 
                     });
                 }
                 verif = true;
 
             } else if (nbReport >= 4) {
-                messageValue = context.getResources().getStringArray(R.array.value_reported)[1] + "\n" +
-                        context.getResources().getStringArray(R.array.value_reported)[7];
+                messageValue = ReportedText.ban(texts, nbReport, 0);
                 if (displayAlert) {
                     String finalMessageValue2 = messageValue;
                     fonctionCallHandlerSecure.runOnUiThread(() -> {
-                        new fonctionT8Dialog(context).popupInfo(context.getResources().getStringArray(R.array.value_reported)[0], finalMessageValue2, false).show();
+                        new fonctionT8Dialog(context).popupInfo(context.getString(R.string.reported_title), finalMessageValue2, false).show();
 
                     });
                 }

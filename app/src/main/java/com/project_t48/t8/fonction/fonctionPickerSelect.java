@@ -219,7 +219,7 @@ public class fonctionPickerSelect implements adapterPicker.InterfacePicker {
                                 new Thread(() -> {
                                     if (maxSize < Size && (compress && item.getMediaType() == enumRefMedia.simpleImage)) {
                                         new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() -> Snackbar.make(parent,
-                                                context.getResources().getText(R.string.picker_Camera_Resize_Image), Snackbar.LENGTH_SHORT).setTextColor(context.getResources().getColor(R.color.color_Blue_Light)).show())).start();
+                                                context.getResources().getText(R.string.picker_camera_resize_image), Snackbar.LENGTH_SHORT).setTextColor(context.getResources().getColor(R.color.color_Blue_Light)).show())).start();
                                     }
                                     oldPosition = position;
                                     adapterPicker.selected selected = imageAdapter.getItem(position);
@@ -286,7 +286,7 @@ public class fonctionPickerSelect implements adapterPicker.InterfacePicker {
                                 if (number > selectedCount()) {
                                     if (maxSize < Size && (compress && item.getMediaType() == enumRefMedia.simpleImage)) {
                                         new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() -> Snackbar.make(parent,
-                                                context.getResources().getText(R.string.picker_Camera_Resize_Image), Snackbar.LENGTH_SHORT).setTextColor(context.getResources().getColor(R.color.color_Blue_Light)).show())).start();
+                                                context.getResources().getText(R.string.picker_camera_resize_image), Snackbar.LENGTH_SHORT).setTextColor(context.getResources().getColor(R.color.color_Blue_Light)).show())).start();
                                     }
                                     new Thread(() -> {
                                         oldsPosition.add(String.valueOf(position));
@@ -304,8 +304,8 @@ public class fonctionPickerSelect implements adapterPicker.InterfacePicker {
                                     }).start();
                                 } else {
                                     new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() ->
-                                            fonctionSnackBarService.make(context, Objects.requireNonNull(context).getResources().getString(R.string.picker_max_number_error_start) + number + Objects.requireNonNull(context).getResources().getString(R.string.picker_max_number_error_end) +
-                                                    selectedCount(), Snackbar.LENGTH_LONG).show()
+                                            fonctionSnackBarService.make(context, Objects.requireNonNull(context).getString(R.string.picker_max_number_error, number, selectedCount()),
+                                                    Snackbar.LENGTH_LONG).show()
                                     )).start();
                                 }
                             } else {
@@ -331,7 +331,7 @@ public class fonctionPickerSelect implements adapterPicker.InterfacePicker {
 
                     new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() ->
                             fonctionSnackBarService.make(context,
-                                    Objects.requireNonNull(context).getResources().getString(R.string.picker_max_size_error_start) + maxSize + Objects.requireNonNull(context).getResources().getString(R.string.picker_max_size_error_end) + Size, Snackbar.LENGTH_LONG).show()
+                                    Objects.requireNonNull(context).getString(R.string.picker_max_size_error, maxSize, String.valueOf(Size)), Snackbar.LENGTH_LONG).show()
                     )).start();
                 }
             } else {

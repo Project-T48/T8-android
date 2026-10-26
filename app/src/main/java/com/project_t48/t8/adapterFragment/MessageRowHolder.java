@@ -1,0 +1,108 @@
+package com.project_t48.t8.adapterFragment;
+
+import android.content.Context;
+import android.view.View;
+import android.view.animation.AnimationUtils;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.project_t48.t8.R;
+import com.project_t48.t8.fonction.Views;
+import com.project_t48.t8.fonction.fonctionDate;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.projectt48.T6.model.modelMessageGroup;
+
+/**
+ * Ce que les lignes de message du fil de discussion ont en commun : le séparateur de jour, l'avatar
+ * masqué quand l'auteur du message précédent est le même, le compteur de points, la bulle teintée aux
+ * couleurs de l'utilisateur, l'animation d'arrivée. Les lignes de texte, de présence d'appel et
+ * d'historique en avaient chacune leur copie, écrite de quatre façons (AF-02).
+ *
+ * <p>La ligne a deux layouts, {@code item_message_out} (à droite, l'utilisateur courant) et
+ * {@code item_message_in} (à gauche, un autre membre), qui portent les mêmes ids : le côté ne change
+ * que les couleurs, le sens de l'animation et la mention d'auteur, tout le reste se lie pareil.
+ */
+public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
+
+    protected final Context context;
+    /**
+     * Vrai pour la ligne de l'utilisateur courant (à droite), faux pour celle d'un autre membre.
+     */
+    protected final boolean mine;
+    private final fonctionDate dates;
+
+    protected final TextView dayView;
+    protected final View lineView;
+    protected final TextView infoView;
+    protected final ImageView avatarView;
+    protected final View bubbleView;
+    protected final TextView textView;
+    protected final TextView pointsView;
+
+    protected MessageRowHolder(@NonNull View itemView, @NonNull Context context, boolean mine) {
+        super(itemView);
+        this.context = context;
+        this.mine = mine;
+        this.dates = new fonctionDate(context);
+        dayView = itemView.findViewById(R.id.message_day);
+        lineView = itemView.findViewById(R.id.message_line);
+        infoView = itemView.findViewById(R.id.message_info);
+        avatarView = itemView.findViewById(R.id.message_avatar);
+        bubbleView = itemView.findViewById(R.id.message_bubble);
+        textView = itemView.findViewById(R.id.message_text);
+        pointsView = itemView.findViewById(R.id.message_points);
+    }
+
+    /**
+     * Le libellé du jour d'un message : deux messages de même libellé se suivent sous le même séparateur.
+     */
+    @NonNull
+    protected final String dayOf(long date) {
+        return dates.displayTimeString(date);
+    }
+
+    /**
+     * Montre le séparateur de jour quand le message ouvre un nouveau jour, et le masque sinon : la ligne
+     * recyclée ne garde pas celui du message précédent.
+     */
+    protected final void bindDay(@NonNull String day, @Nullable String previousDay, int position) {
+        final boolean newDay = adapterFragmentRules.startsNewDay(position, day, previousDay);
+        if (newDay) dayView.setText(day);
+        Views.setVisible(dayView, newDay);
+    }
+
+    /**
+     * L'avatar de l'auteur, masqué (la place est gardée) quand le message précédent est du même auteur
+     * le même jour.
+     */
+    protected final void bindAvatar(@Nullable String idUser, boolean hide) {
+        adapterFragmentRules.showAvatar(avatarView, idUser, hide, View.INVISIBLE);
+    }
+
+    /**
+     * La bulle de l'utilisateur courant prend la couleur qu'il a choisie ; celle d'un autre membre garde
+     * la sienne, fixée par le layout.
+     */
+    protected final void tintBubble() {
+        if (mine) fonctionUserPreferences.ApplyThemeForView(bubbleView, fonctionUserPreferences.getColorTheme());
+    }
+
+    protected final void bindPoints(int points) {
+        pointsView.setText(String.valueOf(points));
+        fonctionUserPreferences.ApplyThemeForView(pointsView, -1);
+    }
+
+    /**
+     * Joue l'arrivée du message, une seule fois : la ligne glisse depuis son côté et l'avatar apparaît.
+     */
+    protected final void playEnter(@NonNull modelMessageGroup item) {
+        if (!item.isPlayAnimation()) return;
+        item.setPlayAnimation(false);
+        lineView.setAnimation(AnimationUtils.loadAnimation(context, mine ? R.anim.enter_by_right : R.anim.enter_by_left));
+        avatarView.setAnimation(AnimationUtils.loadAnimation(context, R.anim.appearance));
+    }
+}

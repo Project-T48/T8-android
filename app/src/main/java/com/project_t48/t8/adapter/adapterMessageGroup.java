@@ -21,14 +21,15 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapterFragment.adapterFragmentMediaContent;
-import com.project_t48.t8.adapterFragment.adapterFragmentNormalMessage;
 import com.project_t48.t8.adapterFragment.adapterFragmentPreCallView;
 import com.project_t48.t8.adapterFragment.adapterFragmentProgressView;
+import com.project_t48.t8.adapterFragment.TextMessageHolder;
 import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionHelperRecyclerViewPosition;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionTimeDisplay;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fragment.fragment_include_view_recyclerView_service;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
@@ -44,11 +45,12 @@ import java.util.Objects;
 public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     /**
-     * Les types de ligne : l'attente d'un rechargement, un message de texte, un message avec média, un
-     * auteur qui écrit. Le type d'une ligne est son rang dans cette énumération.
+     * Les types de ligne : l'attente d'un rechargement, un message de texte (à droite s'il est de
+     * l'utilisateur courant, à gauche sinon), un message avec média, un auteur qui écrit. Le type d'une
+     * ligne est son rang dans cette énumération.
      */
     private enum RowType {
-        RELOAD, TEXT, MEDIA, TYPING
+        RELOAD, TEXT_OUT, TEXT_IN, MEDIA, TYPING
     }
 
     private final Context context;
@@ -183,7 +185,14 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
         if (message.getTagMessage() != null && message.getTagMessage().equals(presCallMessageWs)) {
             return RowType.TYPING.ordinal();
         }
-        return RowType.TEXT.ordinal();
+        return (isMine(message) ? RowType.TEXT_OUT : RowType.TEXT_IN).ordinal();
+    }
+
+    /**
+     * Vrai quand le message est de l'utilisateur courant : sa ligne est à droite.
+     */
+    private static boolean isMine(@NonNull modelMessageGroup message) {
+        return fonctionUserPreferences.getIdUserCurrent().equals(message.getIdUser());
     }
 
     /**
@@ -220,9 +229,10 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
                 final View view = inflater.inflate(R.layout.item_message_pres_call, parent, false);
                 return new adapterFragmentPreCallView(view, context);
             }
-            case TEXT -> {
-                final View view = inflater.inflate(R.layout.item_message_group, parent, false);
-                return new adapterFragmentNormalMessage(view, context, listenerActionButtonChat, recyclerViewService.getCurrentGroup());
+            case TEXT_OUT, TEXT_IN -> {
+                final boolean mine = type == RowType.TEXT_OUT;
+                final View view = inflater.inflate(mine ? R.layout.item_message_out : R.layout.item_message_in, parent, false);
+                return new TextMessageHolder(view, context, mine, listenerActionButtonChat, recyclerViewService.getCurrentGroup());
             }
             default -> throw new IllegalStateException("Unexpected value: " + type);
         }
@@ -249,9 +259,9 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
                 ((adapterFragmentMediaContent) holder).MediaItem(item, getItemNormal(position - 1), position); //si le corps
                 new fonctionTimeDisplay(this, item.getIdMessage(), item.getIdUser(), item.getDate(), new Handler(Looper.getMainLooper()));
             }
-            case TEXT -> {
+            case TEXT_OUT, TEXT_IN -> {
                 if (item == null) return;
-                ((adapterFragmentNormalMessage) holder).SimpleItem(item, getItemNormal(position - 1), position); //si le corps
+                ((TextMessageHolder) holder).bind(item, getItemNormal(position - 1), position);
                 new fonctionTimeDisplay(this, item.getIdMessage(), item.getIdUser(), item.getDate(), new Handler(Looper.getMainLooper()));
             }
             default ->

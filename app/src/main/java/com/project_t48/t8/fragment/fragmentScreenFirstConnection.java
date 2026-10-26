@@ -1,7 +1,5 @@
 package com.project_t48.t8.fragment;
 
-import static com.project_t48.t8.R.color.color_Green;
-
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -17,13 +15,15 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentManager;
-import androidx.fragment.app.FragmentPagerAdapter;
-import androidx.viewpager.widget.ViewPager;
+import androidx.fragment.app.FragmentActivity;
+import androidx.viewpager2.adapter.FragmentStateAdapter;
+import androidx.viewpager2.widget.ViewPager2;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityFirst;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+
+import java.util.List;
 
 /**
  * The type Fragment screen first connection.
@@ -40,7 +40,7 @@ public class fragmentScreenFirstConnection extends AppCompatActivity {
     /**
      * The Vp pager.
      */
-    private ViewPager vpPager;
+    private ViewPager2 vpPager;
     /**
      * The Dot.
      */
@@ -64,56 +64,59 @@ public class fragmentScreenFirstConnection extends AppCompatActivity {
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
         vpPager = findViewById(R.id.pager_introduction);
         dotContainer = findViewById(R.id.dotContainer);
-        adapterViewPager = new MyPagerAdapter(getSupportFragmentManager());
+        adapterViewPager = new MyPagerAdapter(this);
         vpPager.setAdapter(adapterViewPager);
-        vpPager.setPageTransformer(true, new HingeTransformation());
-        // après une rotation la page restaurée n'est pas la première
-        createDot(vpPager.getCurrentItem());
+        vpPager.setPageTransformer(new HingeTransformation());
         Button skip = findViewById(R.id.Skip);
-        skip.setText("SKIP");
-        skip.setOnClickListener(v -> {
-            fonctionUserPreferences.FirstEnregistrement(true);
-            Intent intent = new Intent(getBaseContext(), activityFirst.class);
-            startActivity(intent);
-            finish();
-        });
+        skip.setText(R.string.intro_skip);
+        skip.setOnClickListener(v -> leaveIntroduction());
         Next = findViewById(R.id.Next);
-        Next.setText("NEXT");
         Next.setOnClickListener(v -> {
-            if (vpPager.getCurrentItem() + 1 < adapterViewPager.getCount()) {
-                vpPager.setCurrentItem(getItem(), true);
-                if (vpPager.getCurrentItem() + 1 == adapterViewPager.getCount()) {
-                    Next.setText("Finish");
-                }
-            } else if (vpPager.getCurrentItem() + 1 == adapterViewPager.getCount()) {
-                fonctionUserPreferences.FirstEnregistrement(true);
-                Intent intent = new Intent(getBaseContext(), activityFirst.class);
-                startActivity(intent);
-                finish();
+            final int current = vpPager.getCurrentItem();
+            if (current + 1 < adapterViewPager.getItemCount()) {
+                // les pastilles et le libellé du bouton suivent par le rappel de changement de page
+                vpPager.setCurrentItem(current + 1, true);
+            } else {
+                leaveIntroduction();
             }
         });
 
-        vpPager.addOnPageChangeListener(new ViewPager.OnPageChangeListener() {
+        vpPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
-            public void onPageScrolled(int i, float v, int i1) {
-
-            }
-
-            @Override
-            public void onPageSelected(int i) {
-                createDot(i);
-                if (vpPager.getCurrentItem() + 1 < adapterViewPager.getCount()) {
-                    Next.setText("NEXT");
-                } else if (vpPager.getCurrentItem() + 1 == adapterViewPager.getCount()) {
-                    Next.setText("Finish");
-                }
-            }
-
-            @Override
-            public void onPageScrollStateChanged(int i) {
-
+            public void onPageSelected(int position) {
+                showPage(position);
             }
         });
+        showPage(vpPager.getCurrentItem());
+    }
+
+    /**
+     * Après une rotation, ViewPager2 rétablit la page courante en restaurant l'état de la vue : les
+     * pastilles et le bouton la suivent. Le rappel de changement de page s'en charge déjà ; cette
+     * reprise ne dépend pas du moment où ViewPager2 le déclenche.
+     */
+    @Override
+    protected void onRestoreInstanceState(@NonNull Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        showPage(vpPager.getCurrentItem());
+    }
+
+    /**
+     * Met les pastilles et le libellé du bouton « suivant » à l'état de la page affichée.
+     */
+    private void showPage(int position) {
+        createDot(position);
+        Next.setText(position + 1 < adapterViewPager.getItemCount() ? R.string.intro_next : R.string.intro_finish);
+    }
+
+    /**
+     * Passer ou terminer l'introduction mène au même endroit, et elle ne se montre plus ensuite.
+     */
+    private void leaveIntroduction() {
+        fonctionUserPreferences.FirstEnregistrement(true);
+        Intent intent = new Intent(getBaseContext(), activityFirst.class);
+        startActivity(intent);
+        finish();
     }
 
     /**
@@ -122,9 +125,9 @@ public class fragmentScreenFirstConnection extends AppCompatActivity {
      * @param position the position
      */
     private void createDot(int position) {
-        dot = new TextView[adapterViewPager.getCount()];
+        dot = new TextView[adapterViewPager.getItemCount()];
         dotContainer.removeAllViews();
-        for (int i = 0; i < adapterViewPager.getCount(); i++) {
+        for (int i = 0; i < adapterViewPager.getItemCount(); i++) {
             dot[i] = new TextView(this);
             dot[i].setText(Html.fromHtml("&#8226;"));
             dot[i].setTextSize(45);
@@ -137,69 +140,50 @@ public class fragmentScreenFirstConnection extends AppCompatActivity {
     }
 
     /**
-     * Gets item.
-     *
-     * @return the item
+     * Une page de l'introduction : son titre, son texte, son image et la couleur de son fond.
      */
-    private int getItem() {
-        return vpPager.getCurrentItem() + 1;
+    private record IntroPage(int title, int subtitle, int image, int background) {
     }
 
     /**
-     * The type My pager adapter.
+     * Les pages de l'introduction, dans l'ordre.
      */
-    public static class MyPagerAdapter extends FragmentPagerAdapter {
+    private static final List<IntroPage> PAGES = List.of(
+            new IntroPage(R.string.FirstSplashScreen_Welcome, R.string.FirstSplashScreen_Intro, R.drawable.check, R.color.color_Green),
+            new IntroPage(R.string.FirstSplashScreen_Honnor, R.string.FirstSplashScreen_H_Intro, R.drawable.verified, R.color.color_Blue_Dark),
+            new IntroPage(R.string.FirstSplashScreen_Compte, R.string.FirstSplashScreen_C_Intro, R.drawable.account_box, R.color.color_Pink_Dark),
+            new IntroPage(R.string.FirstSplashScreen_NewFonction, R.string.FirstSplashScreen_NF_Intro, R.drawable.bug_t8_black_192x192, R.color.color_Cyan_Dark),
+            new IntroPage(R.string.FirstSplashScreen_Equipe, R.string.FirstSplashScreen_E_Intro, R.drawable.search_t8_216x216, R.color.color_Deep_Purple_Light));
 
-        /**
-         * Instantiates a new My pager adapter.
-         *
-         * @param fm the fm
-         */
-        public MyPagerAdapter(@NonNull FragmentManager fm) {
-            super(fm);
+    /**
+     * Les pages de l'introduction pour ViewPager2. Un {@link FragmentStateAdapter} : l'ancien
+     * {@code FragmentPagerAdapter} est déprécié, et sa méthode {@code getItem} rendait {@code null}
+     * pour une position inconnue.
+     */
+    public static class MyPagerAdapter extends FragmentStateAdapter {
+
+        public MyPagerAdapter(@NonNull FragmentActivity activity) {
+            super(activity);
         }
 
-        /**
-         * Gets item.
-         *
-         * @param position the position
-         * @return the item
-         */
         @NonNull
         @Override
-        public Fragment getItem(int position) {
-
-            switch (position) {
-                case 0:
-                    return fragmentFirstSplashScreen.CustomInstance(R.string.FirstSplashScreen_Welcome, R.string.FirstSplashScreen_Intro, R.drawable.check, color_Green);
-                case 1:
-                    return fragmentFirstSplashScreen.CustomInstance(R.string.FirstSplashScreen_Honnor, R.string.FirstSplashScreen_H_Intro, R.drawable.verified, R.color.color_Blue_Dark);
-                case 2:
-                    return fragmentFirstSplashScreen.CustomInstance(R.string.FirstSplashScreen_Compte, R.string.FirstSplashScreen_C_Intro, R.drawable.account_box, R.color.color_Pink_Dark);
-                case 3:
-                    return fragmentFirstSplashScreen.CustomInstance(R.string.FirstSplashScreen_NewFonction, R.string.FirstSplashScreen_NF_Intro, R.drawable.bug_t8_black_192x192, R.color.color_Cyan_Dark);
-                case 4:
-                    return fragmentFirstSplashScreen.CustomInstance(R.string.FirstSplashScreen_Equipe, R.string.FirstSplashScreen_E_Intro, R.drawable.search_t8_216x216, R.color.color_Deep_Purple_Light);
-                default:
-                    return null;
-            }
+        public Fragment createFragment(int position) {
+            final IntroPage page = PAGES.get(position);
+            return fragmentFirstSplashScreen.CustomInstance(page.title(), page.subtitle(), page.image(), page.background());
         }
 
-        /**
-         * Gets count.
-         *
-         * @return the count
-         */
         @Override
-        public int getCount() {
-            return 5;
+        public int getItemCount() {
+            return PAGES.size();
         }
     }
 
     /**
-     * The type Hinge transformation.
+     * La page qui sort pivote autour de son coin haut gauche en s'effaçant, celle qui entre se tient
+     * déjà en place derrière elle.
      */
-    public static class HingeTransformation implements ViewPager.PageTransformer {
+    public static class HingeTransformation implements ViewPager2.PageTransformer {
         /**
          * Transform page.
          *
@@ -210,6 +194,10 @@ public class fragmentScreenFirstConnection extends AppCompatActivity {
         public void transformPage(@NonNull View page, float position) {
 
             page.setTranslationX(-position * page.getWidth());
+            // ViewPager2 dessine les pages dans l'ordre de leur position : sans cela la page qui entre
+            // recouvrirait celle qui pivote. ViewPager gérait cet ordre avec « setPageTransformer(true, ...) ».
+            // La profondeur est d'un pixel au plus : elle ne projette pas d'ombre visible.
+            page.setTranslationZ(-position);
             page.setPivotX(0);
             page.setPivotY(0);
 

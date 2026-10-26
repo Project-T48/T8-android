@@ -68,6 +68,9 @@
     <string name="profile_tab_purchase">purchase circle</string>
     <string name="news_tab_t8">new T8</string>
     <string name="news_tab_server">new Server</string>
+    <string name="intro_skip">SKIP</string>
+    <string name="intro_next">NEXT</string>
+    <string name="intro_finish">Finish</string>
     <string name="info_t8_toggle">Afficher ou masquer les informations de T8</string>
     <string name="camera_photo_preview">Aperçu de la photo prise</string>
     <string name="camera_discard">Supprimer la prise de vue</string>

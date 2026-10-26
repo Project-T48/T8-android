@@ -437,7 +437,11 @@ public class fonctionT8Dialog extends AppCompatActivity {
         // au lieu de demander confirmation, et le bouton reste éteint
         if (circleUserReport.getLawLevel() > circleUserRequest.getLawLevel()) circleAccept = false;
 
-        if (info.getGroup() != null) {
+        // la page dit ce qu'elle signale : celle du message porte aussi le groupe, et testé en premier celui-ci
+        // l'emportait, le bouton « signaler le message » signalait le groupe
+        final boolean reportsGroup = info.getType() == modelPublicInfo.Group && info.getGroup() != null;
+        final boolean reportsMessage = info.getType() == modelPublicInfo.Message && info.getMessageGroup() != null;
+        if (reportsGroup) {
             nameOfModule = enumRefReport.group;
             idReport = info.getGroup().getIdGroup();
             infoReport.setText(context.getString(
@@ -445,7 +449,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
                     info.getGroup().getName(), info.getGroup().getIdGroup(),
                     info.getUserInfo().getName(), info.getUserInfo().getIdUser()));
 
-        } else if (info.getMessageGroup() != null) {
+        } else if (reportsMessage) {
             nameOfModule = enumRefReport.media;
             idReport = info.getMessageGroup().getIdMessage();
             infoReport.setText(context.getString(

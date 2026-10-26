@@ -50,6 +50,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityFirst;
+import com.project_t48.t8.activity.activitySecond;
 import com.project_t48.t8.camera.cameraPartCommon;
 import com.project_t48.t8.camera.cameraPartPhoto;
 import com.project_t48.t8.camera.cameraPartVideo;
@@ -172,31 +173,24 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
     }
 
     /**
-     * Le dialogue affiché par {@link #DisplayDialog} hors de l'écran de démarrage, remplacé par le suivant.
-     */
-    @Nullable
-    private static AlertDialog shownElsewhere;
-
-    /**
-     * Display dialog.
+     * Montre le dialogue sur l'écran qui l'a demandé. L'écran le garde (démarrage, principal) pour le
+     * remplacer par le suivant et le fermer quand il se met en pause ou se détruit.
      *
-     * @param context the context
-     * @param source  the source
+     * <p>Les dialogues des autres écrans étaient rangés dans un champ statique d'ici, qui retenait la
+     * dernière activité tant qu'un autre dialogue ne le remplaçait pas, et que personne ne fermait à
+     * la pause : les écrans les gardent maintenant eux-mêmes.
+     *
+     * @param context l'écran
+     * @param source  le dialogue ; {@code null} n'affiche rien
      */
-    public static void DisplayDialog(@NonNull Context context, AlertDialog source) {
+    public static void DisplayDialog(@NonNull Context context, @Nullable AlertDialog source) {
         try {
-            if (!((Activity) context).isFinishing() && !((Activity) context).isDestroyed()) {
+            if (!((Activity) context).isFinishing() && !((Activity) context).isDestroyed() && source != null) {
                 if (context instanceof activityFirst first) {
-                    if (first.alert != null && first.alert.isShowing()) {
-                        first.alert.dismiss();
-                    }
-                    first.alert = source;
-                    first.alert.show();
-                } else if (source != null) {
-                    // les autres écrans (activitySecond…) n'avaient aucun dialogue : celui de sortie et celui
-                    // de nouvelle version n'apparaissaient jamais
-                    if (shownElsewhere != null && shownElsewhere.isShowing()) shownElsewhere.dismiss();
-                    shownElsewhere = source;
+                    first.showDialog(source);
+                } else if (context instanceof activitySecond second) {
+                    second.showDialog(source);
+                } else {
                     source.show();
                 }
             }

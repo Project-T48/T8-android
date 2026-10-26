@@ -12,8 +12,6 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
-import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -28,12 +26,9 @@ import androidx.core.content.ContextCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
-import com.project_t48.t8.adapter.adapterInfoT8;
 import com.project_t48.t8.adapter.adapterMenu;
 import com.project_t48.t8.client.sessionLogout;
 import com.projectt48.T6.enums.enumRefUserUpdate;
@@ -52,17 +47,15 @@ import com.project_t48.t8.fragment.fragmentSetting;
 import com.project_t48.t8.fragment.fragmentTimeline;
 import com.project_t48.t8.fragment.fragmentUser;
 import com.project_t48.t8.interfaces.interfaceUpdateActivity;
-import com.project_t48.t8.model.modelInfoT8;
 import com.project_t48.t8.model.modelMenu;
 import com.projectt48.T6.model.modelUserUpdate;
 import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
 import com.project_t48.t8.shell.BackPressRule;
+import com.project_t48.t8.shell.InfoBannerController;
 import com.project_t48.t8.shell.ServerStatusPoller;
 import com.project_t48.t8.shell.ServiceStateButton;
 import com.project_t48.t8.webSocket.webSocketHiF;
-
-import java.util.ArrayList;
 
 /**
  * The type Activity second.
@@ -102,13 +95,9 @@ public class activitySecond extends AppCompatActivity implements
      */
     private DrawerLayout mDrawerLayout;
     /**
-     * The Button info t 8.
+     * Le bandeau d'information de T8 (erreurs, nouveautés).
      */
-    private ImageButton buttonInfoT8;
-    /**
-     * The Adapter info t 8.
-     */
-    private com.project_t48.t8.adapter.adapterInfoT8 adapterInfoT8;
+    private InfoBannerController banner;
     /**
      * The Drawer item.
      */
@@ -117,14 +106,6 @@ public class activitySecond extends AppCompatActivity implements
      * The Adapter.
      */
     private adapterMenu adapter;
-    /**
-     * The Triangle recycler view info t 8.
-     */
-    private ImageView triangleRecyclerViewInfoT8;
-    /**
-     * The Recycler view info t 8.
-     */
-    private RecyclerView recyclerViewInfoT8;
     /**
      * L'instant (horloge monotone) du dernier appui sur retour annoncé par le message « appuyez encore ».
      */
@@ -164,35 +145,6 @@ public class activitySecond extends AppCompatActivity implements
                 ((fragmentUser) f).notifyUserChange(userUpdate);
             }
         });
-    }
-
-    /**
-     * Add info t 8.
-     *
-     * @param imageFond    the image fond
-     * @param titre        the titre
-     * @param info         the info
-     * @param listener     the listener
-     * @param infoListener the info listener
-     */
-    public void addInfoT8(int imageFond, String titre, String info,
-                          View.OnClickListener listener, String infoListener) {
-
-        if (adapterInfoT8 != null) {
-            if (buttonInfoT8 != null) {
-                if (!fonctionUserPreferences.isDarkTheme())
-                    fonctionUserPreferences.ApplyThemeForView(buttonInfoT8, R.color.background_menu_clearTheme);
-                else
-                    fonctionUserPreferences.ApplyThemeForView(buttonInfoT8, R.color.background_menu_DarkTheme);
-            }
-            modelInfoT8 modelInfoT8 = new modelInfoT8();
-            modelInfoT8.setImageFond(imageFond);
-            modelInfoT8.setInfo(info);
-            modelInfoT8.setTitre(titre);
-            modelInfoT8.setListener(listener);
-            modelInfoT8.setInfoListener(infoListener);
-            adapterInfoT8.add(modelInfoT8);
-        }
     }
 
     /**
@@ -322,36 +274,12 @@ public class activitySecond extends AppCompatActivity implements
         adapter = new adapterMenu(this, R.layout.menu, drawerItem);
         mDrawerList.setAdapter(adapter);
 
-        triangleRecyclerViewInfoT8 = findViewById(R.id.triangle_info_T8);
-        fonctionUserPreferences.ApplyThemeForView(triangleRecyclerViewInfoT8, R.color.color_Blue_Grey_var_2);
-
-        recyclerViewInfoT8 = findViewById(R.id.ListtViewInfoT8);
-        fonctionUserPreferences.ApplyThemeForView(recyclerViewInfoT8, R.color.color_Blue_Grey_var_2);
-        adapterInfoT8 = new adapterInfoT8(this, new ArrayList<modelInfoT8>());
-        LinearLayoutManager llm = new LinearLayoutManager(this);
-        llm.setOrientation(LinearLayoutManager.VERTICAL);
-        recyclerViewInfoT8.setLayoutManager(llm);
-        recyclerViewInfoT8.setAdapter(adapterInfoT8);
-
-        triangleRecyclerViewInfoT8.setVisibility(View.GONE);
-        recyclerViewInfoT8.setVisibility(View.GONE);
+        banner = new InfoBannerController(this);
         checkServiceGlobal(null);
         point = header.findViewById(R.id.nav_header_point_user);
         point.setText(PointsText.format(getResources(), fonctionUserPreferences.getPoints()));
         point.setTextColor(Color.WHITE);
 
-        buttonInfoT8 = findViewById(R.id.button_recyclerViewStateT8);
-        fonctionUserPreferences.ApplyThemeForView(buttonInfoT8, R.color.color_White);
-        buttonInfoT8.setOnClickListener((view) -> {
-            if (recyclerViewInfoT8.getVisibility() == View.VISIBLE) {
-                fonctionUserPreferences.ApplyThemeForView(buttonInfoT8, R.color.color_White);
-                triangleRecyclerViewInfoT8.setVisibility(View.GONE);
-                recyclerViewInfoT8.setVisibility(View.GONE);
-            } else {
-                triangleRecyclerViewInfoT8.setVisibility(View.VISIBLE);
-                recyclerViewInfoT8.setVisibility(View.VISIBLE);
-            }
-        });
         mDrawerList.setOnItemClickListener(new DrawerItemClickListener());
         // le basculeur est construit avant d'être attaché : attaché à null, l'icône ne suivait jamais le tiroir
         setupDrawerToggle();
@@ -489,12 +417,12 @@ public class activitySecond extends AppCompatActivity implements
      */
     @Override
     public void DisplayError(String message) {
+        // l'erreur peut venir de n'importe quel fil, avant comme après la construction de l'écran
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            if (adapterInfoT8 != null && recyclerViewInfoT8 != null) {
-                addInfoT8(R.drawable.bug_t8_black_192x192, getString(R.string.info_error_title), message, null, null);
+            if (banner != null) {
+                banner.add(R.drawable.bug_t8_black_192x192, getString(R.string.info_error_title), message, null, null);
             }
         });
-
     }
 
     /**

@@ -1,0 +1,286 @@
+package com.project_t48.t8.adapter.publicinfo;
+
+import static com.project_t48.t8.model.modelCommonWs.getMapMessageGroups;
+import static com.project_t48.t8.model.modelCommonWs.isReady;
+
+import android.content.Context;
+import android.text.format.DateUtils;
+import android.view.LayoutInflater;
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+
+import com.google.android.material.snackbar.Snackbar;
+import com.project_t48.t8.R;
+import com.project_t48.t8.adapter.adapterGroupTag;
+import com.project_t48.t8.databinding.ItemPublicGroupBinding;
+import com.project_t48.t8.fonction.Views;
+import com.project_t48.t8.fonction.fonctionActionGroupSuivi;
+import com.project_t48.t8.fonction.fonctionCompilCircleRule;
+import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
+import com.project_t48.t8.fonction.fonctionSnackBarService;
+import com.project_t48.t8.fonction.fonctionT8Dialog;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.model.modelPublicInfo;
+import com.project_t48.t8.webSocket.webSocketHiF;
+import com.projectt48.T6.enums.enumRefActionGroupSuivi;
+import com.projectt48.T6.enums.enumTypeGroup;
+import com.projectt48.T6.model.modelExtraGroupMessage;
+import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T6.model.modelMessageGroup;
+import com.projectt48.T6.model.modelUserExtra;
+
+import java.util.ArrayList;
+
+/**
+ * La page « groupe » de la fiche : son titre, ses effectifs ou son statut, ses étiquettes, les actions que le
+ * visiteur peut y faire (suivre, demander l'accès, inviter) et le signalement. Ce qui est offert se décide dans
+ * {@link PublicInfoAccess}, une fois par liaison.
+ */
+final class PublicInfoGroupHolder extends PublicInfoHolder {
+
+    @NonNull
+    private final ItemPublicGroupBinding views;
+    /**
+     * Les étiquettes : le gestionnaire et l'adaptateur ne changent pas d'une liaison à l'autre.
+     */
+    @NonNull
+    private final adapterGroupTag tags = new adapterGroupTag();
+    /**
+     * Les boutons de progression de la demande et de l'invitation.
+     */
+    @NonNull
+    private final fonctionDisposeProgressButton requestProgress;
+    @NonNull
+    private final fonctionDisposeProgressButton inviteProgress;
+
+    PublicInfoGroupHolder(@NonNull ItemPublicGroupBinding views) {
+        super(views.getRoot());
+        this.views = views;
+        final Context context = itemView.getContext();
+        final int green = ContextCompat.getColor(context, R.color.color_Green);
+        requestProgress = new fonctionDisposeProgressButton(context, views.buttonRequestGroup, green, 10, 8, true);
+        inviteProgress = new fonctionDisposeProgressButton(context, views.buttonInvitGroup, green, 10, 8, true);
+
+        views.listTagGroup.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
+        views.listTagGroup.setAdapter(tags);
+    }
+
+    @NonNull
+    static PublicInfoGroupHolder create(@NonNull ViewGroup parent) {
+        return new PublicInfoGroupHolder(
+                ItemPublicGroupBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+    }
+
+    @Override
+    public void bind(@NonNull modelPublicInfo info) {
+        final modelGroup group = info.getGroup();
+        if (group == null) return;
+
+        // la décision d'accès se prend une fois : le statut et les boutons la lisent
+        final PublicInfoAccess access = accessOf(info, group);
+        bindHeader(group, access);
+        bindTags(group);
+        bindActions(info, group, access);
+        bindReport(info, access);
+    }
+
+    /**
+     * La décision d'accès du visiteur à ce groupe, d'après ses groupes et les niveaux de pelouse.
+     */
+    @NonNull
+    private static PublicInfoAccess accessOf(@NonNull modelPublicInfo info, @NonNull modelGroup group) {
+        final enumTypeGroup type = group.getTypeGroup();
+        final boolean own = info.getUserInfo().getIdUser().equals(info.getUserWs().getIdUser());
+        final boolean known = fonctionUserPreferences.getModelGroupByRequest(group.getIdGroup(), null) != null;
+        final boolean followed = fonctionUserPreferences.getModelGroupByRequest(group.getIdGroup(), enumRefActionGroupSuivi.suivi) != null;
+        // le niveau de pelouse ne compte que pour un groupe protégé : les deux profils ne sont lus que là
+        final boolean sameLevel = type == enumTypeGroup.Protected
+                && new fonctionCompilCircleRule(info.getUserWs().getIdUser(), null).getLawnLevel()
+                == new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getLawnLevel();
+        return PublicInfoAccess.ofGroup(type, own, known, followed, sameLevel, group.getIdUser() != null, group.isReported());
+    }
+
+    /**
+     * Le titre, la description, l'identifiant, la date, puis le statut d'un groupe pas encore rejoint ou les
+     * effectifs d'un groupe rejoint.
+     */
+    private void bindHeader(@NonNull modelGroup group, @NonNull PublicInfoAccess access) {
+        final Context context = itemView.getContext();
+        views.TitleInfoGroup.setText(context.getString(R.string.info_group_name, group.getName()));
+        views.DescriptifInfoGroupUser.setText(context.getString(R.string.info_group_description, group.getDescriptif()));
+        views.idInfoGroup.setText(context.getString(R.string.info_group_id, group.getIdGroup()));
+        // la date et l'heure selon la langue et le réglage 12 h / 24 h du téléphone : Date.toString() les
+        // écrivait toujours en anglais, avec le fuseau
+        views.dateInfoGroup.setText(context.getString(R.string.info_group_date, DateUtils.formatDateTime(context, group.getDate(),
+                DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_SHOW_TIME)));
+
+        Views.setVisible(views.statusInfoGroup, !access.isKnown());
+        Views.setVisible(views.nbUserInfoGroup, access.isKnown());
+        Views.setVisible(views.nbMessageInfoGroup, access.isKnown());
+        if (!access.isKnown()) {
+            views.statusInfoGroup.setText(context.getString(R.string.info_group_status, conditionText(access.condition())));
+        } else {
+            final int users = group.getInfoUser() != null ? group.getInfoUser().getNbUser() : 0;
+            views.nbUserInfoGroup.setText(context.getString(R.string.info_group_users, users));
+
+            // le compteur est toujours affiché : le total annoncé par le serveur ou, s'il est plus grand, les
+            // messages déjà reçus
+            final int messages = countMessages(group);
+            views.nbMessageInfoGroup.setText(context.getResources().getQuantityString(R.plurals.info_group_messages, messages, messages));
+        }
+
+        Views.setVisible(views.isReportedInfoGroup, group.isReported());
+        if (group.isReported()) {
+            final modelUserExtra userExtra = fonctionUserPreferences.getUsersExtra(fonctionUserPreferences.getIdUserCurrent());
+            views.isReportedInfoGroup.setText(userExtra != null && userExtra.isRead13Circle()
+                    ? context.getResources().getText(R.string.media_13_circle_read_true)
+                    : context.getResources().getText(R.string.media_13_circle_read_false_alternative_one));
+        }
+    }
+
+    /**
+     * Les étiquettes, ou rien : la liste est retirée quand le groupe n'en a pas.
+     */
+    private void bindTags(@NonNull modelGroup group) {
+        final boolean hasTags = group.getTags() != null && !group.getTags().isEmpty();
+        tags.setAll(hasTags ? group.getTags() : null);
+        Views.setVisible(views.listTagGroup, hasTags);
+    }
+
+    /**
+     * Les boutons suivre, demander l'accès et inviter, selon ce que {@link PublicInfoAccess} offre. Une vue
+     * réutilisée repart de l'état par défaut : les boutons perdent leurs écouteurs, puis reprennent ceux de ce
+     * groupe — le groupe suivi depuis la fiche revenait sinon avec l'étoile allumée et l'ancien écouteur.
+     */
+    private void bindActions(@NonNull modelPublicInfo info, @NonNull modelGroup group, @NonNull PublicInfoAccess access) {
+        final Context context = itemView.getContext();
+        views.favgroup.setOnClickListener(null);
+        views.buttonInvitGroup.setOnClickListener(null);
+        views.buttonRequestGroup.setOnClickListener(null);
+
+        Views.setVisible(views.buttonRequestGroup, access.canRequest());
+        Views.setVisible(views.buttonInvitGroup, access.canInvite());
+        Views.setVisible(views.favgroup, access.showsFavorite());
+        // vert tant que le groupe n'est pas suivi ; la couleur est celle du sélecteur du layout (AD-115)
+        views.favgroup.setActivated(access.isMarked());
+
+        if (access.canRequest()) {
+            views.buttonRequestGroup.setText(R.string.request_private_group);
+            views.buttonRequestGroup.setOnClickListener(view -> {
+                requestProgress.left();
+                actionOf(context, group, enumRefActionGroupSuivi.request, requestProgress).send();
+            });
+        }
+        if (access.canFollow()) {
+            // seul le groupe public anime le bouton de progression pendant le suivi
+            final boolean animated = group.getTypeGroup() == enumTypeGroup.Public;
+            views.favgroup.setOnClickListener(view -> {
+                if (animated) requestProgress.center();
+                actionOf(context, group, enumRefActionGroupSuivi.suivi, animated ? requestProgress : null).send();
+            });
+        }
+        if (access.canInvite()) {
+            views.buttonInvitGroup.setText(R.string.invite_group);
+            views.buttonInvitGroup.setOnClickListener(view -> invite(context, group));
+        }
+    }
+
+    /**
+     * L'action de suivi, de demande ou d'invitation, au nom du visiteur et à l'instant du toucher.
+     */
+    @NonNull
+    private fonctionActionGroupSuivi actionOf(@NonNull Context context, @NonNull modelGroup group,
+                                              @NonNull enumRefActionGroupSuivi action,
+                                              @Nullable fonctionDisposeProgressButton progress) {
+        return new fonctionActionGroupSuivi(context, fonctionUserPreferences.getIdUserCurrent(),
+                System.currentTimeMillis(), group, action, null, progress, getBindingAdapterPosition(), null);
+    }
+
+    /**
+     * Invite : le groupe est annoncé par le flux temps réel. Le flux fermé n'envoie rien, et le bouton ne
+     * disparaît pas comme si c'était fait.
+     */
+    private void invite(@NonNull Context context, @NonNull modelGroup group) {
+        inviteProgress.right();
+        if (isReady()) {
+            fonctionSnackBarService.make(context, context.getString(R.string.group_connect_invit), Snackbar.LENGTH_SHORT).show();
+            final ArrayList<modelGroup> groups = new ArrayList<>();
+            groups.add(group);
+            webSocketHiF.sendMsgRegisteredGroup(groups);
+            inviteProgress.GoneAndDisable();
+        } else {
+            fonctionSnackBarService.make(context, context.getString(R.string.error_text_url_server), Snackbar.LENGTH_SHORT).show();
+            inviteProgress.Dispose();
+        }
+    }
+
+    /**
+     * Le bouton « signaler le groupe » : retiré, inerte (son auteur, déjà signalé) ou actif.
+     */
+    private void bindReport(@NonNull modelPublicInfo info, @NonNull PublicInfoAccess access) {
+        switch (access.report()) {
+            case NONE:
+                views.buttonSignalGroup.setEnabled(false);
+                Views.setVisible(views.buttonSignalGroup, false);
+                break;
+            case OWN:
+                Views.setVisible(views.buttonSignalGroup, true);
+                disable(views.buttonSignalGroup, R.string.report_group_disabled_autor);
+                break;
+            case ALREADY:
+                Views.setVisible(views.buttonSignalGroup, true);
+                disable(views.buttonSignalGroup, R.string.report_group_disabled_friend_request);
+                break;
+            case AVAILABLE:
+                Views.setVisible(views.buttonSignalGroup, true);
+                enable(views.buttonSignalGroup, R.string.report_group_enable);
+                views.buttonSignalGroup.setOnClickListener(v -> {
+                    new fonctionT8Dialog(itemView.getContext(), null).actionReport(info);
+                    disable(views.buttonSignalGroup, R.string.report_group_disabled_friend_request);
+                });
+                break;
+        }
+    }
+
+    /**
+     * Le libellé du statut ; sans condition reconnue le statut ne porte que son titre.
+     */
+    @NonNull
+    private String conditionText(@Nullable PublicInfoAccess.Condition condition) {
+        final Context context = itemView.getContext();
+        if (condition == null) return "";
+        switch (condition) {
+            case OPEN:
+                return context.getString(R.string.group_public);
+            case PROTECTED:
+                return context.getString(R.string.group_protected);
+            default:
+                return context.getString(R.string.group_private);
+        }
+    }
+
+    /**
+     * Le nombre de messages du groupe : le total annoncé par le serveur, ou les messages déjà reçus
+     * quand ils sont plus nombreux.
+     */
+    private static int countMessages(@NonNull modelGroup group) {
+        final modelExtraGroupMessage infoMessage = group.getInfoMessage();
+        int count = infoMessage != null ? infoMessage.getNbMessage() : 0;
+        final ArrayList<modelMessageGroup> received = getMapMessageGroups(group.getIdGroup());
+        if (received != null) {
+            int local = 0;
+            synchronized (received) {
+                // la ligne d'attente d'un rechargement est un null dans la liste
+                for (modelMessageGroup message : received) {
+                    if (message != null) local++;
+                }
+            }
+            count = Math.max(count, local);
+        }
+        return count;
+    }
+}

@@ -1,6 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!--
+        Les couleurs qui changent avec le thème, par rôle. Ce fichier dit le thème clair, values-night/colors.xml
+        le sombre : chaque nom doit exister dans les deux (ThemeColorsTest le vérifie). Les valeurs sont celles
+        que le code posait vue par vue (ApplyThemeForView) et que theme / theme.dark donnaient : aucune
+        palette nouvelle. Le thème sombre n'est pas un vrai thème sombre d'AppCompat, mais le thème clair
+        recoloré : les contrôles (champs, cases, icônes) gardent leur teinte claire dans les deux.
+    -->
+    <!-- le fond des panneaux, des cartes, des listes et des dialogues (colorSurface) -->
+    <color name="t8_surface">@color/color_White</color>
+    <!-- le texte par défaut (android:textColor, colorOnSurface) -->
+    <color name="t8_on_surface">@color/color_Grey_var_4</color>
+    <!-- le fond de la fenêtre (android:colorBackground) ; le thème clair gardait celui d'AppCompat, #FAFAFA -->
+    <color name="t8_background">#FAFAFA</color>
+    <color name="t8_primary">@color/color_Blue_Light</color>
+    <color name="t8_primary_dark">@color/color_Blue_Dark</color>
+
     <!-- color du menu -->
     <color name="background_menu_clearTheme">#FFFFFF</color>
     <color name="background_menu_DarkTheme">#434650</color>

@@ -50,6 +50,7 @@ import com.project_t48.t8.chat.ChatController;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.projectt48.T6.enums.enumWs;
 import com.projectt48.T6.model.modelReportedUser;
+import com.project_t48.t8.fonction.NightMode;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.fonction.fonctionRounted;
@@ -287,10 +288,10 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             return;
         }
         fonctionCallHandlerSecure.runOnUiThread(() -> displayNotification(getResources().getStringArray(R.array.value_notification_service_group)[7]));
-        setTheme(fonctionUserPreferences.getThemes());
         WindowManager mWindowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
-        //Init LayoutInflater
-        inflater = (LayoutInflater) getSystemService(LAYOUT_INFLATER_SERVICE);
+        //Init LayoutInflater : au thème choisi par l'utilisateur, pas à celui du système (un service
+        // n'a pas l'AppCompat d'une activité)
+        inflater = LayoutInflater.from(NightMode.themed(this));
         try {
             bubbleRemoveChat = new bubbleRemoveChat(inflater, mWindowManager);
             bubbleMainChat = new bubbleMainChat(T8Context.getAppContext(), inflater, mWindowManager, bubbleRemoveChat, serviceGroup.this);

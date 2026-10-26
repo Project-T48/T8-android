@@ -1044,16 +1044,6 @@ public class fonctionUserPreferences {
         }
     }
 
-    public static int getThemes() {
-        int theme;
-        if (isDarkTheme()) {
-            theme = R.style.theme_dark;
-        } else {
-            theme = R.style.theme;
-        }
-        return theme;
-    }
-
     public static void ApplyThemeForView(@NonNull View view, int Style) {
         int color;
         if (Style == -1) {

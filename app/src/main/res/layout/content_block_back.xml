@@ -35,7 +35,6 @@
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/LayoutCritical"
-        style="@style/theme"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"

@@ -10,6 +10,7 @@ import android.app.Notification;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -40,6 +41,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -225,7 +227,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         imageLogo_popup = view.findViewById(R.id.image_popup_type);
         imageLogo_popup.setImageDrawable(context.getResources().getDrawable(Logo, null));
         // la couleur du logo dépend du dialogue (information, erreur, avertissement) : elle reste posée ici
-        fonctionUserPreferences.ApplyThemeForView(imageLogo_popup, colorLogo);
+        imageLogo_popup.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(context, colorLogo)));
 
         close = view.findViewById(R.id.close);
         close.setText(context.getResources().getText(R.string.button_exit));
@@ -732,7 +734,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         RecyclerView gallery = parentLayout.findViewById(R.id.recyclerViewColor);
 
         // la couleur d'accent est le choix de l'utilisateur, pas une couleur du thème : elle se pose ici
-        fonctionUserPreferences.ApplyThemeForView(triangle, 1);
+        fonctionUserPreferences.tintAccent(triangle);
 
         gallery.setAdapter(new adapterPickerColor(root.getContext(), color, gallery, interfacePickerColor));
 

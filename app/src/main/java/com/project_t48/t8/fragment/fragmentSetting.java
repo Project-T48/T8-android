@@ -131,14 +131,12 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
         Time_spiner = 0;
         Size_spinner = 0;
 
-        fonctionUserPreferences.ApplyThemeForView(getView().findViewById(R.id.scrollLayoutSetting), -1);
-
+        // les fonds des titres et du panneau sont dans fragment_setting.xml (t8_surface) ; seule la pastille
+        // de couleur d'accent, choix de l'utilisateur, se pose ici
         titre = getView().findViewById(R.id.label_titre_General);
-        fonctionUserPreferences.ApplyThemeForView(titre, -1);
         titre.setText(R.string.setting_title);
 
         label_refresh = getView().findViewById(R.id.Label_titre_General_eco_internet);
-        fonctionUserPreferences.ApplyThemeForView(label_refresh, -1);
         label_refresh.setText(R.string.setting_title_eco_internet);
 
         Ressource = requireContext().getResources().getString(R.string.setting_label_refresh);
@@ -161,7 +159,7 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
         switch_Black_Theme.setChecked(fonctionUserPreferences.isDarkTheme());
 
         colorTheme = getView().findViewById(R.id.colorTheme);
-        fonctionUserPreferences.ApplyThemeForCardView(colorTheme, fonctionUserPreferences.getColorTheme());
+        colorTheme.setCardBackgroundColor(fonctionUserPreferences.getColorTheme());
         colorTheme.setOnClickListener(v -> new fonctionT8Dialog(getContext()).displayPickerColor(getActivity(), getView(), colorTheme, getContext().getResources().getIntArray(R.array.array_color_accent), this));
 
         switch_Son = getView().findViewById(R.id.switch_setting_son);
@@ -170,7 +168,6 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
         switch_resize_img.setChecked(fonctionUserPreferences.getCompressImage());
 
         label_eco_batterie = getView().findViewById(R.id.label_titre_General_eco_baterie);
-        fonctionUserPreferences.ApplyThemeForView(label_eco_batterie, -1);
         label_eco_batterie.setText(R.string.setting_title_eco_time);
 
         switch_auto_time = getView().findViewById(R.id.switch_setting_time);
@@ -304,7 +301,7 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
     @Override
     public void interfacePickerColor(int color) {
         this.color = color;
-        fonctionUserPreferences.ApplyThemeForCardView(colorTheme, color);
+        colorTheme.setCardBackgroundColor(color);
     }
 
     /**

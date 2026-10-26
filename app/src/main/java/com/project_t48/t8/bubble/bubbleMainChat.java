@@ -119,7 +119,7 @@ public class bubbleMainChat {
         // les teintes du thème (panneaux blancs ou bleu-gris, compteur) sont dans custom_widget.xml ; seule la
         // couleur d'accent, choix de l'utilisateur, se pose ici
         layout_notification = bubbleRoot.findViewById(R.id.layout_notification);
-        fonctionUserPreferences.ApplyThemeForView(layout_notification, 1);
+        fonctionUserPreferences.tintAccent(layout_notification);
 
         includeNotification = bubbleRoot.findViewById(R.id.LinearViewNotification);
         includeNotification.setVisibility(View.GONE);

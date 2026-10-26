@@ -1,5 +1,6 @@
 package com.project_t48.t8.fragment;
 
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,10 +13,10 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
 
 /**
  * The type Fragment first splash screen.
@@ -106,7 +107,8 @@ public class fragmentFirstSplashScreen extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        fonctionUserPreferences.ApplyThemeForView(layout, ColorBackround);
+        // la couleur du fond est celle de la page d'introduction (une donnée, la même en clair et en sombre)
+        layout.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(view.getContext(), ColorBackround)));
         TextView Title = view.findViewById(R.id.Title);
         Title.setText(title);
 

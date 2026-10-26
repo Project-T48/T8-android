@@ -138,7 +138,6 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
         if (redirectIfNoUser()) return rootView;
         tabLayout = rootView.findViewById(R.id.appBarLayout);
         tabLayout.setTabGravity(TabLayout.GRAVITY_FILL); // set the gravity to use when laying out the tabs.
-        fonctionUserPreferences.ApplyThemeForView(tabLayout, -1);
 
         // les pages existent avant le lien : il crée les onglets d'après l'adaptateur, et ViewPager2
         // rétablit la page courante (rotation) d'après le nombre de pages qu'il trouve

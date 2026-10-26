@@ -3,11 +3,8 @@ package com.project_t48.t8.adapterFragment;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.content.Context;
-import android.graphics.Color;
 import android.view.View;
 import android.view.animation.AnimationUtils;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -31,7 +28,6 @@ public class adapterFragmentPreCallView extends RecyclerView.ViewHolder {
 
     private final TextView date_creator,
             date_friend;
-    private final WebView viewCreator, viewFriend;
     private final ConstraintLayout layout_creator;
     private final ConstraintLayout layout_friend;
     private final Context context;
@@ -40,11 +36,9 @@ public class adapterFragmentPreCallView extends RecyclerView.ViewHolder {
 
     public adapterFragmentPreCallView(@NonNull final View itemView, Context context) {
         super(itemView);
-        viewCreator = itemView.findViewById(R.id.view_creator);
         date_creator = itemView.findViewById(R.id.txtInfo_creator);
         image_message_creator = itemView.findViewById(R.id.image_message_creator);
         messageCreator = itemView.findViewById(R.id.constraintLayout_creator);
-        viewFriend = itemView.findViewById(R.id.view_friend);
         date_friend = itemView.findViewById(R.id.txtInfo_friend);
         image_message_friend = itemView.findViewById(R.id.image_message_friend);
         layout_creator = itemView.findViewById(R.id.layout_creator);
@@ -71,10 +65,6 @@ public class adapterFragmentPreCallView extends RecyclerView.ViewHolder {
                     layout_creator.setAnimation(AnimationUtils.loadAnimation(context, R.anim.enter_by_right));
                     image_message_creator.setAnimation(AnimationUtils.loadAnimation(context, R.anim.appearance));
                 }
-                viewCreator.setWebViewClient(new WebViewClient());
-                viewCreator.setBackgroundColor(Color.TRANSPARENT);
-                viewCreator.loadUrl("file:///android_asset/presCallAnim.html");
-
                 // on appelle la fonction date
                 date_creator.setText("à " + heures);
                 adapterFragmentRules.showAvatar(image_message_creator, item.getIdUser(), hideAvatar, View.INVISIBLE);
@@ -86,9 +76,6 @@ public class adapterFragmentPreCallView extends RecyclerView.ViewHolder {
                     image_message_friend.setAnimation(AnimationUtils.loadAnimation(context, R.anim.appearance));
                 }
                 layout_creator.setVisibility(View.GONE);
-                viewFriend.setWebViewClient(new WebViewClient());
-                viewFriend.loadUrl("file:///android_asset/presCallAnim.html");
-                viewFriend.setBackgroundColor(Color.TRANSPARENT);
                 date_friend.setText("à " + heures + " par  " + (modelForUser != null ? modelForUser.getName() : "…"));
                 adapterFragmentRules.showAvatar(image_message_friend, item.getIdUser(), hideAvatar, View.INVISIBLE);
             }

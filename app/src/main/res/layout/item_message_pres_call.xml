@@ -68,14 +68,13 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent">
 
-                <!-- La bulle se dimensionne à son contenu : une hauteur fixe la déformerait.
-                     L'avertissement de lint vise les WebView qui chargent une page quelconque ;
-                     celle-ci n'affiche qu'une animation locale de taille connue. -->
-                <WebView
-                    android:id="@+id/view_creator"
-                    android:layout_width="120dp"
+                <!-- Quatre carrés qui rebondissent, dessinés par la vue : elle remplace la page web
+                     chargée dans une WebView par bulle. Sa taille est celle de l'animation. -->
+                <com.project_t48.t8.fonction.TypingIndicatorView
+                    android:id="@+id/typing_creator"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:ignore="WebViewLayout"
+                    android:contentDescription="@string/chat_typing_indicator"
                     android:layout_marginStart="8dp"
                     android:layout_marginTop="8dp"
                     android:layout_marginEnd="8dp"
@@ -135,14 +134,13 @@
                 app:layout_constraintStart_toEndOf="@+id/image_message_friend"
                 app:layout_constraintTop_toTopOf="parent">
 
-                <!-- La bulle se dimensionne à son contenu : une hauteur fixe la déformerait.
-                     L'avertissement de lint vise les WebView qui chargent une page quelconque ;
-                     celle-ci n'affiche qu'une animation locale de taille connue. -->
-                <WebView
-                    android:id="@+id/view_friend"
-                    android:layout_width="120dp"
+                <!-- Quatre carrés qui rebondissent, dessinés par la vue : elle remplace la page web
+                     chargée dans une WebView par bulle. Sa taille est celle de l'animation. -->
+                <com.project_t48.t8.fonction.TypingIndicatorView
+                    android:id="@+id/typing_friend"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    tools:ignore="WebViewLayout"
+                    android:contentDescription="@string/chat_typing_indicator"
                     android:layout_marginStart="8dp"
                     android:layout_marginTop="8dp"
                     android:layout_marginEnd="8dp"

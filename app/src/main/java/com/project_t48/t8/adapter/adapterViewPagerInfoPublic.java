@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
+import com.project_t48.t8.adapter.publicinfo.PublicInfoAccess;
 import com.project_t48.t8.fonction.fonctionActionGroupSuivi;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.enums.enumTypeGroup;
@@ -252,20 +253,13 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             date.setText(context.getString(R.string.info_group_date, DateUtils.formatDateTime(context, info.getGroup().getDate(),
                     DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_SHOW_TIME)));
 
-            if (fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), null) == null) {
+            // la décision d'accès se prend une fois : le statut et les boutons la lisent
+            final PublicInfoAccess access = accessOf(type);
+            if (!access.isKnown()) {
                 nbUser.setVisibility(GONE);
                 nbMessage.setVisibility(GONE);
                 status.setVisibility(VISIBLE);
-                // sans condition reconnue le statut ne porte que son libellé
-                String condition = "";
-                if (type == enumTypeGroup.Public || (type == enumTypeGroup.Protected && new fonctionCompilCircleRule(info.getUserWs().getIdUser(), null).getLawnLevel() == new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getLawnLevel()) || (type == enumTypeGroup.Private && fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), enumRefActionGroupSuivi.suivi) != null)) {
-                    condition = context.getString(R.string.group_public);
-                } else if (type == enumTypeGroup.Protected && new fonctionCompilCircleRule(info.getUserWs().getIdUser(), null).getLawnLevel() != new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getLawnLevel()) {
-                    condition = context.getString(R.string.group_protected);
-                } else if (type == enumTypeGroup.Private && fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), enumRefActionGroupSuivi.suivi) == null) {
-                    condition = context.getString(R.string.group_private);
-                }
-                status.setText(context.getString(R.string.info_group_status, condition));
+                status.setText(context.getString(R.string.info_group_status, conditionText(access.condition())));
             } else {
                 status.setVisibility(GONE);
                 nbUser.setVisibility(VISIBLE);
@@ -298,88 +292,98 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             favGroup.setOnClickListener(null);
             inviteGroup.setOnClickListener(null);
             requestGroup.setOnClickListener(null);
-            requestGroup.setVisibility(VISIBLE);
-            inviteGroup.setVisibility(VISIBLE);
-            favGroup.setVisibility(VISIBLE);
+            requestGroup.setVisibility(access.canRequest() ? VISIBLE : GONE);
+            inviteGroup.setVisibility(access.canInvite() ? VISIBLE : GONE);
+            favGroup.setVisibility(access.showsFavorite() ? VISIBLE : GONE);
             // vert tant que le groupe n'est pas suivi ; la couleur est celle du sélecteur du layout (AD-115)
-            favGroup.setActivated(false);
-            if (!info.getUserInfo().getIdUser().equals(info.getUserWs().getIdUser())) {
-                if (type == enumTypeGroup.Private) {
-                    inviteGroup.setVisibility(GONE);
-                    if (fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), null) != null) {
-                        requestGroup.setVisibility(GONE);
-                        favGroup.setActivated(true);
-                    } else {
-                        favGroup.setVisibility(GONE);
-                        requestGroup.setText(R.string.request_private_group);
-                        requestGroup.setOnClickListener(view -> {
-                            disposeProgressButton.left();
-                            new fonctionActionGroupSuivi(context, fonctionUserPreferences.getIdUserCurrent(), System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.request, null, disposeProgressButton, position, null).send();
-                        });
-                    }
-                } else if (type == enumTypeGroup.Protected) {
-                    inviteGroup.setVisibility(GONE);
-                    requestGroup.setVisibility(GONE);
-                    if (new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getLawnLevel() == new fonctionCompilCircleRule(info.getUserWs().getIdUser(), null).getLawnLevel()) {
-                        if (fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), enumRefActionGroupSuivi.suivi) == null) {
-                            favGroup.setOnClickListener(view -> new fonctionActionGroupSuivi(context, fonctionUserPreferences.getIdUserCurrent(), System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.suivi, null, null, position, null).send());
-                        } else {
-                            favGroup.setActivated(true);
-                            inviteGroup.setVisibility(GONE);
-                        }
-                    }
-                } else if (type == enumTypeGroup.Public) {
-                    requestGroup.setVisibility(GONE);
-                    inviteGroup.setText(R.string.invite_group);
-                    if (fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), null) == null) {
+            favGroup.setActivated(access.isMarked());
 
-                        favGroup.setOnClickListener(view -> {
-                            disposeProgressButton.center();
-                            new fonctionActionGroupSuivi(context, fonctionUserPreferences.getIdUserCurrent(), System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.suivi, null, disposeProgressButton, position, null).send();
-                        });
-                        inviteGroup.setOnClickListener(view -> {
-                            disposeInviteButton.right();
-                            if (isReady()) {
-                                fonctionSnackBarService.make(context, context.getString(R.string.group_connect_invit), Snackbar.LENGTH_SHORT).show();
-                                ArrayList<modelGroup> groupArrayList = new ArrayList<modelGroup>();
-                                groupArrayList.add(info.getGroup());
-                                webSocketHiF.sendMsgRegisteredGroup(groupArrayList);
-                                disposeInviteButton.GoneAndDisable();
-                            } else {
-                                // le flux est fermé : rien n'est parti, le bouton ne disparaît pas comme si c'était fait
-                                fonctionSnackBarService.make(context, context.getString(R.string.error_text_url_server), Snackbar.LENGTH_SHORT).show();
-                                disposeInviteButton.Dispose();
-                            }
-                        });
+            if (access.canRequest()) {
+                requestGroup.setText(R.string.request_private_group);
+                requestGroup.setOnClickListener(view -> {
+                    disposeProgressButton.left();
+                    new fonctionActionGroupSuivi(context, fonctionUserPreferences.getIdUserCurrent(), System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.request, null, disposeProgressButton, position, null).send();
+                });
+            }
+            if (access.canFollow()) {
+                // seul le groupe public anime le bouton de progression pendant le suivi
+                final boolean animated = type == enumTypeGroup.Public;
+                favGroup.setOnClickListener(view -> {
+                    if (animated) disposeProgressButton.center();
+                    new fonctionActionGroupSuivi(context, fonctionUserPreferences.getIdUserCurrent(), System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.suivi, null, animated ? disposeProgressButton : null, position, null).send();
+                });
+            }
+            if (access.canInvite()) {
+                inviteGroup.setText(R.string.invite_group);
+                inviteGroup.setOnClickListener(view -> {
+                    disposeInviteButton.right();
+                    if (isReady()) {
+                        fonctionSnackBarService.make(context, context.getString(R.string.group_connect_invit), Snackbar.LENGTH_SHORT).show();
+                        ArrayList<modelGroup> groupArrayList = new ArrayList<modelGroup>();
+                        groupArrayList.add(info.getGroup());
+                        webSocketHiF.sendMsgRegisteredGroup(groupArrayList);
+                        disposeInviteButton.GoneAndDisable();
                     } else {
-                        favGroup.setActivated(true);
-                        inviteGroup.setVisibility(GONE);
+                        // le flux est fermé : rien n'est parti, le bouton ne disparaît pas comme si c'était fait
+                        fonctionSnackBarService.make(context, context.getString(R.string.error_text_url_server), Snackbar.LENGTH_SHORT).show();
+                        disposeInviteButton.Dispose();
                     }
-                }
-            } else {
-                requestGroup.setVisibility(GONE);
-                inviteGroup.setVisibility(GONE);
-                favGroup.setVisibility(GONE);
+                });
             }
 
-            if (info.getGroup() != null && info.getGroup().getIdUser() != null) {
-                signalGroup.setVisibility(VISIBLE);
-                if (info.getUserInfo().getIdUser().equals(info.getUserWs().getIdUser())) {
+            switch (access.report()) {
+                case NONE:
+                    signalGroup.setEnabled(false);
+                    signalGroup.setVisibility(View.GONE);
+                    break;
+                case OWN:
+                    signalGroup.setVisibility(VISIBLE);
                     disable(signalGroup, R.string.report_group_disabled_autor);
-                } else {
-                    if (info.getGroup().isReported()) {
+                    break;
+                case ALREADY:
+                    signalGroup.setVisibility(VISIBLE);
+                    disable(signalGroup, R.string.report_group_disabled_friend_request);
+                    break;
+                case AVAILABLE:
+                    signalGroup.setVisibility(VISIBLE);
+                    enable(signalGroup, R.string.report_group_enable);
+                    signalGroup.setOnClickListener(v -> {
+                        new fonctionT8Dialog(context, null).actionReport(info);
                         disable(signalGroup, R.string.report_group_disabled_friend_request);
-                    } else {
-                        enable(signalGroup, R.string.report_group_enable);
-                        signalGroup.setOnClickListener(v -> {
-                            new fonctionT8Dialog(context, null).actionReport(info);
-                            disable(signalGroup, R.string.report_group_disabled_friend_request);
-                        });
-                    }
-                }
-            } else {
-                signalGroup.setEnabled(false);
-                signalGroup.setVisibility(View.GONE);
+                    });
+                    break;
+            }
+        }
+
+        /**
+         * La décision d'accès du visiteur à ce groupe, d'après ses groupes et les niveaux de pelouse.
+         */
+        @NonNull
+        private PublicInfoAccess accessOf(@Nullable enumTypeGroup type) {
+            final modelGroup group = info.getGroup();
+            final boolean own = info.getUserInfo().getIdUser().equals(info.getUserWs().getIdUser());
+            final boolean known = fonctionUserPreferences.getModelGroupByRequest(group.getIdGroup(), null) != null;
+            final boolean followed = fonctionUserPreferences.getModelGroupByRequest(group.getIdGroup(), enumRefActionGroupSuivi.suivi) != null;
+            // le niveau de pelouse ne compte que pour un groupe protégé : les deux profils ne sont lus que là
+            final boolean sameLevel = type == enumTypeGroup.Protected
+                    && new fonctionCompilCircleRule(info.getUserWs().getIdUser(), null).getLawnLevel()
+                    == new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getLawnLevel();
+            return PublicInfoAccess.ofGroup(type, own, known, followed, sameLevel, group.getIdUser() != null, group.isReported());
+        }
+
+        /**
+         * Le libellé du statut ; sans condition reconnue le statut ne porte que son titre.
+         */
+        @NonNull
+        private String conditionText(@Nullable PublicInfoAccess.Condition condition) {
+            if (condition == null) return "";
+            switch (condition) {
+                case OPEN:
+                    return context.getString(R.string.group_public);
+                case PROTECTED:
+                    return context.getString(R.string.group_protected);
+                default:
+                    return context.getString(R.string.group_private);
             }
         }
 

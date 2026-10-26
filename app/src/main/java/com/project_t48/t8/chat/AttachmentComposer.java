@@ -4,6 +4,7 @@ import android.content.Context;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.view.View;
+import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -12,12 +13,14 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
+import com.project_t48.t8.activity.activityPermission;
 import com.project_t48.t8.adapter.adapterPicker;
 import com.project_t48.t8.adapter.adapterSendMediaContent;
 import com.project_t48.t8.fonction.fonctionAttachMedia;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
 import com.project_t48.t8.fonction.fonctionIdUtil;
+import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionPickerSelect;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
@@ -65,8 +68,22 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     private volatile Context context;
     private final Supplier<modelGroup> currentGroup;
     private final Listener listener;
+    /**
+     * Le panneau du chat, où se trouvent le sélecteur et la caméra.
+     */
+    private final View parent;
     private final RecyclerView strip;
+    private final ImageView addMedia, addCamera;
     private final adapterSendMediaContent tiles;
+    /**
+     * La règle du cercle relevée à l'ouverture du groupe : le bouton des photos la consulte au clic.
+     */
+    @Nullable
+    private fonctionCompilCircleRule rule;
+    /**
+     * Vrai une fois la caméra câblée : elle l'est une seule fois, au premier groupe où le cercle l'autorise.
+     */
+    private boolean cameraWired = false;
     /**
      * Les entrées du sélecteur déjà jointes.
      */
@@ -74,18 +91,24 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             new PickerAttachments(() -> fonctionIdUtil.generate(enumLength.idMedium));
 
     /**
-     * @param strip        la bande de vignettes
+     * @param parent       le panneau du chat : la bande de vignettes, les boutons photos et caméra, le
+     *                     sélecteur et la caméra s'y trouvent
      * @param currentGroup le groupe affiché, ou {@code null}
      */
-    public AttachmentComposer(@NonNull Context context, @NonNull RecyclerView strip,
+    public AttachmentComposer(@NonNull Context context, @NonNull View parent,
                               @NonNull Supplier<modelGroup> currentGroup, @NonNull Listener listener) {
         this.context = context;
+        this.parent = parent;
         this.currentGroup = currentGroup;
         this.listener = listener;
-        this.strip = strip;
+        this.strip = parent.findViewById(R.id.recyclerSendMediaContentMessage);
+        final View mediaInclude = parent.findViewById(R.id.include_media);
+        this.addMedia = mediaInclude.findViewById(R.id.add_media_content_by_gallery);
+        this.addCamera = mediaInclude.findViewById(R.id.add_media_content_by_camera);
         this.tiles = new adapterSendMediaContent(context);
         strip.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
         strip.setAdapter(tiles);
+        addMedia.setOnClickListener(view -> openPicker());
     }
 
     /**
@@ -96,11 +119,79 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     }
 
     /**
-     * Un groupe s'ouvre : les pièces jointes de l'ancien ne le suivent pas, et la bande se cache.
+     * Un groupe s'ouvre : les pièces jointes de l'ancien ne le suivent pas, la bande se cache, et la règle
+     * du cercle est relevée. Elle décide du bouton des photos, au clic, et de la caméra, câblée une seule
+     * fois au premier groupe où elle est autorisée. Sans l'autorisation, un bandeau le dit.
      */
     public void onGroupOpened() {
+        final Context ctx = context;
+        if (ctx == null) return;
+
         clear();
         fonctionUserPreferences.ApplyThemeForView(strip, -1);
+
+        final fonctionCompilCircleRule current = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
+        rule = current;
+        if (current.infoCircleWs(R.integer.IMAGE, false) && current.getSizeRule() > 0) {
+            if (!cameraWired) {
+                // la caméra ne s'ouvre qu'avec son autorisation, demandée au clic
+                new fonctionModificationInterface(ctx, null).camera(parent.findViewById(R.id.include_camera),
+                        activityPermission.gate(addCamera, activityPermission.Kind.CAMERA), null, true, this);
+                cameraWired = true;
+            }
+        } else {
+            showError(R.string.picker_image_no_authorise, Snackbar.LENGTH_LONG);
+        }
+    }
+
+    /**
+     * Le bouton des photos : la galerie s'ouvre si le cercle l'autorise, avec l'accès aux photos et aux
+     * vidéos demandé à ce moment-là. Rien ne se passe tant qu'aucun groupe n'a été ouvert.
+     */
+    private void openPicker() {
+        final Context ctx = context;
+        final fonctionCompilCircleRule current = rule;
+        if (ctx == null || current == null) return;
+
+        if (current.infoCircleWs(R.integer.IMAGE, false) && current.getSizeRule() > 0) {
+            activityPermission.ensure(ctx, activityPermission.Kind.MEDIA, () ->
+                    new fonctionModificationInterface(ctx, null)
+                            .ListenerPickerMedia(parent.findViewById(R.id.include_media_picker), null, true, true, this, R.color.color_Cyan_Light, true));
+        } else {
+            showError(R.string.picker_image_no_authorise, Snackbar.LENGTH_LONG);
+        }
+    }
+
+    /**
+     * Active ou bloque les boutons photos et caméra : ils se bloquent le temps d'un envoi.
+     */
+    public void setEnabled(boolean enabled) {
+        addMedia.setEnabled(enabled);
+        addCamera.setEnabled(enabled);
+    }
+
+    /**
+     * Envoie les pièces jointes dans le message {@code idMessage}, puis vide la bande. À appeler sur le
+     * fil d'affichage.
+     *
+     * <p>Les contrôles étaient rendus après l'attente des deux appels — une attente tenue sur le fil
+     * d'affichage, qui figeait l'écran le temps du réseau. Le message est déjà parti par le WebSocket :
+     * rien n'oblige l'utilisateur à patienter, un échec se dira par le bandeau d'erreur.
+     */
+    public void send(@NonNull String idMessage) {
+        final Context ctx = context;
+        if (ctx == null) return;
+
+        setEnabled(false); // on bloque les control
+        // les pièces jointes affichées : celles du sélecteur comme celles de la caméra
+        sendMedia(idMessage, snapshot());
+
+        new fonctionModificationInterface(ctx, null).camera(parent,
+                activityPermission.gate(addCamera, activityPermission.Kind.CAMERA), null, true, this);
+        new fonctionModificationInterface(ctx, null).ListenerPickerMedia(parent, null, true, true, this, R.color.color_Green, false);
+        // les contrôles se rendent même sans liste de pièces jointes : sinon la saisie restait bloquée
+        setEnabled(true); // on debloque les control
+        clear();
     }
 
     /**
@@ -173,7 +264,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
      * chemin du fichier sur ce téléphone. Chez le destinataire la ligne montre l'image d'erreur
      * jusqu'à l'arrivée du fichier, puis se rafraîchit avec le message définitif que le dépôt envoie.
      */
-    public void sendMedia(@NonNull String idMessage, @NonNull ArrayList<modelMediaSend> medias) {
+    private void sendMedia(@NonNull String idMessage, @NonNull ArrayList<modelMediaSend> medias) {
         final Context ctx = context;
         final modelGroup group = currentGroup.get();
         if (ctx == null || group == null) return;

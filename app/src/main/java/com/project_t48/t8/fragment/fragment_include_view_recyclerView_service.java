@@ -22,7 +22,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
-import com.project_t48.t8.activity.activityPermission;
 import com.project_t48.t8.adapter.adapterMessageGroup;
 import com.project_t48.t8.appelReseau.callDownloadImageUrl;
 import com.project_t48.t8.chat.AttachmentComposer;
@@ -37,11 +36,9 @@ import com.project_t48.t8.fonction.fonctionCompilCircleRule;
 import com.project_t48.t8.fonction.fonctionIdUtil;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionPreCachingLayoutManager;
-import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelKeyGroupUser;
-import com.projectt48.T6.model.modelMediaSend;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelReportedWsResponse;
 import com.project_t48.t8.webSocket.webSocketHiF;
@@ -73,7 +70,6 @@ public class fragment_include_view_recyclerView_service {
      */
     @Nullable
     private Context context = null;
-    private final ImageView addMedia, addCamera;
     /**
      * The Parent.
      */
@@ -110,15 +106,6 @@ public class fragment_include_view_recyclerView_service {
     private volatile adapterMessageGroup adapter;
     @Nullable
     private String idMessagePresCall;
-    /**
-     * La règle du cercle relevée à l'ouverture du groupe : le bouton des photos la consulte au clic.
-     */
-    @Nullable
-    private fonctionCompilCircleRule circleRule;
-    /**
-     * Vrai une fois la caméra câblée : elle l'est une seule fois, au premier groupe où le cercle l'autorise.
-     */
-    private boolean cameraWired = false;
     /**
      * Vrai le temps de remettre le brouillon dans la saisie : l'écouteur n'annonce alors rien.
      */
@@ -195,15 +182,11 @@ public class fragment_include_view_recyclerView_service {
         this.context = context;
         this.messagesContainer = parent.findViewById(R.id.dynamic);
         View rootInclude = parent.findViewById(R.id.include);
-        View mediaInclude = parent.findViewById(R.id.include_media);
         this.parent = parent;
         sendButton = rootInclude.findViewById(R.id.send_message);
         message_user = rootInclude.findViewById(R.id.message_user);
-        addMedia = mediaInclude.findViewById(R.id.add_media_content_by_gallery);
-        addCamera = mediaInclude.findViewById(R.id.add_media_content_by_camera);
         actions = new MessageActions(context, this::getCurrentGroup);
-        attachments = new AttachmentComposer(context, parent.findViewById(R.id.recyclerSendMediaContentMessage),
-                this::getCurrentGroup,
+        attachments = new AttachmentComposer(context, parent, this::getCurrentGroup,
                 (idGroup, idUser, idMessage) -> actions.record(idGroup, idUser, idMessage, "", true, Snackbar.LENGTH_SHORT));
         history = new ChatHistoryLoader(context, messagesContainer, this::getCurrentGroup, () -> adapter);
         preview = new MediaPreviewPopup(context);
@@ -321,7 +304,6 @@ public class fragment_include_view_recyclerView_service {
             } finally {
                 restoringDraft = false;
             }
-            refreshRights();
             fonctionUserPreferences.ApplyThemeForView(message_user, -1);
             attachments.onGroupOpened();
         });
@@ -351,18 +333,6 @@ public class fragment_include_view_recyclerView_service {
      * Les refaire à chaque groupe ouvert empilait les écouteurs de la caméra et de la saisie.
      */
     private void wireControls() {
-        addMedia.setOnClickListener((view) -> {
-            final fonctionCompilCircleRule rule = circleRule;
-            if (rule == null) return;
-            if (rule.infoCircleWs(R.integer.IMAGE, false) && rule.getSizeRule() > 0) {
-                // la galerie ne s'ouvre qu'avec l'accès aux photos et aux vidéos, demandé à ce moment-là
-                activityPermission.ensure(context, activityPermission.Kind.MEDIA, () ->
-                        new fonctionModificationInterface(context, null)
-                                .ListenerPickerMedia(parent.findViewById(R.id.include_media_picker), null, true, true, attachments, R.color.color_Cyan_Light, true));
-            } else {
-                fonctionSnackBarService.make(context, context.getResources().getString(R.string.picker_image_no_authorise), Snackbar.LENGTH_LONG).show();
-            }
-        });
         message_user.addTextChangedListener(textWatcher);
         // dix lignes détachées gardées pour un aller-retour de défilement : quarante-cinq, avec deux écrans
         // de mise en page d'avance, retenaient pour une conversation de quoi remplir plusieurs écrans
@@ -384,7 +354,7 @@ public class fragment_include_view_recyclerView_service {
             if (idMessagePresCall == null)
                 idMessagePresCall = fonctionIdUtil.generate(enumLength.idMedium);
             if (attachments.hasAttachments()) {
-                SendMediaContent();
+                sendAttachments();
             } else {
                 if (!TextUtils.isEmpty(messageText)) {
                     actions.record(getCurrentGroup().getIdGroup(), fonctionUserPreferences.getIdUserCurrent(),
@@ -409,57 +379,22 @@ public class fragment_include_view_recyclerView_service {
         });
     }
 
-    /**
-     * Relève la règle du cercle à l'ouverture du groupe : elle décide du bouton des photos, au clic, et de
-     * la caméra, câblée une seule fois au premier groupe où elle est autorisée. Sans l'autorisation, un
-     * bandeau le dit.
-     */
-    private void refreshRights() {
-        circleRule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
-        if (circleRule.infoCircleWs(R.integer.IMAGE, false) && circleRule.getSizeRule() > 0) {
-            if (!cameraWired) {
-                // la caméra ne s'ouvre qu'avec son autorisation, demandée au clic
-                new fonctionModificationInterface(context, null).camera(parent.findViewById(R.id.include_camera),
-                        activityPermission.gate(addCamera, activityPermission.Kind.CAMERA), null, true, attachments);
-                cameraWired = true;
-            }
-        } else {
-            fonctionSnackBarService.make(context, context.getResources().getString(R.string.picker_image_no_authorise), Snackbar.LENGTH_LONG).show();
-        }
-    }
-
-    private void SendMediaContent() {
+    private void sendAttachments() {
         if (idMessagePresCall == null)
             idMessagePresCall = fonctionIdUtil.generate(enumLength.idMedium);
 
         message_user.setEnabled(false); // on bloque les control
         sendButton.setEnabled(false);
-        addMedia.setEnabled(false);
-        addCamera.setEnabled(false);
-        // les pièces jointes affichées : celles du sélecteur comme celles de la caméra
-        final ArrayList<modelMediaSend> list = attachments.snapshot();
-
-        attachments.sendMedia(idMessagePresCall, list);
+        attachments.send(idMessagePresCall);
         idMessagePresCall = null;
 
-        // les contrôles étaient rendus après l'attente des deux appels — une attente tenue sur
-        // le fil d'affichage, qui figeait l'écran le temps du réseau. Le message est déjà parti
-        // par le WebSocket : rien n'oblige l'utilisateur à patienter, un échec se dira par le
-        // bandeau d'erreur
-        new fonctionModificationInterface(context, null).camera(parent,
-                activityPermission.gate(addCamera, activityPermission.Kind.CAMERA), null, true, attachments);
-        new fonctionModificationInterface(context, null).ListenerPickerMedia(parent, null, true, true, attachments, R.color.color_Green, false);
-        // les contrôles se rendent même sans liste de pièces jointes : sinon la saisie restait bloquée
         message_user.setEnabled(true); // on debloque les control
         sendButton.setEnabled(true);
-        addMedia.setEnabled(true);
-        addCamera.setEnabled(true);
         message_user.setText(null);
         message_user.clearFocus();
         InputMethodManager imm = (InputMethodManager) Objects.requireNonNull(context).getSystemService(Context.INPUT_METHOD_SERVICE);
         assert imm != null;
         imm.hideSoftInputFromWindow(message_user.getWindowToken(), 0);
-        attachments.clear();
     }
 
     /**

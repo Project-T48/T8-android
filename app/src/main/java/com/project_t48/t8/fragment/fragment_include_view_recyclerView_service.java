@@ -35,6 +35,7 @@ import com.project_t48.t8.chat.ChatHistoryLoader;
 import com.project_t48.t8.chat.MediaPreviewPopup;
 import com.project_t48.t8.chat.MessageActions;
 import com.project_t48.t8.chat.MessageExpiry;
+import com.project_t48.t8.chat.PickerAttachments;
 import com.project_t48.t8.fonction.fonctionAttachMedia;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumRefMedia;
@@ -60,6 +61,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
@@ -119,21 +121,12 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
      */
     private volatile adapterMessageGroup adapter;
     /**
-     * The Map of media.
+     * Les entrées du sélecteur déjà jointes au message en cours de rédaction.
      */
-    private ConcurrentHashMap<String, modelMediaSend> MapOfMedia;
+    private final PickerAttachments pickerAttachments = new PickerAttachments(() -> fonctionIdUtil.generate(enumLength.idMedium));
     @Nullable
     private String idMessagePresCall;
     private com.project_t48.t8.adapter.adapterSendMediaContent adapterSendMediaContent;
-    /**
-     * The Camera result.
-     */
-    private boolean cameraResult;
-    private ConcurrentHashMap<String, adapterPicker.selected> multipleSelect;
-    /**
-     * The Clear.
-     */
-    private boolean clear;
     /**
      * L'écouteur de la saisie : un seul pour toute la vie du contrôleur. Recréé à chaque groupe ouvert,
      * il en laissait deux actifs, donc deux annonces de saisie par frappe.
@@ -316,7 +309,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
             actualizeList();
             getUserService(fonctionUserPreferences.getIdUserCurrent());
 
-            MapOfMedia = new ConcurrentHashMap<>();
+            pickerAttachments.clear();
             adapterSendMediaContent = new adapterSendMediaContent(Objects.requireNonNull(context));
             recyclerViewSendMediaContent.setLayoutManager(new LinearLayoutManager(Objects.requireNonNull(context), LinearLayoutManager.HORIZONTAL, false));
             recyclerViewSendMediaContent.setVisibility(View.GONE);
@@ -364,8 +357,6 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         adapter.setInterfaceOnLoadMoreListener(history);
         fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
         addMedia.setOnClickListener((view) -> {
-            clear = true;
-            PickerResult(multipleSelect, false);
             if (circleRule.infoCircleWs(R.integer.IMAGE, false) && circleRule.getSizeRule() > 0) {
                 // la galerie ne s'ouvre qu'avec l'accès aux photos et aux vidéos, demandé à ce moment-là
                 activityPermission.ensure(context, activityPermission.Kind.MEDIA, () ->
@@ -403,7 +394,6 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
             if (idMessagePresCall == null)
                 idMessagePresCall = fonctionIdUtil.generate(enumLength.idMedium);
             if (adapterSendMediaContent.getItemCount() != 0) {
-                cameraResult = false;
                 SendMediaContent();
             } else {
                 if (!TextUtils.isEmpty(messageText)) {
@@ -448,7 +438,6 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         // le fil d'affichage, qui figeait l'écran le temps du réseau. Le message est déjà parti
         // par le WebSocket : rien n'oblige l'utilisateur à patienter, un échec se dira par le
         // bandeau d'erreur
-        clear = true;
         new fonctionModificationInterface(context, null).camera(parent,
                 activityPermission.gate(addCamera, activityPermission.Kind.CAMERA), null, true, this::CameraAction);
         new fonctionModificationInterface(context, null).ListenerPickerMedia(parent, null, true, true, this::PickerResult, R.color.color_Green, false);
@@ -463,9 +452,8 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         InputMethodManager imm = (InputMethodManager) Objects.requireNonNull(context).getSystemService(Context.INPUT_METHOD_SERVICE);
         assert imm != null;
         imm.hideSoftInputFromWindow(message_user.getWindowToken(), 0);
-        MapOfMedia.clear();
+        pickerAttachments.clear();
         if (adapterSendMediaContent != null) adapterSendMediaContent.clear();
-        PickerResult(multipleSelect, true);
     }
 
     /**
@@ -539,62 +527,34 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
     }
 
     /**
-     * Picker result.
+     * Le sélecteur rend sa table entière à chaque changement de sélection. Les entrées qu'on ne connaît
+     * pas deviennent des pièces jointes ; une entrée décochée depuis reste jointe, comme avant.
      *
-     * @param multipleSelect the multiple select
-     * @param remove         the remove
+     * <p>La table appartient au sélecteur : elle n'est pas modifiée ici. Elle l'était au passage d'un
+     * drapeau (« clear ») qui, à l'ouverture du sélecteur et à l'envoi, vidait la table de l'ancien
+     * sélecteur, déjà remplacé par un neuf ; et un second drapeau (« cameraResult ») ne servait qu'à
+     * décider si ces vidages touchaient aussi les pièces jointes — ils n'avaient alors rien à vider.
+     *
+     * @param multipleSelect la table du sélecteur
+     * @param remove         inutilisé : le sélecteur le laisse à {@code null}
      */
     @Override
     public void PickerResult(@Nullable ConcurrentHashMap<String, adapterPicker.selected> multipleSelect, Boolean remove) {
-        // la sélection du sélecteur, la liste des pièces jointes et les deux drapeaux ne bougent que
-        // sur le fil d'affichage : ils étaient lus et écrits depuis des fils imbriqués
-        fonctionCallHandlerSecure.runOnUiThread(() -> applyPickerResult(multipleSelect, remove));
+        // la liste des pièces jointes ne bouge que sur le fil d'affichage : le sélecteur répond depuis ses fils
+        fonctionCallHandlerSecure.runOnUiThread(() -> applyPickerResult(multipleSelect));
     }
 
-    private void applyPickerResult(@Nullable ConcurrentHashMap<String, adapterPicker.selected> multipleSelect, Boolean remove) {
-        this.multipleSelect = multipleSelect;
-        if (multipleSelect == null) {
-            clear = false;
-            if (!cameraResult) clearAttachments();
-            return;
+    private void applyPickerResult(@Nullable ConcurrentHashMap<String, adapterPicker.selected> multipleSelect) {
+        if (multipleSelect == null || multipleSelect.isEmpty()) return;
+
+        final Map<String, modelMedia> table = new LinkedHashMap<>();
+        for (Entry<String, adapterPicker.selected> entry : multipleSelect.entrySet()) {
+            table.put(entry.getKey(), entry.getValue().getMediaSelectedBrut());
         }
-
-        if (clear) {
-            multipleSelect.clear();
-            clear = false;
-        } else if (!multipleSelect.isEmpty()) {
-            if (remove != null && remove) {
-                for (Entry<String, modelMediaSend> entry : MapOfMedia.entrySet()) {
-                    String cle = entry.getKey();
-                    if (!multipleSelect.containsKey(cle)) {
-                        adapterSendMediaContent.remove(entry.getValue());
-                        MapOfMedia.remove(cle);
-                    }
-                }
-            } else {
-                for (Entry<String, adapterPicker.selected> entry : multipleSelect.entrySet()) {
-                    String cle = entry.getKey();
-                    if (!MapOfMedia.containsKey(cle)) {
-                        modelMediaSend mediaContentSend = new modelMediaSend();
-                        mediaContentSend.setMediaSelectedBrut(entry.getValue().getMediaSelectedBrut());
-                        mediaContentSend.setDate(System.currentTimeMillis());
-                        mediaContentSend.setIdSend(fonctionIdUtil.generate(enumLength.idMedium));
-
-                        MapOfMedia.putIfAbsent(cle, mediaContentSend);
-                        adapterSendMediaContent.add(mediaContentSend);
-                    }
-                }
-            }
-            recyclerViewSendMediaContent.setVisibility(View.VISIBLE);
-        } else if (!cameraResult) {
-            clearAttachments();
+        for (modelMediaSend added : pickerAttachments.added(table)) {
+            adapterSendMediaContent.add(added);
         }
-    }
-
-    private void clearAttachments() {
-        adapterSendMediaContent.clear();
-        recyclerViewSendMediaContent.setVisibility(View.GONE);
-        MapOfMedia.clear();
+        recyclerViewSendMediaContent.setVisibility(View.VISIBLE);
     }
 
     /**
@@ -664,7 +624,6 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                         });
                     } else {
                         fonctionCallHandlerSecure.runOnUiThread(() -> {
-                            cameraResult = true;
                             recyclerViewSendMediaContent.setVisibility(View.VISIBLE);
                             mediaContentSend.setPosition(adapterSendMediaContent.getItemCount());
                             adapterSendMediaContent.add(mediaContentSend);

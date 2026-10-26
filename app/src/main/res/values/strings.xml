@@ -3,10 +3,8 @@
 
     <string name="ServiceSWS">service global de gestion des appels webSocket</string>
     <string name="ServiceSG">service de premier plan de gestion des appels webSocket</string>
-    <string name="ServiceWL">service de premier plan de gestion du Wait Lock</string>
 
     <string name="app_name">T8</string>
-    <string name="app_version">0.4.2-beta04</string>
     <string name="old_version">Old version installed</string>
     <string name="app_new_version">Bonne nouvelle, une nouvelle version de T8 est disponible
         ,installez la pour bénéficier d\'une meilleure expèrience</string>
@@ -46,19 +44,6 @@
     <string name="FirstSplashScreen_E_Intro">T8 est petit .Travail acharné d\'un seul développeur ,
         il n\'est pas puissant  … Mais cela ne dépend que de vous .</string>
 
-    <string name="Permission_title">Demande de Permission</string>
-    <string name="Permission_message">Nous avons besoin de vous  .
-        \n pour permettre à T8 de fonctionner normalement vous devez nous autoriser à accéder
-        à certaines fonctionnalités de votre téléphone .
-        Le refus d\'accorder ces permissions fermera T8 . </string>
-    <string name="Permission_camera">Accéder à votre caméra
-        (pour vous permettre d\'insérer des images dans vos messages, et  avoir une photo de
-        profil)</string>
-    <string name="Permission_external_storage">Accéder à votre stockage externe
-        (pour vous permettre d\'insérer des fichiers dans vos messages, et ou d\'avoir une photo
-        de profil)</string>
-    <string name="Permission_reload">Revoir ma décision</string>
-    <string name="Permission_denied">Fermer l\'application (refus)</string>
     <string name="permission_camera_denied">La caméra ne peut pas s\'ouvrir sans votre autorisation. Vous pouvez l\'accorder dans les réglages de l\'application.</string>
     <string name="permission_media_denied">La galerie ne peut pas s\'ouvrir sans votre autorisation d\'accéder aux photos et aux vidéos. Vous pouvez l\'accorder dans les réglages de l\'application.</string>
     <string name="permission_overlay_title">Afficher la bulle de discussion</string>
@@ -460,4 +445,11 @@
     <string name="login_error_otp">Un code de validation est requis pour ce compte.</string>
     <string name="login_error_disabled">Les connexions sont fermées sur ce serveur.</string>
     <string name="login_error_network">Serveur injoignable. Vérifiez votre connexion.</string>
+    <string name="camera_unavailable">Caméra indisponible</string>
+    <string name="camera_record_failed">Impossible de démarrer l\'enregistrement</string>
+    <string name="camera_photo_save_failed">Impossible d\'enregistrer la photo</string>
+    <plurals name="media_not_sent">
+        <item quantity="one">%d média non envoyé</item>
+        <item quantity="other">%d médias non envoyés</item>
+    </plurals>
 </resources>

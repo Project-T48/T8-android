@@ -33,7 +33,6 @@ import com.projectt48.T6.model.modelUserWs;
 
 import java.util.ArrayList;
 import java.util.Map;
-import java.util.concurrent.Executors;
 
 public class adapterInfoUserInGroup extends RecyclerView.Adapter {
 
@@ -161,7 +160,7 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
                         , fonctionModificationInterface.convertDpToPx(context, 100),
                         true,
                         photoUserRequest,
-                        (adapterGroupT8) null).executeOrder(Executors.newSingleThreadExecutor(), userWs);
+                        (adapterGroupT8) null).executeOrder(userWs);
             }
             // le visiteur est l'utilisateur courant, la cible le membre : la fiche n'est pas celle de son propre profil
             photoUserRequest.setOnClickListener(v -> {

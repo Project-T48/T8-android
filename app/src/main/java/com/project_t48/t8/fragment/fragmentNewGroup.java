@@ -58,7 +58,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -221,7 +220,7 @@ public class fragmentNewGroup extends Fragment
                 userWsArrayList.add(me);
 
                 new callDownloadImageUserWs(getContext(), fonctionModificationInterface.convertDpToPx(requireContext(), 50),
-                        fonctionModificationInterface.convertDpToPx(getContext(), 50), true, user_logo, (adapterGroupT8) null).executeOrder(Executors.newSingleThreadExecutor(), userWsArrayList);
+                        fonctionModificationInterface.convertDpToPx(getContext(), 50), true, user_logo, (adapterGroupT8) null).executeOrder(userWsArrayList);
             }
         } else {
             new fonctionRounted(getImageUser(fonctionUserPreferences.getIdUserCurrent()), "#7CB342", getContext(), user_logo);

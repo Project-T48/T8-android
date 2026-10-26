@@ -4,10 +4,12 @@ import static com.project_t48.t8.model.modelCommonWs.setUserService;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
@@ -222,8 +224,14 @@ public class fonctionFirstActivityCallNetwork {
         if (idT8 == null || idT8.isEmpty()) return false;
 
         if (!fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext())) {
-            T8Context.getAppContext().startService(
-                    new Intent(T8Context.getAppContext(), serviceStartWebSocket.class));
+            try {
+                // le service prend le premier plan dans onStartCommand : startService seul est refusé dès que
+                // l'application quitte l'écran. Un refus ne doit pas renvoyer à la connexion.
+                ContextCompat.startForegroundService(T8Context.getAppContext(),
+                        new Intent(T8Context.getAppContext(), serviceStartWebSocket.class));
+            } catch (RuntimeException e) {
+                Log.w("firstCall", "démarrage du flux refusé : " + e);
+            }
         }
         return true;
     }
@@ -236,7 +244,6 @@ public class fonctionFirstActivityCallNetwork {
         if (!modelCommonWs.isReady()) return;
 
         final ArrayList<modelGroup> groups = new ArrayList<>();
-        groups.addAll(fonctionUserPreferences.getGroupByType(enumRefKeyCommon.groupSuivi));
         groups.addAll(fonctionUserPreferences.getGroupByType(enumRefKeyCommon.All));
         if (groups.isEmpty()) return;
 
@@ -249,7 +256,12 @@ public class fonctionFirstActivityCallNetwork {
 
         if (fonctionUserPreferences.isStartWebSocket()
                 && !fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, T8Context.getAppContext())) {
-            T8Context.getAppContext().startService(new Intent(T8Context.getAppContext(), serviceGroup.class));
+            try {
+                ContextCompat.startForegroundService(T8Context.getAppContext(),
+                        new Intent(T8Context.getAppContext(), serviceGroup.class));
+            } catch (RuntimeException e) {
+                Log.w("firstCall", "démarrage du service de groupe refusé : " + e);
+            }
         }
     }
 

@@ -26,12 +26,14 @@ import com.projectt48.T7.api.clientT7;
  */
 public final class t8Client {
 
-    private static volatile clientT7 instance;
-
     /**
-     * L'adresse ayant servi à bâtir {@link #instance}, pour savoir quand elle a changé.
+     * Le client et l'adresse qui l'a bâti, publiés ensemble : deux champs lus séparément pouvaient
+     * donner l'ancien client avec la nouvelle adresse pendant qu'un autre fil les remplaçait.
      */
-    private static volatile String url;
+    private record Holder(String url, clientT7 client) {
+    }
+
+    private static volatile Holder holder;
 
     private t8Client() {
     }
@@ -47,21 +49,20 @@ public final class t8Client {
     public static clientT7 get(@NonNull Context context) {
         final String base = fonctionUserPreferences.getBaseUrl();
 
-        clientT7 current = instance;
-        if (current == null || !base.equals(url)) {
+        Holder current = holder;
+        if (current == null || !base.equals(current.url())) {
             synchronized (t8Client.class) {
-                current = instance;
-                if (current == null || !base.equals(url)) {
-                    current = new clientT7(
+                current = holder;
+                if (current == null || !base.equals(current.url())) {
+                    current = new Holder(base, new clientT7(
                             base,
                             new sessionStorageAndroid(context),
                             new httpCallOkHttp(),
-                            new wsConnectionOkHttp());
-                    instance = current;
-                    url = base;
+                            new wsConnectionOkHttp()));
+                    holder = current;
                 }
             }
         }
-        return current;
+        return current.client();
     }
 }

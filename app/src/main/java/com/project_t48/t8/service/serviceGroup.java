@@ -20,6 +20,7 @@ import android.content.Intent;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.os.IBinder;
+import android.provider.Settings;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -37,6 +38,7 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.adapter.adapterNotificationWs;
 import com.project_t48.t8.adapter.adapterViewPagerGroupMessage;
+import com.project_t48.t8.fragment.fragmentGroup;
 import com.project_t48.t8.fragment.fragment_include_view_recyclerView_service;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.fonction.fonctionLoadMessages;
@@ -72,10 +74,11 @@ import com.project_t48.t8.webSocket.webSocketHiF;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
-import java.util.Iterator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -103,10 +106,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
     @Nullable
     private volatile bubbleMainChat bubbleMainChat;
-    private boolean first = true;
-    private int SizeImport;
     private boolean firstLaunch = true;
-    private boolean displayOnly = false;
     private int nbMessage = 1;
     private LayoutInflater inflater;
     @Nullable
@@ -119,14 +119,17 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
     public static void addUpdateNbMessageUserGroup(@NonNull modelNbMessageGroupUser nbMessageGroupUser) {
         String values = nbMessageGroupUser.getIdUser() + nbMessageGroupUser.getIdGroup();
-        modelCommonWs.nbMessageGroupUsers.remove(values);
         modelCommonWs.nbMessageGroupUsers.put(values, nbMessageGroupUser);
     }
 
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (!fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext())) {
             T8Context.getAppContext().stopService(new Intent(T8Context.getAppContext(), serviceGroup.class));
+            return START_NOT_STICKY;
         }
+        // un clic dans la liste des groupes arrive ici avec l'identifiant à ouvrir dans la bulle
+        final String idGroup = intent != null ? intent.getStringExtra(fragmentGroup.EXTRA_ID_GROUP) : null;
+        if (idGroup != null && !destroyed && bubbleMainChat != null) displayServiceGroup(idGroup);
         return START_NOT_STICKY;
     }
 
@@ -138,7 +141,13 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             if (inflater == null || bubble == null) {
                 Intent display = new Intent(T8Context.getAppContext(), serviceGroup.class);
                 T8Context.getAppContext().stopService(display);
-                T8Context.getAppContext().startService(display);
+                try {
+                    // le service prend le premier plan dans onCreate : startService lève une exception
+                    // dès que l'application n'est plus au premier plan
+                    ContextCompat.startForegroundService(T8Context.getAppContext(), display);
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "redémarrage du service de groupe refusé : " + e);
+                }
             } else {
                 if (!isDisplayedGroup(bubble, idGroup)) {
                     final modelGroup group = getMapGroupConnected().get(idGroup);
@@ -158,14 +167,11 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         if (groupSuivi.getIdGroup() != null && !groupSuivi.getIdGroup().isEmpty()) {
             final bubbleMainChat bubble = bubbleMainChat;
             if (bubble != null) bubble.getAdapterViewPagerGroupMessage().refresh();
-            if (first) {
-                first = false;
-            }
         }
-        getFirstSelectMessage(SizeImport, groupSuivi.getIdGroup(), fonctionUserPreferences.getIdUserCurrent());
+        getFirstSelectMessage(groupSuivi.getIdGroup());
     }
 
-    private void getFirstSelectMessage(int nbEntry, String id_group, String userId) {
+    private void getFirstSelectMessage(String id_group) {
 
         ArrayList<String> idGroups = new ArrayList<>();
         idGroups.add(id_group);
@@ -191,8 +197,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
                             }
                         }, idUserArrayList, entry.getKey()).send();
-                    } catch (Exception | Error e) {
-                        e.printStackTrace();
+                    } catch (RuntimeException e) {
+                        Log.w(TAG, "chargement des profils : " + e);
                     }
                     PopulatedArrayList(entry.getValue(), entry.getKey());
 
@@ -231,18 +237,11 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                                @NonNull ArrayList<modelMessageGroup> finalList, @NonNull String id_group) {
         if (modelMessageGroups != null && !modelMessageGroups.isEmpty()) {
             // on verifie que l'id n'est pas contenue dans finalList
-
-            for (Iterator<modelMessageGroup> it = modelMessageGroups.iterator(); it.hasNext(); ) {
-                modelMessageGroup aDrugStrength = it.next();
-                for (int i = 0; i < finalList.size(); i++) {
-                    final modelMessageGroup known = finalList.get(i);
-                    if (known != null && known.getIdMessage() != null
-                            && known.getIdMessage().equals(aDrugStrength.getIdMessage())) {
-                        it.remove();
-                        break;
-                    }
-                }
+            final Set<String> knownIds = new HashSet<>();
+            for (modelMessageGroup known : finalList) {
+                if (known != null && known.getIdMessage() != null) knownIds.add(known.getIdMessage());
             }
+            modelMessageGroups.removeIf(received -> knownIds.contains(received.getIdMessage()));
             // seuls les messages nouveaux s'ajoutent : finalList est une copie de la liste déjà en
             // place, la lui rajouter dupliquait tous les messages à chaque rechargement
             if (!modelMessageGroups.isEmpty() && getMapGroupConnected().get(id_group) != null) {
@@ -278,16 +277,37 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     @Override
     public void onCreate() {
         super.onCreate();
+        // le premier plan se prend avant toute chose : le service peut être lancé par
+        // startForegroundService, qui exige startForeground() même si la suite renonce
         registerForegroundService();
+        if (!Settings.canDrawOverlays(this)) {
+            // sans la permission de superposition, addView lève BadTokenException et fait tomber le processus
+            Log.w(TAG, "permission de superposition absente : pas de bulle");
+            stopSelf();
+            return;
+        }
         fonctionCallHandlerSecure.runOnUiThread(() -> displayNotification(getResources().getStringArray(R.array.value_notification_service_group)[7]));
         setTheme(fonctionUserPreferences.getThemes());
-        SizeImport = fonctionUserPreferences.getSizeImport();
         WindowManager mWindowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
         //Init LayoutInflater
         inflater = (LayoutInflater) getSystemService(LAYOUT_INFLATER_SERVICE);
+        try {
+            bubbleRemoveChat = new bubbleRemoveChat(inflater, mWindowManager);
+            bubbleMainChat = new bubbleMainChat(T8Context.getAppContext(), inflater, mWindowManager, bubbleRemoveChat, serviceGroup.this);
+        } catch (RuntimeException e) {
+            // onDestroy n'est pas appelé après une exception d'onCreate : la première fenêtre posée
+            // resterait à l'écran jusqu'à la mort du processus
+            Log.e(TAG, "bulle impossible : " + e, e);
+            if (bubbleRemoveChat != null) {
+                bubbleRemoveChat.remove();
+                bubbleRemoveChat = null;
+            }
+            stopSelf();
+            return;
+        }
+        // l'écouteur ne s'attache qu'une fois la bulle posée : un événement reçu avant elle était perdu,
+        // et c'est « groupes inscrits », celui qui affiche la bulle, qui arrive dans cet intervalle
         webSocketHiF.attachListenerWsGroup(this);
-        bubbleRemoveChat = new bubbleRemoveChat(inflater, mWindowManager);
-        bubbleMainChat = new bubbleMainChat(T8Context.getAppContext(), inflater, mWindowManager, bubbleRemoveChat, serviceGroup.this);
 
         start();
         newGroup();
@@ -311,8 +331,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             bubbleRemoveChat.remove();
             bubbleRemoveChat = null;
         }
-        displayOnly = false;
-        manager.cancel(FINAL_ID_Service);
+        if (manager != null) manager.cancel(FINAL_ID_Service);
     }
 
     /**
@@ -325,7 +344,6 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                     @Override
                     public void onSuccess(List<modelReportedUser> userReported) {
                         modelCommonWs.setListUserReported(new ArrayList<>(userReported));
-                        if (!displayOnly) displayOnly = true;
                     }
 
                     @Override
@@ -341,7 +359,9 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     @SuppressLint({"RestrictedApi", "UnspecifiedImmutableFlag", "MissingPermission"})
     private synchronized void displayNotification(String message) {
         // appelée depuis le fil d'affichage et depuis celui des événements : le Builder n'est pas
-        // fait pour deux fils à la fois
+        // fait pour deux fils à la fois. Une notification arrivée après onDestroy réapparaissait,
+        // orpheline, et personne ne la retirait.
+        if (destroyed || manager == null || notificationPresLaunch == null) return;
         if (firstLaunch) {
             firstLaunch = false;
             Intent firstIntent = new Intent(T8Context.getAppContext(), NotificationRecever.class);
@@ -545,7 +565,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                     .NotificationSonore(R.raw.connexion_ws);
 
             if (registeredGroups != null) bubble.getAdapterViewPagerGroupMessage().refresh();
-            bubble.clearAndBlock = false;
+            bubble.setBlocked(false);
             if (!bubble.getMinimalView().isShown()) {
                 bubble.getMinimalView().setVisibility(View.VISIBLE);
                 bubble.getWidget().setVisibility(View.VISIBLE);
@@ -602,7 +622,10 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             final fragment_include_view_recyclerView_service view = bubble.getView_service();
             final var adapter = view != null ? view.getAdapter(null) : null;
-            if (adapter != null) adapter.notifyItemChanged(adapter.getItemIdPosition(message.getIdMessage()));
+            if (adapter == null) return;
+            // -1 : le message n'est pas dans la liste affichée, il n'y a rien à rafraîchir
+            final int position = adapter.getItemIdPosition(message.getIdMessage());
+            if (position >= 0) adapter.notifyItemChanged(position);
         });
     }
 
@@ -677,8 +700,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     }
 
     private void onExit(@NonNull bubbleMainChat bubble, @Nullable String idUser) {
-        bubble.clearAndBlock = true;
-        bubble.reduceLayout();
+        bubble.setBlocked(true);
         disconnectFromAllGroup();
 
         final fragment_include_view_recyclerView_service view = bubble.getView_service();
@@ -767,6 +789,13 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             if (bubble.getView_service() != null) bubble.getView_service().removeAllMessage();
             webSocketHiF.sendMsgDisconnectGroup(idList);
         }
+    }
+
+    @Override
+    public void onStreamRestored() {
+        if (destroyed) return;
+        start();
+        newGroup();
     }
 
     @Override

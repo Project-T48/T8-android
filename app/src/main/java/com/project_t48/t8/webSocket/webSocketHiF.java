@@ -10,18 +10,17 @@ import static com.project_t48.t8.model.modelCommonWs.removeGroup;
 import static com.project_t48.t8.model.modelCommonWs.setConnected;
 import static com.project_t48.t8.model.modelCommonWs.setGroupConnected;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.adapter.adapterGroupT8;
 import com.project_t48.t8.appelReseau.callDownloadImageUserWs;
-import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
@@ -35,7 +34,6 @@ import com.project_t48.t8.model.modelCommonWs;
 import com.project_t48.t8.model.modelReportedWsRequest;
 import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
-import com.project_t48.t8.service.serviceWait;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.enums.enumRefReport;
 import com.projectt48.T6.enums.enumWs;
@@ -63,6 +61,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -96,8 +95,13 @@ public class webSocketHiF {
      */
     private static final int PENDING_MAX = 32;
 
-    @SuppressLint("StaticFieldLeak")
-    private static final Context context = T8Context.getAppContext();
+    /**
+     * Le contexte de l'application, lu à l'usage : figé dans un champ statique, il restait nul pour
+     * toujours si la classe était chargée avant {@code Application.onCreate}.
+     */
+    private static Context context() {
+        return T8Context.getAppContext();
+    }
 
     /**
      * Garde de réentrance de {@link #disconnect()} : fermer le flux demande aux groupes de se
@@ -129,8 +133,32 @@ public class webSocketHiF {
     @Nullable
     private static volatile interfaceNotificationWs interfaceMessageService;
 
+    /**
+     * Le minuteur de la fermeture automatique : un seul exécuteur pour toute la vie du processus, et
+     * une seule échéance en cours, remplacée sous verrou. Chaque appel créait avant son propre
+     * exécuteur : deux appels simultanés en laissaient un, jamais arrêté, qui fermait un flux sain.
+     */
+    private static final ScheduledExecutorService closer = Executors.newSingleThreadScheduledExecutor(runnable -> {
+        final Thread thread = new Thread(runnable, "t8WsAutoClose");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    private static final Object autoClosingLock = new Object();
+
+    /**
+     * Le rythme des tentatives de reconnexion d'un flux qui marchait.
+     */
+    private static final streamReconnector reconnector = new streamReconnector(webSocketHiF::reconnectAttempt);
+
+    /**
+     * Posé juste avant de démarrer le service pour une tentative automatique : le {@link #Connect} qui
+     * suit ne remet pas à zéro le compte des tentatives, comme le fait une relance de l'utilisateur.
+     */
+    private static volatile boolean automaticStart = false;
+
     @Nullable
-    private static ScheduledExecutorService service;
+    private static ScheduledFuture<?> autoClosing;
 
     /**
      * L'écouteur du flux en cours. T7 prévient l'écouteur d'une fermeture même quand un flux plus
@@ -211,16 +239,115 @@ public class webSocketHiF {
      */
     public static void Connect(String id_user, String idMachine, interfaceNotificationWs messageServer) {
         interfaceMessageService = messageServer;
+        // une relance de l'utilisateur repart de zéro ; une tentative automatique garde son compte
+        final boolean automatic = automaticStart;
+        automaticStart = false;
         if (isReady()) return;
 
+        if (!automatic) reconnector.manualStart();
+
+        openStream(id_user, idMachine);
+    }
+
+    private static void openStream(String id_user, String idMachine) {
         scheduleAutoClosing();
         final String version = fonctionUserPreferences.versionCodeT8()
                 + "-" + fonctionUserPreferences.getActualVersionModule().getVersionT8();
 
         final listener current = new listener();
         active = current;
-        t8Call.run(() -> t8Client.get(context).stream()
-                .connect(id_user, idMachine, version, current));
+        // sur le fil d'écriture, comme la fermeture : une fermeture demandée juste avant ne peut pas
+        // venir défaire l'ouverture qui la suit
+        writer.execute(() -> {
+            try {
+                t8Client.get(context()).stream().connect(id_user, idMachine, version, current);
+            } catch (Exception e) {
+                Log.w(TAG, "ouverture du flux : " + e);
+            }
+        });
+    }
+
+    /**
+     * Ferme le flux pour de bon : aucune reconnexion ne suivra. C'est la fermeture voulue —
+     * déconnexion de l'utilisateur, session perdue, arrêt depuis la notification —, par opposition à
+     * {@link #disconnect()} que l'écran appelle aussi après une perte, et qui laisse la reconnexion
+     * jouer.
+     */
+    public static void stop() {
+        reconnector.stop();
+        automaticStart = false;
+        disconnect();
+    }
+
+    /**
+     * Rouvre le flux tout de suite, services et bulle en place : le bouton « Relancer le service » de la
+     * notification. Les groupes se réinscrivent à l'arrivée de la nouvelle clé.
+     */
+    public static void restart() {
+        // la fermeture tardive de l'ancien flux ne doit plus rien défaire
+        active = null;
+        pendingSends.clear();
+        setConnected(false);
+        writer.execute(() -> {
+            try {
+                t8Client.get(context()).stream().close();
+            } catch (Exception e) {
+                Log.w(TAG, "fermeture du flux : " + e);
+            }
+        });
+        reconnector.restart(interfaceMessageGroup != null);
+    }
+
+    /**
+     * Une tentative de reconnexion, appelée par le minuteur de {@link streamReconnector}.
+     */
+    private static void reconnectAttempt() {
+        if (isReady()) return;
+
+        final String idUser = fonctionUserPreferences.getIdUserCurrent();
+        final String idMachine = fonctionUserPreferences.getIdGenerate();
+        if (idUser == null || idUser.isEmpty() || idMachine == null || idMachine.isEmpty()) {
+            // plus d'utilisateur : la session a été quittée entre-temps
+            reconnector.stop();
+            return;
+        }
+        if (interfaceMessageService != null) {
+            // le service du flux est toujours là : il suffit de rouvrir
+            openStream(idUser, idMachine);
+            return;
+        }
+        // sinon le service rouvre, comme le bouton « relancer » de l'écran
+        automaticStart = true;
+        try {
+            ContextCompat.startForegroundService(context(), new Intent(context(), serviceStartWebSocket.class));
+        } catch (RuntimeException e) {
+            automaticStart = false;
+            Log.w(TAG, "relance du service du flux refusée : " + e);
+            // l'application n'a plus le droit de démarrer ce service : un retour du réseau réessaiera
+            reconnector.giveUp();
+        }
+    }
+
+    /**
+     * Remet la bulle en place après une reconnexion : les groupes inscrits sur l'ancien flux ne le sont
+     * pas sur le nouveau.
+     */
+    private static void restoreGroups(boolean bubbleWasAlive) {
+        if (!bubbleWasAlive) return;
+
+        setGroupConnected(new HashMap<>());
+        final interfaceNotificationWsGroup group = interfaceMessageGroup;
+        if (group != null) {
+            group.onStreamRestored();
+            return;
+        }
+        // la fermeture qui a suivi la perte a arrêté la bulle : on la relance
+        if (!fonctionUserPreferences.isStartWebSocket()) return;
+        try {
+            ContextCompat.startForegroundService(context(), new Intent(context(), serviceGroup.class));
+        } catch (RuntimeException e) {
+            Log.w(TAG, "relance du service de groupe refusée : " + e);
+        }
     }
 
     /**
@@ -234,16 +361,16 @@ public class webSocketHiF {
         if (!disconnecting.compareAndSet(false, true)) return;
         try {
             pendingSends.clear();
-            if (fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, context)) {
+            if (fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, context())) {
                 final interfaceNotificationWsGroup group = interfaceMessageGroup;
                 if (group != null) group.disconnectFromAllGroup();
-                context.stopService(new Intent(context, serviceGroup.class));
+                context().stopService(new Intent(context(), serviceGroup.class));
             }
 
             // sur le fil d'écriture : la demande de départ des groupes part avant la fermeture
             writer.execute(() -> {
                 try {
-                    t8Client.get(context).stream().close();
+                    t8Client.get(context()).stream().close();
                 } catch (Exception e) {
                     Log.w(TAG, "fermeture du flux : " + e);
                 }
@@ -252,8 +379,8 @@ public class webSocketHiF {
             setGroupConnected(new HashMap<>());
             fonctionUserPreferences.setPrivateKey(null);
 
-            if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, context)) {
-                context.stopService(new Intent(context, serviceStartWebSocket.class));
+            if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, context())) {
+                context().stopService(new Intent(context(), serviceStartWebSocket.class));
             }
             removeAutoClosing();
         } finally {
@@ -268,19 +395,18 @@ public class webSocketHiF {
      * autorisé, un flux qui ne la reçoit pas ne sert à rien.
      */
     private static void scheduleAutoClosing() {
-        if (service != null) service.shutdownNow();
-        service = Executors.newScheduledThreadPool(1);
-
-        if (!fonctionProtectedUser.isMyServiceRunning(serviceWait.class, context)) {
-            context.startService(new Intent(context, serviceWait.class));
+        synchronized (autoClosingLock) {
+            if (autoClosing != null) autoClosing.cancel(false);
+            autoClosing = closer.schedule(webSocketHiF::disconnect, 30, TimeUnit.SECONDS);
         }
-        service.schedule(webSocketHiF::disconnect, 30, TimeUnit.SECONDS);
     }
 
     private static void removeAutoClosing() {
-        if (service != null) service.shutdownNow();
-        if (fonctionProtectedUser.isMyServiceRunning(serviceWait.class, context)) {
-            context.stopService(new Intent(context, serviceWait.class));
+        synchronized (autoClosingLock) {
+            if (autoClosing != null) {
+                autoClosing.cancel(false);
+                autoClosing = null;
+            }
         }
     }
 
@@ -315,9 +441,6 @@ public class webSocketHiF {
         final String key = actionKey(k -> k.getKeyDisconnectGroup());
         if (!isReady() || key == null || idGroups.isEmpty()) return;
 
-        if (!fonctionProtectedUser.isMyServiceRunning(serviceWait.class, context)) {
-            context.startService(new Intent(context, serviceWait.class));
-        }
         send(enumWs.notificationDisconnectToGroups, idGroups, key);
     }
 
@@ -404,7 +527,7 @@ public class webSocketHiF {
     private static void send(@NonNull enumWs flag, @Nullable Object model, @Nullable String actionKey) {
         writer.execute(() -> {
             try {
-                if (!t8Client.get(context).stream().send(flag, model, actionKey)) disconnect();
+                if (!t8Client.get(context()).stream().send(flag, model, actionKey)) disconnect();
             } catch (Exception e) {
                 Log.w(TAG, "envoi " + flag + " : " + e);
             }
@@ -490,11 +613,13 @@ public class webSocketHiF {
 
                 fonctionUserPreferences.setPrivateKey(privateKey);
 
+                final streamReconnector.Recovery recovery = renewal ? null : reconnector.established();
                 if (!renewal) {
                     final interfaceNotificationWs service = interfaceMessageService;
                     if (service != null) service.notificationWs(enumWs.registeredPrivateKeyWs, null, null);
                 }
                 flushPendingSends();
+                if (recovery != null && recovery.afterLoss) restoreGroups(recovery.bubbleWasAlive);
             });
         }
 
@@ -603,11 +728,11 @@ public class webSocketHiF {
                 addUserService(received);
                 if (toDownload.isEmpty()) return;
 
-                new callDownloadImageUserWs(context,
-                        fonctionModificationInterface.convertDpToPx(context, 100),
-                        fonctionModificationInterface.convertDpToPx(context, 100), false, null,
+                new callDownloadImageUserWs(context(),
+                        fonctionModificationInterface.convertDpToPx(context(), 100),
+                        fonctionModificationInterface.convertDpToPx(context(), 100), false, null,
                         (adapterGroupT8) null)
-                        .executeOrder(Executors.newSingleThreadExecutor(), toDownload);
+                        .executeOrder(toDownload);
             });
         }
 
@@ -673,16 +798,19 @@ public class webSocketHiF {
                     final ArrayList<enumRefKeyCommon> found = new ArrayList<>();
 
                     for (enumRefKeyCommon extension : GroupExtensions) {
-                        final ArrayList<modelGroup> groups = fonctionUserPreferences.getGroupByType(extension);
-                        for (modelGroup candidate : groups) {
-                            if (candidate.getIdGroup() != null
-                                    && candidate.getIdGroup().equals(report.getIdExtra())) {
-                                found.add(extension);
-                                candidate.setReported(true);
-                                fonctionUserPreferences.setGroupByType(groups, extension);
-                                break;
+                        final boolean[] hit = {false};
+                        fonctionUserPreferences.modifyGroupList(extension, groups -> {
+                            for (modelGroup candidate : groups) {
+                                if (candidate.getIdGroup() != null
+                                        && candidate.getIdGroup().equals(report.getIdExtra())) {
+                                    candidate.setReported(true);
+                                    hit[0] = true;
+                                    return groups;
+                                }
                             }
-                        }
+                            return null;
+                        });
+                        if (hit[0]) found.add(extension);
                     }
                     if (report.getIdExtra() == null || found.isEmpty()) return;
 
@@ -741,12 +869,18 @@ public class webSocketHiF {
             if (active != this) return;
 
             safely("onClose", () -> {
-                setConnected(false);
-                notifyExit(enumWs.normalExitWs);
+                // le serveur qui s'arrête ou redémarre dit « reviens plus tard » : le flux se rouvre
+                if (isTransient(code)) {
+                    streamLost(enumWs.normalExitWs, true);
+                    return;
+                }
                 // Le serveur ferme aussi les flux ouverts avec un jeton révoqué (déconnexion depuis un
                 // autre appareil) : quel qu'en soit le code, c'est une déconnexion normale, sans erreur.
                 // L'écran la finissait déjà en appelant disconnect() ; le faire ici couvre aussi
                 // l'absence d'écran, où la clé et les groupes d'une session morte restaient en place.
+                reconnector.stop();
+                setConnected(false);
+                notifyExit(enumWs.normalExitWs);
                 disconnect();
             });
         }
@@ -756,28 +890,17 @@ public class webSocketHiF {
             if (active != this) return;
 
             safely("onError", () -> {
-                setConnected(false);
-                notifyExit(enumWs.failureExitWs);
+                // une charge illisible arrive aussi par onError alors que la connexion est restée
+                // ouverte : il n'y a rien à rouvrir
+                if (isStreamOpen()) {
+                    setConnected(false);
+                    notifyExit(enumWs.failureExitWs);
+                    return;
+                }
+                streamLost(enumWs.failureExitWs, false);
             });
         }
 
-        private void notifyExit(@NonNull enumWs flag) {
-            // les envois gardés visaient la session qui vient de tomber
-            pendingSends.clear();
-            try {
-                final interfaceNotificationWs service = interfaceMessageService;
-                if (service != null) service.notificationWs(flag, null, null);
-                final interfaceNotificationWsGroup group = interfaceMessageGroup;
-                if (group != null) {
-                    group.notificationWsGroup(flag, null, null, null, null, null, null, null, null);
-                }
-                final interfaceUpdateActivity activity = updateActivity;
-                if (activity != null) activity.checkServiceGlobal(flag);
-            } finally {
-                // la fermeture automatique doit tomber même si un écouteur a échoué
-                removeAutoClosing();
-            }
-        }
     }
 
     /**
@@ -794,6 +917,63 @@ public class webSocketHiF {
         } finally {
             modelCommonWs.setOnSocketThread(false);
         }
+    }
+
+    /**
+     * Annonce la fin du flux au service, à la bulle et à l'écran.
+     */
+    private static void notifyExit(@NonNull enumWs flag) {
+        // les envois gardés visaient la session qui vient de tomber
+        pendingSends.clear();
+        try {
+            final interfaceNotificationWs service = interfaceMessageService;
+            if (service != null) service.notificationWs(flag, null, null);
+            final interfaceNotificationWsGroup group = interfaceMessageGroup;
+            if (group != null) {
+                group.notificationWsGroup(flag, null, null, null, null, null, null, null, null);
+            }
+            final interfaceUpdateActivity activity = updateActivity;
+            if (activity != null) activity.checkServiceGlobal(flag);
+        } finally {
+            // la fermeture automatique doit tomber même si un écouteur a échoué
+            removeAutoClosing();
+        }
+    }
+
+    /**
+     * Les codes de fermeture qui disent « reviens plus tard » : 1001 (le serveur s'en va), 1011 (erreur
+     * interne), 1012 (redémarrage), 1013 (réessayer plus tard). Les autres — dont 1000, que le serveur
+     * emploie pour une session révoquée ou une déconnexion — sont définitifs.
+     */
+    private static boolean isTransient(int code) {
+        return code == 1001 || code == 1011 || code == 1012 || code == 1013;
+    }
+
+    private static boolean isStreamOpen() {
+        try {
+            return t8Client.get(context()).stream().isOpen();
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Le flux est perdu. S'il marchait, une reconnexion se programme ; la perte n'est annoncée (son
+     * d'échec, écrans d'erreur, fermeture des services par l'écran) qu'une fois par série : les
+     * tentatives qui échouent ensuite restent muettes.
+     *
+     * @param teardown vrai pour fermer aussi les services, comme le fait une fermeture annoncée
+     */
+    private static void streamLost(@NonNull enumWs flag, boolean teardown) {
+        setConnected(false);
+        final boolean retrying = reconnector.lost(interfaceMessageGroup != null);
+        if (retrying && !reconnector.claimAnnouncement()) {
+            pendingSends.clear();
+            removeAutoClosing();
+            return;
+        }
+        notifyExit(flag);
+        if (teardown) disconnect();
     }
 
     /**
@@ -814,11 +994,14 @@ public class webSocketHiF {
      * création peut arriver deux fois, et le créateur a déjà le sien.
      */
     private static void addGroupIfAbsent(@NonNull enumRefKeyCommon key, @NonNull modelGroup group) {
-        final ArrayList<modelGroup> stored = fonctionUserPreferences.getGroupByType(key);
-        for (modelGroup known : stored) {
-            if (group.getIdGroup().equals(known.getIdGroup())) return;
-        }
-        stored.add(group);
-        fonctionUserPreferences.setGroupByType(stored, key);
+        // lu, modifié et réécrit d'un seul bloc : l'écran qui modifie la même liste en même temps ne
+        // perd plus son écriture
+        fonctionUserPreferences.modifyGroupList(key, stored -> {
+            for (modelGroup known : stored) {
+                if (group.getIdGroup().equals(known.getIdGroup())) return null;
+            }
+            stored.add(group);
+            return stored;
+        });
     }
 }

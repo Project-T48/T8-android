@@ -27,7 +27,7 @@ public final class sessionLogout {
     }
 
     public static void run(@NonNull Context context) {
-        webSocketHiF.disconnect();
+        webSocketHiF.stop();
         t8Client.get(context).accounts().logout();
         fonctionUserPreferences.purgeSecrets();
         fonctionUserPreferences.setIdUserCurrent(null);

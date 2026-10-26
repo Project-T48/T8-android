@@ -1,23 +1,20 @@
 package com.project_t48.t8.fonction;
 
-import android.Manifest;
 import android.content.Context;
-import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Matrix;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.MediaStore;
-import android.provider.Settings;
 import android.util.Log;
 
-import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
+import androidx.exifinterface.media.ExifInterface;
 
 import com.project_t48.t8.R;
 import com.projectt48.T6.enums.enumRefMedia;
@@ -28,7 +25,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.sql.Timestamp;
 import java.util.ArrayList;
 
 /**
@@ -194,7 +190,7 @@ public class fonctionUser {
         String messageValue = null;
         int nbReport = 0;
         if (modelReportedUser != null) nbReport = Math.round(modelReportedUser.getNumberReport());
-        long currentDate = new Timestamp(System.currentTimeMillis()).getTime();
+        long currentDate = System.currentTimeMillis();
         String resteDate;
         if (nbReport > 0) {
             long lastDateReport = modelReportedUser.getLastDateReport();
@@ -310,6 +306,20 @@ public class fonctionUser {
         }
         if (bmpPic == null) return source;
 
+        // Le décodage n'applique pas l'orientation EXIF et le JPEG réécrit ne la recopie pas : une photo
+        // prise en portrait (stockée en paysage + balise) repartait couchée. Les pixels sont donc remis
+        // droits ici. Un fond blanc remplace la transparence, que le JPEG rendrait noire.
+        try {
+            final Bitmap upright = uprightOnWhite(bmpPic, exifMatrix(filePath));
+            if (upright != bmpPic) {
+                bmpPic.recycle();
+                bmpPic = upright;
+            }
+        } catch (OutOfMemoryError e) {
+            bmpPic.recycle();
+            return source;
+        }
+
         int compressQuality = 100; // quality decreasing by 5 every loop.
         byte[] bmpPicByteArray;
         try {
@@ -360,46 +370,62 @@ public class fonctionUser {
     }
 
     /**
-     * User permissions.
+     * La transformation qui remet droite une image selon sa balise EXIF d'orientation.
      *
-     * @param activity               the activity
-     * @param context2               the context 2
-     * @param activityResultLauncher the activity result launcher
+     * @return {@code null} si l'image est déjà droite ou si la balise est illisible
      */
-    public void UserPermissions(@NonNull AppCompatActivity activity, @NonNull Context context2, @NonNull ActivityResultLauncher<Intent> activityResultLauncher) {
-        final ArrayList<String> permissions = new ArrayList<>();
-        permissions.add(Manifest.permission.CAMERA);
-        permissions.add(Manifest.permission.RECORD_AUDIO);
-
-        // L'accès aux médias a changé de nom avec Android 13. Les trois READ_MEDIA_* étaient
-        // demandées à tout le monde : sur Android 8 à 12 elles n'existent pas, la demande n'y
-        // accordait donc rien et READ_EXTERNAL_STORAGE, la seule qui aurait marché, n'était jamais
-        // réclamée — la galerie restait vide sans que rien ne le signale.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            permissions.add(Manifest.permission.READ_MEDIA_IMAGES);
-            permissions.add(Manifest.permission.READ_MEDIA_VIDEO);
-            permissions.add(Manifest.permission.READ_MEDIA_AUDIO);
-            permissions.add(Manifest.permission.POST_NOTIFICATIONS);
-        } else {
-            permissions.add(Manifest.permission.READ_EXTERNAL_STORAGE);
+    @Nullable
+    private static Matrix exifMatrix(@NonNull String filePath) {
+        final int orientation;
+        try {
+            orientation = new ExifInterface(filePath).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+        } catch (IOException | RuntimeException e) {
+            return null;
         }
 
-        final ArrayList<String> missing = new ArrayList<>();
-        for (String permission : permissions) {
-            if (ContextCompat.checkSelfPermission(context2, permission) != PackageManager.PERMISSION_GRANTED) {
-                missing.add(permission);
+        final Matrix matrix = new Matrix();
+        switch (orientation) {
+            case ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90);
+            case ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180);
+            case ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270);
+            case ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1, 1);
+            case ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1, -1);
+            case ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.postRotate(90);
+                matrix.postScale(-1, 1);
+            }
+            case ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.postRotate(270);
+                matrix.postScale(-1, 1);
+            }
+            default -> {
+                return null;
             }
         }
-        // ne redemander que ce qui manque : réclamer une permission déjà accordée rouvre une
-        // fenêtre système pour rien
-        if (!missing.isEmpty()) {
-            activity.requestPermissions(missing.toArray(new String[0]), 1);
-        }
-
-        if (!Settings.canDrawOverlays(context2)) {
-            Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:" + activity.getPackageName()));
-            fonctionCallHandlerSecure.runOnUiThread(() -> activityResultLauncher.launch(intent));
-        }
+        return matrix;
     }
+
+    /**
+     * Applique la transformation, et pose l'image sur un fond blanc si elle est transparente.
+     *
+     * @return l'image reçue si rien n'est à changer, sinon une nouvelle image (la reçue n'est pas libérée)
+     */
+    @NonNull
+    private static Bitmap uprightOnWhite(@NonNull Bitmap bitmap, @Nullable Matrix matrix) {
+        Bitmap result = bitmap;
+        if (matrix != null) {
+            result = Bitmap.createBitmap(bitmap, 0, 0, bitmap.getWidth(), bitmap.getHeight(), matrix, true);
+        }
+        if (result.hasAlpha()) {
+            final Bitmap flat = Bitmap.createBitmap(result.getWidth(), result.getHeight(), Bitmap.Config.ARGB_8888);
+            final Canvas canvas = new Canvas(flat);
+            canvas.drawColor(Color.WHITE);
+            canvas.drawBitmap(result, 0, 0, null);
+            if (result != bitmap) result.recycle();
+            result = flat;
+        }
+        return result;
+    }
+
 }

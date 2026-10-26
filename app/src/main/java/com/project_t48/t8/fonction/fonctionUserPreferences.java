@@ -1,12 +1,9 @@
 package com.project_t48.t8.fonction;
 
 
-import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.os.Environment;
-import android.preference.PreferenceManager;
 import android.util.Log;
 import android.view.View;
 
@@ -42,15 +39,12 @@ import com.projectt48.T6.model.modelUserWs;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
 import java.io.Serializable;
-import java.io.Writer;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -58,6 +52,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
@@ -67,8 +62,13 @@ public class fonctionUserPreferences {
 
     private static final String TAG = "fonctionUserPreferences";
 
-    @SuppressLint("StaticFieldLeak")
-    private static final Context context = T8Context.getAppContext();
+    /**
+     * Le contexte de l'application, lu à l'usage : figé dans un champ statique, il restait nul pour
+     * toujours si la classe était chargée avant {@code Application.onCreate}.
+     */
+    private static Context appContext() {
+        return T8Context.getAppContext();
+    }
 
     private static final Gson GSON = new Gson();
 
@@ -108,15 +108,9 @@ public class fonctionUserPreferences {
     private static final ConcurrentHashMap<enumRefKeyCommon, String> secretMemory = new ConcurrentHashMap<>();
 
     /**
-     * Remise à zéro : efface les jetons de session de T7, les secrets du flux et les préférences par
-     * défaut. Sert au {@code cleanAndReboot}, quand l'utilisateur courant ne peut pas être retrouvé.
+     * Remise à zéro : efface les jetons de session de T7 et les secrets du flux. Sert au {@code cleanAndReboot}, quand l'utilisateur courant ne peut pas être retrouvé.
      */
     public static void removeAllPreferences(Context context) {
-        SharedPreferences spreferences = PreferenceManager.getDefaultSharedPreferences(context);
-        SharedPreferences.Editor editor = spreferences.edit();
-        editor.clear();
-        editor.apply();
-
         // les jetons de T7 (session et appareil) et les clés du flux ne survivent pas à une remise à
         // zéro : sans eux, la sauvegarde d'un compte quitté ne servirait à personne
         sessionStorageAndroid.clear(context);
@@ -166,7 +160,7 @@ public class fonctionUserPreferences {
     }
 
     private static File fileOf(@NonNull enumRefKeyCommon key) {
-        return new File(context.getFilesDir(), key + ".json");
+        return new File(appContext().getFilesDir(), key + ".json");
     }
 
     /**
@@ -194,14 +188,7 @@ public class fonctionUserPreferences {
 
             final File file = fileOf(key);
             final File temp = new File(file.getPath() + ".tmp");
-            try (Writer writer = new BufferedWriter(
-                    new OutputStreamWriter(new FileOutputStream(temp), StandardCharsets.UTF_8))) {
-                writer.write(GSON.toJson(object));
-            } catch (IOException e) {
-                Log.w(TAG, "écriture de " + key + " : " + e);
-                temp.delete();
-                return;
-            }
+            if (!writeDurably(temp, GSON.toJson(object))) return;
             replace(temp, file);
             if (key == enumRefKeyCommon.setting) settingCache = null;
             if (key == enumRefKeyCommon.idUserCurrent) idUserCache = null;
@@ -209,6 +196,27 @@ public class fonctionUserPreferences {
             Log.w(TAG, "écriture de " + key + " : " + e);
         } finally {
             fileLock.writeLock().unlock();
+        }
+    }
+
+    /**
+     * Écrit le texte dans le fichier temporaire et force son écriture sur le disque avant qu'on le
+     * renomme. Sans {@code fsync}, après une coupure de courant le renommage pouvait être appliqué alors
+     * que les données ne l'étaient pas : le fichier relu était vide, lu comme « absent », et les
+     * réglages, les groupes ou la clé du flux repartaient de zéro sans un message.
+     *
+     * @return faux si l'écriture a échoué ; le fichier temporaire est alors supprimé
+     */
+    private static boolean writeDurably(@NonNull File temp, @NonNull String text) {
+        try (FileOutputStream out = new FileOutputStream(temp)) {
+            out.write(text.getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            out.getFD().sync();
+            return true;
+        } catch (IOException e) {
+            Log.w(TAG, "écriture de " + temp.getName() + " : " + e);
+            temp.delete();
+            return false;
         }
     }
 
@@ -239,14 +247,7 @@ public class fonctionUserPreferences {
         }
 
         final File temp = new File(file.getPath() + ".tmp");
-        try (Writer writer = new BufferedWriter(
-                new OutputStreamWriter(new FileOutputStream(temp), StandardCharsets.UTF_8))) {
-            writer.write(sealed);
-        } catch (IOException e) {
-            Log.w(TAG, "écriture de " + key + " : " + e);
-            temp.delete();
-            return;
-        }
+        if (!writeDurably(temp, sealed)) return;
         replace(temp, file);
     }
 
@@ -452,7 +453,8 @@ public class fonctionUserPreferences {
 
     @NonNull
     public static String versionCodeT8() {
-        return context.getResources().getString(R.string.app_version);
+        // la version de l'APK, déclarée dans build.gradle : plus de seconde copie dans les ressources
+        return com.project_t48.t8.BuildConfig.VERSION_NAME;
     }
 
     @NonNull
@@ -520,6 +522,27 @@ public class fonctionUserPreferences {
         }
     }
 
+    /**
+     * Lit la liste d'un type, la fait modifier, et la réécrit — le tout sous le verrou d'écriture.
+     *
+     * <p>Chaque lecture et chaque écriture prenait le verrou séparément, pas leur enchaînement : si
+     * l'écran et le flux modifiaient la même liste en même temps, l'une des deux écritures était perdue.
+     * Le verrou est réentrant, {@code change} peut donc appeler les autres méthodes de cette classe.
+     *
+     * @param change reçoit la liste conservée (une copie, modifiable) et la rend modifiée ; {@code null}
+     *               si rien n'est à écrire
+     */
+    public static void modifyGroupList(@NonNull enumRefKeyCommon key,
+                                       @NonNull java.util.function.UnaryOperator<ArrayList<modelGroup>> change) {
+        fileLock.writeLock().lock();
+        try {
+            final ArrayList<modelGroup> modified = change.apply(getGroupByType(key));
+            if (modified != null) writeObjectFormatJSON(key, modified, true);
+        } finally {
+            fileLock.writeLock().unlock();
+        }
+    }
+
     public static void updateGroupByType(@androidx.annotation.Nullable modelGroup group) {
         if (group == null) return;
 
@@ -569,7 +592,7 @@ public class fonctionUserPreferences {
         }.getType());
         if (actualList != null) {
             for (modelRequestGroup requestGroup : actualList) {
-                if (enumRefActionGroup == null || requestGroup.getRefActionGroupSuivi().equals(enumRefActionGroup))
+                if (enumRefActionGroup == null || enumRefActionGroup.equals(requestGroup.getRefActionGroupSuivi()))
                     list.add(requestGroup);
             }
         }
@@ -582,7 +605,7 @@ public class fonctionUserPreferences {
         modelGroup group = null;
         if (!getGroupByType(enumRefKeyCommon.All).isEmpty()) {
             for (modelRequestGroup requestGroup : getRequestGroup(enumRefActionGroup)) {
-                if ((enumRefActionGroup == null && idGroup.equals(requestGroup.getIdGroup())) || (requestGroup.getRefActionGroupSuivi().equals(enumRefActionGroup) && idGroup.equals(requestGroup.getIdGroup()))) {
+                if ((enumRefActionGroup == null && idGroup.equals(requestGroup.getIdGroup())) || (Objects.equals(requestGroup.getRefActionGroupSuivi(), enumRefActionGroup) && idGroup.equals(requestGroup.getIdGroup()))) {
                     for (modelGroup modelGroup : getGroupByType(enumRefKeyCommon.All)) {
                         if (idGroup.equals(modelGroup.getIdGroup())) {
                             group = modelGroup;
@@ -619,7 +642,7 @@ public class fonctionUserPreferences {
         if (!getGroupByType(enumRefKeyCommon.All).isEmpty()) {
             for (modelRequestGroup requestGroup : getRequestGroup(enumRefActionGroup)) {
 
-                if (requestGroup.getRefActionGroupSuivi().equals(enumRefActionGroup)) {
+                if (Objects.equals(requestGroup.getRefActionGroupSuivi(), enumRefActionGroup)) {
                     for (modelGroup modelGroup : getGroupByType(enumRefKeyCommon.All)) {
                         if (requestGroup.getIdGroup().equals(modelGroup.getIdGroup()) && !groupId.contains(requestGroup.getIdGroup())) {
                             group.add(modelGroup);
@@ -772,14 +795,65 @@ public class fonctionUserPreferences {
      * va les chercher. Le nettoyage visait auparavant le dossier Documents, pendant que la lecture se
      * faisait dans DCIM : la purge ne supprimait jamais rien de ce qui était affiché.
      *
+     * <p>Ce dossier est privé à l'application. Il était dans la galerie publique (DCIM) : les images de
+     * conversations qui doivent disparaître après un délai y restaient visibles de toute application
+     * autorisée à lire la galerie, et sauvegardées avec elle. Aucun code n'y écrit plus (le
+     * téléchargement par FTP a disparu avec T7) ; {@link #purgeGroup} nettoie aussi l'ancien dossier.
+     *
      * @return {@code null} si l'identifiant ne peut pas servir de nom de dossier
      */
     @androidx.annotation.Nullable
     public static File getGroupMediaDirectory(@androidx.annotation.Nullable String idGroup) {
-        if (idGroup == null || idGroup.isEmpty() || idGroup.contains("/") || idGroup.contains("\\")
-                || idGroup.equals(".") || idGroup.equals("..")) return null;
+        if (!isFolderName(idGroup)) return null;
+        return new File(T8Context.getAppContext().getFilesDir(), "T8/GroupId_" + idGroup);
+    }
+
+    private static boolean isFolderName(@androidx.annotation.Nullable String name) {
+        return name != null && !name.isEmpty() && !name.contains("/") && !name.contains("\\")
+                && !name.equals(".") && !name.equals("..");
+    }
+
+    /**
+     * L'ancien dossier public des médias d'un groupe, que la purge supprime encore.
+     */
+    @SuppressWarnings("deprecation")
+    @androidx.annotation.Nullable
+    private static File legacyGroupMediaDirectory(@androidx.annotation.Nullable String idGroup) {
+        if (!isFolderName(idGroup)) return null;
         return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM)
                 + "/T8/GroupId_" + idGroup);
+    }
+
+    /**
+     * Le dossier des photos et des vidéos prises dans l'application pour être envoyées. Elles
+     * s'écrivaient dans la galerie publique (DCIM/Camera, Movies) : elles y restaient après l'envoi,
+     * visibles de toute application qui lit la galerie, avant même que l'utilisateur ait choisi de les
+     * envoyer à un groupe privé — et l'écriture directe dans ces dossiers échoue sous le stockage
+     * cloisonné, l'envoi partant alors avec le chemin d'un fichier absent.
+     */
+    @NonNull
+    public static File getCaptureDirectory() {
+        final File directory = new File(T8Context.getAppContext().getFilesDir(), "T8_capture");
+        //noinspection ResultOfMethodCallIgnored
+        directory.mkdirs();
+        return directory;
+    }
+
+    /**
+     * Supprime les prises de vue plus vieilles que le délai : une photo « préparée pour le prochain
+     * envoi » et jamais envoyée ne reste pas indéfiniment.
+     */
+    public static void purgeOldCaptures(long maxAgeMs) {
+        final File[] files = getCaptureDirectory().listFiles();
+        if (files == null) return;
+
+        final long limit = System.currentTimeMillis() - maxAgeMs;
+        for (File file : files) {
+            if (file.isFile() && file.lastModified() < limit) {
+                //noinspection ResultOfMethodCallIgnored
+                file.delete();
+            }
+        }
     }
 
     /**
@@ -804,6 +878,9 @@ public class fonctionUserPreferences {
         if (directory == null) return;
 
         deleteDirectory(directory);
+        // l'ancien dossier public : il peut encore contenir des images d'avant le déplacement
+        final File legacy = legacyGroupMediaDirectory(idGroup);
+        if (legacy != null) deleteDirectory(legacy);
         try {
             context.deleteFile(idGroup);
         } catch (IllegalArgumentException ignored) {
@@ -857,7 +934,7 @@ public class fonctionUserPreferences {
         if (setting != null && setting.getColorTheme() != 0) {
             return setting.getColorTheme();
         } else {
-            return context.getResources().getIntArray(R.array.array_color_accent)[0];
+            return appContext().getResources().getIntArray(R.array.array_color_accent)[0];
         }
     }
 
@@ -978,7 +1055,7 @@ public class fonctionUserPreferences {
             color = Style;
         }
         try {
-            view.setBackgroundTintList(context.getResources().getColorStateList(color, null));
+            view.setBackgroundTintList(appContext().getResources().getColorStateList(color, null));
         } catch (Exception ignored) {
             view.setBackgroundTintList(ColorStateList.valueOf(color));
         }
@@ -999,7 +1076,7 @@ public class fonctionUserPreferences {
             color = Style;
         }
         try {
-            cardView.setCardBackgroundColor(context.getResources().getColorStateList(color, null));
+            cardView.setCardBackgroundColor(appContext().getResources().getColorStateList(color, null));
         } catch (Exception ignored) {
             cardView.setCardBackgroundColor(ColorStateList.valueOf(color));
         }

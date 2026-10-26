@@ -10,6 +10,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
+import android.graphics.Paint;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
@@ -45,6 +46,7 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityFirst;
@@ -111,6 +113,10 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
      */
     private boolean VideoTurn = false;
     /**
+     * Vrai entre l'appui sur le bouton d'enregistrement et la réponse de la caméra.
+     */
+    private boolean startingVideo = false;
+    /**
      * The Fonction capture camera.
      */
     private cameraPartPhoto fonctionCaptureCamera;
@@ -166,6 +172,12 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
     }
 
     /**
+     * Le dialogue affiché par {@link #DisplayDialog} hors de l'écran de démarrage, remplacé par le suivant.
+     */
+    @Nullable
+    private static AlertDialog shownElsewhere;
+
+    /**
      * Display dialog.
      *
      * @param context the context
@@ -180,6 +192,12 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
                     }
                     first.alert = source;
                     first.alert.show();
+                } else if (source != null) {
+                    // les autres écrans (activitySecond…) n'avaient aucun dialogue : celui de sortie et celui
+                    // de nouvelle version n'apparaissaient jamais
+                    if (shownElsewhere != null && shownElsewhere.isShowing()) shownElsewhere.dismiss();
+                    shownElsewhere = source;
+                    source.show();
                 }
             }
         } catch (IllegalArgumentException e) {
@@ -293,10 +311,54 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
         int height = size.y;
         Bitmap font = fastBlur(convertToBitmap(context.getResources().getDrawable(R.drawable.compte, null), width, height), 0.5f, 20);
         root.setBackground(new BitmapDrawable(context.getResources(), font));
-        close.setOnClickListener(v -> {
+
+        // Le retour au mode photo : la caméra qui se rouvre ouvre la photo, l'écran doit la montrer.
+        // Il restait en mode vidéo après une fermeture, icône « rec » comprise, et le bouton principal
+        // ne faisait plus rien (l'enregistreur n'existe qu'une fois la partie vidéo ouverte).
+        final Runnable photoMode = () -> {
+            referenceAction = false;
+            VideoTurn = false;
+            startingVideo = false;
+            timeRecord.setText(context.getResources().getString(R.string.CameraFonctionCapture));
+            MainAction.setBackground(context.getDrawable(R.drawable.camera_alt));
+            other_media_button.setBackground(context.getDrawable(R.drawable.videocam));
+        };
+        // La fermeture complète, par le bouton « fermer », à la disparition de l'écran ou quand le
+        // système reprend la caméra.
+        final Runnable shutDown = () -> {
             fonctionCaptureCamera.closeCamera();
             captureVideo.closeVideo();
             common.closeDevice();
+            photoMode.run();
+        };
+        final View overlay = root;
+        final View closeButton = close;
+        common.setOnLost(() -> {
+            final boolean shown = overlay.isShown();
+            shutDown.run();
+            overlay.setVisibility(View.GONE);
+            closeButton.setVisibility(View.GONE);
+            if (shown) {
+                fonctionSnackBarService.make(context, context.getString(R.string.camera_unavailable), Snackbar.LENGTH_SHORT).show();
+            }
+        });
+        // Rien ne fermait la caméra quand l'écran qui la porte disparaît (page quittée, conversation
+        // fermée) : elle restait ouverte, avec son fil, jusqu'à la fin du processus.
+        overlay.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(@NonNull View v) {
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(@NonNull View v) {
+                shutDown.run();
+                overlay.setVisibility(View.GONE);
+                closeButton.setVisibility(View.GONE);
+            }
+        });
+
+        close.setOnClickListener(v -> {
+            shutDown.run();
             playCircleAnimation(root, root.getBackground(), null, false, false, () -> {
                 root.setVisibility(View.GONE);
                 close.setVisibility(View.GONE);
@@ -311,12 +373,21 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
                 }
             } else {
                 if (!VideoTurn) {
+                    // un second appui avant la réponse ne relance rien, et n'annonce pas d'échec
+                    if (startingVideo) return;
+                    startingVideo = true;
                     // la session de capture se configure sur le fil de la caméra : l'écran ne passe en
                     // enregistrement que lorsque l'enregistreur tourne vraiment
                     captureVideo.startRecordingVideo(started -> fonctionCallHandlerSecure.runOnUiThread(() -> {
+                        startingVideo = false;
                         if (started) {
                             MainAction.setBackground(context.getDrawable(R.drawable.rec));
                             VideoTurn = true;
+                        } else {
+                            // le micro tenu par un appel ou une autre application fait échouer
+                            // l'enregistreur : l'écran restait muet
+                            fonctionSnackBarService.make(context, context.getString(R.string.camera_record_failed),
+                                    Snackbar.LENGTH_SHORT).show();
                         }
                     }));
                 } else {
@@ -349,26 +420,20 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
         }
 
         other_media_flash.setOnClickListener(v -> {
-            switch (flashCamera) {
-
-                case auto -> {
-                    other_media_flash.setBackground(context.getDrawable(R.drawable.flash_auto));
-                    common.setFlash(flashCamera);
-                    flashCamera = enumFlashCamera.on;
-                }
-                case on -> {
-                    other_media_flash.setBackground(context.getDrawable(R.drawable.flash_on));
-                    common.setFlash(flashCamera);
-                    flashCamera = enumFlashCamera.off;
-                }
-                case off -> {
-                    other_media_flash.setBackground(context.getDrawable(R.drawable.flash_off));
-                    common.setFlash(flashCamera);
-                    flashCamera = enumFlashCamera.auto;
-                }
-
-            }
-
+            // le mode suivant d'abord, puis son icône et son application : l'état initial est « auto »
+            // et le premier appui rejouait « auto », sans rien changer à l'écran
+            flashCamera = switch (flashCamera) {
+                case auto -> enumFlashCamera.on;
+                case on -> enumFlashCamera.off;
+                case off -> enumFlashCamera.auto;
+            };
+            final int icon = switch (flashCamera) {
+                case auto -> R.drawable.flash_auto;
+                case on -> R.drawable.flash_on;
+                case off -> R.drawable.flash_off;
+            };
+            other_media_flash.setBackground(context.getDrawable(icon));
+            common.setFlash(flashCamera);
         });
 
         other_media_position.setOnClickListener(v -> {
@@ -1006,26 +1071,30 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
         return toolbar;
     }
 
+    /**
+     * Rend une copie de l'image aux dimensions demandées, recadrée au centre.
+     *
+     * <p>L'image était recompressée en JPEG (qualité 50) puis relue avant d'être mise à l'échelle :
+     * perte visible, et un PNG transparent devenait noir. Les échelles horizontale et verticale étaient
+     * en outre indépendantes, et toute image non carrée se déformait. Une seule échelle est appliquée
+     * désormais, et ce qui dépasse est coupé.
+     *
+     * @return toujours une nouvelle image, que l'appelant peut garder : l'image reçue appartient à
+     * Glide, qui la reprend
+     */
     @Nullable
     public Bitmap getResizedBitmap(@Nullable Bitmap bm, int newWidth, int newHeight) {
-        if (bm != null) {
-            int width = bm.getWidth();
-            int height = bm.getHeight();
-            ByteArrayOutputStream bytearrayoutputstream = new ByteArrayOutputStream();
-            bm.compress(Bitmap.CompressFormat.JPEG, 50, bytearrayoutputstream);
-            byte[] bytes = bytearrayoutputstream.toByteArray();
-            bm = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+        if (bm == null) return null;
+        if (newWidth <= 0 || newHeight <= 0 || bm.getWidth() <= 0 || bm.getHeight() <= 0) return bm;
 
-            float scaleWidth = ((float) newWidth) / width;
-            float scaleHeight = ((float) newHeight) / height;
-            Matrix matrix = new Matrix();
-            matrix.postScale(scaleWidth, scaleHeight);
-            Bitmap resizedBitmap = Bitmap.createBitmap(bm, 0, 0, width, height, matrix, false);
-            bm.recycle();
-            return resizedBitmap;
-        } else {
-            return null;
-        }
+        final float scale = Math.max((float) newWidth / bm.getWidth(), (float) newHeight / bm.getHeight());
+        final Matrix matrix = new Matrix();
+        matrix.setScale(scale, scale);
+        matrix.postTranslate((newWidth - bm.getWidth() * scale) / 2F, (newHeight - bm.getHeight() * scale) / 2F);
+
+        final Bitmap resized = Bitmap.createBitmap(newWidth, newHeight, Bitmap.Config.ARGB_8888);
+        new Canvas(resized).drawBitmap(bm, matrix, new Paint(Paint.FILTER_BITMAP_FLAG));
+        return resized;
     }
 
     /**

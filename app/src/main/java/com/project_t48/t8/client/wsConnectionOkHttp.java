@@ -21,9 +21,12 @@ import okhttp3.WebSocketListener;
  * <p>OkHttp livre les messages texte déjà rassemblés — contrairement au client du JDK, qui les
  * fragmente —, il n'y a donc rien à recoller ici.
  *
- * <p>Le ping applicatif n'est pas configuré : le serveur envoie ses propres pings toutes les
- * trente secondes et coupe au bout de cinquante sans réponse. Poser en plus
- * {@code pingInterval} ici doublerait le trafic de maintien sans rien garantir de mieux.
+ * <p>Le serveur envoie ses propres pings toutes les trente secondes et coupe au bout de cinquante
+ * sans réponse ; OkHttp y répond tout seul. Cela ne dit rien au client : après un changement de
+ * réseau (Wi-Fi vers 4G, mode avion sans fermeture propre), la connexion reste « ouverte » à ses yeux
+ * jusqu'au délai TCP, des minutes plus tard. Le {@code pingInterval} de 40 s fait échouer la
+ * connexion quand le serveur ne répond plus à un ping du client — un échec que la reconnexion de
+ * {@code webSocketHiF} prend en charge. Deux octets de trafic, toutes les quarante secondes.
  */
 public final class wsConnectionOkHttp implements wsConnection {
 
@@ -34,6 +37,8 @@ public final class wsConnectionOkHttp implements wsConnection {
                 .connectTimeout(20, TimeUnit.SECONDS)
                 // pas de readTimeout sur un WebSocket : le silence est normal entre deux messages
                 .readTimeout(0, TimeUnit.MILLISECONDS)
+                // détecte la connexion à moitié morte : une absence de réponse à un ping client est un échec
+                .pingInterval(40, TimeUnit.SECONDS)
                 .build());
     }
 

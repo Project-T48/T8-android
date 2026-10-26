@@ -11,10 +11,12 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.fonction.TimeFormat;
 import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionDate;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T6.model.modelMessageGroup;
+import com.projectt48.T6.model.modelUserWs;
 
 /**
  * Ce que les lignes de message du fil de discussion ont en commun : le séparateur de jour, l'avatar
@@ -81,6 +83,24 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
      */
     protected final void bindAvatar(@Nullable String idUser, boolean hide) {
         adapterFragmentRules.showAvatar(avatarView, idUser, hide, View.INVISIBLE);
+    }
+
+    /**
+     * L'avatar de l'auteur du message, masqué quand le message précédent est du même auteur le même jour.
+     */
+    protected final void bindAvatar(@NonNull modelMessageGroup item, @Nullable modelMessageGroup previous,
+                                    @NonNull String day, @Nullable String previousDay) {
+        bindAvatar(item.getIdUser(), adapterFragmentRules.sameAuthorSameDay(item.getIdUser(),
+                previous != null ? previous.getIdUser() : null, day, previousDay));
+    }
+
+    /**
+     * L'heure d'envoi sous la bulle. Celle d'un autre membre porte aussi le nom de l'auteur du message
+     * (non celui de l'utilisateur courant), ou une mention d'inconnu tant que son profil n'est pas arrivé.
+     */
+    protected final void bindSent(@NonNull modelMessageGroup item, @Nullable modelUserWs author) {
+        infoView.setText(mine ? TimeFormat.sentAt(context, item.getDate())
+                : TimeFormat.sentAtBy(context, item.getDate(), author != null ? author.getName() : null));
     }
 
     /**

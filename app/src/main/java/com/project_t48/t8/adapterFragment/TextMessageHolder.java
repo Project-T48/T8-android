@@ -8,7 +8,6 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.project_t48.t8.fonction.TimeFormat;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
@@ -50,10 +49,7 @@ public final class TextMessageHolder extends MessageRowHolder {
         }
         bindPoints(item.getPoints());
 
-        // le nom est celui de l'auteur du message, non celui de l'utilisateur courant
-        infoView.setText(mine ? TimeFormat.sentAt(context, item.getDate())
-                : TimeFormat.sentAtBy(context, item.getDate(), author != null ? author.getName() : null));
-        bindAvatar(item.getIdUser(), adapterFragmentRules.sameAuthorSameDay(item.getIdUser(),
-                previous != null ? previous.getIdUser() : null, day, previousDay));
+        bindSent(item, author);
+        bindAvatar(item, previous, day, previousDay);
     }
 }

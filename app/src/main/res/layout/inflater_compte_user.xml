@@ -53,10 +53,11 @@
 
                 <ImageButton
                     android:id="@+id/modifName"
-                    android:layout_width="33dp"
+                    android:contentDescription="@string/profile_edit_name"
+                    android:layout_width="48dp"
                     android:layout_height="0dp"
                     android:background="@drawable/shadow_type2"
-                    android:maxHeight="33dp"
+                    app:layout_constraintHeight_min="48dp"
                     app:layout_constraintBottom_toBottomOf="@+id/Name_user"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintHorizontal_bias="1.0"
@@ -160,6 +161,8 @@
 
                 <TextView
                     android:id="@+id/Read_13_circle_label"
+                    android:labelFor="@id/Read_13_circle"
+                    android:text="@string/Bienvenue_Read13Circle"
                     style="@style/Menu_label"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -191,10 +194,11 @@
 
                 <ImageButton
                     android:id="@+id/modifRead_13_circle"
-                    android:layout_width="33dp"
+                    android:contentDescription="@string/profile_edit_read13"
+                    android:layout_width="48dp"
                     android:layout_height="0dp"
                     android:background="@drawable/shadow_type2"
-                    android:maxHeight="33dp"
+                    app:layout_constraintHeight_min="48dp"
                     app:layout_constraintBottom_toBottomOf="@+id/Read_13_circle"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintHorizontal_bias="1.0"
@@ -204,10 +208,11 @@
 
                 <ImageButton
                     android:id="@+id/modifSignature"
-                    android:layout_width="33dp"
+                    android:contentDescription="@string/profile_edit_signature"
+                    android:layout_width="48dp"
                     android:layout_height="wrap_content"
                     android:background="@drawable/shadow_type2"
-                    android:maxHeight="33dp"
+                    android:minHeight="48dp"
                     app:layout_constraintBottom_toBottomOf="@+id/Signature"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintHorizontal_bias="1.0"

@@ -103,6 +103,7 @@
 
         <ImageView
             android:id="@+id/image_message_creator_for_media_content"
+            android:importantForAccessibility="no"
             android:layout_width="50dp"
             android:layout_height="50dp"
             android:layout_marginTop="8dp"

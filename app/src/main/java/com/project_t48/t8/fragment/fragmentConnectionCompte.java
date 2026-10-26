@@ -34,8 +34,6 @@ public class fragmentConnectionCompte extends Fragment {
     private Button validation;
     private ViewGroup rootView;
     private TextView message;
-    private TextView identifiant;
-    private TextView password;
     private EditText identifiant_edit;
     private EditText password_edit;
 
@@ -51,12 +49,6 @@ public class fragmentConnectionCompte extends Fragment {
         rootView = (ViewGroup) inflater.inflate(R.layout.fragment_connection, container, false);
         message = rootView.findViewById(R.id.message_connection);
         message.setText(R.string.Inscription_message);
-
-        identifiant = rootView.findViewById(R.id.textidentifiant_connection);
-        identifiant.setText(R.string.Inscription_identifiant);
-
-        password = rootView.findViewById(R.id.text_password_connection);
-        password.setText(R.string.Inscription_mots_de_passe);
 
         identifiant_edit = rootView.findViewById(R.id.identifiant_connection);
 

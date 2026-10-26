@@ -10,6 +10,7 @@
 
     <ImageView
         android:id="@+id/imageItemMenu"
+        android:importantForAccessibility="no"
         android:layout_width="50dp"
         android:layout_height="50dp"
         android:paddingEnd="10dp"

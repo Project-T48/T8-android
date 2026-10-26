@@ -256,7 +256,6 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
         fonctionUserPreferences.ApplyThemeForCardView(rootView.findViewById(R.id.cardView_item_service), -1);
         TextView label_date_naissance = rootView.findViewById(R.id.date_naissance_label);
         TextView label_date_inscription = rootView.findViewById(R.id.Date_Inscription_label);
-        TextView label_read_13_circle = rootView.findViewById(R.id.Read_13_circle_label);
 
         TextView id_user = rootView.findViewById(R.id.id_user);
         TextView date_inscription = rootView.findViewById(R.id.Date_Inscription);
@@ -285,7 +284,6 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
 
         label_date_naissance.setText(rootView.getResources().getString(R.string.Bienvenue_DateNaissance));
         label_date_inscription.setText(rootView.getResources().getString(R.string.Bienvenue_DateInscription));
-        label_read_13_circle.setText(rootView.getResources().getString(R.string.Bienvenue_Read13Circle));
 
         // le profil et les infos du compte peuvent ne pas être arrivés : l'écran s'affiche vide plutôt que de planter
         final String idCurrent = fonctionUserPreferences.getIdUserCurrent();
@@ -354,6 +352,7 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
             labelModif.setText(getContext().getResources().getString(R.string.Change_name));
         else if (userUpdate.getRefUpdate() == enumRefUserUpdate.signature)
             labelModif.setText(getContext().getResources().getString(R.string.Change_signe));
+        labelModif.setLabelFor(R.id.modifText);
 
         buttonModif.setText(getContext().getResources().getString(R.string.button_submit));
 
@@ -382,6 +381,7 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
         modifCheck.setChecked(oldValue);
         if (userUpdate.getRefUpdate() == enumRefUserUpdate.read13Circle)
             labelModif.setText(getContext().getResources().getString(R.string.Change_read13Circle));
+        labelModif.setLabelFor(R.id.modifCheckbox);
 
         buttonModif.setText(getContext().getResources().getString(R.string.button_submit));
         buttonModif.setOnClickListener(v -> {

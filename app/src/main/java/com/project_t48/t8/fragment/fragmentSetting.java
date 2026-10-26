@@ -61,21 +61,9 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
      */
     switch_resize_img;
     /**
-     * The Label switch black theme.
-     */
-    private TextView label_switch_Black_Theme,
-    /**
-     * The Label switch son.
-     */
-    label_switch_Son,
-    /**
-     * The Label setting auto start web socket.
-     */
-    labelSettingAutoStartWebSocket,
-    /**
      * The Label eco batterie.
      */
-    label_eco_batterie,
+    private TextView label_eco_batterie,
     /**
      * The Titre.
      */
@@ -91,19 +79,7 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
     /**
      * The Label size import.
      */
-    label_Size_import,
-    /**
-     * The Label reselect.
-     */
-    label_reselect,
-    /**
-     * The Label resize img.
-     */
-    label_resize_img,
-    /**
-     * The Label color accent.
-     */
-    labelColorAccent;
+    label_Size_import;
     /**
      * The Spinner.
      */
@@ -183,11 +159,6 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
 
         switch_Black_Theme = getView().findViewById(R.id.switch_setting_black_theme);
         switch_Black_Theme.setChecked(fonctionUserPreferences.isDarkTheme());
-        label_switch_Black_Theme = getView().findViewById(R.id.label_switch_setting_black_theme);
-        label_switch_Black_Theme.setText(R.string.setting_label_switch_1);
-
-        labelColorAccent = getView().findViewById(R.id.label_color_theme);
-        labelColorAccent.setText(R.string.setting_label_color_theme);
 
         colorTheme = getView().findViewById(R.id.colorTheme);
         fonctionUserPreferences.ApplyThemeForCardView(colorTheme, fonctionUserPreferences.getColorTheme());
@@ -195,12 +166,8 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
 
         switch_Son = getView().findViewById(R.id.switch_setting_son);
         switch_Son.setChecked(fonctionUserPreferences.getSon());
-        label_switch_Son = getView().findViewById(R.id.label_switch_setting_son);
-        label_switch_Son.setText(R.string.setting_label_switch_2);
         switch_resize_img = getView().findViewById(R.id.switch_setting_compression_image);
         switch_resize_img.setChecked(fonctionUserPreferences.getCompressImage());
-        label_resize_img = getView().findViewById(R.id.label_switch_setting_compression_image);
-        label_resize_img.setText(R.string.setting_title_resize_img);
 
         label_eco_batterie = getView().findViewById(R.id.label_titre_General_eco_baterie);
         fonctionUserPreferences.ApplyThemeForView(label_eco_batterie, -1);
@@ -208,18 +175,12 @@ public class fragmentSetting extends Fragment implements interfacePickerColor {
 
         switch_auto_time = getView().findViewById(R.id.switch_setting_time);
         switch_auto_time.setChecked(fonctionUserPreferences.getAutoTime());
-        TextView label_auto_time = getView().findViewById(R.id.Label_switch_setting_time);
-        label_auto_time.setText(R.string.setting_label_switch_auto_time);
 
         settingAutoStartWebSocket = getView().findViewById(R.id.settingAutoStartWebSocket);
         settingAutoStartWebSocket.setChecked(fonctionUserPreferences.isStartWebSocket());
-        labelSettingAutoStartWebSocket = getView().findViewById(R.id.labelSettingAutoStartWebSocket);
-        labelSettingAutoStartWebSocket.setText(R.string.setting_label_switch_webSocket);
 
         switch_reselect = getView().findViewById(R.id.switch_setting_reselect);
         switch_reselect.setChecked(fonctionUserPreferences.getReselect());
-        label_reselect = getView().findViewById(R.id.Label_switch_setting_reselect);
-        label_reselect.setText(R.string.setting_label_reselect);
 
         initControl();
     }

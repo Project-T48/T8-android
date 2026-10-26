@@ -25,8 +25,9 @@
 
     <ImageButton
         android:id="@+id/favgroup"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
+        android:contentDescription="@string/group_follow"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_marginStart="8dp"
         app:layout_constraintBottom_toBottomOf="@+id/TitleInfoGroup"
         app:layout_constraintEnd_toEndOf="parent"

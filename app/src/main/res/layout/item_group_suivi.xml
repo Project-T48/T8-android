@@ -17,6 +17,7 @@
 
         <ImageView
             android:id="@+id/PhotoUser"
+            android:importantForAccessibility="no"
             android:layout_width="50dp"
             android:layout_height="50dp"
             android:layout_marginTop="4dp"
@@ -28,8 +29,9 @@
 
         <ImageButton
             android:id="@+id/ButtonPurge"
-            android:layout_width="33dp"
-            android:layout_height="33dp"
+            android:contentDescription="@string/group_purge"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_marginBottom="8dp"
             android:background="@drawable/restore_page"
             android:backgroundTint="@color/logo_background"
@@ -40,13 +42,13 @@
             app:layout_constraintHorizontal_bias="0.006"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintVertical_bias="0.0"
-            tools:ignore="SpeakableTextPresentCheck" />
+            app:layout_constraintVertical_bias="0.0" />
 
         <ImageButton
             android:id="@+id/buttonRemove"
-            android:layout_width="33dp"
-            android:layout_height="33dp"
+            android:contentDescription="@string/group_leave"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="@drawable/exit_app"
             android:backgroundTint="@color/color_Pink_Dark"
             android:theme="@style/ThemeOverlay.T8.Button.Pink"
@@ -56,8 +58,7 @@
             app:layout_constraintHorizontal_bias="1.0"
             app:layout_constraintStart_toEndOf="@+id/ButtonPurge"
             app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintVertical_bias="0.0"
-            tools:ignore="SpeakableTextPresentCheck" />
+            app:layout_constraintVertical_bias="0.0" />
 
         <androidx.cardview.widget.CardView
             android:id="@+id/cardViewGroup"
@@ -119,6 +120,7 @@
 
                 <ImageView
                     android:id="@+id/Unregistered"
+                    android:importantForAccessibility="no"
                     android:layout_width="0dp"
                     android:layout_height="0dp"
                     android:alpha="0.5"

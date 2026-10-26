@@ -32,8 +32,9 @@
 
         <ImageButton
             android:id="@+id/button_recyclerViewStateT8"
-            android:layout_width="41dp"
-            android:layout_height="43dp"
+            android:contentDescription="@string/info_t8_toggle"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_marginEnd="16dp"
             android:background="@drawable/device_information"
             android:backgroundTint="@color/color_light_Blue"
@@ -57,6 +58,7 @@
 
         <ImageView
             android:id="@+id/triangle_info_T8"
+            android:importantForAccessibility="no"
             android:layout_width="15dp"
             android:layout_height="20dp"
             android:layout_marginEnd="16dp"

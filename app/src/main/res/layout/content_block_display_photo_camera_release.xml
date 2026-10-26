@@ -9,6 +9,7 @@
 
     <ImageView
         android:id="@+id/image_display_photo_release"
+        android:contentDescription="@string/camera_photo_preview"
         android:layout_width="0dp"
         android:layout_height="250dp"
         android:layout_marginStart="8dp"
@@ -21,7 +22,8 @@
 
     <ImageButton
         android:id="@+id/skip_display_photo_release"
-        android:layout_width="42dp"
+        android:contentDescription="@string/camera_discard"
+        android:layout_width="48dp"
         android:layout_height="50dp"
         android:background="@drawable/delete"
         android:backgroundTint="@color/color_Red_Light"

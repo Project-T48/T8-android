@@ -7,6 +7,7 @@
 
     <ImageView
         android:id="@+id/image_action_info_t8"
+        android:importantForAccessibility="no"
         android:layout_width="150dp"
         android:layout_height="50dp"
         android:background="@drawable/shadow_type1"

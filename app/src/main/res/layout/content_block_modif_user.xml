@@ -23,10 +23,11 @@
 
         <TextView
             android:id="@+id/labelModifView"
+            android:labelFor="@id/modifText"
+            android:text="@string/Change_name"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="16dp"
-            tools:text="TextView"
             app:layout_constraintBottom_toTopOf="@+id/buttonModif"
             app:layout_constraintEnd_toStartOf="@+id/modifCheckbox"
             app:layout_constraintHorizontal_bias="0.0"
@@ -36,6 +37,7 @@
 
         <EditText
             android:id="@+id/modifText"
+            android:importantForAutofill="no"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:ems="10"
@@ -44,8 +46,7 @@
             app:layout_constraintBottom_toTopOf="@+id/buttonModif"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/labelModifView"
-            tools:ignore="SpeakableTextPresentCheck" />
+            app:layout_constraintTop_toBottomOf="@+id/labelModifView" />
 
         <CheckBox
             android:id="@+id/modifCheckbox"

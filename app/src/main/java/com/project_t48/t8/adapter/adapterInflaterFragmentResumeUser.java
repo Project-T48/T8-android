@@ -47,7 +47,9 @@ import com.project_t48.t8.fonction.PointsText;
 import com.project_t48.t8.fonction.StringSource;
 import com.project_t48.t8.interfaces.interfaceCircleAnimFinish;
 import com.project_t48.t8.interfaces.interfaceNotifyCircleUserChange;
+import com.project_t48.t8.profile.CircleRulesFormatter;
 import com.projectt48.T6.model.modelCircle;
+import com.projectt48.T6.model.modelReportedUser;
 import com.projectt48.T6.model.modelUserExtra;
 import com.projectt48.T6.model.modelUserUpdate;
 import com.projectt48.T6.model.modelUserWs;
@@ -435,41 +437,34 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
         popupWindow.showAtLocation(layout, 51, fonctionModificationInterface.locateView(layout).left, fonctionModificationInterface.locateView(layout).top);
     }
 
-    private String[] compilRuleCircle() {
-        String[] resume = new String[3];
-        resume[0] = "";
-        resume[1] = "";
-        resume[2] = "";
-        final Context context = getContext();
+    /**
+     * Relève les données du cercle de l'utilisateur connecté (profil, cercles reçus, signalements), que
+     * {@link CircleRulesFormatter} écrit ensuite. Sans profil ni cercles reçus il n'y a rien à décrire,
+     * et les règles courante et ancienne lèvent une exception sans cercle courant.
+     */
+    @Nullable
+    private CircleRulesFormatter.Input readCircle(@NonNull Context context) {
         final String idCurrent = fonctionUserPreferences.getIdUserCurrent();
         final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(idCurrent, null);
         final modelCircle actual = rule.getActualCircle();
-        // sans profil ni cercles reçus il n'y a rien à décrire (et les règles courante et ancienne lèvent
-        // une exception sans cercle courant)
-        if (context == null || !rule.isResolved() || actual == null) return resume;
+        if (!rule.isResolved() || actual == null) return null;
 
-        final StringSource texts = StringSource.of(context);
-        if (fonctionUser.checkReportUserActual(context, getReportModelIdUser(idCurrent), false)) {
-            resume[0] += CircleRulesText.warning(texts, getReportModelIdUser(idCurrent).getNumberReport());
-        }
+        final modelReportedUser report = getReportModelIdUser(idCurrent);
+        final int reports = fonctionUser.checkReportUserActual(context, report, false) ? Math.round(report.getNumberReport()) : 0;
 
-        fonctionFindCircleRuleCurrent circleRuleCurrent = new fonctionFindCircleRuleCurrent(idCurrent);
-        fonctionFindCircleRuleLegacy circleRuleLegacy = new fonctionFindCircleRuleLegacy(idCurrent);
+        final fonctionFindCircleRuleCurrent circleRuleCurrent = new fonctionFindCircleRuleCurrent(idCurrent);
+        final fonctionFindCircleRuleLegacy circleRuleLegacy = new fonctionFindCircleRuleLegacy(idCurrent);
 
         // les droits d'envoi sont ceux du cercle courant ; la règle courante et l'ancienne n'en diffèrent
         // que par leurs valeurs
-        final boolean images = rule.infoCircleWs(R.integer.IMAGE, false);
-        final boolean videos = rule.infoCircleWs(R.integer.VIDEO, false);
-        final boolean sounds = rule.infoCircleWs(R.integer.SON, false);
-        resume[0] += CircleRulesText.advantages(texts, images, videos, sounds, new CircleRulesText.Rule(
-                circleRuleCurrent.getSizeRule(), circleRuleCurrent.getTimeDisplayMessageRule(),
-                circleRuleCurrent.getNumberRule(), circleRuleCurrent.getNumberUserConversRule()));
-        resume[1] += CircleRulesText.advantages(texts, images, videos, sounds, new CircleRulesText.Rule(
-                circleRuleLegacy.getSizeRule(), circleRuleLegacy.getTimeDisplayMessageRule(),
-                circleRuleLegacy.getNumberRule(), circleRuleLegacy.getNumberUserConversRule()));
-
-        resume[2] = actual.getName() != null ? actual.getName() : "";
-        return resume;
+        return new CircleRulesFormatter.Input(actual.getName(), reports,
+                rule.infoCircleWs(R.integer.IMAGE, false),
+                rule.infoCircleWs(R.integer.VIDEO, false),
+                rule.infoCircleWs(R.integer.SON, false),
+                new CircleRulesText.Rule(circleRuleCurrent.getSizeRule(), circleRuleCurrent.getTimeDisplayMessageRule(),
+                        circleRuleCurrent.getNumberRule(), circleRuleCurrent.getNumberUserConversRule()),
+                new CircleRulesText.Rule(circleRuleLegacy.getSizeRule(), circleRuleLegacy.getTimeDisplayMessageRule(),
+                        circleRuleLegacy.getNumberRule(), circleRuleLegacy.getNumberUserConversRule()));
     }
 
     /**
@@ -479,23 +474,26 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
      */
     private void bindCircleTexts(@Nullable TextView labelAvantage, @Nullable TextView labelLegacyAvantage) {
         if (circle == null || avantage == null || legacyAvantage == null || point == null) return;
-        String[] rules = compilRuleCircle();
-        circle.setText(rules[2]);
-        if (rules[0].isEmpty()) {
-            if (labelAvantage != null) labelAvantage.setText(R.string.bienvenue_avantage_none);
-            avantage.setVisibility(GONE);
-        } else {
+        final Context context = getContext();
+        final CircleRulesFormatter.Summary summary = context != null
+                ? CircleRulesFormatter.format(StringSource.of(context), readCircle(context))
+                : CircleRulesFormatter.Summary.EMPTY;
+        circle.setText(summary.circleName());
+        if (summary.hasCurrent()) {
             if (labelAvantage != null) labelAvantage.setText(R.string.bienvenue_avantage);
             avantage.setVisibility(View.VISIBLE);
-            avantage.setText(rules[0]);
-        }
-        if (rules[1].isEmpty()) {
-            if (labelLegacyAvantage != null) labelLegacyAvantage.setText(R.string.bienvenue_avantage_none);
-            legacyAvantage.setVisibility(GONE);
+            avantage.setText(summary.current());
         } else {
+            if (labelAvantage != null) labelAvantage.setText(R.string.bienvenue_avantage_none);
+            avantage.setVisibility(GONE);
+        }
+        if (summary.hasLegacy()) {
             if (labelLegacyAvantage != null) labelLegacyAvantage.setText(R.string.bienvenue_avantage);
             legacyAvantage.setVisibility(View.VISIBLE);
-            legacyAvantage.setText(rules[1]);
+            legacyAvantage.setText(summary.legacy());
+        } else {
+            if (labelLegacyAvantage != null) labelLegacyAvantage.setText(R.string.bienvenue_avantage_none);
+            legacyAvantage.setVisibility(GONE);
         }
 
         point.setText(PointsText.format(point.getResources(), fonctionUserPreferences.getPoints()));

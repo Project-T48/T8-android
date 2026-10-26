@@ -134,7 +134,9 @@ public class activitySecond extends AppCompatActivity implements
      */
     public void updateUserInApp(@NonNull modelUserUpdate userUpdate) {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            if (userUpdate.getRefUpdate() == enumRefUserUpdate.name && name != null) {
+            // le flux annonce aussi les changements de nom des autres : l'en-tête n'affiche que le nôtre
+            if (userUpdate.getRefUpdate() == enumRefUserUpdate.name && name != null
+                    && fonctionUserPreferences.getIdUserCurrent().equals(userUpdate.getIdUser())) {
                 final var user = getUserService(userUpdate.getIdUser());
                 if (user != null) name.setText(user.getName());
             }

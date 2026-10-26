@@ -1,4 +1,4 @@
-package com.project_t48.t8.fragment;
+package com.project_t48.t8.chat;
 
 import static com.project_t48.t8.model.modelCommonWs.addMessageToGroup;
 import static com.project_t48.t8.model.modelCommonWs.getMapGroupConnected;
@@ -17,12 +17,6 @@ import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterMessageGroup;
 import com.project_t48.t8.appelReseau.callDownloadImageUrl;
-import com.project_t48.t8.chat.AttachmentComposer;
-import com.project_t48.t8.chat.ChatComposer;
-import com.project_t48.t8.chat.ChatHistoryLoader;
-import com.project_t48.t8.chat.MediaPreviewPopup;
-import com.project_t48.t8.chat.MessageActions;
-import com.project_t48.t8.chat.MessageExpiry;
 import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
@@ -38,9 +32,23 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * The type Fragment include view recycler view service.
+ * Le chat d'un panneau : la liste des messages du groupe affiché, la saisie, les pièces jointes et
+ * l'historique. C'est la façade que le service du chat (et la bulle) utilise ; chaque rôle est tenu par un
+ * composant à part, que le contrôleur crée, relie et ferme :
+ *
+ * <ul>
+ *   <li>{@link ChatComposer} — le champ, le bouton d'envoi, les brouillons, l'annonce de saisie ;</li>
+ *   <li>{@link AttachmentComposer} — les pièces jointes, du sélecteur et de la caméra ;</li>
+ *   <li>{@link ChatHistoryLoader} — les anciens messages, en haut de la liste ;</li>
+ *   <li>{@link MessageActions} — voter, modifier, enregistrer un message ;</li>
+ *   <li>{@link MediaPreviewPopup} — l'aperçu d'une image ;</li>
+ *   <li>{@link MessageExpiry} — la durée d'affichage des messages.</li>
+ * </ul>
+ *
+ * <p>Il ne se construit que par {@link #create} et se ferme par {@link #release()} : la bulle qui le porte
+ * le fait en se retirant.
  */
-public class fragment_include_view_recyclerView_service {
+public class ChatController {
 
     /**
      * La durée d'affichage d'un message, par auteur : celle de son cercle. Lue par les fils du flux comme
@@ -111,11 +119,11 @@ public class fragment_include_view_recyclerView_service {
      * @param context le contexte de la bulle
      * @param parent  le panneau du chat (la liste des messages, la saisie, les pièces jointes)
      */
-    public static fragment_include_view_recyclerView_service create(@NonNull Context context, @NonNull View parent) {
-        return new fragment_include_view_recyclerView_service(context, parent);
+    public static ChatController create(@NonNull Context context, @NonNull View parent) {
+        return new ChatController(context, parent);
     }
 
-    private fragment_include_view_recyclerView_service(Context context, @NonNull View parent) {
+    private ChatController(Context context, @NonNull View parent) {
         this.context = context;
         this.messagesContainer = parent.findViewById(R.id.dynamic);
         this.parent = parent;
@@ -315,7 +323,7 @@ public class fragment_include_view_recyclerView_service {
     public adapterMessageGroup getAdapter(@Nullable RecyclerView messagesContainer) {
         final Context ctx = context;
         if (adapter == null && messagesContainer != null && ctx != null) {
-            final adapterMessageGroup created = new adapterMessageGroup(ctx, this, expiry, preview, actions, messagesContainer);
+            final adapterMessageGroup created = new adapterMessageGroup(ctx, this::getCurrentGroup, expiry, preview, actions, messagesContainer);
             created.setInterfaceOnLoadMoreListener(history);
             adapter = created;
         }

@@ -36,12 +36,12 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.adapter.adapterNotificationWs;
 import com.project_t48.t8.adapter.adapterViewPagerGroupMessage;
+import com.project_t48.t8.chat.ChatController;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.fonction.fonctionRounted;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.fragment.fragment_include_view_recyclerView_service;
 import com.project_t48.t8.interfaces.interfaceCircleAnimFinish;
 import com.project_t48.t8.service.serviceGroup;
 
@@ -63,7 +63,7 @@ public class bubbleMainChat {
     private final bubbleRemoveChat removeChat;
     private final Context context;
     @NonNull
-    private final fragment_include_view_recyclerView_service view_service;
+    private final ChatController chat;
     @NonNull
     private final com.project_t48.t8.adapter.adapterViewPagerGroupMessage adapterViewPagerGroupMessage;
     @NonNull
@@ -146,7 +146,7 @@ public class bubbleMainChat {
 
         recyclerview = bubbleRoot.findViewById(R.id.tabService);
 
-        view_service = fragment_include_view_recyclerView_service.create(context, bubbleRoot.findViewById(R.id.include_activity_message));
+        chat = ChatController.create(context, bubbleRoot.findViewById(R.id.include_activity_message));
 
         recyclerview.setVisibility(View.GONE);
         fonctionUserPreferences.ApplyThemeForView(recyclerview, -1);
@@ -222,8 +222,8 @@ public class bubbleMainChat {
         return adapterViewPagerGroupMessage;
     }
 
-    public fragment_include_view_recyclerView_service getView_service() {
-        return view_service;
+    public ChatController getChat() {
+        return chat;
     }
 
     private void ExpanseView() {
@@ -259,7 +259,7 @@ public class bubbleMainChat {
      */
     public void remove() {
         cancelMoveAnimation();
-        view_service.release();
+        chat.release();
         if (!added) return;
         added = false;
         try {

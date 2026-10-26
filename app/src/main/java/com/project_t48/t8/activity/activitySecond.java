@@ -623,7 +623,7 @@ public class activitySecond extends AppCompatActivity implements
     public void DisplayError(String message) {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             if (adapterInfoT8 != null && recyclerViewInfoT8 != null) {
-                addInfoT8(R.drawable.bug_t8_black_192x192, "One Bug Or Two", message, null, null);
+                addInfoT8(R.drawable.bug_t8_black_192x192, getString(R.string.info_error_title), message, null, null);
             }
         });
 

@@ -72,6 +72,8 @@
     <string name="intro_next">NEXT</string>
     <string name="intro_finish">Finish</string>
     <string name="info_t8_toggle">Afficher ou masquer les informations de T8</string>
+    <!-- Le titre de la carte qui signale une erreur dans le bandeau d'information de l'écran principal -->
+    <string name="info_error_title">One Bug Or Two</string>
     <string name="camera_photo_preview">Aperçu de la photo prise</string>
     <string name="camera_discard">Supprimer la prise de vue</string>
     <string name="bubble_head">Bulle de discussion</string>

@@ -54,7 +54,7 @@ import java.util.function.Supplier;
  * annonce se font d'un bloc sur le fil d'affichage, de sorte que RecyclerView ne lit jamais une liste en
  * cours de changement.
  */
-public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     /**
      * Les types de ligne : l'attente d'un rechargement, un message de texte (à droite s'il est de
@@ -89,7 +89,7 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      * @param listenerActionButtonChat the listener action button chat
      * @param messagesContainer        the messages container
      */
-    public adapterMessageGroup(Context context, Supplier<modelGroup> currentGroup,
+    public MessageListAdapter(Context context, Supplier<modelGroup> currentGroup,
                                @NonNull MessageExpiry expiry,
                                adapterInternalItemMessage.inflaterContentMedia inflaterContentMedia,
                                fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat,

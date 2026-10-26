@@ -13,7 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.adapter.adapterMessageGroup;
+import com.project_t48.t8.adapter.MessageListAdapter;
 import com.project_t48.t8.fonction.fonctionIdUtil;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.webSocket.webSocketHiF;
@@ -57,7 +57,7 @@ public final class ChatComposer {
     private final EditText input;
     private final ImageButton sendButton;
     private final Supplier<modelGroup> currentGroup;
-    private final Supplier<adapterMessageGroup> adapterSource;
+    private final Supplier<MessageListAdapter> adapterSource;
     private final Listener listener;
     private final DraftStore drafts = new DraftStore();
     private final TypingPresence presence = new TypingPresence(() -> fonctionIdUtil.generate(enumLength.idMedium));
@@ -95,7 +95,7 @@ public final class ChatComposer {
      */
     public ChatComposer(@NonNull Context context, @NonNull View chatPanel,
                         @NonNull Supplier<modelGroup> currentGroup,
-                        @NonNull Supplier<adapterMessageGroup> adapter, @NonNull Listener listener) {
+                        @NonNull Supplier<MessageListAdapter> adapter, @NonNull Listener listener) {
         this.context = context;
         this.currentGroup = currentGroup;
         this.adapterSource = adapter;
@@ -136,7 +136,7 @@ public final class ChatComposer {
     private void onTextEdited(@NonNull CharSequence text) {
         if (restoringDraft) return;
         final modelGroup group = currentGroup.get();
-        final adapterMessageGroup messages = adapterSource.get();
+        final MessageListAdapter messages = adapterSource.get();
         if (group == null || messages == null) return;
 
         // le brouillon est le texte entier de la saisie : y ajouter la saisie répétait le texte à chaque frappe

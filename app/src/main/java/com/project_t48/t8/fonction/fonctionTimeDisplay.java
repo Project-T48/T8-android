@@ -32,7 +32,7 @@ public class fonctionTimeDisplay implements Runnable {
      * L'adaptateur est retenu faiblement : la surveillance d'un message qui dure des heures ne doit pas
      * garder en vie un écran fermé.
      */
-    private final WeakReference<com.project_t48.t8.adapter.adapterMessageGroup> adapterMessageGroup;
+    private final WeakReference<com.project_t48.t8.adapter.MessageListAdapter> messageList;
     /**
      * La durée d'affichage des messages, celle que l'adaptateur partage avec ses lignes.
      */
@@ -58,25 +58,25 @@ public class fonctionTimeDisplay implements Runnable {
     /**
      * Instantiates a new Time display.
      *
-     * @param adapterMessageGroup the adapter message group
+     * @param messageList         la liste des messages dont le message est surveillé
      * @param expiry              la durée d'affichage des messages
      * @param idMessage           the id message
      * @param idUser              the id user
      * @param date                the date
      * @param handler             the handler
      */
-    public fonctionTimeDisplay(com.project_t48.t8.adapter.adapterMessageGroup adapterMessageGroup, @NonNull MessageExpiry expiry, String idMessage, String idUser, long date, @NonNull Handler handler) {
-        this.adapterMessageGroup = new WeakReference<>(adapterMessageGroup);
+    public fonctionTimeDisplay(com.project_t48.t8.adapter.MessageListAdapter messageList, @NonNull MessageExpiry expiry, String idMessage, String idUser, long date, @NonNull Handler handler) {
+        this.messageList = new WeakReference<>(messageList);
         this.expiry = expiry;
         this.idMessage = idMessage;
         this.idUser = idUser;
         this.date = date;
         this.handler = handler;
-        this.key = adapterMessageGroup != null && idMessage != null
-                ? System.identityHashCode(adapterMessageGroup) + ":" + idMessage : null;
+        this.key = messageList != null && idMessage != null
+                ? System.identityHashCode(messageList) + ":" + idMessage : null;
 
         // sans adaptateur il n'y a personne à prévenir ; et si ce message est déjà surveillé, inutile d'en ajouter une
-        if (adapterMessageGroup == null) return;
+        if (messageList == null) return;
         if (key != null && !scheduled.add(key)) return;
         handler.post(this);
     }
@@ -86,7 +86,7 @@ public class fonctionTimeDisplay implements Runnable {
      */
     @Override
     public void run() {
-        final com.project_t48.t8.adapter.adapterMessageGroup adapter = adapterMessageGroup.get();
+        final com.project_t48.t8.adapter.MessageListAdapter adapter = messageList.get();
         if (adapter == null) {
             finish();
             return;

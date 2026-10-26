@@ -15,7 +15,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
-import com.project_t48.t8.adapter.adapterMessageGroup;
+import com.project_t48.t8.adapter.MessageListAdapter;
 import com.project_t48.t8.appelReseau.callDownloadImageUrl;
 import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
@@ -106,7 +106,7 @@ public class ChatController {
     /**
      * The Adapter.
      */
-    private volatile adapterMessageGroup adapter;
+    private volatile MessageListAdapter adapter;
     /**
      * Le groupe affiché : écrit sur le fil d'affichage, lu par les fils du flux.
      */
@@ -181,7 +181,7 @@ public class ChatController {
      * @param idUser the id user
      */
     public void removeUserFromPreCallFromAllGroup(@NonNull String idUser) {
-        final adapterMessageGroup messages = adapter;
+        final MessageListAdapter messages = adapter;
         if (messages != null) messages.removeUserPresCall(idUser);
     }
 
@@ -190,7 +190,7 @@ public class ChatController {
      */
     public void removeAllMessage() {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            final adapterMessageGroup messages = adapter;
+            final MessageListAdapter messages = adapter;
             if (messages != null) messages.notifyDataSetChanged();
         });
 
@@ -237,7 +237,7 @@ public class ChatController {
             final int position = found;
             fonctionCallHandlerSecure.runOnUiThread(() -> {
                 final modelGroup shown = getCurrentGroup();
-                final adapterMessageGroup messages = adapter;
+                final MessageListAdapter messages = adapter;
                 if (messages != null && shown != null && idGroupOfMessage != null
                         && idGroupOfMessage.equals(shown.getIdGroup())) {
                     messages.notifyItemChanged(position);
@@ -290,7 +290,7 @@ public class ChatController {
      * par l'adaptateur quand ce qu'elle attend arrive : en annoncer le retrait ici, sans la retirer de la
      * liste, désaccordait RecyclerView.
      */
-    private void displayMessage(@NonNull adapterMessageGroup messages, @NonNull modelMessageGroup message) {
+    private void displayMessage(@NonNull MessageListAdapter messages, @NonNull modelMessageGroup message) {
         messages.add(messagesContainer, message, false);
     }
 
@@ -319,10 +319,10 @@ public class ChatController {
      * @return the adapter
      */
     @Nullable
-    public adapterMessageGroup getAdapter(@Nullable RecyclerView messagesContainer) {
+    public MessageListAdapter getAdapter(@Nullable RecyclerView messagesContainer) {
         final Context ctx = context;
         if (adapter == null && messagesContainer != null && ctx != null) {
-            final adapterMessageGroup created = new adapterMessageGroup(ctx, this::getCurrentGroup, expiry, preview, actions, messagesContainer);
+            final MessageListAdapter created = new MessageListAdapter(ctx, this::getCurrentGroup, expiry, preview, actions, messagesContainer);
             created.setInterfaceOnLoadMoreListener(history);
             adapter = created;
         }
@@ -342,7 +342,7 @@ public class ChatController {
 
         final modelGroup shown = getCurrentGroup();
         if (shown != null && shown.getIdGroup() != null && shown.getIdGroup().equals(messageGroup.getIdGroup())) {
-            final adapterMessageGroup messages = adapter;
+            final MessageListAdapter messages = adapter;
             if (messages != null) displayMessage(messages, messageGroup);
         } else {
             if (messageGroup.getTagMessage() == enumWs.notificationMessageWs)

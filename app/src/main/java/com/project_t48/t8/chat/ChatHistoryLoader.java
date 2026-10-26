@@ -11,7 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
-import com.project_t48.t8.adapter.adapterMessageGroup;
+import com.project_t48.t8.adapter.MessageListAdapter;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionLoadMessages;
@@ -53,7 +53,7 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
 
     private final RecyclerView messagesContainer;
     private final Supplier<modelGroup> currentGroup;
-    private final Supplier<adapterMessageGroup> adapterSource;
+    private final Supplier<MessageListAdapter> adapterSource;
     /**
      * Lu par les rappels réseau, rendu sur le fil d'affichage.
      */
@@ -67,7 +67,7 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
      */
     public ChatHistoryLoader(@NonNull Context context, @NonNull RecyclerView messagesContainer,
                              @NonNull Supplier<modelGroup> currentGroup,
-                             @NonNull Supplier<adapterMessageGroup> adapter) {
+                             @NonNull Supplier<MessageListAdapter> adapter) {
         this.context = context;
         this.messagesContainer = messagesContainer;
         this.currentGroup = currentGroup;
@@ -83,7 +83,7 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
 
     @Override
     public void onLoadMore() {
-        final adapterMessageGroup adapter = adapterSource.get();
+        final MessageListAdapter adapter = adapterSource.get();
         if (adapter != null && adapter.isReloading()) {
             fonctionCallHandlerSecure.runOnUiThread(() -> {
                 adapter.addReload(messagesContainer);
@@ -94,7 +94,7 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
 
     private void load() {
         final Context ctx = context;
-        final adapterMessageGroup adapter = adapterSource.get();
+        final MessageListAdapter adapter = adapterSource.get();
         final modelGroup group = currentGroup.get();
         if (ctx == null || adapter == null || group == null || !adapter.isReloading()) return;
 
@@ -105,7 +105,7 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
 
     private void onLoaded(@NonNull HashMap<String, ArrayList<modelMessageGroup>> messagesByGroup) {
         final Context ctx = context;
-        final adapterMessageGroup adapter = adapterSource.get();
+        final MessageListAdapter adapter = adapterSource.get();
         final modelGroup group = currentGroup.get();
         if (ctx == null || adapter == null || group == null) return;
 
@@ -140,7 +140,7 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
 
     private void onFailed(@Nullable String reason) {
         final Context ctx = context;
-        final adapterMessageGroup adapter = adapterSource.get();
+        final MessageListAdapter adapter = adapterSource.get();
         if (ctx == null || adapter == null) return;
 
         // un chargement raté pendant un simple défilement ne coupe pas le chat : la connexion en temps

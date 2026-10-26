@@ -6,9 +6,7 @@ import static com.project_t48.t8.model.modelCommonWs.getMapMessageGroups;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.content.Context;
-import android.graphics.Bitmap;
 import android.graphics.Color;
-import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
@@ -25,13 +23,13 @@ import android.widget.ImageButton;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.PopupWindow;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityPermission;
@@ -50,6 +48,7 @@ import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.projectt48.T6.enums.enumRefMedia;
 import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
+import com.project_t48.t8.fonction.fonctionCommonDownloadBitmap;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
 import com.project_t48.t8.fonction.fonctionIdUtil;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
@@ -518,8 +517,8 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                     context.getResources().getString(R.string.error_text_InsertMessage), Snackbar.LENGTH_SHORT).show();
             return;
         }
-        final String mainDir = "RessourceUser";
-        final String subDir = "ressources_Group_" + idGroup + "/media_message_" + idMessage;
+        final String mainDir = fonctionAttachMedia.MAIN_DIR;
+        final String subDir = fonctionAttachMedia.subDir(idGroup, idMessage);
 
         modelMessageGroup message = new modelMessageGroup();
         message.setIdGroup(idGroup);
@@ -657,26 +656,22 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         popupWindow.setOutsideTouchable(true);
         popupWindow.setFocusable(true);
 
-        TextView textViewDetail = customView.findViewById(R.id.detail_text_media_content);
-        fonctionUserPreferences.ApplyThemeForView(textViewDetail, -1);
-        textViewDetail.setText(mediaContentRead.getDesc());
         /**
          * The Image view media content.
          */
         ImageView imageViewMediaContent = customView.findViewById(R.id.detail_media_content_image);
-        int index = mediaContentRead.getUrl().lastIndexOf("/");
-        String fileName = mediaContentRead.getUrl().substring(index + 1);
         popupWindow.showAtLocation(parent, Gravity.CENTER, 0, 0);
 
-        // l'image se décode à part : l'aperçu s'ouvre tout de suite, l'image s'y pose à son arrivée
-        final String idGroup = getCurrentGroup().getIdGroup();
-        final android.content.res.Resources resources = Objects.requireNonNull(context).getResources();
-        new Thread(() -> {
-            final Bitmap saved = mediaContentRead.getBitmapSave(fileName, idGroup);
-            if (saved == null) return;
-            fonctionCallHandlerSecure.runOnUiThread(() -> imageViewMediaContent.setBackground(new BitmapDrawable(resources, saved)));
-        }, "mediaPreview").start();
-
+        // l'aperçu s'ouvre tout de suite, l'image s'y pose à son arrivée ; elle est décodée à la taille
+        // de la vue (250 dp), pas à celle de la photo
+        final Context appContext = Objects.requireNonNull(context).getApplicationContext();
+        final int side = Math.round(250 * context.getResources().getDisplayMetrics().density);
+        new fonctionCommonDownloadBitmap(context, context.getString(R.string.url_first_contact))
+                .setBackgroundGlide(mediaContentRead.getUrl())
+                .override(side, side)
+                .into(imageViewMediaContent);
+        // fermé avant l'arrivée de l'image, l'aperçu n'attend plus rien
+        popupWindow.setOnDismissListener(() -> Glide.with(appContext).clear(imageViewMediaContent));
     }
 
     /**

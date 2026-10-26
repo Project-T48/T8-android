@@ -54,6 +54,9 @@
     <string name="close">Fermer</string>
     <string name="camera_close">Fermer la caméra</string>
     <string name="message_author_photo">Photo de l\'auteur du message</string>
+    <string name="message_media_image">Image jointe au message</string>
+    <string name="message_media_video_play">Lire la vidéo jointe au message</string>
+    <string name="message_media_unavailable">Média indisponible</string>
     <string name="error_circles_missing">Les cercles n\'ont pas pu être chargés. Vérifiez votre connexion puis relancez T8.</string>
 
     <string name="BackTimeExit">Appuyer de nouveaux pour quitter T8</string>

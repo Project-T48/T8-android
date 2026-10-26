@@ -26,7 +26,7 @@ import java.util.ArrayList;
  * La page « message » de la fiche : l'historique de ses modifications, la modification par son auteur, et
  * pour les autres le vote et le signalement.
  */
-public final class PublicInfoMessageHolder extends PublicInfoHolder {
+final class PublicInfoMessageHolder extends PublicInfoHolder {
 
     @NonNull
     private final ItemPublicMessageBinding views;
@@ -36,7 +36,7 @@ public final class PublicInfoMessageHolder extends PublicInfoHolder {
     @Nullable
     private final fonctionT8Dialog.ListenerActionButtonChat listener;
 
-    public PublicInfoMessageHolder(@NonNull ItemPublicMessageBinding views,
+    PublicInfoMessageHolder(@NonNull ItemPublicMessageBinding views,
                                    @Nullable fonctionT8Dialog.ListenerActionButtonChat listener) {
         super(views.getRoot());
         this.views = views;
@@ -47,7 +47,7 @@ public final class PublicInfoMessageHolder extends PublicInfoHolder {
     }
 
     @NonNull
-    public static PublicInfoMessageHolder create(@NonNull ViewGroup parent,
+    static PublicInfoMessageHolder create(@NonNull ViewGroup parent,
                                                  @Nullable fonctionT8Dialog.ListenerActionButtonChat listener) {
         return new PublicInfoMessageHolder(
                 ItemPublicMessageBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), listener);

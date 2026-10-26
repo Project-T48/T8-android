@@ -21,18 +21,18 @@ import com.projectt48.T6.model.modelUserWs;
  * La page « utilisateur » de la fiche : son nom, son cercle, le nombre de ses messages du jour, sa signature,
  * et le bouton pour le signaler (retiré sur sa propre fiche).
  */
-public final class PublicInfoUserHolder extends PublicInfoHolder {
+final class PublicInfoUserHolder extends PublicInfoHolder {
 
     @NonNull
     private final ItemPublicUserBinding views;
 
-    public PublicInfoUserHolder(@NonNull ItemPublicUserBinding views) {
+    PublicInfoUserHolder(@NonNull ItemPublicUserBinding views) {
         super(views.getRoot());
         this.views = views;
     }
 
     @NonNull
-    public static PublicInfoUserHolder create(@NonNull ViewGroup parent) {
+    static PublicInfoUserHolder create(@NonNull ViewGroup parent) {
         return new PublicInfoUserHolder(
                 ItemPublicUserBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
     }

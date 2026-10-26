@@ -19,7 +19,7 @@ import com.project_t48.t8.model.modelPublicInfo;
  * La page « membres » de la fiche : la liste des membres du groupe. Le layout est celui de la liste des
  * groupes, que la fiche partage.
  */
-public final class PublicInfoUserInGroupHolder extends PublicInfoHolder {
+final class PublicInfoUserInGroupHolder extends PublicInfoHolder {
 
     @NonNull
     private final FragmentGroupListBinding views;
@@ -30,7 +30,7 @@ public final class PublicInfoUserInGroupHolder extends PublicInfoHolder {
     @Nullable
     private modelPublicInfo bound;
 
-    public PublicInfoUserInGroupHolder(@NonNull FragmentGroupListBinding views) {
+    PublicInfoUserInGroupHolder(@NonNull FragmentGroupListBinding views) {
         super(views.getRoot());
         this.views = views;
         final Context context = itemView.getContext();
@@ -43,7 +43,7 @@ public final class PublicInfoUserInGroupHolder extends PublicInfoHolder {
     }
 
     @NonNull
-    public static PublicInfoUserInGroupHolder create(@NonNull ViewGroup parent) {
+    static PublicInfoUserInGroupHolder create(@NonNull ViewGroup parent) {
         return new PublicInfoUserInGroupHolder(
                 FragmentGroupListBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
     }

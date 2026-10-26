@@ -57,7 +57,7 @@ import com.project_t48.t8.activity.activityFirst;
 import com.project_t48.t8.adapter.adapterGroupT8;
 import com.project_t48.t8.adapter.adapterListError;
 import com.project_t48.t8.adapter.adapterPickerColor;
-import com.project_t48.t8.adapter.adapterViewPagerInfoPublic;
+import com.project_t48.t8.adapter.publicinfo.PublicInfoAdapter;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.projectt48.T6.enums.enumLength;
@@ -373,7 +373,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
             infos.add(new modelPublicInfo(userWs, userGroup, message, group, modelPublicInfo.Message));
         }
 
-        vpPager.setAdapter(new adapterViewPagerInfoPublic(context, infos, listenerActionButtonChat));
+        vpPager.setAdapter(new PublicInfoAdapter(infos, listenerActionButtonChat));
         modificationInterface.createDot(0, infos.size(), dotContainer);
 
         vpPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {

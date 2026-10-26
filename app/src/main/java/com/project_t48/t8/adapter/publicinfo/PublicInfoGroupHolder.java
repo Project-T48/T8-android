@@ -40,7 +40,7 @@ import java.util.ArrayList;
  * visiteur peut y faire (suivre, demander l'accès, inviter) et le signalement. Ce qui est offert se décide dans
  * {@link PublicInfoAccess}, une fois par liaison.
  */
-public final class PublicInfoGroupHolder extends PublicInfoHolder {
+final class PublicInfoGroupHolder extends PublicInfoHolder {
 
     @NonNull
     private final ItemPublicGroupBinding views;
@@ -57,7 +57,7 @@ public final class PublicInfoGroupHolder extends PublicInfoHolder {
     @NonNull
     private final fonctionDisposeProgressButton inviteProgress;
 
-    public PublicInfoGroupHolder(@NonNull ItemPublicGroupBinding views) {
+    PublicInfoGroupHolder(@NonNull ItemPublicGroupBinding views) {
         super(views.getRoot());
         this.views = views;
         final Context context = itemView.getContext();
@@ -70,7 +70,7 @@ public final class PublicInfoGroupHolder extends PublicInfoHolder {
     }
 
     @NonNull
-    public static PublicInfoGroupHolder create(@NonNull ViewGroup parent) {
+    static PublicInfoGroupHolder create(@NonNull ViewGroup parent) {
         return new PublicInfoGroupHolder(
                 ItemPublicGroupBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
     }

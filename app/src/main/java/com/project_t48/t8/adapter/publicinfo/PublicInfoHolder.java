@@ -14,7 +14,7 @@ import com.project_t48.t8.model.modelPublicInfo;
  * {@link modelPublicInfo} (le visiteur, la cible, et le groupe ou le message selon la page) et pose ses vues
  * à chaque liaison.
  */
-public abstract class PublicInfoHolder extends RecyclerView.ViewHolder {
+abstract class PublicInfoHolder extends RecyclerView.ViewHolder {
 
     PublicInfoHolder(@NonNull View root) {
         super(root);

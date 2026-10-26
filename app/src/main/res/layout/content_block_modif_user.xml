@@ -13,6 +13,7 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/layoutBackgroundChangeNormalUser"
         style="@style/backgroundWhitePadding_1"
+        android:backgroundTint="@color/t8_surface"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:orientation="vertical"

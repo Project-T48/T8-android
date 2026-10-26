@@ -11,8 +11,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.cardview.widget.CardView;
-import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -140,14 +138,13 @@ public class adapterInflaterFragmentNew extends Fragment {
     private void shownNew(@NonNull ArrayList<modelNew> news) {
         final View root = rootView;
         if (root == null || getActivity() == null) return;
-        LinearLayout layout = root.findViewById(R.id.layout_purchase);
         root.findViewById(R.id.name_of_purchase_label).setVisibility(View.GONE);
         TextView labelBienvenue = root.findViewById(R.id.label_info_purchase_Bienvenue);
         listCircle = root.findViewById(R.id.purchaseAndItem);
 
-        fonctionUserPreferences.ApplyThemeForView(root.findViewById(R.id.cardView_item_service), 1);
-        fonctionUserPreferences.ApplyThemeForView(layout, -1);
-        fonctionUserPreferences.ApplyThemeForView(labelBienvenue, -1);
+        // le cadre des nouveautés prend la couleur de l'utilisateur ; le layout, partagé avec l'onglet Achats
+        // du profil, le teinte en surface par défaut
+        fonctionUserPreferences.tintAccent(root.findViewById(R.id.cardView_item_service));
 
         // le module est celui de l'onglet : la liste peut être vide, tant que rien n'a été publié pour lui
         if (news.isEmpty()) {
@@ -163,7 +160,6 @@ public class adapterInflaterFragmentNew extends Fragment {
         listCircle.setVisibility(View.GONE);
         adapterInternalNew internalNew = new adapterInternalNew(getContext(), news);
         listCircle.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.VERTICAL, false));
-        fonctionUserPreferences.ApplyThemeForView(listCircle, -1);
         listCircle.setAdapter(internalNew);
 
         final RecyclerView list = listCircle;
@@ -252,9 +248,6 @@ public class adapterInflaterFragmentNew extends Fragment {
                 deprecated = "\n version maintenue - fonctionnelle";
             }
 
-            fonctionUserPreferences.ApplyThemeForView(holder.contraintLayoutNewT8, 1);
-            fonctionUserPreferences.ApplyThemeForView(holder.news, -1);
-            fonctionUserPreferences.ApplyThemeForView(holder.detail, -1);
             holder.Title.setText(item.getIdNew());
             holder.subtitle.setText(String.format("%s - %s%s", item.getIdNew(), new fonctionDate(context).convertMilisecond(item.getDate(), false), deprecated));
             holder.descriptif_courts.setText(item.getDescGlobalNew());
@@ -274,14 +267,6 @@ public class adapterInflaterFragmentNew extends Fragment {
          */
         public class EmptyViewHolder extends RecyclerView.ViewHolder {
 
-            /**
-             * The Detail.
-             */
-            private final CardView detail;
-            /**
-             * The News.
-             */
-            private final CardView news;
             /**
              * The Title.
              */
@@ -303,10 +288,6 @@ public class adapterInflaterFragmentNew extends Fragment {
              */
             View itemLine;
             /**
-             * The Contraint layout new t 8.
-             */
-            ConstraintLayout contraintLayoutNewT8;
-            /**
              * The Layout expense.
              */
             LinearLayout layoutExpense;
@@ -324,12 +305,9 @@ public class adapterInflaterFragmentNew extends Fragment {
                 itemLine = itemView.findViewById(R.id.divider__new);
                 routed_image = itemView.findViewById(R.id.routed_image);
                 descriptif_courts = itemView.findViewById(R.id.descriptif_court_new);
-                contraintLayoutNewT8 = itemView.findViewById(R.id.contraintLayoutNewT8);
                 layoutExpense = itemView.findViewById(R.id.layout_sub_info_new);
                 listRelease = itemView.findViewById(R.id.list_release);
                 listRelease.setLayoutManager(new LinearLayoutManager(context));
-                detail = itemView.findViewById(R.id.cardView_new_detail);
-                news = itemView.findViewById(R.id.cardView_new_presentation);
             }
         }
     }

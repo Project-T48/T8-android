@@ -52,6 +52,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
+        android:backgroundTint="@color/t8_surface"
         app:cardElevation="15dp"
         app:cardMaxElevation="15dp"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -127,6 +128,7 @@
             android:id="@+id/cardView_new_detail"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:backgroundTint="@color/t8_surface"
             app:cardElevation="20dp"
             app:cardMaxElevation="20dp">
 

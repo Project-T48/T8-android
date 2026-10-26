@@ -636,7 +636,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             final Bitmap image = getImageUser(message.getIdUser());
             if (image != null) {
                 fonctionCallHandlerSecure.runOnUiThread(() -> new fonctionRounted(image,
-                        R.color.color_Light_Green, T8Context.getAppContext(), bubble.getMinimalView()));
+                        R.color.color_Green_Avatar, T8Context.getAppContext(), bubble.getMinimalView()));
             }
             if (wsEnum == enumWs.presCallMessageWs && !current.equals(message.getIdUser())) {
                 final String groupName = groupName(message.getIdGroup());
@@ -694,7 +694,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             final Bitmap image = getImageUser(user.getIdUser());
             if (image != null) {
                 fonctionCallHandlerSecure.runOnUiThread(() -> new fonctionRounted(image,
-                        R.color.color_Light_Green, T8Context.getAppContext(), bubble.getMinimalView()));
+                        R.color.color_Green_Avatar, T8Context.getAppContext(), bubble.getMinimalView()));
             }
         }
     }

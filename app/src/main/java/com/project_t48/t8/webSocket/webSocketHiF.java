@@ -19,7 +19,6 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
 import com.project_t48.t8.T8Context;
-import com.project_t48.t8.adapter.adapterGroupT8;
 import com.project_t48.t8.appelReseau.callDownloadImageUserWs;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
@@ -731,8 +730,7 @@ public class webSocketHiF {
 
                 new callDownloadImageUserWs(context(),
                         fonctionModificationInterface.convertDpToPx(context(), 100),
-                        fonctionModificationInterface.convertDpToPx(context(), 100), false, null,
-                        (adapterGroupT8) null)
+                        fonctionModificationInterface.convertDpToPx(context(), 100))
                         .executeOrder(toDownload);
             });
         }

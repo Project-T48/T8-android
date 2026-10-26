@@ -5,7 +5,6 @@ import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.view.View;
-import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 
@@ -15,7 +14,6 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionCommonDownloadBitmap;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
-import com.project_t48.t8.fonction.fonctionRounted;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -28,17 +26,15 @@ public class callDownloadImageUrl {
     private final String urlRelative;
     private final int witch;
     private final int height;
-    private final boolean routed;
     @NotNull
     private final View view;
 
-    public callDownloadImageUrl(@NotNull Context context, @NotNull String urlRelative, int witch, int height, boolean routed, @NotNull View view) {
+    public callDownloadImageUrl(@NotNull Context context, @NotNull String urlRelative, int witch, int height, @NotNull View view) {
 
         this.context = context;
         this.urlRelative = urlRelative;
         this.witch = witch;
         this.height = height;
-        this.routed = routed;
         this.view = view;
     }
 
@@ -85,12 +81,6 @@ public class callDownloadImageUrl {
     private void show(@androidx.annotation.Nullable Bitmap bitmap) {
         if (bitmap == null) return;
 
-        fonctionCallHandlerSecure.runOnUiThread(() -> {
-            if (routed && view instanceof ImageView) {
-                new fonctionRounted(bitmap, "#7CB342", context, (ImageView) view);
-            } else {
-                view.setBackground(new BitmapDrawable(context.getResources(), bitmap));
-            }
-        });
+        fonctionCallHandlerSecure.runOnUiThread(() -> view.setBackground(new BitmapDrawable(context.getResources(), bitmap)));
     }
 }

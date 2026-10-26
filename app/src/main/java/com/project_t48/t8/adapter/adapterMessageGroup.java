@@ -20,15 +20,16 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.adapterFragment.adapterFragmentMediaContent;
-import com.project_t48.t8.adapterFragment.adapterFragmentNormalMessage;
-import com.project_t48.t8.adapterFragment.adapterFragmentPreCallView;
-import com.project_t48.t8.adapterFragment.adapterFragmentProgressView;
+import com.project_t48.t8.adapterFragment.MediaMessageHolder;
+import com.project_t48.t8.adapterFragment.LoadingRowHolder;
+import com.project_t48.t8.adapterFragment.TextMessageHolder;
+import com.project_t48.t8.adapterFragment.TypingRowHolder;
 import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionHelperRecyclerViewPosition;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionTimeDisplay;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fragment.fragment_include_view_recyclerView_service;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
@@ -44,20 +45,13 @@ import java.util.Objects;
 public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     /**
-     * The Type simple.
+     * Les types de ligne : l'attente d'un rechargement, un message de texte (à droite s'il est de
+     * l'utilisateur courant, à gauche sinon), un message avec média (de même), un auteur qui écrit (du
+     * même côté que ses messages). Le type d'une ligne est son rang dans cette énumération.
      */
-    private final int TYPE_SIMPLE = 1, /**
-     * The Type content.
-     */
-    TYPE_CONTENT = 2;
-    /**
-     * The Type reload first.
-     */
-    private final int TYPE_RELOAD_FIRST = -1;
-    /**
-     * The Type pres call.
-     */
-    private final int TYPE_PRES_CALL = -2;
+    private enum RowType {
+        RELOAD, TEXT_OUT, TEXT_IN, MEDIA_OUT, MEDIA_IN, TYPING_OUT, TYPING_IN
+    }
 
     private final Context context;
     private final fragment_include_view_recyclerView_service recyclerViewService;
@@ -185,13 +179,20 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
     @Override
     public int getItemViewType(int position) {
         final modelMessageGroup message = getItemNormal(position);
-        if (message == null) return TYPE_RELOAD_FIRST;
-        if (message.getMediaSends() != null && !message.getMediaSends().isEmpty()) return TYPE_CONTENT;
+        if (message == null) return RowType.RELOAD.ordinal();
+        if (message.getMediaSends() != null && !message.getMediaSends().isEmpty()) return (isMine(message) ? RowType.MEDIA_OUT : RowType.MEDIA_IN).ordinal();
         // on verifie si le message n'est pas contenue dans presCall
         if (message.getTagMessage() != null && message.getTagMessage().equals(presCallMessageWs)) {
-            return TYPE_PRES_CALL;
+            return (isMine(message) ? RowType.TYPING_OUT : RowType.TYPING_IN).ordinal();
         }
-        return TYPE_SIMPLE;
+        return (isMine(message) ? RowType.TEXT_OUT : RowType.TEXT_IN).ordinal();
+    }
+
+    /**
+     * Vrai quand le message est de l'utilisateur courant : sa ligne est à droite.
+     */
+    private static boolean isMine(@NonNull modelMessageGroup message) {
+        return fonctionUserPreferences.getIdUserCurrent().equals(message.getIdUser());
     }
 
     /**
@@ -214,27 +215,37 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
     @NonNull
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view;
-        switch (viewType) {
-            case TYPE_RELOAD_FIRST -> {
-                view = LayoutInflater.from(context).inflate(R.layout.progress_bar_add_first, parent, false);
-                return new adapterFragmentProgressView(view);
+        final LayoutInflater inflater = LayoutInflater.from(context);
+        final RowType type = RowType.values()[viewType];
+        switch (type) {
+            case RELOAD -> {
+                return new LoadingRowHolder(inflater.inflate(R.layout.progress_bar_add_first, parent, false));
             }
-            case TYPE_CONTENT -> {
-                view = LayoutInflater.from(context).inflate(R.layout.item_message_group_media_content, parent, false);
-                return new adapterFragmentMediaContent(view, context, listenerActionButtonChat, inflaterContentMedia, recyclerViewService.getCurrentGroup());
+            case MEDIA_OUT, MEDIA_IN -> {
+                final View view = inflater.inflate(R.layout.item_message_group_media_content, parent, false);
+                return new MediaMessageHolder(view, context, type == RowType.MEDIA_OUT, listenerActionButtonChat,
+                        inflaterContentMedia, recyclerViewService.getCurrentGroup());
             }
-            case TYPE_PRES_CALL -> {
-                view = LayoutInflater.from(context).inflate(R.layout.item_message_pres_call, parent, false);
-                return new adapterFragmentPreCallView(view, context);
+            case TYPING_OUT, TYPING_IN -> {
+                final boolean mine = type == RowType.TYPING_OUT;
+                return new TypingRowHolder(inflateSide(inflater, parent, mine), context, mine);
             }
-            case TYPE_SIMPLE -> {
-                view = LayoutInflater.from(context).inflate(R.layout.item_message_group, parent, false);
-                return new adapterFragmentNormalMessage(view, context, listenerActionButtonChat, recyclerViewService.getCurrentGroup());
+            case TEXT_OUT, TEXT_IN -> {
+                final boolean mine = type == RowType.TEXT_OUT;
+                return new TextMessageHolder(inflateSide(inflater, parent, mine), context, mine,
+                        listenerActionButtonChat, recyclerViewService.getCurrentGroup());
             }
-            default -> throw new IllegalStateException("Unexpected value: " + viewType);
+            default -> throw new IllegalStateException("Unexpected value: " + type);
         }
 
+    }
+
+    /**
+     * Le layout de la ligne, du côté de l'utilisateur courant ou de celui des autres membres.
+     */
+    @NonNull
+    private static View inflateSide(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent, boolean mine) {
+        return inflater.inflate(mine ? R.layout.item_message_out : R.layout.item_message_in, parent, false);
     }
 
     /**
@@ -245,20 +256,21 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
      */
     public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, int position) {
         final modelMessageGroup item = getItemNormal(position);
-        switch (holder.getItemViewType()) {
-            case TYPE_RELOAD_FIRST ->
-                    ((adapterFragmentProgressView) holder).progressBar.setIndeterminate(true);
-            case TYPE_PRES_CALL ->
-                    ((adapterFragmentPreCallView) holder).createView(item, getItemNormal(position - 1), position);
-            case TYPE_CONTENT -> {
+        switch (RowType.values()[holder.getItemViewType()]) {
+            case RELOAD -> {
+                // rien à lier : la barre tourne d'elle-même
+            }
+            case TYPING_OUT, TYPING_IN ->
+                    ((TypingRowHolder) holder).bind(item, getItemNormal(position - 1));
+            case MEDIA_OUT, MEDIA_IN -> {
                 // la liste a pu raccourcir depuis l'annonce : une ligne sans message ne se lie pas
                 if (item == null) return;
-                ((adapterFragmentMediaContent) holder).MediaItem(item, getItemNormal(position - 1), position); //si le corps
+                ((MediaMessageHolder) holder).bind(item, getItemNormal(position - 1), position);
                 new fonctionTimeDisplay(this, item.getIdMessage(), item.getIdUser(), item.getDate(), new Handler(Looper.getMainLooper()));
             }
-            case TYPE_SIMPLE -> {
+            case TEXT_OUT, TEXT_IN -> {
                 if (item == null) return;
-                ((adapterFragmentNormalMessage) holder).SimpleItem(item, getItemNormal(position - 1), position); //si le corps
+                ((TextMessageHolder) holder).bind(item, getItemNormal(position - 1), position);
                 new fonctionTimeDisplay(this, item.getIdMessage(), item.getIdUser(), item.getDate(), new Handler(Looper.getMainLooper()));
             }
             default ->

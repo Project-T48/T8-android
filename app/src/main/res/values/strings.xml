@@ -285,22 +285,35 @@
         pensez à faire une petite pause (tout de même),  votre nombre de message(s) est de
     </string>
 
-    <string name="user_circle_warning_13ème_debut">attention vous avez </string>
-    <string name="user_circle_warning_13ème_fin">signalement pour cela vous avez été placé
-        dans le 13ème cercle , vos droits son restrain</string>
-    <string name="user_circle_avantage_son_debut">intégrer  des sons de </string>
-    <string name="user_circle_avantage_video_debut">intégrer des vidéos de </string>
-    <string name="user_circle_avantage_son_video_fin"> minutes dans les messages </string>
-    <string name="user_circle_avantage_image_debut">intégrer  des images de </string>
-    <string name="user_circle_avantage_image_fin"> mb dans les messages</string>
-
-    <string name="user_circle_avantage_nb_user">créer des groupes privés de :</string>
-    <string name="user_circle_avantage_nb_user_suite">personnes</string>
-    <string name="user_circle_avantage_number">Le nombre de médias par message peut-être de
-    </string>
-    <string name="user_circle_avantage_number_suite"> média </string>
-    <string name="user_circle_avantage_time_hours"> heure(s)</string>
-    <string name="user_circle_avantage_time_display">Afficher des messages de : </string>
+    <!-- L'écran Cercle du profil (voir CircleRulesText) : %1$d est le nombre de signalements, puis la valeur
+         de l'avantage, dans l'unité du texte -->
+    <plurals name="circle_warning_13th">
+        <item quantity="one">attention vous avez %1$d signalement pour cela vous avez été placé
+            dans le 13ème cercle , vos droits son restrain</item>
+        <item quantity="other">attention vous avez %1$d signalements pour cela vous avez été placé
+            dans le 13ème cercle , vos droits son restrain</item>
+    </plurals>
+    <string name="circle_advantage_image">intégrer des images de %1$d mb dans les messages</string>
+    <plurals name="circle_advantage_video">
+        <item quantity="one">intégrer des vidéos de %1$d minute dans les messages</item>
+        <item quantity="other">intégrer des vidéos de %1$d minutes dans les messages</item>
+    </plurals>
+    <plurals name="circle_advantage_sound">
+        <item quantity="one">intégrer des sons de %1$d minute dans les messages</item>
+        <item quantity="other">intégrer des sons de %1$d minutes dans les messages</item>
+    </plurals>
+    <plurals name="circle_advantage_number">
+        <item quantity="one">Le nombre de médias par message peut-être de %1$d média</item>
+        <item quantity="other">Le nombre de médias par message peut-être de %1$d médias</item>
+    </plurals>
+    <plurals name="circle_advantage_users">
+        <item quantity="one">créer des groupes privés de : %1$d personne</item>
+        <item quantity="other">créer des groupes privés de : %1$d personnes</item>
+    </plurals>
+    <plurals name="circle_advantage_hours">
+        <item quantity="one">Afficher des messages de : %1$d heure</item>
+        <item quantity="other">Afficher des messages de : %1$d heures</item>
+    </plurals>
 
     <string name="info_list_update_message_group">liste des modification de ce message</string>
 
@@ -490,14 +503,10 @@
         durée de </item>
     </string-array>
 
-    <string-array name="errorServiceGlobal">
-        <item> Erreur Service manquant</item>
-        <item>Le fonctionnement de l\'envoie de message est dependant du service global selon
-            vos preferences vous aurez peut être à l\'activer manuellement</item>
-        <item> l\'activation du service global est fortement recommendé pour l\'envoie de la
-            mise ajour de votre profil
-            </item>
-    </string-array>
+    <!-- Le service global n'est pas prêt : titre, et ce que l'utilisateur doit faire pour modifier son profil -->
+    <string name="error_service_missing_title">Erreur Service manquant</string>
+    <string name="error_service_missing_profile">l\'activation du service global est fortement recommendé pour l\'envoie de la
+        mise ajour de votre profil</string>
 
 
     <!-- Décisions de connexion rendues par le serveur depuis la reprise des comptes par T10 -->

@@ -42,7 +42,9 @@ import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fonction.CircleRulesText;
 import com.project_t48.t8.fonction.PointsText;
+import com.project_t48.t8.fonction.StringSource;
 import com.project_t48.t8.interfaces.interfaceCircleAnimFinish;
 import com.project_t48.t8.interfaces.interfaceNotifyCircleUserChange;
 import com.projectt48.T6.model.modelCircle;
@@ -52,7 +54,6 @@ import com.projectt48.T6.model.modelUserWs;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
 
-import java.util.concurrent.TimeUnit;
 
 /**
  * The type Adapter inflater fragment resume user.
@@ -316,7 +317,7 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
         if (getContext() == null || layout == null) return;
         if (!isReady()) {
             // sans connexion prête l'envoi échouerait : la fenêtre de modification ne s'ouvre pas
-            new fonctionT8Dialog(getContext()).popupInfo(getContext().getResources().getStringArray(R.array.errorServiceGlobal)[0], getContext().getResources().getStringArray(R.array.errorServiceGlobal)[2], false).show();
+            new fonctionT8Dialog(getContext()).popupInfo(R.string.error_service_missing_title, R.string.error_service_missing_profile, false).show();
             return;
         }
         if (popupWindow == null || !popupWindow.isShowing()) modifUserCompte();
@@ -346,7 +347,7 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
     private void modifCheck(@NonNull modelUserUpdate userUpdate, boolean oldValue) {
         if (getContext() == null || layout == null) return;
         if (!isReady()) {
-            new fonctionT8Dialog(getContext()).popupInfo(getContext().getResources().getStringArray(R.array.errorServiceGlobal)[0], getContext().getResources().getStringArray(R.array.errorServiceGlobal)[2], false).show();
+            new fonctionT8Dialog(getContext()).popupInfo(R.string.error_service_missing_title, R.string.error_service_missing_profile, false).show();
             return;
         }
 
@@ -447,47 +448,25 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
         // une exception sans cercle courant)
         if (context == null || !rule.isResolved() || actual == null) return resume;
 
+        final StringSource texts = StringSource.of(context);
         if (fonctionUser.checkReportUserActual(context, getReportModelIdUser(idCurrent), false)) {
-            resume[0] += context.getString(R.string.user_circle_warning_13ème_debut) + " " + getReportModelIdUser(idCurrent).getNumberReport() + " " + context.getString(R.string.user_circle_warning_13ème_fin) + "\n";
+            resume[0] += CircleRulesText.warning(texts, getReportModelIdUser(idCurrent).getNumberReport());
         }
 
         fonctionFindCircleRuleCurrent circleRuleCurrent = new fonctionFindCircleRuleCurrent(idCurrent);
         fonctionFindCircleRuleLegacy circleRuleLegacy = new fonctionFindCircleRuleLegacy(idCurrent);
 
-        if (rule.infoCircleWs(R.integer.IMAGE, false)) {
-            if (circleRuleCurrent.getSizeRule() != 0)
-                resume[0] += context.getString(R.string.user_circle_avantage_image_debut) + " " + circleRuleCurrent.getSizeRule() + " " + context.getString(R.string.user_circle_avantage_image_fin) + "\n";
-            if (circleRuleLegacy.getSizeRule() != 0)
-                resume[1] += context.getString(R.string.user_circle_avantage_image_debut) + " " + circleRuleLegacy.getSizeRule() + " " + context.getString(R.string.user_circle_avantage_image_fin) + "\n";
-        }
-        // la durée d'un média est en minutes (le texte l'annonce) alors que la règle est en millisecondes
-        if (rule.infoCircleWs(R.integer.VIDEO, false)) {
-            if (circleRuleCurrent.getTimeDisplayMessageRule() != 0)
-                resume[0] += context.getString(R.string.user_circle_avantage_video_debut) + " " + TimeUnit.MILLISECONDS.toMinutes(circleRuleCurrent.getTimeDisplayMessageRule()) + " " + context.getString(R.string.user_circle_avantage_son_video_fin) + "\n";
-            if (circleRuleLegacy.getTimeDisplayMessageRule() != 0)
-                resume[1] += context.getString(R.string.user_circle_avantage_video_debut) + " " + TimeUnit.MILLISECONDS.toMinutes(circleRuleLegacy.getTimeDisplayMessageRule()) + " " + context.getString(R.string.user_circle_avantage_son_video_fin) + "\n";
-
-        }
-        if (rule.infoCircleWs(R.integer.SON, false)) {
-            if (circleRuleCurrent.getTimeDisplayMessageRule() != 0)
-                resume[0] += context.getString(R.string.user_circle_avantage_son_debut) + " " + TimeUnit.MILLISECONDS.toMinutes(circleRuleCurrent.getTimeDisplayMessageRule()) + " " + context.getString(R.string.user_circle_avantage_son_video_fin) + "\n";
-            if (circleRuleLegacy.getTimeDisplayMessageRule() != 0)
-                resume[1] += context.getString(R.string.user_circle_avantage_son_debut) + " " + TimeUnit.MILLISECONDS.toMinutes(circleRuleLegacy.getTimeDisplayMessageRule()) + " " + context.getString(R.string.user_circle_avantage_son_video_fin) + "\n";
-        }
-        if (circleRuleCurrent.getNumberRule() != 0)
-            resume[0] += context.getString(R.string.user_circle_avantage_number) + " " + circleRuleCurrent.getNumberRule() + " " + context.getString(R.string.user_circle_avantage_number_suite) + "\n";
-        if (circleRuleLegacy.getNumberRule() != 0)
-            resume[1] += context.getString(R.string.user_circle_avantage_number) + " " + circleRuleLegacy.getNumberRule() + " " + context.getString(R.string.user_circle_avantage_number_suite) + "\n";
-
-        if (circleRuleCurrent.getNumberUserConversRule() != 0)
-            resume[0] += context.getString(R.string.user_circle_avantage_nb_user) + " " + circleRuleCurrent.getNumberUserConversRule() + " " + context.getString(R.string.user_circle_avantage_nb_user_suite) + "\n";
-        if (circleRuleLegacy.getNumberUserConversRule() != 0)
-            resume[1] += context.getString(R.string.user_circle_avantage_nb_user) + " " + circleRuleLegacy.getNumberUserConversRule() + " " + context.getString(R.string.user_circle_avantage_nb_user_suite) + "\n";
-
-        if (circleRuleCurrent.getTimeDisplayMessageRule() != 0)
-            resume[0] += context.getString(R.string.user_circle_avantage_time_display) + " " + TimeUnit.MILLISECONDS.toHours(circleRuleCurrent.getTimeDisplayMessageRule()) + " " + context.getString(R.string.user_circle_avantage_time_hours) + "\n";
-        if (circleRuleLegacy.getTimeDisplayMessageRule() != 0)
-            resume[1] += context.getString(R.string.user_circle_avantage_time_display) + " " + TimeUnit.MILLISECONDS.toHours(circleRuleLegacy.getTimeDisplayMessageRule()) + " " + context.getString(R.string.user_circle_avantage_time_hours) + "\n";
+        // les droits d'envoi sont ceux du cercle courant ; la règle courante et l'ancienne n'en diffèrent
+        // que par leurs valeurs
+        final boolean images = rule.infoCircleWs(R.integer.IMAGE, false);
+        final boolean videos = rule.infoCircleWs(R.integer.VIDEO, false);
+        final boolean sounds = rule.infoCircleWs(R.integer.SON, false);
+        resume[0] += CircleRulesText.advantages(texts, images, videos, sounds, new CircleRulesText.Rule(
+                circleRuleCurrent.getSizeRule(), circleRuleCurrent.getTimeDisplayMessageRule(),
+                circleRuleCurrent.getNumberRule(), circleRuleCurrent.getNumberUserConversRule()));
+        resume[1] += CircleRulesText.advantages(texts, images, videos, sounds, new CircleRulesText.Rule(
+                circleRuleLegacy.getSizeRule(), circleRuleLegacy.getTimeDisplayMessageRule(),
+                circleRuleLegacy.getNumberRule(), circleRuleLegacy.getNumberUserConversRule()));
 
         resume[2] = actual.getName() != null ? actual.getName() : "";
         return resume;

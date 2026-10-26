@@ -331,7 +331,7 @@ public class fonctionPickerSelect implements adapterPicker.InterfacePicker {
 
                     new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() ->
                             fonctionSnackBarService.make(context,
-                                    Objects.requireNonNull(context).getString(R.string.picker_max_size_error, maxSize, Size), Snackbar.LENGTH_LONG).show()
+                                    Objects.requireNonNull(context).getString(R.string.picker_max_size_error, maxSize, String.valueOf(Size)), Snackbar.LENGTH_LONG).show()
                     )).start();
                 }
             } else {

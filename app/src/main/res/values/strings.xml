@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <string name="service_sws">service global de gestion des appels webSocket</string>
     <string name="service_sg">service de premier plan de gestion des appels webSocket</string>
@@ -496,9 +496,10 @@
     <string name="reported_title">Ho no</string>
     <string name="reported_reason">En raison d\'un possible manquemant au régles de bonne conduite un membre de T8
         vous a signalez .</string>
-    <string name="reported_short_ban">Ceci est votre %1$d Signalement\nPas de souci une erreur peut arriver vous
+    <!-- %1$d est un rang (« votre 2e signalement »), pas une quantité : pas de <plurals> -->
+    <string name="reported_short_ban" tools:ignore="PluralsCandidate">Ceci est votre %1$d Signalement\nPas de souci une erreur peut arriver vous
         retrouverai tous vos droits dans %2$s</string>
-    <string name="reported_long_ban">Ceci est votre %1$d Signalement\nAttention nous vous rappelons que 4 signalement
+    <string name="reported_long_ban" tools:ignore="PluralsCandidate">Ceci est votre %1$d Signalement\nAttention nous vous rappelons que 4 signalement
         conduis a une inscription definitive dans le 13ème cercle ,vous retrouverai tous vos droits dans %2$s</string>
     <string name="reported_permanent">Trop tard vous avez obtenue 4 avertissement , vous appartenai desormés au 13ème
         cercle .</string>
@@ -569,7 +570,8 @@
     </plurals>
     <string name="time_hours_short">%1$d h</string>
     <string name="time_minutes_short">%1$d min</string>
-    <string name="time_seconds_short">%1$d sec</string>
+    <!-- « sec » est une abréviation : elle ne s'accorde pas, pas de <plurals> -->
+    <string name="time_seconds_short" tools:ignore="PluralsCandidate">%1$d sec</string>
     <string name="time_less_than_month">Il y a moins d\'un mois</string>
     <string name="time_less_than_day">Il y a moins d\'un jour</string>
     <string name="time_less_than_hour">Il y a moins d\'une heure</string>

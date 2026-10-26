@@ -98,13 +98,13 @@ public class fragmentUser extends Fragment {
      * @param modelUserUpdate the model user update
      */
     public void notifyUserChange(modelUserUpdate modelUserUpdate) {
+        // le flux annonce aussi les modifications des autres membres : ce profil est celui de l'utilisateur
+        // connecté, et le nom d'un autre ne doit ni s'y écrire ni fermer la fenêtre de modification ouverte
+        if (!fonctionUserPreferences.getIdUserCurrent().equals(modelUserUpdate.getIdUser())) return;
         if (modelUserUpdate.getRefUpdate() == enumRefUserUpdate.photo) {
             // la photo ne concerne pas les onglets : seul l'avatar du haut change. Le profil et le bitmap
             // en mémoire sont déjà à jour, init() retélécharge l'image de la nouvelle adresse.
-            if (rootView != null && isAdded()
-                    && fonctionUserPreferences.getIdUserCurrent().equals(modelUserUpdate.getIdUser())) {
-                init();
-            }
+            if (rootView != null && isAdded()) init();
             return;
         }
         if (adapterResumeUser != null) adapterResumeUser.modifyUser(modelUserUpdate);

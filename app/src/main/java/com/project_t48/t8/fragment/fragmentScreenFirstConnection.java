@@ -1,9 +1,9 @@
 package com.project_t48.t8.fragment;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
-import android.text.Html;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
@@ -46,6 +46,14 @@ public class fragmentScreenFirstConnection extends activityBase {
      */
     private TextView[] dot;
     /**
+     * La puce d'une pastille.
+     */
+    private static final String DOT = "•";
+    /**
+     * La couleur d'une pastille dont la page n'est pas affichée.
+     */
+    private ColorStateList dotInactive;
+    /**
      * The Adapter view pager.
      */
     private MyPagerAdapter adapterViewPager;
@@ -65,6 +73,7 @@ public class fragmentScreenFirstConnection extends activityBase {
         adapterViewPager = new MyPagerAdapter(this);
         vpPager.setAdapter(adapterViewPager);
         vpPager.setPageTransformer(new HingeTransformation());
+        createDot();
         Button skip = findViewById(R.id.Skip);
         skip.setText(R.string.intro_skip);
         skip.setOnClickListener(v -> leaveIntroduction());
@@ -103,7 +112,7 @@ public class fragmentScreenFirstConnection extends activityBase {
      * Met les pastilles et le libellé du bouton « suivant » à l'état de la page affichée.
      */
     private void showPage(int position) {
-        createDot(position);
+        colorDots(position);
         Next.setText(position + 1 < adapterViewPager.getItemCount() ? R.string.intro_next : R.string.intro_finish);
     }
 
@@ -122,18 +131,33 @@ public class fragmentScreenFirstConnection extends activityBase {
      *
      * @param position the position
      */
-    private void createDot(int position) {
+    private void createDot() {
         dot = new TextView[adapterViewPager.getItemCount()];
         dotContainer.removeAllViews();
-        for (int i = 0; i < adapterViewPager.getItemCount(); i++) {
+        for (int i = 0; i < dot.length; i++) {
             dot[i] = new TextView(this);
-            dot[i].setText(Html.fromHtml("&#8226;"));
+            dot[i].setText(DOT);
             dot[i].setTextSize(45);
             dot[i].setBackgroundColor(Color.TRANSPARENT);
             dotContainer.addView(dot[i]);
         }
-        if (dot.length > 0) {
-            dot[position].setTextColor(ContextCompat.getColor(this, R.color.color_Red_Light));
+        // la couleur qu'une pastille prend par défaut, pour la lui rendre quand sa page n'est plus la courante
+        if (dot.length > 0) dotInactive = dot[0].getTextColors();
+    }
+
+    /**
+     * Colore la pastille de la page affichée ; les autres reprennent leur couleur par défaut.
+     * Les pastilles ne sont plus recréées à chaque page.
+     *
+     * @param position the position
+     */
+    private void colorDots(int position) {
+        for (int i = 0; i < dot.length; i++) {
+            if (i == position) {
+                dot[i].setTextColor(ContextCompat.getColor(this, R.color.color_Red_Light));
+            } else {
+                dot[i].setTextColor(dotInactive);
+            }
         }
     }
 

@@ -3,23 +3,14 @@ package com.project_t48.t8.adapter;
 import static android.view.View.GONE;
 import static com.project_t48.t8.model.modelCommonWs.getReportModelIdUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
-import static com.project_t48.t8.model.modelCommonWs.isReady;
 
 import android.content.Context;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowManager;
-import android.widget.Button;
-import android.widget.CheckBox;
-import android.widget.EditText;
 import android.widget.ImageButton;
-import android.widget.PopupWindow;
 import android.widget.TextView;
-import android.widget.Toast;
 import android.widget.ToggleButton;
 
 import androidx.annotation.NonNull;
@@ -30,8 +21,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.client.t8Call;
-import com.project_t48.t8.client.t8Client;
 import com.projectt48.T6.enums.enumRefUserUpdate;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
@@ -39,7 +28,6 @@ import com.project_t48.t8.fonction.fonctionDate;
 import com.project_t48.t8.fonction.fonctionFindCircleRuleCurrent;
 import com.project_t48.t8.fonction.fonctionFindCircleRuleLegacy;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
-import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fonction.CircleRulesText;
@@ -48,12 +36,12 @@ import com.project_t48.t8.fonction.StringSource;
 import com.project_t48.t8.interfaces.interfaceCircleAnimFinish;
 import com.project_t48.t8.interfaces.interfaceNotifyCircleUserChange;
 import com.project_t48.t8.profile.CircleRulesFormatter;
+import com.project_t48.t8.profile.ModifyUserPopup;
 import com.projectt48.T6.model.modelCircle;
 import com.projectt48.T6.model.modelReportedUser;
 import com.projectt48.T6.model.modelUserExtra;
 import com.projectt48.T6.model.modelUserUpdate;
 import com.projectt48.T6.model.modelUserWs;
-import com.project_t48.t8.webSocket.webSocketHiF;
 
 
 
@@ -90,7 +78,7 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
      * siennes ; la mise à jour du profil atteint l'onglet Compte par {@link adapterResumeUser}.
      */
     @Nullable
-    private PopupWindow popupWindow;
+    private ModifyUserPopup modifyPopup;
     /**
      * Les vues de l'onglet Compte : la signature, le nom et la lecture des contenus signalés.
      */
@@ -113,18 +101,6 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
     private View rootView;
 
     private RecyclerView listCircle;
-
-    private EditText modifEditText;
-
-    private TextView labelModif;
-    /**
-     * The Modif check.
-     */
-    private CheckBox modifCheck;
-    /**
-     * The Button modif.
-     */
-    private Button buttonModif;
 
     /**
      * Custom instance adapter inflater fragment resume user.
@@ -184,14 +160,10 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        if (popupWindow != null) {
-            if (popupWindow.isShowing()) popupWindow.dismiss();
-            popupWindow = null;
+        if (modifyPopup != null) {
+            modifyPopup.dismiss();
+            modifyPopup = null;
         }
-        modifEditText = null;
-        modifCheck = null;
-        labelModif = null;
-        buttonModif = null;
         nom = null;
         signature = null;
         read_13_circle = null;
@@ -214,9 +186,7 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
      * @param userUpdate la modification confirmée
      */
     public void userUpdate(@NonNull modelUserUpdate userUpdate) {
-        if (popupWindow != null && popupWindow.isShowing()) {
-            popupWindow.dismiss();
-        }
+        if (modifyPopup != null) modifyPopup.dismiss();
         if (userUpdate.getRefUpdate() == null) return;
         switch (userUpdate.getRefUpdate()) {
             case name:
@@ -269,17 +239,20 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
         final modelUserExtra extra = fonctionUserPreferences.getUsersExtra(idCurrent);
 
         nom.setText(user != null ? user.getName() : "");
+        // la fenêtre se pose à l'angle de la vue du compte
+        final ModifyUserPopup popup = new ModifyUserPopup(layout);
+        modifyPopup = popup;
         modifNom.setOnClickListener(v -> {
             final modelUserWs now = getUserService(idCurrent);
-            modifEditText(createUserUpdate(enumRefUserUpdate.name, idCurrent), now != null ? now.getName() : "");
+            popup.editText(enumRefUserUpdate.name, idCurrent, now != null ? now.getName() : "");
         });
         modifSignature.setOnClickListener(v -> {
             final modelUserWs now = getUserService(idCurrent);
-            modifEditText(createUserUpdate(enumRefUserUpdate.signature, idCurrent), now != null ? now.getSignature() : "");
+            popup.editText(enumRefUserUpdate.signature, idCurrent, now != null ? now.getSignature() : "");
         });
         modifRead_13_circle.setOnClickListener(v -> {
             final modelUserExtra now = fonctionUserPreferences.getUsersExtra(idCurrent);
-            modifCheck(createUserUpdate(enumRefUserUpdate.read13Circle, idCurrent), now != null && now.isRead13Circle());
+            popup.editCheck(enumRefUserUpdate.read13Circle, idCurrent, now != null && now.isRead13Circle());
         });
         identifiant.setText(extra != null ? extra.getEmail() : "");
         id_user.setText(idCurrent);
@@ -299,143 +272,6 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
         }
     }
 
-
-    @NonNull
-    private modelUserUpdate createUserUpdate(enumRefUserUpdate userUpdate, String id_user) {
-        modelUserUpdate user = new modelUserUpdate();
-        user.setIdUser(id_user);
-        user.setRefUpdate(userUpdate);
-
-        return user;
-    }
-
-    /**
-     * Modif edit text.
-     *
-     * @param userUpdate the user update
-     * @param oldValue   the old value
-     */
-    private void modifEditText(@NonNull modelUserUpdate userUpdate, String oldValue) {
-        if (getContext() == null || layout == null) return;
-        if (!isReady()) {
-            // sans connexion prête l'envoi échouerait : la fenêtre de modification ne s'ouvre pas
-            new fonctionT8Dialog(getContext()).popupInfo(R.string.error_service_missing_title, R.string.error_service_missing_profile, false).show();
-            return;
-        }
-        if (popupWindow == null || !popupWindow.isShowing()) modifUserCompte();
-        if (!modifEditText.isShown()) modifEditText.setVisibility(View.VISIBLE);
-        modifEditText.setText(oldValue);
-        if (modifCheck.isShown()) modifCheck.setVisibility(View.GONE);
-        if (userUpdate.getRefUpdate() == enumRefUserUpdate.name)
-            labelModif.setText(getContext().getResources().getString(R.string.change_name));
-        else if (userUpdate.getRefUpdate() == enumRefUserUpdate.signature)
-            labelModif.setText(getContext().getResources().getString(R.string.change_signe));
-        labelModif.setLabelFor(R.id.modifText);
-
-        buttonModif.setText(getContext().getResources().getString(R.string.button_submit));
-
-        buttonModif.setOnClickListener(v -> {
-            userUpdate.setValueUpdate(modifEditText.getText().toString());
-            sendModif(userUpdate);
-        });
-    }
-
-    /**
-     * Modif check.
-     *
-     * @param userUpdate the user update
-     * @param oldValue   the old value
-     */
-    private void modifCheck(@NonNull modelUserUpdate userUpdate, boolean oldValue) {
-        if (getContext() == null || layout == null) return;
-        if (!isReady()) {
-            new fonctionT8Dialog(getContext()).popupInfo(R.string.error_service_missing_title, R.string.error_service_missing_profile, false).show();
-            return;
-        }
-
-        if (popupWindow == null || !popupWindow.isShowing()) modifUserCompte();
-        if (modifEditText.isShown()) modifEditText.setVisibility(View.GONE);
-        if (!modifCheck.isShown()) modifCheck.setVisibility(View.VISIBLE);
-        modifCheck.setChecked(oldValue);
-        if (userUpdate.getRefUpdate() == enumRefUserUpdate.read13Circle)
-            labelModif.setText(getContext().getResources().getString(R.string.change_read13_circle));
-        labelModif.setLabelFor(R.id.modifCheckbox);
-
-        buttonModif.setText(getContext().getResources().getString(R.string.button_submit));
-        buttonModif.setOnClickListener(v -> {
-            userUpdate.setValueUpdate(String.valueOf(modifCheck.isChecked()));
-            sendModif(userUpdate);
-        });
-    }
-
-    /**
-     * Send modif.
-     *
-     * @param userUpdate the user update
-     */
-    private void sendModif(@NonNull modelUserUpdate userUpdate) {
-        final Context context = getContext();
-        if (context == null) return;
-        // le contexte est lu ici : l'appel part sur un autre thread, où le fragment peut déjà être détaché
-        final Context application = context.getApplicationContext();
-
-        t8Call.run(() -> t8Client.get(application).users().updateProfile(
-                        userUpdate.getIdUser(), userUpdate.getRefUpdate(), userUpdate.getValueUpdate()),
-                new t8Call.onResult<String>() {
-                    @Override
-                    public void onSuccess(String resultUpdateUser) {
-                        // le serveur nomme ce qu'il a refusé ; tout autre retour vaut acceptation, et
-                        // seule celle-ci mérite d'être diffusée aux autres sessions
-                        switch (resultUpdateUser) {
-                            case "refNoExist":
-                            case "userNoExist":
-                            case "internal":
-                                modifFailed(application);
-                                return;
-                            default:
-                                break;
-                        }
-                        userUpdate.setKeyForUpdate(fonctionUserPreferences.getPrivateKeyUser().getKeyUpdate());
-                        webSocketHiF.sendMsgUpdateUser(userUpdate);
-                        if (popupWindow != null && popupWindow.isShowing()) popupWindow.dismiss();
-                    }
-
-                    @Override
-                    public void onFailure(@Nullable String reason) {
-                        modifFailed(application);
-                    }
-                });
-    }
-
-    /**
-     * La modification n'est pas passée : la fenêtre reste ouverte pour un nouvel essai. Un toast, car
-     * un Snackbar serait caché derrière cette fenêtre.
-     */
-    private static void modifFailed(@NonNull Context context) {
-        Toast.makeText(context, R.string.error_text_inconnue, Toast.LENGTH_LONG).show();
-    }
-
-    /**
-     * Modif user compte.
-     */
-    private void modifUserCompte() {
-        LayoutInflater layoutInflater = (LayoutInflater) getContext().getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-        assert layoutInflater != null;
-        View customView = layoutInflater.inflate(R.layout.content_block_modif_user, null);
-        popupWindow = new PopupWindow(customView, WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
-        popupWindow.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        popupWindow.setOutsideTouchable(true);
-        popupWindow.setFocusable(true);
-
-        labelModif = customView.findViewById(R.id.labelModifView);
-        modifCheck = customView.findViewById(R.id.modifCheckbox);
-        modifEditText = customView.findViewById(R.id.modifText);
-        buttonModif = customView.findViewById(R.id.buttonModif);
-
-        modifCheck.setVisibility(GONE);
-        modifEditText.setVisibility(GONE);
-        popupWindow.showAtLocation(layout, 51, fonctionModificationInterface.locateView(layout).left, fonctionModificationInterface.locateView(layout).top);
-    }
 
     /**
      * Relève les données du cercle de l'utilisateur connecté (profil, cercles reçus, signalements), que

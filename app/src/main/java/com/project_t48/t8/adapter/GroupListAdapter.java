@@ -33,7 +33,7 @@ import java.util.List;
  * préparent leur travail sur un fil secondaire (les profils des auteurs sont peut-être à demander),
  * puis déposent le résultat d'un bloc.
  */
-public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoadUsers.listener {
+public class GroupListAdapter extends RecyclerView.Adapter implements fonctionLoadUsers.listener {
 
     private static final int TYPE_GROUP = 1, TYPE_SUIVI = 0, TYPE_REQUEST = 2;
 
@@ -49,14 +49,14 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
      * Le bandeau des groupes signalés masqués, décidé pour toute la liste.
      */
     @NonNull
-    private final ReportBannerController reportBanner = new ReportBannerController(adapterGroupT8::readReportedAllowed);
+    private final ReportBannerController reportBanner = new ReportBannerController(GroupListAdapter::readReportedAllowed);
 
     /**
      * @param activity l'activité qui porte la liste
      * @param host     l'écran qui ouvre un groupe et dit les échecs
      * @param refName  la clé de l'onglet : elle dit ce que la liste montre
      */
-    public adapterGroupT8(@NonNull Activity activity, @NonNull GroupRowActions.Host host,
+    public GroupListAdapter(@NonNull Activity activity, @NonNull GroupRowActions.Host host,
                           @NonNull enumRefKeyCommon refName) {
         this.refName = refName;
         this.activity = activity;

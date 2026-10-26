@@ -20,7 +20,7 @@ import com.google.android.material.tabs.TabLayoutMediator;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityCreateConnectionCompte;
 import com.project_t48.t8.adapter.GroupRowActions;
-import com.project_t48.t8.adapter.adapterGroupT8;
+import com.project_t48.t8.adapter.GroupListAdapter;
 import com.project_t48.t8.adapter.adapterViewPagerGroupSelect;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
@@ -186,10 +186,10 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
         final adapterViewPagerGroupSelect pages = adapter;
         if (pages == null) return;
         if (!Objects.equals(current, group.getIdUser())) {
-            final adapterGroupT8 groups = pages.forTag(type);
+            final GroupListAdapter groups = pages.forTag(type);
             if (groups != null) groups.addGroup(group, type);
         } else {
-            final adapterGroupT8 groups = pages.forTag(enumRefKeyCommon.Suivi);
+            final GroupListAdapter groups = pages.forTag(enumRefKeyCommon.Suivi);
             if (groups != null) groups.addGroup(group, enumRefKeyCommon.Suivi);
         }
     }
@@ -200,9 +200,9 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
         if (pages == null) return;
         // le groupe peut être affiché dans son onglet de type et dans « Suivi » : updateItem ne fait
         // rien pour une liste qui ne le contient pas
-        final adapterGroupT8 typed = pages.forTag(typeOf(group));
+        final GroupListAdapter typed = pages.forTag(typeOf(group));
         if (typed != null) typed.updateItem(group);
-        final adapterGroupT8 suivi = pages.forTag(enumRefKeyCommon.Suivi);
+        final GroupListAdapter suivi = pages.forTag(enumRefKeyCommon.Suivi);
         if (suivi != null) suivi.updateItem(group);
     }
 
@@ -218,7 +218,7 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
         if (pages == null) return;
         for (enumRefKeyCommon key : listModified) {
             // la position se cherche sur le fil d'affichage : cette méthode est appelée depuis le fil du flux
-            final adapterGroupT8 groups = pages.forTag(key);
+            final GroupListAdapter groups = pages.forTag(key);
             if (groups != null) groups.notifyGroupChanged(idGroup);
         }
     }

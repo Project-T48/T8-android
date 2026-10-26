@@ -351,7 +351,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
             recyclerViewSendMediaContent.setVisibility(View.GONE);
             recyclerViewSendMediaContent.setAdapter(adapterSendMediaContent);
 
-            new callDownloadImageUrl(context, getCurrentGroup().getBackground(), fonctionModificationInterface.convertDpToPx(context, 300), fonctionModificationInterface.convertDpToPx(context, 300), false, messagesContainer).executeOrder();
+            new callDownloadImageUrl(context, getCurrentGroup().getBackground(), fonctionModificationInterface.convertDpToPx(context, 300), fonctionModificationInterface.convertDpToPx(context, 300), messagesContainer).executeOrder();
 
             messagesContainer.setAdapter(getAdapter(messagesContainer));
             messagesContainer.setItemViewCacheSize(45);
@@ -500,6 +500,11 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
     /**
      * Envoie un message qui porte ces médias : il est annoncé par le flux, les fichiers sont déposés,
      * puis le message est enregistré. À appeler sur le fil d'affichage.
+     *
+     * <p>L'annonce précède le dépôt et part à tous les membres du groupe : elle ne porte que l'adresse
+     * distante où chaque fichier sera déposé ({@link fonctionAttachMedia#announcedMedias}), jamais le
+     * chemin du fichier sur ce téléphone. Chez le destinataire la ligne montre l'image d'erreur
+     * jusqu'à l'arrivée du fichier, puis se rafraîchit avec le message définitif que le dépôt envoie.
      */
     private void sendMediaMessage(@NonNull String idMessage, @NonNull ArrayList<modelMediaSend> medias) {
         final String idGroup = getCurrentGroup().getIdGroup();
@@ -516,7 +521,9 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         modelMessageGroup message = new modelMessageGroup();
         message.setIdGroup(idGroup);
         message.setIdMessage(idMessage);
-        message.setMediaSends(new ArrayList<>(medias));
+        // une copie à l'adresse distante : les objets de l'écran de saisie portent le chemin local, que le
+        // dépôt lit et que la réduction d'image modifie sur un autre fil pendant que le flux les sérialise
+        message.setMediaSends(fonctionAttachMedia.announcedMedias(userId, idGroup, idMessage, medias));
         message.setIdUser(userId);
         message.setDate(System.currentTimeMillis());
         message.setMessage(null);

@@ -15,9 +15,10 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.fonction.fonctionRounted;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fonction.UserAvatarLoader;
+import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.model.modelCommonWs;
 import com.project_t48.t8.model.modelNotificationWs;
 import com.projectt48.T6.model.modelUserWs;
@@ -31,6 +32,10 @@ public class adapterNotificationWs extends RecyclerView.Adapter<adapterNotificat
      * The Info t 8 s.
      */
     private final List<modelNotificationWs> notificationWs = new ArrayList<>();
+    /**
+     * Le côté, en dp, demandé pour l'avatar de l'auteur (la vue en fait 48).
+     */
+    private static final int AVATAR_DP = 50;
     /**
      * The Activity context.
      */
@@ -83,9 +88,12 @@ public class adapterNotificationWs extends RecyclerView.Adapter<adapterNotificat
 
             // une ligne recyclée a pu masquer l'image ou le bouton : les deux sont décidés à chaque liaison
             holder.imageNotificationWs.setOnClickListener(null);
-            if (item.getIdUser() != null && modelCommonWs.getImageUser(item.getIdUser()) != null) {
-                holder.imageNotificationWs.setVisibility(View.VISIBLE);
-                new fonctionRounted(modelCommonWs.getImageUser(item.getIdUser()), "#7CB342", context, holder.imageNotificationWs);
+            // la photo de l'auteur n'est montrée que déjà connue : sans elle la notification garde sa
+            // propre image (la liste ne la télécharge pas, elle ne l'a jamais fait)
+            final modelUserWs known = modelCommonWs.getKnownUser(item.getIdUser());
+            if (known != null && modelCommonWs.getImageUser(item.getIdUser()) != null) {
+                Views.setVisible(holder.imageNotificationWs, true);
+                UserAvatarLoader.load(holder.imageNotificationWs, known, AVATAR_DP);
                 // le visiteur est l'utilisateur courant, la cible l'auteur de la notification ; sans l'un des
                 // deux profils la fiche ne s'ouvre pas
                 holder.imageNotificationWs.setOnClickListener(v -> {
@@ -96,16 +104,19 @@ public class adapterNotificationWs extends RecyclerView.Adapter<adapterNotificat
                 });
 
             } else if (item.getImageNotification() != null) {
-                holder.imageNotificationWs.setVisibility(View.VISIBLE);
+                Views.setVisible(holder.imageNotificationWs, true);
+                // l'image de la notification remplace un avatar que la ligne a pu montrer avant
+                UserAvatarLoader.clear(holder.imageNotificationWs);
                 holder.imageNotificationWs.setImageBitmap(item.getImageNotification());
             } else {
-                holder.imageNotificationWs.setVisibility(View.GONE);
+                Views.setVisible(holder.imageNotificationWs, false);
             }
-            if (item.getListenerButton() != null && item.getTextButton() != null) {
-                holder.buttonNotificationWs.setVisibility(View.VISIBLE);
+            final boolean hasButton = item.getListenerButton() != null && item.getTextButton() != null;
+            Views.setVisible(holder.buttonNotificationWs, hasButton);
+            if (hasButton) {
                 holder.buttonNotificationWs.setText(item.getTextButton());
                 holder.buttonNotificationWs.setOnClickListener(item.getListenerButton());
-            } else holder.buttonNotificationWs.setVisibility(View.GONE);
+            }
         }
     }
 

@@ -1,6 +1,5 @@
 package com.project_t48.t8.fragment;
 
-import static com.project_t48.t8.model.modelCommonWs.getImageUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.graphics.Bitmap;
@@ -32,7 +31,6 @@ import com.project_t48.t8.activity.activityPermission;
 import com.project_t48.t8.adapter.adapterGroupT8;
 import com.project_t48.t8.adapter.adapterGroupTag;
 import com.project_t48.t8.adapter.adapterPicker;
-import com.project_t48.t8.appelReseau.callDownloadImageUserWs;
 import com.project_t48.t8.fonction.fonctionCreateGroup;
 import com.project_t48.t8.fonction.fonctionDecodeBitmap;
 import com.projectt48.T6.enums.enumLength;
@@ -47,6 +45,7 @@ import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionPickerSelect;
 import com.project_t48.t8.fonction.fonctionProgressButton;
 import com.project_t48.t8.fonction.fonctionRounted;
+import com.project_t48.t8.fonction.UserAvatarLoader;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
@@ -211,20 +210,8 @@ public class fragmentNewGroup extends Fragment
     private void affichage() {
         user_logo = view.findViewById(R.id.PhotoUser);
 
-        if (getImageUser(fonctionUserPreferences.getIdUserCurrent()) == null) {
-
-            // le profil peut ne pas être chargé : l'avatar attend alors, plutôt que de planter le téléchargement
-            final modelUserWs me = getUserService(fonctionUserPreferences.getIdUserCurrent());
-            if (me != null) {
-                ArrayList<modelUserWs> userWsArrayList = new ArrayList<>();
-                userWsArrayList.add(me);
-
-                new callDownloadImageUserWs(getContext(), fonctionModificationInterface.convertDpToPx(requireContext(), 50),
-                        fonctionModificationInterface.convertDpToPx(getContext(), 50), true, user_logo, (adapterGroupT8) null).executeOrder(userWsArrayList);
-            }
-        } else {
-            new fonctionRounted(getImageUser(fonctionUserPreferences.getIdUserCurrent()), "#7CB342", getContext(), user_logo);
-        }
+        // le profil peut ne pas être chargé : l'avatar attend alors, plutôt que de planter le téléchargement
+        UserAvatarLoader.load(user_logo, getUserService(fonctionUserPreferences.getIdUserCurrent()), 50);
 
         /**
          * The Label title.
@@ -469,7 +456,7 @@ public class fragmentNewGroup extends Fragment
         if (activity == null || preview == null) return;
         activity.runOnUiThread(() -> {
             if (galleryAdd != null && isAdded())
-                new fonctionRounted(preview, "#7CB342", getContext(), galleryAdd);
+                new fonctionRounted(preview, R.color.color_Green_Avatar, requireContext(), galleryAdd);
         });
     }
 }

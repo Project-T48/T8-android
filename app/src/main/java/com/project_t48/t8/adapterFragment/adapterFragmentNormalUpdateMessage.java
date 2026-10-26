@@ -1,9 +1,7 @@
 package com.project_t48.t8.adapterFragment;
 
-import static com.project_t48.t8.model.modelCommonWs.getImageUser;
 
 import android.content.Context;
-import android.graphics.Bitmap;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -17,8 +15,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.fonctionDate;
-import com.project_t48.t8.fonction.fonctionRounted;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fonction.Views;
 import com.projectt48.T6.model.modelUpdateMessage;
 
 import java.text.SimpleDateFormat;
@@ -56,14 +54,13 @@ public class adapterFragmentNormalUpdateMessage extends RecyclerView.ViewHolder 
         final fonctionDate dates = new fonctionDate(context);
         String date = dates.displayTimeString(item.getDate());
         String heures = new SimpleDateFormat("HH.mm.ss", Locale.getDefault()).format(new Date(item.getDate()));
-        if (position - 1 > -1 && oldItem != null && !date.isEmpty() && !date.equals(dates.displayTimeString(oldItem.getDate()))) {
-            DateJour.setVisibility(View.VISIBLE);
+        final boolean newDay = position - 1 > -1 && oldItem != null && !date.isEmpty()
+                && !date.equals(dates.displayTimeString(oldItem.getDate()));
+        if (newDay) {
             DateJour.setTextColor(ContextCompat.getColor(context, R.color.color_White));
             DateJour.setText(date);
-
-        } else {
-            DateJour.setVisibility(View.GONE);
         }
+        Views.setVisible(DateJour, newDay);
 
         layout_friend.setVisibility(View.GONE);
         point_creator.setVisibility(View.GONE);
@@ -73,19 +70,9 @@ public class adapterFragmentNormalUpdateMessage extends RecyclerView.ViewHolder 
 
         // on appelle la fonction date
         date_creator.setText("à " + heures);
-        // une ligne recyclée a pu masquer l'avatar : il est remontré, puis masqué si le message précédent
-        // est du même auteur le même jour
-        image_message_creator.setVisibility(View.VISIBLE);
-        if (adapterFragmentRules.sameAuthorSameDay(dates, date, item, oldItem)) {
-            image_message_creator.setVisibility(View.INVISIBLE);
-        } else {
-            final Bitmap bitmap = getImageUser(idCurrent);
-            if (bitmap != null) {
-                new fonctionRounted(bitmap, R.color.color_Light_Green, context, image_message_creator);
-            } else {
-                image_message_creator.setImageDrawable(null);
-            }
-        }
+        // masqué si le message précédent est du même auteur le même jour
+        adapterFragmentRules.showAvatar(image_message_creator, idCurrent,
+                adapterFragmentRules.sameAuthorSameDay(dates, date, item, oldItem), View.INVISIBLE);
 
     }
 }

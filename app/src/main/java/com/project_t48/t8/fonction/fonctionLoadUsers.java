@@ -5,7 +5,6 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.project_t48.t8.adapter.adapterGroupT8;
 import com.project_t48.t8.appelReseau.callDownloadImageUserWs;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
@@ -123,8 +122,7 @@ public final class fonctionLoadUsers {
 
         new callDownloadImageUserWs(context,
                 fonctionModificationInterface.convertDpToPx(context, 50),
-                fonctionModificationInterface.convertDpToPx(context, 50), true, null,
-                (adapterGroupT8) null)
+                fonctionModificationInterface.convertDpToPx(context, 50))
                 .executeOrder(loaded);
     }
 

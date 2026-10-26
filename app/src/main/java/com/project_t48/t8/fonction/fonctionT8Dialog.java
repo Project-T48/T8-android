@@ -2,7 +2,6 @@ package com.project_t48.t8.fonction;
 
 
 import static com.projectt48.T6.enums.enumRefReport.user;
-import static com.project_t48.t8.model.modelCommonWs.getImageUser;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -57,7 +56,6 @@ import com.project_t48.t8.adapter.adapterGroupT8;
 import com.project_t48.t8.adapter.adapterListError;
 import com.project_t48.t8.adapter.adapterPickerColor;
 import com.project_t48.t8.adapter.adapterViewPagerInfoPublic;
-import com.project_t48.t8.appelReseau.callDownloadImageUserWs;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.projectt48.T6.enums.enumLength;
@@ -342,17 +340,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         popupWindow.setAttachedInDecor(true);
         popupWindow.setFocusable(true);
         userImage = view.findViewById(R.id.imageUserGroup);
-        if (getImageUser(userGroup.getIdUser()) != null) {
-            new fonctionRounted(getImageUser(userGroup.getIdUser()), "#7CB342", context, userImage);
-        } else {
-            ArrayList<modelUserWs> users = new ArrayList<modelUserWs>();
-            users.add(userGroup);
-
-            new callDownloadImageUserWs(context, fonctionModificationInterface.convertDpToPx(context, 100),
-                    fonctionModificationInterface.convertDpToPx(context, 100), true, userImage, (adapterGroupT8) null)
-                    .executeOrder(users);
-
-        }
+        UserAvatarLoader.load(userImage, userGroup, 100);
 
         WindowManager wm = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
         Display display = wm.getDefaultDisplay();

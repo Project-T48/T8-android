@@ -1,6 +1,5 @@
 package com.project_t48.t8.adapter;
 
-import static com.project_t48.t8.model.modelCommonWs.getImageUser;
 import static com.project_t48.t8.model.modelCommonWs.getKnownUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 import static com.project_t48.t8.model.modelCommonWs.removeGroup;
@@ -19,12 +18,10 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.appelReseau.callDownloadImageUserWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
-import com.project_t48.t8.fonction.fonctionModificationInterface;
-import com.project_t48.t8.fonction.fonctionRounted;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fonction.UserAvatarLoader;
 import com.project_t48.t8.model.modelCommonWs;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelUserWs;
@@ -46,6 +43,10 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
      * The Context.
      */
     private final Context context;
+    /**
+     * Le côté, en dp, demandé pour l'avatar (la vue de la bulle en fait 40) : celui qu'on demandait déjà.
+     */
+    private static final int AVATAR_DP = 50;
     /**
      * The Listener service message group.
      */
@@ -254,17 +255,9 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
             if (group.getName() != null && !group.getName().isEmpty())
                 title_service.setText(group.getName());
             else title_service.setText(group.getIdGroup());
-            // une ligne recyclée garde l'avatar d'un autre groupe tant qu'aucun n'est posé pour celui-ci
-            img_service.setImageDrawable(null);
-            if (userGroup != null && getImageUser(userGroup.getIdUser()) == null && userGroup.getPhotoUser() != null && !userGroup.getPhotoUser().isEmpty()) {
-                ArrayList<modelUserWs> userWs = new ArrayList<modelUserWs>();
-                userWs.add(userGroup);
-                new callDownloadImageUserWs(context, fonctionModificationInterface.convertDpToPx(context, 50),
-                        fonctionModificationInterface.convertDpToPx(context, 50), true, img_service, (adapterMessageGroup) null)
-                        .executeOrder(userWs);
-            } else if (userGroup != null && getImageUser(userGroup.getIdUser()) != null) {
-                new fonctionRounted(getImageUser(userGroup.getIdUser()), "#7CB342", context, img_service);
-            }
+            // la ligne recyclée est vidée, puis montre l'avatar du créateur du groupe (en cache ou
+            // téléchargé) ; un créateur sans photo montre l'image par défaut, comme dans les autres listes
+            UserAvatarLoader.load(img_service, userGroup, AVATAR_DP);
 
             img_service.setOnClickListener(v -> {
                 // sans le profil du visiteur ou celui du créateur, la fiche ne peut pas s'ouvrir

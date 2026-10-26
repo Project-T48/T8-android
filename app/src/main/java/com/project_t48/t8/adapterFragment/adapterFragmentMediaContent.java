@@ -1,11 +1,9 @@
 package com.project_t48.t8.adapterFragment;
 
-import static com.project_t48.t8.model.modelCommonWs.getImageUser;
 import static com.project_t48.t8.model.modelCommonWs.getKnownUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.content.Context;
-import android.graphics.Bitmap;
 import android.view.View;
 import android.view.animation.AnimationUtils;
 import android.widget.ImageView;
@@ -23,9 +21,9 @@ import com.project_t48.t8.adapter.adapterInternalItemMessage;
 import com.project_t48.t8.fonction.fonctionDate;
 import com.project_t48.t8.fonction.fonctionPagerIndicator;
 import com.project_t48.t8.fonction.fonctionPreCachingLayoutManager;
-import com.project_t48.t8.fonction.fonctionRounted;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fonction.Views;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUserWs;
@@ -130,8 +128,7 @@ public class adapterFragmentMediaContent extends RecyclerView.ViewHolder {
 
             // une ligne recyclée a pu masquer ces vues : l'état par défaut est rétabli avant les exceptions
             layout_creator.setVisibility(View.VISIBLE);
-            creator_for_media_content.setVisibility(
-                    item.getMessage() == null || item.getMessage().isEmpty() ? View.GONE : View.VISIBLE);
+            Views.setVisible(creator_for_media_content, item.getMessage() != null && !item.getMessage().isEmpty());
             if (item.getUpdates().isEmpty()) {
                 Message_creator.setText(item.getMessage());
             } else {
@@ -150,7 +147,7 @@ public class adapterFragmentMediaContent extends RecyclerView.ViewHolder {
                 point_creator.setVisibility(View.VISIBLE);
                 point_creator.setText(String.valueOf(item.getPoints()));
                 fonctionUserPreferences.ApplyThemeForView(layout_creator, -1);
-                showAvatar(image_message_creator, idCurrent, hideAvatar);
+                adapterFragmentRules.showAvatar(image_message_creator, idCurrent, hideAvatar, View.GONE);
                 point_friend.setVisibility(View.GONE);
                 image_message_friend.setVisibility(View.GONE);
             } else {
@@ -167,22 +164,18 @@ public class adapterFragmentMediaContent extends RecyclerView.ViewHolder {
                 fonctionUserPreferences.ApplyThemeForView(point_friend, -1);
                 point_friend.setVisibility(View.VISIBLE);
                 point_friend.setText(String.valueOf(item.getPoints()));
-                showAvatar(image_message_friend, item.getIdUser(), hideAvatar);
+                adapterFragmentRules.showAvatar(image_message_friend, item.getIdUser(), hideAvatar, View.GONE);
             }
             String heures = new SimpleDateFormat("HH.mm.ss", Locale.getDefault()).format(new Date(item.getDate()));
-            if (position - 1 > -1 && oldItem != null && !date.isEmpty()
-                    && !date.equals(dates.displayTimeString(oldItem.getDate()))) {
-                DateJour.setVisibility(View.VISIBLE);
-                DateJour.setText("le " + date);
-            } else {
-                DateJour.setVisibility(View.GONE);
-            }
+            final boolean newDay = position - 1 > -1 && oldItem != null && !date.isEmpty()
+                    && !date.equals(dates.displayTimeString(oldItem.getDate()));
+            if (newDay) DateJour.setText("le " + date);
+            Views.setVisible(DateJour, newDay);
             adapterInternalItemMessage itemListDataAdapter = new adapterInternalItemMessage(context, item,
                     inflaterContentMedia);
             fonctionUserPreferences.ApplyThemeForView(recyclerView_creator_for_media_content, 1);
             // une ligne recyclée repart du premier média, et sans média la zone n'est pas réservée
-            recyclerView_creator_for_media_content.setVisibility(
-                    itemListDataAdapter.getItemCount() == 0 ? View.GONE : View.VISIBLE);
+            Views.setVisible(recyclerView_creator_for_media_content, itemListDataAdapter.getItemCount() != 0);
             recyclerView_creator_for_media_content.setAdapter(itemListDataAdapter);
             recyclerView_creator_for_media_content.scrollToPosition(0);
 
@@ -202,23 +195,5 @@ public class adapterFragmentMediaContent extends RecyclerView.ViewHolder {
         if (me == null || author == null) return;
         new fonctionT8Dialog(context, listenerActionButtonChat)
                 .dialogInfoPublic(itemView, me, author, currentGroup, item, listenerActionButtonChat);
-    }
-
-    /**
-     * L'avatar de l'auteur, masqué quand le message précédent est du même auteur le même jour.
-     */
-    private void showAvatar(@NonNull ImageView image, @Nullable String idUser, boolean hide) {
-        if (hide) {
-            image.setVisibility(View.GONE);
-            return;
-        }
-        image.setVisibility(View.VISIBLE);
-        final Bitmap bitmap = idUser != null ? getImageUser(idUser) : null;
-        if (bitmap != null) {
-            new fonctionRounted(bitmap, R.color.color_Light_Green, context, image);
-        } else {
-            // la ligne recyclée ne garde pas l'avatar d'un autre auteur
-            image.setImageDrawable(null);
-        }
     }
 }

@@ -1,11 +1,9 @@
 package com.project_t48.t8.adapter;
 
-import static com.project_t48.t8.model.modelCommonWs.getImageUser;
 import static com.project_t48.t8.model.modelCommonWs.getKnownUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.content.Context;
-import android.graphics.Bitmap;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,14 +18,13 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.appelReseau.callDownloadImageUserWs;
 import com.project_t48.t8.fonction.fonctionActionGroupSuivi;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
-import com.project_t48.t8.fonction.fonctionModificationInterface;
-import com.project_t48.t8.fonction.fonctionRounted;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fonction.UserAvatarLoader;
+import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.model.modelPublicInfo;
 import com.projectt48.T6.model.modelUserWs;
 
@@ -35,6 +32,11 @@ import java.util.ArrayList;
 import java.util.Map;
 
 public class adapterInfoUserInGroup extends RecyclerView.Adapter {
+
+    /**
+     * La taille demandée pour l'avatar (la vue en fait 50) : le double, comme avant, pour rester net.
+     */
+    private static final int AVATAR_DP = 100;
 
     private final Context context;
     private final modelPublicInfo info;
@@ -130,38 +132,25 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
             final boolean owner = fonctionUserPreferences.getIdUserCurrent().equals(info.getGroup().getIdUser());
             final boolean canBan = owner && refActionGroupSuivi == enumRefActionGroupSuivi.suivi;
             final boolean canAccept = owner && refActionGroupSuivi == enumRefActionGroupSuivi.request;
-            banned.setVisibility(canBan ? View.VISIBLE : View.GONE);
-            accept.setVisibility(canAccept ? View.VISIBLE : View.GONE);
+            Views.setVisible(banned, canBan);
+            Views.setVisible(accept, canAccept);
             banned.setEnabled(true);
             accept.setEnabled(true);
 
             // le profil du membre peut manquer : la ligne s'affiche sans nom ni avatar, et sans action
             if (userRequest == null) {
                 title.setText("");
-                photoUserRequest.setImageDrawable(null);
+                UserAvatarLoader.clear(photoUserRequest);
                 photoUserRequest.setOnClickListener(null);
-                banned.setVisibility(View.GONE);
-                accept.setVisibility(View.GONE);
+                Views.setVisible(banned, false);
+                Views.setVisible(accept, false);
                 return;
             }
 
             title.setText(userRequest.getName());
 
-            Bitmap photoUserBitmap = getImageUser(userRequest.getIdUser());
-
-            if (photoUserBitmap != null) {
-                new fonctionRounted(photoUserBitmap, "#7CB342", context, photoUserRequest);
-            } else {
-                photoUserRequest.setImageDrawable(null);
-                ArrayList<modelUserWs> userWs = new ArrayList<modelUserWs>();
-                userWs.add(userRequest);
-                new callDownloadImageUserWs(context,
-                        fonctionModificationInterface.convertDpToPx(context, 100)
-                        , fonctionModificationInterface.convertDpToPx(context, 100),
-                        true,
-                        photoUserRequest,
-                        (adapterGroupT8) null).executeOrder(userWs);
-            }
+            // la ligne recyclée ne garde pas l'avatar du membre précédent ; chaque ligne charge le sien
+            UserAvatarLoader.load(photoUserRequest, userRequest, AVATAR_DP);
             // le visiteur est l'utilisateur courant, la cible le membre : la fiche n'est pas celle de son propre profil
             photoUserRequest.setOnClickListener(v -> {
                 final modelUserWs me = getKnownUser(fonctionUserPreferences.getIdUserCurrent());

@@ -429,11 +429,9 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             this.info = info;
             infoList.setText(R.string.listUserGroup);
             listUser = view.findViewById(R.id.dynamic);
+            // ce fond n'est pas dans le layout, que partage la liste des groupes : il est teinté ici
             listUser.setBackground(ContextCompat.getDrawable(context, R.drawable.shadow_type2));
-
-            fonctionUserPreferences.ApplyThemeForView(infoList, -1);
-            fonctionUserPreferences.ApplyThemeForView(listUser, -1);
-            fonctionUserPreferences.ApplyThemeForView(view.findViewById(R.id.layoutBackgroudGroupList), -1);
+            fonctionUserPreferences.tintSurface(listUser);
 
             // la liste des membres ne dépend que de la fiche : gestionnaire et adaptateur sont posés une fois
             listUser.setLayoutManager(new LinearLayoutManager(context));

@@ -8,6 +8,7 @@ import android.util.Log;
 import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.cardview.widget.CardView;
 
 import com.google.common.reflect.TypeToken;
@@ -1055,6 +1056,19 @@ public class fonctionUserPreferences {
      */
     public static void tintAccent(@NonNull View view) {
         view.setBackgroundTintList(ColorStateList.valueOf(getColorTheme()));
+    }
+
+    /**
+     * Teinte le fond de la vue de la couleur de surface du thème ({@code @color/t8_surface} : blanc en
+     * clair, bleu-gris en sombre).
+     *
+     * <p>Pour les seuls fonds que le layout ne peut pas teinter : un fond posé en code, ou un layout
+     * partagé dont les usages n'ont pas tous la même teinte. Partout ailleurs, {@code backgroundTint} dans
+     * le layout. La couleur est lue dans les ressources du contexte de la vue, qui est celui dont la
+     * configuration jour/nuit a été forcée par {@link NightMode}.
+     */
+    public static void tintSurface(@NonNull View view) {
+        view.setBackgroundTintList(AppCompatResources.getColorStateList(view.getContext(), R.color.t8_surface));
     }
 
     public static void ApplyThemeForView(@NonNull View view, int Style) {

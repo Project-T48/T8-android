@@ -14,6 +14,7 @@
         android:layout_gravity="start"
         android:layout_marginTop="8dp"
         android:layout_marginEnd="8dp"
+        app:cardBackgroundColor="@color/t8_surface"
         app:cardElevation="15dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@+id/PhotoUser"
@@ -34,6 +35,7 @@
                 android:layout_marginStart="8dp"
                 android:layout_marginEnd="8dp"
                 android:background="@drawable/shadow_type2"
+                android:backgroundTint="@color/t8_surface"
                 tools:text="TextView"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -50,6 +52,7 @@
 
                 android:layout_marginBottom="8dp"
                 android:background="@drawable/shadow_type2"
+                android:backgroundTint="@color/t8_surface"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"

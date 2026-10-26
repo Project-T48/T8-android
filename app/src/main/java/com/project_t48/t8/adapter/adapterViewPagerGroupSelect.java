@@ -1,6 +1,7 @@
 package com.project_t48.t8.adapter;
 
 import android.app.Activity;
+import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -8,6 +9,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -190,9 +192,12 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
          */
         public item(@NonNull View viewLayout) {
             super(viewLayout);
-            fonctionUserPreferences.ApplyThemeForView(viewLayout.findViewById(R.id.layoutBackgroudGroupList), -1);
             recyclerView = viewLayout.findViewById(R.id.dynamic);
             infoReportGroup = viewLayout.findViewById(R.id.infoReportGroup);
+            // le bandeau des groupes signalés est orange sur cette page ; le layout, partagé avec la fiche
+            // publique, le teinte en surface par défaut
+            infoReportGroup.setBackgroundTintList(
+                    ColorStateList.valueOf(ContextCompat.getColor(viewLayout.getContext(), R.color.color_Orange)));
         }
 
         /**
@@ -203,8 +208,6 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
         private void lancement(@NonNull enumRefKeyCommon refName) {
             // une page réutilisée pour un autre onglet lâche d'abord la liste du précédent
             detach();
-            fonctionUserPreferences.ApplyThemeForView(recyclerView, -1);
-            fonctionUserPreferences.ApplyThemeForView(infoReportGroup, R.color.color_Orange);
             infoReportGroup.setVisibility(View.GONE);
             LinearLayoutManager layoutManager = new LinearLayoutManager(activity);
             layoutManager.setStackFromEnd(true);

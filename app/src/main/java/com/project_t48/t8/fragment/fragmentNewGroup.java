@@ -19,7 +19,6 @@ import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -126,14 +125,6 @@ public class fragmentNewGroup extends Fragment
 /**
  * The Tableau user.
  */
-    /**
-     * The Backround.
-     */
-    private ConstraintLayout backround;
-    /**
-     * The Frame.
-     */
-    private View frame;
 
 /**
  * The Color theme.
@@ -218,25 +209,19 @@ public class fragmentNewGroup extends Fragment
          */
         TextView label_title = view.findViewById(R.id.text_title);
         label_title.setText(R.string.newGroup_title);
-        fonctionUserPreferences.ApplyThemeForView(label_title, -1);
 
         //##                               partie include                                        ##
 
-        frame = view.findViewById(R.id.demoNewGroup);
-        fonctionUserPreferences.ApplyThemeForView(frame, -1);
-        fonctionUserPreferences.ApplyThemeForView(view.findViewById(R.id.frameLayout2), -1);
+        // les fonds de l'aperçu (ligne, carte) et des panneaux sont ceux des layouts ; seul le nom prend
+        // la couleur choisie par l'utilisateur
         name_group = view.findViewById(R.id.Connected);
         name_group.setVisibility(View.INVISIBLE);
-        fonctionUserPreferences.ApplyThemeForView(name_group, 1);
-        backround = view.findViewById(R.id.layout_group_item);
-        fonctionUserPreferences.ApplyThemeForView(backround, -1);
+        fonctionUserPreferences.tintAccent(name_group);
 
         view.findViewById(R.id.infoReportItemGroup).setVisibility(View.GONE);
-        fonctionUserPreferences.ApplyThemeForCardView(view.findViewById(R.id.cardViewGroup), -1);
 
         RecyclerView tags = view.findViewById(R.id.tags);
         tags.setVisibility(View.INVISIBLE);
-        fonctionUserPreferences.ApplyThemeForView(tags, 1);
 
         adapterGroupTag groupTag = new adapterGroupTag();
 
@@ -255,7 +240,6 @@ public class fragmentNewGroup extends Fragment
          */
         TextView label_info = view.findViewById(R.id.text_info);
         label_info.setText(R.string.Inscription_message);
-        fonctionUserPreferences.ApplyThemeForView(label_info, -1);
 
         Spinner spinnerStatut = view.findViewById(R.id.spinner_status);
         ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(getContext(), R.array.spiner_groupe, R.layout.item_spiner);
@@ -278,7 +262,7 @@ public class fragmentNewGroup extends Fragment
 
         descriptif_edit = view.findViewById(R.id.edit_descriptif);
         nom_edit = view.findViewById(R.id.edit_name_groupe);
-        fonctionUserPreferences.ApplyThemeForView(nom_edit, 1);
+        fonctionUserPreferences.tintAccent(nom_edit);
 
         nom_edit.addTextChangedListener(new TextWatcher() {
             @Override

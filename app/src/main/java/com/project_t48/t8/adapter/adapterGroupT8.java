@@ -630,7 +630,6 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
             final boolean reported = item.isReported();
             setRowVisible(!(reported && !userReadReported));
 
-            fonctionUserPreferences.ApplyThemeForView(infoReportItemGroup, R.color.color_Red_Light);
             final boolean reportShown = reported && userReadReported;
             if (reportShown) {
                 infoReportItemGroup.setText(MessageFormat.format("{0}", activity.getString(R.string.media_13_circle_read_true)));
@@ -639,9 +638,8 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
 
             frameLayout.setVisibility(VISIBLE);
             background.setVisibility(VISIBLE);
-            fonctionUserPreferences.ApplyThemeForCardView(cardViewGroup, -1);
-            fonctionUserPreferences.ApplyThemeForView(background, -1);
-            fonctionUserPreferences.ApplyThemeForView(name_groupe, 1);
+            // seul le nom prend la couleur de l'utilisateur ; le fond de la carte et de la ligne est dans le layout
+            fonctionUserPreferences.tintAccent(name_groupe);
             name_groupe.setText(item.getName());
             dateView.setText(new fonctionDate(activity).convertMilisecond(item.getDate(), false));
 

@@ -76,12 +76,6 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
                 ContextCompat.getColor(context, R.color.color_Green), 10, 8, true);
         disposeAccept = new fonctionDisposeProgressButton(context, accept,
                 ContextCompat.getColor(context, R.color.color_Red_Light), 10, 8, true);
-
-        fonctionUserPreferences.ApplyThemeForCardView(view.findViewById(R.id.cardViewGroup), -1);
-        fonctionUserPreferences.ApplyThemeForView(view.findViewById(R.id.layoutBackround), -1);
-        fonctionUserPreferences.ApplyThemeForView(title, -1);
-        fonctionUserPreferences.ApplyThemeForView(subtitle, -1);
-        fonctionUserPreferences.ApplyThemeForView(view.findViewById(R.id.Date), -1);
     }
 
     /**

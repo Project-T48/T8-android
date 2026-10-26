@@ -16,6 +16,7 @@ import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityCreateConnectionCompte;
 import com.project_t48.t8.adapter.adapterGroupT8;
@@ -43,9 +44,19 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
     public static final String EXTRA_ID_GROUP = "EXTRA_ID_GROUP";
 
     /**
-     * The Tab.
+     * Les onglets, dans l'ordre d'affichage : le type de groupe que la page liste, le nom et l'icône
+     * de l'onglet. Les trois tableaux vont de pair ; l'onglet {@code i} est la page {@code i}.
      */
-    private TabLayout.Tab tab;
+    private static final enumRefKeyCommon[] TAB_TAGS = {
+            enumRefKeyCommon.Suivi, enumRefKeyCommon.RequestPrivateGroup, enumRefKeyCommon.Public,
+            enumRefKeyCommon.Protected, enumRefKeyCommon.Private};
+    private static final int[] TAB_NAMES = {
+            R.string.group_tab_follow, R.string.group_tab_request, R.string.group_tab_public,
+            R.string.group_tab_protected, R.string.group_tab_private};
+    private static final int[] TAB_ICONS = {
+            R.drawable.visibility, R.drawable.visibility, R.drawable.visibility,
+            R.drawable.protected_black_192x192, R.drawable.bug_report};
+
     /**
      * The Root view.
      */
@@ -54,6 +65,12 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
      * The Tab layout.
      */
     private TabLayout tabLayout;
+    /**
+     * Le lien entre les onglets et les pages. Il écoute l'adaptateur, qui survit à la vue : il se
+     * détache avec elle.
+     */
+    @Nullable
+    private TabLayoutMediator tabMediator;
     /**
      * The View pager.
      */
@@ -78,12 +95,14 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
      */
     @Override
     public void onDestroyView() {
+        // d'abord le lien : il s'est inscrit auprès de l'adaptateur, que le fragment garde
+        if (tabMediator != null) tabMediator.detach();
+        tabMediator = null;
         if (adapter != null) adapter.release();
         if (viewPager != null) viewPager.setAdapter(null);
         viewPager = null;
         tabLayout = null;
         rootView = null;
-        tab = null;
         super.onDestroyView();
     }
 
@@ -121,57 +140,24 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
         tabLayout.setTabGravity(TabLayout.GRAVITY_FILL); // set the gravity to use when laying out the tabs.
         fonctionUserPreferences.ApplyThemeForView(tabLayout, -1);
 
+        // les pages existent avant le lien : il crée les onglets d'après l'adaptateur, et ViewPager2
+        // rétablit la page courante (rotation) d'après le nombre de pages qu'il trouve
+        for (enumRefKeyCommon tag : TAB_TAGS) adapter.addItem(tag);
+
         viewPager = rootView.findViewById(R.id.pager_select_group);
         viewPager.setAdapter(adapter);
         viewPager.setPageTransformer(new PopTransformation());
 
-        tabLayout.addTab(setTab("Suivi", enumRefKeyCommon.Suivi, R.drawable.visibility), true);
-        tabLayout.addTab(setTab("Request", enumRefKeyCommon.RequestPrivateGroup, R.drawable.visibility), false);
-        tabLayout.addTab(setTab("Public", enumRefKeyCommon.Public, R.drawable.visibility), false);
-        tabLayout.addTab(setTab("Protected", enumRefKeyCommon.Protected, R.drawable.protected_black_192x192), false);
-        tabLayout.addTab(setTab("Private", enumRefKeyCommon.Private, R.drawable.bug_report), false);
-
-        viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
-            @Override
-            public void onPageSelected(int position) {
-                super.onPageSelected(position);
-                tabLayout.selectTab(tabLayout.getTabAt(position));
-            }
+        // le lien tient les onglets et les pages en phase dans les deux sens : il remplace la
+        // synchronisation à la main qui s'écrivait ici (FR-23)
+        final int green = ContextCompat.getColor(requireContext(), R.color.color_Green);
+        tabMediator = new TabLayoutMediator(tabLayout, viewPager, (tab, position) -> {
+            tab.setText(TAB_NAMES[position]);
+            tab.setIcon(TAB_ICONS[position]);
+            if (tab.getIcon() != null) tab.getIcon().setColorFilter(green, PorterDuff.Mode.SRC_IN);
         });
-        tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-            @Override
-            public void onTabSelected(@NonNull TabLayout.Tab tab) {
-                viewPager.setCurrentItem(tab.getPosition());
-            }
-
-            @Override
-            public void onTabUnselected(TabLayout.Tab tab) {
-            }
-
-            @Override
-            public void onTabReselected(TabLayout.Tab tab) {
-
-            }
-        });
+        tabMediator.attach();
         return rootView;
-    }
-
-    /**
-     * Sets tab.
-     *
-     * @param name the name
-     * @param tag  the tag
-     * @param Logo the logo
-     * @return the tab
-     */
-    private TabLayout.Tab setTab(String name, enumRefKeyCommon tag, int Logo) {
-        tab = tabLayout.newTab(); // Create a new Tab names "First Tab"
-        tab.setText(name); // set the Text for the first Tab
-        tab.setIcon(Logo); // set an icon for the first tab
-        tab.getIcon().setColorFilter(ContextCompat.getColor(requireContext(), R.color.color_Green), PorterDuff.Mode.SRC_IN);
-        tab.setTag(tag);
-        adapter.addItem(tag);
-        return tab;
     }
 
     /**

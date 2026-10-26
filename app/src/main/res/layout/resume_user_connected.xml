@@ -6,7 +6,7 @@
     android:background="@drawable/backround_round"
     android:elevation="24dp">
 
-    <androidx.viewpager.widget.ViewPager
+    <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/pager_user"
         android:layout_width="0dp"
         android:layout_height="0dp"

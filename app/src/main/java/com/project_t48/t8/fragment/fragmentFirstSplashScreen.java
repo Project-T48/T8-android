@@ -10,6 +10,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.fragment.app.Fragment;
 
@@ -99,11 +100,12 @@ public class fragmentFirstSplashScreen extends Fragment {
     }
 
     /**
-     * On resume.
+     * Le texte, l'image et la couleur se posent à la création de la vue, et non à la reprise : ViewPager2
+     * ne reprend que la page courante, la page voisine qui entre pendant le défilement restait vide.
      */
     @Override
-    public void onResume() {
-        super.onResume();
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
         fonctionUserPreferences.ApplyThemeForView(layout, ColorBackround);
         TextView Title = view.findViewById(R.id.Title);
         Title.setText(title);
@@ -113,6 +115,15 @@ public class fragmentFirstSplashScreen extends Fragment {
 
         ImageView imageView = view.findViewById(R.id.image);
         imageView.setImageResource(image);
+    }
+
+    /**
+     * L'image vibre quand la page devient la page courante.
+     */
+    @Override
+    public void onResume() {
+        super.onResume();
+        ImageView imageView = view.findViewById(R.id.image);
         imageView.startAnimation(animation);
     }
 }

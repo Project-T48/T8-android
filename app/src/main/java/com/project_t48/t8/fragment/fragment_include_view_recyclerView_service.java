@@ -113,7 +113,20 @@ public class fragment_include_view_recyclerView_service {
     @Nullable
     private String idMessagePresCall;
     /**
-     * L'écouteur de la saisie : un seul pour toute la vie du contrôleur. Recréé à chaque groupe ouvert,
+     * La règle du cercle relevée à l'ouverture du groupe : le bouton des photos la consulte au clic.
+     */
+    @Nullable
+    private fonctionCompilCircleRule circleRule;
+    /**
+     * Vrai une fois la caméra câblée : elle l'est une seule fois, au premier groupe où le cercle l'autorise.
+     */
+    private boolean cameraWired = false;
+    /**
+     * Vrai le temps de remettre le brouillon dans la saisie : l'écouteur n'annonce alors rien.
+     */
+    private boolean restoringDraft = false;
+    /**
+     * L'écouteur de la saisie : un seul, posé une fois à la construction. Recréé à chaque groupe ouvert,
      * il en laissait deux actifs, donc deux annonces de saisie par frappe.
      */
     private final TextWatcher textWatcher = new TextWatcher() {
@@ -128,6 +141,7 @@ public class fragment_include_view_recyclerView_service {
 
         @Override
         public void onTextChanged(@NonNull CharSequence s, int start, int before, int count) {
+            if (restoringDraft) return;
             final modelGroup group = getCurrentGroup();
             final adapterMessageGroup messages = adapter;
             if (group == null || messages == null) return;
@@ -195,6 +209,7 @@ public class fragment_include_view_recyclerView_service {
                 (idGroup, idUser, idMessage) -> actions.record(idGroup, idUser, idMessage, "", true, Snackbar.LENGTH_SHORT));
         history = new ChatHistoryLoader(context, messagesContainer, this::getCurrentGroup, () -> adapter);
         preview = new MediaPreviewPopup(context);
+        wireControls();
     }
 
     /**
@@ -299,15 +314,17 @@ public class fragment_include_view_recyclerView_service {
             new callDownloadImageUrl(context, getCurrentGroup().getBackground(), fonctionModificationInterface.convertDpToPx(context, 300), fonctionModificationInterface.convertDpToPx(context, 300), messagesContainer).executeOrder();
 
             messagesContainer.setAdapter(getAdapter(messagesContainer));
-            messagesContainer.setItemViewCacheSize(45);
-            messagesContainer.setNestedScrollingEnabled(false);
             // le brouillon du groupe revient dans la saisie sans annoncer de frappe : l'écouteur, qui
-            // est le seul, est retiré le temps de l'affectation. La saisie d'un autre groupe ne reste pas.
-            message_user.removeTextChangedListener(textWatcher);
-            final String draft = messageActualGroup.get(getCurrentGroup().getIdGroup());
-            message_user.setText(draft != null ? draft : "");
-            message_user.addTextChangedListener(textWatcher);
-            initControls();
+            // est le seul, ne dit rien le temps de l'affectation. La saisie d'un autre groupe ne reste pas.
+            restoringDraft = true;
+            try {
+                final String draft = messageActualGroup.get(getCurrentGroup().getIdGroup());
+                message_user.setText(draft != null ? draft : "");
+            } finally {
+                restoringDraft = false;
+            }
+            refreshRights();
+            fonctionUserPreferences.ApplyThemeForView(message_user, -1);
             attachments.onGroupOpened();
         });
     }
@@ -332,13 +349,14 @@ public class fragment_include_view_recyclerView_service {
     }
 
     /**
-     * Init controls.
+     * Câble les contrôles, une seule fois : ils ne dépendent pas du groupe affiché, qui se lit au clic.
+     * Les refaire à chaque groupe ouvert empilait les écouteurs de la caméra et de la saisie.
      */
-    private void initControls() {
-        adapter.setInterfaceOnLoadMoreListener(history);
-        fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
+    private void wireControls() {
         addMedia.setOnClickListener((view) -> {
-            if (circleRule.infoCircleWs(R.integer.IMAGE, false) && circleRule.getSizeRule() > 0) {
+            final fonctionCompilCircleRule rule = circleRule;
+            if (rule == null) return;
+            if (rule.infoCircleWs(R.integer.IMAGE, false) && rule.getSizeRule() > 0) {
                 // la galerie ne s'ouvre qu'avec l'accès aux photos et aux vidéos, demandé à ce moment-là
                 activityPermission.ensure(context, activityPermission.Kind.MEDIA, () ->
                         new fonctionModificationInterface(context, null)
@@ -347,14 +365,9 @@ public class fragment_include_view_recyclerView_service {
                 fonctionSnackBarService.make(context, context.getResources().getString(R.string.picker_image_no_authorise), Snackbar.LENGTH_LONG).show();
             }
         });
-        if (circleRule.infoCircleWs(R.integer.IMAGE, false) && circleRule.getSizeRule() > 0) {
-            // la caméra ne s'ouvre qu'avec son autorisation, demandée au clic
-            new fonctionModificationInterface(context, null).camera(parent.findViewById(R.id.include_camera),
-                    activityPermission.gate(addCamera, activityPermission.Kind.CAMERA), null, true, attachments);
-        } else {
-            fonctionSnackBarService.make(context, context.getResources().getString(R.string.picker_image_no_authorise), Snackbar.LENGTH_LONG).show();
-        }
-        fonctionUserPreferences.ApplyThemeForView(message_user, -1);
+        message_user.addTextChangedListener(textWatcher);
+        messagesContainer.setItemViewCacheSize(45);
+        messagesContainer.setNestedScrollingEnabled(false);
         fonctionPreCachingLayoutManager layoutManager;
         DisplayMetrics displayMetrics = new DisplayMetrics();
         WindowManager windowManager = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
@@ -368,6 +381,7 @@ public class fragment_include_view_recyclerView_service {
         layoutManager.setExtraLayoutSpace(height * 2);
         messagesContainer.setLayoutManager(layoutManager);
         sendButton.setOnClickListener(v -> {
+            if (getCurrentGroup() == null) return;
             messageActualGroup.remove(getCurrentGroup().getIdGroup());
             messageActualGroup.put(getCurrentGroup().getIdGroup(), "");
 
@@ -398,6 +412,25 @@ public class fragment_include_view_recyclerView_service {
                 }
             }
         });
+    }
+
+    /**
+     * Relève la règle du cercle à l'ouverture du groupe : elle décide du bouton des photos, au clic, et de
+     * la caméra, câblée une seule fois au premier groupe où elle est autorisée. Sans l'autorisation, un
+     * bandeau le dit.
+     */
+    private void refreshRights() {
+        circleRule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
+        if (circleRule.infoCircleWs(R.integer.IMAGE, false) && circleRule.getSizeRule() > 0) {
+            if (!cameraWired) {
+                // la caméra ne s'ouvre qu'avec son autorisation, demandée au clic
+                new fonctionModificationInterface(context, null).camera(parent.findViewById(R.id.include_camera),
+                        activityPermission.gate(addCamera, activityPermission.Kind.CAMERA), null, true, attachments);
+                cameraWired = true;
+            }
+        } else {
+            fonctionSnackBarService.make(context, context.getResources().getString(R.string.picker_image_no_authorise), Snackbar.LENGTH_LONG).show();
+        }
     }
 
     private void SendMediaContent() {
@@ -444,6 +477,7 @@ public class fragment_include_view_recyclerView_service {
     public adapterMessageGroup getAdapter(@Nullable RecyclerView messagesContainer) {
         if (adapter == null && messagesContainer != null) {
             adapter = new adapterMessageGroup(Objects.requireNonNull(context), this, expiry, preview, actions, messagesContainer);
+            adapter.setInterfaceOnLoadMoreListener(history);
         }
         return adapter;
     }

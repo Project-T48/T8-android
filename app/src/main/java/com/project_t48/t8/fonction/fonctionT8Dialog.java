@@ -883,15 +883,24 @@ public class fonctionT8Dialog extends AppCompatActivity {
      */
     public AlertDialog Popup_QuitteAction(@NonNull Activity activity, int titre_value, int message_value,
                                           @Nullable BackListener backListener) {
+        return Popup_QuitteAction(activity, titre_value, message_value, R.string.BackYesButton,
+                R.string.BackNoButton, backListener);
+    }
+
+    /**
+     * Comme {@link #Popup_QuitteAction(Activity, int, int, BackListener)}, avec les libellés des deux boutons.
+     */
+    public AlertDialog Popup_QuitteAction(@NonNull Activity activity, int titre_value, int message_value,
+                                          int yes_value, int no_value, @Nullable BackListener backListener) {
 
         alertDialog = CreateDialogForPopupType(R.style.AnimationTheme, android.graphics.Color.TRANSPARENT, R.drawable.info, R.color.color_Cyan_Light, titre_value, null, false);
         viewotherlayout = vi.inflate(R.layout.content_block_back, layoutContentPopup, false);
 
         button_yes = viewotherlayout.findViewById(R.id.buttonExit);
-        button_yes.setText(context.getResources().getText(R.string.BackYesButton));
+        button_yes.setText(context.getResources().getText(yes_value));
 
         button_no = viewotherlayout.findViewById(R.id.button_no);
-        button_no.setText(context.getResources().getText(R.string.BackNoButton));
+        button_no.setText(context.getResources().getText(no_value));
 
         message = viewotherlayout.findViewById(R.id.text_explication);
         message.setTextColor(context.getResources().getColor(R.color.color_Blue_Grey_var_3));

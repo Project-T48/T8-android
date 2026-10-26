@@ -138,8 +138,8 @@ public class fonctionUser {
 
                 final modelMedia mediaSelectedBrut = new modelMedia();
                 mediaSelectedBrut.setMediaType(enumRefMedia.simpleVideo);
-                // la durée est en millisecondes ; le reste de l'application la veut en minutes
-                mediaSelectedBrut.setSize(cursor.getLong(durationColumn) / 60000);
+                // la durée est en millisecondes ; le reste de l'application la veut en minutes, arrondies vers le haut
+                mediaSelectedBrut.setSize(fonctionCompilCircleRule.videoDurationMinutes(cursor.getLong(durationColumn)));
                 mediaSelectedBrut.setName(cursor.getString(nameColumn));
                 mediaSelectedBrut.setPath(path);
                 mediaSelectedBrut.setExtension(path.substring(path.lastIndexOf(".") + 1));

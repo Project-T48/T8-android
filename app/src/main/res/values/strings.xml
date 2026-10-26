@@ -452,4 +452,9 @@
         <item quantity="one">%d média non envoyé</item>
         <item quantity="other">%d médias non envoyés</item>
     </plurals>
+    <string name="item_menu_logout">Se déconnecter</string>
+    <string name="logout_title">Se déconnecter ?</string>
+    <string name="logout_message">Votre session et les clés de vos groupes seront effacées de cet appareil. Il faudra vous reconnecter pour retrouver vos discussions.</string>
+    <string name="logout_yes">Me déconnecter</string>
+    <string name="logout_no">Rester connecté</string>
 </resources>

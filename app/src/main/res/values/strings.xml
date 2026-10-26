@@ -558,4 +558,22 @@
     <string name="logout_message">Votre session et les clés de vos groupes seront effacées de cet appareil. Il faudra vous reconnecter pour retrouver vos discussions.</string>
     <string name="logout_yes">Me déconnecter</string>
     <string name="logout_no">Rester connecté</string>
+    <!-- Le temps écoulé ou restant (voir ElapsedText) : « 2 ans3 jours4 h 05 min 03 sec », ou une tranche -->
+    <plurals name="time_years">
+        <item quantity="one">%1$d an</item>
+        <item quantity="other">%1$d ans</item>
+    </plurals>
+    <plurals name="time_days">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
+    <string name="time_hours_short">%1$d h</string>
+    <string name="time_minutes_short">%1$d min</string>
+    <string name="time_seconds_short">%1$d sec</string>
+    <string name="time_less_than_month">Il y a moins d\'un mois</string>
+    <string name="time_less_than_day">Il y a moins d\'un jour</string>
+    <string name="time_less_than_hour">Il y a moins d\'une heure</string>
+    <string name="time_about_minute">Il y a 1 minute environ</string>
+    <string name="time_few_seconds">Il y a quelques secondes</string>
+    <string name="time_unspecified">Temps non spécifié</string>
 </resources>

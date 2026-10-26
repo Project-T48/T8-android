@@ -6,8 +6,6 @@ import static com.project_t48.t8.model.modelCommonWs.getMapMessageGroups;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.content.Context;
-import android.media.MediaMetadataRetriever;
-import android.net.Uri;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -34,9 +32,7 @@ import com.project_t48.t8.chat.ChatHistoryLoader;
 import com.project_t48.t8.chat.MediaPreviewPopup;
 import com.project_t48.t8.chat.MessageActions;
 import com.project_t48.t8.chat.MessageExpiry;
-import com.project_t48.t8.fonction.fonctionAttachMedia;
 import com.projectt48.T6.enums.enumLength;
-import com.projectt48.T6.enums.enumRefMedia;
 import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
@@ -44,18 +40,14 @@ import com.project_t48.t8.fonction.fonctionIdUtil;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionPreCachingLayoutManager;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
-import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelKeyGroupUser;
-import com.projectt48.T6.model.modelMedia;
 import com.projectt48.T6.model.modelMediaSend;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelReportedWsResponse;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
@@ -64,7 +56,7 @@ import java.util.Objects;
 /**
  * The type Fragment include view recycler view service.
  */
-public class fragment_include_view_recyclerView_service implements fonctionT8Dialog.ActionCamera {
+public class fragment_include_view_recyclerView_service {
 
     /**
      * La durée d'affichage d'un message, par auteur : celle de son cercle. Lue par les fils du flux comme
@@ -197,9 +189,11 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         message_user = rootInclude.findViewById(R.id.message_user);
         addMedia = mediaInclude.findViewById(R.id.add_media_content_by_gallery);
         addCamera = mediaInclude.findViewById(R.id.add_media_content_by_camera);
-        attachments = new AttachmentComposer(context, parent.findViewById(R.id.recyclerSendMediaContentMessage));
-        history = new ChatHistoryLoader(context, messagesContainer, this::getCurrentGroup, () -> adapter);
         actions = new MessageActions(context, this::getCurrentGroup);
+        attachments = new AttachmentComposer(context, parent.findViewById(R.id.recyclerSendMediaContentMessage),
+                this::getCurrentGroup,
+                (idGroup, idUser, idMessage) -> actions.record(idGroup, idUser, idMessage, "", true, Snackbar.LENGTH_SHORT));
+        history = new ChatHistoryLoader(context, messagesContainer, this::getCurrentGroup, () -> adapter);
         preview = new MediaPreviewPopup(context);
     }
 
@@ -356,7 +350,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         if (circleRule.infoCircleWs(R.integer.IMAGE, false) && circleRule.getSizeRule() > 0) {
             // la caméra ne s'ouvre qu'avec son autorisation, demandée au clic
             new fonctionModificationInterface(context, null).camera(parent.findViewById(R.id.include_camera),
-                    activityPermission.gate(addCamera, activityPermission.Kind.CAMERA), null, true, this);
+                    activityPermission.gate(addCamera, activityPermission.Kind.CAMERA), null, true, attachments);
         } else {
             fonctionSnackBarService.make(context, context.getResources().getString(R.string.picker_image_no_authorise), Snackbar.LENGTH_LONG).show();
         }
@@ -417,7 +411,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         // les pièces jointes affichées : celles du sélecteur comme celles de la caméra
         final ArrayList<modelMediaSend> list = attachments.snapshot();
 
-        sendMediaMessage(idMessagePresCall, list);
+        attachments.sendMedia(idMessagePresCall, list);
         idMessagePresCall = null;
 
         // les contrôles étaient rendus après l'attente des deux appels — une attente tenue sur
@@ -425,7 +419,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         // par le WebSocket : rien n'oblige l'utilisateur à patienter, un échec se dira par le
         // bandeau d'erreur
         new fonctionModificationInterface(context, null).camera(parent,
-                activityPermission.gate(addCamera, activityPermission.Kind.CAMERA), null, true, this::CameraAction);
+                activityPermission.gate(addCamera, activityPermission.Kind.CAMERA), null, true, attachments);
         new fonctionModificationInterface(context, null).ListenerPickerMedia(parent, null, true, true, attachments, R.color.color_Green, false);
         // les contrôles se rendent même sans liste de pièces jointes : sinon la saisie restait bloquée
         message_user.setEnabled(true); // on debloque les control
@@ -438,43 +432,6 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         assert imm != null;
         imm.hideSoftInputFromWindow(message_user.getWindowToken(), 0);
         attachments.clear();
-    }
-
-    /**
-     * Envoie un message qui porte ces médias : il est annoncé par le flux, les fichiers sont déposés,
-     * puis le message est enregistré. À appeler sur le fil d'affichage.
-     *
-     * <p>L'annonce précède le dépôt et part à tous les membres du groupe : elle ne porte que l'adresse
-     * distante où chaque fichier sera déposé ({@link fonctionAttachMedia#announcedMedias}), jamais le
-     * chemin du fichier sur ce téléphone. Chez le destinataire la ligne montre l'image d'erreur
-     * jusqu'à l'arrivée du fichier, puis se rafraîchit avec le message définitif que le dépôt envoie.
-     */
-    private void sendMediaMessage(@NonNull String idMessage, @NonNull ArrayList<modelMediaSend> medias) {
-        final String idGroup = getCurrentGroup().getIdGroup();
-        final String userId = fonctionUserPreferences.getIdUserCurrent();
-        final modelKeyGroupUser key = fonctionUserPreferences.getCommonKey(idGroup);
-        if (key == null) {
-            fonctionSnackBarService.make(context,
-                    context.getResources().getString(R.string.error_text_InsertMessage), Snackbar.LENGTH_SHORT).show();
-            return;
-        }
-        final String mainDir = fonctionAttachMedia.MAIN_DIR;
-        final String subDir = fonctionAttachMedia.subDir(idGroup, idMessage);
-
-        modelMessageGroup message = new modelMessageGroup();
-        message.setIdGroup(idGroup);
-        message.setIdMessage(idMessage);
-        // une copie à l'adresse distante : les objets de l'écran de saisie portent le chemin local, que le
-        // dépôt lit et que la réduction d'image modifie sur un autre fil pendant que le flux les sérialise
-        message.setMediaSends(fonctionAttachMedia.announcedMedias(userId, idGroup, idMessage, medias));
-        message.setIdUser(userId);
-        message.setDate(System.currentTimeMillis());
-        message.setMessage(null);
-        message.setKeyMessage(key.getPresCall());
-        webSocketHiF.sendMsgMessage(message);
-
-        new fonctionAttachMedia(context, message, mainDir, subDir, medias).send();
-        actions.record(idGroup, userId, idMessage, "", true, Snackbar.LENGTH_SHORT);
     }
 
     /**
@@ -508,82 +465,5 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
             if (messageGroup.getTagMessage() == enumWs.notificationMessageWs)
                 addMessageToGroup(messageGroup.getIdGroup(), false, messageGroup);
         }
-    }
-
-    /**
-     * Camera action.
-     *
-     * @param sendImmediately the send immediately
-     * @param media           the media
-     */
-    @Override
-    public void CameraAction(boolean sendImmediately, enumRefMedia mediaType, @Nullable File media) {
-        new Thread(() -> {
-            if (media == null) return;
-
-            modelMediaSend mediaContentSend = new modelMediaSend();
-            modelMedia mediaSelectedBrut = new modelMedia();
-
-            final String path = media.getAbsolutePath();
-            final int dot = path.lastIndexOf('.');
-            mediaSelectedBrut.setPath(path);
-            mediaSelectedBrut.setName(media.getName());
-            mediaSelectedBrut.setMediaType(mediaType);
-            // un fichier sans extension n'en déclare pas : substring(-1) levait une exception
-            mediaSelectedBrut.setExtension(dot >= 0 ? path.substring(dot) : "");
-            mediaContentSend.setDate(System.currentTimeMillis());
-            mediaContentSend.setIdSend(fonctionIdUtil.generate(enumLength.idMedium));
-
-            if (mediaType == enumRefMedia.simpleImage) {
-                // en Mo comme les médias du sélecteur (voir readImage) et la règle du cercle
-                mediaSelectedBrut.setSize(media.length() / (1024 * 1024));
-            } else if (mediaType == enumRefMedia.simpleVideo) {
-                MediaMetadataRetriever retriever = new MediaMetadataRetriever();
-                // en minutes comme les médias du sélecteur (voir readVideo)
-                long timeInMinute = 0;
-                try {
-                    retriever.setDataSource(Objects.requireNonNull(context), Uri.fromFile(media));
-                    final String time = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
-                    // une durée absente ou illisible donne une vidéo sans durée, non une exception
-                    if (time != null) timeInMinute = fonctionCompilCircleRule.videoDurationMinutes(Long.parseLong(time));
-                } catch (RuntimeException ignored) {
-                } finally {
-                    try {
-                        retriever.release();
-                    } catch (IOException ignored) {
-                    }
-                }
-                mediaSelectedBrut.setSize(timeInMinute);
-            }
-            mediaContentSend.setMediaSelectedBrut(mediaSelectedBrut);
-
-            fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
-
-            if ((mediaType == enumRefMedia.simpleImage && circleRule.infoCircleWs(R.integer.IMAGE, false))
-                    || (mediaType == enumRefMedia.simpleVideo && circleRule.infoCircleWs(R.integer.VIDEO, false))) {
-                boolean compress = fonctionUserPreferences.getCompressImage();
-                // image : Mo contre une règle en Mo ; vidéo : minutes contre une règle en millisecondes, ramenée en minutes
-                if ((mediaSelectedBrut.getSize() <= circleRule.getSizeRule() && mediaType == enumRefMedia.simpleImage)
-                        || (mediaSelectedBrut.getSize() <= circleRule.getVideoDurationRuleMinutes() && mediaType == enumRefMedia.simpleVideo)
-                        || (mediaType == enumRefMedia.simpleImage && compress)) {
-                    if (sendImmediately) {
-                        // envoi immédiat : un message qui ne porte que ce média, sans toucher aux pièces
-                        // jointes en cours de rédaction
-                        final ArrayList<modelMediaSend> alone = new ArrayList<>();
-                        alone.add(mediaContentSend);
-                        fonctionCallHandlerSecure.runOnUiThread(() -> {
-                            if (getCurrentGroup() == null) return;
-                            sendMediaMessage(fonctionIdUtil.generate(enumLength.idMedium), alone);
-                        });
-                    } else {
-                        fonctionCallHandlerSecure.runOnUiThread(() -> attachments.addFromCamera(mediaContentSend));
-                    }
-                } else {
-                    fonctionCallHandlerSecure.runOnUiThread(() -> fonctionSnackBarService.make(context, context.getResources().getString(R.string.picker_max_size_error_start), Snackbar.LENGTH_LONG).show());
-                }
-            } else {
-                fonctionCallHandlerSecure.runOnUiThread(() -> fonctionSnackBarService.make(context, context.getResources().getString(R.string.picker_Camera_media_no_authorise), Snackbar.LENGTH_SHORT).show());
-            }
-        }).start();
     }
 }

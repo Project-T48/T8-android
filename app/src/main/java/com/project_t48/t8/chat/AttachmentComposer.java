@@ -1,6 +1,8 @@
 package com.project_t48.t8.chat;
 
 import android.content.Context;
+import android.media.MediaMetadataRetriever;
+import android.net.Uri;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -8,20 +10,34 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.snackbar.Snackbar;
+import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterPicker;
 import com.project_t48.t8.adapter.adapterSendMediaContent;
+import com.project_t48.t8.fonction.fonctionAttachMedia;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
+import com.project_t48.t8.fonction.fonctionCompilCircleRule;
 import com.project_t48.t8.fonction.fonctionIdUtil;
 import com.project_t48.t8.fonction.fonctionPickerSelect;
+import com.project_t48.t8.fonction.fonctionSnackBarService;
+import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T6.enums.enumLength;
+import com.projectt48.T6.enums.enumRefMedia;
+import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T6.model.modelKeyGroupUser;
 import com.projectt48.T6.model.modelMedia;
 import com.projectt48.T6.model.modelMediaSend;
+import com.projectt48.T6.model.modelMessageGroup;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
 /**
  * Les pièces jointes du message en cours de rédaction : la bande de vignettes au-dessus de la saisie,
@@ -30,8 +46,25 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>La liste des vignettes appartient à cette classe, jamais à une autre conversation ; elle ne bouge
  * que sur le fil d'affichage. Les pièces jointes ne suivent pas l'utilisateur d'un groupe à l'autre.
  */
-public final class AttachmentComposer implements fonctionPickerSelect.FonctionPickerResult {
+public final class AttachmentComposer implements fonctionPickerSelect.FonctionPickerResult, fonctionT8Dialog.ActionCamera {
 
+    /**
+     * Ce que le contrôleur fait une fois les médias d'un message annoncés et leur dépôt lancé.
+     */
+    public interface Listener {
+        /**
+         * Il reste à enregistrer le message sur le serveur ; son échec seul intéresse l'écran.
+         */
+        void onMediaMessageSent(@NonNull String idGroup, @NonNull String idUser, @NonNull String idMessage);
+    }
+
+    /**
+     * Rendu par {@link #release()} : un rappel de la caméra qui arrive après ne touche plus l'écran.
+     */
+    @Nullable
+    private volatile Context context;
+    private final Supplier<modelGroup> currentGroup;
+    private final Listener listener;
     private final RecyclerView strip;
     private final adapterSendMediaContent tiles;
     /**
@@ -41,13 +74,25 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             new PickerAttachments(() -> fonctionIdUtil.generate(enumLength.idMedium));
 
     /**
-     * @param strip la bande de vignettes
+     * @param strip        la bande de vignettes
+     * @param currentGroup le groupe affiché, ou {@code null}
      */
-    public AttachmentComposer(@NonNull Context context, @NonNull RecyclerView strip) {
+    public AttachmentComposer(@NonNull Context context, @NonNull RecyclerView strip,
+                              @NonNull Supplier<modelGroup> currentGroup, @NonNull Listener listener) {
+        this.context = context;
+        this.currentGroup = currentGroup;
+        this.listener = listener;
         this.strip = strip;
         this.tiles = new adapterSendMediaContent(context);
         strip.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
         strip.setAdapter(tiles);
+    }
+
+    /**
+     * Rend le contexte : ni un rappel de la caméra ni un bandeau d'erreur ne touche plus l'écran.
+     */
+    public void release() {
+        context = null;
     }
 
     /**
@@ -117,5 +162,136 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             tiles.add(added);
         }
         strip.setVisibility(View.VISIBLE);
+    }
+
+    /**
+     * Envoie un message qui porte ces médias : il est annoncé par le flux, les fichiers sont déposés,
+     * puis le message est enregistré. À appeler sur le fil d'affichage.
+     *
+     * <p>L'annonce précède le dépôt et part à tous les membres du groupe : elle ne porte que l'adresse
+     * distante où chaque fichier sera déposé ({@link fonctionAttachMedia#announcedMedias}), jamais le
+     * chemin du fichier sur ce téléphone. Chez le destinataire la ligne montre l'image d'erreur
+     * jusqu'à l'arrivée du fichier, puis se rafraîchit avec le message définitif que le dépôt envoie.
+     */
+    public void sendMedia(@NonNull String idMessage, @NonNull ArrayList<modelMediaSend> medias) {
+        final Context ctx = context;
+        final modelGroup group = currentGroup.get();
+        if (ctx == null || group == null) return;
+
+        final String idGroup = group.getIdGroup();
+        final String userId = fonctionUserPreferences.getIdUserCurrent();
+        final modelKeyGroupUser key = fonctionUserPreferences.getCommonKey(idGroup);
+        if (key == null) {
+            showError(R.string.error_text_InsertMessage, Snackbar.LENGTH_SHORT);
+            return;
+        }
+        final String mainDir = fonctionAttachMedia.MAIN_DIR;
+        final String subDir = fonctionAttachMedia.subDir(idGroup, idMessage);
+
+        modelMessageGroup message = new modelMessageGroup();
+        message.setIdGroup(idGroup);
+        message.setIdMessage(idMessage);
+        // une copie à l'adresse distante : les objets de l'écran de saisie portent le chemin local, que le
+        // dépôt lit et que la réduction d'image modifie sur un autre fil pendant que le flux les sérialise
+        message.setMediaSends(fonctionAttachMedia.announcedMedias(userId, idGroup, idMessage, medias));
+        message.setIdUser(userId);
+        message.setDate(System.currentTimeMillis());
+        message.setMessage(null);
+        message.setKeyMessage(key.getPresCall());
+        webSocketHiF.sendMsgMessage(message);
+
+        new fonctionAttachMedia(ctx, message, mainDir, subDir, medias).send();
+        listener.onMediaMessageSent(idGroup, userId, idMessage);
+    }
+
+    /**
+     * Un média vient d'être pris par la caméra : il est mesuré hors du fil d'affichage, jugé d'après la
+     * règle du cercle, puis joint au message en cours — ou envoyé seul si la caméra l'a demandé.
+     *
+     * @param sendImmediately envoyer le média dans un message à lui, sans toucher aux pièces jointes
+     * @param mediaType       image ou vidéo
+     * @param media           le fichier, ou {@code null} si la prise a échoué
+     */
+    @Override
+    public void CameraAction(boolean sendImmediately, enumRefMedia mediaType, @Nullable File media) {
+        final Context ctx = context;
+        if (ctx == null) return;
+
+        new Thread(() -> {
+            if (media == null) return;
+
+            modelMediaSend mediaContentSend = new modelMediaSend();
+            modelMedia mediaSelectedBrut = new modelMedia();
+
+            final String path = media.getAbsolutePath();
+            mediaSelectedBrut.setPath(path);
+            mediaSelectedBrut.setName(media.getName());
+            mediaSelectedBrut.setMediaType(mediaType);
+            // un fichier sans extension n'en déclare pas
+            mediaSelectedBrut.setExtension(CameraMediaRules.extensionOf(path));
+            mediaContentSend.setDate(System.currentTimeMillis());
+            mediaContentSend.setIdSend(fonctionIdUtil.generate(enumLength.idMedium));
+
+            if (mediaType == enumRefMedia.simpleImage) {
+                // en Mo comme les médias du sélecteur (voir readImage) et la règle du cercle
+                mediaSelectedBrut.setSize(media.length() / (1024 * 1024));
+            } else if (mediaType == enumRefMedia.simpleVideo) {
+                MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+                // en minutes comme les médias du sélecteur (voir readVideo)
+                long timeInMinute = 0;
+                try {
+                    retriever.setDataSource(ctx, Uri.fromFile(media));
+                    final String time = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+                    // une durée absente ou illisible donne une vidéo sans durée, non une exception
+                    if (time != null) timeInMinute = fonctionCompilCircleRule.videoDurationMinutes(Long.parseLong(time));
+                } catch (RuntimeException ignored) {
+                } finally {
+                    try {
+                        retriever.release();
+                    } catch (IOException ignored) {
+                    }
+                }
+                mediaSelectedBrut.setSize(timeInMinute);
+            }
+            mediaContentSend.setMediaSelectedBrut(mediaSelectedBrut);
+
+            final fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
+            final Long size = mediaSelectedBrut.getSize();
+            // image : Mo contre une règle en Mo ; vidéo : minutes contre une règle en millisecondes, ramenée en minutes
+            final CameraMediaRules.Verdict verdict = CameraMediaRules.check(mediaType, size != null ? size : 0L,
+                    circleRule.infoCircleWs(R.integer.IMAGE, false), circleRule.infoCircleWs(R.integer.VIDEO, false),
+                    circleRule.getSizeRule(), circleRule.getVideoDurationRuleMinutes(),
+                    fonctionUserPreferences.getCompressImage());
+
+            switch (verdict) {
+                case ACCEPTED -> {
+                    if (sendImmediately) {
+                        // envoi immédiat : un message qui ne porte que ce média, sans toucher aux pièces
+                        // jointes en cours de rédaction
+                        final ArrayList<modelMediaSend> alone = new ArrayList<>();
+                        alone.add(mediaContentSend);
+                        fonctionCallHandlerSecure.runOnUiThread(() -> {
+                            if (currentGroup.get() == null) return;
+                            sendMedia(fonctionIdUtil.generate(enumLength.idMedium), alone);
+                        });
+                    } else {
+                        fonctionCallHandlerSecure.runOnUiThread(() -> addFromCamera(mediaContentSend));
+                    }
+                }
+                case TOO_LARGE -> fonctionCallHandlerSecure.runOnUiThread(
+                        () -> showError(R.string.picker_max_size_error_start, Snackbar.LENGTH_LONG));
+                case NOT_ALLOWED -> fonctionCallHandlerSecure.runOnUiThread(
+                        () -> showError(R.string.picker_Camera_media_no_authorise, Snackbar.LENGTH_SHORT));
+            }
+        }).start();
+    }
+
+    /**
+     * Dit un échec dans le bandeau, si l'écran existe encore.
+     */
+    private void showError(int text, int duration) {
+        final Context ctx = context;
+        if (ctx == null) return;
+        fonctionSnackBarService.make(ctx, ctx.getResources().getString(text), duration).show();
     }
 }

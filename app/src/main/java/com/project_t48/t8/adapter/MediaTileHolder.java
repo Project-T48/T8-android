@@ -5,11 +5,13 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.cardview.widget.CardView;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
@@ -43,6 +45,8 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     private final TextView badge;
     @NonNull
     private final TextView title;
+    @NonNull
+    private final ProgressBar progress;
 
     public MediaTileHolder(@NonNull ViewGroup parent) {
         super(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_media_tile, parent, false));
@@ -50,6 +54,7 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
         thumb = itemView.findViewById(R.id.media_thumb);
         badge = itemView.findViewById(R.id.media_badge);
         title = itemView.findViewById(R.id.media_title);
+        progress = itemView.findViewById(R.id.media_progress);
     }
 
     private int px(int dp) {
@@ -101,6 +106,26 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
         return this;
     }
 
+    /**
+     * La tuile ne se touche pas : une pièce jointe se voit, elle n'a pas d'action.
+     */
+    @NonNull
+    public MediaTileHolder inert() {
+        tile.setClickable(false);
+        tile.setFocusable(false);
+        return this;
+    }
+
+    /**
+     * Décrit la vignette aux lecteurs d'écran ; sans description elle reste muette.
+     */
+    @NonNull
+    public MediaTileHolder describeThumb(@StringRes int description) {
+        thumb.setContentDescription(itemView.getContext().getString(description));
+        thumb.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        return this;
+    }
+
     @NonNull
     public CardView tile() {
         return tile;
@@ -117,6 +142,16 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
 
     public void setBadge(@Nullable CharSequence text) {
         badge.setText(text);
+    }
+
+    /**
+     * L'avancement d'un envoi, en pour cent : la barre couvre la vignette tant que l'envoi avance, et
+     * disparaît quand il n'a pas commencé.
+     */
+    public void setProgress(int percent) {
+        final boolean sending = percent > 0;
+        Views.setVisible(progress, sending);
+        if (sending) progress.setProgress(percent);
     }
 
     /**

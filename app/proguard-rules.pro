@@ -47,3 +47,20 @@
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }
+
+# ---------------------------------------------------------------------------------------------
+# Classes absentes d'Android que les bibliothèques maison ne touchent que sur des chemins que T8
+# n'emprunte pas. R8 échoue sur toute référence manquante, même jamais exécutée.
+#  - commons-compress : zstd, brotli et xz sont des compresseurs facultatifs ; T7 chiffre sans
+#    compression (setCompress(false)), seuls gzip et deflate du JDK servent.
+#  - snakeyaml : java.beans n'est lu que pour peupler des JavaBeans ; modelUnify ne charge que des
+#    documents en Map / List.
+#  - javax.xml.stream : modelUnify teste en StAX qu'un texte commençant par « < » est du XML.
+#    ATTENTION : Android n'a pas StAX. Ce -dontwarn ne fait que taire le build ; un message dont
+#    le texte commence par « < » reste à traiter côté modelUnify (voir EncryptionClasspathTest).
+# ---------------------------------------------------------------------------------------------
+-dontwarn com.github.luben.zstd.**
+-dontwarn org.brotli.dec.**
+-dontwarn org.tukaani.xz.**
+-dontwarn java.beans.**
+-dontwarn javax.xml.stream.**

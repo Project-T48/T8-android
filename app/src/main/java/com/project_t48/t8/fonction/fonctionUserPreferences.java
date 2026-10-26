@@ -347,8 +347,9 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Applique une modification de profil reçue du flux : le nom et la signature vivent dans le
-     * profil en mémoire, la lecture du 13e cercle dans les données conservées de l'utilisateur.
+     * Applique une modification de profil reçue du flux : le nom, la signature et l'adresse de la
+     * photo vivent dans le profil en mémoire, la lecture du 13e cercle dans les données conservées de
+     * l'utilisateur.
      *
      * <p>Le profil en mémoire seulement : appelée depuis un rappel du flux, cette méthode ne doit
      * rien demander au serveur ni attendre.
@@ -365,6 +366,17 @@ public class fonctionUserPreferences {
             case signature: {
                 final modelUserWs known = modelCommonWs.getKnownUser(idUser);
                 if (known != null) known.setSignature(modelUserUpdate.getValueUpdate());
+                break;
+            }
+            case photo: {
+                final modelUserWs known = modelCommonWs.getKnownUser(idUser);
+                if (known != null) known.setPhotoUser(modelUserUpdate.getValueUpdate());
+                // L'avatar rangé en mémoire est celui de l'ancienne photo, ou l'image « introuvable » que
+                // l'écran a posée faute de photo : oublié, il est retéléchargé à l'affichage suivant, depuis
+                // la nouvelle adresse. Le cache disque de Glide est clé par adresse : rien à purger tant
+                // que l'adresse change, comme au premier dépôt ; un futur changement de photo devra donc
+                // déposer sous un autre nom de fichier, sans quoi Glide resservirait l'ancienne image.
+                modelCommonWs.removeImageUser(idUser);
                 break;
             }
             case read13Circle:

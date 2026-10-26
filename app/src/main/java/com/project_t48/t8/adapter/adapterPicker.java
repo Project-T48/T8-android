@@ -2,7 +2,6 @@ package com.project_t48.t8.adapter;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.net.Uri;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
@@ -13,17 +12,18 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.model.PickerItem;
 import com.projectt48.T6.enums.enumRefMedia;
 import com.projectt48.T6.model.modelMedia;
 
-
-import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The type Adapter picker.
+ * La grille du sélecteur de médias : une tuile par photo ou vidéo du téléphone, la vidéo plus grande et plus
+ * arrondie que la photo. La vignette vient de Glide (qui tire aussi une image d'une vidéo), la sélection
+ * colore la carte et le badge, et le toucher est annoncé à un {@link PickerSelectionListener}.
  */
-public class adapterPicker extends RecyclerView.Adapter {
+public class adapterPicker extends RecyclerView.Adapter<MediaTileHolder> {
     /**
      * Le côté, en pixels, des vignettes décodées : la grille les montre à une centaine de dp.
      */
@@ -36,70 +36,44 @@ public class adapterPicker extends RecyclerView.Adapter {
     private static final int VIDEO_WIDTH_DP = 125, VIDEO_HEIGHT_DP = 175, VIDEO_TITLE_DP = 50,
             VIDEO_RADIUS_DP = 25;
     /**
-     * The List.
+     * Les deux types de tuile.
      */
-    private final List<selected> list;
-    /**
-     * The Img.
-     */
-    private static final int IMG = 0, /**
-     * The Vid.
-     */
-    VID = 1;
-    /**
-     * The Listener.
-     */
-    protected PickerSelectionListener listener;
+    private static final int IMG = 0, VID = 1;
+
+    @NonNull
+    private final List<PickerItem> list;
+    @NonNull
+    private final PickerSelectionListener listener;
 
     /**
-     * Instantiates a new Adapter picker.
-     *
-     * @param activityContext the activity context
-     * @param group_modelList the group model list
-     * @param view            the view
-     * @param listener        the listener
+     * @param items    les médias déjà proposés ; la liste est celle de l'adaptateur, {@link #add} la complète
+     * @param listener reçoit le toucher d'une tuile
      */
-    public adapterPicker(Context activityContext, ArrayList<selected> group_modelList,
-                         RecyclerView view, PickerSelectionListener listener) {
-        this.list = group_modelList;
+    public adapterPicker(@NonNull List<PickerItem> items, @NonNull PickerSelectionListener listener) {
+        this.list = items;
         this.listener = listener;
     }
 
     /**
-     * Add.
-     *
-     * @param item the item
+     * Ajoute des médias à la fin de la grille.
      */
-    public void add(@NonNull ArrayList<selected> item) {
+    public void add(@NonNull List<PickerItem> items) {
         final int start = this.list.size();
-        this.list.addAll(item);
-        notifyItemRangeInserted(start, item.size());
+        this.list.addAll(items);
+        notifyItemRangeInserted(start, items.size());
     }
 
     /**
-     * Gets item.
-     *
-     * @param position the position
-     * @return the item
+     * Le média à cette place, ou {@code null} hors de la grille.
      */
     @Nullable
-    public selected getItem(int position) {
-        if (list != null && position >= 0 && position < list.size()) {
-            return list.get(position);
-        }
-        return null;
+    public PickerItem getItem(int position) {
+        return position >= 0 && position < list.size() ? list.get(position) : null;
     }
 
-    /**
-     * On create view holder recycler view . view holder.
-     *
-     * @param parent   the parent
-     * @param viewType the view type
-     * @return the recycler view . view holder
-     */
     @NonNull
     @Override
-    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+    public MediaTileHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         switch (viewType) {
             case IMG:
                 return new MediaTileHolder(parent).size(PHOTO_WIDTH_DP, PHOTO_HEIGHT_DP)
@@ -111,56 +85,42 @@ public class adapterPicker extends RecyclerView.Adapter {
             default:
                 throw new IllegalStateException("type de ligne inconnu : " + viewType);
         }
-
     }
 
     /**
-     * Les vidéos ont leur propre ligne : sans ce type, toutes les lignes étaient créées pour une image.
-     *
-     * @param position the position
-     * @return the item view type
+     * Les vidéos ont leur propre tuile, plus grande que celle des photos.
      */
     @Override
     public int getItemViewType(int position) {
-        final selected item = getItem(position);
-        return item != null && item.getMediaSelectedBrut() != null
-                && item.getMediaSelectedBrut().getMediaType() == enumRefMedia.simpleVideo ? VID : IMG;
-    }
-
-    /**
-     * On bind view holder.
-     *
-     * @param holder   the holder
-     * @param position the position
-     */
-    public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, int position) {
-        final selected selected = getItem(position);
-        if (selected == null || selected.getMediaSelectedBrut() == null) return;
-        bindTile((MediaTileHolder) holder, selected);
+        final PickerItem item = getItem(position);
+        return item != null && item.getMedia().getMediaType() == enumRefMedia.simpleVideo ? VID : IMG;
     }
 
     @Override
-    public void onViewRecycled(@NonNull RecyclerView.ViewHolder holder) {
-        super.onViewRecycled(holder);
-        // le bitmap est rendu : la tuile recyclée ne montre pas la vignette d'une autre
-        ((MediaTileHolder) holder).clearThumbnail();
+    public void onBindViewHolder(@NonNull MediaTileHolder holder, int position) {
+        final PickerItem item = getItem(position);
+        if (item == null) return;
+        bindTile(holder, item);
     }
 
-    /**
-     * Gets item count.
-     *
-     * @return the item count
-     */
+    @Override
+    public void onViewRecycled(@NonNull MediaTileHolder holder) {
+        super.onViewRecycled(holder);
+        // le bitmap est rendu : la tuile recyclée ne montre pas la vignette d'une autre
+        holder.clearThumbnail();
+    }
+
+    @Override
     public int getItemCount() {
-        return list != null ? list.size() : 0;
+        return list.size();
     }
 
     /**
      * Lie la tuile d'une photo ou d'une vidéo : sa vignette (Glide tire une image de la vidéo), son nom,
      * sa taille ou sa durée en badge, et la couleur de sa sélection.
      */
-    private void bindTile(@NonNull MediaTileHolder holder, @NonNull selected selected) {
-        final modelMedia item = selected.getMediaSelectedBrut();
+    private void bindTile(@NonNull MediaTileHolder holder, @NonNull PickerItem pickerItem) {
+        final modelMedia item = pickerItem.getMedia();
         holder.showLocalThumbnail(item.getPath(), THUMBNAIL_SIZE, R.drawable.bug_t8_black_192x192);
 
         // la position se lit au clic : la grille a pu changer depuis la liaison
@@ -171,8 +131,7 @@ public class adapterPicker extends RecyclerView.Adapter {
         });
         holder.setTitle(item.getName());
         holder.setBadge(String.valueOf(item.getSize()));
-        applySelection(holder.tile(), holder.badge(), selected.isSelected());
-        selected.setAnimation(false);
+        applySelection(holder.tile(), holder.badge(), pickerItem.isSelected());
     }
 
     /**
@@ -186,100 +145,5 @@ public class adapterPicker extends RecyclerView.Adapter {
         cardView.setCardBackgroundColor(ContextCompat.getColor(context, selected ? R.color.color_Red_Light : R.color.color_Blue_Grey_var_3));
         size.setBackgroundTintList(ColorStateList.valueOf(
                 ContextCompat.getColor(context, selected ? R.color.color_light_Blue : R.color.color_Blue_Grey_var_3)));
-    }
-
-    /**
-     * The type Selected.
-     */
-    public static class selected {
-        boolean selected;
-        /**
-         * The Animation.
-         */
-        boolean animation;
-        Uri uri;
-        /**
-         * The Selected.
-         */
-        private modelMedia mediaSelectedBrut;
-        private String urlBitmap, idItem;
-
-        public modelMedia getMediaSelectedBrut() {
-            return mediaSelectedBrut;
-        }
-
-        public void setMediaSelectedBrut(modelMedia mediaSelectedBrut) {
-            this.mediaSelectedBrut = mediaSelectedBrut;
-        }
-
-        /**
-         * Gets uri.
-         *
-         * @return the uri
-         */
-        public Uri getUri() {
-            return uri;
-        }
-
-        /**
-         * Sets uri.
-         *
-         * @param uri the uri
-         */
-        public void setUri(Uri uri) {
-            this.uri = uri;
-        }
-
-        /**
-         * Gets bitmap.
-         *
-         * @return the bitmap
-         */
-        public String getBitmap() {
-            return urlBitmap;
-        }
-
-        public void setBitmap(String urlBitmap) {
-            this.urlBitmap = urlBitmap;
-        }
-
-        public boolean isAnimation() {
-            return animation;
-        }
-
-        /**
-         * Sets animation.
-         *
-         * @param animation the animation
-         */
-        public void setAnimation(boolean animation) {
-            this.animation = animation;
-        }
-
-        /**
-         * Is selected boolean.
-         *
-         * @return the boolean
-         */
-        public boolean isSelected() {
-            return selected;
-        }
-
-        /**
-         * Sets selected.
-         *
-         * @param selected the selected
-         */
-        public void setSelected(boolean selected) {
-            this.selected = selected;
-        }
-
-        public String getIdItem() {
-            return idItem;
-        }
-
-        public void setIdItem(String idItem) {
-            this.idItem = idItem;
-        }
     }
 }

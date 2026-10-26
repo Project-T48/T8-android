@@ -14,7 +14,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityPermission;
-import com.project_t48.t8.adapter.adapterPicker;
 import com.project_t48.t8.adapter.adapterSendMediaContent;
 import com.project_t48.t8.fonction.fonctionAttachMedia;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
@@ -25,6 +24,7 @@ import com.project_t48.t8.fonction.fonctionPickerSelect;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.model.PickerItem;
 import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumRefMedia;
@@ -238,17 +238,17 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
      * @param remove         inutilisé : le sélecteur le laisse à {@code null}
      */
     @Override
-    public void PickerResult(@Nullable ConcurrentHashMap<String, adapterPicker.selected> multipleSelect, Boolean remove) {
+    public void PickerResult(@Nullable ConcurrentHashMap<String, PickerItem> multipleSelect, Boolean remove) {
         // la liste des pièces jointes ne bouge que sur le fil d'affichage : le sélecteur répond depuis ses fils
         fonctionCallHandlerSecure.runOnUiThread(() -> applyPickerResult(multipleSelect));
     }
 
-    private void applyPickerResult(@Nullable ConcurrentHashMap<String, adapterPicker.selected> multipleSelect) {
+    private void applyPickerResult(@Nullable ConcurrentHashMap<String, PickerItem> multipleSelect) {
         if (multipleSelect == null || multipleSelect.isEmpty()) return;
 
         final Map<String, modelMedia> table = new LinkedHashMap<>();
-        for (Map.Entry<String, adapterPicker.selected> entry : multipleSelect.entrySet()) {
-            table.put(entry.getKey(), entry.getValue().getMediaSelectedBrut());
+        for (Map.Entry<String, PickerItem> entry : multipleSelect.entrySet()) {
+            table.put(entry.getKey(), entry.getValue().getMedia());
         }
         for (modelMediaSend added : fromPicker.added(table)) {
             tiles.add(added);

@@ -111,6 +111,10 @@ dependencies {
     // la main avec Camera2, dans le paquet camera. Migrer vers CameraX reste possible — ce serait
     // une réécriture, pas un changement de dépendance.
 
+    // Les tests qui tournent sur la JVM, sans appareil : les parties pures (formats, règles). Rien ici
+    // ne remplace un essai sur appareil — une vue, une ressource ou Glide ne s'y exécutent pas.
+    testImplementation 'junit:junit:4.13.2'
+
     androidTestImplementation 'androidx.test.ext:junit:1.3.0'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
 }

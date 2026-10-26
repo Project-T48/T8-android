@@ -31,6 +31,8 @@ import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.NightMode;
+import com.project_t48.t8.fonction.ReportedText;
+import com.project_t48.t8.fonction.StringSource;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
@@ -253,23 +255,17 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
                         // réponse ; l'affichage, lui, revient sur le fil d'affichage
                         t8Call.run(() -> {
                             final var reportedUser = getUserService(idReported);
-                            final String text = context.getResources().getStringArray(R.array.value_reported_finish)[0]
-                                    + (reportedUser != null ? reportedUser.getName() : "")
-                                    + context.getResources().getStringArray(R.array.value_reported_finish)[1];
+                            final String text = context.getString(R.string.reported_other_user,
+                                    reportedUser != null ? reportedUser.getName() : "");
                             fonctionCallHandlerSecure.runOnUiThread(() ->
                                     fonctionSnackBarService.make(context, text, Snackbar.LENGTH_SHORT).show());
                         });
                     } else {
                         // on regarde combient de signalement possede  l'user en ajoutant son signalement a la liste
-                        String duration = String.valueOf(fonctionUser.timeReported(modelCommonWs.getReportModelIdUser(fonctionUserPreferences.getIdUserCurrent())));
-
-                        if (Integer.parseInt(duration) != -1)
-                            duration = Integer.parseInt(duration) / 24 + "jour(s) .";
-                        else duration = " à vie .";
+                        final int banHours = fonctionUser.timeReported(modelCommonWs.getReportModelIdUser(fonctionUserPreferences.getIdUserCurrent()));
 
                         // sans le nom du signaleur ; la durée suit désormais la phrase qui l'annonce
-                        textMessage = context.getResources().getStringArray(R.array.value_reported)[1] + "\n"
-                                + context.getResources().getStringArray(R.array.value_reported_finish)[3] + duration;
+                        textMessage = ReportedText.exit(StringSource.of(context), banHours);
                         // deux chemins peuvent y mener (le décompte, ou le repli ci-dessous) : une fois suffit
                         final AtomicBoolean exited = new AtomicBoolean(false);
                         Runnable exitApp = () -> {
@@ -289,7 +285,7 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
                                     exitApp.run();
                                     return;
                                 }
-                                new fonctionT8Dialog(context).dialogTimerCount(10, context.getResources().getStringArray(R.array.value_reported)[0], textMessage, true, exitApp);
+                                new fonctionT8Dialog(context).dialogTimerCount(10, context.getString(R.string.reported_title), textMessage, true, exitApp);
                             } catch (RuntimeException e) {
                                 exitApp.run();
                             }

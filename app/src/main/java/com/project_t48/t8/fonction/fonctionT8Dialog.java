@@ -54,7 +54,6 @@ import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityFirst;
-import com.project_t48.t8.adapter.adapterGroupT8;
 import com.project_t48.t8.adapter.adapterListError;
 import com.project_t48.t8.adapter.adapterPickerColor;
 import com.project_t48.t8.adapter.publicinfo.PublicInfoAdapter;
@@ -79,6 +78,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * The type Fonction t 8 dialog.
@@ -759,17 +759,17 @@ public class fonctionT8Dialog extends AppCompatActivity {
     }
 
     /**
-     * Popup group first action.
+     * Demande confirmation, puis fait quitter le groupe.
      *
-     * @param group          the group
-     * @param adapterGroupT8 the adapter group t 8
-     * @param positionItem   the position item
-     * @param displayError   the display error
+     * @param group   le groupe à quitter
+     * @param onLeft  appelé quand le serveur a accepté le départ ; la liste y retire la ligne du groupe
+     *                (par son identifiant : la position qu'elle avait au clic a pu changer pendant
+     *                l'attente de la réponse)
+     * @param onError appelé avec le texte à dire quand le départ échoue
      */
     public void PopupGroupFirstAction(@NonNull modelGroup group,
-                                      adapterGroupT8 adapterGroupT8,
-                                      int positionItem,
-                                      fonctionSecureDataForSQL.displayError displayError) {
+                                      @Nullable Runnable onLeft,
+                                      @Nullable Consumer<String> onError) {
 
         int titre_value;
         String message_value;
@@ -802,14 +802,14 @@ public class fonctionT8Dialog extends AppCompatActivity {
 
                         @Override
                         public void onSuccess(String code) {
-                            if (adapterGroupT8 != null) adapterGroupT8.removeItem(positionItem);
+                            if (onLeft != null) onLeft.run();
                             alertDialog.cancel();
                         }
 
                         @Override
                         public void onFailure(@Nullable String raison) {
-                            if (displayError != null) {
-                                displayError.DisplayError(context.getString(R.string.error_text_url_server));
+                            if (onError != null) {
+                                onError.accept(context.getString(R.string.error_text_url_server));
                             }
                             alertDialog.cancel();
                         }

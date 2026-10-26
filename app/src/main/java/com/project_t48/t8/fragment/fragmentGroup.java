@@ -19,13 +19,13 @@ import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityCreateConnectionCompte;
-import com.project_t48.t8.adapter.adapterGroupT8;
+import com.project_t48.t8.adapter.GroupRowActions;
+import com.project_t48.t8.adapter.GroupListAdapter;
 import com.project_t48.t8.adapter.adapterViewPagerGroupSelect;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfaceActionFragmentGroup;
-import com.project_t48.t8.interfaces.interfaceActionGroup;
 import com.project_t48.t8.service.serviceGroup;
 import com.projectt48.T6.model.modelGroup;
 import com.project_t48.t8.webSocket.webSocketHiF;
@@ -36,7 +36,7 @@ import java.util.Objects;
 /**
  * The type Fragment group.
  */
-public class fragmentGroup extends Fragment implements interfaceActionGroup, interfaceActionFragmentGroup {
+public class fragmentGroup extends Fragment implements GroupRowActions.Host, interfaceActionFragmentGroup {
 
     /**
      * La clé de l'identifiant du groupe à ouvrir, dans l'intention envoyée à {@code serviceGroup}.
@@ -117,11 +117,7 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
         // l'attache vivait dans le constructeur : chaque « new fragmentGroup() » prenait la place du
         // fragment affiché avant même d'être ajouté à l'écran
         webSocketHiF.attachListenerFragmentGroup(this);
-        adapter = new adapterViewPagerGroupSelect(getActivity(), this, (message) -> {
-            getActivity().runOnUiThread(() ->
-                    fonctionSnackBarService.make(getContext(), message, Snackbar.LENGTH_LONG).show()
-            );
-        });
+        adapter = new adapterViewPagerGroupSelect(requireActivity(), this);
     }
 
     /**
@@ -190,10 +186,10 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
         final adapterViewPagerGroupSelect pages = adapter;
         if (pages == null) return;
         if (!Objects.equals(current, group.getIdUser())) {
-            final adapterGroupT8 groups = pages.forTag(type);
+            final GroupListAdapter groups = pages.forTag(type);
             if (groups != null) groups.addGroup(group, type);
         } else {
-            final adapterGroupT8 groups = pages.forTag(enumRefKeyCommon.Suivi);
+            final GroupListAdapter groups = pages.forTag(enumRefKeyCommon.Suivi);
             if (groups != null) groups.addGroup(group, enumRefKeyCommon.Suivi);
         }
     }
@@ -204,9 +200,9 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
         if (pages == null) return;
         // le groupe peut être affiché dans son onglet de type et dans « Suivi » : updateItem ne fait
         // rien pour une liste qui ne le contient pas
-        final adapterGroupT8 typed = pages.forTag(typeOf(group));
+        final GroupListAdapter typed = pages.forTag(typeOf(group));
         if (typed != null) typed.updateItem(group);
-        final adapterGroupT8 suivi = pages.forTag(enumRefKeyCommon.Suivi);
+        final GroupListAdapter suivi = pages.forTag(enumRefKeyCommon.Suivi);
         if (suivi != null) suivi.updateItem(group);
     }
 
@@ -222,7 +218,7 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
         if (pages == null) return;
         for (enumRefKeyCommon key : listModified) {
             // la position se cherche sur le fil d'affichage : cette méthode est appelée depuis le fil du flux
-            final adapterGroupT8 groups = pages.forTag(key);
+            final GroupListAdapter groups = pages.forTag(key);
             if (groups != null) groups.notifyGroupChanged(idGroup);
         }
     }
@@ -241,17 +237,28 @@ public class fragmentGroup extends Fragment implements interfaceActionGroup, int
     }
 
     /**
-     * Select group suivi.
+     * Ouvre le groupe suivi.
      *
      * @param idGroup the id group
      */
     @Override
-    public void selectGroupSuivi(String idGroup) {
+    public void openGroup(@NonNull String idGroup) {
         final Context context = getContext();
-        if (context == null || idGroup == null) return;
+        if (context == null) return;
         // le service de chat tourne déjà : il ouvre le groupe dans la bulle, comme le fait le premier
         // clic qui le démarre. L'identifiant lui parvient par l'intention de démarrage.
         context.startService(new Intent(context, serviceGroup.class).putExtra(EXTRA_ID_GROUP, idGroup));
+    }
+
+    /**
+     * Dit un échec de la liste dans un message bref, depuis n'importe quel fil.
+     */
+    @Override
+    public void showError(@NonNull String message) {
+        final android.app.Activity activity = getActivity();
+        if (activity == null) return;
+        activity.runOnUiThread(() ->
+                fonctionSnackBarService.make(getContext(), message, Snackbar.LENGTH_LONG).show());
     }
 
     /**

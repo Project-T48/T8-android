@@ -50,7 +50,7 @@ public final class TypingPresence {
      * @param textLength       la longueur du texte de la saisie après le changement
      * @param tagFutureMessage {@link enumWs#presCallMessageWs} tant que l'utilisateur n'a pas d'indicateur
      *                         de saisie affiché ; {@link enumWs#notificationMessageWs} dès qu'il en a un
-     *                         (voir {@code adapterMessageGroup.getTagFutureMessage})
+     *                         (voir {@code MessageListAdapter.getTagFutureMessage})
      * @return {@link Signal#TYPING} pour un texte non vide sans indicateur, {@link Signal#STOPPED} pour un
      * texte vide avec un indicateur. Effacer un caractère d'un texte qui en garde d'autres ne retire pas
      * l'indicateur.

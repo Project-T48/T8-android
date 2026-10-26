@@ -7,7 +7,6 @@ import androidx.annotation.Nullable;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
-import com.project_t48.t8.adapter.adapterGroupT8;
 import com.project_t48.t8.adapter.adapterInfoUserInGroup;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
@@ -20,6 +19,7 @@ import com.projectt48.T6.model.modelRequestGroupUserWs;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
 import java.util.ArrayList;
+import java.util.function.Consumer;
 
 /**
  * Rejoindre un groupe, en bannir quelqu'un, accepter une demande.
@@ -42,15 +42,19 @@ public final class fonctionActionGroupSuivi {
     private final adapterInfoUserInGroup adapterInfoUserInGroup;
     @Nullable
     private final fonctionDisposeProgressButton disposeProgressButton;
+    /**
+     * Appelé avec la demande mise à jour quand le serveur a accepté l'action sur une demande : la liste
+     * des demandes y remplace la ligne. {@code null} hors de cette liste.
+     */
     @Nullable
-    private final adapterGroupT8 adapterGroup;
+    private final Consumer<modelRequestGroup> onRequestUpdated;
     private final int positionItem;
 
     public fonctionActionGroupSuivi(Context context, String idUserInserted, long time,
                                     modelGroup group, enumRefActionGroupSuivi action,
                                     @Nullable adapterInfoUserInGroup adapterInfoUserInGroup,
                                     @Nullable fonctionDisposeProgressButton disposeProgressButton,
-                                    int position, @Nullable adapterGroupT8 adapterGroup) {
+                                    int position, @Nullable Consumer<modelRequestGroup> onRequestUpdated) {
         this.context = context;
         this.idUserRequestOrder = fonctionUserPreferences.getIdUserCurrent();
         this.idUserInserted = idUserInserted;
@@ -60,7 +64,7 @@ public final class fonctionActionGroupSuivi {
         this.adapterInfoUserInGroup = adapterInfoUserInGroup;
         this.disposeProgressButton = disposeProgressButton;
         this.positionItem = position;
-        this.adapterGroup = adapterGroup;
+        this.onRequestUpdated = onRequestUpdated;
     }
 
     /**
@@ -179,13 +183,13 @@ public final class fonctionActionGroupSuivi {
     private void refreshDisplay() {
         if (adapterInfoUserInGroup != null) {
             adapterInfoUserInGroup.notifyItemChanged(positionItem);
-        } else if (adapterGroup != null) {
+        } else if (onRequestUpdated != null) {
             final modelRequestGroup requestGroup =
                     fonctionUserPreferences.getModelRequest(group.getIdGroup(), idUserInserted);
             if (requestGroup != null) {
                 requestGroup.setRefActionGroupSuivi(refActionGroupSuivi);
                 fonctionUserPreferences.updateRequestGroup(requestGroup);
-                adapterGroup.updateItemRequest(requestGroup, requestGroup);
+                onRequestUpdated.accept(requestGroup);
             }
         }
         if (disposeProgressButton != null) disposeProgressButton.GoneAndDisable();

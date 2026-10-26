@@ -7,8 +7,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -16,6 +14,7 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.databinding.ItemRequestPrivateGroupBinding;
 import com.project_t48.t8.fonction.UserAvatarLoader;
 import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
@@ -53,28 +52,20 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
         void run(@NonNull fonctionDisposeProgressButton progress, int position);
     }
 
-    private final TextView title;
-    private final TextView subtitle;
-    private final ImageView photo;
-    private final Button accept;
-    private final Button banned;
+    private final ItemRequestPrivateGroupBinding views;
     private final fonctionDisposeProgressButton disposeBanned;
     private final fonctionDisposeProgressButton disposeAccept;
 
-    private UserRequestRowHolder(@NonNull View view) {
-        super(view);
-        title = view.findViewById(R.id.Title);
-        subtitle = view.findViewById(R.id.Connected);
-        photo = view.findViewById(R.id.PhotoUser);
-        accept = view.findViewById(R.id.buttonAccept);
-        banned = view.findViewById(R.id.buttonBanned);
+    private UserRequestRowHolder(@NonNull ItemRequestPrivateGroupBinding views) {
+        super(views.getRoot());
+        this.views = views;
 
         // les couleurs d'attente sont celles d'origine : « Bannir » vert, « Accepter » rouge clair
         // (AD-27 demande de les inverser, à valider à l'écran)
-        final Context context = view.getContext();
-        disposeBanned = new fonctionDisposeProgressButton(context, banned,
+        final Context context = views.getRoot().getContext();
+        disposeBanned = new fonctionDisposeProgressButton(context, views.buttonBanned,
                 ContextCompat.getColor(context, R.color.color_Green), 10, 8, true);
-        disposeAccept = new fonctionDisposeProgressButton(context, accept,
+        disposeAccept = new fonctionDisposeProgressButton(context, views.buttonAccept,
                 ContextCompat.getColor(context, R.color.color_Red_Light), 10, 8, true);
     }
 
@@ -85,7 +76,7 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
      */
     @NonNull
     public static UserRequestRowHolder inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent) {
-        return new UserRequestRowHolder(inflater.inflate(R.layout.item_request_private_group, parent, false));
+        return new UserRequestRowHolder(ItemRequestPrivateGroupBinding.inflate(inflater, parent, false));
     }
 
     /**
@@ -108,10 +99,10 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
      */
     public void bind(@NonNull modelUserWs user, @NonNull CharSequence titleText,
                      @Nullable CharSequence subtitleText, @NonNull View.OnClickListener onAvatarClick) {
-        title.setText(titleText);
-        subtitle.setText(subtitleText);
-        UserAvatarLoader.load(photo, user, AVATAR_DP);
-        photo.setOnClickListener(onAvatarClick);
+        views.Title.setText(titleText);
+        views.Connected.setText(subtitleText);
+        UserAvatarLoader.load(views.PhotoUser, user, AVATAR_DP);
+        views.PhotoUser.setOnClickListener(onAvatarClick);
     }
 
     /**
@@ -121,10 +112,10 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
      * @param subtitleText ce que la ligne dit malgré tout, ou {@code null}
      */
     public void clear(@Nullable CharSequence subtitleText) {
-        title.setText("");
-        subtitle.setText(subtitleText);
-        UserAvatarLoader.clear(photo);
-        photo.setOnClickListener(null);
+        views.Title.setText("");
+        views.Connected.setText(subtitleText);
+        UserAvatarLoader.clear(views.PhotoUser);
+        views.PhotoUser.setOnClickListener(null);
         setActions(false, false, null, null);
     }
 
@@ -139,8 +130,8 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
      */
     public void setActions(boolean canBan, boolean canAccept,
                            @Nullable OnAction onBan, @Nullable OnAction onAccept) {
-        bindAction(banned, disposeBanned, R.string.banned_user, canBan, onBan);
-        bindAction(accept, disposeAccept, R.string.accept_user, canAccept, onAccept);
+        bindAction(views.buttonBanned, disposeBanned, R.string.banned_user, canBan, onBan);
+        bindAction(views.buttonAccept, disposeAccept, R.string.accept_user, canAccept, onAccept);
     }
 
     private void bindAction(@NonNull Button button, @NonNull fonctionDisposeProgressButton progress,

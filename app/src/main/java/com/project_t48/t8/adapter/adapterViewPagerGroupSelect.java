@@ -16,9 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.project_t48.t8.R;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
-import com.project_t48.t8.fonction.fonctionSecureDataForSQL;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.interfaces.interfaceActionGroup;
 
 import java.util.ArrayList;
 import java.util.Map;
@@ -27,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Les pages de la liste des groupes, une par onglet.
  *
- * <p>Chaque onglet a un seul {@link adapterGroupT8}, créé avec l'onglet et gardé tant que ce
+ * <p>Chaque onglet a un seul {@link GroupListAdapter}, créé avec l'onglet et gardé tant que ce
  * fragment vit : les groupes que le flux livre pendant que la page n'est pas affichée y entrent
  * aussi, et une page recyclée puis reliée retrouve sa liste, son défilement et son bandeau.
  */
@@ -36,7 +34,7 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
      * Les listes de groupes par onglet. Lue depuis le fil du flux : d'où sa version concurrente.
      */
     @NonNull
-    private final Map<enumRefKeyCommon, adapterGroupT8> pages = new ConcurrentHashMap<>();
+    private final Map<enumRefKeyCommon, GroupListAdapter> pages = new ConcurrentHashMap<>();
     /**
      * Les pages actuellement liées, pour les détacher de leur liste quand la vue disparaît. Fil
      * d'affichage seulement.
@@ -44,13 +42,9 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
     @NonNull
     private final ArrayList<item> bound = new ArrayList<>();
     /**
-     * The Select group.
+     * L'écran qui ouvre un groupe et dit les échecs, pour chaque liste.
      */
-    private final interfaceActionGroup selectGroup;
-    /**
-     * The Display error.
-     */
-    private final fonctionSecureDataForSQL.displayError displayError;
+    private final GroupRowActions.Host host;
     /**
      * The Item tags.
      */
@@ -62,16 +56,12 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
     private final Activity activity;
 
     /**
-     * Instantiates a new Adapter view pager group select.
-     *
-     * @param activity     the context
-     * @param selectGroup  the select group
-     * @param displayError the display error
+     * @param activity l'activité qui porte les listes
+     * @param host     l'écran qui ouvre un groupe et dit les échecs
      */
-    public adapterViewPagerGroupSelect(Activity activity, interfaceActionGroup selectGroup, fonctionSecureDataForSQL.displayError displayError) {
+    public adapterViewPagerGroupSelect(@NonNull Activity activity, @NonNull GroupRowActions.Host host) {
         this.activity = activity;
-        this.selectGroup = selectGroup;
-        this.displayError = displayError;
+        this.host = host;
         itemTags = new ArrayList<>();
     }
 
@@ -123,7 +113,7 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
      * depuis n'importe quel fil.
      */
     @Nullable
-    public adapterGroupT8 forTag(@Nullable enumRefKeyCommon tag) {
+    public GroupListAdapter forTag(@Nullable enumRefKeyCommon tag) {
         return tag != null ? pages.get(tag) : null;
     }
 
@@ -145,8 +135,8 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
      * La liste de l'onglet, remplie de ce que les préférences conservent.
      */
     @NonNull
-    private adapterGroupT8 createPage(@NonNull enumRefKeyCommon refName) {
-        final adapterGroupT8 groups = new adapterGroupT8(activity, selectGroup, displayError, refName);
+    private GroupListAdapter createPage(@NonNull enumRefKeyCommon refName) {
+        final GroupListAdapter groups = new GroupListAdapter(activity, host, refName);
         if (refName.equals(enumRefKeyCommon.RequestPrivateGroup)) {
             groups.addRequest(fonctionUserPreferences.getRequestGroup(enumRefActionGroupSuivi.request));
         } else if (refName.equals(enumRefKeyCommon.Suivi)) {
@@ -183,7 +173,7 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
          * La liste actuellement posée sur cette page.
          */
         @Nullable
-        private adapterGroupT8 shown;
+        private GroupListAdapter shown;
 
         /**
          * Instantiates a new Item.
@@ -215,7 +205,7 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
             recyclerView.setItemViewCacheSize(20);
             recyclerView.setLayoutManager(layoutManager);
 
-            final adapterGroupT8 groups = pages.get(refName);
+            final GroupListAdapter groups = pages.get(refName);
             if (groups == null) return;
             groups.attachReportBanner(infoReportGroup);
             recyclerView.setAdapter(groups);

@@ -29,7 +29,6 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityPermission;
 import com.project_t48.t8.adapter.adapterGroupT8;
 import com.project_t48.t8.adapter.adapterGroupTag;
-import com.project_t48.t8.adapter.adapterPicker;
 import com.project_t48.t8.fonction.fonctionCreateGroup;
 import com.project_t48.t8.fonction.fonctionDecodeBitmap;
 import com.projectt48.T6.enums.enumLength;
@@ -48,6 +47,7 @@ import com.project_t48.t8.fonction.UserAvatarLoader;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.model.PickerItem;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelUserWs;
 
@@ -406,12 +406,12 @@ public class fragmentNewGroup extends Fragment
      * @param remove         the remove
      */
     @Override
-    public void PickerResult(@NonNull ConcurrentHashMap<String, adapterPicker.selected> multipleSelect, Boolean remove) {
+    public void PickerResult(@NonNull ConcurrentHashMap<String, PickerItem> multipleSelect, Boolean remove) {
         new Thread(() -> {
             String chosen = "";
-            for (Map.Entry<String, adapterPicker.selected> entry : multipleSelect.entrySet()) {
+            for (Map.Entry<String, PickerItem> entry : multipleSelect.entrySet()) {
                 if (entry.getValue().isSelected()) {
-                    chosen = entry.getValue().getMediaSelectedBrut().getPath();
+                    chosen = entry.getValue().getMedia().getPath();
                     break;
                 }
             }

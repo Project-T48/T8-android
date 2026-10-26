@@ -25,7 +25,6 @@ import androidx.fragment.app.Fragment;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
-import com.project_t48.t8.adapter.adapterPicker;
 import com.project_t48.t8.adapter.adapterViewPagerConnectionCreationCompte;
 import com.project_t48.t8.activity.activityFirst;
 import com.project_t48.t8.activity.activityPermission;
@@ -37,6 +36,7 @@ import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionPickerSelect;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
+import com.project_t48.t8.model.PickerItem;
 import com.project_t48.t8.service.serviceLinkAvatar;
 import com.projectt48.T6.model.modelUserExtra;
 
@@ -269,13 +269,13 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
     }
 
     @Override
-    public void PickerResult(@NonNull ConcurrentHashMap<String, adapterPicker.selected> multipleSelect, Boolean remove) {
+    public void PickerResult(@NonNull ConcurrentHashMap<String, PickerItem> multipleSelect, Boolean remove) {
 
         new Thread(() -> {
             String chosen = null;
-            for (Map.Entry<String, adapterPicker.selected> entry : multipleSelect.entrySet()) {
+            for (Map.Entry<String, PickerItem> entry : multipleSelect.entrySet()) {
                 if (entry.getValue().isSelected()) {
-                    chosen = entry.getValue().getMediaSelectedBrut().getPath();
+                    chosen = entry.getValue().getMedia().getPath();
                     break;
                 }
             }

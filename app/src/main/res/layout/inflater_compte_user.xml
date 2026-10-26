@@ -8,7 +8,7 @@
 
     <androidx.cardview.widget.CardView
         android:id="@+id/cardView_item_service"
-        style="@style/backgroundWhitePadding_1"
+        style="@style/Widget.T8.Panel"
         android:layout_width="0dp"
         android:layout_height="0dp"
         app:cardBackgroundColor="@color/t8_surface"

@@ -14,7 +14,7 @@
 
         <LinearLayout
             android:id="@+id/layoutDesignResumeUserGroup"
-            style="@style/backgroundWhitePadding_1"
+            style="@style/Widget.T8.Panel"
             android:backgroundTint="@color/t8_surface"
             android:layout_width="0dp"
             android:layout_height="130dp"

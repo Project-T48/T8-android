@@ -12,7 +12,7 @@
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/layoutBackgroundChangeNormalUser"
-        style="@style/backgroundWhitePadding_1"
+        style="@style/Widget.T8.Panel"
         android:backgroundTint="@color/t8_surface"
         android:layout_width="0dp"
         android:layout_height="wrap_content"

@@ -12,7 +12,6 @@ import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -22,7 +21,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.cardview.widget.CardView;
 import androidx.constraintlayout.widget.ConstraintLayout;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -35,7 +33,6 @@ import com.project_t48.t8.fonction.fonctionLoadUsers;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.fonction.fonctionDate;
-import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.fonction.fonctionSecureDataForSQL;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
@@ -260,7 +257,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
             case TYPE_SUIVI:
                 return new groupSuiviView(inflater.inflate(R.layout.item_group_suivi, parent, false));
             case TYPE_REQUEST:
-                return new requestGroupView(inflater.inflate(R.layout.item_request_private_group, parent, false));
+                return UserRequestRowHolder.inflate(inflater, parent);
             default:
                 return new groupView(inflater.inflate(R.layout.item_group, parent, false));
         }
@@ -276,7 +273,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
         if (holder instanceof groupRowHolder) {
             ((groupRowHolder) holder).bind(getItemGroup(position));
         } else {
-            ((requestGroupView) holder).createView(getItemRequest(position));
+            bindRequest((UserRequestRowHolder) holder, getItemRequest(position));
         }
     }
 
@@ -512,91 +509,37 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
     }
 
     /**
-     * Les demandes d'adhésion à un groupe privé.
+     * Lie la ligne d'une demande d'adhésion à un groupe privé.
      */
-    class requestGroupView extends RecyclerView.ViewHolder {
-        @NonNull
-        private final fonctionDisposeProgressButton disposeBannedButton;
-        @NonNull
-        private final fonctionDisposeProgressButton disposeAcceptButton;
-        Button accept, banned;
-        TextView titleGroup, titleUser, date;
-        CardView card;
-        ImageView photoUserRequest;
-
-        public requestGroupView(@NonNull View view) {
-            super(view);
-            card = view.findViewById(R.id.cardViewGroup);
-            accept = view.findViewById(R.id.buttonAccept);
-            banned = view.findViewById(R.id.buttonBanned);
-            titleGroup = view.findViewById(R.id.Title);
-            titleUser = view.findViewById(R.id.Connected);
-            date = view.findViewById(R.id.Date);
-            photoUserRequest = view.findViewById(R.id.PhotoUser);
-
-            disposeBannedButton = new fonctionDisposeProgressButton(activity.getApplicationContext(), banned, ContextCompat.getColor(activity, R.color.color_Green), 10, 8, true);
-            disposeAcceptButton = new fonctionDisposeProgressButton(activity.getApplicationContext(), accept, ContextCompat.getColor(activity, R.color.color_Red_Light), 10, 8, true);
-
-            fonctionUserPreferences.ApplyThemeForCardView(card, -1);
-            fonctionUserPreferences.ApplyThemeForView(titleGroup, -1);
-            fonctionUserPreferences.ApplyThemeForView(titleUser, -1);
-            fonctionUserPreferences.ApplyThemeForView(date, -1);
+    private void bindRequest(@NonNull UserRequestRowHolder row, @Nullable modelRequestGroup requestGroup) {
+        // le profil du demandeur ou le groupe peuvent manquer : la ligne est alors vide, et non plantée
+        final modelUserWs userRequest = requestGroup != null ? getUserService(requestGroup.getIdUserRequest()) : null;
+        final modelGroup group = requestGroup != null
+                ? fonctionUserPreferences.getModelGroupByRequest(requestGroup.getIdGroup(), null) : null;
+        if (requestGroup == null || userRequest == null || group == null) {
+            row.clear(null);
+            return;
         }
 
-        public void createView(@Nullable modelRequestGroup requestGroup) {
-            // le profil du demandeur ou le groupe peuvent manquer : la ligne est alors vide, et non plantée
-            final modelUserWs userRequest = requestGroup != null ? getUserService(requestGroup.getIdUserRequest()) : null;
-            final modelGroup group = requestGroup != null
-                    ? fonctionUserPreferences.getModelGroupByRequest(requestGroup.getIdGroup(), null) : null;
-            if (requestGroup == null || userRequest == null || group == null) {
-                photoUserRequest.setImageDrawable(null);
-                photoUserRequest.setOnClickListener(null);
-                titleGroup.setText("");
-                titleUser.setText("");
-                Views.setVisible(banned, false);
-                Views.setVisible(accept, false);
-                return;
-            }
+        row.bind(userRequest, "Demande d'apartenance au group " + group.getName(), userRequest.getName(),
+                v -> UserRequestRowHolder.openProfile(activity, v.getRootView(), userRequest));
 
-            showAvatar(photoUserRequest, userRequest);
-            // le visiteur est l'utilisateur courant, la cible le demandeur : le même profil des deux côtés
-            // ferait afficher la fiche d'un autre comme celle de son propre profil
-            photoUserRequest.setOnClickListener(v -> {
-                final modelUserWs me = getKnownUser(fonctionUserPreferences.getIdUserCurrent());
-                if (me != null) new fonctionT8Dialog(activity).dialogInfoPublic(v.getRootView(), me, userRequest, null, null, null);
-            });
-            titleGroup.setText("Demande d'apartenance au group " + group.getName());
-            titleUser.setText(userRequest.getName());
-
-            // les boutons sont remontrés quand la ligne recyclée redevient celle d'un propriétaire
-            final boolean owner = fonctionUserPreferences.getIdUserCurrent().equals(group.getIdUser())
-                    && requestGroup.getRefActionGroupSuivi() == enumRefActionGroupSuivi.request;
-            Views.setVisible(banned, owner);
-            Views.setVisible(accept, owner);
-            if (owner) {
-                banned.setEnabled(true);
-                accept.setEnabled(true);
-                banned.setText(R.string.BannedUser);
-                accept.setText(R.string.AcceptUser);
-
-                // la position se lit au clic : la liste a pu changer depuis la liaison
-                banned.setOnClickListener(v -> {
-                    disposeBannedButton.right();
+        // les boutons sont remontrés quand la ligne recyclée redevient celle d'un propriétaire
+        final boolean owner = fonctionUserPreferences.getIdUserCurrent().equals(group.getIdUser())
+                && requestGroup.getRefActionGroupSuivi() == enumRefActionGroupSuivi.request;
+        row.setActions(owner, owner,
+                (progress, position) -> {
+                    progress.right();
                     new fonctionActionGroupSuivi(activity, userRequest.getIdUser(),
                             System.currentTimeMillis(), group, enumRefActionGroupSuivi.banned,
-                            null,
-                            disposeBannedButton, getBindingAdapterPosition(), adapterGroupT8.this).send();
-                });
-
-                accept.setOnClickListener(v -> {
-                    disposeAcceptButton.right();
+                            null, progress, position, adapterGroupT8.this).send();
+                },
+                (progress, position) -> {
+                    progress.right();
                     new fonctionActionGroupSuivi(activity, userRequest.getIdUser(),
                             System.currentTimeMillis(), group, enumRefActionGroupSuivi.suivi,
-                            null,
-                            disposeAcceptButton, getBindingAdapterPosition(), adapterGroupT8.this).send();
+                            null, progress, position, adapterGroupT8.this).send();
                 });
-            }
-        }
     }
 
     /**

@@ -11,7 +11,6 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -82,10 +81,6 @@ public class adapterListError extends RecyclerView.Adapter {
             title = view.findViewById(R.id.idNewExtra);
             message = view.findViewById(R.id.descNewExtra);
             view.findViewById(R.id.dateNewExtra).setVisibility(View.GONE);
-
-            fonctionUserPreferences.ApplyThemeForView(title, -1);
-            fonctionUserPreferences.ApplyThemeForView(message, -1);
-            fonctionUserPreferences.ApplyThemeForView(view.findViewById(R.id.layoutItemExtraNew), -1);
         }
 
         public void createView(int position) {

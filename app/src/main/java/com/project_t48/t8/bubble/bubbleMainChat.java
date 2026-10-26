@@ -116,30 +116,26 @@ public class bubbleMainChat {
         widget.setVisibility(View.GONE);
         minimalView.setVisibility(View.GONE);
 
+        // les teintes du thème (panneaux blancs ou bleu-gris, compteur) sont dans custom_widget.xml ; seule la
+        // couleur d'accent, choix de l'utilisateur, se pose ici
         layout_notification = bubbleRoot.findViewById(R.id.layout_notification);
-        fonctionUserPreferences.ApplyThemeForView(layout_notification, 1);
+        fonctionUserPreferences.tintAccent(layout_notification);
 
         includeNotification = bubbleRoot.findViewById(R.id.LinearViewNotification);
-        fonctionUserPreferences.ApplyThemeForView(includeNotification, android.R.color.transparent);
         includeNotification.setVisibility(View.GONE);
 
         notificationView = bubbleRoot.findViewById(R.id.imageNotification);
-        fonctionUserPreferences.ApplyThemeForView(notificationView, -1);
         notificationView.setVisibility(View.GONE);
 
         nbNotification = bubbleRoot.findViewById(R.id.nbNotification);
-        fonctionUserPreferences.ApplyThemeForView(nbNotification, -1);
         nbNotification.setVisibility(View.GONE);
 
         notificationView.setOnClickListener(view -> setVisibilityNotificationView(includeNotification.getVisibility() != View.VISIBLE));
-        ImageView notificationTriangle = bubbleRoot.findViewById(R.id.triangle_info_T);
-        fonctionUserPreferences.ApplyThemeForView(notificationTriangle, -1);
 
         RecyclerView recyclerViewNotificationList = bubbleRoot.findViewById(R.id.ListViewNotification);
         recyclerViewNotificationList.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
 
         recyclerViewNotificationList.setAdapter(notificationWs);
-        fonctionUserPreferences.ApplyThemeForView(recyclerViewNotificationList, -1);
 
         new fonctionRounted(((BitmapDrawable) context.getResources().getDrawable(R.drawable.t8, null)).getBitmap(),
                 R.color.color_Light_Green, context, minimalView);
@@ -149,8 +145,6 @@ public class bubbleMainChat {
         chat = ChatController.create(context, bubbleRoot.findViewById(R.id.include_activity_message));
 
         recyclerview.setVisibility(View.GONE);
-        fonctionUserPreferences.ApplyThemeForView(recyclerview, -1);
-        fonctionUserPreferences.ApplyThemeForView(bubbleRoot.findViewById(R.id.layoutIncludeMedia), -1);
         adapterViewPagerGroupMessage = new adapterViewPagerGroupMessage(context,
                 serviceMessageGroup,
                 minimalView);
@@ -205,7 +199,8 @@ public class bubbleMainChat {
                     @Override
                     public void animateFinish() {
                         fonctionCallHandlerSecure.runOnUiThread(() -> {
-                            fonctionUserPreferences.ApplyThemeForView(nbNotification, -1);
+                            // le compteur est remis à zéro : il reprend la couleur du thème
+                            nbNotification.setActivated(false);
                             nbNotification.setText("0");
                         });
 

@@ -1,43 +1,21 @@
 <resources>
 
-    <!-- Base application theme. -->
-    <style name="theme" parent="Theme.AppCompat.Light.NoActionBar">
-        <item name="colorPrimary">@color/color_Blue_Light</item>
-        <item name="colorPrimaryDark">@color/color_Blue_Dark</item>
-        <item name="colorAccent">@color/color_Red_Light</item>
-        <item name="android:panelColorBackground">@color/color_White</item>
-        <item name="android:textColor">@color/color_Grey_var_4</item>
-        <item name="android:textColorPrimary">@color/color_Grey_var_4</item>
-        <item name="android:listChoiceIndicatorSingle">@color/color_Blue_Dark</item>
-        <item name="android:listSelector">@color/color_Blue_Light</item>
-    </style>
+    <!-- Le thème de l'application : values/themes.xml et values-night/themes.xml. -->
 
-    <style name="theme.dark" parent="Theme.AppCompat.Light.NoActionBar">
-        <item name="colorPrimary">@color/color_Grey_var_3</item>
-        <item name="colorPrimaryDark">@color/color_Grey_var_4</item>
-        <item name="android:panelColorBackground">@color/color_Blue_Grey_var_3</item>
-        <item name="colorAccent">@color/color_Red_Light</item>
-        <item name="android:colorBackground">@color/color_Grey_var_4</item>
-        <item name="android:textColor">@color/color_White</item>
-        <item name="android:textColorPrimary">@color/color_White</item>
-    </style>
-
-    <style name="backgroundWhitePadding_1">
+    <!--
+        Le panneau des écrans et des dialogues : fond, marges et ombre. Les deux styles qui ne différaient
+        que par l'élévation (12 dp contre 24 dp) n'en font plus qu'un ; ceux qui voulaient 24 dp la
+        posent dans leur layout (RS-33). Les marges sont symétriques : Start/End ne changent rien en
+        écriture de gauche à droite et suivent le sens de lecture sinon. Pas de teinte ici : c'est le
+        layout qui décide (backgroundTint en @color/t8_surface), car tous les panneaux ne sont pas teintés.
+    -->
+    <style name="Widget.T8.Panel" parent="">
         <item name="android:background">@drawable/shadow_type1</item>
-        <item name="android:layout_marginLeft">24dp</item>
-        <item name="android:layout_marginRight">24dp</item>
+        <item name="android:layout_marginStart">24dp</item>
+        <item name="android:layout_marginEnd">24dp</item>
         <item name="android:layout_marginTop">4dp</item>
         <item name="android:layout_marginBottom">16dp</item>
         <item name="android:elevation">12dp</item>
-    </style>
-
-    <style name="backgroundWhitePadding_2">
-        <item name="android:background">@drawable/shadow_type1</item>
-        <item name="android:layout_marginLeft">24dp</item>
-        <item name="android:layout_marginRight">24dp</item>
-        <item name="android:layout_marginTop">4dp</item>
-        <item name="android:layout_marginBottom">16dp</item>
-        <item name="android:elevation">24dp</item>
     </style>
 
     <style name="Main_label">
@@ -45,7 +23,8 @@
         <item name="android:textAlignment">center</item>
     </style>
 
-    <style name="AnimationTheme">
+    <!-- L'animation d'entrée et de sortie de la fenêtre d'un dialogue : ce n'est pas un thème (RS-33). -->
+    <style name="WindowAnimation.Slide" parent="">
         <item name="android:windowEnterAnimation">@anim/slide_start</item>
         <item name="android:windowExitAnimation">@anim/slide_end</item>
     </style>

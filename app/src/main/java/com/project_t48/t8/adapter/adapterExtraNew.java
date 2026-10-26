@@ -12,7 +12,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.fonctionDate;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T6.model.modelExtraNews;
 
 
@@ -134,7 +133,6 @@ public class adapterExtraNew extends RecyclerView.Adapter<adapterExtraNew.extraN
          */
         extraNew(@NonNull View itemView) {
             super(itemView);
-            fonctionUserPreferences.ApplyThemeForView(itemView.findViewById(R.id.layoutItemExtraNew), -1);
             textViewTitre = itemView.findViewById(R.id.idNewExtra);
             textViewinfo = itemView.findViewById(R.id.descNewExtra);
             textViewDate = itemView.findViewById(R.id.dateNewExtra);

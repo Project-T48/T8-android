@@ -1,5 +1,6 @@
 package com.project_t48.t8.activity;
 
+import android.content.Context;
 import android.os.Bundle;
 
 import androidx.annotation.NonNull;
@@ -7,7 +8,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fonction.NightMode;
 import com.project_t48.t8.shell.SystemBars;
 
 /**
@@ -16,8 +17,11 @@ import com.project_t48.t8.shell.SystemBars;
  * affichent.
  *
  * <h2>Le thème</h2>
- * Il se pose avant {@code super.onCreate} : après, la fenêtre est déjà bâtie avec celui du manifeste.
- * La ligne était recopiée dans quatre écrans (RS-35) ; l'un d'eux la posait après {@code super.onCreate}.
+ * Le thème est unique ({@code Theme.T8}, celui du manifeste) ; le réglage « Design » de l'utilisateur
+ * choisit sa version claire ou sombre par le mode nuit d'AppCompat ({@link NightMode#apply}). Il se pose
+ * dans {@link #attachBaseContext} : AppCompat y calcule la configuration de l'activité, avant la
+ * construction de la fenêtre. La ligne {@code setTheme(getThemes())} était recopiée dans quatre
+ * écrans (RS-35) ; l'un d'eux la posait après {@code super.onCreate}.
  *
  * <h2>Les barres système</h2>
  * Depuis Android 15 le système dessine toute application sous ses barres (RS-34). Un écran qui s'en
@@ -36,8 +40,14 @@ public abstract class activityBase extends AppCompatActivity {
     private AlertDialog alert;
 
     @Override
+    protected void attachBaseContext(@NonNull Context newBase) {
+        // relu du disque à chaque activité : un réglage changé s'applique dès l'écran qui suit
+        NightMode.apply();
+        super.attachBaseContext(newBase);
+    }
+
+    @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
-        setTheme(fonctionUserPreferences.getThemes());
         if (drawsBehindSystemBars()) SystemBars.enable(this);
         super.onCreate(savedInstanceState);
     }

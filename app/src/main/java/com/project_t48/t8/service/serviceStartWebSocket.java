@@ -30,6 +30,7 @@ import com.projectt48.T6.enums.enumRefReport;
 import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
+import com.project_t48.t8.fonction.NightMode;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
@@ -107,8 +108,9 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
      * On create.
      */
     public void onCreate() {
-        setTheme(fonctionUserPreferences.getThemes());
-        context = this;
+        // ce que le service gonfle (le dialogue de compte à rebours, le bandeau) suit le réglage « Design » :
+        // un service n'a pas l'AppCompat d'une activité, son contexte reçoit donc le thème et la nuit
+        context = NightMode.themed(this);
     }
 
     /**

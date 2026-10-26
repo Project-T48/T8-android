@@ -23,6 +23,7 @@
         android:layout_marginStart="4dp"
         android:layout_marginEnd="4dp"
         android:background="@drawable/bar_backround"
+        android:backgroundTint="@color/t8_surface"
         android:elevation="15dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -33,7 +34,8 @@
 
     <LinearLayout
         android:id="@+id/layoutUserImageResume"
-        style="@style/backgroundWhitePadding_1"
+        style="@style/Widget.T8.Panel"
+        android:backgroundTint="@color/t8_surface"
         android:layout_width="0dp"
         android:layout_height="130dp"
         android:elevation="12dp"

@@ -17,7 +17,6 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageButton;
-import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -241,8 +240,6 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
     private void showUser() {
 
         layout = rootView.findViewById(R.id.layout_user);
-        fonctionUserPreferences.ApplyThemeForView(layout, -1);
-        fonctionUserPreferences.ApplyThemeForCardView(rootView.findViewById(R.id.cardView_item_service), -1);
         TextView label_date_naissance = rootView.findViewById(R.id.date_naissance_label);
         TextView label_date_inscription = rootView.findViewById(R.id.Date_Inscription_label);
 
@@ -259,17 +256,6 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
         TextView date_naissance = rootView.findViewById(R.id.date_naissance);
         read_13_circle = rootView.findViewById(R.id.Read_13_circle);
         read_13_circle.setClickable(false);
-
-        fonctionUserPreferences.ApplyThemeForView(nom, -1);
-        fonctionUserPreferences.ApplyThemeForView(identifiant, -1);
-        fonctionUserPreferences.ApplyThemeForView(id_user, -1);
-        fonctionUserPreferences.ApplyThemeForView(date_naissance, -1);
-        fonctionUserPreferences.ApplyThemeForView(date_inscription, -1);
-        fonctionUserPreferences.ApplyThemeForView(signature, -1);
-        fonctionUserPreferences.ApplyThemeForView(read_13_circle, -1);
-        fonctionUserPreferences.ApplyThemeForView(modifNom, -1);
-        fonctionUserPreferences.ApplyThemeForView(modifSignature, -1);
-        fonctionUserPreferences.ApplyThemeForView(modifRead_13_circle, -1);
 
         label_date_naissance.setText(rootView.getResources().getString(R.string.Bienvenue_DateNaissance));
         label_date_inscription.setText(rootView.getResources().getString(R.string.Bienvenue_DateInscription));
@@ -445,7 +431,6 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
 
         modifCheck.setVisibility(GONE);
         modifEditText.setVisibility(GONE);
-        fonctionUserPreferences.ApplyThemeForView(customView.findViewById(R.id.layoutBackgroundChangeNormalUser), -1);
         popupWindow.showAtLocation(layout, 51, fonctionModificationInterface.locateView(layout).left, fonctionModificationInterface.locateView(layout).top);
     }
 
@@ -549,14 +534,6 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
         TextView labelBienvenue_circle = rootView.findViewById(R.id.label_info_circle_Bienvenue);
         point = rootView.findViewById(R.id.nb_point_user);
 
-        fonctionUserPreferences.ApplyThemeForView(rootView.findViewById(R.id.cardView_item_service), -1);
-        fonctionUserPreferences.ApplyThemeForView(layout, -1);
-        fonctionUserPreferences.ApplyThemeForView(labelBienvenue_circle, -1);
-        fonctionUserPreferences.ApplyThemeForView(circle, -1);
-        fonctionUserPreferences.ApplyThemeForView(avantage, -1);
-        fonctionUserPreferences.ApplyThemeForView(legacyAvantage, -1);
-        fonctionUserPreferences.ApplyThemeForView(point, -1);
-
         labelBienvenue_circle.setText(R.string.Bienvenue_cercle);
         bindCircleTexts(label_avantage, labelLegacyAvantage);
     }
@@ -567,14 +544,9 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
     private void showPurchase() {
         // la vue peut avoir été détruite entre la demande et l'exécution
         if (rootView == null || getActivity() == null) return;
-        LinearLayout layout = rootView.findViewById(R.id.layout_purchase);
         TextView label_name = rootView.findViewById(R.id.name_of_purchase_label);
         TextView labelBienvenue = rootView.findViewById(R.id.label_info_purchase_Bienvenue);
         listCircle = rootView.findViewById(R.id.purchaseAndItem);
-
-        fonctionUserPreferences.ApplyThemeForView(rootView.findViewById(R.id.cardView_item_service), -1);
-        fonctionUserPreferences.ApplyThemeForView(layout, -1);
-        fonctionUserPreferences.ApplyThemeForView(labelBienvenue, -1);
 
         labelBienvenue.setText(R.string.Bienvenue_purchase);
         label_name.setText(R.string.Bienvenue_avantage_purchase);
@@ -582,7 +554,6 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
 
         adapterPurchaseCircleUser purchaseCircleUser = new adapterPurchaseCircleUser(getActivity(), listCircle, this::notifyCircleChange);
         listCircle.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
-        fonctionUserPreferences.ApplyThemeForView(listCircle, -1);
         listCircle.setAdapter(purchaseCircleUser);
         final RecyclerView list = listCircle;
         new fonctionModificationInterface(getContext(), getActivity()).playCircleAnimation(list, list.getBackground(), null, false, true, new interfaceCircleAnimFinish() {

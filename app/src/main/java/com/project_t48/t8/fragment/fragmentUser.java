@@ -135,8 +135,6 @@ public class fragmentUser extends Fragment {
         init();
 
         tabLayout = rootView.findViewById(R.id.tabLayout);
-        fonctionUserPreferences.ApplyThemeForView(tabLayout, -1);
-        fonctionUserPreferences.ApplyThemeForView(rootView.findViewById(R.id.layoutUserImageResume), -1);
         viewPager = rootView.findViewById(R.id.pager_user);
         return rootView;
     }

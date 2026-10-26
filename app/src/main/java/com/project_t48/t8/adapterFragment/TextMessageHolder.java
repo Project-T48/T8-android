@@ -27,11 +27,10 @@ public final class TextMessageHolder extends MessageRowHolder {
         super(itemView, context, mine);
         this.listenerActionButtonChat = listenerActionButtonChat;
         this.currentGroup = currentGroup;
+        tintBubble();
     }
 
     public void bind(@NonNull modelMessageGroup item, @Nullable modelMessageGroup previous, int position) {
-        tintBubble();
-
         // l'auteur peut être encore inconnu : la ligne s'affiche sans son nom, le profil est demandé au passage
         final modelUserWs author = getUserService(item.getIdUser());
         final String day = dayOf(item.getDate());

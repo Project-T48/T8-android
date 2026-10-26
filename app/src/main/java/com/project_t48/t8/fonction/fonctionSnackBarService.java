@@ -13,13 +13,11 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.core.view.GravityCompat;
 import androidx.core.view.ViewCompat;
 
 import com.google.android.material.snackbar.Snackbar;
-import com.project_t48.t8.R;
 
 /**
  * The type Fonction snack bar service.
@@ -158,7 +156,8 @@ public class fonctionSnackBarService {
      * @param rootView the root view
      */
     private void onRootViewAvailable(@NonNull final FrameLayout rootView) {
-        final CoordinatorLayout snackbarContainer = new CoordinatorLayout(new ContextThemeWrapper(appplicationContext, R.style.theme_dark)) {
+        // toujours sombre, quel que soit le réglage « Design » : le message est posé par-dessus d'autres écrans
+        final CoordinatorLayout snackbarContainer = new CoordinatorLayout(NightMode.themed(appplicationContext, true)) {
             @Override
             public void onAttachedToWindow() {
                 super.onAttachedToWindow();

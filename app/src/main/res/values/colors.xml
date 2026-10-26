@@ -1,9 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- color du menu -->
-    <color name="background_menu_clearTheme">#FFFFFF</color>
-    <color name="background_menu_DarkTheme">#434650</color>
+    <!--
+        Les couleurs qui changent avec le thème, par rôle. Ce fichier dit le thème clair, values-night/colors.xml
+        le sombre : chaque nom doit exister dans les deux (ThemeColorsTest le vérifie). Les valeurs sont celles
+        que le code posait vue par vue (ApplyThemeForView) et que theme / theme.dark donnaient : aucune
+        palette nouvelle. Le thème sombre n'est pas un vrai thème sombre d'AppCompat, mais le thème clair
+        recoloré : les contrôles (champs, cases, icônes) gardent leur teinte claire dans les deux.
+    -->
+    <!-- le fond des panneaux, des cartes, des listes et des dialogues (colorSurface) -->
+    <color name="t8_surface">@color/color_White</color>
+    <!-- le texte par défaut (android:textColor, colorOnSurface) -->
+    <color name="t8_on_surface">@color/color_Grey_var_4</color>
+    <!-- le fond de la fenêtre (android:colorBackground) ; le thème clair gardait celui d'AppCompat, #FAFAFA -->
+    <color name="t8_background">#FAFAFA</color>
+    <color name="t8_primary">@color/color_Blue_Light</color>
+    <color name="t8_primary_dark">@color/color_Blue_Dark</color>
+    <!-- le fond du tiroir, et la teinte du bouton du bandeau d'information quand une carte attend -->
+    <color name="t8_menu_background">@color/color_White</color>
+
     <!-- l'entrée du tiroir qui désigne la page affichée : le bleu clair du thème, en transparence -->
     <color name="drawer_item_checked">#3300B0FF</color>
 
@@ -13,7 +28,6 @@
     <!-- couleurs auparavant écrites en dur dans les layouts et les styles -->
     <color name="media_placeholder">#2D2D2D</color>
     <color name="splash_text">#00B0EA</color>
-    <color name="notification_badge">#673AB7</color>
     <color name="group_list_divider">#FFCC00</color>
     <color name="exo_controls_scrim">#22000000</color>
     <color name="exo_controls_text">#FFBEBEBE</color>
@@ -50,7 +64,6 @@
     <color name="color_Grey_var_3">#424242</color> <!-- 800 -->
     <color name="color_Grey_var_4">#212121</color> <!-- 900 -->
 
-    <color name="color_Blue_Grey_var_1">#607D8B</color>
     <color name="color_Blue_Grey_var_2">#455A64</color> <!-- 500 -->
     <color name="color_Blue_Grey_var_3">#37474F</color> <!-- 800 -->
     <color name="color_Blue_Grey_var_4">#263238</color> <!-- 900 -->

@@ -2,7 +2,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/Layout_FirstSplashScreen"
-    style="@style/backgroundWhitePadding_1"
+    style="@style/Widget.T8.Panel"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:elevation="18dp">

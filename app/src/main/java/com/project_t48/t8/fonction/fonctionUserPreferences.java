@@ -8,7 +8,7 @@ import android.util.Log;
 import android.view.View;
 
 import androidx.annotation.NonNull;
-import androidx.cardview.widget.CardView;
+import androidx.appcompat.content.res.AppCompatResources;
 
 import com.google.common.reflect.TypeToken;
 import com.google.gson.Gson;
@@ -1044,56 +1044,28 @@ public class fonctionUserPreferences {
         }
     }
 
-    public static int getThemes() {
-        int theme;
-        if (isDarkTheme()) {
-            theme = R.style.theme_dark;
-        } else {
-            theme = R.style.theme;
-        }
-        return theme;
+    /**
+     * Teinte le fond de la vue de la couleur d'accent que l'utilisateur a choisie dans les réglages.
+     *
+     * <p>C'est la seule teinte que le thème ne peut pas porter : elle change d'un utilisateur à l'autre,
+     * alors que {@code values/} et {@code values-night/} ne décrivent que le clair et le sombre. Les
+     * teintes du thème sont dans les ressources ({@code @color/t8_surface}, {@code backgroundTint}).
+     */
+    public static void tintAccent(@NonNull View view) {
+        view.setBackgroundTintList(ColorStateList.valueOf(getColorTheme()));
     }
 
-    public static void ApplyThemeForView(@NonNull View view, int Style) {
-        int color;
-        if (Style == -1) {
-            if (isDarkTheme()) {
-                color = R.color.color_Blue_Grey_var_3;
-            } else {
-                color = R.color.color_White;
-            }
-        } else if (Style == 1) {
-            color = getColorTheme();
-        } else {
-            color = Style;
-        }
-        try {
-            view.setBackgroundTintList(appContext().getResources().getColorStateList(color, null));
-        } catch (Exception ignored) {
-            view.setBackgroundTintList(ColorStateList.valueOf(color));
-        }
-
-    }
-
-    public static void ApplyThemeForCardView(@NonNull CardView cardView, int Style) {
-        int color;
-        if (Style == -1) {
-            if (isDarkTheme()) {
-                color = R.color.color_Blue_Grey_var_3;
-            } else {
-                color = R.color.color_White;
-            }
-        } else if (Style == 1) {
-            color = getColorTheme();
-        } else {
-            color = Style;
-        }
-        try {
-            cardView.setCardBackgroundColor(appContext().getResources().getColorStateList(color, null));
-        } catch (Exception ignored) {
-            cardView.setCardBackgroundColor(ColorStateList.valueOf(color));
-        }
-
+    /**
+     * Teinte le fond de la vue de la couleur de surface du thème ({@code @color/t8_surface} : blanc en
+     * clair, bleu-gris en sombre).
+     *
+     * <p>Pour les seuls fonds que le layout ne peut pas teinter : un fond posé en code, ou un layout
+     * partagé dont les usages n'ont pas tous la même teinte. Partout ailleurs, {@code backgroundTint} dans
+     * le layout. La couleur est lue dans les ressources du contexte de la vue, qui est celui dont la
+     * configuration jour/nuit a été forcée par {@link NightMode}.
+     */
+    public static void tintSurface(@NonNull View view) {
+        view.setBackgroundTintList(AppCompatResources.getColorStateList(view.getContext(), R.color.t8_surface));
     }
 
     /**

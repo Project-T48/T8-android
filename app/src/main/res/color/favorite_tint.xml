@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Le cœur de la fiche d'un groupe : vert clair, et rouge une fois le groupe suivi ou demandé (le bouton
+     est alors « activé », voir adapterViewPagerInfoPublic). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/color_Red_Light" android:state_activated="true" />
+    <item android:color="@color/color_Light_Green" />
+</selector>

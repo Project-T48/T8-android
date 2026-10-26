@@ -41,7 +41,7 @@
         android:largeHeap="true"
         android:roundIcon="@mipmap/logo_round"
         android:supportsRtl="true"
-        android:theme="@style/theme"
+        android:theme="@style/Theme.T8"
         android:usesCleartextTraffic="false"
         tools:targetApi="s">
 

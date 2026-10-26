@@ -169,13 +169,6 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             nbMessageUser = view.findViewById(R.id.nbMessageUser);
             signatureUser = view.findViewById(R.id.SignatureUser);
             signalUser = view.findViewById(R.id.button_signal_user);
-
-            fonctionUserPreferences.ApplyThemeForView(signatureUser, -1);
-            fonctionUserPreferences.ApplyThemeForView(nbMessageUser, -1);
-            fonctionUserPreferences.ApplyThemeForView(cercleUser, -1);
-            fonctionUserPreferences.ApplyThemeForView(view.findViewById(R.id.layoutUserPublic), -1);
-            fonctionUserPreferences.ApplyThemeForView(titleUser, -1);
-
         }
 
         public void createView() {
@@ -246,20 +239,6 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             groupTag = new adapterGroupTag();
             tagGroup.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
             tagGroup.setAdapter(groupTag);
-
-            fonctionUserPreferences.ApplyThemeForView(titleGroup, -1);
-            fonctionUserPreferences.ApplyThemeForView(descriptifGroup, -1);
-            fonctionUserPreferences.ApplyThemeForView(view.findViewById(R.id.layoutGroupPublic), -1);
-
-            fonctionUserPreferences.ApplyThemeForView(isReported, -1);
-            fonctionUserPreferences.ApplyThemeForView(nbMessage, -1);
-            fonctionUserPreferences.ApplyThemeForView(nbUser, -1);
-
-            fonctionUserPreferences.ApplyThemeForView(idGroup, -1);
-            fonctionUserPreferences.ApplyThemeForView(date, -1);
-            fonctionUserPreferences.ApplyThemeForView(status, -1);
-            fonctionUserPreferences.ApplyThemeForView(tagGroup, -1);
-
         }
 
         public void createView(int position) {
@@ -311,14 +290,14 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             requestGroup.setVisibility(VISIBLE);
             inviteGroup.setVisibility(VISIBLE);
             favGroup.setVisibility(VISIBLE);
-            favGroup.setBackground(ContextCompat.getDrawable(context, R.drawable.favorite));
-            fonctionUserPreferences.ApplyThemeForView(favGroup, R.color.color_Light_Green);
+            // vert tant que le groupe n'est pas suivi ; la couleur est celle du sélecteur du layout (AD-115)
+            favGroup.setActivated(false);
             if (!info.getUserInfo().getIdUser().equals(info.getUserWs().getIdUser())) {
                 if (type == enumTypeGroup.Private) {
                     inviteGroup.setVisibility(GONE);
                     if (fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), null) != null) {
                         requestGroup.setVisibility(GONE);
-                        fonctionUserPreferences.ApplyThemeForView(favGroup, R.color.color_Red_Light);
+                        favGroup.setActivated(true);
                     } else {
                         favGroup.setVisibility(GONE);
                         requestGroup.setText(R.string.requestPrivateGroup);
@@ -334,7 +313,7 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
                         if (fonctionUserPreferences.getModelGroupByRequest(info.getGroup().getIdGroup(), enumRefActionGroupSuivi.suivi) == null) {
                             favGroup.setOnClickListener(view -> new fonctionActionGroupSuivi(context, fonctionUserPreferences.getIdUserCurrent(), System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.suivi, null, null, position, null).send());
                         } else {
-                            fonctionUserPreferences.ApplyThemeForView(favGroup, R.color.color_Red_Light);
+                            favGroup.setActivated(true);
                             inviteGroup.setVisibility(GONE);
                         }
                     }
@@ -362,7 +341,7 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
                             }
                         });
                     } else {
-                        fonctionUserPreferences.ApplyThemeForView(favGroup, R.color.color_Red_Light);
+                        favGroup.setActivated(true);
                         inviteGroup.setVisibility(GONE);
                     }
                 }
@@ -429,11 +408,9 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             this.info = info;
             infoList.setText(R.string.listUserGroup);
             listUser = view.findViewById(R.id.dynamic);
+            // ce fond n'est pas dans le layout, que partage la liste des groupes : il est teinté ici
             listUser.setBackground(ContextCompat.getDrawable(context, R.drawable.shadow_type2));
-
-            fonctionUserPreferences.ApplyThemeForView(infoList, -1);
-            fonctionUserPreferences.ApplyThemeForView(listUser, -1);
-            fonctionUserPreferences.ApplyThemeForView(view.findViewById(R.id.layoutBackgroudGroupList), -1);
+            fonctionUserPreferences.tintSurface(listUser);
 
             // la liste des membres ne dépend que de la fiche : gestionnaire et adaptateur sont posés une fois
             listUser.setLayoutManager(new LinearLayoutManager(context));
@@ -474,16 +451,8 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             send_new_value = include_in_dialog.findViewById(R.id.send_message);
             messageEditText = include_in_dialog.findViewById(R.id.message_user);
 
-            fonctionUserPreferences.ApplyThemeForView(listUpdateMessage, -1);
-            fonctionUserPreferences.ApplyThemeForView(infoListUpdateMessageGroup, -1);
-            fonctionUserPreferences.ApplyThemeForView(vote, -1);
-            fonctionUserPreferences.ApplyThemeForView(view.findViewById(R.id.layoutMessagePublic), -1);
-
-            fonctionUserPreferences.ApplyThemeForView(addVote, -1);
-            fonctionUserPreferences.ApplyThemeForView(signalMessage, -1);
-
-            fonctionUserPreferences.ApplyThemeForView(messageEditText, -1);
-
+            // le champ vient de send_message_div, que le chat tient aussi : sa teinte se pose en code, comme là
+            fonctionUserPreferences.tintSurface(messageEditText);
         }
 
         /**

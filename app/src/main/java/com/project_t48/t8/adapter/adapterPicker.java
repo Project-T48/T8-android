@@ -1,6 +1,7 @@
 package com.project_t48.t8.adapter;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -8,11 +9,11 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.cardview.widget.CardView;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
 import com.projectt48.T6.enums.enumRefMedia;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T6.model.modelMedia;
 
 
@@ -175,11 +176,16 @@ public class adapterPicker extends RecyclerView.Adapter {
     }
 
     /**
-     * Colore la carte et la taille selon que la ligne est choisie ou non.
+     * Colore la carte et la taille selon que la ligne est choisie ou non : une seule couleur par vue et par
+     * liaison (AD-216). Ces couleurs sont les mêmes en clair et en sombre, le thème n'y a rien à dire ; un
+     * état activé et un sélecteur ne conviennent pas ici, car activer la carte activerait aussi ses vues, et
+     * le layout de la tuile sert à deux autres listes qui n'ont pas de sélection.
      */
     private static void applySelection(@NonNull CardView cardView, @NonNull TextView size, boolean selected) {
-        fonctionUserPreferences.ApplyThemeForCardView(cardView, selected ? R.color.color_Red_Light : R.color.color_Blue_Grey_var_3);
-        fonctionUserPreferences.ApplyThemeForView(size, selected ? R.color.color_light_Blue : R.color.color_Blue_Grey_var_3);
+        final Context context = cardView.getContext();
+        cardView.setCardBackgroundColor(ContextCompat.getColor(context, selected ? R.color.color_Red_Light : R.color.color_Blue_Grey_var_3));
+        size.setBackgroundTintList(ColorStateList.valueOf(
+                ContextCompat.getColor(context, selected ? R.color.color_light_Blue : R.color.color_Blue_Grey_var_3)));
     }
 
     /**

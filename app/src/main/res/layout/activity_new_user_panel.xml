@@ -26,7 +26,8 @@
 
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/view_pager_connection_create_compte"
-        style="@style/backgroundWhitePadding_1"
+        style="@style/Widget.T8.Panel"
+        android:backgroundTint="@color/t8_surface"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginBottom="8dp"

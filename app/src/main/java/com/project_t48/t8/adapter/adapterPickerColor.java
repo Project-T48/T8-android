@@ -12,7 +12,6 @@ import androidx.cardview.widget.CardView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfacePickerColor;
 
 
@@ -136,8 +135,9 @@ public class adapterPickerColor extends RecyclerView.Adapter {
          */
         private void ViewColor(int color, boolean checked) {
 
-            fonctionUserPreferences.ApplyThemeForCardView(cardView, Color.TRANSPARENT);
-            fonctionUserPreferences.ApplyThemeForCardView(colorView, color);
+            // la couleur de la pastille est une donnée de la palette, pas une couleur du thème
+            cardView.setCardBackgroundColor(Color.TRANSPARENT);
+            colorView.setCardBackgroundColor(color);
             // la coche est posée à chaque liaison : une ligne réutilisée ne garde pas celle d'une autre couleur
             check.setVisibility(checked ? View.VISIBLE : View.GONE);
             colorView.setOnClickListener(v -> {

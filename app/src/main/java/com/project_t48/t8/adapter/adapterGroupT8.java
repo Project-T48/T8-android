@@ -581,6 +581,10 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
             remove = itemView.findViewById(R.id.buttonRemove);
             shownParams = itemView.getLayoutParams();
 
+            // seul le nom prend la couleur choisie par l'utilisateur, une fois à la création : les fonds de la
+            // carte et de la ligne sont dans le layout
+            fonctionUserPreferences.tintAccent(name_groupe);
+
             // un holder garde le même type de ligne toute sa vie : les boutons se posent une fois
             Views.setVisible(purge, followed);
             Views.setVisible(remove, followed);
@@ -630,7 +634,6 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
             final boolean reported = item.isReported();
             setRowVisible(!(reported && !userReadReported));
 
-            fonctionUserPreferences.ApplyThemeForView(infoReportItemGroup, R.color.color_Red_Light);
             final boolean reportShown = reported && userReadReported;
             if (reportShown) {
                 infoReportItemGroup.setText(MessageFormat.format("{0}", activity.getString(R.string.media_13_circle_read_true)));
@@ -639,9 +642,6 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
 
             frameLayout.setVisibility(VISIBLE);
             background.setVisibility(VISIBLE);
-            fonctionUserPreferences.ApplyThemeForCardView(cardViewGroup, -1);
-            fonctionUserPreferences.ApplyThemeForView(background, -1);
-            fonctionUserPreferences.ApplyThemeForView(name_groupe, 1);
             name_groupe.setText(item.getName());
             dateView.setText(new fonctionDate(activity).convertMilisecond(item.getDate(), false));
 

@@ -14,7 +14,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterInfoT8;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.model.modelInfoT8;
 
 import java.util.ArrayList;
@@ -38,11 +37,10 @@ public final class InfoBannerController {
      * Câble le bandeau de l'écran principal : ses trois vues sont cherchées dans l'activité.
      */
     public InfoBannerController(@NonNull Activity activity) {
+        // les teintes (le triangle et la liste en bleu-gris, le bouton blanc) sont dans activity_second_panel.xml
         triangle = activity.findViewById(R.id.triangle_info_T8);
-        fonctionUserPreferences.ApplyThemeForView(triangle, R.color.color_Blue_Grey_var_2);
 
         list = activity.findViewById(R.id.ListtViewInfoT8);
-        fonctionUserPreferences.ApplyThemeForView(list, R.color.color_Blue_Grey_var_2);
         adapter = new adapterInfoT8(activity, new ArrayList<>());
         list.setLayoutManager(new LinearLayoutManager(activity, LinearLayoutManager.VERTICAL, false));
         list.setAdapter(adapter);
@@ -51,7 +49,6 @@ public final class InfoBannerController {
         list.setVisibility(View.GONE);
 
         button = activity.findViewById(R.id.button_recyclerViewStateT8);
-        fonctionUserPreferences.ApplyThemeForView(button, R.color.color_White);
         button.setOnClickListener(view -> toggle());
     }
 
@@ -67,9 +64,9 @@ public final class InfoBannerController {
     public void add(@DrawableRes int imageFond, @NonNull String titre, @NonNull String info,
                     @Nullable View.OnClickListener listener, @Nullable String infoListener) {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            // une carte attend : le bouton se teinte, pour qu'on la voie même bandeau replié
-            fonctionUserPreferences.ApplyThemeForView(button, fonctionUserPreferences.isDarkTheme()
-                    ? R.color.background_menu_DarkTheme : R.color.background_menu_clearTheme);
+            // une carte attend : le bouton s'active, et se teinte (banner_button_tint) pour qu'on la voie
+            // même bandeau replié
+            button.setActivated(true);
             final modelInfoT8 card = new modelInfoT8();
             card.setImageFond(imageFond);
             card.setInfo(info);
@@ -82,7 +79,7 @@ public final class InfoBannerController {
 
     private void toggle() {
         if (list.getVisibility() == View.VISIBLE) {
-            fonctionUserPreferences.ApplyThemeForView(button, R.color.color_White);
+            button.setActivated(false);
             triangle.setVisibility(View.GONE);
             list.setVisibility(View.GONE);
         } else {

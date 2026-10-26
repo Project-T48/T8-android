@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+        Le thème de l'application, clair et sombre : ses valeurs viennent des couleurs sémantiques de
+        colors.xml, que values-night/colors.xml redit pour le sombre. Le réglage « Design » de
+        l'utilisateur choisit la configuration (NightMode) ; il n'y a plus deux thèmes.
+
+        Le parent est un thème clair, dans les deux cas : le thème sombre d'avant était le thème clair
+        recoloré, et le garder évite de changer les champs, les cases et les icônes. « Bridge » veut
+        dire que les composants AppCompat restent ce qu'ils sont, et que NavigationView, MaterialToolbar
+        ou TextInputLayout fonctionnent (ils exigent un thème Material, RS-31). Passer au vrai
+        DayNight (parent sombre la nuit) est un choix de design, pas une migration.
+    -->
+    <style name="Theme.T8.Base" parent="Theme.MaterialComponents.Light.NoActionBar.Bridge">
+        <item name="colorPrimary">@color/t8_primary</item>
+        <item name="colorPrimaryDark">@color/t8_primary_dark</item>
+        <item name="colorAccent">@color/color_Red_Light</item>
+        <item name="colorSurface">@color/t8_surface</item>
+        <item name="colorOnSurface">@color/t8_on_surface</item>
+        <item name="android:colorBackground">@color/t8_background</item>
+        <item name="android:panelColorBackground">@color/t8_surface</item>
+        <item name="android:textColor">@color/t8_on_surface</item>
+        <item name="android:textColorPrimary">@color/t8_on_surface</item>
+    </style>
+
+    <!-- Le thème clair garde en plus la sélection bleue des listes ; le sombre n'en avait pas
+         (values-night/themes.xml). -->
+    <style name="Theme.T8" parent="Theme.T8.Base">
+        <item name="android:listChoiceIndicatorSingle">@color/color_Blue_Dark</item>
+        <item name="android:listSelector">@color/color_Blue_Light</item>
+    </style>
+
+</resources>

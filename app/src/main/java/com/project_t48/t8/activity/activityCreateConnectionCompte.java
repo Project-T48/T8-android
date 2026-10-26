@@ -15,7 +15,6 @@ import com.project_t48.t8.client.sessionExpiry;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionButtonTextAnimator;
 import com.project_t48.t8.fonction.fonctionProgressButton;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
 
 public class activityCreateConnectionCompte extends activityBase
         implements adapterViewPagerConnectionCreationCompte.ValidationButtonHost {
@@ -51,7 +50,6 @@ public class activityCreateConnectionCompte extends activityBase
         setContentView(R.layout.activity_new_user_panel);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
         vpPager = findViewById(R.id.view_pager_connection_create_compte);
-        fonctionUserPreferences.ApplyThemeForView(vpPager, -1);
         validation = findViewById(R.id.button_validation);
         fonctionProgressButton.bindProgressButton(validation);
         fonctionButtonTextAnimator.attachTextChangeAnimator(validation);

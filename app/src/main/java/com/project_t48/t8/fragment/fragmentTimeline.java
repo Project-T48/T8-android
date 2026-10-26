@@ -14,7 +14,6 @@ import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterNew;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
 
 /**
  * The type Fragment timeline.
@@ -70,7 +69,6 @@ public class fragmentTimeline extends Fragment {
         rootView.findViewById(R.id.imageView_user).setVisibility(View.GONE);
         rootView.findViewById(R.id.layoutUserImageResume).setVisibility(View.GONE);
         tabLayout = rootView.findViewById(R.id.tabLayout);
-        fonctionUserPreferences.ApplyThemeForView(tabLayout, -1);
         viewPager = rootView.findViewById(R.id.pager_user);
         return rootView;
     }

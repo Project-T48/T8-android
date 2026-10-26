@@ -195,7 +195,9 @@ public class adapterGroupTag extends RecyclerView.Adapter<adapterGroupTag.MyView
             super(view);
 
             textView = view.findViewById(R.id.textview1);
-            fonctionUserPreferences.ApplyThemeForView(view.findViewById(R.id.cardview), 1);
+            // la carte prend la couleur choisie par l'utilisateur : elle ne peut pas être dans values/ ni
+            // dans values-night/, qui ne décrivent que le clair et le sombre (AD-43)
+            fonctionUserPreferences.tintAccent(view.findViewById(R.id.cardview));
 
         }
     }

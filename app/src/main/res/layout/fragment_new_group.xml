@@ -12,6 +12,7 @@
         android:layout_width="0dp"
         android:layout_height="45dp"
         android:background="@drawable/shadow_type2"
+        android:backgroundTint="@color/t8_surface"
         android:minHeight="50dp"
         tools:text="TextView"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -37,9 +38,10 @@
 
     <FrameLayout
         android:id="@+id/frameLayout2"
-        style="@style/backgroundWhitePadding_1"
+        style="@style/Widget.T8.Panel"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:backgroundTint="@color/t8_surface"
         app:layout_constraintBottom_toTopOf="@+id/button_validation"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -82,6 +84,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:background="@drawable/shadow_type2"
+                    android:backgroundTint="@color/t8_surface"
                     android:elevation="15dp"
                     tools:text="TextView"
                     app:layout_constraintBottom_toTopOf="@+id/edit_name_groupe"

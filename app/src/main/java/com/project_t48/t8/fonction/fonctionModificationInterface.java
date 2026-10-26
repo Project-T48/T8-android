@@ -172,6 +172,12 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
     }
 
     /**
+     * Le dialogue affiché par {@link #DisplayDialog} hors de l'écran de démarrage, remplacé par le suivant.
+     */
+    @Nullable
+    private static AlertDialog shownElsewhere;
+
+    /**
      * Display dialog.
      *
      * @param context the context
@@ -186,6 +192,12 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
                     }
                     first.alert = source;
                     first.alert.show();
+                } else if (source != null) {
+                    // les autres écrans (activitySecond…) n'avaient aucun dialogue : celui de sortie et celui
+                    // de nouvelle version n'apparaissaient jamais
+                    if (shownElsewhere != null && shownElsewhere.isShowing()) shownElsewhere.dismiss();
+                    shownElsewhere = source;
+                    source.show();
                 }
             }
         } catch (IllegalArgumentException e) {

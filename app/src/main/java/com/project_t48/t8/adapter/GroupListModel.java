@@ -214,6 +214,13 @@ final class GroupListModel {
     }
 
     /**
+     * Vrai quand les deux demandes visent le même groupe et viennent du même utilisateur.
+     */
+    static boolean sameRequest(@NonNull modelRequestGroup a, @NonNull modelRequestGroup b) {
+        return a == b || keyOf(a).equals(keyOf(b));
+    }
+
+    /**
      * Le couple (groupe, demandeur) d'une demande. Un identifiant absent vaut un identifiant vide, comme
      * pour un modèle neuf.
      */

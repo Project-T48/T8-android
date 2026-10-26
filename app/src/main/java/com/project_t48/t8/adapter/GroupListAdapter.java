@@ -10,6 +10,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
@@ -23,23 +24,57 @@ import com.projectt48.T6.model.modelUserExtra;
 import com.projectt48.T6.model.modelUserWs;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
  * La liste des groupes d'un onglet : les groupes publics, protégés ou privés, les groupes suivis, ou
  * les demandes d'adhésion, selon la clé de l'onglet.
  *
- * <p>Les listes ne sont lues et modifiées que sur le fil d'affichage : les méthodes d'ajout
- * préparent leur travail sur un fil secondaire (les profils des auteurs sont peut-être à demander),
- * puis déposent le résultat d'un bloc.
+ * <p>Le contenu vit dans {@link GroupListModel}, que l'on ne lit et ne modifie que sur le fil
+ * d'affichage : les méthodes d'ajout préparent leur travail sur un fil secondaire (les profils des
+ * auteurs sont peut-être à demander), puis déposent le résultat d'un bloc. Après chaque changement
+ * d'une liste, l'adaptateur en publie une copie ({@link ListAdapter#submitList}) et c'est
+ * {@link GroupListDiff} qui dit à RecyclerView ce qui a bougé : plus aucune annonce à la main pour une
+ * insertion ou un retrait.
+ *
+ * <p>Une ligne dont l'objet reste le même mais dont le contenu a changé — le flux marque un groupe
+ * signalé sur l'objet même de la liste — n'est pas vue par la comparaison : elle est redessinée à la
+ * demande ({@link #notifyGroupChanged}), à la position qu'elle occupe dans la liste que RecyclerView
+ * montre, pas dans celle du modèle, qui peut avoir une publication d'avance.
  */
-public class GroupListAdapter extends RecyclerView.Adapter implements fonctionLoadUsers.listener {
+public class GroupListAdapter extends ListAdapter<Object, RecyclerView.ViewHolder>
+        implements fonctionLoadUsers.listener {
 
-    private static final int TYPE_GROUP = 1, TYPE_SUIVI = 0, TYPE_REQUEST = 2;
+    /**
+     * Ce que montre la liste, d'après la clé de l'onglet. Le rang du mode est le type de vue.
+     */
+    private enum Mode {
+        /**
+         * Les groupes publics, protégés ou privés d'un onglet.
+         */
+        GROUPS,
+        /**
+         * Les groupes suivis : la ligne ouvre le groupe et propose de le purger ou de le quitter.
+         */
+        FOLLOWED,
+        /**
+         * Les demandes d'adhésion à un groupe privé.
+         */
+        REQUESTS;
+
+        @NonNull
+        static Mode of(@NonNull enumRefKeyCommon refName) {
+            if (refName.equals(enumRefKeyCommon.Suivi)) return FOLLOWED;
+            if (refName.equals(enumRefKeyCommon.RequestPrivateGroup)) return REQUESTS;
+            return GROUPS;
+        }
+    }
 
     private final GroupRowActions actions;
     private final Activity activity;
     private final enumRefKeyCommon refName;
+    private final Mode mode;
     /**
      * Les groupes ou les demandes de l'onglet. Lue et modifiée sur le fil d'affichage seulement.
      */
@@ -57,8 +92,10 @@ public class GroupListAdapter extends RecyclerView.Adapter implements fonctionLo
      * @param refName  la clé de l'onglet : elle dit ce que la liste montre
      */
     public GroupListAdapter(@NonNull Activity activity, @NonNull GroupRowActions.Host host,
-                          @NonNull enumRefKeyCommon refName) {
+                            @NonNull enumRefKeyCommon refName) {
+        super(new GroupListDiff());
         this.refName = refName;
+        this.mode = Mode.of(refName);
         this.activity = activity;
         this.actions = new GroupRowActions(activity, host);
     }
@@ -92,23 +129,37 @@ public class GroupListAdapter extends RecyclerView.Adapter implements fonctionLo
      * Redécide le bandeau « contenus signalés » pour toute la liste, après chaque changement d'elle.
      */
     private void refreshReportBanner() {
-        reportBanner.update(getItemType() != TYPE_REQUEST ? model.reportedCount() : 0);
+        reportBanner.update(mode != Mode.REQUESTS ? model.reportedCount() : 0);
     }
 
     /**
-     * Gets item group.
-     *
-     * @param position the position
-     * @return the item group
+     * Publie l'état du modèle : RecyclerView en reçoit la différence avec ce qu'il montre.
      */
-    @Nullable
-    public modelGroup getItemGroup(int position) {
-        return model.groupAt(position);
+    private void publish() {
+        submitList(Collections.<Object>unmodifiableList(mode == Mode.REQUESTS ? model.requests() : model.groups()));
     }
 
-    @Nullable
-    public modelRequestGroup getItemRequest(int position) {
-        return model.requestAt(position);
+    /**
+     * La position de la ligne de ce groupe dans la liste que RecyclerView montre, ou -1.
+     */
+    private int shownPositionOfGroup(@Nullable String idGroup) {
+        if (idGroup == null) return -1;
+        final List<Object> shown = getCurrentList();
+        for (int i = 0; i < shown.size(); i++) {
+            if (shown.get(i) instanceof modelGroup group && idGroup.equals(group.getIdGroup())) return i;
+        }
+        return -1;
+    }
+
+    /**
+     * La position de la ligne de cette demande dans la liste que RecyclerView montre, ou -1.
+     */
+    private int shownPositionOfRequest(@NonNull modelRequestGroup request) {
+        final List<Object> shown = getCurrentList();
+        for (int i = 0; i < shown.size(); i++) {
+            if (shown.get(i) instanceof modelRequestGroup other && GroupListModel.sameRequest(request, other)) return i;
+        }
+        return -1;
     }
 
     /**
@@ -117,20 +168,12 @@ public class GroupListAdapter extends RecyclerView.Adapter implements fonctionLo
      */
     private void replaceRequest(@NonNull modelRequestGroup request) {
         activity.runOnUiThread(() -> {
-            final int index = model.replaceRequest(request);
-            if (index >= 0) notifyItemChanged(index);
+            if (model.replaceRequest(request) < 0) return;
+            publish();
+            // l'objet a pu rester le même, avec une autre action : la ligne est redessinée dans tous les cas
+            final int shown = shownPositionOfRequest(request);
+            if (shown >= 0) notifyItemChanged(shown);
         });
-    }
-
-    /**
-     * Gets item type.
-     *
-     * @return the item type
-     */
-    public int getItemType() {
-        if (refName.equals(enumRefKeyCommon.Suivi)) return TYPE_SUIVI;
-        else if (refName.equals(enumRefKeyCommon.RequestPrivateGroup)) return TYPE_REQUEST;
-        else return TYPE_GROUP;
     }
 
     /**
@@ -138,42 +181,50 @@ public class GroupListAdapter extends RecyclerView.Adapter implements fonctionLo
      */
     public void updateItem(@NonNull modelGroup group) {
         activity.runOnUiThread(() -> {
-            final int index = model.replaceGroup(group);
-            if (index >= 0) {
-                notifyItemChanged(index);
-                refreshReportBanner();
-            }
+            if (model.replaceGroup(group) < 0) return;
+            publish();
+            // l'objet a pu rester le même, avec un autre contenu : la ligne est redessinée dans tous les cas
+            final int shown = shownPositionOfGroup(group.getIdGroup());
+            if (shown >= 0) notifyItemChanged(shown);
+            refreshReportBanner();
         });
     }
 
     /**
-     * On create view holder recycler view . view holder.
+     * Redessine la ligne du groupe, si la liste en a une. Peut être appelée depuis n'importe quel fil.
      *
-     * @param parent   the parent
-     * @param viewType the view type
-     * @return the recycler view . view holder
+     * <p>Le flux marque un groupe signalé sur l'objet de la liste : le bandeau est redécidé avec elle.
      */
+    public void notifyGroupChanged(@Nullable String idGroup) {
+        activity.runOnUiThread(() -> {
+            final int shown = shownPositionOfGroup(idGroup);
+            if (shown >= 0) notifyItemChanged(shown);
+            refreshReportBanner();
+        });
+    }
+
+    @Override
+    public int getItemViewType(int position) {
+        return mode.ordinal();
+    }
+
     @NonNull
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         final LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-        final int type = getItemType();
-        if (type == TYPE_REQUEST) return UserRequestRowHolder.inflate(inflater, parent);
-        return GroupRowHolder.inflate(inflater, parent, type == TYPE_SUIVI, actions,
+        final Mode type = Mode.values()[viewType];
+        if (type == Mode.REQUESTS) return UserRequestRowHolder.inflate(inflater, parent);
+        return GroupRowHolder.inflate(inflater, parent, type == Mode.FOLLOWED, actions,
                 reportBanner::isReadAllowed, this::removeById);
     }
 
-    /**
-     * On bind view holder.
-     *
-     * @param holder   the holder
-     * @param position the position
-     */
+    @Override
     public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, int position) {
-        if (holder instanceof GroupRowHolder) {
-            ((GroupRowHolder) holder).bind(getItemGroup(position));
+        final Object item = getItem(position);
+        if (holder instanceof GroupRowHolder row) {
+            row.bind(item instanceof modelGroup group ? group : null);
         } else {
-            bindRequest((UserRequestRowHolder) holder, getItemRequest(position));
+            bindRequest((UserRequestRowHolder) holder, item instanceof modelRequestGroup request ? request : null);
         }
     }
 
@@ -236,9 +287,8 @@ public class GroupListAdapter extends RecyclerView.Adapter implements fonctionLo
      * groupes se comparent par identifiant : le flux réémet des groupes déjà reçus.
      */
     private void insertGroups(@NonNull List<modelGroup> toAdd, boolean atStart) {
-        final GroupListModel.Range range = model.insertGroups(toAdd, atStart);
-        if (range == null) return;
-        notifyItemRangeInserted(range.start, range.count);
+        if (model.insertGroups(toAdd, atStart) == null) return;
+        publish();
         refreshReportBanner();
     }
 
@@ -273,28 +323,7 @@ public class GroupListAdapter extends RecyclerView.Adapter implements fonctionLo
     }
 
     private void insertRequests(@NonNull List<modelRequestGroup> toAdd, boolean atStart) {
-        final GroupListModel.Range range = model.insertRequests(toAdd, atStart);
-        if (range != null) notifyItemRangeInserted(range.start, range.count);
-    }
-
-    /**
-     * Redessine la ligne du groupe, si la liste en a une. Peut être appelée depuis n'importe quel fil.
-     */
-    public void notifyGroupChanged(@Nullable String idGroup) {
-        activity.runOnUiThread(() -> {
-            final int index = model.indexOfGroup(idGroup);
-            if (index >= 0) notifyItemChanged(index);
-        });
-    }
-
-    /**
-     * Gets item count.
-     *
-     * @return the item count
-     */
-    @Override
-    public int getItemCount() {
-        return getItemType() == TYPE_REQUEST ? model.requestCount() : model.groupCount();
+        if (model.insertRequests(toAdd, atStart) != null) publish();
     }
 
     /**
@@ -306,9 +335,8 @@ public class GroupListAdapter extends RecyclerView.Adapter implements fonctionLo
      */
     public void removeById(@Nullable String idGroup) {
         activity.runOnUiThread(() -> {
-            final int index = model.removeGroup(idGroup);
-            if (index < 0) return;
-            notifyItemRemoved(index);
+            if (model.removeGroup(idGroup) < 0) return;
+            publish();
             refreshReportBanner();
         });
     }

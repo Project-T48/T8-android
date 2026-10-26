@@ -1,9 +1,11 @@
 package com.project_t48.t8.adapter;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelRequestGroup;
@@ -267,6 +269,15 @@ public class GroupListModelTest {
 
         assertSame(answered, model.requestAt(1));
         assertEquals(-1, model.replaceRequest(request("g9", "u9")));
+    }
+
+    @Test
+    public void deuxDemandesSontLesMemesQuandLeGroupeEtLeDemandeurLeSont() {
+        assertTrue(GroupListModel.sameRequest(request("g1", "u1"), request("g1", "u1")));
+        assertFalse(GroupListModel.sameRequest(request("g1", "u1"), request("g1", "u2")));
+        assertFalse(GroupListModel.sameRequest(request("g1", "u1"), request("g2", "u1")));
+        // un identifiant absent vaut un identifiant vide
+        assertTrue(GroupListModel.sameRequest(request(null, "u1"), request("", "u1")));
     }
 
     @Test

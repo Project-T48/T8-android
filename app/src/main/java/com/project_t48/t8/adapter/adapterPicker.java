@@ -34,6 +34,10 @@ public class adapterPicker extends RecyclerView.Adapter {
      */
     private static final int THUMBNAIL_SIZE = 100;
     /**
+     * La tuile d'une photo : sa taille en dp, dont la ligne du nom sous la vignette.
+     */
+    private static final int PHOTO_WIDTH_DP = 95, PHOTO_HEIGHT_DP = 125, PHOTO_TITLE_DP = 30;
+    /**
      * The List.
      */
     private final List<selected> list;
@@ -106,8 +110,8 @@ public class adapterPicker extends RecyclerView.Adapter {
         View view;
         switch (viewType) {
             case IMG:
-                view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_photo_picker, parent, false);
-                return new adapterPicker.Image(view, listener);
+                return new MediaTileHolder(parent).size(PHOTO_WIDTH_DP, PHOTO_HEIGHT_DP)
+                        .titled(PHOTO_TITLE_DP).badged();
             case VID:
                 view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_video_picker, parent, false);
                 return new adapterPicker.Video(view, listener);
@@ -140,8 +144,8 @@ public class adapterPicker extends RecyclerView.Adapter {
     public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, int position) {
         final selected selected = getItem(position);
         if (selected == null || selected.getMediaSelectedBrut() == null) return;
-        if (holder instanceof Image) {
-            ((Image) holder).ViewImage(activityContext, selected);
+        if (holder instanceof MediaTileHolder) {
+            bindPhoto((MediaTileHolder) holder, selected);
         } else if (holder instanceof Video) {
             ((Video) holder).ViewVideo(activityContext, selected);
         }
@@ -154,6 +158,26 @@ public class adapterPicker extends RecyclerView.Adapter {
      */
     public int getItemCount() {
         return list != null ? list.size() : 0;
+    }
+
+    /**
+     * Lie la tuile d'une photo : sa vignette, son nom, sa taille en badge, et la couleur de sa sélection.
+     */
+    private void bindPhoto(@NonNull MediaTileHolder holder, @NonNull selected selected) {
+        final modelMedia item = selected.getMediaSelectedBrut();
+        if (selected.getBitmap() == null) selected.setBitmap(item.getPath());
+        holder.showLocalThumbnail(selected.getBitmap(), THUMBNAIL_SIZE, R.drawable.bug_t8_black_192x192);
+
+        // la position se lit au clic : la grille a pu changer depuis la liaison
+        holder.setOnTileClick(v -> {
+            final int position = holder.getBindingAdapterPosition();
+            if (position != RecyclerView.NO_POSITION)
+                listener.interfacePickerPhoto(item, position, holder.tile(), holder.badge());
+        });
+        holder.setTitle(item.getName());
+        holder.setBadge(String.valueOf(item.getSize()));
+        applySelection(holder.tile(), holder.badge(), selected.isSelected());
+        selected.setAnimation(false);
     }
 
     /**
@@ -272,79 +296,6 @@ public class adapterPicker extends RecyclerView.Adapter {
         public void setIdItem(String idItem) {
             this.idItem = idItem;
         }
-    }
-
-    /**
-     * The type Image.
-     */
-    static class Image extends RecyclerView.ViewHolder {
-
-        /**
-         * The Descriptif.
-         */
-        private final TextView descriptif;
-        /**
-         * The Size.
-         */
-        private final TextView size;
-        /**
-         * The Image.
-         */
-        private final ImageView image;
-        /**
-         * The Listener.
-         */
-        private final InterfacePicker listener;
-        /**
-         * The Card view.
-         */
-        protected CardView cardView;
-
-        /**
-         * Instantiates a new Image.
-         *
-         * @param itemView the item view
-         * @param listener the listener
-         */
-        Image(@NonNull View itemView, InterfacePicker listener) {
-            super(itemView);
-            cardView = itemView.findViewById(R.id.cardview_id);
-            image = itemView.findViewById(R.id.img_id);
-            descriptif = itemView.findViewById(R.id.title_id);
-            size = itemView.findViewById(R.id.Size_img);
-            this.listener = listener;
-        }
-
-        /**
-         * View image.
-         *
-         * @param context  the context
-         * @param selected the selected
-         */
-        private void ViewImage(@NonNull Context context, @NonNull selected selected) {
-            final modelMedia item = selected.getMediaSelectedBrut();
-            if (selected.getBitmap() == null) selected.setBitmap(item.getPath());
-            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            // Glide annule le chargement d'une vue réutilisée : la vignette d'une autre ligne ne s'y pose plus
-            Glide.with(image).load(selected.getBitmap())
-                    .override(THUMBNAIL_SIZE, THUMBNAIL_SIZE)
-                    .centerCrop()
-                    .error(R.drawable.bug_t8_black_192x192)
-                    .into(image);
-
-            // la position se lit au clic : la grille a pu changer depuis la liaison
-            cardView.setOnClickListener(v -> {
-                final int position = getBindingAdapterPosition();
-                if (position != RecyclerView.NO_POSITION)
-                    listener.interfacePickerPhoto(item, position, cardView, size);
-            });
-            descriptif.setText(item.getName());
-            size.setTextColor(ContextCompat.getColor(context, R.color.color_White));
-            size.setText(String.valueOf(item.getSize()));
-            applySelection(cardView, size, selected.isSelected());
-            selected.setAnimation(false);
-        }
-
     }
 
     /**

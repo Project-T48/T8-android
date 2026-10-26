@@ -1,30 +1,20 @@
 package com.project_t48.t8.adapter;
 
-import static com.project_t48.t8.model.modelCommonWs.getKnownUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.content.Context;
 import android.view.LayoutInflater;
-import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.fonctionActionGroupSuivi;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
-import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
-import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.fonction.UserAvatarLoader;
-import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.model.modelPublicInfo;
 import com.projectt48.T6.model.modelUserWs;
 
@@ -32,11 +22,6 @@ import java.util.ArrayList;
 import java.util.Map;
 
 public class adapterInfoUserInGroup extends RecyclerView.Adapter {
-
-    /**
-     * La taille demandée pour l'avatar (la vue en fait 50) : le double, comme avant, pour rester net.
-     */
-    private static final int AVATAR_DP = 100;
 
     private final Context context;
     private final modelPublicInfo info;
@@ -60,15 +45,12 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
     @NonNull
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-
-        View view = LayoutInflater.from(context).inflate(R.layout.item_request_private_group, parent, false);
-        return new item(view, info);
+        return UserRequestRowHolder.inflate(LayoutInflater.from(context), parent);
     }
 
     @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
-        ((item) holder).createView(position);
-
+        bindMember((UserRequestRowHolder) holder, position);
     }
 
     @Override
@@ -87,88 +69,38 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
         };
     }
 
-    class item extends RecyclerView.ViewHolder {
-        @NonNull
-        private final fonctionDisposeProgressButton disposeBannedButton;
-        @NonNull
-        private final fonctionDisposeProgressButton disposeAcceptButton;
-        Button accept, banned;
-        TextView title, connected, date;
-        ImageView photoUserRequest;
+    /**
+     * Lie la ligne d'un membre du groupe : son nom, son statut, et les boutons du propriétaire.
+     */
+    private void bindMember(@NonNull UserRequestRowHolder row, int position) {
+        if (position < 0 || position >= idUsers.size()) return;
+        final String idUser = idUsers.get(position);
+        final Map<String, enumRefActionGroupSuivi> statuses = info.getGroup().getInfoUser().getMapUserAndStatus();
+        final enumRefActionGroupSuivi refActionGroupSuivi = statuses != null ? statuses.get(idUser) : null;
 
-        public item(@NonNull View view, @NonNull modelPublicInfo info) {
-            super(view);
-            accept = view.findViewById(R.id.buttonAccept);
-            banned = view.findViewById(R.id.buttonBanned);
-
-            title = view.findViewById(R.id.Title);
-            connected = view.findViewById(R.id.Connected);
-            date = view.findViewById(R.id.Date);
-            photoUserRequest = view.findViewById(R.id.PhotoUser);
-
-            disposeBannedButton = new fonctionDisposeProgressButton(context, banned, ContextCompat.getColor(context, R.color.color_Green), 10, 8, true);
-            disposeAcceptButton = new fonctionDisposeProgressButton(context, accept, ContextCompat.getColor(context, R.color.color_Red_Light), 10, 8, true);
-
-            accept.setText(R.string.AcceptUser);
-            banned.setText(R.string.BannedUser);
-            fonctionUserPreferences.ApplyThemeForView(title, -1);
-            fonctionUserPreferences.ApplyThemeForView(connected, -1);
-            fonctionUserPreferences.ApplyThemeForView(view.findViewById(R.id.layoutBackround), -1);
-            fonctionUserPreferences.ApplyThemeForCardView(view.findViewById(R.id.cardViewGroup), -1);
+        // le statut s'affiche même quand le profil du membre manque encore
+        final modelUserWs userRequest = getUserService(idUser);
+        final CharSequence status = context.getText(statusLabel(refActionGroupSuivi));
+        if (userRequest == null) {
+            // la ligne s'affiche sans nom ni avatar, et sans action
+            row.clear(status);
+            return;
         }
 
-        public void createView(int position) {
-            if (position < 0 || position >= idUsers.size()) return;
-            final String idUser = idUsers.get(position);
-            final Map<String, enumRefActionGroupSuivi> statuses = info.getGroup().getInfoUser().getMapUserAndStatus();
-            final enumRefActionGroupSuivi refActionGroupSuivi = statuses != null ? statuses.get(idUser) : null;
+        row.bind(userRequest, userRequest.getName(), status,
+                v -> UserRequestRowHolder.openProfile(context, row.itemView, userRequest));
 
-            // request user
-            final modelUserWs userRequest = getUserService(idUser);
-            connected.setText(statusLabel(refActionGroupSuivi));
-
-            // une ligne recyclée repart de l'état par défaut : les boutons sont remontrés puis masqués
-            // selon le statut du membre
-            final boolean owner = fonctionUserPreferences.getIdUserCurrent().equals(info.getGroup().getIdUser());
-            final boolean canBan = owner && refActionGroupSuivi == enumRefActionGroupSuivi.suivi;
-            final boolean canAccept = owner && refActionGroupSuivi == enumRefActionGroupSuivi.request;
-            Views.setVisible(banned, canBan);
-            Views.setVisible(accept, canAccept);
-            banned.setEnabled(true);
-            accept.setEnabled(true);
-
-            // le profil du membre peut manquer : la ligne s'affiche sans nom ni avatar, et sans action
-            if (userRequest == null) {
-                title.setText("");
-                UserAvatarLoader.clear(photoUserRequest);
-                photoUserRequest.setOnClickListener(null);
-                Views.setVisible(banned, false);
-                Views.setVisible(accept, false);
-                return;
-            }
-
-            title.setText(userRequest.getName());
-
-            // la ligne recyclée ne garde pas l'avatar du membre précédent ; chaque ligne charge le sien
-            UserAvatarLoader.load(photoUserRequest, userRequest, AVATAR_DP);
-            // le visiteur est l'utilisateur courant, la cible le membre : la fiche n'est pas celle de son propre profil
-            photoUserRequest.setOnClickListener(v -> {
-                final modelUserWs me = getKnownUser(fonctionUserPreferences.getIdUserCurrent());
-                if (me != null) new fonctionT8Dialog(context).dialogInfoPublic(itemView, me, userRequest, null, null, null);
-            });
-
-            if (canBan) {
-                banned.setOnClickListener(v -> new fonctionActionGroupSuivi(context, userRequest.getIdUser(),
+        // une ligne recyclée repart de l'état par défaut : les boutons sont remontrés puis masqués
+        // selon le statut du membre
+        final boolean owner = fonctionUserPreferences.getIdUserCurrent().equals(info.getGroup().getIdUser());
+        final boolean canBan = owner && refActionGroupSuivi == enumRefActionGroupSuivi.suivi;
+        final boolean canAccept = owner && refActionGroupSuivi == enumRefActionGroupSuivi.request;
+        row.setActions(canBan, canAccept,
+                (progress, pos) -> new fonctionActionGroupSuivi(context, userRequest.getIdUser(),
                         System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.banned,
-                        adapterInfoUserInGroup.this,
-                        disposeBannedButton, getBindingAdapterPosition(), null).send());
-            }
-            if (canAccept) {
-                accept.setOnClickListener(v -> new fonctionActionGroupSuivi(context, userRequest.getIdUser(),
+                        adapterInfoUserInGroup.this, progress, pos, null).send(),
+                (progress, pos) -> new fonctionActionGroupSuivi(context, userRequest.getIdUser(),
                         System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.suivi,
-                        adapterInfoUserInGroup.this,
-                        disposeAcceptButton, getBindingAdapterPosition(), null).send());
-            }
-        }
+                        adapterInfoUserInGroup.this, progress, pos, null).send());
     }
 }

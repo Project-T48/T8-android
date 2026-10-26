@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 
+<!--
+    La ligne d'un groupe, pour tous les onglets. Dans l'onglet des groupes suivis, la ligne montre en
+    plus « purger » et « quitter » au-dessus de la carte ; ailleurs ces deux boutons restent masqués
+    et la carte remonte en haut de la ligne. L'aperçu du formulaire de création de groupe inclut aussi
+    ce layout.
+-->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/item_group"
@@ -26,19 +32,55 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="@+id/cardViewGroup" />
 
+        <ImageButton
+            android:id="@+id/ButtonPurge"
+            android:contentDescription="@string/group_purge"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/restore_page"
+            android:backgroundTint="@color/logo_background"
+            android:theme="@style/ThemeOverlay.T8.Button.Green"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@+id/cardViewGroup"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintHorizontal_bias="0.006"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintVertical_bias="0.0" />
+
+        <ImageButton
+            android:id="@+id/buttonRemove"
+            android:contentDescription="@string/group_leave"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/exit_app"
+            android:backgroundTint="@color/color_Pink_Dark"
+            android:theme="@style/ThemeOverlay.T8.Button.Pink"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintHorizontal_bias="1.0"
+            app:layout_constraintStart_toEndOf="@+id/ButtonPurge"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintVertical_bias="0.0" />
+
+        <!-- 8 dp sous les boutons quand ils sont là, collée en haut quand ils sont masqués -->
         <androidx.cardview.widget.CardView
             android:id="@+id/cardViewGroup"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_gravity="start"
+            android:layout_marginTop="8dp"
             android:layout_marginEnd="8dp"
             android:layout_marginBottom="8dp"
             app:cardElevation="15dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@+id/PhotoUser"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintVertical_bias="0.0">
+            app:layout_constraintTop_toBottomOf="@+id/buttonRemove"
+            app:layout_constraintVertical_bias="0.0"
+            app:layout_goneMarginTop="0dp">
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
@@ -50,7 +92,6 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-
                     android:layout_marginBottom="4dp"
                     android:background="@drawable/shadow_type2"
                     app:layout_constraintBottom_toBottomOf="parent"
@@ -111,7 +152,7 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="@+id/cardViewGroup"
+            app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintVertical_bias="1.0" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>

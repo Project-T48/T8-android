@@ -1,10 +1,8 @@
 package com.project_t48.t8.activity;
 
 import static com.project_t48.t8.model.modelCommonWs.getReportModelIdUser;
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.content.Intent;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.LayoutInflater;
@@ -13,7 +11,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ListView;
-import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -31,9 +28,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterMenu;
 import com.project_t48.t8.client.sessionLogout;
-import com.projectt48.T6.enums.enumRefUserUpdate;
 import com.projectt48.T6.enums.enumWs;
-import com.project_t48.t8.fonction.PointsText;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionSecureDataForSQL;
@@ -55,6 +50,7 @@ import com.project_t48.t8.shell.BackPressRule;
 import com.project_t48.t8.shell.InfoBannerController;
 import com.project_t48.t8.shell.ServerStatusPoller;
 import com.project_t48.t8.shell.ServiceStateButton;
+import com.project_t48.t8.shell.UserHeader;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
 /**
@@ -87,9 +83,9 @@ public class activitySecond extends AppCompatActivity implements
      */
     ActionBarDrawerToggle mDrawerToggle;
     /**
-     * The Name.
+     * Le nom et les points de l'utilisateur, dans l'en-tête du tiroir.
      */
-    private TextView name;
+    private UserHeader userHeader;
     /**
      * The M drawer layout.
      */
@@ -110,10 +106,6 @@ public class activitySecond extends AppCompatActivity implements
      * L'instant (horloge monotone) du dernier appui sur retour annoncé par le message « appuyez encore ».
      */
     private long lastBackPress = BackPressRule.NEVER;
-    /**
-     * The Point.
-     */
-    private TextView point;
 
     /**
      * Met à jour le bouton d'état du service global. Appelé par le flux à l'ouverture et à chaque fin
@@ -134,12 +126,7 @@ public class activitySecond extends AppCompatActivity implements
      */
     public void updateUserInApp(@NonNull modelUserUpdate userUpdate) {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            // le flux annonce aussi les changements de nom des autres : l'en-tête n'affiche que le nôtre
-            if (userUpdate.getRefUpdate() == enumRefUserUpdate.name && name != null
-                    && fonctionUserPreferences.getIdUserCurrent().equals(userUpdate.getIdUser())) {
-                final var user = getUserService(userUpdate.getIdUser());
-                if (user != null) name.setText(user.getName());
-            }
+            if (userHeader != null) userHeader.onUserUpdate(userUpdate);
             FragmentManager fragmentManager = this.getSupportFragmentManager();
 
             Fragment f = fragmentManager.findFragmentById(R.id.content_frame);
@@ -260,10 +247,7 @@ public class activitySecond extends AppCompatActivity implements
         ViewGroup header = (ViewGroup) inflater.inflate(R.layout.header_menu, mDrawerList, false);
         serviceButton = new ServiceStateButton(header.findViewById(R.id.nav_header_check_global_service));
 
-        name = header.findViewById(R.id.nav_header_name_user);
-        name.setTextColor(Color.WHITE);
-        final var currentUser = getUserService(fonctionUserPreferences.getIdUserCurrent());
-        if (currentUser != null) name.setText(currentUser.getName());
+        userHeader = new UserHeader(header);
 
         mDrawerList.addHeaderView(header, null, false);
         drawerItem = new modelMenu[6];
@@ -278,9 +262,6 @@ public class activitySecond extends AppCompatActivity implements
 
         banner = new InfoBannerController(this);
         checkServiceGlobal(null);
-        point = header.findViewById(R.id.nav_header_point_user);
-        point.setText(PointsText.format(getResources(), fonctionUserPreferences.getPoints()));
-        point.setTextColor(Color.WHITE);
 
         mDrawerList.setOnItemClickListener(new DrawerItemClickListener());
         // le basculeur est construit avant d'être attaché : attaché à null, l'icône ne suivait jamais le tiroir
@@ -290,16 +271,12 @@ public class activitySecond extends AppCompatActivity implements
     }
 
     /**
-     * Update user points.
+     * Relit le solde de points dans l'en-tête, depuis n'importe quel fil.
      */
-    public void updateUserPoints() {
+    private void updateUserPoints() {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-                    if (point != null) {
-                        point.setText(PointsText.format(getResources(), fonctionUserPreferences.getPoints()));
-                    }
-                }
-        );
-
+            if (userHeader != null) userHeader.refreshPoints();
+        });
     }
 
     /**

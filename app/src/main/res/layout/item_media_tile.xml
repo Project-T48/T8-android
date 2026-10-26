@@ -30,6 +30,12 @@
                 android:importantForAccessibility="no"
                 android:scaleType="centerCrop" />
 
+            <ViewStub
+                android:id="@+id/media_video_stub"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout="@layout/item_media_video" />
+
             <TextView
                 android:id="@+id/media_badge"
                 android:layout_width="wrap_content"

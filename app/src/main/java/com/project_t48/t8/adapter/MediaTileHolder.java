@@ -1,9 +1,11 @@
 package com.project_t48.t8.adapter;
 
+import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewStub;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -20,6 +22,7 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.RequestBuilder;
 import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.Views;
+import com.project_t48.t8.fonction.fonctionCommonDownloadBitmap;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 
 import java.io.File;
@@ -126,6 +129,28 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
         return this;
     }
 
+    /**
+     * Décrit la tuile entière aux lecteurs d'écran (une vidéo se lit d'un toucher sur la tuile).
+     */
+    @NonNull
+    public MediaTileHolder describeTile(@StringRes int description) {
+        tile.setContentDescription(itemView.getContext().getString(description));
+        return this;
+    }
+
+    /**
+     * Fait de la tuile celle d'une vidéo à lire : le dessus (fond, bouton de lecture, lecteur, état)
+     * est gonflé, et la vignette cède la place. Les autres tuiles ne le gonflent jamais.
+     *
+     * @return la racine du dessus, où se trouvent {@code media_player}, {@code media_play} et
+     * {@code media_status}
+     */
+    @NonNull
+    public View inflateVideoLayer() {
+        thumb.setVisibility(View.GONE);
+        return ((ViewStub) itemView.findViewById(R.id.media_video_stub)).inflate();
+    }
+
     @NonNull
     public CardView tile() {
         return tile;
@@ -184,6 +209,21 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
                 .centerCrop();
         if (error != 0) request = request.error(error);
         request.into(thumb);
+    }
+
+    /**
+     * L'image d'un média du serveur de ressources, qui exige le jeton de session : Glide le porte par
+     * {@link fonctionCommonDownloadBitmap}. Un média introuvable montre l'image d'erreur ; le fond de la
+     * vignette tient lieu d'attente.
+     *
+     * @param urlBase l'adresse du serveur de ressources
+     * @param url     le chemin du média sur ce serveur
+     */
+    public void showRemoteThumbnail(@NonNull Context context, @NonNull String urlBase, @Nullable String url,
+                                    int widthPx, int heightPx) {
+        new fonctionCommonDownloadBitmap(context, urlBase).setBackgroundGlide(url)
+                .override(widthPx, heightPx)
+                .into(thumb);
     }
 
     /**

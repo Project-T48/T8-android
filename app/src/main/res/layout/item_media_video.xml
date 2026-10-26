@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Le dessus d'une tuile de vidéo dans un message : un fond neutre, un bouton de lecture, puis le
+    lecteur qui n'existe que le temps de la lecture, et une ligne d'état si la vidéo ne se lit pas. Il
+    n'est gonflé (ViewStub de item_media_tile) que pour les vidéos.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/media_video"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <androidx.media3.ui.PlayerView
+        android:id="@+id/media_player"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/shadow_type1"
+        android:backgroundTint="@color/media_placeholder" />
+
+    <ImageView
+        android:id="@+id/media_play"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:layout_gravity="center"
+        android:importantForAccessibility="no"
+        android:src="@drawable/play_arrow" />
+
+    <TextView
+        android:id="@+id/media_status"
+        android:layout_width="match_parent"
+        android:layout_height="30dp"
+        android:layout_gravity="bottom|center"
+        android:background="@color/media_placeholder"
+        android:gravity="center"
+        android:textColor="@android:color/white"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
+</FrameLayout>

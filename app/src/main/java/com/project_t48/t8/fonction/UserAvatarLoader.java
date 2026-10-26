@@ -38,6 +38,15 @@ import java.lang.ref.WeakReference;
  *       ({@code R.id.avatar_user_id}) et refuse un résultat qui n'est plus le sien.</li>
  * </ul>
  *
+ * <h2>La bordure</h2>
+ * Un seul vert pour tous les avatars : {@code R.color.color_Green_Avatar}. L'application en avait
+ * trois (ce vert en dur dans huit adaptateurs, {@code color_Light_Green} dans les lignes de message,
+ * {@code color_Cyan_Light} sur le profil) sans qu'aucun écran n'ait besoin d'une teinte propre : un
+ * avatar est un avatar. À la lecture de {@link fonctionRounted}, la couleur reçue ne se voit pas :
+ * le {@code Paint} y garde le {@code BitmapShader} de la photo, qui l'emporte sur sa couleur, et la
+ * photo est redessinée par-dessus. Le choix est donc surtout une affaire de cohérence (à confirmer
+ * sur appareil) ; le fixer ici évite qu'il redevienne une affaire de site.
+ *
  * <h2>Utilisation</h2>
  * <pre>{@code UserAvatarLoader.load(image, modelCommonWs.getKnownUser(idUser), 50);}</pre>
  * À appeler depuis le fil d'affichage (c'est le cas d'une liaison) : la requête Glide est alors liée
@@ -98,6 +107,15 @@ public final class UserAvatarLoader {
                 .setBackgroundGlide(user.getPhotoUser())
                 .listener(download.notFoundDetector())
                 .into(download);
+    }
+
+    /**
+     * Vide la vue et lui retire l'utilisateur qu'elle attendait : un téléchargement en cours ne s'y
+     * posera plus. Pour la vue d'un avatar qu'une ligne recyclée ne montre pas (masquée).
+     */
+    public static void clear(@NonNull ImageView target) {
+        target.setTag(R.id.avatar_user_id, null);
+        target.setImageDrawable(null);
     }
 
     /**

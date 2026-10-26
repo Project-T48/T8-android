@@ -1,11 +1,9 @@
 package com.project_t48.t8.adapterFragment;
 
-import static com.project_t48.t8.model.modelCommonWs.getImageUser;
 import static com.project_t48.t8.model.modelCommonWs.getKnownUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.content.Context;
-import android.graphics.Bitmap;
 import android.view.View;
 import android.view.animation.AnimationUtils;
 import android.widget.ImageView;
@@ -20,9 +18,9 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.fonctionDate;
-import com.project_t48.t8.fonction.fonctionRounted;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fonction.Views;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUserWs;
@@ -95,18 +93,14 @@ public class adapterFragmentNormalMessage extends RecyclerView.ViewHolder {
         final String date = dates.displayTimeString(item.getDate());
         final String heures = new SimpleDateFormat("HH.mm.ss", Locale.getDefault()).format(new Date(item.getDate()));
 
-        if (position - 1 > -1 && oldItem != null && !date.isEmpty()
-                && !date.equals(dates.displayTimeString(oldItem.getDate()))) {
-            DateJour.setVisibility(View.VISIBLE);
+        final boolean newDay = position - 1 > -1 && oldItem != null && !date.isEmpty()
+                && !date.equals(dates.displayTimeString(oldItem.getDate()));
+        if (newDay) {
             DateJour.setTextColor(ContextCompat.getColor(context, R.color.color_White));
             DateJour.setText(date);
-        } else {
-            DateJour.setVisibility(View.GONE);
         }
+        Views.setVisible(DateJour, newDay);
 
-        // une ligne recyclée a pu masquer les avatars : ils sont remontrés avant d'appliquer la règle
-        image_message_creator.setVisibility(View.VISIBLE);
-        image_message_friend.setVisibility(View.VISIBLE);
         final boolean hideAvatar = adapterFragmentRules.sameAuthorSameDay(dates, date, item, oldItem);
 
         if (idCurrent.equals(item.getIdUser())) {
@@ -130,7 +124,7 @@ public class adapterFragmentNormalMessage extends RecyclerView.ViewHolder {
 
             // on appelle la fonction date
             date_creator.setText("à " + heures);
-            showAvatar(image_message_creator, idCurrent, hideAvatar);
+            adapterFragmentRules.showAvatar(image_message_creator, idCurrent, hideAvatar, View.INVISIBLE);
 
         } else {
             layout_creator.setVisibility(View.GONE);
@@ -153,7 +147,7 @@ public class adapterFragmentNormalMessage extends RecyclerView.ViewHolder {
             point_friend.setText(String.valueOf(item.getPoints()));
             fonctionUserPreferences.ApplyThemeForView(point_friend, -1);
 
-            showAvatar(image_message_friend, item.getIdUser(), hideAvatar);
+            adapterFragmentRules.showAvatar(image_message_friend, item.getIdUser(), hideAvatar, View.INVISIBLE);
         }
 
     }
@@ -167,22 +161,5 @@ public class adapterFragmentNormalMessage extends RecyclerView.ViewHolder {
         if (me == null || author == null) return;
         new fonctionT8Dialog(context, listenerActionButtonChat)
                 .dialogInfoPublic(itemView, me, author, currentGroup, item, listenerActionButtonChat);
-    }
-
-    /**
-     * L'avatar de l'auteur, masqué quand le message précédent est du même auteur le même jour.
-     */
-    private void showAvatar(@NonNull ImageView image, @Nullable String idUser, boolean hide) {
-        if (hide) {
-            image.setVisibility(View.INVISIBLE);
-            return;
-        }
-        final Bitmap bitmap = idUser != null ? getImageUser(idUser) : null;
-        if (bitmap != null) {
-            new fonctionRounted(bitmap, R.color.color_Light_Green, context, image);
-        } else {
-            // la ligne recyclée ne garde pas l'avatar d'un autre auteur
-            image.setImageDrawable(null);
-        }
     }
 }

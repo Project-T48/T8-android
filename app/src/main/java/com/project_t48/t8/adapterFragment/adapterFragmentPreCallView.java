@@ -1,10 +1,8 @@
 package com.project_t48.t8.adapterFragment;
 
-import static com.project_t48.t8.model.modelCommonWs.getImageUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.content.Context;
-import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.view.View;
 import android.view.animation.AnimationUtils;
@@ -21,7 +19,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.fonctionDate;
-import com.project_t48.t8.fonction.fonctionRounted;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUserWs;
@@ -65,9 +62,6 @@ public class adapterFragmentPreCallView extends RecyclerView.ViewHolder {
             String date = dates.displayTimeString(item.getDate());
             String heures = new SimpleDateFormat("HH.mm.ss", Locale.getDefault()).format(new Date(item.getDate()));
             final boolean hideAvatar = adapterFragmentRules.sameAuthorSameDay(dates, date, item, oldItem);
-            // une ligne recyclée a pu masquer les avatars : ils sont remontrés avant d'appliquer la règle
-            image_message_creator.setVisibility(View.VISIBLE);
-            image_message_friend.setVisibility(View.VISIBLE);
             if (fonctionUserPreferences.getIdUserCurrent().equals(item.getIdUser())) {
                 layout_friend.setVisibility(View.GONE);
                 layout_creator.setVisibility(View.VISIBLE);
@@ -83,7 +77,7 @@ public class adapterFragmentPreCallView extends RecyclerView.ViewHolder {
 
                 // on appelle la fonction date
                 date_creator.setText("à " + heures);
-                showAvatar(image_message_creator, item.getIdUser(), hideAvatar);
+                adapterFragmentRules.showAvatar(image_message_creator, item.getIdUser(), hideAvatar, View.INVISIBLE);
             } else {
                 layout_friend.setVisibility(View.VISIBLE);
                 if (item.isPlayAnimation()) {
@@ -96,29 +90,12 @@ public class adapterFragmentPreCallView extends RecyclerView.ViewHolder {
                 viewFriend.loadUrl("file:///android_asset/presCallAnim.html");
                 viewFriend.setBackgroundColor(Color.TRANSPARENT);
                 date_friend.setText("à " + heures + " par  " + (modelForUser != null ? modelForUser.getName() : "…"));
-                showAvatar(image_message_friend, item.getIdUser(), hideAvatar);
+                adapterFragmentRules.showAvatar(image_message_friend, item.getIdUser(), hideAvatar, View.INVISIBLE);
             }
         } else {
             layout_friend.setVisibility(View.GONE);
             layout_creator.setVisibility(View.GONE);
         }
 
-    }
-
-    /**
-     * L'avatar de l'auteur, masqué quand le message précédent est du même auteur le même jour.
-     */
-    private void showAvatar(@NonNull ImageView image, @Nullable String idUser, boolean hide) {
-        if (hide) {
-            image.setVisibility(View.INVISIBLE);
-            return;
-        }
-        final Bitmap bitmap = idUser != null ? getImageUser(idUser) : null;
-        if (bitmap != null) {
-            new fonctionRounted(bitmap, R.color.color_Light_Green, context, image);
-        } else {
-            // la ligne recyclée ne garde pas l'avatar d'un autre auteur
-            image.setImageDrawable(null);
-        }
     }
 }

@@ -5,17 +5,12 @@ import static com.project_t48.t8.model.modelCommonWs.getReportModelIdUser;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
-import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.ListView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
@@ -26,7 +21,6 @@ import androidx.fragment.app.FragmentManager;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
-import com.project_t48.t8.adapter.adapterMenu;
 import com.project_t48.t8.client.sessionLogout;
 import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
@@ -42,11 +36,11 @@ import com.project_t48.t8.fragment.fragmentSetting;
 import com.project_t48.t8.fragment.fragmentTimeline;
 import com.project_t48.t8.fragment.fragmentUser;
 import com.project_t48.t8.interfaces.interfaceUpdateActivity;
-import com.project_t48.t8.model.modelMenu;
 import com.projectt48.T6.model.modelUserUpdate;
 import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
 import com.project_t48.t8.shell.BackPressRule;
+import com.project_t48.t8.shell.DrawerController;
 import com.project_t48.t8.shell.InfoBannerController;
 import com.project_t48.t8.shell.ServerStatusPoller;
 import com.project_t48.t8.shell.ServiceStateButton;
@@ -54,19 +48,29 @@ import com.project_t48.t8.shell.UserHeader;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
 /**
- * The type Activity second.
+ * L'écran principal : la barre d'outils, le tiroir et le fragment affiché. Il ne fait que câbler les
+ * contrôleurs du paquet {@code shell}, qui portent chacun un rôle (tiroir, bandeau, en-tête, bouton du
+ * service, sondage du serveur).
  */
 public class activitySecond extends AppCompatActivity implements
         interfaceUpdateActivity, fonctionSecureDataForSQL.displayError {
+
     /**
-     * Le tiroir de gauche. Ce champ et le suivant étaient statiques : une vue retient son activité,
-     * donc la classe retenait la dernière activité détruite. Rien ne les lit hors de cette classe.
+     * Le tiroir et son icône dans la barre d'outils.
      */
-    private ListView mDrawerList;
+    private DrawerController drawer;
     /**
      * Le bouton d'état du service global, dans l'en-tête du tiroir.
      */
     private ServiceStateButton serviceButton;
+    /**
+     * Le nom et les points de l'utilisateur, dans l'en-tête du tiroir.
+     */
+    private UserHeader userHeader;
+    /**
+     * Le bandeau d'information de T8 (erreurs, nouveautés).
+     */
+    private InfoBannerController banner;
     /**
      * Le dialogue que cet écran affiche (sortie, nouvelle version, déconnexion), pour le fermer quand
      * l'écran passe en pause ou est détruit : un dialogue qui survit à son activité la retient. Il se
@@ -74,34 +78,6 @@ public class activitySecond extends AppCompatActivity implements
      */
     @Nullable
     private AlertDialog alert;
-    /**
-     * The Toolbar.
-     */
-    Toolbar toolbar;
-    /**
-     * The M drawer toggle.
-     */
-    ActionBarDrawerToggle mDrawerToggle;
-    /**
-     * Le nom et les points de l'utilisateur, dans l'en-tête du tiroir.
-     */
-    private UserHeader userHeader;
-    /**
-     * The M drawer layout.
-     */
-    private DrawerLayout mDrawerLayout;
-    /**
-     * Le bandeau d'information de T8 (erreurs, nouveautés).
-     */
-    private InfoBannerController banner;
-    /**
-     * The Drawer item.
-     */
-    private modelMenu[] drawerItem;
-    /**
-     * The Adapter.
-     */
-    private adapterMenu adapter;
     /**
      * L'instant (horloge monotone) du dernier appui sur retour annoncé par le message « appuyez encore ».
      */
@@ -113,6 +89,7 @@ public class activitySecond extends AppCompatActivity implements
      *
      * @param error le motif de fin annoncé par le flux, ou {@code null}
      */
+    @Override
     public void checkServiceGlobal(@Nullable enumWs error) {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             if (serviceButton != null) serviceButton.show(error);
@@ -120,10 +97,9 @@ public class activitySecond extends AppCompatActivity implements
     }
 
     /**
-     * Update user in app.
-     *
-     * @param userUpdate the user update
+     * Applique un changement de profil reçu du flux : l'en-tête du tiroir, puis le profil affiché.
      */
+    @Override
     public void updateUserInApp(@NonNull modelUserUpdate userUpdate) {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             if (userHeader != null) userHeader.onUserUpdate(userUpdate);
@@ -145,9 +121,6 @@ public class activitySecond extends AppCompatActivity implements
         dialog.show();
     }
 
-    /**
-     * On pause.
-     */
     @Override
     protected void onPause() {
         super.onPause();
@@ -156,9 +129,6 @@ public class activitySecond extends AppCompatActivity implements
         }
     }
 
-    /**
-     * On destroy.
-     */
     @Override
     protected void onDestroy() {
         // seulement si l'écouteur est encore le nôtre : une activité recréée s'attache avant que
@@ -170,11 +140,7 @@ public class activitySecond extends AppCompatActivity implements
         }
     }
 
-    /**
-     * On create.
-     *
-     * @param savedInstanceState the saved instance state
-     */
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
 
         super.onCreate(savedInstanceState);
@@ -182,8 +148,6 @@ public class activitySecond extends AppCompatActivity implements
         webSocketHiF.attachListenerForActivity(this);
         setTheme(fonctionUserPreferences.getThemes());
         setContentView(R.layout.activity_second_panel);
-        mDrawerLayout = findViewById(R.id.layoutSecondPanel);
-        mDrawerList = this.findViewById(R.id.left_drawer);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -196,15 +160,16 @@ public class activitySecond extends AppCompatActivity implements
         // mode sombre, le système restaure l'écran affiché (réglages, profil...), qu'elle ne doit pas remplacer
         if (savedInstanceState == null) {
             // si le service enregistre un report de l'user l'appli redemarre en mode 13eme cercle .
-            new fonctionModificationInterface(this, this).replaceFragmentWithAnimation(null, null, new fragmentGroup(), "fragmentSelectGroupDefault", R.anim.slide_start, R.anim.slide_end);
+            show(new fragmentGroup(), "fragmentSelectGroupDefault");
         }
 
         fonctionUser.checkReportUserActual(this, getReportModelIdUser(fonctionUserPreferences.getIdUserCurrent()), true);
 
         // l'écran se construit tout de suite : l'animation d'ouverture n'est qu'un effet, et si elle ne se
         // terminait pas (activité mise en pause) le tiroir n'existait jamais
-        Lancement();
-        new fonctionModificationInterface(this, this).playCircleAnimation(mDrawerLayout, mDrawerLayout.getBackground(), null, true,
+        buildScreen();
+        final DrawerLayout root = findViewById(R.id.layoutSecondPanel);
+        new fonctionModificationInterface(this, this).playCircleAnimation(root, root.getBackground(), null, true,
                 true, () -> {
                 });
         // le sondage du serveur suit la vie de l'écran : il part à onResume, s'arrête à onPause
@@ -229,45 +194,52 @@ public class activitySecond extends AppCompatActivity implements
     }
 
     /**
-     * 1
-     * Lancement.
+     * Construit la barre d'outils, le tiroir, son en-tête et le bandeau d'information.
      */
-    void Lancement() {
-
-        toolbar = new fonctionModificationInterface(this, this).setupToolbar(0, 0,
+    private void buildScreen() {
+        final Toolbar toolbar = new fonctionModificationInterface(this, this).setupToolbar(0, 0,
                 ContextCompat.getColor(this, R.color.color_Red_Light),
                 getString(R.string.app_name), null, false, false, null);
 
-        if (!fonctionUserPreferences.isDarkTheme())
-            fonctionUserPreferences.ApplyThemeForView(mDrawerList, R.color.background_menu_clearTheme);
-        else
-            fonctionUserPreferences.ApplyThemeForView(mDrawerList, R.color.background_menu_DarkTheme);
-
-        LayoutInflater inflater = getLayoutInflater();
-        ViewGroup header = (ViewGroup) inflater.inflate(R.layout.header_menu, mDrawerList, false);
+        drawer = new DrawerController(this, toolbar, this::onDestination);
+        final View header = drawer.getHeader();
         serviceButton = new ServiceStateButton(header.findViewById(R.id.nav_header_check_global_service));
-
         userHeader = new UserHeader(header);
-
-        mDrawerList.addHeaderView(header, null, false);
-        drawerItem = new modelMenu[6];
-        drawerItem[0] = new modelMenu(ContextCompat.getDrawable(this, R.drawable.question_answer), this.getResources().getString(R.string.item_menu_select_group), false);
-        drawerItem[1] = new modelMenu(ContextCompat.getDrawable(this, R.drawable.build), this.getResources().getString(R.string.item_menu_newGroup), false);
-        drawerItem[2] = new modelMenu(ContextCompat.getDrawable(this, R.drawable.news), this.getResources().getString(R.string.item_menu_new), false);
-        drawerItem[3] = new modelMenu(ContextCompat.getDrawable(this, R.drawable.build), this.getResources().getString(R.string.item_menu_setting), false);
-        drawerItem[4] = new modelMenu(ContextCompat.getDrawable(this, R.drawable.account_box), this.getResources().getString(R.string.item_menu_compte), false);
-        drawerItem[5] = new modelMenu(ContextCompat.getDrawable(this, R.drawable.exit_app), this.getResources().getString(R.string.item_menu_logout), false);
-        adapter = new adapterMenu(this, R.layout.menu, drawerItem);
-        mDrawerList.setAdapter(adapter);
-
         banner = new InfoBannerController(this);
         checkServiceGlobal(null);
+    }
 
-        mDrawerList.setOnItemClickListener(new DrawerItemClickListener());
-        // le basculeur est construit avant d'être attaché : attaché à null, l'icône ne suivait jamais le tiroir
-        setupDrawerToggle();
-        mDrawerLayout.addDrawerListener(mDrawerToggle);
-        mDrawerToggle.syncState();
+    /**
+     * Ce que fait chaque entrée du tiroir.
+     */
+    private void onDestination(@NonNull DrawerController.Destination destination) {
+        switch (destination) {
+            case SELECT_GROUP:
+                show(new fragmentGroup(), "fragmentSelectGroup");
+                break;
+            case NEW_GROUP:
+                show(fragmentNewGroup.CustomInstance(), "NewChatGroupActivity");
+                break;
+            case NEWS:
+                show(new fragmentTimeline(), "Timeline_news");
+                break;
+            case SETTINGS:
+                show(new fragmentSetting(), "fragmentSetting");
+                break;
+            case ACCOUNT:
+                show(fragmentUser.CustomInstance(), "FragmentResumeUser");
+                break;
+            case LOGOUT:
+                confirmLogout();
+                break;
+        }
+    }
+
+    /**
+     * Remplace le fragment affiché, avec l'animation d'écran.
+     */
+    private void show(@NonNull Fragment fragment, @NonNull String key) {
+        new fonctionModificationInterface(this, this).replaceFragmentWithAnimation(fragment, key, R.anim.slide_start, R.anim.slide_end);
     }
 
     /**
@@ -298,65 +270,12 @@ public class activitySecond extends AppCompatActivity implements
         finish();
     }
 
-    /**
-     * Select item.
-     *
-     * @param position the position
-     */
-    private void selectItem(int position) {
-        switch (position) {
-            case 1:
-                new fonctionModificationInterface(this, this).replaceFragmentWithAnimation(mDrawerLayout, mDrawerList, new fragmentGroup(), "fragmentSelectGroup", R.anim.slide_start, R.anim.slide_end);
-                break;
-            case 2:
-                new fonctionModificationInterface(this, this).replaceFragmentWithAnimation(mDrawerLayout, mDrawerList, fragmentNewGroup.CustomInstance(), "NewChatGroupActivity", R.anim.slide_start, R.anim.slide_end);
-                break;
-            case 3:
-                new fonctionModificationInterface(this, this).replaceFragmentWithAnimation(mDrawerLayout, mDrawerList, new fragmentTimeline(), "Timeline_news", R.anim.slide_start, R.anim.slide_end);
-                break;
-            case 4:
-                new fonctionModificationInterface(this, this).replaceFragmentWithAnimation(mDrawerLayout, mDrawerList, new fragmentSetting(), "fragmentSetting", R.anim.slide_start, R.anim.slide_end);
-                break;
-            case 5:
-                new fonctionModificationInterface(this, this).replaceFragmentWithAnimation(mDrawerLayout, mDrawerList, fragmentUser.CustomInstance(), "FragmentResumeUser", R.anim.slide_start, R.anim.slide_end);
-                break;
-
-            case 6:
-                confirmLogout();
-                break;
-
-            default:
-                break;
-        }
-        mDrawerList.setItemChecked(position, true);
-        mDrawerList.setSelection(position);
-        mDrawerLayout.closeDrawer(mDrawerList);
-
-    }
-
-    /**
-     * On options item selected boolean.
-     *
-     * @param item the item
-     * @return the boolean
-     */
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-
-        if (mDrawerToggle != null && mDrawerToggle.onOptionsItemSelected(item)) {
+        if (drawer != null && drawer.onOptionsItemSelected(item)) {
             return true;
-
         }
-
         return super.onOptionsItemSelected(item);
-    }
-
-    /**
-     * Sets drawer toggle.
-     */
-    protected void setupDrawerToggle() {
-        mDrawerToggle = new ActionBarDrawerToggle(this, mDrawerLayout, toolbar, R.string.drawer_open, R.string.drawer_close);
-        mDrawerToggle.syncState();
     }
 
     /**
@@ -390,36 +309,15 @@ public class activitySecond extends AppCompatActivity implements
     }
 
     /**
-     * Display error.
-     *
-     * @param message the message
+     * Ajoute une carte d'erreur au bandeau d'information, depuis n'importe quel fil.
      */
     @Override
     public void DisplayError(String message) {
-        // l'erreur peut venir de n'importe quel fil, avant comme après la construction de l'écran
+        // avant comme après la construction de l'écran
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             if (banner != null) {
                 banner.add(R.drawable.bug_t8_black_192x192, getString(R.string.info_error_title), message, null, null);
             }
         });
-    }
-
-    /**
-     * The type Drawer item click listener.
-     */
-    protected class DrawerItemClickListener implements ListView.OnItemClickListener {
-
-        /**
-         * On item click.
-         *
-         * @param parent   the parent
-         * @param view     the view
-         * @param position the position
-         * @param id       the id
-         */
-        @Override
-        public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-            selectItem(position);
-        }
     }
 }

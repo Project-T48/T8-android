@@ -16,12 +16,10 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.fonctionDate;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fonction.TimeFormat;
 import com.project_t48.t8.fonction.Views;
 import com.projectt48.T6.model.modelUpdateMessage;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
 
 public class adapterFragmentNormalUpdateMessage extends RecyclerView.ViewHolder {
 
@@ -53,7 +51,6 @@ public class adapterFragmentNormalUpdateMessage extends RecyclerView.ViewHolder 
         final String idCurrent = fonctionUserPreferences.getIdUserCurrent();
         final fonctionDate dates = new fonctionDate(context);
         String date = dates.displayTimeString(item.getDate());
-        String heures = new SimpleDateFormat("HH.mm.ss", Locale.getDefault()).format(new Date(item.getDate()));
         final boolean newDay = position - 1 > -1 && oldItem != null && !date.isEmpty()
                 && !date.equals(dates.displayTimeString(oldItem.getDate()));
         if (newDay) {
@@ -68,8 +65,7 @@ public class adapterFragmentNormalUpdateMessage extends RecyclerView.ViewHolder 
         Message_creator.setText(item.getNewMessage());
         fonctionUserPreferences.ApplyThemeForView(layout_creator, -1);
 
-        // on appelle la fonction date
-        date_creator.setText("à " + heures);
+        date_creator.setText(TimeFormat.sentAt(context, item.getDate()));
         // masqué si le message précédent est du même auteur le même jour
         adapterFragmentRules.showAvatar(image_message_creator, idCurrent,
                 adapterFragmentRules.sameAuthorSameDay(dates, date, item, oldItem), View.INVISIBLE);

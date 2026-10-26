@@ -17,12 +17,10 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.fonctionDate;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fonction.TimeFormat;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUserWs;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
 
 public class adapterFragmentPreCallView extends RecyclerView.ViewHolder {
 
@@ -54,7 +52,6 @@ public class adapterFragmentPreCallView extends RecyclerView.ViewHolder {
             final modelUserWs modelForUser = getUserService(item.getIdUser());
             final fonctionDate dates = new fonctionDate(context);
             String date = dates.displayTimeString(item.getDate());
-            String heures = new SimpleDateFormat("HH.mm.ss", Locale.getDefault()).format(new Date(item.getDate()));
             final boolean hideAvatar = adapterFragmentRules.sameAuthorSameDay(dates, date, item, oldItem);
             if (fonctionUserPreferences.getIdUserCurrent().equals(item.getIdUser())) {
                 layout_friend.setVisibility(View.GONE);
@@ -65,8 +62,7 @@ public class adapterFragmentPreCallView extends RecyclerView.ViewHolder {
                     layout_creator.setAnimation(AnimationUtils.loadAnimation(context, R.anim.enter_by_right));
                     image_message_creator.setAnimation(AnimationUtils.loadAnimation(context, R.anim.appearance));
                 }
-                // on appelle la fonction date
-                date_creator.setText("à " + heures);
+                date_creator.setText(TimeFormat.sentAt(context, item.getDate()));
                 adapterFragmentRules.showAvatar(image_message_creator, item.getIdUser(), hideAvatar, View.INVISIBLE);
             } else {
                 layout_friend.setVisibility(View.VISIBLE);
@@ -76,7 +72,7 @@ public class adapterFragmentPreCallView extends RecyclerView.ViewHolder {
                     image_message_friend.setAnimation(AnimationUtils.loadAnimation(context, R.anim.appearance));
                 }
                 layout_creator.setVisibility(View.GONE);
-                date_friend.setText("à " + heures + " par  " + (modelForUser != null ? modelForUser.getName() : "…"));
+                date_friend.setText(TimeFormat.sentAtBy(context, item.getDate(), modelForUser != null ? modelForUser.getName() : null));
                 adapterFragmentRules.showAvatar(image_message_friend, item.getIdUser(), hideAvatar, View.INVISIBLE);
             }
         } else {

@@ -503,6 +503,8 @@
     <!-- Sous un message : l'heure d'envoi, avec ou sans l'auteur (voir TimeFormat) -->
     <string name="message_time_at">à %1$s</string>
     <string name="message_time_at_by">à %1$s par %2$s</string>
+    <!-- Séparateur de jour d'une ligne de message avec média -->
+    <string name="message_day_on">le %1$s</string>
     <string name="item_menu_logout">Se déconnecter</string>
     <string name="logout_title">Se déconnecter ?</string>
     <string name="logout_message">Votre session et les clés de vos groupes seront effacées de cet appareil. Il faudra vous reconnecter pour retrouver vos discussions.</string>

@@ -23,6 +23,7 @@ import com.project_t48.t8.fonction.fonctionPagerIndicator;
 import com.project_t48.t8.fonction.fonctionPreCachingLayoutManager;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fonction.TimeFormat;
 import com.project_t48.t8.fonction.Views;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
@@ -30,9 +31,6 @@ import com.projectt48.T6.model.modelUserWs;
 
 import androidx.annotation.Nullable;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
 
 public class adapterFragmentMediaContent extends RecyclerView.ViewHolder {
 
@@ -166,10 +164,9 @@ public class adapterFragmentMediaContent extends RecyclerView.ViewHolder {
                 point_friend.setText(String.valueOf(item.getPoints()));
                 adapterFragmentRules.showAvatar(image_message_friend, item.getIdUser(), hideAvatar, View.GONE);
             }
-            String heures = new SimpleDateFormat("HH.mm.ss", Locale.getDefault()).format(new Date(item.getDate()));
             final boolean newDay = position - 1 > -1 && oldItem != null && !date.isEmpty()
                     && !date.equals(dates.displayTimeString(oldItem.getDate()));
-            if (newDay) DateJour.setText("le " + date);
+            if (newDay) DateJour.setText(context.getString(R.string.message_day_on, date));
             Views.setVisible(DateJour, newDay);
             adapterInternalItemMessage itemListDataAdapter = new adapterInternalItemMessage(context, item,
                     inflaterContentMedia);
@@ -179,8 +176,7 @@ public class adapterFragmentMediaContent extends RecyclerView.ViewHolder {
             recyclerView_creator_for_media_content.setAdapter(itemListDataAdapter);
             recyclerView_creator_for_media_content.scrollToPosition(0);
 
-            // on appelle la fonction date
-            date_creator.setText("à " + heures);
+            date_creator.setText(TimeFormat.sentAt(context, item.getDate()));
         } else {
             layout_creator.setVisibility(View.GONE);
         }

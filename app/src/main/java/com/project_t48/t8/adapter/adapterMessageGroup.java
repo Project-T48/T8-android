@@ -246,8 +246,9 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
     public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, int position) {
         final modelMessageGroup item = getItemNormal(position);
         switch (holder.getItemViewType()) {
-            case TYPE_RELOAD_FIRST ->
-                    ((adapterFragmentProgressView) holder).progressBar.setIndeterminate(true);
+            case TYPE_RELOAD_FIRST -> {
+                // rien à lier : la barre tourne d'elle-même
+            }
             case TYPE_PRES_CALL ->
                     ((adapterFragmentPreCallView) holder).createView(item, getItemNormal(position - 1), position);
             case TYPE_CONTENT -> {

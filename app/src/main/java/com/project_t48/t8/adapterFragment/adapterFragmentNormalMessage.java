@@ -20,14 +20,12 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.fonctionDate;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fonction.TimeFormat;
 import com.project_t48.t8.fonction.Views;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUserWs;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
 
 public class adapterFragmentNormalMessage extends RecyclerView.ViewHolder {
 
@@ -91,7 +89,6 @@ public class adapterFragmentNormalMessage extends RecyclerView.ViewHolder {
         final String idCurrent = fonctionUserPreferences.getIdUserCurrent();
         final fonctionDate dates = new fonctionDate(context);
         final String date = dates.displayTimeString(item.getDate());
-        final String heures = new SimpleDateFormat("HH.mm.ss", Locale.getDefault()).format(new Date(item.getDate()));
 
         final boolean newDay = position - 1 > -1 && oldItem != null && !date.isEmpty()
                 && !date.equals(dates.displayTimeString(oldItem.getDate()));
@@ -122,8 +119,7 @@ public class adapterFragmentNormalMessage extends RecyclerView.ViewHolder {
             point_creator.setText(String.valueOf(item.getPoints()));
             fonctionUserPreferences.ApplyThemeForView(point_creator, -1);
 
-            // on appelle la fonction date
-            date_creator.setText("à " + heures);
+            date_creator.setText(TimeFormat.sentAt(context, item.getDate()));
             adapterFragmentRules.showAvatar(image_message_creator, idCurrent, hideAvatar, View.INVISIBLE);
 
         } else {
@@ -143,7 +139,7 @@ public class adapterFragmentNormalMessage extends RecyclerView.ViewHolder {
             }
 
             // le nom est celui de l'auteur du message, non celui de l'utilisateur courant
-            date_friend.setText("à " + heures + " par  " + (userReport != null ? userReport.getName() : "…"));
+            date_friend.setText(TimeFormat.sentAtBy(context, item.getDate(), userReport != null ? userReport.getName() : null));
             point_friend.setText(String.valueOf(item.getPoints()));
             fonctionUserPreferences.ApplyThemeForView(point_friend, -1);
 

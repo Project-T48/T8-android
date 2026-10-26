@@ -244,6 +244,14 @@ public class fonctionCompilCircleRule {
         return getTimeDisplayMessageRule() / 60000L;
     }
 
+    /**
+     * La durée d'une vidéo en minutes, arrondie vers le haut : une vidéo de 5 min 30 s compte pour
+     * 6 min et dépasse donc un plafond de 5 min, au lieu de passer sous le plafond par l'arrondi.
+     */
+    public static long videoDurationMinutes(long durationMs) {
+        return (Math.max(0L, durationMs) + 59_999L) / 60_000L;
+    }
+
     public int getNumberRule() {
 
         int MaxSize = 0;

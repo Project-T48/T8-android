@@ -773,7 +773,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                     retriever.setDataSource(Objects.requireNonNull(context), Uri.fromFile(media));
                     final String time = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
                     // une durée absente ou illisible donne une vidéo sans durée, non une exception
-                    if (time != null) timeInMinute = Long.parseLong(time) / 60000;
+                    if (time != null) timeInMinute = fonctionCompilCircleRule.videoDurationMinutes(Long.parseLong(time));
                 } catch (RuntimeException ignored) {
                 } finally {
                     try {

@@ -45,6 +45,7 @@ public final class TypingRowHolder extends MessageRowHolder {
         if (mine) info.setMarginEnd(Math.round(INFO_MARGIN_DP * density));
         else info.setMarginStart(Math.round(INFO_MARGIN_DP * density));
         infoView.setLayoutParams(info);
+        tintBubble();
     }
 
     /**
@@ -55,7 +56,6 @@ public final class TypingRowHolder extends MessageRowHolder {
     public void bind(@Nullable modelMessageGroup item, @Nullable modelMessageGroup previous) {
         Views.setVisible(lineView, item != null);
         if (item == null) return;
-        tintBubble();
 
         // l'auteur peut être encore inconnu : la ligne s'affiche sans son nom, le profil est demandé au passage
         final String day = dayOf(item.getDate());

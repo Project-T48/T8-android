@@ -20,11 +20,10 @@ public final class EditHistoryHolder extends MessageRowHolder {
         super(itemView, context, true);
         // une modification n'a pas de points : la place du compteur se referme
         pointsView.setVisibility(View.GONE);
+        tintBubble();
     }
 
     public void bind(@NonNull modelUpdateMessage item, @Nullable modelUpdateMessage previous, int position) {
-        tintBubble();
-
         final String day = dayOf(item.getDate());
         final String previousDay = previous != null ? dayOf(previous.getDate()) : null;
         bindDay(day, previousDay, position);

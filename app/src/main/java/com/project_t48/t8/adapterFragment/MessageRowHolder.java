@@ -105,7 +105,7 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
      * recyclée ne garde pas celui du message précédent.
      */
     protected final void bindDay(@NonNull String day, @Nullable String previousDay, int position) {
-        final boolean newDay = adapterFragmentRules.startsNewDay(position, day, previousDay);
+        final boolean newDay = MessageRowRules.startsNewDay(position, day, previousDay);
         if (newDay) dayView.setText(dayLabel(day));
         Views.setVisible(dayView, newDay);
     }
@@ -115,7 +115,7 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
      * le même jour.
      */
     protected final void bindAvatar(@Nullable String idUser, boolean hide) {
-        adapterFragmentRules.showAvatar(avatarView, idUser, hide, hiddenAvatarVisibility());
+        MessageRowRules.showAvatar(avatarView, idUser, hide, hiddenAvatarVisibility());
     }
 
     /**
@@ -123,7 +123,7 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
      */
     protected final void bindAvatar(@NonNull modelMessageGroup item, @Nullable modelMessageGroup previous,
                                     @NonNull String day, @Nullable String previousDay) {
-        bindAvatar(item.getIdUser(), adapterFragmentRules.sameAuthorSameDay(item.getIdUser(),
+        bindAvatar(item.getIdUser(), MessageRowRules.sameAuthorSameDay(item.getIdUser(),
                 previous != null ? previous.getIdUser() : null, day, previousDay));
     }
 

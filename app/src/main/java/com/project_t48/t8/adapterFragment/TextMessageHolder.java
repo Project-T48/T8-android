@@ -38,7 +38,7 @@ public final class TextMessageHolder extends MessageRowHolder {
         final String previousDay = previous != null ? dayOf(previous.getDate()) : null;
         bindDay(day, previousDay, position);
 
-        lineView.setOnClickListener(view -> adapterFragmentRules.openInfo(context, itemView,
+        lineView.setOnClickListener(view -> MessageRowRules.openInfo(context, itemView,
                 listenerActionButtonChat, currentGroup, item));
         playEnter(item);
 

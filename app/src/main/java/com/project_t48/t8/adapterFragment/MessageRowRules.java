@@ -19,14 +19,14 @@ import com.projectt48.T6.model.modelUserWs;
 /**
  * Les règles d'affichage que les lignes de message partagent.
  */
-final class adapterFragmentRules {
+final class MessageRowRules {
 
     /**
      * Le côté, en dp, demandé pour l'avatar d'une ligne de message : celui de la vue.
      */
     private static final int AVATAR_DP = 50;
 
-    private adapterFragmentRules() {
+    private MessageRowRules() {
     }
 
     /**

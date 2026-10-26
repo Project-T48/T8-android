@@ -98,7 +98,7 @@ public final class MediaMessageHolder extends MessageRowHolder {
         } else {
             textView.setText(item.getUpdates().get(item.getUpdates().size() - 1).getNewMessage());
         }
-        lineView.setOnClickListener(view -> adapterFragmentRules.openInfo(context, itemView,
+        lineView.setOnClickListener(view -> MessageRowRules.openInfo(context, itemView,
                 listenerActionButtonChat, currentGroup, item));
 
         playEnter(item);

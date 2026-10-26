@@ -21,7 +21,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapterFragment.MediaMessageHolder;
-import com.project_t48.t8.adapterFragment.adapterFragmentProgressView;
+import com.project_t48.t8.adapterFragment.LoadingRowHolder;
 import com.project_t48.t8.adapterFragment.TextMessageHolder;
 import com.project_t48.t8.adapterFragment.TypingRowHolder;
 import com.projectt48.T6.enums.enumWs;
@@ -219,7 +219,7 @@ public class adapterMessageGroup extends RecyclerView.Adapter<RecyclerView.ViewH
         final RowType type = RowType.values()[viewType];
         switch (type) {
             case RELOAD -> {
-                return new adapterFragmentProgressView(inflater.inflate(R.layout.progress_bar_add_first, parent, false));
+                return new LoadingRowHolder(inflater.inflate(R.layout.progress_bar_add_first, parent, false));
             }
             case MEDIA_OUT, MEDIA_IN -> {
                 final View view = inflater.inflate(R.layout.item_message_group_media_content, parent, false);

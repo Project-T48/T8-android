@@ -32,7 +32,7 @@ public final class EditHistoryHolder extends MessageRowHolder {
         textView.setText(item.getNewMessage());
         infoView.setText(TimeFormat.sentAt(context, item.getDate()));
         // masqué si le message précédent est du même auteur le même jour
-        bindAvatar(fonctionUserPreferences.getIdUserCurrent(), adapterFragmentRules.sameAuthorSameDay(
+        bindAvatar(fonctionUserPreferences.getIdUserCurrent(), MessageRowRules.sameAuthorSameDay(
                 item.getIdUser(), previous != null ? previous.getIdUser() : null, day, previousDay));
     }
 }

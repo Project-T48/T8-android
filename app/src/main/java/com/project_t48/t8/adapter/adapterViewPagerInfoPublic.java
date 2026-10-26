@@ -292,7 +292,12 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
             groupTag.setAll(hasTags ? info.getGroup().getTags() : null);
             tagGroup.setVisibility(hasTags ? VISIBLE : GONE);
 
-            // une vue réutilisée repart de l'état par défaut : les boutons sont remontrés, puis masqués selon le groupe
+            // une vue réutilisée repart de l'état par défaut : les boutons sont remontrés, puis masqués selon le groupe.
+            // Leurs écouteurs aussi : le groupe suivi depuis la fiche revenait avec l'étoile allumée et l'ancien
+            // écouteur, qui renvoyait la demande de suivi à chaque toucher
+            favGroup.setOnClickListener(null);
+            inviteGroup.setOnClickListener(null);
+            requestGroup.setOnClickListener(null);
             requestGroup.setVisibility(VISIBLE);
             inviteGroup.setVisibility(VISIBLE);
             favGroup.setVisibility(VISIBLE);

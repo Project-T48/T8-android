@@ -5,7 +5,6 @@ import android.view.WindowManager;
 import android.widget.Button;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.tabs.TabLayout;
@@ -18,7 +17,7 @@ import com.project_t48.t8.fonction.fonctionButtonTextAnimator;
 import com.project_t48.t8.fonction.fonctionProgressButton;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 
-public class activityCreateConnectionCompte extends AppCompatActivity
+public class activityCreateConnectionCompte extends activityBase
         implements adapterViewPagerConnectionCreationCompte.ValidationButtonHost {
 
     /**
@@ -48,8 +47,6 @@ public class activityCreateConnectionCompte extends AppCompatActivity
      */
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
-        // le thème se pose avant la création de l'écran : après, il n'est plus appliqué
-        setTheme(fonctionUserPreferences.getThemes());
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_new_user_panel);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
@@ -63,8 +60,8 @@ public class activityCreateConnectionCompte extends AppCompatActivity
         // arrivée ici parce que le serveur ne reconnaît plus la session : on dit pourquoi
         // une seule fois : sans cela la fenêtre revenait après chaque rotation
         if (savedInstanceState == null && getIntent().getBooleanExtra(sessionExpiry.EXTRA_SESSION_EXPIRED, false)) {
-            new fonctionT8Dialog(this).popupInfo(R.string.session_expired_title,
-                    R.string.session_expired_message, false).show();
+            showDialog(new fonctionT8Dialog(this).popupInfo(R.string.session_expired_title,
+                    R.string.session_expired_message, false));
         }
 
         // les onglets disent déjà où l'on est : les pastilles qui doublaient leur rôle sont retirées,

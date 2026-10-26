@@ -11,8 +11,6 @@ import android.view.View;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
@@ -52,7 +50,7 @@ import com.project_t48.t8.webSocket.webSocketHiF;
  * contrôleurs du paquet {@code shell}, qui portent chacun un rôle (tiroir, bandeau, en-tête, bouton du
  * service, sondage du serveur).
  */
-public class activitySecond extends AppCompatActivity implements
+public class activitySecond extends activityBase implements
         interfaceUpdateActivity, fonctionSecureDataForSQL.displayError {
 
     /**
@@ -71,13 +69,6 @@ public class activitySecond extends AppCompatActivity implements
      * Le bandeau d'information de T8 (erreurs, nouveautés).
      */
     private InfoBannerController banner;
-    /**
-     * Le dialogue que cet écran affiche (sortie, nouvelle version, déconnexion), pour le fermer quand
-     * l'écran passe en pause ou est détruit : un dialogue qui survit à son activité la retient. Il se
-     * pose par {@link #showDialog}, de l'extérieur comme de l'intérieur.
-     */
-    @Nullable
-    private AlertDialog alert;
     /**
      * L'instant (horloge monotone) du dernier appui sur retour annoncé par le message « appuyez encore ».
      */
@@ -112,21 +103,11 @@ public class activitySecond extends AppCompatActivity implements
         });
     }
 
-    /**
-     * Montre un dialogue de cet écran, à la place de celui qui était affiché.
-     */
-    public void showDialog(@NonNull AlertDialog dialog) {
-        if (alert != null && alert.isShowing()) alert.dismiss();
-        alert = dialog;
-        dialog.show();
-    }
-
     @Override
     protected void onPause() {
         super.onPause();
-        if (alert != null) {
-            alert.dismiss();
-        }
+        // un dialogue ne reste pas par-dessus une autre application ; la base le ferme aussi à la destruction
+        dismissDialog();
     }
 
     @Override
@@ -135,9 +116,6 @@ public class activitySecond extends AppCompatActivity implements
         // l'ancienne soit détruite
         webSocketHiF.detachListenerForActivity(this);
         super.onDestroy();
-        if (alert != null) {
-            alert.dismiss();
-        }
     }
 
     @Override
@@ -146,7 +124,6 @@ public class activitySecond extends AppCompatActivity implements
         super.onCreate(savedInstanceState);
         // l'attache vivait dans le constructeur, que le système peut appeler sans jamais créer l'écran
         webSocketHiF.attachListenerForActivity(this);
-        setTheme(fonctionUserPreferences.getThemes());
         setContentView(R.layout.activity_second_panel);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {

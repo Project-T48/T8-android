@@ -12,7 +12,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
@@ -20,6 +19,7 @@ import androidx.viewpager2.adapter.FragmentStateAdapter;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.activity.activityFirst;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 
@@ -28,7 +28,7 @@ import java.util.List;
 /**
  * The type Fragment screen first connection.
  */
-public class fragmentScreenFirstConnection extends AppCompatActivity {
+public class fragmentScreenFirstConnection extends activityBase {
     /**
      * The Next.
      */
@@ -57,8 +57,6 @@ public class fragmentScreenFirstConnection extends AppCompatActivity {
      */
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
-        // le thème se pose avant la création de l'écran : après, il n'est plus appliqué
-        setTheme(fonctionUserPreferences.getThemes());
         super.onCreate(savedInstanceState);
         setContentView(R.layout.splash_screen_first_load);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);

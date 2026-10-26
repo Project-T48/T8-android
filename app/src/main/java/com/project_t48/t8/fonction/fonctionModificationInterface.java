@@ -47,8 +47,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
 import com.project_t48.t8.R;
+import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.activity.activityFirst;
-import com.project_t48.t8.activity.activitySecond;
 import com.project_t48.t8.camera.cameraPartCommon;
 import com.project_t48.t8.camera.cameraPartPhoto;
 import com.project_t48.t8.camera.cameraPartVideo;
@@ -184,10 +184,8 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
     public static void DisplayDialog(@NonNull Context context, @Nullable AlertDialog source) {
         try {
             if (!((Activity) context).isFinishing() && !((Activity) context).isDestroyed() && source != null) {
-                if (context instanceof activityFirst first) {
-                    first.showDialog(source);
-                } else if (context instanceof activitySecond second) {
-                    second.showDialog(source);
+                if (context instanceof activityBase screen) {
+                    screen.showDialog(source);
                 } else {
                     source.show();
                 }

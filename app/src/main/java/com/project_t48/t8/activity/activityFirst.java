@@ -13,8 +13,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.constraintlayout.widget.ConstraintLayout;
 
 import com.project_t48.t8.BuildConfig;
@@ -48,14 +46,8 @@ String cannot be converted to JSONObject
 retirer l'encodage de la base de donné avant toutes chose puis reverifier
 ####################################################################################################
  */
-public class activityFirst extends AppCompatActivity implements fonctionFirstActivityCallNetwork.update {
+public class activityFirst extends activityBase implements fonctionFirstActivityCallNetwork.update {
 
-    /**
-     * Le dialogue affiché. Ce champ était statique : un dialogue retient son activité, et la classe
-     * retenait donc la dernière activité détruite.
-     */
-    @Nullable
-    private AlertDialog alert;
     /**
      * La clé qui dit que les cercles viennent d'être rechargés : si l'application n'en a toujours
      * aucun, l'erreur est dite au lieu de recommencer sans fin.
@@ -72,9 +64,8 @@ public class activityFirst extends AppCompatActivity implements fonctionFirstAct
      *
      * @param savedInstanceState the saved instance state
      */
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
-        // le thème se pose avant la création de l'écran : après, il n'est plus appliqué
-        setTheme(fonctionUserPreferences.getThemes());
         super.onCreate(savedInstanceState);
         overridePendingTransition(R.anim.do_not_move, R.anim.do_not_move);
         setContentView(R.layout.activity_splash_screen);
@@ -88,7 +79,7 @@ public class activityFirst extends AppCompatActivity implements fonctionFirstAct
         // aucune permission n'est exigée ici : la caméra, la galerie et le micro se demandent à
         // l'ouverture de la fonction, la superposition à l'ouverture d'un groupe. Un chat texte démarre
         // sans rien accorder.
-        new fonctionFirstActivityCallNetwork(this, this, alert).callNetwork();
+        new fonctionFirstActivityCallNetwork(this, this, null).callNetwork();
     }
 
     /**
@@ -122,30 +113,11 @@ public class activityFirst extends AppCompatActivity implements fonctionFirstAct
     }
 
     /**
-     * Montre un dialogue de cet écran, à la place de celui qui était affiché. Il est fermé avec
-     * l'activité.
-     */
-    public void showDialog(@NonNull AlertDialog dialog) {
-        if (alert != null && alert.isShowing()) alert.dismiss();
-        alert = dialog;
-        dialog.show();
-    }
-
-    /**
      * On destroy.
      */
     @Override
     public void onDestroy() {
         super.onDestroy();
-        // refermé même quand l'activité se termine : c'est alors que la fenêtre fuit
-        if (alert != null) {
-            try {
-                alert.dismiss();
-            } catch (IllegalArgumentException ignored) {
-                // fenêtre déjà détachée
-            }
-            alert = null;
-        }
         this.finishAffinity();
         this.finishAndRemoveTask();
         this.finish();
@@ -226,10 +198,8 @@ public class activityFirst extends AppCompatActivity implements fonctionFirstAct
      */
     private void reloadCircles() {
         if (getIntent().getBooleanExtra(EXTRA_CIRCLES_RELOADED, false)) {
-            if (alert != null && alert.isShowing()) alert.dismiss();
-            alert = new fonctionT8Dialog(this).popupInfo(getString(R.string.error_title),
-                    getString(R.string.error_circles_missing), true);
-            alert.show();
+            showDialog(new fonctionT8Dialog(this).popupInfo(getString(R.string.error_title),
+                    getString(R.string.error_circles_missing), true));
             return;
         }
         // le numéro de version des cercles retombe à zéro : la séquence de démarrage les redemande
@@ -275,11 +245,7 @@ public class activityFirst extends AppCompatActivity implements fonctionFirstAct
                 if (title == null) {
                     info_chargement.setText(message);
                 } else {
-                    if (alert != null && alert.isShowing()) {
-                        alert.dismiss();
-                    }
-                    alert = new fonctionT8Dialog(activityFirst.this).popupInfo(title, message, true);
-                    alert.show();
+                    showDialog(new fonctionT8Dialog(activityFirst.this).popupInfo(title, message, true));
                 }
             });
         }
@@ -294,11 +260,7 @@ public class activityFirst extends AppCompatActivity implements fonctionFirstAct
     public void displayMapError(ConcurrentHashMap<String, String> map) {
         if (!activityFirst.this.isFinishing()) {
             fonctionCallHandlerSecure.runOnUiThread(() -> {
-                if (alert != null && alert.isShowing()) {
-                    alert.dismiss();
-                }
-                alert = new fonctionT8Dialog(activityFirst.this).PopupErrorInternet(activityFirst.this, map, true);
-                alert.show();
+                showDialog(new fonctionT8Dialog(activityFirst.this).PopupErrorInternet(activityFirst.this, map, true));
             });
         }
     }

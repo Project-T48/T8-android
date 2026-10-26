@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.google.android.material.tabs.TabLayout;
@@ -23,6 +24,7 @@ import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fonction.UserAvatarLoader;
 import com.project_t48.t8.model.modelCommonWs;
+import com.project_t48.t8.profile.ProfileViewModel;
 import com.projectt48.T6.enums.enumRefUserUpdate;
 import com.projectt48.T6.model.modelUserUpdate;
 import com.projectt48.T6.model.modelUserWs;
@@ -131,6 +133,9 @@ public class fragmentUser extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         rootView = null;
         rootView = inflater.inflate(R.layout.resume_user_connected, container, false);
+        // l'état partagé des onglets est relu à chaque vue : revenu sur l'écran, il n'a pas reçu ce que le
+        // flux a annoncé entre-temps, alors que les préférences, elles, sont à jour
+        new ViewModelProvider(this).get(ProfileViewModel.class).reload();
         user = rootView.findViewById(R.id.imageView_user);
         init();
 

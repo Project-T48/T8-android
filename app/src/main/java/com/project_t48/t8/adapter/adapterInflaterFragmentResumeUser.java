@@ -1,10 +1,8 @@
 package com.project_t48.t8.adapter;
 
 import static android.view.View.GONE;
-import static com.project_t48.t8.model.modelCommonWs.getReportModelIdUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
-import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -17,28 +15,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
 import com.projectt48.T6.enums.enumRefUserUpdate;
-import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
-import com.project_t48.t8.fonction.fonctionCompilCircleRule;
 import com.project_t48.t8.fonction.fonctionDate;
-import com.project_t48.t8.fonction.fonctionFindCircleRuleCurrent;
-import com.project_t48.t8.fonction.fonctionFindCircleRuleLegacy;
-import com.project_t48.t8.fonction.fonctionModificationInterface;
-import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.fonction.CircleRulesText;
-import com.project_t48.t8.fonction.PointsText;
-import com.project_t48.t8.fonction.StringSource;
-import com.project_t48.t8.interfaces.interfaceCircleAnimFinish;
-import com.project_t48.t8.interfaces.interfaceNotifyCircleUserChange;
-import com.project_t48.t8.profile.CircleRulesFormatter;
 import com.project_t48.t8.profile.ModifyUserPopup;
-import com.projectt48.T6.model.modelCircle;
-import com.projectt48.T6.model.modelReportedUser;
 import com.projectt48.T6.model.modelUserExtra;
 import com.projectt48.T6.model.modelUserUpdate;
 import com.projectt48.T6.model.modelUserWs;
@@ -48,14 +30,7 @@ import com.projectt48.T6.model.modelUserWs;
 /**
  * The type Adapter inflater fragment resume user.
  */
-public class adapterInflaterFragmentResumeUser extends Fragment implements interfaceNotifyCircleUserChange {
-    /**
-     * The constant USER.
-     */
-    private final static String
-            CIRCLE = "Circle";
-    private final static String
-            PURCHASE = "Purchase";
+public class adapterInflaterFragmentResumeUser extends Fragment {
     /**
      * The constant KEY_Select.
      */
@@ -87,11 +62,6 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
     @Nullable
     private ToggleButton read_13_circle;
     /**
-     * Les vues de l'onglet Cercle : les points, les deux blocs d'avantages et le nom du cercle.
-     */
-    @Nullable
-    private TextView point, avantage, legacyAvantage, circle;
-    /**
      * The Selected.
      */
     @Nullable
@@ -99,8 +69,6 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
     private ConstraintLayout layout;
 
     private View rootView;
-
-    private RecyclerView listCircle;
 
     /**
      * Custom instance adapter inflater fragment resume user.
@@ -137,18 +105,8 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
      * @return the view
      */
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-
-        if (CIRCLE.equals(selected)) {
-            rootView = inflater.inflate(R.layout.inflater_circle_user_, container, false);
-            showCircle();
-        } else if (PURCHASE.equals(selected)) {
-            rootView = inflater.inflate(R.layout.inflater_purchase_circle, container, false);
-            // l'animation d'ouverture a besoin d'une vue attachée : elle part après l'affichage
-            rootView.post(this::showPurchase);
-        } else {
-            rootView = inflater.inflate(R.layout.inflater_compte_user, container, false);
-            showUser();
-        }
+        rootView = inflater.inflate(R.layout.inflater_compte_user, container, false);
+        showUser();
         return rootView;
     }
 
@@ -167,21 +125,17 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
         nom = null;
         signature = null;
         read_13_circle = null;
-        circle = null;
-        avantage = null;
-        legacyAvantage = null;
-        point = null;
         layout = null;
-        listCircle = null;
         rootView = null;
     }
 
     /**
      * Applique au profil affiché la modification que le serveur vient de confirmer, et ferme la
-     * fenêtre de modification si elle est ouverte. Sans effet sur les vues d'un onglet qui n'en a pas
-     * (Cercle, Achats) ou dont la vue est détruite : il se remplit de nouveau à son prochain affichage.
+     * fenêtre de modification si elle est ouverte. Sans effet quand la vue est détruite : l'onglet se
+     * remplit de nouveau à son prochain affichage.
      *
-     * <p>Appelée par {@link adapterResumeUser#modifyUser} sur chacune des pages du profil.
+     * <p>Appelée par {@link adapterResumeUser#modifyUser} sur chacune des pages du profil ; seule la page
+     * Compte est de cette classe.
      *
      * @param userUpdate la modification confirmée
      */
@@ -270,132 +224,5 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
         if (registration != null) {
             new fonctionDate(getActivity()).DateDynamiqueForTexView(registration, date_inscription, false);
         }
-    }
-
-
-    /**
-     * Relève les données du cercle de l'utilisateur connecté (profil, cercles reçus, signalements), que
-     * {@link CircleRulesFormatter} écrit ensuite. Sans profil ni cercles reçus il n'y a rien à décrire,
-     * et les règles courante et ancienne lèvent une exception sans cercle courant.
-     */
-    @Nullable
-    private CircleRulesFormatter.Input readCircle(@NonNull Context context) {
-        final String idCurrent = fonctionUserPreferences.getIdUserCurrent();
-        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(idCurrent, null);
-        final modelCircle actual = rule.getActualCircle();
-        if (!rule.isResolved() || actual == null) return null;
-
-        final modelReportedUser report = getReportModelIdUser(idCurrent);
-        final int reports = fonctionUser.checkReportUserActual(context, report, false) ? Math.round(report.getNumberReport()) : 0;
-
-        final fonctionFindCircleRuleCurrent circleRuleCurrent = new fonctionFindCircleRuleCurrent(idCurrent);
-        final fonctionFindCircleRuleLegacy circleRuleLegacy = new fonctionFindCircleRuleLegacy(idCurrent);
-
-        // les droits d'envoi sont ceux du cercle courant ; la règle courante et l'ancienne n'en diffèrent
-        // que par leurs valeurs
-        return new CircleRulesFormatter.Input(actual.getName(), reports,
-                rule.infoCircleWs(R.integer.IMAGE, false),
-                rule.infoCircleWs(R.integer.VIDEO, false),
-                rule.infoCircleWs(R.integer.SON, false),
-                new CircleRulesText.Rule(circleRuleCurrent.getSizeRule(), circleRuleCurrent.getTimeDisplayMessageRule(),
-                        circleRuleCurrent.getNumberRule(), circleRuleCurrent.getNumberUserConversRule()),
-                new CircleRulesText.Rule(circleRuleLegacy.getSizeRule(), circleRuleLegacy.getTimeDisplayMessageRule(),
-                        circleRuleLegacy.getNumberRule(), circleRuleLegacy.getNumberUserConversRule()));
-    }
-
-    /**
-     * Remplit l'écran Cercle (nom, avantages, points) : le même remplissage sert à l'ouverture et à
-     * chaque changement de cercle. Les deux blocs d'avantages sont remontrés avant d'être éventuellement
-     * masqués, puisqu'un nouvel achat peut en faire apparaître un.
-     */
-    private void bindCircleTexts(@Nullable TextView labelAvantage, @Nullable TextView labelLegacyAvantage) {
-        if (circle == null || avantage == null || legacyAvantage == null || point == null) return;
-        final Context context = getContext();
-        final CircleRulesFormatter.Summary summary = context != null
-                ? CircleRulesFormatter.format(StringSource.of(context), readCircle(context))
-                : CircleRulesFormatter.Summary.EMPTY;
-        circle.setText(summary.circleName());
-        if (summary.hasCurrent()) {
-            if (labelAvantage != null) labelAvantage.setText(R.string.bienvenue_avantage);
-            avantage.setVisibility(View.VISIBLE);
-            avantage.setText(summary.current());
-        } else {
-            if (labelAvantage != null) labelAvantage.setText(R.string.bienvenue_avantage_none);
-            avantage.setVisibility(GONE);
-        }
-        if (summary.hasLegacy()) {
-            if (labelLegacyAvantage != null) labelLegacyAvantage.setText(R.string.bienvenue_avantage);
-            legacyAvantage.setVisibility(View.VISIBLE);
-            legacyAvantage.setText(summary.legacy());
-        } else {
-            if (labelLegacyAvantage != null) labelLegacyAvantage.setText(R.string.bienvenue_avantage_none);
-            legacyAvantage.setVisibility(GONE);
-        }
-
-        point.setText(PointsText.format(point.getResources(), fonctionUserPreferences.getPoints()));
-    }
-
-    private void showCircle() {
-        layout = rootView.findViewById(R.id.layout_circle);
-        TextView label_avantage = rootView.findViewById(R.id.label_avantage_circle);
-        TextView labelLegacyAvantage = rootView.findViewById(R.id.label_avantage_legacy_circle);
-
-        circle = rootView.findViewById(R.id.name_of_circle);
-        avantage = rootView.findViewById(R.id.avantage_circle);
-        legacyAvantage = rootView.findViewById(R.id.avantage_legacy_circle);
-
-        TextView labelBienvenue_circle = rootView.findViewById(R.id.label_info_circle_Bienvenue);
-        point = rootView.findViewById(R.id.nb_point_user);
-
-        labelBienvenue_circle.setText(R.string.bienvenue_cercle);
-        bindCircleTexts(label_avantage, labelLegacyAvantage);
-    }
-
-    /**
-     * Show purchase.
-     */
-    private void showPurchase() {
-        // la vue peut avoir été détruite entre la demande et l'exécution
-        if (rootView == null || getActivity() == null) return;
-        TextView label_name = rootView.findViewById(R.id.name_of_purchase_label);
-        TextView labelBienvenue = rootView.findViewById(R.id.label_info_purchase_Bienvenue);
-        listCircle = rootView.findViewById(R.id.purchaseAndItem);
-
-        labelBienvenue.setText(R.string.bienvenue_purchase);
-        label_name.setText(R.string.bienvenue_avantage_purchase);
-        listCircle.setVisibility(GONE);
-
-        adapterPurchaseCircleUser purchaseCircleUser = new adapterPurchaseCircleUser(getActivity(), listCircle, this::notifyCircleChange);
-        listCircle.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
-        listCircle.setAdapter(purchaseCircleUser);
-        final RecyclerView list = listCircle;
-        new fonctionModificationInterface(getContext(), getActivity()).playCircleAnimation(list, list.getBackground(), null, false, true, new interfaceCircleAnimFinish() {
-            @Override
-            public void animateFinish() {
-                list.setVisibility(View.VISIBLE);
-            }
-        });
-    }
-
-    /**
-     * Remet à jour l'affichage du cercle de cet onglet. Sans effet sur un onglet qui n'est pas le
-     * Cercle, ou dont la vue n'existe pas.
-     *
-     * <p>L'onglet Achats enregistre ce rappel auprès de son adaptateur, mais celui-ci ne l'appelle
-     * jamais (AD-143). Quand il le fera, c'est l'onglet Cercle qu'il faudra atteindre — par un état
-     * partagé du profil plutôt que par une vue — car l'instance Achats n'a pas les vues du Cercle :
-     * ses champs sont vides, et le rappel qu'elle enregistre ne fait donc rien. C'est le comportement
-     * d'aujourd'hui, où le rappel n'a jamais lieu.
-     */
-    @Override
-    public void notifyCircleChange() {
-        fonctionCallHandlerSecure.runOnUiThread(() -> {
-            // les libellés sont retrouvés à côté du nom du cercle, et rien ne se passe tant que l'onglet
-            // n'est pas affiché
-            if (circle == null || !(circle.getParent() instanceof View)) return;
-            final View host = (View) circle.getParent();
-            bindCircleTexts(host.findViewById(R.id.label_avantage_circle), host.findViewById(R.id.label_avantage_legacy_circle));
-        });
-
     }
 }

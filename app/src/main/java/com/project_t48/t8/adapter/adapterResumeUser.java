@@ -6,6 +6,8 @@ import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.Lifecycle;
 import androidx.viewpager2.adapter.FragmentStateAdapter;
 
+import com.project_t48.t8.profile.CircleRulesFragment;
+import com.project_t48.t8.profile.PurchasesFragment;
 import com.projectt48.T6.model.modelUserUpdate;
 
 
@@ -20,13 +22,7 @@ public class adapterResumeUser extends FragmentStateAdapter {
     /**
      * The constant USER.
      */
-    private final static String USER = "User", /**
-     * The Circle.
-     */
-    CIRCLE = "Circle", /**
-     * The Purchase.
-     */
-    PURCHASE = "Purchase";
+    private final static String USER = "User";
     /**
      * Le nombre de pages.
      */
@@ -59,8 +55,8 @@ public class adapterResumeUser extends FragmentStateAdapter {
     @Override
     public Fragment createFragment(int position) {
         return switch (position) {
-            case 1 -> adapterInflaterFragmentResumeUser.CustomInstance(CIRCLE);
-            case 2 -> adapterInflaterFragmentResumeUser.CustomInstance(PURCHASE);
+            case 1 -> CircleRulesFragment.newInstance();
+            case 2 -> PurchasesFragment.newInstance();
             default -> adapterInflaterFragmentResumeUser.CustomInstance(USER);
         };
 
@@ -73,8 +69,9 @@ public class adapterResumeUser extends FragmentStateAdapter {
      * <p>La page est cherchée parmi les fragments du gestionnaire, et non gardée dans l'adaptateur :
      * l'ancien pager la retenait à son instanciation, ce que ViewPager2 ne permet pas, et le
      * gestionnaire retrouve aussi celle que le système a restaurée après une rotation. Les pages
-     * Cercle et Achats n'ont pas ces vues : la mise à jour y est sans effet. Une page dont la vue
-     * n'existe pas se remplira de nouveau à son prochain affichage.
+     * Cercle et Achats ne sont pas de cette classe et n'y sont pas atteintes : l'onglet Cercle suit
+     * l'état partagé {@code ProfileViewModel}. Une page dont la vue n'existe pas se remplira de
+     * nouveau à son prochain affichage.
      *
      * @param userUpdate la modification confirmée
      */

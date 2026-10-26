@@ -1,9 +1,11 @@
 package com.project_t48.t8.profile;
 
 import androidx.annotation.NonNull;
+import androidx.fragment.app.Fragment;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.project_t48.t8.T8Context;
 import com.projectt48.T6.model.modelUserUpdate;
@@ -39,6 +41,15 @@ public class ProfileViewModel extends ViewModel {
 
     ProfileViewModel(@NonNull ProfileSource source) {
         this.source = source;
+    }
+
+    /**
+     * L'état partagé de l'écran du profil, vu d'un de ses onglets : il est posé sur le fragment parent,
+     * donc le même pour les trois onglets.
+     */
+    @NonNull
+    public static ProfileViewModel of(@NonNull Fragment tab) {
+        return new ViewModelProvider(tab.requireParentFragment()).get(ProfileViewModel.class);
     }
 
     /**
@@ -84,9 +95,10 @@ public class ProfileViewModel extends ViewModel {
      *
      * <p>Personne ne l'appelle aujourd'hui (AD-143) : l'écran des achats ne montre que la progression
      * vers chaque cercle et n'achète rien, aucun événement ne dit donc qu'un achat a eu lieu. Le rappel
-     * de l'onglet Achats est branché ici pour le jour où l'un d'eux existera.
+     * de l'onglet Achats est branché ici pour le jour où l'un d'eux existera ; il pourra venir de
+     * n'importe quel fil (la lecture se fait sur celui de l'appelant, le résultat est posté à l'écran).
      */
     public void circleChanged() {
-        circle.setValue(source.readCircle());
+        circle.postValue(source.readCircle());
     }
 }

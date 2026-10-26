@@ -118,10 +118,10 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
         rootView = (ViewGroup) inflater.inflate(R.layout.fragment_new_compte, container, false);
 
         TextView message = rootView.findViewById(R.id.message_inscription);
-        message.setText(R.string.Inscription_message);
+        message.setText(R.string.inscription_message);
 
         TextView photo = rootView.findViewById(R.id.text_photo);
-        photo.setText(R.string.Inscription_Photo);
+        photo.setText(R.string.inscription_photo);
 
         identifiant_edit = rootView.findViewById(R.id.identifiant_inscription);
 
@@ -181,7 +181,7 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
         super.onResume();
         validation = adapterViewPagerConnectionCreationCompte.validationButtonOf(getActivity());
         if (validation == null) return;
-        validation.setText(R.string.Inscription_validation);
+        validation.setText(R.string.inscription_validation);
         show(validation);
     }
 
@@ -229,7 +229,7 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
                             @Override
                             public void onSuccess(Boolean dejaPris) {
                                 if (dejaPris) {
-                                    erreurCompte(R.string.error_Compte_Exist);
+                                    erreurCompte(R.string.error_compte_exist);
                                     return;
                                 }
                                 creerCompte(application, email, motDePasse, confirmation, nom, signatureTexte);
@@ -245,7 +245,7 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
             } else {
                 disposeProgressButton.Dispose();
                 if (!fonctionProtectedUser.isValidEmailAddress(identifiant_edit.getText().toString())) {
-                    fonctionSnackBarService.make(getActivity(), getActivity().getString(R.string.error_Email_Invalid), Snackbar.LENGTH_LONG).show();
+                    fonctionSnackBarService.make(getActivity(), getActivity().getString(R.string.error_email_invalid), Snackbar.LENGTH_LONG).show();
                     identifiant_edit.startAnimation(AnimationUtils.loadAnimation(getActivity(), R.anim.vibration_text));
                 }
                 if (identifiant_edit.getText().length() == 0) {
@@ -331,12 +331,12 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
                         if ("pending".equals(raison)) {
                             // la demande est enregistrée mais le compte n'existe pas encore : ce n'est pas une erreur
                             disposeProgressButton.Dispose();
-                            fonctionSnackBarService.make(getActivity(), getActivity().getString(R.string.Inscription_pending), Snackbar.LENGTH_LONG).show();
+                            fonctionSnackBarService.make(getActivity(), getActivity().getString(R.string.inscription_pending), Snackbar.LENGTH_LONG).show();
                             return;
                         }
                         // refused : adresse déjà prise (course avec la vérification) ou mot de passe hors politique
-                        erreurCompte("refused".equals(raison) ? R.string.error_Compte_Refused
-                                : "registrationClosed".equals(raison) ? R.string.Inscription_closed
+                        erreurCompte("refused".equals(raison) ? R.string.error_compte_refused
+                                : "registrationClosed".equals(raison) ? R.string.inscription_closed
                                 : R.string.error_text_inconnue);
                     }
                 });

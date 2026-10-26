@@ -349,7 +349,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                     @Override
                     public void onFailure(@Nullable String raison) {
                         fonctionSnackBarService.make(T8Context.getAppContext(),
-                                T8Context.getAppContext().getString(R.string.Error_chat_Other),
+                                T8Context.getAppContext().getString(R.string.error_chat_other),
                                 Snackbar.LENGTH_SHORT).show();
                     }
                 });

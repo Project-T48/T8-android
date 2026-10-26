@@ -48,7 +48,7 @@ public class fragmentConnectionCompte extends Fragment {
                              Bundle savedInstanceState) {
         rootView = (ViewGroup) inflater.inflate(R.layout.fragment_connection, container, false);
         message = rootView.findViewById(R.id.message_connection);
-        message.setText(R.string.Inscription_message);
+        message.setText(R.string.inscription_message);
 
         identifiant_edit = rootView.findViewById(R.id.identifiant_connection);
 
@@ -79,7 +79,7 @@ public class fragmentConnectionCompte extends Fragment {
      * à réessayer trois fois pour le découvrir.
      */
     private int messageErreur(@Nullable String raison) {
-        if (raison == null) return R.string.Connect_error_user;
+        if (raison == null) return R.string.connect_error_user;
         return switch (raison) {
             case "invalid" -> R.string.login_error_invalid;
             case "locked" -> R.string.login_error_locked;
@@ -87,7 +87,7 @@ public class fragmentConnectionCompte extends Fragment {
             case "otp" -> R.string.login_error_otp;
             case "loginDisabled", "systemDisabled" -> R.string.login_error_disabled;
             case "network" -> R.string.login_error_network;
-            default -> R.string.Connect_error_user;
+            default -> R.string.connect_error_user;
         };
     }
 

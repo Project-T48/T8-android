@@ -131,23 +131,23 @@
     <string name="setting_reload_button_exit">Fermer T8</string>
     <string name="setting_reload_button_continute">Continuer à utiliser T8</string>
 
-    <string name="Inscription_message">Seuls les champs marqués d\'une * sont obligatoires </string>
-    <string name="Inscription_identifiant">Votre identifiant (adresse mail) *</string>
-    <string name="Inscription_mots_de_passe">Votre mot de passe (8 caractères min) *</string>
-    <string name="Inscription_verification_mots_de_passe">La vérification de votre mot de passe *</string>
-    <string name="Inscription_Nom">Votre nom *</string>
-    <string name="Inscription_Photo">Votre photo de profil</string>
-    <string name="Inscription_Date">Votre date de naissance</string>
-    <string name="Inscription_Signature">Votre signature</string>
-    <string name="Inscription_Read">Votre volonté à lire les contenus signalé par la
+    <string name="inscription_message">Seuls les champs marqués d\'une * sont obligatoires </string>
+    <string name="inscription_identifiant">Votre identifiant (adresse mail) *</string>
+    <string name="inscription_mots_de_passe">Votre mot de passe (8 caractères min) *</string>
+    <string name="inscription_verification_mots_de_passe">La vérification de votre mot de passe *</string>
+    <string name="inscription_nom">Votre nom *</string>
+    <string name="inscription_photo">Votre photo de profil</string>
+    <string name="inscription_date">Votre date de naissance</string>
+    <string name="inscription_signature">Votre signature</string>
+    <string name="inscription_read">Votre volonté à lire les contenus signalé par la
         communauté</string>
 
-    <string name="newGroup_title">"ready for your group !"</string>
-    <string name="newGroup_descriptif">"Le descriptif de votre groupe *"</string>
-    <string name="newGroup_statut">"le status d\'accès de votre groupe *"</string>
-    <string name="newGroup_background">"L\'image de fond de votre groupe"</string>
-    <string name="newGroup_name">"Le nom de votre groupe *"</string>
-    <string name="newGroup_tag">"Tag de votre groupe (espace pour créé) *"</string>
+    <string name="new_group_title">"ready for your group !"</string>
+    <string name="new_group_descriptif">"Le descriptif de votre groupe *"</string>
+    <string name="new_group_statut">"le status d\'accès de votre groupe *"</string>
+    <string name="new_group_background">"L\'image de fond de votre groupe"</string>
+    <string name="new_group_name">"Le nom de votre groupe *"</string>
+    <string name="new_group_tag">"Tag de votre groupe (espace pour créé) *"</string>
 
 
     <string name="picker_no_media_error">Votre périphérique ne contient pas de media </string>
@@ -160,10 +160,10 @@
     <string name="picker_max_number_error">Le nombre de média(s) est trop important nombre max : %1$d - nombre(s)
         actuel(s) de média(s) : %2$d</string>
     <string name="picker_image_no_authorise">Votre groupe ne vous permet pas d\'afficher des images\media</string>
-    <string name="picker_Camera_media_no_authorise">Votre cercle actuel ne possède pas toutes les
+    <string name="picker_camera_media_no_authorise">Votre cercle actuel ne possède pas toutes les
         autorisations à l\'envoi de ce media .Veuiller acquérir les autorisations nécessaires
     </string>
-    <string name="picker_Camera_Resize_Image">La taille de l\'image étant trop importante,
+    <string name="picker_camera_resize_image">La taille de l\'image étant trop importante,
         elle sera compressée lors de l\'envoi</string>
     <!-- La fiche publique d'un groupe : %1$s est la condition d'accès qui suit (Group_public, _protected, _private) -->
     <string name="info_group_status">Statut du groupe : %1$s</string>
@@ -191,9 +191,9 @@
     <string name="camera_prepare">inclure le media dans le prochain envoi</string>
 
 
-    <string name="Inscription_validation">Valider mon inscription</string>
+    <string name="inscription_validation">Valider mon inscription</string>
 
-    <string name="Connect_error_user">Impossible de vous connecter,
+    <string name="connect_error_user">Impossible de vous connecter,
         vérifiez votre identifiant et mot de passe </string>
 
     <string name="Bienvenue_DateNaissance">Votre date de naissance </string>
@@ -222,7 +222,7 @@
     <string name="news_subtitle_maintained">%1$s - %2$s\nversion maintenue - fonctionnelle</string>
 
     <string name="item_menu_select_group">Sélection du groupe de discution</string>
-    <string name="item_menu_newGroup">Créer un nouveau groupe de discution</string>
+    <string name="item_menu_new_group">Créer un nouveau groupe de discution</string>
     <string name="item_menu_contac_dev">Contacter l\'équipe</string>
     <string name="item_menu_new">News by T8</string>
     <string name="item_menu_setting">Paramètres</string>
@@ -235,7 +235,7 @@
     <string name="setting_label_switch_1">Activer le mode sombre .</string>
     <string name="setting_label_color_theme">Modifier la couleur d\'accentuation  .</string>
     <string name="setting_label_switch_2">Activer les notifications sonores .</string>
-    <string name="setting_label_switch_webSocket">Activer le demarrage automatiquement du service
+    <string name="setting_label_switch_web_socket">Activer le demarrage automatiquement du service
         de Groupe .</string>
     <string name="setting_label_switch_auto_time">Activer le temps dynamique .</string>
     <!-- %1$s est la période, déjà écrite (voir DateUtils.formatElapsedTime) -->
@@ -250,34 +250,34 @@
 
     <string name="error_title">Error</string>
     <string name="error_text_inconnue">Une erreur inconnue a été détectée .</string>
-    <string name="error_text_InsertMessage">Une erreur  d\'insertion de message a été détectée
+    <string name="error_text_insert_message">Une erreur  d\'insertion de message a été détectée
         (</string>
     <string name="error_text_url_server">Une erreur lors de l\'interrogation de HiF a été détectée
         veuillez retenter l\'opération dans une trentaine de minutes
         ou contacter l\'équipe de développement.</string>
-    <string name="error_Compte_Exist">Impossible de créer votre compte ,email deja atribués</string>
-    <string name="error_Compte_Refused">Inscription refusée : l\'adresse est déjà utilisée ou le mot de passe ne respecte pas les règles du serveur</string>
-    <string name="Inscription_pending">Votre demande est enregistrée : le compte sera ouvert après validation</string>
-    <string name="Inscription_closed">Les inscriptions sont fermées pour le moment</string>
+    <string name="error_compte_exist">Impossible de créer votre compte ,email deja atribués</string>
+    <string name="error_compte_refused">Inscription refusée : l\'adresse est déjà utilisée ou le mot de passe ne respecte pas les règles du serveur</string>
+    <string name="inscription_pending">Votre demande est enregistrée : le compte sera ouvert après validation</string>
+    <string name="inscription_closed">Les inscriptions sont fermées pour le moment</string>
     <string name="error_field_required">Ce champ est obligatoire</string>
-    <string name="error_Email_Invalid">Cette adresse mail n\'est pas valide</string>
-    <string name="error_Group_Exist">Impossible de créer ce group ,un group possedant le
+    <string name="error_email_invalid">Cette adresse mail n\'est pas valide</string>
+    <string name="error_group_exist">Impossible de créer ce group ,un group possedant le
         même nom existe </string>
 
     <string name="button_submit">Valider</string>
 
     <string name="media_13_circle_read_true"> ce contenu a été signalé par la communauté ,
         d\'aprés vos preference de compte vous pourrez continuer a intéragir avec eux</string>
-    <string name="media_13_circle_read_false_alternativeOne"> ce contenu a été signalé par la
+    <string name="media_13_circle_read_false_alternative_one"> ce contenu a été signalé par la
         communauté ,
         d\'aprés vos preference de compte vous avez choisir de ne pas  intéragir avec eux</string>
     <!-- Le bandeau de la liste des groupes : %1$d groupes signalés sont masqués -->
     <string name="groups_reported_banner">certain contenu ont été signalés par la communauté . (%1$d)
         d\'aprés vos preference de compte vous avez choisir de ne pas  intéragir avec eux</string>
 
-    <string name="Error_load_Message_title">Aucun message à afficher dans ce group</string>
+    <string name="error_load_message_title">Aucun message à afficher dans ce group</string>
 
-    <string name="Error_chat_Other">Une erreur inconnue s\'est produite, veuillez retenter
+    <string name="error_chat_other">Une erreur inconnue s\'est produite, veuillez retenter
         !</string>
 
     <!-- La bulle félicite l'utilisateur pour le nombre de messages qu'il a écrits (%1$d) : un premier palier,

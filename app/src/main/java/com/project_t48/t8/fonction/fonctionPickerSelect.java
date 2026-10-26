@@ -219,7 +219,7 @@ public class fonctionPickerSelect implements adapterPicker.InterfacePicker {
                                 new Thread(() -> {
                                     if (maxSize < Size && (compress && item.getMediaType() == enumRefMedia.simpleImage)) {
                                         new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() -> Snackbar.make(parent,
-                                                context.getResources().getText(R.string.picker_Camera_Resize_Image), Snackbar.LENGTH_SHORT).setTextColor(context.getResources().getColor(R.color.color_Blue_Light)).show())).start();
+                                                context.getResources().getText(R.string.picker_camera_resize_image), Snackbar.LENGTH_SHORT).setTextColor(context.getResources().getColor(R.color.color_Blue_Light)).show())).start();
                                     }
                                     oldPosition = position;
                                     adapterPicker.selected selected = imageAdapter.getItem(position);
@@ -286,7 +286,7 @@ public class fonctionPickerSelect implements adapterPicker.InterfacePicker {
                                 if (number > selectedCount()) {
                                     if (maxSize < Size && (compress && item.getMediaType() == enumRefMedia.simpleImage)) {
                                         new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() -> Snackbar.make(parent,
-                                                context.getResources().getText(R.string.picker_Camera_Resize_Image), Snackbar.LENGTH_SHORT).setTextColor(context.getResources().getColor(R.color.color_Blue_Light)).show())).start();
+                                                context.getResources().getText(R.string.picker_camera_resize_image), Snackbar.LENGTH_SHORT).setTextColor(context.getResources().getColor(R.color.color_Blue_Light)).show())).start();
                                     }
                                     new Thread(() -> {
                                         oldsPosition.add(String.valueOf(position));

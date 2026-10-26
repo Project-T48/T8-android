@@ -208,7 +208,7 @@ public class fragmentNewGroup extends Fragment
          * The Label title.
          */
         TextView label_title = view.findViewById(R.id.text_title);
-        label_title.setText(R.string.newGroup_title);
+        label_title.setText(R.string.new_group_title);
 
         //##                               partie include                                        ##
 
@@ -239,7 +239,7 @@ public class fragmentNewGroup extends Fragment
          * The Label info.
          */
         TextView label_info = view.findViewById(R.id.text_info);
-        label_info.setText(R.string.Inscription_message);
+        label_info.setText(R.string.inscription_message);
 
         Spinner spinnerStatut = view.findViewById(R.id.spinner_status);
         ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(getContext(), R.array.spiner_groupe, R.layout.item_spiner);
@@ -258,7 +258,7 @@ public class fragmentNewGroup extends Fragment
             }
         });
         TextView photo = view.findViewById(R.id.text_backround);
-        photo.setText(R.string.newGroup_background);
+        photo.setText(R.string.new_group_background);
 
         descriptif_edit = view.findViewById(R.id.edit_descriptif);
         nom_edit = view.findViewById(R.id.edit_name_groupe);

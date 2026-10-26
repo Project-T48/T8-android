@@ -284,7 +284,7 @@ public class adapterViewPagerInfoPublic extends RecyclerView.Adapter<RecyclerVie
                 final modelUserExtra userExtra = fonctionUserPreferences.getUsersExtra(fonctionUserPreferences.getIdUserCurrent());
                 isReported.setText(userExtra != null && userExtra.isRead13Circle()
                         ? context.getResources().getText(R.string.media_13_circle_read_true)
-                        : context.getResources().getText(R.string.media_13_circle_read_false_alternativeOne));
+                        : context.getResources().getText(R.string.media_13_circle_read_false_alternative_one));
 
             } else isReported.setVisibility(View.GONE);
 

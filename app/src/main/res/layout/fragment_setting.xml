@@ -303,7 +303,7 @@
             <TextView
                 android:id="@+id/labelSettingAutoStartWebSocket"
                 android:labelFor="@id/settingAutoStartWebSocket"
-                android:text="@string/setting_label_switch_webSocket"
+                android:text="@string/setting_label_switch_web_socket"
                 style="@style/other_label"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"

@@ -126,7 +126,7 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
 
         final ArrayList<modelMessageGroup> current = getMapMessageGroups(idGroup);
         if (received == null || current == null) {
-            fonctionSnackBarService.make(ctx, ctx.getResources().getString(R.string.Error_load_Message_title), Snackbar.LENGTH_LONG).show();
+            fonctionSnackBarService.make(ctx, ctx.getResources().getString(R.string.error_load_message_title), Snackbar.LENGTH_LONG).show();
             adapter.removeReload();
             return;
         }

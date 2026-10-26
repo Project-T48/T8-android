@@ -66,7 +66,7 @@ public final class fonctionCreateGroup {
                     public void onSuccess(Boolean taken) {
                         if (taken) {
                             fonctionSnackBarService.make(context,
-                                    context.getString(R.string.error_Group_Exist),
+                                    context.getString(R.string.error_group_exist),
                                     Snackbar.LENGTH_LONG).show();
                             dispose();
                             return;

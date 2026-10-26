@@ -42,6 +42,7 @@ import com.project_t48.t8.shell.DrawerController;
 import com.project_t48.t8.shell.InfoBannerController;
 import com.project_t48.t8.shell.ServerStatusPoller;
 import com.project_t48.t8.shell.ServiceStateButton;
+import com.project_t48.t8.shell.SystemBars;
 import com.project_t48.t8.shell.UserHeader;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
@@ -103,6 +104,14 @@ public class activitySecond extends activityBase implements
         });
     }
 
+    /**
+     * L'écran principal s'écarte des barres système lui-même (RS-34) : voir {@code SystemBars}.
+     */
+    @Override
+    protected boolean drawsBehindSystemBars() {
+        return true;
+    }
+
     @Override
     protected void onPause() {
         super.onPause();
@@ -125,6 +134,10 @@ public class activitySecond extends activityBase implements
         // l'attache vivait dans le constructeur, que le système peut appeler sans jamais créer l'écran
         webSocketHiF.attachListenerForActivity(this);
         setContentView(R.layout.activity_second_panel);
+        final DrawerLayout root = findViewById(R.id.layoutSecondPanel);
+        // le contenu s'écarte des barres, de l'encoche et du clavier ; le tiroir se tient à ses propres encarts
+        SystemBars.padContent(root, findViewById(R.id.linearLayout3));
+        SystemBars.followDrawer(root, getWindow());
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -145,7 +158,6 @@ public class activitySecond extends activityBase implements
         // l'écran se construit tout de suite : l'animation d'ouverture n'est qu'un effet, et si elle ne se
         // terminait pas (activité mise en pause) le tiroir n'existait jamais
         buildScreen();
-        final DrawerLayout root = findViewById(R.id.layoutSecondPanel);
         new fonctionModificationInterface(this, this).playCircleAnimation(root, root.getBackground(), null, true,
                 true, () -> {
                 });

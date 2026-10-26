@@ -8,14 +8,21 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.shell.SystemBars;
 
 /**
  * Ce que toutes les activités de T8 font de la même façon : appliquer le thème choisi par
- * l'utilisateur, et tenir le dialogue qu'elles affichent.
+ * l'utilisateur, déclarer le bord à bord de celles qui le gèrent, et tenir le dialogue qu'elles
+ * affichent.
  *
  * <h2>Le thème</h2>
  * Il se pose avant {@code super.onCreate} : après, la fenêtre est déjà bâtie avec celui du manifeste.
  * La ligne était recopiée dans quatre écrans (RS-35) ; l'un d'eux la posait après {@code super.onCreate}.
+ *
+ * <h2>Les barres système</h2>
+ * Depuis Android 15 le système dessine toute application sous ses barres (RS-34). Un écran qui s'en
+ * écarte lui-même le dit par {@link #drawsBehindSystemBars} ; la déclaration se fait ici parce qu'elle
+ * a sa place dans le cycle de vie : après le thème, avant la construction de la fenêtre.
  *
  * <h2>Le dialogue</h2>
  * Un dialogue retient son activité. Celle-ci en garde donc un seul, remplace l'ancien par le suivant
@@ -31,7 +38,16 @@ public abstract class activityBase extends AppCompatActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         setTheme(fonctionUserPreferences.getThemes());
+        if (drawsBehindSystemBars()) SystemBars.enable(this);
         super.onCreate(savedInstanceState);
+    }
+
+    /**
+     * Vrai si cet écran s'écarte lui-même des barres système (voir {@link SystemBars#padContent}). Faux
+     * par défaut : les écrans qui ne s'en occupent pas restent comme ils sont.
+     */
+    protected boolean drawsBehindSystemBars() {
+        return false;
     }
 
     /**

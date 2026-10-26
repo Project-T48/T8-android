@@ -28,14 +28,12 @@ import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityPermission;
 import com.project_t48.t8.adapter.adapterMessageGroup;
-import com.project_t48.t8.adapter.adapterPicker;
-import com.project_t48.t8.adapter.adapterSendMediaContent;
 import com.project_t48.t8.appelReseau.callDownloadImageUrl;
+import com.project_t48.t8.chat.AttachmentComposer;
 import com.project_t48.t8.chat.ChatHistoryLoader;
 import com.project_t48.t8.chat.MediaPreviewPopup;
 import com.project_t48.t8.chat.MessageActions;
 import com.project_t48.t8.chat.MessageExpiry;
-import com.project_t48.t8.chat.PickerAttachments;
 import com.project_t48.t8.fonction.fonctionAttachMedia;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumRefMedia;
@@ -44,7 +42,6 @@ import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
 import com.project_t48.t8.fonction.fonctionIdUtil;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
-import com.project_t48.t8.fonction.fonctionPickerSelect;
 import com.project_t48.t8.fonction.fonctionPreCachingLayoutManager;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
@@ -61,16 +58,13 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.Objects;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The type Fragment include view recycler view service.
  */
-public class fragment_include_view_recyclerView_service implements fonctionT8Dialog.ActionCamera, fonctionPickerSelect.FonctionPickerResult {
+public class fragment_include_view_recyclerView_service implements fonctionT8Dialog.ActionCamera {
 
     /**
      * La durée d'affichage d'un message, par auteur : celle de son cercle. Lue par les fils du flux comme
@@ -109,24 +103,23 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
      */
     private final MediaPreviewPopup preview;
     /**
+     * Les pièces jointes du message en cours de rédaction : le sélecteur, la caméra, la bande de vignettes.
+     */
+    private final AttachmentComposer attachments;
+    /**
      * Les vues du contrôleur : la zone de saisie, la liste des messages, la liste des pièces jointes
      * et le bouton d'envoi. Elles étaient publiques et modifiables de partout ; personne ne les lisait
      * de l'extérieur, et l'état du chat ne se change que par les méthodes de cette classe.
      */
     private EditText message_user;
-    private RecyclerView messagesContainer, recyclerViewSendMediaContent;
+    private RecyclerView messagesContainer;
     private ImageButton sendButton;
     /**
      * The Adapter.
      */
     private volatile adapterMessageGroup adapter;
-    /**
-     * Les entrées du sélecteur déjà jointes au message en cours de rédaction.
-     */
-    private final PickerAttachments pickerAttachments = new PickerAttachments(() -> fonctionIdUtil.generate(enumLength.idMedium));
     @Nullable
     private String idMessagePresCall;
-    private com.project_t48.t8.adapter.adapterSendMediaContent adapterSendMediaContent;
     /**
      * L'écouteur de la saisie : un seul pour toute la vie du contrôleur. Recréé à chaque groupe ouvert,
      * il en laissait deux actifs, donc deux annonces de saisie par frappe.
@@ -204,7 +197,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         message_user = rootInclude.findViewById(R.id.message_user);
         addMedia = mediaInclude.findViewById(R.id.add_media_content_by_gallery);
         addCamera = mediaInclude.findViewById(R.id.add_media_content_by_camera);
-        recyclerViewSendMediaContent = parent.findViewById(R.id.recyclerSendMediaContentMessage);
+        attachments = new AttachmentComposer(context, parent.findViewById(R.id.recyclerSendMediaContentMessage));
         history = new ChatHistoryLoader(context, messagesContainer, this::getCurrentGroup, () -> adapter);
         actions = new MessageActions(context, this::getCurrentGroup);
         preview = new MediaPreviewPopup(context);
@@ -309,12 +302,6 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
             actualizeList();
             getUserService(fonctionUserPreferences.getIdUserCurrent());
 
-            pickerAttachments.clear();
-            adapterSendMediaContent = new adapterSendMediaContent(Objects.requireNonNull(context));
-            recyclerViewSendMediaContent.setLayoutManager(new LinearLayoutManager(Objects.requireNonNull(context), LinearLayoutManager.HORIZONTAL, false));
-            recyclerViewSendMediaContent.setVisibility(View.GONE);
-            recyclerViewSendMediaContent.setAdapter(adapterSendMediaContent);
-
             new callDownloadImageUrl(context, getCurrentGroup().getBackground(), fonctionModificationInterface.convertDpToPx(context, 300), fonctionModificationInterface.convertDpToPx(context, 300), messagesContainer).executeOrder();
 
             messagesContainer.setAdapter(getAdapter(messagesContainer));
@@ -327,7 +314,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
             message_user.setText(draft != null ? draft : "");
             message_user.addTextChangedListener(textWatcher);
             initControls();
-            fonctionUserPreferences.ApplyThemeForView(recyclerViewSendMediaContent, -1);
+            attachments.onGroupOpened();
         });
     }
 
@@ -361,7 +348,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                 // la galerie ne s'ouvre qu'avec l'accès aux photos et aux vidéos, demandé à ce moment-là
                 activityPermission.ensure(context, activityPermission.Kind.MEDIA, () ->
                         new fonctionModificationInterface(context, null)
-                                .ListenerPickerMedia(parent.findViewById(R.id.include_media_picker), null, true, true, this, R.color.color_Cyan_Light, true));
+                                .ListenerPickerMedia(parent.findViewById(R.id.include_media_picker), null, true, true, attachments, R.color.color_Cyan_Light, true));
             } else {
                 fonctionSnackBarService.make(context, context.getResources().getString(R.string.picker_image_no_authorise), Snackbar.LENGTH_LONG).show();
             }
@@ -393,7 +380,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
             final String messageText = message_user.getText().toString();
             if (idMessagePresCall == null)
                 idMessagePresCall = fonctionIdUtil.generate(enumLength.idMedium);
-            if (adapterSendMediaContent.getItemCount() != 0) {
+            if (attachments.hasAttachments()) {
                 SendMediaContent();
             } else {
                 if (!TextUtils.isEmpty(messageText)) {
@@ -428,8 +415,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         addMedia.setEnabled(false);
         addCamera.setEnabled(false);
         // les pièces jointes affichées : celles du sélecteur comme celles de la caméra
-        final ArrayList<modelMediaSend> list = adapterSendMediaContent != null
-                ? adapterSendMediaContent.snapshot() : new ArrayList<>();
+        final ArrayList<modelMediaSend> list = attachments.snapshot();
 
         sendMediaMessage(idMessagePresCall, list);
         idMessagePresCall = null;
@@ -440,20 +426,18 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
         // bandeau d'erreur
         new fonctionModificationInterface(context, null).camera(parent,
                 activityPermission.gate(addCamera, activityPermission.Kind.CAMERA), null, true, this::CameraAction);
-        new fonctionModificationInterface(context, null).ListenerPickerMedia(parent, null, true, true, this::PickerResult, R.color.color_Green, false);
+        new fonctionModificationInterface(context, null).ListenerPickerMedia(parent, null, true, true, attachments, R.color.color_Green, false);
         // les contrôles se rendent même sans liste de pièces jointes : sinon la saisie restait bloquée
         message_user.setEnabled(true); // on debloque les control
         sendButton.setEnabled(true);
         addMedia.setEnabled(true);
         addCamera.setEnabled(true);
-        recyclerViewSendMediaContent.setVisibility(View.GONE);
         message_user.setText(null);
         message_user.clearFocus();
         InputMethodManager imm = (InputMethodManager) Objects.requireNonNull(context).getSystemService(Context.INPUT_METHOD_SERVICE);
         assert imm != null;
         imm.hideSoftInputFromWindow(message_user.getWindowToken(), 0);
-        pickerAttachments.clear();
-        if (adapterSendMediaContent != null) adapterSendMediaContent.clear();
+        attachments.clear();
     }
 
     /**
@@ -527,37 +511,6 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
     }
 
     /**
-     * Le sélecteur rend sa table entière à chaque changement de sélection. Les entrées qu'on ne connaît
-     * pas deviennent des pièces jointes ; une entrée décochée depuis reste jointe, comme avant.
-     *
-     * <p>La table appartient au sélecteur : elle n'est pas modifiée ici. Elle l'était au passage d'un
-     * drapeau (« clear ») qui, à l'ouverture du sélecteur et à l'envoi, vidait la table de l'ancien
-     * sélecteur, déjà remplacé par un neuf ; et un second drapeau (« cameraResult ») ne servait qu'à
-     * décider si ces vidages touchaient aussi les pièces jointes — ils n'avaient alors rien à vider.
-     *
-     * @param multipleSelect la table du sélecteur
-     * @param remove         inutilisé : le sélecteur le laisse à {@code null}
-     */
-    @Override
-    public void PickerResult(@Nullable ConcurrentHashMap<String, adapterPicker.selected> multipleSelect, Boolean remove) {
-        // la liste des pièces jointes ne bouge que sur le fil d'affichage : le sélecteur répond depuis ses fils
-        fonctionCallHandlerSecure.runOnUiThread(() -> applyPickerResult(multipleSelect));
-    }
-
-    private void applyPickerResult(@Nullable ConcurrentHashMap<String, adapterPicker.selected> multipleSelect) {
-        if (multipleSelect == null || multipleSelect.isEmpty()) return;
-
-        final Map<String, modelMedia> table = new LinkedHashMap<>();
-        for (Entry<String, adapterPicker.selected> entry : multipleSelect.entrySet()) {
-            table.put(entry.getKey(), entry.getValue().getMediaSelectedBrut());
-        }
-        for (modelMediaSend added : pickerAttachments.added(table)) {
-            adapterSendMediaContent.add(added);
-        }
-        recyclerViewSendMediaContent.setVisibility(View.VISIBLE);
-    }
-
-    /**
      * Camera action.
      *
      * @param sendImmediately the send immediately
@@ -623,11 +576,7 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                             sendMediaMessage(fonctionIdUtil.generate(enumLength.idMedium), alone);
                         });
                     } else {
-                        fonctionCallHandlerSecure.runOnUiThread(() -> {
-                            recyclerViewSendMediaContent.setVisibility(View.VISIBLE);
-                            mediaContentSend.setPosition(adapterSendMediaContent.getItemCount());
-                            adapterSendMediaContent.add(mediaContentSend);
-                        });
+                        fonctionCallHandlerSecure.runOnUiThread(() -> attachments.addFromCamera(mediaContentSend));
                     }
                 } else {
                     fonctionCallHandlerSecure.runOnUiThread(() -> fonctionSnackBarService.make(context, context.getResources().getString(R.string.picker_max_size_error_start), Snackbar.LENGTH_LONG).show());

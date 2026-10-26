@@ -1,0 +1,226 @@
+package com.project_t48.t8.adapter;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T6.model.modelRequestGroup;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Ce que contient la liste d'un onglet : des groupes, ou les demandes d'adhésion à un groupe privé.
+ *
+ * <p>La classe ne connaît rien d'Android : elle garde les deux listes, écarte les doublons et sait où
+ * se trouve chaque élément. Elle ne prévient personne — chaque mutation rend ce qui a changé (la plage
+ * insérée, la position touchée) et l'adaptateur l'annonce à RecyclerView. Elle n'est pas sûre pour
+ * plusieurs fils : la liste que RecyclerView lit ne change que sur le fil d'affichage, et c'est
+ * l'adaptateur qui l'y ramène.
+ *
+ * <h2>Les positions</h2>
+ * Les groupes se reconnaissent à leur identifiant, les demandes à leur groupe et à l'utilisateur qui les
+ * a faites (l'objet relu des préférences n'est jamais celui de la liste). La table identifiant → position
+ * est recalculée après chaque mutation : une table remplie à la liaison, comme le faisait l'adaptateur,
+ * devenait fausse dès qu'un groupe entrait en tête ou en sortait (AD-10).
+ */
+final class GroupListModel {
+
+    /**
+     * Une plage d'éléments insérée, telle que RecyclerView l'annonce.
+     */
+    static final class Range {
+        final int start;
+        final int count;
+
+        Range(int start, int count) {
+            this.start = start;
+            this.count = count;
+        }
+    }
+
+    private final ArrayList<modelGroup> groups = new ArrayList<>();
+    private final ArrayList<modelRequestGroup> requests = new ArrayList<>();
+    private final Map<String, Integer> groupPositions = new HashMap<>();
+    private final Map<String, Integer> requestPositions = new HashMap<>();
+
+    // ---- groupes ----
+
+    int groupCount() {
+        return groups.size();
+    }
+
+    /**
+     * Le groupe à cette position, ou {@code null} hors de la liste.
+     */
+    @Nullable
+    modelGroup groupAt(int position) {
+        return position >= 0 && position < groups.size() ? groups.get(position) : null;
+    }
+
+    /**
+     * Une copie de la liste, que l'on peut garder : la liste elle-même change.
+     */
+    @NonNull
+    List<modelGroup> groups() {
+        return Collections.unmodifiableList(new ArrayList<>(groups));
+    }
+
+    /**
+     * La position du groupe, ou -1 quand il n'est pas dans la liste.
+     */
+    int indexOfGroup(@Nullable String idGroup) {
+        if (idGroup == null) return -1;
+        final Integer position = groupPositions.get(idGroup);
+        return position != null ? position : -1;
+    }
+
+    /**
+     * Insère d'un bloc les groupes que la liste n'a pas. Les groupes se comparent par identifiant : le
+     * flux réémet des groupes déjà reçus, et un lot peut se répéter lui-même. Un groupe absent ou sans
+     * identifiant n'entre pas.
+     *
+     * @param atStart insérer avant les groupes présents plutôt qu'après
+     * @return la plage insérée, ou {@code null} quand rien n'est nouveau
+     */
+    @Nullable
+    Range insertGroups(@NonNull List<modelGroup> toAdd, boolean atStart) {
+        final Set<String> present = new HashSet<>(groupPositions.keySet());
+        final ArrayList<modelGroup> fresh = new ArrayList<>();
+        for (modelGroup group : toAdd) {
+            if (group != null && group.getIdGroup() != null && present.add(group.getIdGroup())) {
+                fresh.add(group);
+            }
+        }
+        if (fresh.isEmpty()) return null;
+
+        final int start = atStart ? 0 : groups.size();
+        groups.addAll(start, fresh);
+        reindexGroups();
+        return new Range(start, fresh.size());
+    }
+
+    /**
+     * Remplace le groupe de même identifiant.
+     *
+     * @return sa position, ou -1 quand la liste ne le contient pas
+     */
+    int replaceGroup(@NonNull modelGroup group) {
+        final int index = indexOfGroup(group.getIdGroup());
+        if (index >= 0) groups.set(index, group);
+        return index;
+    }
+
+    /**
+     * Retire le groupe de cet identifiant.
+     *
+     * @return la position qu'il occupait, ou -1 quand la liste ne le contenait pas
+     */
+    int removeGroup(@Nullable String idGroup) {
+        final int index = indexOfGroup(idGroup);
+        if (index < 0) return -1;
+        groups.remove(index);
+        reindexGroups();
+        return index;
+    }
+
+    /**
+     * Combien de groupes de la liste sont signalés.
+     */
+    int reportedCount() {
+        int reported = 0;
+        for (modelGroup group : groups) {
+            if (group.isReported()) reported++;
+        }
+        return reported;
+    }
+
+    private void reindexGroups() {
+        groupPositions.clear();
+        for (int i = 0; i < groups.size(); i++) groupPositions.put(groups.get(i).getIdGroup(), i);
+    }
+
+    // ---- demandes ----
+
+    int requestCount() {
+        return requests.size();
+    }
+
+    /**
+     * La demande à cette position, ou {@code null} hors de la liste.
+     */
+    @Nullable
+    modelRequestGroup requestAt(int position) {
+        return position >= 0 && position < requests.size() ? requests.get(position) : null;
+    }
+
+    /**
+     * Une copie de la liste, que l'on peut garder : la liste elle-même change.
+     */
+    @NonNull
+    List<modelRequestGroup> requests() {
+        return Collections.unmodifiableList(new ArrayList<>(requests));
+    }
+
+    /**
+     * La position de la demande, ou -1 quand elle n'est pas dans la liste. Une demande est la même
+     * qu'une autre quand elles visent le même groupe et viennent du même utilisateur.
+     */
+    int indexOfRequest(@NonNull modelRequestGroup request) {
+        final Integer position = requestPositions.get(keyOf(request));
+        return position != null ? position : -1;
+    }
+
+    /**
+     * Insère d'un bloc les demandes que la liste n'a pas, une seule fois chacune.
+     *
+     * @param atStart insérer avant les demandes présentes plutôt qu'après
+     * @return la plage insérée, ou {@code null} quand rien n'est nouveau
+     */
+    @Nullable
+    Range insertRequests(@NonNull List<modelRequestGroup> toAdd, boolean atStart) {
+        final Set<String> present = new HashSet<>(requestPositions.keySet());
+        final ArrayList<modelRequestGroup> fresh = new ArrayList<>();
+        for (modelRequestGroup request : toAdd) {
+            if (request != null && present.add(keyOf(request))) fresh.add(request);
+        }
+        if (fresh.isEmpty()) return null;
+
+        final int start = atStart ? 0 : requests.size();
+        requests.addAll(start, fresh);
+        reindexRequests();
+        return new Range(start, fresh.size());
+    }
+
+    /**
+     * Remplace la demande du même groupe et du même utilisateur.
+     *
+     * @return sa position, ou -1 quand la liste ne la contient pas
+     */
+    int replaceRequest(@NonNull modelRequestGroup request) {
+        final int index = indexOfRequest(request);
+        if (index >= 0) requests.set(index, request);
+        return index;
+    }
+
+    private void reindexRequests() {
+        requestPositions.clear();
+        for (int i = 0; i < requests.size(); i++) requestPositions.put(keyOf(requests.get(i)), i);
+    }
+
+    /**
+     * Le couple (groupe, demandeur) d'une demande. Un identifiant absent vaut un identifiant vide, comme
+     * pour un modèle neuf.
+     */
+    @NonNull
+    private static String keyOf(@NonNull modelRequestGroup request) {
+        final String idGroup = request.getIdGroup() != null ? request.getIdGroup() : "";
+        final String idUser = request.getIdUserRequest() != null ? request.getIdUserRequest() : "";
+        return idGroup + '\n' + idUser;
+    }
+}

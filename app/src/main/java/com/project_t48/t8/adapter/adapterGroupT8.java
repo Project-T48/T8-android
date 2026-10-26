@@ -35,9 +35,7 @@ import com.projectt48.T6.model.modelUserExtra;
 import com.projectt48.T6.model.modelUserWs;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * La liste des groupes d'un onglet : les groupes publics, protégés ou privés, les groupes suivis, ou
@@ -59,10 +57,11 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
     private final GroupRowActions actions;
     private final Activity activity;
     private final enumRefKeyCommon refName;
+    /**
+     * Les groupes ou les demandes de l'onglet. Lue et modifiée sur le fil d'affichage seulement.
+     */
     @NonNull
-    private final ArrayList<modelGroup> modelGroups;
-    @NonNull
-    private final ArrayList<modelRequestGroup> modelRequestGroupUsers;
+    private final GroupListModel model = new GroupListModel();
     /**
      * Vrai quand l'utilisateur a accepté de voir les contenus signalés.
      */
@@ -83,8 +82,6 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
         this.refName = refName;
         this.activity = activity;
         this.actions = new GroupRowActions(activity, host);
-        this.modelGroups = new ArrayList<>();
-        this.modelRequestGroupUsers = new ArrayList<>();
         this.userReadReported = readReportedAllowed();
     }
 
@@ -125,12 +122,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
         final TextView banner = infoReportGroup;
         if (banner == null) return;
 
-        int reported = 0;
-        if (getItemType() != TYPE_REQUEST) {
-            for (modelGroup group : modelGroups) {
-                if (group.isReported()) reported++;
-            }
-        }
+        final int reported = getItemType() != TYPE_REQUEST ? model.reportedCount() : 0;
         final boolean shown = reported > 0 && !userReadReported;
         if (shown) {
             banner.setText(activity.getString(R.string.groups_reported_banner, reported));
@@ -146,18 +138,12 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
      */
     @Nullable
     public modelGroup getItemGroup(int position) {
-        List<modelGroup> list = this.modelGroups;
-        if (position >= 0 && position < list.size()) {
-            return list.get(position);
-        } else return null;
+        return model.groupAt(position);
     }
 
     @Nullable
     public modelRequestGroup getItemRequest(int position) {
-        List<modelRequestGroup> list = this.modelRequestGroupUsers;
-        if (position >= 0 && position < list.size()) {
-            return list.get(position);
-        } else return null;
+        return model.requestAt(position);
     }
 
     /**
@@ -166,11 +152,8 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
      */
     private void replaceRequest(@NonNull modelRequestGroup request) {
         activity.runOnUiThread(() -> {
-            final int index = indexOfRequest(request);
-            if (index >= 0) {
-                modelRequestGroupUsers.set(index, request);
-                notifyItemChanged(index);
-            }
+            final int index = model.replaceRequest(request);
+            if (index >= 0) notifyItemChanged(index);
         });
     }
 
@@ -190,33 +173,12 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
      */
     public void updateItem(@NonNull modelGroup group) {
         activity.runOnUiThread(() -> {
-            final int index = indexOfGroup(group.getIdGroup());
+            final int index = model.replaceGroup(group);
             if (index >= 0) {
-                modelGroups.set(index, group);
                 notifyItemChanged(index);
                 refreshReportBanner();
             }
         });
-    }
-
-    private int indexOfGroup(@Nullable String idGroup) {
-        if (idGroup == null) return -1;
-        for (int i = 0; i < modelGroups.size(); i++) {
-            if (idGroup.equals(modelGroups.get(i).getIdGroup())) return i;
-        }
-        return -1;
-    }
-
-    private static boolean sameRequest(@NonNull modelRequestGroup a, @NonNull modelRequestGroup b) {
-        return a == b || (Objects.equals(a.getIdGroup(), b.getIdGroup())
-                && Objects.equals(a.getIdUserRequest(), b.getIdUserRequest()));
-    }
-
-    private int indexOfRequest(@NonNull modelRequestGroup request) {
-        for (int i = 0; i < modelRequestGroupUsers.size(); i++) {
-            if (sameRequest(request, modelRequestGroupUsers.get(i))) return i;
-        }
-        return -1;
     }
 
     /**
@@ -308,20 +270,9 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
      * groupes se comparent par identifiant : le flux réémet des groupes déjà reçus.
      */
     private void insertGroups(@NonNull List<modelGroup> toAdd, boolean atStart) {
-        final HashSet<String> present = new HashSet<>();
-        for (modelGroup group : modelGroups) present.add(group.getIdGroup());
-
-        final ArrayList<modelGroup> fresh = new ArrayList<>();
-        for (modelGroup group : toAdd) {
-            if (group != null && group.getIdGroup() != null && present.add(group.getIdGroup())) {
-                fresh.add(group);
-            }
-        }
-        if (fresh.isEmpty()) return;
-
-        final int start = atStart ? 0 : modelGroups.size();
-        modelGroups.addAll(start, fresh);
-        notifyItemRangeInserted(start, fresh.size());
+        final GroupListModel.Range range = model.insertGroups(toAdd, atStart);
+        if (range == null) return;
+        notifyItemRangeInserted(range.start, range.count);
         refreshReportBanner();
     }
 
@@ -356,44 +307,8 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
     }
 
     private void insertRequests(@NonNull List<modelRequestGroup> toAdd, boolean atStart) {
-        final ArrayList<modelRequestGroup> fresh = new ArrayList<>();
-        for (modelRequestGroup request : toAdd) {
-            if (request == null || indexOfRequest(request) >= 0) continue;
-            boolean duplicate = false;
-            for (modelRequestGroup other : fresh) {
-                if (sameRequest(request, other)) {
-                    duplicate = true;
-                    break;
-                }
-            }
-            if (!duplicate) fresh.add(request);
-        }
-        if (fresh.isEmpty()) return;
-
-        final int start = atStart ? 0 : modelRequestGroupUsers.size();
-        modelRequestGroupUsers.addAll(start, fresh);
-        notifyItemRangeInserted(start, fresh.size());
-    }
-
-    /**
-     * Gets item id.
-     *
-     * @param position the position
-     * @return the item id
-     */
-    public long getItemId(int position) {
-        return position;
-    }
-
-    /**
-     * La position du groupe dans la liste, ou -1 quand il n'y figure pas. À appeler sur le fil
-     * d'affichage : la position se lit dans la liste elle-même, qui change à chaque insertion.
-     *
-     * @param id the id
-     * @return the item position by id
-     */
-    public int getItemPositionById(String id) {
-        return indexOfGroup(id);
+        final GroupListModel.Range range = model.insertRequests(toAdd, atStart);
+        if (range != null) notifyItemRangeInserted(range.start, range.count);
     }
 
     /**
@@ -401,7 +316,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
      */
     public void notifyGroupChanged(@Nullable String idGroup) {
         activity.runOnUiThread(() -> {
-            final int index = indexOfGroup(idGroup);
+            final int index = model.indexOfGroup(idGroup);
             if (index >= 0) notifyItemChanged(index);
         });
     }
@@ -413,11 +328,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
      */
     @Override
     public int getItemCount() {
-        if (getItemType() == TYPE_REQUEST) {
-            return modelRequestGroupUsers.size();
-        } else {
-            return modelGroups.size();
-        }
+        return getItemType() == TYPE_REQUEST ? model.requestCount() : model.groupCount();
     }
 
     /**
@@ -429,9 +340,8 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
      */
     public void removeById(@Nullable String idGroup) {
         activity.runOnUiThread(() -> {
-            final int index = indexOfGroup(idGroup);
+            final int index = model.removeGroup(idGroup);
             if (index < 0) return;
-            modelGroups.remove(index);
             notifyItemRemoved(index);
             refreshReportBanner();
         });

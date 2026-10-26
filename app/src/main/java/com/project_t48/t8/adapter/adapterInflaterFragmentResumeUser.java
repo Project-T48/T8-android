@@ -5,7 +5,6 @@ import static com.project_t48.t8.model.modelCommonWs.getReportModelIdUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
 import static com.project_t48.t8.model.modelCommonWs.isReady;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
@@ -13,7 +12,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewParent;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -80,35 +78,29 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
      * The constant KEY_Circle.
      */
     private static final String KEY_Circle = "CircleArrayList";
-/**
- * The constant dialogModif.
- */
     /**
-     * The constant popupWindow.
+     * La fenêtre qui modifie le nom, la signature ou la lecture des contenus signalés. Seul l'onglet
+     * Compte l'ouvre.
+     *
+     * <p>Comme les vues ci-dessous, elle était statique, donc partagée par les trois onglets et gardée
+     * après la destruction de l'activité (fuite de l'activité et de son thème ; après une rotation,
+     * la mise à jour du profil écrivait dans des vues détruites). Chaque onglet a maintenant les
+     * siennes ; la mise à jour du profil atteint l'onglet Compte par {@link adapterResumeUser}.
      */
-    private static PopupWindow popupWindow;
+    @Nullable
+    private PopupWindow popupWindow;
     /**
-     * The constant signature.
+     * Les vues de l'onglet Compte : la signature, le nom et la lecture des contenus signalés.
      */
-    @SuppressLint("StaticFieldLeak")
-    private static TextView signature, /**
-     * The Nom.
-     */
-    nom, /**
-     * The Point.
-     */
-    point, /**
-     * The Avantage.
-     */
-    avantage, legacyAvantage, /**
-     * The Circle.
-     */
-    circle;
+    @Nullable
+    private TextView signature, nom;
+    @Nullable
+    private ToggleButton read_13_circle;
     /**
-     * The constant read_13_circle.
+     * Les vues de l'onglet Cercle : les points, les deux blocs d'avantages et le nom du cercle.
      */
-    @SuppressLint("StaticFieldLeak")
-    private static ToggleButton read_13_circle;
+    @Nullable
+    private TextView point, avantage, legacyAvantage, circle;
     /**
      * The Selected.
      */
@@ -183,46 +175,43 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
     }
 
     /**
-     * Les vues de l'écran sont partagées entre les onglets (champs statiques) : celles de cet onglet
-     * sont lâchées avec sa vue, pour ne retenir ni l'activité ni une fenêtre détruite.
+     * Les vues de cet onglet, et la fenêtre de modification qu'il a ouverte, sont lâchées avec sa
+     * vue : le fragment peut survivre à la vue (pile arrière, onglet hors écran) et ne doit retenir
+     * ni l'activité ni une fenêtre détruite.
      */
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        if (!CIRCLE.equals(selected) && !PURCHASE.equals(selected)
-                && popupWindow != null && popupWindow.isShowing()) {
-            popupWindow.dismiss();
+        if (popupWindow != null) {
+            if (popupWindow.isShowing()) popupWindow.dismiss();
+            popupWindow = null;
         }
-        if (isMine(nom)) nom = null;
-        if (isMine(signature)) signature = null;
-        if (isMine(read_13_circle)) read_13_circle = null;
-        if (isMine(circle)) circle = null;
-        if (isMine(avantage)) avantage = null;
-        if (isMine(legacyAvantage)) legacyAvantage = null;
-        if (isMine(point)) point = null;
+        modifEditText = null;
+        modifCheck = null;
+        labelModif = null;
+        buttonModif = null;
+        nom = null;
+        signature = null;
+        read_13_circle = null;
+        circle = null;
+        avantage = null;
+        legacyAvantage = null;
+        point = null;
         layout = null;
         listCircle = null;
         rootView = null;
     }
 
     /**
-     * Vrai si la vue appartient à la hiérarchie de ce fragment.
-     */
-    private boolean isMine(@Nullable View view) {
-        if (view == null || rootView == null) return false;
-        if (view == rootView) return true;
-        for (ViewParent parent = view.getParent(); parent != null; parent = parent.getParent()) {
-            if (parent == rootView) return true;
-        }
-        return false;
-    }
-
-    /**
-     * User update.
+     * Applique au profil affiché la modification que le serveur vient de confirmer, et ferme la
+     * fenêtre de modification si elle est ouverte. Sans effet sur les vues d'un onglet qui n'en a pas
+     * (Cercle, Achats) ou dont la vue est détruite : il se remplit de nouveau à son prochain affichage.
      *
-     * @param userUpdate the user update
+     * <p>Appelée par {@link adapterResumeUser#modifyUser} sur l'instance de l'onglet Compte.
+     *
+     * @param userUpdate la modification confirmée
      */
-    public static void userUpdate(@NonNull modelUserUpdate userUpdate) {
+    public void userUpdate(@NonNull modelUserUpdate userUpdate) {
         if (popupWindow != null && popupWindow.isShowing()) {
             popupWindow.dismiss();
         }
@@ -605,14 +594,20 @@ public class adapterInflaterFragmentResumeUser extends Fragment implements inter
     }
 
     /**
-     * Notify circle change.
+     * Remet à jour l'affichage du cercle de cet onglet. Sans effet sur un onglet qui n'est pas le
+     * Cercle, ou dont la vue n'existe pas.
+     *
+     * <p>L'onglet Achats enregistre ce rappel auprès de son adaptateur, mais celui-ci ne l'appelle
+     * jamais (AD-143). Quand il le fera, c'est l'onglet Cercle qu'il faudra atteindre — par un état
+     * partagé du profil plutôt que par une vue — car l'instance Achats n'a pas les vues du Cercle :
+     * ses champs sont vides, et le rappel qu'elle enregistre ne fait donc rien. C'est le comportement
+     * d'aujourd'hui, où le rappel n'a jamais lieu.
      */
     @Override
     public void notifyCircleChange() {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            // le rappel est enregistré par l'onglet Achats, mais l'affichage à tenir à jour est celui de
-            // l'onglet Cercle : ses libellés sont retrouvés à côté du nom du cercle, et rien ne se passe
-            // tant que cet onglet n'est pas affiché
+            // les libellés sont retrouvés à côté du nom du cercle, et rien ne se passe tant que l'onglet
+            // n'est pas affiché
             if (circle == null || !(circle.getParent() instanceof View)) return;
             final View host = (View) circle.getParent();
             bindCircleTexts(host.findViewById(R.id.label_avantage_circle), host.findViewById(R.id.label_avantage_legacy_circle));

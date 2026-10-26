@@ -337,7 +337,10 @@ public class StringResourcesTest {
 
                 final String where = file.getFileName() + " : R." + matcher.group(1) + "." + name;
                 final String method = methodOf(masked, matcher.start());
-                final boolean formatted = isPlural ? "getQuantityString".equals(method) : "getString".equals(method);
+                // Resources.getString / getQuantityString, et les deux méthodes de StringSource qui les portent
+                final boolean formatted = isPlural
+                        ? "getQuantityString".equals(method) || "quantity".equals(method)
+                        : "getString".equals(method) || "string".equals(method);
                 int expected = 0;
                 for (String form : forms) expected = Math.max(expected, expectation(form).arguments);
 

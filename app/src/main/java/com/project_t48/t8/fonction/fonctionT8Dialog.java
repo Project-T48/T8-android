@@ -557,7 +557,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         icon.setBounds(0, 0, WandH, WandH);
         Button send_display_photo_release = layoutContentPopup.findViewById(R.id.send_display_photo_release);
         send_display_photo_release.setCompoundDrawables(icon, null, null, null);
-        send_display_photo_release.setText(context.getResources().getText(R.string.Camera_send));
+        send_display_photo_release.setText(context.getResources().getText(R.string.camera_send));
         // dans le dossier privé de l'application, pas dans la galerie publique (voir getCaptureDirectory)
         File file = new File(fonctionUserPreferences.getCaptureDirectory(), fonctionIdUtil.generate(enumLength.idShort) + ".jpg");
         send_display_photo_release.setOnClickListener(v -> {
@@ -574,7 +574,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         icon.setBounds(0, 0, WandH, WandH);
         Button add_message_display_photo_release = layoutContentPopup.findViewById(R.id.add_message_display_photo_release);
         add_message_display_photo_release.setCompoundDrawables(null, null, icon, null);
-        add_message_display_photo_release.setText(context.getResources().getText(R.string.Camera_prepare));
+        add_message_display_photo_release.setText(context.getResources().getText(R.string.camera_prepare));
         add_message_display_photo_release.setOnClickListener(v -> {
             if (!fonctionProtectedUser.save(file, imageEncode)) {
                 fonctionSnackBarService.make(context, context.getString(R.string.camera_photo_save_failed), Snackbar.LENGTH_SHORT).show();
@@ -638,7 +638,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         icon.setBounds(0, 0, WandH, WandH);
         Button send_display_video_release = layoutContentPopup.findViewById(R.id.send_display_video_release);
         send_display_video_release.setCompoundDrawables(icon, null, null, null);
-        send_display_video_release.setText(context.getResources().getText(R.string.Camera_send));
+        send_display_video_release.setText(context.getResources().getText(R.string.camera_send));
         send_display_video_release.setOnClickListener(v -> {
             dialog.dismiss();
             camera.CameraAction(true, enumRefMedia.simpleVideo, mediaFile);
@@ -649,7 +649,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         icon.setBounds(0, 0, WandH, WandH);
         Button add_message_display_video_release = layoutContentPopup.findViewById(R.id.add_message_display_video_release);
         add_message_display_video_release.setCompoundDrawables(null, null, icon, null);
-        add_message_display_video_release.setText(context.getResources().getText(R.string.Camera_prepare));
+        add_message_display_video_release.setText(context.getResources().getText(R.string.camera_prepare));
         add_message_display_video_release.setOnClickListener(v -> {
             dialog.dismiss();
             camera.CameraAction(false, enumRefMedia.simpleVideo, mediaFile);
@@ -828,8 +828,8 @@ public class fonctionT8Dialog extends AppCompatActivity {
      */
     public AlertDialog Popup_QuitteAction(@NonNull Activity activity, int titre_value, int message_value,
                                           @Nullable BackListener backListener) {
-        return Popup_QuitteAction(activity, titre_value, message_value, R.string.BackYesButton,
-                R.string.BackNoButton, backListener);
+        return Popup_QuitteAction(activity, titre_value, message_value, R.string.back_yes_button,
+                R.string.back_no_button, backListener);
     }
 
     /**
@@ -919,16 +919,16 @@ public class fonctionT8Dialog extends AppCompatActivity {
      */
     public void popupSettingReload(@NonNull Activity activity, boolean required_reload) {
 
-        alertDialog = CreateDialogForPopupType(R.style.WindowAnimation_Slide, android.graphics.Color.TRANSPARENT, R.drawable.device_information, R.color.color_Blue_Light, R.string.Setting_reload_Title, null, true);
+        alertDialog = CreateDialogForPopupType(R.style.WindowAnimation_Slide, android.graphics.Color.TRANSPARENT, R.drawable.device_information, R.color.color_Blue_Light, R.string.setting_reload_title, null, true);
 
         viewotherlayout = vi.inflate(R.layout.content_block_setting_reload, layoutContentPopup, false);
         button_reload = viewotherlayout.findViewById(R.id.button_reload);
         message = viewotherlayout.findViewById(R.id.text_reload);
 
         if (required_reload) {
-            button_reload.setText(R.string.Setting_reload_Button_reload);
-            message.setText(R.string.Setting_reload_Message_theme);
-            close.setText(R.string.Setting_reload_Button_exit);
+            button_reload.setText(R.string.setting_reload_button_reload);
+            message.setText(R.string.setting_reload_message_theme);
+            close.setText(R.string.setting_reload_button_exit);
             close.setOnClickListener(v -> {
                 alertDialog.cancel();
                 activity.finishAffinity();
@@ -945,9 +945,9 @@ public class fonctionT8Dialog extends AppCompatActivity {
                 activity.finish();
             });
         } else {
-            message.setText(R.string.Setting_reload_Message_liste);
-            button_reload.setText(R.string.Setting_reload_Button_reload);
-            close.setText(R.string.Setting_reload_Button_continute);
+            message.setText(R.string.setting_reload_message_liste);
+            button_reload.setText(R.string.setting_reload_button_reload);
+            close.setText(R.string.setting_reload_button_continute);
             close.setOnClickListener(v -> alertDialog.cancel());
             button_reload.setOnClickListener(v -> {
                 alertDialog.cancel();

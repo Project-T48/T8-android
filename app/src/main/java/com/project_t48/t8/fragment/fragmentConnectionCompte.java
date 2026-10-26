@@ -66,7 +66,7 @@ public class fragmentConnectionCompte extends Fragment {
         super.onResume();
         validation = adapterViewPagerConnectionCreationCompte.validationButtonOf(getActivity());
         if (validation == null) return;
-        validation.setText(R.string.Enregistrement_connect);
+        validation.setText(R.string.enregistrement_connect);
         show(validation);
 
     }

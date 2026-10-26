@@ -90,7 +90,7 @@ public class fonctionFirstActivityCallNetwork {
     private void sequence() {
         final clientT7 client = t8Client.get(T8Context.getAppContext());
 
-        say(R.string.Chargement_Read_version);
+        say(R.string.chargement_read_version);
         final modelVersionModule versions = value("versions", client.server().versions());
         if (versions == null) {
             fail();
@@ -105,7 +105,7 @@ public class fonctionFirstActivityCallNetwork {
             return;
         }
 
-        say(R.string.Chargement_Read_All_Circle);
+        say(R.string.chargement_read_all_circle);
         if (!loadCircles(client, versions) || !loadNews(client, versions)) {
             fail();
             return;
@@ -128,13 +128,13 @@ public class fonctionFirstActivityCallNetwork {
         }
         modelCommonWs.setListUserReported(new ArrayList<>(reported));
 
-        say(R.string.Chargement_Read_Group);
+        say(R.string.chargement_read_group);
         if (!loadGroups(client, idUser)) {
             fail();
             return;
         }
 
-        say(R.string.Chargement_Read_User_Group);
+        say(R.string.chargement_read_user_group);
         startGroupServices();
         ending();
     }

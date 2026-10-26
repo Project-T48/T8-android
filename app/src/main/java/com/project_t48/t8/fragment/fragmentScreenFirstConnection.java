@@ -171,11 +171,11 @@ public class fragmentScreenFirstConnection extends activityBase {
      * Les pages de l'introduction, dans l'ordre.
      */
     private static final List<IntroPage> PAGES = List.of(
-            new IntroPage(R.string.FirstSplashScreen_Welcome, R.string.FirstSplashScreen_Intro, R.drawable.check, R.color.color_Green),
-            new IntroPage(R.string.FirstSplashScreen_Honnor, R.string.FirstSplashScreen_H_Intro, R.drawable.verified, R.color.color_Blue_Dark),
-            new IntroPage(R.string.FirstSplashScreen_Compte, R.string.FirstSplashScreen_C_Intro, R.drawable.account_box, R.color.color_Pink_Dark),
-            new IntroPage(R.string.FirstSplashScreen_NewFonction, R.string.FirstSplashScreen_NF_Intro, R.drawable.bug_t8_black_192x192, R.color.color_Cyan_Dark),
-            new IntroPage(R.string.FirstSplashScreen_Equipe, R.string.FirstSplashScreen_E_Intro, R.drawable.search_t8_216x216, R.color.color_Deep_Purple_Light));
+            new IntroPage(R.string.first_splash_screen_welcome, R.string.first_splash_screen_intro, R.drawable.check, R.color.color_Green),
+            new IntroPage(R.string.first_splash_screen_honnor, R.string.first_splash_screen_h_intro, R.drawable.verified, R.color.color_Blue_Dark),
+            new IntroPage(R.string.first_splash_screen_compte, R.string.first_splash_screen_c_intro, R.drawable.account_box, R.color.color_Pink_Dark),
+            new IntroPage(R.string.first_splash_screen_new_fonction, R.string.first_splash_screen_nf_intro, R.drawable.bug_t8_black_192x192, R.color.color_Cyan_Dark),
+            new IntroPage(R.string.first_splash_screen_equipe, R.string.first_splash_screen_e_intro, R.drawable.search_t8_216x216, R.color.color_Deep_Purple_Light));
 
     /**
      * Les pages de l'introduction pour ViewPager2. Un {@link FragmentStateAdapter} : l'ancien

@@ -68,12 +68,12 @@
              services-là tiennent la connexion de messagerie. -->
         <service
             android:name=".service.serviceStartWebSocket"
-            android:description="@string/ServiceSWS"
+            android:description="@string/service_sws"
             android:exported="false"
             android:foregroundServiceType="remoteMessaging" />
         <service
             android:name=".service.serviceGroup"
-            android:description="@string/ServiceSG"
+            android:description="@string/service_sg"
             android:exported="false"
             android:foregroundServiceType="remoteMessaging" />
         <receiver

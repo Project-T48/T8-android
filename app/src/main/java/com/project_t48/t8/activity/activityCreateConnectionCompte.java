@@ -66,7 +66,7 @@ public class activityCreateConnectionCompte extends activityBase
         // et TabLayoutMediator tient onglets et pages en phase dans les deux sens (AC-32)
         tabLayout = findViewById(R.id.tabLayout);
         new TabLayoutMediator(tabLayout, vpPager, (tab, position) ->
-                tab.setText(position == 0 ? R.string.Enregistrement_connect : R.string.Enregistrement_inscript)).attach();
+                tab.setText(position == 0 ? R.string.enregistrement_connect : R.string.enregistrement_inscript)).attach();
     }
 
 }

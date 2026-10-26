@@ -48,7 +48,6 @@ import com.projectt48.T6.model.modelUserWs;
 import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
 
-import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -154,9 +153,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
         }
         final boolean shown = reported > 0 && !userReadReported;
         if (shown) {
-            banner.setText(MessageFormat.format("{0} ({1}) {2}",
-                    activity.getString(R.string.media_13_circle_read_false_debut), reported,
-                    activity.getString(R.string.media_13_circle_read_false_fin)));
+            banner.setText(activity.getString(R.string.groups_reported_banner, reported));
         }
         Views.setVisible(banner, shown);
     }
@@ -516,7 +513,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
             return;
         }
 
-        row.bind(userRequest, "Demande d'apartenance au group " + group.getName(), userRequest.getName(),
+        row.bind(userRequest, activity.getString(R.string.group_request_title, group.getName()), userRequest.getName(),
                 v -> UserRequestRowHolder.openProfile(activity, v.getRootView(), userRequest));
 
         // les boutons sont remontrés quand la ligne recyclée redevient celle d'un propriétaire
@@ -636,7 +633,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
 
             final boolean reportShown = reported && userReadReported;
             if (reportShown) {
-                infoReportItemGroup.setText(MessageFormat.format("{0}", activity.getString(R.string.media_13_circle_read_true)));
+                infoReportItemGroup.setText(R.string.media_13_circle_read_true);
             }
             Views.setVisible(infoReportItemGroup, reportShown);
 
@@ -680,7 +677,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
 
             purge.setOnClickListener(v -> {
                 fonctionUserPreferences.purgeGroup(activity, item.getIdGroup());
-                fonctionSnackBarService.make(activity, "purge du groupe terminé", Snackbar.LENGTH_LONG).show();
+                fonctionSnackBarService.make(activity, activity.getString(R.string.group_purge_done), Snackbar.LENGTH_LONG).show();
             });
             // la position se lit au clic : la liste a pu changer depuis la liaison
             remove.setOnClickListener(v -> new fonctionT8Dialog(activity).PopupGroupFirstAction(item,

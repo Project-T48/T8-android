@@ -101,6 +101,9 @@
     <string name="group_purge">Supprimer les médias enregistrés de ce groupe</string>
     <string name="group_leave">Quitter ce groupe</string>
     <string name="group_follow">Suivre ce groupe</string>
+    <!-- Le titre de la demande d'adhésion à un groupe privé : %1$s est le nom du groupe -->
+    <string name="group_request_title">Demande d\'appartenance au groupe %1$s</string>
+    <string name="group_purge_done">purge du groupe terminé</string>
     <string name="attachment_image">Pièce jointe</string>
     <string name="circle_acquired">Cercle acquis</string>
     <string name="player_play">Lire</string>
@@ -194,6 +197,9 @@
     <string name="Bienvenue_new_T8">Les news de T8</string>
     <string name="Bienvenue_new_Server">Les news de HiF </string>
     <string name="Bienvenue_new_none">Aucune nouveauté pour le moment</string>
+    <!-- Sous le titre d'une nouveauté : sa version %1$s et son âge %2$s, puis l'état de cette version -->
+    <string name="news_subtitle_deprecated">%1$s - %2$s\ndeprecated (version non fonctionnelle)</string>
+    <string name="news_subtitle_maintained">%1$s - %2$s\nversion maintenue - fonctionnelle</string>
 
     <string name="item_menu_select_group">Sélection du groupe de discution</string>
     <string name="item_menu_newGroup">Créer un nouveau groupe de discution</string>
@@ -244,10 +250,9 @@
     <string name="media_13_circle_read_false_alternativeOne"> ce contenu a été signalé par la
         communauté ,
         d\'aprés vos preference de compte vous avez choisir de ne pas  intéragir avec eux</string>
-    <string name="media_13_circle_read_false_debut"> certain contenu ont été signalés par la
-        communauté . </string>
-    <string name="media_13_circle_read_false_fin"> d\'aprés vos preference de compte vous avez
-        choisir de ne pas  intéragir avec eux </string>
+    <!-- Le bandeau de la liste des groupes : %1$d groupes signalés sont masqués -->
+    <string name="groups_reported_banner">certain contenu ont été signalés par la communauté . (%1$d)
+        d\'aprés vos preference de compte vous avez choisir de ne pas  intéragir avec eux</string>
 
     <string name="Error_load_Message_title">Aucun message à afficher dans ce group</string>
 

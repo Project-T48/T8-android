@@ -259,17 +259,30 @@ public class StringResourcesTest {
 
     /**
      * Le nom de la méthode dont {@code R.x.y} est le premier argument, ou {@code null} si c'est autre chose
-     * (un argument suivant, un tableau, une affectation…).
+     * (un argument suivant, un tableau, une affectation…). Une alternative d'un ternaire
+     * ({@code getString(ok ? R.string.a : R.string.b, n)}) compte comme le premier argument.
      */
     static String methodOf(String masked, int resourceStart) {
-        int i = resourceStart - 1;
-        while (i >= 0 && Character.isWhitespace(masked.charAt(i))) i--;
-        if (i < 0 || masked.charAt(i) != '(') return null;
-        i--;
-        while (i >= 0 && Character.isWhitespace(masked.charAt(i))) i--;
-        final int end = i + 1;
-        while (i >= 0 && Character.isJavaIdentifierPart(masked.charAt(i))) i--;
-        return end > i + 1 ? masked.substring(i + 1, end) : null;
+        int depth = 0;
+        for (int i = resourceStart - 1; i >= 0; i--) {
+            final char c = masked.charAt(i);
+            if (c == ')' || c == ']' || c == '}') {
+                depth++;
+            } else if (c == '(' || c == '[' || c == '{') {
+                if (depth == 0) {
+                    if (c != '(') return null;
+                    int j = i - 1;
+                    while (j >= 0 && Character.isWhitespace(masked.charAt(j))) j--;
+                    final int end = j + 1;
+                    while (j >= 0 && Character.isJavaIdentifierPart(masked.charAt(j))) j--;
+                    return end > j + 1 ? masked.substring(j + 1, end) : null;
+                }
+                depth--;
+            } else if (depth == 0 && (c == ',' || c == ';')) {
+                return null;
+            }
+        }
+        return null;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -410,6 +423,28 @@ public class StringResourcesTest {
         assertEquals(2, commasAfter(masked, matcher.end()));
         assertFalse(matcher.find());
         assertEquals("a", methodOf(masked, masked.indexOf("R.string.x")));
+    }
+
+    @Test
+    public void lesDeuxAlternativesDUnTernaireSontLePremierArgument() {
+        final String masked = masked("a.getString(ok ? R.string.x : R.string.y, f(1, 2), 3)");
+        final Matcher matcher = RESOURCE.matcher(masked);
+        assertTrue(matcher.find());
+        assertEquals("getString", methodOf(masked, matcher.start()));
+        assertEquals(2, commasAfter(masked, matcher.end()));
+        assertTrue(matcher.find());
+        assertEquals("getString", methodOf(masked, matcher.start()));
+        assertEquals(2, commasAfter(masked, matcher.end()));
+    }
+
+    @Test
+    public void unElementDeTableauNEstPasUnAppel() {
+        final String masked = masked("int[] a = {R.string.x, R.string.y};");
+        final Matcher matcher = RESOURCE.matcher(masked);
+        assertTrue(matcher.find());
+        assertEquals(null, methodOf(masked, matcher.start()));
+        assertTrue(matcher.find());
+        assertEquals(null, methodOf(masked, matcher.start()));
     }
 
     @Test

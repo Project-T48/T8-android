@@ -1,167 +1,141 @@
 package com.project_t48.t8.adapter;
 
-import com.projectt48.T6.model.modelMessageGroup;
-
 import android.content.Context;
-import android.content.res.Resources;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.net.Uri;
-import android.util.TypedValue;
+import android.util.DisplayMetrics;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.annotation.OptIn;
+import androidx.lifecycle.DefaultLifecycleObserver;
+import androidx.lifecycle.LifecycleOwner;
+import androidx.lifecycle.ViewTreeLifecycleOwner;
+import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.datasource.DefaultDataSource;
+import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.ui.PlayerView;
 import androidx.recyclerview.widget.RecyclerView;
 
-import androidx.media3.exoplayer.ExoPlayer;
-import androidx.media3.common.MediaItem;
-import androidx.media3.ui.PlayerView;
+import com.bumptech.glide.Glide;
 import com.project_t48.t8.R;
-import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
-import com.project_t48.t8.fonction.fonctionRounted;
+import com.project_t48.t8.client.sessionStorageAndroid;
+import com.project_t48.t8.fonction.fonctionCommonDownloadBitmap;
 import com.project_t48.t8.model.modelMediaContentRead;
+import com.projectt48.T6.model.modelMessageGroup;
 
-import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 /**
- * The type Adapter internal item message.
+ * Les médias d'un message, en liste horizontale dans sa ligne du chat : une image se charge à la
+ * taille de l'écran, une vidéo ne démarre qu'au toucher.
+ *
+ * <p>La liste vient du message ({@link modelMediaContentRead#of}) ; les fichiers se lisent sur le
+ * serveur de ressources, qui exige le jeton de session — Glide le porte déjà par
+ * {@link fonctionCommonDownloadBitmap}, le lecteur le reçoit de la même source.
+ *
+ * <p>Une vidéo n'a pas de vignette : Glide ne sait pas en extraire une d'une adresse distante, et
+ * préparer un lecteur par ligne affichée épuiserait les décodeurs matériels du téléphone et
+ * téléchargerait toutes les vidéos qui passent. Elle montre donc un fond neutre avec un bouton de
+ * lecture ; le lecteur n'existe qu'une fois lancé, et se libère dès que la ligne quitte l'écran.
  */
-public class adapterInternalItemMessage extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInternalItemMessage.mediaHolder> {
 
     /**
-     * The Type image.
+     * Ce qui reste visible de l'élément suivant quand le message porte plusieurs médias.
      */
-    public static final int TYPE_IMAGE = 3;
+    private static final int PEEK_DP = 50;
     /**
-     * The Type video.
+     * La hauteur de la liste dans {@code item_message_group_media_content}, tant qu'elle n'est pas mesurée.
      */
-    public static final int TYPE_VIDEO = 5;
-    /**
-     * The constant inflaterContentMedia.
-     */
-    private static inflaterContentMedia inflaterContentMedia;
-    /**
-     * The Model message group.
-     */
-    private final com.projectt48.T6.model.modelMessageGroup modelMessageGroup;
-    /**
-     * The Context.
-     */
+    private static final int HEIGHT_DP = 250;
+
+    private final inflaterContentMedia inflaterContentMedia;
     private final Context context;
-/**
- * The Adapter message group.
- */
+    private final String urlBase;
+    private final List<modelMediaContentRead> itemsList;
     /**
-     * The Items list.
+     * La taille d'un élément, mesurée une fois à la première ligne créée.
      */
-    private final ArrayList<modelMediaContentRead> itemsList = new ArrayList<>();
+    private int itemWidth = 0, itemHeight = 0;
 
     /**
      * Instantiates a new Adapter internal item message.
      *
      * @param context              the context
-     * @param modelMessageGroup    the model message group
-     * @param inflaterContentMedia the inflater content media
+     * @param modelMessageGroup    le message dont on affiche les médias
+     * @param inflaterContentMedia ce qui se passe au toucher d'une image
      */
-    public adapterInternalItemMessage(Context context, com.projectt48.T6.model.modelMessageGroup modelMessageGroup,
+    public adapterInternalItemMessage(Context context, modelMessageGroup modelMessageGroup,
                                       inflaterContentMedia inflaterContentMedia) {
-        this.modelMessageGroup = modelMessageGroup;
         this.context = context;
-        adapterInternalItemMessage.inflaterContentMedia = inflaterContentMedia;
-
+        this.inflaterContentMedia = inflaterContentMedia;
+        this.urlBase = context.getString(R.string.url_first_contact);
+        this.itemsList = modelMediaContentRead.of(modelMessageGroup);
     }
 
-    /**
-     * On create view holder recycler view . view holder.
-     *
-     * @param parent   the parent
-     * @param viewType the view type
-     * @return the recycler view . view holder
-     */
     @NonNull
     @Override
-    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view;
-
-        if (viewType == TYPE_VIDEO) {
-            view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_list_video_text, parent,
-                    false);
-            return new itemVideo(view);
+    public mediaHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        measure(parent);
+        final LayoutInflater inflater = LayoutInflater.from(parent.getContext());
+        final mediaHolder holder = viewType == modelMediaContentRead.TYPE_VIDEO
+                ? new itemVideo(inflater.inflate(R.layout.item_list_video_text, parent, false))
+                : new itemImage(inflater.inflate(R.layout.item_list_image_text, parent, false));
+        // seul le premier média remplit la liste : plusieurs, et le bord du suivant laisse deviner qu'on peut défiler
+        if (itemsList.size() > 1) {
+            holder.itemView.setLayoutParams(new RecyclerView.LayoutParams(itemWidth, ViewGroup.LayoutParams.MATCH_PARENT));
         }
-        view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_list_image_text, parent, false);
-        return new itemImage(view);
-
+        return holder;
     }
 
-    /**
-     * Gets item view type.
-     *
-     * @param position the position
-     * @return the item view type
-     */
-    public int getItemViewType(int position) {
-        if (itemsList.get(position) != null) {
-            return itemsList.get(position).getType();
-        } else return -1;
-    }
-
-    /**
-     * On bind view holder.
-     *
-     * @param holder   the holder
-     * @param position the position
-     */
     @Override
-    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
-        modelMediaContentRead mediaContentRead = itemsList.get(position);
-        if (itemsList.get(position) != null) {
-            switch (getItemViewType(position)) {
-                case TYPE_IMAGE:
-                    ((itemImage) holder).item(mediaContentRead);
-                    break;
-                case TYPE_VIDEO:
-                    ((itemVideo) holder).item(mediaContentRead);
-                default:
-                    break;
-            }
-        }
+    public int getItemViewType(int position) {
+        return itemsList.get(position).getType();
     }
 
-    /**
-     * Gets item count.
-     *
-     * @return the item count
-     */
+    @Override
+    public void onBindViewHolder(@NonNull mediaHolder holder, int position) {
+        holder.bind(itemsList.get(position));
+    }
+
     @Override
     public int getItemCount() {
         return itemsList.size();
     }
 
-    // le lecteur d'une vidéo (décodeur matériel et fils de lecture) n'existe que tant que sa ligne est
-    // à l'écran : créé à l'attache, libéré au détachement ou au recyclage
     @Override
-    public void onViewAttachedToWindow(@NonNull RecyclerView.ViewHolder holder) {
-        super.onViewAttachedToWindow(holder);
-        if (holder instanceof itemVideo) ((itemVideo) holder).startPlayer();
-    }
-
-    @Override
-    public void onViewDetachedFromWindow(@NonNull RecyclerView.ViewHolder holder) {
+    public void onViewDetachedFromWindow(@NonNull mediaHolder holder) {
         super.onViewDetachedFromWindow(holder);
-        if (holder instanceof itemVideo) ((itemVideo) holder).releasePlayer();
+        holder.detach();
     }
 
     @Override
-    public void onViewRecycled(@NonNull RecyclerView.ViewHolder holder) {
+    public void onViewRecycled(@NonNull mediaHolder holder) {
         super.onViewRecycled(holder);
-        if (holder instanceof itemVideo) ((itemVideo) holder).releasePlayer();
+        holder.recycle();
+    }
+
+    /**
+     * Mesure l'élément avec la métrique de l'application, qui n'est pas celle du système.
+     */
+    private void measure(@NonNull ViewGroup parent) {
+        if (itemWidth > 0) return;
+
+        final DisplayMetrics metrics = parent.getResources().getDisplayMetrics();
+        final int width = parent.getWidth() > 0 ? parent.getWidth() : metrics.widthPixels;
+        itemWidth = Math.max(1, itemsList.size() > 1 ? width - Math.round(PEEK_DP * metrics.density) : width);
+        itemHeight = parent.getHeight() > 0 ? parent.getHeight() : Math.round(HEIGHT_DP * metrics.density);
     }
 
     /**
@@ -178,155 +152,162 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<RecyclerVie
     }
 
     /**
-     * The type Item image.
+     * Une ligne de la liste. Une ligne recyclée repart de zéro : tout ce qu'elle a affiché est rendu
+     * dans {@link #recycle()}.
      */
-    class itemImage extends RecyclerView.ViewHolder {
+    abstract class mediaHolder extends RecyclerView.ViewHolder {
         /**
-         * The Tv title.
+         * Le média affiché, lu par l'écouteur de toucher posé une fois pour toutes à la création.
          */
-        TextView tvTitle;
-        /**
-         * The Item image.
-         */
-        ImageView itemImage;
-        /**
-         * The View.
-         */
-        View view;
-        /**
-         * The Time layout.
-         */
-        ConstraintLayout timeLayout;
+        @Nullable
+        modelMediaContentRead current;
 
-        /**
-         * Instantiates a new Item image.
-         *
-         * @param view the view
-         */
-        itemImage(@NonNull View view) {
+        mediaHolder(@NonNull View view) {
             super(view);
-            this.tvTitle = view.findViewById(R.id.title_id);
-            this.itemImage = view.findViewById(R.id.img_id);
-            this.view = view;
-            this.timeLayout = view.findViewById(R.id.timerLayout);
+        }
+
+        void bind(@NonNull modelMediaContentRead item) {
+            current = item;
         }
 
         /**
-         * Item.
-         *
-         * @param item the item
+         * La ligne quitte l'écran sans être recyclée.
          */
-        private void item(@NonNull modelMediaContentRead item) {
-            if (getItemCount() > 1) {
-                int width = Resources.getSystem().getDisplayMetrics().widthPixels;
-                int margin = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 50, context.getResources().getDisplayMetrics());
-                width = width - margin;
-                view.setLayoutParams(new LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.MATCH_PARENT));
-            }
-            tvTitle.setText(item.getDesc());
-            timeLayout.setVisibility(View.GONE);
-
-            int index = item.getUrl().lastIndexOf("/");
-            String fileName = item.getUrl().substring(index + 1);
-
-            new Thread(() -> {
-                if (item.getBitmapForMessage() != null) {
-                    fonctionCallHandlerSecure.runOnUiThread(() -> itemImage.setImageBitmap(item.getBitmapForMessage()));
-                } else {
-                    BitmapFactory.Options options = new BitmapFactory.Options();
-                    options.inPreferredConfig = Bitmap.Config.RGB_565;
-                    final Bitmap saved = item.getBitmapSave(fileName, modelMessageGroup.getIdGroup());
-                    Bitmap bitmap = saved != null
-                            ? BitmapFactory.decodeStream(fonctionRounted.bitmap2InputStream(saved, 50), null, options)
-                            : null;
-                    if (bitmap != null) {
-                        fonctionCallHandlerSecure.runOnUiThread(() -> itemImage.setImageBitmap(bitmap));
-                    }
-                }
-                view.setOnClickListener(v -> inflaterContentMedia.InterfaceInflaterContentMedia(item, view));
-
-            }).start();
+        void detach() {
         }
 
+        void recycle() {
+            current = null;
+        }
     }
 
     /**
-     * The type Item video.
+     * Une image : chargée par Glide à la taille de l'élément, jamais à celle de la photo.
      */
-    class itemVideo extends RecyclerView.ViewHolder {
+    private final class itemImage extends mediaHolder {
+        private final ImageView image;
+
+        itemImage(@NonNull View view) {
+            super(view);
+            image = view.findViewById(R.id.img_id);
+            view.setOnClickListener(v -> {
+                if (current != null) inflaterContentMedia.InterfaceInflaterContentMedia(current, itemView);
+            });
+        }
+
+        @Override
+        void bind(@NonNull modelMediaContentRead item) {
+            super.bind(item);
+            // un média introuvable montre l'image d'erreur ; le fond de la vue tient lieu d'attente
+            new fonctionCommonDownloadBitmap(context, urlBase).setBackgroundGlide(item.getUrl())
+                    .override(itemWidth, itemHeight)
+                    .into(image);
+        }
+
+        @Override
+        void recycle() {
+            super.recycle();
+            // la requête en cours s'arrête et le bitmap est rendu : la ligne recyclée ne montre pas l'image d'une autre
+            Glide.with(context.getApplicationContext()).clear(image);
+            image.setImageDrawable(null);
+        }
+    }
+
+    /**
+     * Une vidéo : un fond neutre et un bouton de lecture, puis un lecteur qui n'existe que le temps
+     * de la lecture.
+     */
+    private final class itemVideo extends mediaHolder {
+        private final PlayerView playerView;
+        private final View playIcon;
+        private final TextView status;
         /**
-         * The Item view.
-         */
-        @NonNull
-        private final View itemView;
-        /**
-         * The Message.
-         */
-        TextView Message;
-        /**
-         * The Player view.
-         */
-        PlayerView playerView;
-        /**
-         * La source de la ligne affichée, lue par le lecteur quand la ligne est attachée.
-         */
-        @Nullable
-        private Uri source;
-        /**
-         * Le lecteur de la ligne, présent seulement tant qu'elle est à l'écran.
+         * Le lecteur de la ligne, présent seulement tant que la vidéo est lancée.
          */
         @Nullable
         private ExoPlayer player;
-
         /**
-         * Instantiates a new Item video.
-         *
-         * @param itemView the item view
+         * Le cycle de vie de l'écran qui porte le lecteur, absent dans la bulle (une fenêtre sans activité).
          */
-        itemVideo(@NonNull View itemView) {
-            super(itemView);
-            Message = itemView.findViewById(R.id.title_id);
-            playerView = itemView.findViewById(R.id.img_id);
-            this.itemView = itemView;
-        }
-
-        /**
-         * Item.
-         *
-         * @param item the item
-         */
-        private void item(@Nullable modelMediaContentRead item) {
-
-            if (item != null) {
-                if (getItemCount() > 1) {
-                    int width = Resources.getSystem().getDisplayMetrics().widthPixels;
-                    int margin = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 50, context.getResources().getDisplayMetrics());
-                    width = width - margin;
-                    itemView.setLayoutParams(new LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.MATCH_PARENT));
-                }
-
-                if (!item.isDownload())
-                    item.setDownload(true);
-                releasePlayer();
-                source = Uri.parse(context.getResources().getString(R.string.url_first_contact) + item.getUrl());
-                // la ligne déjà à l'écran n'attend pas un nouvel attachement
-                if (itemView.isAttachedToWindow()) startPlayer();
+        @Nullable
+        private LifecycleOwner owner;
+        private final DefaultLifecycleObserver stopWatcher = new DefaultLifecycleObserver() {
+            @Override
+            public void onStop(@NonNull LifecycleOwner lifecycleOwner) {
+                // l'application passe en arrière-plan : la vidéo ne continue pas de jouer
+                if (player != null) player.pause();
             }
+        };
+
+        itemVideo(@NonNull View view) {
+            super(view);
+            playerView = view.findViewById(R.id.img_id);
+            playIcon = view.findViewById(R.id.play_id);
+            status = view.findViewById(R.id.status_id);
+            view.setOnClickListener(v -> startPlayer());
         }
 
-        private void startPlayer() {
-            if (source == null || player != null) return;
-            player = new ExoPlayer.Builder(context).build();
-            player.setMediaItem(MediaItem.fromUri(source));
-            player.prepare();
+        @Override
+        void bind(@NonNull modelMediaContentRead item) {
+            super.bind(item);
+            releasePlayer();
+            status.setVisibility(View.GONE);
+        }
 
-            playerView.setPlayer(player);
-            player.setPlayWhenReady(false);
-            player.seekTo(0, 0);
+        @Override
+        void detach() {
+            releasePlayer();
+        }
+
+        @Override
+        void recycle() {
+            releasePlayer();
+            super.recycle();
+        }
+
+        @OptIn(markerClass = UnstableApi.class)
+        private void startPlayer() {
+            if (current == null || player != null) return;
+
+            status.setVisibility(View.GONE);
+            // le serveur de ressources veut le jeton de session sur chaque appel, la vidéo comme l'image
+            final DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory();
+            final String token = new sessionStorageAndroid(context).sessionToken();
+            if (token != null && !token.isBlank()) http.setDefaultRequestProperties(Map.of("token", token));
+
+            final ExoPlayer started = new ExoPlayer.Builder(context)
+                    .setMediaSourceFactory(new DefaultMediaSourceFactory(new DefaultDataSource.Factory(context, http)))
+                    // deux vidéos lancées ensemble ne parlent pas l'une sur l'autre : la première cède
+                    .setAudioAttributes(AudioAttributes.DEFAULT, true)
+                    .build();
+            started.addListener(new Player.Listener() {
+                @Override
+                public void onPlayerError(@NonNull PlaybackException error) {
+                    // introuvable, refusé ou coupé : la ligne le dit, et un nouveau toucher réessaie
+                    releasePlayer();
+                    status.setText(R.string.message_media_unavailable);
+                    status.setVisibility(View.VISIBLE);
+                }
+            });
+            started.setMediaItem(MediaItem.fromUri(urlBase + current.getUrl()));
+            playerView.setPlayer(started);
+            playIcon.setVisibility(View.GONE);
+            started.prepare();
+            started.play();
+            player = started;
+
+            owner = ViewTreeLifecycleOwner.get(itemView);
+            if (owner != null) owner.getLifecycle().addObserver(stopWatcher);
         }
 
         private void releasePlayer() {
+            if (owner != null) {
+                owner.getLifecycle().removeObserver(stopWatcher);
+                owner = null;
+            }
+            playIcon.setVisibility(View.VISIBLE);
             if (player == null) return;
+
             playerView.setPlayer(null);
             player.release();
             player = null;

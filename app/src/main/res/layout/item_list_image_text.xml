@@ -11,30 +11,12 @@
     app:cardPreventCornerOverlap="true"
     app:cardUseCompatPadding="true">
 
-    <FrameLayout
-        android:id="@+id/linearLayout5"
+    <ImageView
+        android:id="@+id/img_id"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
-
-        <ImageView
-            android:id="@+id/img_id"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:scaleType="centerCrop" />
-
-        <TextView
-            android:id="@+id/title_id"
-            android:layout_width="match_parent"
-            android:layout_height="30dp"
-            android:layout_gravity="bottom|center"
-            android:gravity="center"
-            android:textSize="13sp" />
-
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/timerLayout"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-    </FrameLayout>
-
+        android:layout_height="match_parent"
+        android:background="@color/media_placeholder"
+        android:contentDescription="@string/message_media_image"
+        android:scaleType="centerCrop" />
 
 </androidx.cardview.widget.CardView>

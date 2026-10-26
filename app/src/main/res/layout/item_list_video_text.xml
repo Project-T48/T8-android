@@ -5,6 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clickable="true"
+    android:contentDescription="@string/message_media_video_play"
     android:focusable="true"
     app:cardCornerRadius="25dp"
     app:cardElevation="4dp"
@@ -22,17 +23,26 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:background="@drawable/shadow_type1"
-            android:backgroundTint="@color/media_placeholder">
+            android:backgroundTint="@color/media_placeholder" />
 
-        </androidx.media3.ui.PlayerView>
+        <ImageView
+            android:id="@+id/play_id"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/play_arrow" />
 
         <TextView
-            android:id="@+id/title_id"
+            android:id="@+id/status_id"
             android:layout_width="match_parent"
             android:layout_height="30dp"
             android:layout_gravity="bottom|center"
+            android:background="@color/media_placeholder"
             android:gravity="center"
-            android:textSize="13sp" />
+            android:textColor="@android:color/white"
+            android:textSize="13sp"
+            android:visibility="gone" />
 
     </FrameLayout>
 </androidx.cardview.widget.CardView>

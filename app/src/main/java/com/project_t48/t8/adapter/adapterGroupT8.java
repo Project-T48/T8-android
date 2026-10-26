@@ -4,11 +4,8 @@ import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
 import static com.project_t48.t8.model.modelCommonWs.getKnownUser;
 import static com.project_t48.t8.model.modelCommonWs.getUserService;
-import static com.project_t48.t8.model.modelCommonWs.isReady;
 
 import android.app.Activity;
-import android.content.Intent;
-import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -24,29 +21,18 @@ import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
-import com.project_t48.t8.activity.activityPermission;
-import com.project_t48.t8.T8Context;
-import com.project_t48.t8.fonction.fonctionActionGroupSuivi;
 import com.project_t48.t8.fonction.fonctionLoadUsers;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.fonction.fonctionDate;
-import com.project_t48.t8.fonction.fonctionProtectedUser;
-import com.project_t48.t8.fonction.fonctionSecureDataForSQL;
-import com.project_t48.t8.fonction.fonctionSnackBarService;
-import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fonction.UserAvatarLoader;
 import com.project_t48.t8.fonction.Views;
-import com.project_t48.t8.interfaces.interfaceActionGroup;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelRequestGroup;
 import com.projectt48.T6.model.modelUserExtra;
 import com.projectt48.T6.model.modelUserWs;
-import com.project_t48.t8.service.serviceGroup;
-import com.project_t48.t8.service.serviceStartWebSocket;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -70,8 +56,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
      */
     private static final int AVATAR_DP = 100;
 
-    private final interfaceActionGroup selectGroup;
-    private final fonctionSecureDataForSQL.displayError displayError;
+    private final GroupRowActions actions;
     private final Activity activity;
     private final enumRefKeyCommon refName;
     @NonNull
@@ -89,20 +74,15 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
     private TextView infoReportGroup;
 
     /**
-     * Instantiates a new Adapter group t 8.
-     *
-     * @param activity     the activity context
-     * @param selectGroup  the select group
-     * @param displayError the display error
-     * @param refName      the ref name
+     * @param activity l'activité qui porte la liste
+     * @param host     l'écran qui ouvre un groupe et dit les échecs
+     * @param refName  la clé de l'onglet : elle dit ce que la liste montre
      */
-    public adapterGroupT8(Activity activity, interfaceActionGroup selectGroup,
-                          fonctionSecureDataForSQL.displayError displayError,
-                          enumRefKeyCommon refName) {
+    public adapterGroupT8(@NonNull Activity activity, @NonNull GroupRowActions.Host host,
+                          @NonNull enumRefKeyCommon refName) {
         this.refName = refName;
         this.activity = activity;
-        this.selectGroup = selectGroup;
-        this.displayError = displayError;
+        this.actions = new GroupRowActions(activity, host);
         this.modelGroups = new ArrayList<>();
         this.modelRequestGroupUsers = new ArrayList<>();
         this.userReadReported = readReportedAllowed();
@@ -181,14 +161,14 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
     }
 
     /**
-     * Remplace une demande par sa nouvelle version. Les demandes se reconnaissent à leur groupe et à
+     * Remplace la demande par sa nouvelle version. Les demandes se reconnaissent à leur groupe et à
      * l'utilisateur qui les a faites : l'objet relu des préférences n'est jamais celui de la liste.
      */
-    public void updateItemRequest(@NonNull modelRequestGroup requestGroup, modelRequestGroup actualRequest) {
+    private void replaceRequest(@NonNull modelRequestGroup request) {
         activity.runOnUiThread(() -> {
-            final int index = indexOfRequest(requestGroup);
+            final int index = indexOfRequest(request);
             if (index >= 0) {
-                modelRequestGroupUsers.set(index, actualRequest);
+                modelRequestGroupUsers.set(index, request);
                 notifyItemChanged(index);
             }
         });
@@ -441,25 +421,20 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
     }
 
     /**
-     * Remove item.
+     * Retire de la liste le groupe de cet identifiant, s'il y figure. Peut être appelée depuis
+     * n'importe quel fil.
      *
-     * @param actualPosition the actual position
+     * <p>La ligne se retrouve par son identifiant au moment du retrait : la position qu'elle avait
+     * quand on a touché « quitter » a pu changer pendant que le serveur répondait.
      */
-    public void removeItem(int actualPosition) {
-        if (actualPosition < 0) return;
-
-        if (getItemType() == TYPE_REQUEST) {
-            if (actualPosition < modelRequestGroupUsers.size()) {
-                modelRequestGroupUsers.remove(actualPosition);
-                notifyItemRemoved(actualPosition);
-            }
-        } else {
-            if (actualPosition < modelGroups.size()) {
-                modelGroups.remove(actualPosition);
-                notifyItemRemoved(actualPosition);
-                refreshReportBanner();
-            }
-        }
+    public void removeById(@Nullable String idGroup) {
+        activity.runOnUiThread(() -> {
+            final int index = indexOfGroup(idGroup);
+            if (index < 0) return;
+            modelGroups.remove(index);
+            notifyItemRemoved(index);
+            refreshReportBanner();
+        });
     }
 
     /**
@@ -491,16 +466,6 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
     }
 
     /**
-     * Ouvre la fiche de l'auteur du groupe, quand les deux profils sont connus.
-     */
-    private void openAuthorSheet(@NonNull View clicked, @Nullable String idAuthor, @Nullable modelGroup group) {
-        final modelUserWs me = getKnownUser(fonctionUserPreferences.getIdUserCurrent());
-        final modelUserWs author = getKnownUser(idAuthor);
-        if (me == null || author == null) return;
-        new fonctionT8Dialog(activity).dialogInfoPublic(clicked.getRootView(), me, author, group, null, null);
-    }
-
-    /**
      * Lie la ligne d'une demande d'adhésion à un groupe privé.
      */
     private void bindRequest(@NonNull UserRequestRowHolder row, @Nullable modelRequestGroup requestGroup) {
@@ -520,18 +485,10 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
         final boolean owner = fonctionUserPreferences.getIdUserCurrent().equals(group.getIdUser())
                 && requestGroup.getRefActionGroupSuivi() == enumRefActionGroupSuivi.request;
         row.setActions(owner, owner,
-                (progress, position) -> {
-                    progress.right();
-                    new fonctionActionGroupSuivi(activity, userRequest.getIdUser(),
-                            System.currentTimeMillis(), group, enumRefActionGroupSuivi.banned,
-                            null, progress, position, adapterGroupT8.this).send();
-                },
-                (progress, position) -> {
-                    progress.right();
-                    new fonctionActionGroupSuivi(activity, userRequest.getIdUser(),
-                            System.currentTimeMillis(), group, enumRefActionGroupSuivi.suivi,
-                            null, progress, position, adapterGroupT8.this).send();
-                });
+                (progress, position) -> actions.answer(group, userRequest, enumRefActionGroupSuivi.banned,
+                        progress, position, this::replaceRequest),
+                (progress, position) -> actions.answer(group, userRequest, enumRefActionGroupSuivi.suivi,
+                        progress, position, this::replaceRequest));
     }
 
     /**
@@ -643,7 +600,7 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
             dateView.setText(new fonctionDate(activity).convertMilisecond(item.getDate(), false));
 
             showAvatar(image_user, getUserService(item.getIdUser()));
-            image_user.setOnClickListener(v -> openAuthorSheet(v, item.getIdUser(), item));
+            image_user.setOnClickListener(v -> actions.openAuthorSheet(v, item.getIdUser(), item));
 
             final ArrayList<String> itemTags = item.getTags();
             final boolean hasTags = itemTags != null && !itemTags.isEmpty();
@@ -657,31 +614,10 @@ public class adapterGroupT8 extends RecyclerView.Adapter implements fonctionLoad
          * Ce que seule la ligne d'un groupe suivi fait : ouvrir le groupe, le purger, le quitter.
          */
         private void bindFollowed(@NonNull modelGroup item) {
-            cardViewGroup.setOnClickListener(v -> {
-                // le groupe s'ouvre dans une bulle par-dessus les autres applications : sans cette
-                // autorisation, le service renonce. On explique à quoi elle sert au lieu de la
-                // réclamer dès le démarrage.
-                if (!Settings.canDrawOverlays(activity)) {
-                    activityPermission.explainOverlay(activity);
-                    return;
-                }
-                if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext()) && isReady()) {
-                    if (!fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, T8Context.getAppContext())) {
-                        Intent display = new Intent(T8Context.getAppContext(), serviceGroup.class);
-                        T8Context.getAppContext().startService(display);
-                    } else {
-                        selectGroup.selectGroupSuivi(item.getIdGroup());
-                    }
-                }
-            });
-
-            purge.setOnClickListener(v -> {
-                fonctionUserPreferences.purgeGroup(activity, item.getIdGroup());
-                fonctionSnackBarService.make(activity, activity.getString(R.string.group_purge_done), Snackbar.LENGTH_LONG).show();
-            });
-            // la position se lit au clic : la liste a pu changer depuis la liaison
-            remove.setOnClickListener(v -> new fonctionT8Dialog(activity).PopupGroupFirstAction(item,
-                    adapterGroupT8.this, getBindingAdapterPosition(), displayError));
+            cardViewGroup.setOnClickListener(v -> actions.open(item));
+            purge.setOnClickListener(v -> actions.purge(item));
+            // la ligne se retire par l'identifiant du groupe : sa position a pu changer depuis le clic
+            remove.setOnClickListener(v -> actions.leave(item, () -> removeById(item.getIdGroup())));
         }
     }
 

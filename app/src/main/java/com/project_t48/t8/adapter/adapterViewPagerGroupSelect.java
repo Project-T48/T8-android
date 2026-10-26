@@ -16,9 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.project_t48.t8.R;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
-import com.project_t48.t8.fonction.fonctionSecureDataForSQL;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.interfaces.interfaceActionGroup;
 
 import java.util.ArrayList;
 import java.util.Map;
@@ -44,13 +42,9 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
     @NonNull
     private final ArrayList<item> bound = new ArrayList<>();
     /**
-     * The Select group.
+     * L'écran qui ouvre un groupe et dit les échecs, pour chaque liste.
      */
-    private final interfaceActionGroup selectGroup;
-    /**
-     * The Display error.
-     */
-    private final fonctionSecureDataForSQL.displayError displayError;
+    private final GroupRowActions.Host host;
     /**
      * The Item tags.
      */
@@ -62,16 +56,12 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
     private final Activity activity;
 
     /**
-     * Instantiates a new Adapter view pager group select.
-     *
-     * @param activity     the context
-     * @param selectGroup  the select group
-     * @param displayError the display error
+     * @param activity l'activité qui porte les listes
+     * @param host     l'écran qui ouvre un groupe et dit les échecs
      */
-    public adapterViewPagerGroupSelect(Activity activity, interfaceActionGroup selectGroup, fonctionSecureDataForSQL.displayError displayError) {
+    public adapterViewPagerGroupSelect(@NonNull Activity activity, @NonNull GroupRowActions.Host host) {
         this.activity = activity;
-        this.selectGroup = selectGroup;
-        this.displayError = displayError;
+        this.host = host;
         itemTags = new ArrayList<>();
     }
 
@@ -146,7 +136,7 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
      */
     @NonNull
     private adapterGroupT8 createPage(@NonNull enumRefKeyCommon refName) {
-        final adapterGroupT8 groups = new adapterGroupT8(activity, selectGroup, displayError, refName);
+        final adapterGroupT8 groups = new adapterGroupT8(activity, host, refName);
         if (refName.equals(enumRefKeyCommon.RequestPrivateGroup)) {
             groups.addRequest(fonctionUserPreferences.getRequestGroup(enumRefActionGroupSuivi.request));
         } else if (refName.equals(enumRefKeyCommon.Suivi)) {

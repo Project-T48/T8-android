@@ -1,31 +1,25 @@
 package com.project_t48.t8.adapter;
 
 import android.content.Context;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.ProgressBar;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bumptech.glide.Glide;
 import com.project_t48.t8.R;
-import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.projectt48.T6.model.modelMediaSend;
 
-import java.io.File;
 import java.util.ArrayList;
 
 /**
  * The type Adapter send media content.
  */
-public class adapterSendMediaContent extends RecyclerView.Adapter<adapterSendMediaContent.SingleItemRowHolder> {
+public class adapterSendMediaContent extends RecyclerView.Adapter<MediaTileHolder> {
 
     /**
-     * Le côté de la vignette dans {@code item_list_media_image_send}.
+     * Le côté de la tuile d'une pièce jointe, en dp.
      */
     private static final int THUMBNAIL_DP = 50;
 
@@ -118,10 +112,9 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<adapterSendMed
      */
     @NonNull
     @Override
-    public SingleItemRowHolder onCreateViewHolder(@NonNull ViewGroup viewGroup, int i) {
-        View v = LayoutInflater.from(viewGroup.getContext()).inflate(R.layout.item_list_media_image_send, viewGroup, false);
-        SingleItemRowHolder mh = new SingleItemRowHolder(v);
-        return mh;
+    public MediaTileHolder onCreateViewHolder(@NonNull ViewGroup viewGroup, int i) {
+        return new MediaTileHolder(viewGroup).size(THUMBNAIL_DP, THUMBNAIL_DP).inert()
+                .describeThumb(R.string.attachment_image);
     }
 
     /**
@@ -131,7 +124,7 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<adapterSendMed
      * @param position the position
      */
     @Override
-    public void onBindViewHolder(@NonNull SingleItemRowHolder holder, int position) {
+    public void onBindViewHolder(@NonNull MediaTileHolder holder, int position) {
         final modelMediaSend item = getItem(position);
         if (item != null) {
             getItem(position).setPosition(position);
@@ -140,16 +133,8 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<adapterSendMed
             // fichier n'est pas une Uri pour Glide ; une vidéo y donne l'une de ses images.
             final String path = item.getMediaSelectedBrut().getPath();
             final int side = Math.max(1, Math.round(THUMBNAIL_DP * mContext.getResources().getDisplayMetrics().density));
-            Glide.with(holder.itemImage)
-                    .load(path != null && path.startsWith("/") ? new File(path) : path)
-                    .override(side, side)
-                    .centerCrop()
-                    .into(holder.itemImage);
-
-            holder.progressBar.setIndeterminate(false);
-            final boolean uploading = item.getPourcent() > 0;
-            Views.setVisible(holder.progressBar, uploading);
-            if (uploading) holder.progressBar.setProgress(item.getPourcent());
+            holder.showLocalThumbnail(path, side, 0);
+            holder.setProgress(item.getPourcent());
 
         } else {
             holder.itemView.setVisibility(View.GONE);
@@ -167,37 +152,9 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<adapterSendMed
     }
 
     @Override
-    public void onViewRecycled(@NonNull SingleItemRowHolder holder) {
+    public void onViewRecycled(@NonNull MediaTileHolder holder) {
         super.onViewRecycled(holder);
-        // la requête en cours s'arrête et le bitmap est rendu : la vue recyclée ne montre pas la vignette d'une autre
-        Glide.with(mContext.getApplicationContext()).clear(holder.itemImage);
-        holder.itemImage.setImageDrawable(null);
-    }
-
-    /**
-     * The type Single item row holder.
-     */
-    class SingleItemRowHolder extends RecyclerView.ViewHolder {
-
-        /**
-         * The Item image.
-         */
-        private final ImageView itemImage;
-        /**
-         * The Progress bar.
-         */
-        private final ProgressBar progressBar;
-        /**
-         * Instantiates a new Single item row holder.
-         *
-         * @param view the view
-         */
-        SingleItemRowHolder(@NonNull View view) {
-            super(view);
-            this.progressBar = view.findViewById(R.id.progressBar_send_media_image);
-            this.itemImage = view.findViewById(R.id.img_id_send_media_image);
-
-        }
+        holder.clearThumbnail();
     }
 
 }

@@ -2,10 +2,8 @@ package com.project_t48.t8.adapter;
 
 import android.content.Context;
 import android.util.DisplayMetrics;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -26,10 +24,8 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.PlayerView;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bumptech.glide.Glide;
 import com.project_t48.t8.R;
 import com.project_t48.t8.client.sessionStorageAndroid;
-import com.project_t48.t8.fonction.fonctionCommonDownloadBitmap;
 import com.project_t48.t8.model.modelMediaContentRead;
 import com.projectt48.T6.model.modelMessageGroup;
 
@@ -59,6 +55,10 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
      * La hauteur de la liste dans {@code item_message_group_media_content}, tant qu'elle n'est pas mesurée.
      */
     private static final int HEIGHT_DP = 250;
+    /**
+     * Les coins et l'ombre de la tuile d'un média, en dp.
+     */
+    private static final int CORNER_DP = 25, ELEVATION_DP = 4;
 
     private final inflaterContentMedia inflaterContentMedia;
     private final Context context;
@@ -88,10 +88,9 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
     @Override
     public mediaHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         measure(parent);
-        final LayoutInflater inflater = LayoutInflater.from(parent.getContext());
         final mediaHolder holder = viewType == modelMediaContentRead.TYPE_VIDEO
-                ? new itemVideo(inflater.inflate(R.layout.item_list_video_text, parent, false))
-                : new itemImage(inflater.inflate(R.layout.item_list_image_text, parent, false));
+                ? new itemVideo(parent)
+                : new itemImage(parent);
         // seul le premier média remplit la liste : plusieurs, et le bord du suivant laisse deviner qu'on peut défiler
         if (itemsList.size() > 1) {
             holder.itemView.setLayoutParams(new RecyclerView.LayoutParams(itemWidth, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -155,15 +154,17 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
      * Une ligne de la liste. Une ligne recyclée repart de zéro : tout ce qu'elle a affiché est rendu
      * dans {@link #recycle()}.
      */
-    abstract class mediaHolder extends RecyclerView.ViewHolder {
+    abstract class mediaHolder extends MediaTileHolder {
         /**
          * Le média affiché, lu par l'écouteur de toucher posé une fois pour toutes à la création.
          */
         @Nullable
         modelMediaContentRead current;
 
-        mediaHolder(@NonNull View view) {
-            super(view);
+        mediaHolder(@NonNull ViewGroup parent) {
+            super(parent);
+            // la carte arrondie et ombrée des médias d'un message
+            corners(CORNER_DP, ELEVATION_DP, true);
         }
 
         void bind(@NonNull modelMediaContentRead item) {
@@ -185,12 +186,10 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
      * Une image : chargée par Glide à la taille de l'élément, jamais à celle de la photo.
      */
     private final class itemImage extends mediaHolder {
-        private final ImageView image;
-
-        itemImage(@NonNull View view) {
-            super(view);
-            image = view.findViewById(R.id.img_id);
-            view.setOnClickListener(v -> {
+        itemImage(@NonNull ViewGroup parent) {
+            super(parent);
+            describeThumb(R.string.message_media_image);
+            setOnTileClick(v -> {
                 if (current != null) inflaterContentMedia.InterfaceInflaterContentMedia(current, itemView);
             });
         }
@@ -198,18 +197,14 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
         @Override
         void bind(@NonNull modelMediaContentRead item) {
             super.bind(item);
-            // un média introuvable montre l'image d'erreur ; le fond de la vue tient lieu d'attente
-            new fonctionCommonDownloadBitmap(context, urlBase).setBackgroundGlide(item.getUrl())
-                    .override(itemWidth, itemHeight)
-                    .into(image);
+            showRemoteThumbnail(context, urlBase, item.getUrl(), itemWidth, itemHeight);
         }
 
         @Override
         void recycle() {
             super.recycle();
-            // la requête en cours s'arrête et le bitmap est rendu : la ligne recyclée ne montre pas l'image d'une autre
-            Glide.with(context.getApplicationContext()).clear(image);
-            image.setImageDrawable(null);
+            // la ligne recyclée ne montre pas l'image d'une autre
+            clearThumbnail();
         }
     }
 
@@ -239,12 +234,14 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
             }
         };
 
-        itemVideo(@NonNull View view) {
-            super(view);
-            playerView = view.findViewById(R.id.img_id);
-            playIcon = view.findViewById(R.id.play_id);
-            status = view.findViewById(R.id.status_id);
-            view.setOnClickListener(v -> startPlayer());
+        itemVideo(@NonNull ViewGroup parent) {
+            super(parent);
+            describeTile(R.string.message_media_video_play);
+            final View layer = inflateVideoLayer();
+            playerView = layer.findViewById(R.id.media_player);
+            playIcon = layer.findViewById(R.id.media_play);
+            status = layer.findViewById(R.id.media_status);
+            setOnTileClick(v -> startPlayer());
         }
 
         @Override

@@ -30,22 +30,18 @@ import com.project_t48.t8.activity.activityFirst;
 import com.project_t48.t8.activity.activityPermission;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
-import com.project_t48.t8.fonction.fonctionDecodeBitmap;
+import com.project_t48.t8.fonction.ChosenImage;
 import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
-import com.project_t48.t8.fonction.fonctionPickerSelect;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
-import com.project_t48.t8.model.PickerItem;
 import com.project_t48.t8.service.serviceLinkAvatar;
 import com.projectt48.T6.model.modelUserExtra;
 
 import java.util.Calendar;
 import java.util.Date;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
-public class fragmentCreateCompte extends Fragment implements fonctionPickerSelect.FonctionPickerResult {
+public class fragmentCreateCompte extends Fragment {
 
     /**
      * Le dossier distant de la photo de profil, sous {@code RessourceUser/<idUser>/}, et le nom du fichier.
@@ -84,10 +80,10 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
     private fonctionDisposeProgressButton disposeProgressButton;
     private ViewGroup rootView;
     /**
-     * Le chemin local de la photo de profil choisie, ou {@code null}.
+     * La photo de profil choisie dans la galerie, partagée avec le fond d'un nouveau groupe : son chemin local
+     * est celui qui sera déposé, son aperçu est décodé hors du fil d'affichage.
      */
-    @Nullable
-    private volatile String photoPath;
+    private final ChosenImage chosenPhoto = new ChosenImage(this, this::showPhoto);
 
     /**
      * Constructeur sans argument : le FragmentManager recrée le fragment par réflexion après une rotation
@@ -102,7 +98,7 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
         // la date et la photo choisies survivent à une rotation
         if (savedInstanceState != null) {
             DateNaissance = savedInstanceState.getLong(STATE_BIRTH, 0L);
-            photoPath = savedInstanceState.getString(STATE_PHOTO);
+            chosenPhoto.restore(savedInstanceState.getString(STATE_PHOTO));
         }
     }
 
@@ -110,7 +106,7 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putLong(STATE_BIRTH, DateNaissance);
-        outState.putString(STATE_PHOTO, photoPath);
+        outState.putString(STATE_PHOTO, chosenPhoto.path());
     }
 
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
@@ -142,8 +138,7 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
         // la date de naissance se choisit dans un sélecteur ; elle s'affiche dans le format de la langue
         if (DateNaissance > 0) date_edit.setText(formatBirth(DateNaissance));
         date_edit.setOnClickListener(v -> showDatePicker());
-        final String chosenPhoto = photoPath;
-        if (chosenPhoto != null) new Thread(() -> showPhoto(chosenPhoto)).start();
+        chosenPhoto.showPreview();
 
         return rootView;
     }
@@ -194,13 +189,13 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
                     // l'écran a pu être recréé pendant la demande : la prochaine pression rouvrira la galerie
                     if (!isAdded() || getActivity() == null) return;
                     new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(rootView.findViewById(R.id.include_media_picker),
-                            null, false, false, this, R.color.color_Cyan_Light, true);
+                            null, false, false, chosenPhoto, R.color.color_Cyan_Light, true);
                 }));
 
         validation.setOnClickListener(v -> {
             disposeProgressButton.left();
             new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(rootView.findViewById(R.id.include_media_picker), null,
-                    false, false, this, R.color.color_Blue_Light, false);
+                    false, false, chosenPhoto, R.color.color_Blue_Light, false);
             read_13_cercle = false;
             read_13_cercle = switchRead_13_circle.isChecked();
 
@@ -268,33 +263,12 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
         });
     }
 
-    @Override
-    public void PickerResult(@NonNull ConcurrentHashMap<String, PickerItem> multipleSelect, Boolean remove) {
-
-        new Thread(() -> {
-            String chosen = null;
-            for (Map.Entry<String, PickerItem> entry : multipleSelect.entrySet()) {
-                if (entry.getValue().isSelected()) {
-                    chosen = entry.getValue().getMedia().getPath();
-                    break;
-                }
-            }
-            photoPath = chosen;
-            showPhoto(chosen);
-        }).start();
-    }
-
     /**
-     * Montre la photo choisie. L'image est décodée en réduction ici, sur un fil de travail : seul le
-     * résultat est posé sur le fil d'affichage.
+     * Montre la photo choisie, ou la retire quand plus aucune n'est choisie. Appelée sur le fil d'affichage :
+     * l'image est déjà décodée en réduction.
      */
-    private void showPhoto(@Nullable String path) {
-        final Bitmap preview = path != null ? fonctionDecodeBitmap.decodeSampledBitmapFromResource(path, 200, 200) : null;
-        final Activity activity = getActivity();
-        if (activity == null) return;
-        activity.runOnUiThread(() -> {
-            if (photo_edit != null && isAdded()) photo_edit.setImageBitmap(preview);
-        });
+    private void showPhoto(@Nullable Bitmap preview) {
+        if (photo_edit != null) photo_edit.setImageBitmap(preview);
     }
 
     /**
@@ -318,7 +292,7 @@ public class fragmentCreateCompte extends Fragment implements fonctionPickerSele
 
                     @Override
                     public void onSuccess(String idUser) {
-                        final String photo = photoPath;
+                        final String photo = chosenPhoto.path();
                         if (photo == null) {
                             ouvrirApplication();
                             return;

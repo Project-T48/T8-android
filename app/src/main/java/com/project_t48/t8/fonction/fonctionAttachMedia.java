@@ -36,6 +36,11 @@ public final class fonctionAttachMedia {
 
     private static final String TAG = "fonctionAttachMedia";
 
+    /**
+     * Le dossier racine des fichiers des utilisateurs sur le serveur de ressources.
+     */
+    public static final String MAIN_DIR = "RessourceUser";
+
     private final Context context;
     private final modelMessageGroup messageGroup;
     private final String mainDir;
@@ -49,6 +54,25 @@ public final class fonctionAttachMedia {
         this.mainDir = mainDir;
         this.subDir = subDir;
         this.mediaContentSends = mediaContentSends;
+    }
+
+    /**
+     * Le dossier des médias d'un message, sous {@code RessourceUser/<idUser>/}. L'écran du chat le
+     * recalcule avec {@link #remotePath} pour retrouver un média dont il ne connaît que le message.
+     */
+    @NonNull
+    public static String subDir(@NonNull String idGroup, @NonNull String idMessage) {
+        return "ressources_Group_" + idGroup + "/media_message_" + idMessage;
+    }
+
+    /**
+     * Où le média est rangé sur le serveur de ressources : c'est l'adresse que le serveur enregistre
+     * pour lui et que les autres membres lisent ensuite.
+     */
+    @NonNull
+    public static String remotePath(@NonNull String mainDir, @NonNull String idUser,
+                                    @NonNull String subDir, @NonNull String name) {
+        return mainDir + "/" + idUser + "/" + subDir + "/" + name;
     }
 
     /**
@@ -76,8 +100,8 @@ public final class fonctionAttachMedia {
 
             shrinkIfTooLarge(media, rule);
 
-            final String remotePath = mainDir + "/" + messageGroup.getIdUser() + "/" + subDir
-                    + "/" + media.getMediaSelectedBrut().getName();
+            final String remotePath = remotePath(mainDir, messageGroup.getIdUser(), subDir,
+                    media.getMediaSelectedBrut().getName());
 
             final result<String> outcome = t8Client.get(context).messages().attachMedia(
                     messageGroup.getIdMessage(),

@@ -518,8 +518,8 @@ public class fragment_include_view_recyclerView_service implements fonctionT8Dia
                     context.getResources().getString(R.string.error_text_InsertMessage), Snackbar.LENGTH_SHORT).show();
             return;
         }
-        final String mainDir = "RessourceUser";
-        final String subDir = "ressources_Group_" + idGroup + "/media_message_" + idMessage;
+        final String mainDir = fonctionAttachMedia.MAIN_DIR;
+        final String subDir = fonctionAttachMedia.subDir(idGroup, idMessage);
 
         modelMessageGroup message = new modelMessageGroup();
         message.setIdGroup(idGroup);

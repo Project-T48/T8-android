@@ -14,6 +14,7 @@ import com.project_t48.t8.adapter.adapterInfoUserInGroup;
 import com.project_t48.t8.databinding.FragmentGroupListBinding;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.model.modelPublicInfo;
+import com.project_t48.t8.session.ChatSession;
 
 /**
  * La page « membres » de la fiche : la liste des membres du groupe. Le layout est celui de la liste des
@@ -29,10 +30,16 @@ final class PublicInfoUserInGroupHolder extends PublicInfoHolder {
      */
     @Nullable
     private modelPublicInfo bound;
+    /**
+     * La session de chat : les profils des membres et leurs avatars.
+     */
+    @NonNull
+    private final ChatSession session;
 
-    PublicInfoUserInGroupHolder(@NonNull FragmentGroupListBinding views) {
+    PublicInfoUserInGroupHolder(@NonNull FragmentGroupListBinding views, @NonNull ChatSession session) {
         super(views.getRoot());
         this.views = views;
+        this.session = session;
         final Context context = itemView.getContext();
 
         views.infoReportGroup.setText(R.string.list_user_group);
@@ -43,15 +50,15 @@ final class PublicInfoUserInGroupHolder extends PublicInfoHolder {
     }
 
     @NonNull
-    static PublicInfoUserInGroupHolder create(@NonNull ViewGroup parent) {
+    static PublicInfoUserInGroupHolder create(@NonNull ViewGroup parent, @NonNull ChatSession session) {
         return new PublicInfoUserInGroupHolder(
-                FragmentGroupListBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+                FragmentGroupListBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), session);
     }
 
     @Override
     public void bind(@NonNull modelPublicInfo info) {
         if (bound == info) return;
         bound = info;
-        views.dynamic.setAdapter(new adapterInfoUserInGroup(itemView.getContext(), info));
+        views.dynamic.setAdapter(new adapterInfoUserInGroup(itemView.getContext(), session, info));
     }
 }

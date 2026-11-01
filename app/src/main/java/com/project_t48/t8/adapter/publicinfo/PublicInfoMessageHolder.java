@@ -9,7 +9,6 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.T8Context;
 import com.project_t48.t8.adapter.adapterUpdateMessage;
 import com.project_t48.t8.databinding.ItemPublicMessageBinding;
 import com.project_t48.t8.databinding.SendMessageDivBinding;
@@ -17,6 +16,7 @@ import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.model.modelPublicInfo;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.enums.enumWs;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUpdateMessage;
@@ -36,12 +36,19 @@ final class PublicInfoMessageHolder extends PublicInfoHolder {
      */
     @Nullable
     private final fonctionT8Dialog.ListenerActionButtonChat listener;
+    /**
+     * La session de chat : l'avatar de l'auteur des modifications.
+     */
+    @NonNull
+    private final ChatSession session;
 
     PublicInfoMessageHolder(@NonNull ItemPublicMessageBinding views,
-                                   @Nullable fonctionT8Dialog.ListenerActionButtonChat listener) {
+                                   @Nullable fonctionT8Dialog.ListenerActionButtonChat listener,
+                                   @NonNull ChatSession session) {
         super(views.getRoot());
         this.views = views;
         this.listener = listener;
+        this.session = session;
 
         // le champ vient de send_message_div, que le chat tient aussi : sa teinte se pose en code, comme là
         fonctionUserPreferences.tintSurface(views.includeInDialog.messageUser);
@@ -49,9 +56,10 @@ final class PublicInfoMessageHolder extends PublicInfoHolder {
 
     @NonNull
     static PublicInfoMessageHolder create(@NonNull ViewGroup parent,
-                                                 @Nullable fonctionT8Dialog.ListenerActionButtonChat listener) {
+                                                 @Nullable fonctionT8Dialog.ListenerActionButtonChat listener,
+                                                 @NonNull ChatSession session) {
         return new PublicInfoMessageHolder(
-                ItemPublicMessageBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), listener);
+                ItemPublicMessageBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), listener, session);
     }
 
     /**
@@ -74,7 +82,7 @@ final class PublicInfoMessageHolder extends PublicInfoHolder {
         Views.setVisible(views.infoUpdateMessageInfoPublic, true);
         views.infoUpdateMessageInfoPublic.setText(R.string.info_list_update_message_group);
         views.listUpdateMessqageInfoPublic.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, true));
-        final adapterUpdateMessage history = new adapterUpdateMessage(context, T8Context.session(), message);
+        final adapterUpdateMessage history = new adapterUpdateMessage(context, session, message);
         views.listUpdateMessqageInfoPublic.setAdapter(history);
 
         final boolean own = message.getIdUser().equals(info.getUserWs().getIdUser());

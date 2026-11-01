@@ -10,6 +10,7 @@ import androidx.work.WorkManager;
 
 import com.project_t48.t8.fonction.fonctionAttachMedia;
 import com.project_t48.t8.fonction.fonctionUser;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.service.serviceUploadFile;
 import com.projectt48.T6.enums.enumRefMedia;
 import com.projectt48.T6.model.modelMedia;
@@ -79,7 +80,7 @@ public final class fragmentUploadImage {
         final String id = UUID.randomUUID().toString();
         new Thread(() -> {
             final File shrunk = new fonctionUser().ResizeImage(application, localPath,
-                    "T8_Resize" + File.separator + id + ".jpg", maxKb);
+                    fonctionUserPreferences.RESIZE_DIR + File.separator + id + ".jpg", maxKb);
 
             final modelMedia media = new modelMedia();
             media.setMediaType(enumRefMedia.simpleImage);

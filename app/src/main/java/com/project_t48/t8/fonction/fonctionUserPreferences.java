@@ -15,6 +15,8 @@ import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
+import com.project_t48.t8.client.AccountData;
+import com.project_t48.t8.client.AccountDataPurge;
 import com.project_t48.t8.client.sessionStorageAndroid;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
@@ -52,7 +54,9 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
@@ -97,7 +101,23 @@ public class fonctionUserPreferences {
      * Ils sont chiffrés par le Keystore ({@link fonctionSecretCipher}) avant d'être écrits.
      */
     private static final EnumSet<enumRefKeyCommon> SECRET_KEYS =
-            EnumSet.of(enumRefKeyCommon.wsPrivate, enumRefKeyCommon.wsCommon);
+            EnumSet.copyOf(enumRefKeyCommon.keysOf(enumRefKeyCommon.Scope.SECRET));
+
+    /**
+     * Le dossier du stockage privé où d'anciennes versions copiaient les médias des groupes
+     * ({@code T8/GroupId_<id>}).
+     */
+    public static final String GROUP_MEDIA_DIR = "T8";
+
+    /**
+     * Le dossier du stockage privé des photos et vidéos prises dans l'application pour être envoyées.
+     */
+    public static final String CAPTURE_DIR = "T8_capture";
+
+    /**
+     * Le dossier du cache des images réduites avant leur dépôt.
+     */
+    public static final String RESIZE_DIR = "T8_Resize";
 
     /**
      * Le JSON en clair des secrets, gardé en mémoire pour la durée du processus : le disque ne sert
@@ -108,9 +128,10 @@ public class fonctionUserPreferences {
     private static final ConcurrentHashMap<enumRefKeyCommon, String> secretMemory = new ConcurrentHashMap<>();
 
     /**
-     * Remise à zéro : efface les jetons de session de T7, les secrets du flux et la session de chat tenue en
-     * mémoire (profils, avatars, signalements du compte quitté). Sert au {@code cleanAndReboot}, quand
-     * l'utilisateur courant ne peut pas être retrouvé.
+     * Remise à zéro : efface les jetons de session de T7, les secrets du flux, les données du compte
+     * ({@link AccountData}) et la session de chat tenue en mémoire (profils, avatars, signalements du compte
+     * quitté). Sert au {@code cleanAndReboot}, quand le serveur ne connaît plus l'utilisateur courant : ses
+     * groupes, son profil et ses envois en attente ne servent plus à personne. Les réglages restent.
      */
     public static void removeAllPreferences(Context context) {
         // les jetons de T7 (session et appareil) et les clés du flux ne survivent pas à une remise à
@@ -118,6 +139,48 @@ public class fonctionUserPreferences {
         sessionStorageAndroid.clear(context);
         purgeSecrets();
         T8Context.session().clear();
+        AccountDataPurge.run(context, true);
+    }
+
+    /**
+     * Efface les fichiers de données du compte courant ({@link AccountData#keysToErase()}) et oublie son
+     * identifiant. Les réglages, les identifiants d'installation et les catalogues ne sont pas touchés.
+     *
+     * <p>Rapide (quelques petits fichiers) et sans attente : elle s'exécute avant que l'écran suivant ne
+     * s'affiche, pour que le prochain compte ne trouve rien de l'ancien. Le reste du ménage — dossiers de
+     * médias, caches — est de {@link AccountDataPurge}, hors du fil d'affichage.
+     */
+    public static void purgeAccountFiles() {
+        fileLock.writeLock().lock();
+        try {
+            for (enumRefKeyCommon key : AccountData.keysToErase()) {
+                secretMemory.remove(key);
+                final File file = fileOf(key);
+                file.delete();
+                new File(file.getPath() + ".tmp").delete();
+            }
+            idUserCache = null;
+        } finally {
+            fileLock.writeLock().unlock();
+        }
+    }
+
+    /**
+     * Les identifiants des groupes que le compte courant connaît, d'après ses listes et ses demandes :
+     * de quoi retrouver les dossiers de médias à nettoyer avant d'effacer ces listes.
+     */
+    @NonNull
+    public static Set<String> knownGroupIds() {
+        final Set<String> ids = new LinkedHashSet<>();
+        for (enumRefKeyCommon key : AccountData.groupListKeys()) {
+            for (modelGroup group : getGroupByType(key)) {
+                if (group != null && group.getIdGroup() != null) ids.add(group.getIdGroup());
+            }
+        }
+        for (modelRequestGroup request : getRequestGroup(null)) {
+            if (request != null && request.getIdGroup() != null) ids.add(request.getIdGroup());
+        }
+        return ids;
     }
 
     /**
@@ -764,7 +827,7 @@ public class fonctionUserPreferences {
     @androidx.annotation.Nullable
     public static File getGroupMediaDirectory(@androidx.annotation.Nullable String idGroup) {
         if (!isFolderName(idGroup)) return null;
-        return new File(T8Context.getAppContext().getFilesDir(), "T8/GroupId_" + idGroup);
+        return new File(T8Context.getAppContext().getFilesDir(), GROUP_MEDIA_DIR + "/GroupId_" + idGroup);
     }
 
     private static boolean isFolderName(@androidx.annotation.Nullable String name) {
@@ -792,7 +855,7 @@ public class fonctionUserPreferences {
      */
     @NonNull
     public static File getCaptureDirectory() {
-        final File directory = new File(T8Context.getAppContext().getFilesDir(), "T8_capture");
+        final File directory = new File(T8Context.getAppContext().getFilesDir(), CAPTURE_DIR);
         //noinspection ResultOfMethodCallIgnored
         directory.mkdirs();
         return directory;

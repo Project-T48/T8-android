@@ -15,6 +15,7 @@ import com.project_t48.t8.fonction.TimeFormat;
 import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionDate;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUserWs;
 
@@ -32,6 +33,10 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
 
     protected final Context context;
     /**
+     * La session de chat : les profils des auteurs et le cache de leurs avatars.
+     */
+    protected final ChatSession session;
+    /**
      * Vrai pour la ligne de l'utilisateur courant (à droite), faux pour celle d'un autre membre.
      */
     protected final boolean mine;
@@ -48,8 +53,9 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
     /**
      * Une ligne de layout item_message_out ou item_message_in.
      */
-    protected MessageRowHolder(@NonNull View itemView, @NonNull Context context, boolean mine) {
-        this(itemView, context, mine,
+    protected MessageRowHolder(@NonNull View itemView, @NonNull Context context, @NonNull ChatSession session,
+                               boolean mine) {
+        this(itemView, context, session, mine,
                 itemView.findViewById(R.id.message_day), itemView.findViewById(R.id.message_line),
                 itemView.findViewById(R.id.message_info), itemView.findViewById(R.id.message_avatar),
                 itemView.findViewById(R.id.message_bubble), itemView.findViewById(R.id.message_text),
@@ -60,12 +66,13 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
      * Une ligne dont le layout a d'autres ids (le message avec média), qui donne ici les vues du côté
      * de {@code mine}.
      */
-    protected MessageRowHolder(@NonNull View itemView, @NonNull Context context, boolean mine,
-                               @NonNull TextView dayView, @NonNull View lineView, @NonNull TextView infoView,
+    protected MessageRowHolder(@NonNull View itemView, @NonNull Context context, @NonNull ChatSession session,
+                               boolean mine, @NonNull TextView dayView, @NonNull View lineView, @NonNull TextView infoView,
                                @NonNull ImageView avatarView, @NonNull View bubbleView,
                                @NonNull TextView textView, @NonNull TextView pointsView) {
         super(itemView);
         this.context = context;
+        this.session = session;
         this.mine = mine;
         this.dates = new fonctionDate(context);
         this.dayView = dayView;
@@ -115,7 +122,7 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
      * le même jour.
      */
     protected final void bindAvatar(@Nullable String idUser, boolean hide) {
-        MessageRowRules.showAvatar(avatarView, idUser, hide, hiddenAvatarVisibility());
+        MessageRowRules.showAvatar(session, avatarView, idUser, hide, hiddenAvatarVisibility());
     }
 
     /**

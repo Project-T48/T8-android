@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
+import com.project_t48.t8.T8Context;
 import com.project_t48.t8.adapter.MessageListAdapter;
 import com.project_t48.t8.appelReseau.callDownloadImageUrl;
 import com.projectt48.T6.enums.enumWs;
@@ -322,7 +323,7 @@ public class ChatController {
     public MessageListAdapter getAdapter(@Nullable RecyclerView messagesContainer) {
         final Context ctx = context;
         if (adapter == null && messagesContainer != null && ctx != null) {
-            final MessageListAdapter created = new MessageListAdapter(ctx, this::getCurrentGroup, expiry, preview, actions, messagesContainer);
+            final MessageListAdapter created = new MessageListAdapter(ctx, T8Context.session(), this::getCurrentGroup, expiry, preview, actions, messagesContainer);
             created.setInterfaceOnLoadMoreListener(history);
             adapter = created;
         }

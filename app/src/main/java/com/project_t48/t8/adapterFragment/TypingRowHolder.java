@@ -1,7 +1,5 @@
 package com.project_t48.t8.adapterFragment;
 
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
-
 import android.content.Context;
 import android.view.View;
 import android.view.ViewStub;
@@ -12,6 +10,7 @@ import androidx.constraintlayout.widget.ConstraintLayout;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.Views;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelMessageGroup;
 
 /**
@@ -30,8 +29,9 @@ public final class TypingRowHolder extends MessageRowHolder {
      */
     private static final int BUBBLE_PADDING_DP = 10;
 
-    public TypingRowHolder(@NonNull View itemView, @NonNull Context context, boolean mine) {
-        super(itemView, context, mine);
+    public TypingRowHolder(@NonNull View itemView, @NonNull Context context, @NonNull ChatSession session,
+                           boolean mine) {
+        super(itemView, context, session, mine);
         // l'indicateur prend la place du texte ; ni jour ni points sur une ligne de présence
         textView.setVisibility(View.GONE);
         ((ViewStub) itemView.findViewById(R.id.message_typing_stub)).inflate();
@@ -61,7 +61,7 @@ public final class TypingRowHolder extends MessageRowHolder {
         final String day = dayOf(item.getDate());
         final String previousDay = previous != null ? dayOf(previous.getDate()) : null;
         playEnter(item);
-        bindSent(item, getUserService(item.getIdUser()));
+        bindSent(item, session.users().await(item.getIdUser()));
         bindAvatar(item, previous, day, previousDay);
     }
 }

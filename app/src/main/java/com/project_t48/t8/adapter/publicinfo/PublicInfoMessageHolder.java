@@ -9,6 +9,7 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.T8Context;
 import com.project_t48.t8.adapter.adapterUpdateMessage;
 import com.project_t48.t8.databinding.ItemPublicMessageBinding;
 import com.project_t48.t8.databinding.SendMessageDivBinding;
@@ -73,7 +74,7 @@ final class PublicInfoMessageHolder extends PublicInfoHolder {
         Views.setVisible(views.infoUpdateMessageInfoPublic, true);
         views.infoUpdateMessageInfoPublic.setText(R.string.info_list_update_message_group);
         views.listUpdateMessqageInfoPublic.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, true));
-        final adapterUpdateMessage history = new adapterUpdateMessage(context, message);
+        final adapterUpdateMessage history = new adapterUpdateMessage(context, T8Context.session(), message);
         views.listUpdateMessqageInfoPublic.setAdapter(history);
 
         final boolean own = message.getIdUser().equals(info.getUserWs().getIdUser());

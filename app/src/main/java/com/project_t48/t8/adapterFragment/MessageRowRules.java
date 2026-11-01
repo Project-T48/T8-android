@@ -1,7 +1,5 @@
 package com.project_t48.t8.adapterFragment;
 
-import static com.project_t48.t8.model.modelCommonWs.getKnownUser;
-
 import android.content.Context;
 import android.view.View;
 import android.widget.ImageView;
@@ -12,6 +10,7 @@ import androidx.annotation.Nullable;
 import com.project_t48.t8.fonction.UserAvatarLoader;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUserWs;
@@ -41,8 +40,8 @@ final class MessageRowRules {
      *
      * @param hiddenVisibility {@code INVISIBLE} (la place est gardée) ou {@code GONE}, selon la ligne
      */
-    static void showAvatar(@NonNull ImageView image, @Nullable String idUser, boolean hide,
-                           int hiddenVisibility) {
+    static void showAvatar(@NonNull ChatSession session, @NonNull ImageView image, @Nullable String idUser,
+                           boolean hide, int hiddenVisibility) {
         if (hide) {
             UserAvatarLoader.clear(image);
             image.setVisibility(hiddenVisibility);
@@ -50,7 +49,7 @@ final class MessageRowRules {
         }
         // une ligne recyclée a pu masquer l'avatar : il est remontré
         image.setVisibility(View.VISIBLE);
-        UserAvatarLoader.load(image, getKnownUser(idUser), AVATAR_DP);
+        UserAvatarLoader.load(session.avatars(), image, session.users().peek(idUser), AVATAR_DP);
     }
 
     /**
@@ -77,11 +76,11 @@ final class MessageRowRules {
     /**
      * Ouvre la fiche du message, quand les deux profils (le sien et celui de l'auteur) sont connus.
      */
-    static void openInfo(@NonNull Context context, @NonNull View anchor,
+    static void openInfo(@NonNull ChatSession session, @NonNull Context context, @NonNull View anchor,
                          @Nullable fonctionT8Dialog.ListenerActionButtonChat listener,
                          @Nullable modelGroup group, @NonNull modelMessageGroup item) {
-        final modelUserWs me = getKnownUser(fonctionUserPreferences.getIdUserCurrent());
-        final modelUserWs author = getKnownUser(item.getIdUser());
+        final modelUserWs me = session.users().peek(fonctionUserPreferences.getIdUserCurrent());
+        final modelUserWs author = session.users().peek(item.getIdUser());
         if (me == null || author == null) return;
         new fonctionT8Dialog(context, listener).dialogInfoPublic(anchor, me, author, group, item, listener);
     }

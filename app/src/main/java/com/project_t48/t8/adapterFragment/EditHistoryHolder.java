@@ -8,6 +8,7 @@ import androidx.annotation.Nullable;
 
 import com.project_t48.t8.fonction.TimeFormat;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelUpdateMessage;
 
 /**
@@ -16,8 +17,8 @@ import com.projectt48.T6.model.modelUpdateMessage;
  */
 public final class EditHistoryHolder extends MessageRowHolder {
 
-    public EditHistoryHolder(@NonNull View itemView, @NonNull Context context) {
-        super(itemView, context, true);
+    public EditHistoryHolder(@NonNull View itemView, @NonNull Context context, @NonNull ChatSession session) {
+        super(itemView, context, session, true);
         // une modification n'a pas de points : la place du compteur se referme
         pointsView.setVisibility(View.GONE);
         tintBubble();

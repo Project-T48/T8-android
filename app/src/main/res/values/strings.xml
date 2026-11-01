@@ -429,6 +429,12 @@
     <string name="upload_notification_text">transfert en cours de\n%1$s</string>
     <!-- Le transfert a échoué : %1$s est le fichier, %2$s la raison -->
     <string name="upload_failed_named">%1$s : %2$s</string>
+    <!-- Why a file is never sent (the %2$s above). The server refuses it for good: trying again would not help -->
+    <string name="upload_error_too_large">Fichier trop volumineux (%1$d Mo au plus)</string>
+    <string name="upload_error_too_large_server">Fichier trop volumineux pour le serveur</string>
+    <string name="upload_error_type">Type de fichier non pris en charge</string>
+    <string name="upload_error_quota">Espace de stockage plein</string>
+    <string name="upload_error_refused">Fichier refusé par le serveur</string>
 
     <!-- Les services de T8 : le titre et le canal de leur notification permanente, puis son texte et ses actions -->
     <string name="notification_title_websocket">T8 Service WebSocket</string>

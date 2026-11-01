@@ -284,7 +284,6 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             showError(R.string.error_text_insert_message, Snackbar.LENGTH_SHORT);
             return;
         }
-        final String mainDir = fonctionAttachMedia.MAIN_DIR;
         final String subDir = fonctionAttachMedia.subDir(idGroup, idMessage);
 
         modelMessageGroup message = new modelMessageGroup();
@@ -299,7 +298,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         message.setKeyMessage(key.getPresCall());
         webSocketHiF.sendMsgMessage(message);
 
-        new fonctionAttachMedia(ctx, session, message, mainDir, subDir, medias).send();
+        new fonctionAttachMedia(ctx, session, message, subDir, medias).send();
         listener.onMediaMessageSent(idGroup, userId, idMessage);
     }
 

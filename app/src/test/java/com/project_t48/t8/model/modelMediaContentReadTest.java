@@ -72,9 +72,33 @@ public class modelMediaContentReadTest {
     public void unMessageEnDirectRecalculeLAdresseDepuisLeMessage() {
         // le flux porte le chemin du fichier sur l'appareil de l'auteur : il ne dit rien au lecteur
         final List<modelMediaContentRead> reads = modelMediaContentRead.of(message(
-                media("photo 1.jpg", "/storage/emulated/0/DCIM/photo 1.jpg", ".jpg", enumRefMedia.simpleImage)));
+                media("photo.jpg", "/storage/emulated/0/DCIM/photo.jpg", ".jpg", enumRefMedia.simpleImage)));
         assertEquals(1, reads.size());
-        assertEquals(BASE + "photo%201.jpg", reads.get(0).getUrl());
+        assertEquals(BASE + "photo.jpg", reads.get(0).getUrl());
+    }
+
+    @Test
+    public void theComputedAddressUsesTheNameTheUploadSends() {
+        // the upload sends IMG_0001.jpg for a camera name with a space (the server never renames), so the
+        // reader of a live message looks for that name and not for the one with the space
+        final List<modelMediaContentRead> reads = modelMediaContentRead.of(message(
+                media("IMG 0001.jpg", "/storage/emulated/0/DCIM/IMG 0001.jpg", ".jpg", enumRefMedia.simpleImage)));
+        assertEquals(1, reads.size());
+        assertEquals(BASE + "IMG_0001.jpg", reads.get(0).getUrl());
+    }
+
+    @Test
+    public void aMediaWhoseNameCannotBeStoredIsDropped() {
+        assertTrue(modelMediaContentRead.of(message(
+                media("...", "/storage/emulated/0/DCIM/x.jpg", ".jpg", enumRefMedia.simpleImage))).isEmpty());
+    }
+
+    @Test
+    public void theRecordedAddressIsKeptAsIs() {
+        // not encoded here: ResourceAccess builds the address and encodes each segment
+        final List<modelMediaContentRead> reads = modelMediaContentRead.of(message(
+                media("a b.jpg", BASE + "a b.jpg", "jpg", enumRefMedia.simpleImage)));
+        assertEquals(BASE + "a b.jpg", reads.get(0).getUrl());
     }
 
     @Test
@@ -137,18 +161,5 @@ public class modelMediaContentReadTest {
         assertEquals(BASE + "1.jpg", reads.get(0).getUrl());
         assertEquals(BASE + "2.mp4", reads.get(1).getUrl());
         assertEquals(BASE + "3.png", reads.get(2).getUrl());
-    }
-
-    @Test
-    public void encodeChaqueElementDuChemin() {
-        assertEquals("a/b%20c/%C3%A9%23%3F%25%2B.png", modelMediaContentRead.encode("a/b c/é#?%+.png"));
-        // les caractères sûrs d'un chemin restent tels quels
-        assertEquals("A-z_0.9~/x", modelMediaContentRead.encode("A-z_0.9~/x"));
-    }
-
-    @Test
-    public void encodeEcarteLesElementsQuiRemonteraientLArborescence() {
-        assertEquals("a/b", modelMediaContentRead.encode("/a//./../b"));
-        assertEquals("", modelMediaContentRead.encode("../.."));
     }
 }

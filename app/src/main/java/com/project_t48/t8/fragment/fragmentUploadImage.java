@@ -8,6 +8,7 @@ import androidx.work.ExistingWorkPolicy;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkManager;
 
+import com.project_t48.t8.fonction.fonctionAttachMedia;
 import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.service.serviceUploadFile;
 import com.projectt48.T6.enums.enumRefMedia;
@@ -19,30 +20,27 @@ import java.util.ArrayList;
 import java.util.UUID;
 
 /**
- * Dépose une image seule (photo de profil, fond de groupe) sur le serveur de ressources, hors de tout
- * message.
+ * Uploads a single image (profile photo, group background) to the resource server, outside any message.
  *
- * <p>Le chemin distant suit celui des médias de message : le serveur range ce qui est déposé dans
- * {@code RessourceUser/<idUser>/<dossier>/<nom>}, l'utilisateur étant celui du jeton de session. Le
- * nom du fichier distant est fixé par l'appelant, pour que l'adresse de l'image soit connue avant
- * même la fin du dépôt.
+ * <p>The remote path follows the one of the message media: the server stores what is uploaded under
+ * {@code RessourceUser/<idUser>/<dir>/<name>}, the user being the one of the session token. The name of
+ * the remote file is chosen by the caller, so that the address of the image is known before the upload
+ * ends. {@link #remotePath} computes it with the rule the upload applies to what it sends, so it is the
+ * path the server will answer.
  */
 public final class fragmentUploadImage {
-
-    /**
-     * La racine des ressources d'un utilisateur, comme pour les médias d'un message.
-     */
-    private static final String MAIN_DIR = "RessourceUser";
 
     private fragmentUploadImage() {
     }
 
     /**
-     * L'adresse, relative au serveur de ressources, d'un fichier déposé dans {@code dir}.
+     * The address, relative to the resource server, of a file uploaded to {@code dir}.
+     *
+     * @return the path, or {@code null} when nothing can be stored for these parts
      */
-    @NonNull
+    @Nullable
     public static String remotePath(@NonNull String idUser, @NonNull String dir, @NonNull String name) {
-        return MAIN_DIR + "/" + idUser + "/" + dir + "/" + name;
+        return fonctionAttachMedia.remotePath(idUser, dir, name);
     }
 
     /**

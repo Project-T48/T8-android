@@ -20,6 +20,7 @@ import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T6.enums.enumRefUserUpdate;
 import com.projectt48.T6.model.modelUserUpdate;
+import com.projectt48.T7.api.users;
 import com.projectt48.T7.records.result;
 
 import java.util.concurrent.TimeUnit;
@@ -36,19 +37,22 @@ import java.util.concurrent.TimeUnit;
  * <p>Un échec de réseau, de serveur ou de session se retente (avec le délai exponentiel de
  * WorkManager, en attendant une connexion). Une réponse du serveur qui refuse l'adresse ne se
  * retente pas : elle donnerait la même.
+ *
+ * <p>The path to record is the one the upload answered: WorkManager hands the output of the upload
+ * ({@link serviceUploadFile#OUTPUT_PATH}) to the work chained after it, and it replaces the path
+ * computed in advance that this work was built with (the two are the same unless the server decided
+ * otherwise, and then the server's is the one that exists). The server checks that a file is stored
+ * at the address: {@code fileNotFound} is a final answer here, see {@link #doWork}.
  */
 public class serviceLinkAvatar extends Worker {
 
     private static final String TAG = "serviceLinkAvatar";
 
     private static final String KEY_ID_USER = "idUser";
-    private static final String KEY_PATH = "path";
-
     /**
-     * Le code que {@code updateProfile} rend quand le serveur a enregistré la modification ; tout autre
-     * code ({@code valueRefused}, {@code userNoExist}, {@code refNoExist}) est un refus.
+     * Same key as the output of the upload work: the merged input carries the path the server answered.
      */
-    private static final String ACCEPTED = "true";
+    private static final String KEY_PATH = serviceUploadFile.OUTPUT_PATH;
 
     /**
      * Les essais avant d'abandonner : de 30 secondes à une demi-heure d'écart, soit une heure environ
@@ -97,12 +101,20 @@ public class serviceLinkAvatar extends Worker {
                 .updateProfile(idUser, enumRefUserUpdate.photo, path);
 
         if (outcome.successful()) {
-            if (ACCEPTED.equals(outcome.value())) {
+            if (users.UPDATE_ACCEPTED.equals(outcome.value())) {
                 applyLocally(idUser, path);
                 return Result.success();
             }
-            // le serveur a répondu et refuse : un nouvel essai recevrait la même réponse
-            Log.w(TAG, "photo de profil refusée par le serveur : " + outcome.value());
+            // The server answered and refuses: asking again gets the same answer. That holds for the
+            // address refused (valueRefused) and for fileNotFound: this work runs only after the upload
+            // succeeded, so a file the server does not find at the address it just answered means the
+            // storage lost it or the server is another one. Nothing to upload from here; the profile keeps
+            // its previous photo, and picking the photo again uploads it again.
+            if (users.UPDATE_FILE_NOT_FOUND.equals(outcome.value())) {
+                Log.w(TAG, "profile photo not recorded: the server finds no file at the uploaded address");
+            } else {
+                Log.w(TAG, "photo de profil refusée par le serveur : " + outcome.value());
+            }
             return Result.failure();
         }
 

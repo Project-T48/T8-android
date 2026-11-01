@@ -16,7 +16,9 @@ import androidx.work.WorkerParameters;
 import com.google.gson.Gson;
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
+import com.project_t48.t8.client.sessionExpiry;
 import com.project_t48.t8.client.sessionStorageAndroid;
+import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.fonctionAttachMedia;
 import com.project_t48.t8.fonction.fonctionProgressOkhttp;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
@@ -26,6 +28,8 @@ import com.projectt48.T6.model.modelKeyGroupUser;
 import com.projectt48.T6.model.modelMedia;
 import com.projectt48.T6.model.modelMediaSend;
 import com.projectt48.T6.model.modelMessageGroup;
+import com.projectt48.T7.api.resources;
+import com.projectt48.T7.records.uploadResult;
 
 import java.io.File;
 import java.io.IOException;
@@ -42,6 +46,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReferenceArray;
 
 import okhttp3.Call;
 import okhttp3.MediaType;
@@ -52,16 +57,29 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 
 /**
- * Dépose les fichiers d'un message, puis envoie le message une fois que tous sont arrivés.
+ * Uploads the files of a message to HiF's resource server, then sends the message once all of them
+ * have arrived.
  *
- * <p>Le travail reste vivant jusqu'à la fin des dépôts : {@code doWork} les attend. Il rendait avant
- * « succès » dès que les fils étaient lancés, le système pouvait alors arrêter le processus au
- * milieu d'un envoi, et le message partait au dernier fichier <em>lancé</em>, qu'il ait réussi ou
- * non — voire plusieurs fois.
+ * <p>The work stays alive until the uploads are over: {@code doWork} waits for them. It used to
+ * return "success" as soon as the threads were started; the system could then stop the process in the
+ * middle of an upload, and the message left on the last file <em>started</em>, whether it had
+ * succeeded or not, or even several times.
  *
- * <p>Ce qui règle le sort du message est le nombre de fichiers arrivés ({@link AtomicInteger}), pas
- * la position du dernier. Un échec ne l'envoie pas : il se retente, puis se signale à l'utilisateur
- * par une notification.
+ * <p>What decides the fate of the message is the number of files that arrived ({@link AtomicInteger}),
+ * not the position of the last one. A failure does not send it: it is retried, then reported to the
+ * user by a notification.
+ *
+ * <p><strong>What is sent.</strong> The folder and the file name go through the naming rule of the
+ * server ({@link resources#sanitizeDir}, {@link resources#sanitizeFileName}): the server never renames,
+ * it refuses a name it dislikes. The path announced to the other members is the one the server answers
+ * in its 200/201 body, stored in the work's payload file and used to announce the message.
+ *
+ * <p><strong>What is retried.</strong> The rule of the contract (see {@link UploadVerdict}): every 4xx
+ * and the 507 are permanent, so the work fails at once and tells the user why instead of trying three
+ * times; the 401 sends the user to the login screen and the work tries again afterwards (WorkManager
+ * back-off; there is no silent login because the application keeps no password); the 429 is retried
+ * with the same back-off (the delay of {@code Retry-After} is not honoured to the second: WorkManager
+ * has no per-attempt delay); the 500, the other 5xx and a network failure are retried.
  */
 public class serviceUploadFile extends Worker {
 
@@ -73,6 +91,14 @@ public class serviceUploadFile extends Worker {
      */
     private static final String KEY_PAYLOAD = "payload";
     private static final String DIRECTORY_PAYLOADS = "uploads";
+
+    /**
+     * Key of the output of a successful job that uploaded exactly one file: the path the server stored
+     * it under. WorkManager merges the output of a work into the input of the work chained after it,
+     * so the profile photo link ({@link serviceLinkAvatar}) records the path the server answered rather
+     * than the one computed in advance.
+     */
+    public static final String OUTPUT_PATH = "path";
 
     private static final String NOTIFICATION_CHANNEL_ID = "t8_upload";
     private static final AtomicInteger NOTIFICATION_IDS = new AtomicInteger(2000);
@@ -89,12 +115,22 @@ public class serviceUploadFile extends Worker {
 
     private static final String DEFAULT_MIME = "application/octet-stream";
 
+    /**
+     * How much of a success body is read: the answer is {@code {"path":...,"size":...}}, a few hundred bytes.
+     */
+    private static final long MAX_BODY_BYTES = 4096;
+
+    /**
+     * The size limit told to the user, in megabytes ({@link resources#DEFAULT_MAX_FILE_BYTES}).
+     */
+    private static final int MAX_FILE_MEGABYTES = (int) (resources.DEFAULT_MAX_FILE_BYTES / (1024 * 1024));
+
     private static final Gson GSON = new Gson();
 
     /**
      * Le sort d'un dépôt. Un échec définitif — dossier invalide, média sans chemin, fichier supprimé
-     * entre-temps — ne s'arrangera pas au second essai : il était pourtant retenté jusqu'à
-     * {@link #MAX_ATTEMPTS} fois, avec le délai exponentiel de WorkManager entre chaque.
+     * entre-temps, refus du serveur — ne s'arrangera pas au second essai : il était pourtant retenté
+     * jusqu'à {@link #MAX_ATTEMPTS} fois, avec le délai exponentiel de WorkManager entre chaque.
      */
     private enum Outcome {
         OK, RETRY, FAIL
@@ -108,6 +144,14 @@ public class serviceUploadFile extends Worker {
      * La session de chat du processus : le travail s'exécute sans écran, flux ouvert ou non.
      */
     private final ChatSession session = T8Context.session();
+
+    /**
+     * Why the first file that can never be sent was refused, and which file: the failure notification
+     * tells the user. Written by the upload threads, read after they are done.
+     */
+    private volatile UploadVerdict.Failure failure = UploadVerdict.Failure.NONE;
+    @Nullable
+    private volatile String failedName;
 
     public serviceUploadFile(@NonNull Context context, @NonNull WorkerParameters workerParams) {
         super(context, workerParams);
@@ -126,6 +170,12 @@ public class serviceUploadFile extends Worker {
          * Vrai quand tous les fichiers sont arrivés : un nouvel essai n'envoie plus que le message.
          */
         boolean uploaded;
+        /**
+         * The path the server answered for each media, in the order of {@link #medias}; set with
+         * {@link #uploaded}. An entry is {@code null} when the answer carried none: the computed path
+         * is used then. Absent from a payload written by an earlier version.
+         */
+        ArrayList<String> remotePaths;
     }
 
     /**
@@ -223,7 +273,21 @@ public class serviceUploadFile extends Worker {
         if (!sendMessage(job)) return giveUpOrRetry(file, job);
 
         file.delete();
-        return Result.success();
+        return Result.success(outputOf(job));
+    }
+
+    /**
+     * The output handed to the work chained after this one: the stored path of the single file, when
+     * there is exactly one.
+     */
+    @NonNull
+    private static Data outputOf(@NonNull payload job) {
+        final Data.Builder output = new Data.Builder();
+        if (job.medias.size() == 1 && job.remotePaths != null && job.remotePaths.size() == 1
+                && job.remotePaths.get(0) != null) {
+            output.putString(OUTPUT_PATH, job.remotePaths.get(0));
+        }
+        return output.build();
     }
 
     @NonNull
@@ -242,16 +306,31 @@ public class serviceUploadFile extends Worker {
     }
 
     /**
-     * Dépose tous les fichiers, quelques-uns à la fois, et attend la fin.
+     * Uploads every file, a few at a time, and waits for the end.
      *
-     * @return {@link Outcome#OK} si chaque fichier est arrivé, {@link Outcome#FAIL} si l'un ne peut
-     * jamais l'être, sinon {@link Outcome#RETRY}
+     * <p>What can never be sent is found before anything is sent: a file gone from the phone, a name
+     * or a folder that cannot be stored, a file above the size limit. The message would not be sent
+     * anyway, so the other files are not uploaded for nothing.
+     *
+     * @return {@link Outcome#OK} when every file arrived, {@link Outcome#FAIL} when one can never
+     * arrive, {@link Outcome#RETRY} otherwise. On {@link Outcome#OK} the paths the server answered are
+     * in {@code job.remotePaths}.
      */
     private Outcome uploadAll(@NonNull payload job) {
-        final String dir = sanitizeDir(job.dir);
-        if (dir.isEmpty()) return Outcome.FAIL;
+        final String dir = resources.sanitizeDir(job.dir);
+        if (dir.isEmpty()) {
+            refuse(UploadVerdict.Failure.REFUSED, null);
+            return Outcome.FAIL;
+        }
+        if (!allCanBeSent(job)) return Outcome.FAIL;
 
         final String token = new sessionStorageAndroid(getApplicationContext()).sessionToken();
+        if (token == null || token.isBlank()) {
+            // the session is gone (a 401 cleared the token) and the user has not logged in again yet: sending
+            // would only collect another 401, and send the user to the login screen once more
+            return Outcome.RETRY;
+        }
+
         final OkHttpClient client = new OkHttpClient.Builder()
                 .connectTimeout(20, TimeUnit.SECONDS)
                 .writeTimeout(20, TimeUnit.SECONDS)
@@ -261,21 +340,25 @@ public class serviceUploadFile extends Worker {
         final int total = job.medias.size();
         final AtomicInteger succeeded = new AtomicInteger();
         final AtomicInteger permanent = new AtomicInteger();
+        final AtomicReferenceArray<String> stored = new AtomicReferenceArray<>(total);
         final CountDownLatch finished = new CountDownLatch(total);
         final ExecutorService pool = Executors.newFixedThreadPool(Math.min(total, MAX_PARALLEL_UPLOADS));
 
         try {
-            for (modelMediaSend media : job.medias) {
+            for (int i = 0; i < total; i++) {
+                final int index = i;
+                final modelMediaSend media = job.medias.get(i);
                 pool.execute(() -> {
                     try {
-                        switch (upload(client, media, dir, token)) {
+                        switch (upload(client, media, index, dir, token, stored)) {
                             case OK -> succeeded.incrementAndGet();
                             case FAIL -> permanent.incrementAndGet();
                             case RETRY -> {
                             }
                         }
                     } catch (Exception e) {
-                        Log.w(TAG, "dépôt : " + e);
+                        // a network failure is an ordinary case: the file is tried again
+                        Log.w(TAG, "upload: " + e);
                     } finally {
                         finished.countDown();
                     }
@@ -291,24 +374,69 @@ public class serviceUploadFile extends Worker {
             pool.shutdownNow();
         }
         if (permanent.get() > 0) return Outcome.FAIL;
-        return succeeded.get() == total ? Outcome.OK : Outcome.RETRY;
+        if (succeeded.get() != total) return Outcome.RETRY;
+
+        final ArrayList<String> paths = new ArrayList<>(total);
+        for (int i = 0; i < total; i++) paths.add(stored.get(i));
+        job.remotePaths = paths;
+        return Outcome.OK;
     }
 
     /**
-     * Dépose un fichier.
-     *
-     * @return {@link Outcome#OK} si le serveur l'a accepté, {@link Outcome#FAIL} si le média n'a pas de
-     * fichier à déposer, sinon {@link Outcome#RETRY}
+     * Checks, before anything is sent, what no retry could change: every media has a file on the
+     * phone, a name the server can store, and a size within the limit. Records why when one does not.
      */
-    private Outcome upload(@NonNull OkHttpClient client, @NonNull modelMediaSend media,
-                           @NonNull String dir, @Nullable String token) throws IOException {
+    private boolean allCanBeSent(@NonNull payload job) {
+        for (modelMediaSend media : job.medias) {
+            final modelMedia selected = media.getMediaSelectedBrut();
+            if (selected == null || selected.getPath() == null) {
+                refuse(UploadVerdict.Failure.REFUSED, null);
+                return false;
+            }
+            final File file = new File(selected.getPath());
+            final String shown = selected.getName() != null ? selected.getName() : file.getName();
+            if (!file.isFile() || remoteNameOf(selected, file).isEmpty()) {
+                refuse(UploadVerdict.Failure.REFUSED, shown);
+                return false;
+            }
+            // a body far above the limit may end as a dropped connection instead of a 413: the size is
+            // checked here, against the limit HiF has by default
+            if (resources.isTooLarge(file.length())) {
+                refuse(UploadVerdict.Failure.TOO_LARGE, shown);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * The file name the server will store: the name of the media, made to follow the server's rule.
+     * Empty when nothing of it can be kept.
+     */
+    @NonNull
+    private static String remoteNameOf(@NonNull modelMedia selected, @NonNull File file) {
+        return resources.sanitizeFileName(selected.getName() != null ? selected.getName() : file.getName());
+    }
+
+    /**
+     * Uploads one file.
+     *
+     * @param index  the position of the media in the job: where the stored path is kept
+     * @param stored receives the path the server answered, at {@code index}, when the file is stored
+     * @return {@link Outcome#OK} when the server stored the file, {@link Outcome#FAIL} when it refused
+     * it for good, otherwise {@link Outcome#RETRY}
+     */
+    private Outcome upload(@NonNull OkHttpClient client, @NonNull modelMediaSend media, int index,
+                           @NonNull String dir, @NonNull String token,
+                           @NonNull AtomicReferenceArray<String> stored) throws IOException {
         final modelMedia selected = media.getMediaSelectedBrut();
         if (selected == null || selected.getPath() == null) return Outcome.FAIL;
 
         final File file = new File(selected.getPath());
         if (!file.isFile()) return Outcome.FAIL;
 
-        final String fileName = selected.getName() != null ? selected.getName() : file.getName();
+        final String shownName = selected.getName() != null ? selected.getName() : file.getName();
+        final String fileName = remoteNameOf(selected, file);
         final Context context = getApplicationContext();
         final NotificationManager notifications =
                 (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -320,10 +448,11 @@ public class serviceUploadFile extends Worker {
                 .setOnlyAlertOnce(true)
                 .setWhen(System.currentTimeMillis())
                 .setContentTitle(context.getString(R.string.upload_notification_title))
-                .setContentText(context.getString(R.string.upload_notification_text, fileName))
+                .setContentText(context.getString(R.string.upload_notification_text, shownName))
                 .setTicker("T8")
                 .setSmallIcon(R.drawable.attach_file);
 
+        // the part is named with the sanitised name: the server stores exactly this name
         final RequestBody body = new MultipartBody.Builder()
                 .setType(MultipartBody.FORM)
                 .addFormDataPart("dir", dir)
@@ -337,24 +466,88 @@ public class serviceUploadFile extends Worker {
             }
         };
 
-        final Request.Builder request = new Request.Builder()
-                .url(context.getString(R.string.url_first_contact).trim()
-                        + context.getString(R.string.entrySqluploadFileUser).trim())
+        final Request request = new Request.Builder()
+                .url(t8Client.resources(context).uploadUrl())
                 .header("Accept", "application/json")
-                .post(new fonctionProgressOkhttp(body, progress));
-        // le jeton de session, comme les autres appels de l'application (en-tête de T7)
-        if (token != null && !token.isBlank()) request.header("token", token);
+                .header(resources.TOKEN_HEADER, token)
+                .post(new fonctionProgressOkhttp(body, progress))
+                .build();
 
-        final Call call = client.newCall(request.build());
+        final Call call = client.newCall(request);
         calls.add(call);
+        final uploadResult result;
         try (Response response = call.execute()) {
-            // un code d'erreur n'est pas une exception pour OkHttp : sans ce contrôle, un dépôt
-            // refusé comptait comme réussi
-            return response.isSuccessful() ? Outcome.OK : Outcome.RETRY;
+            // an error code is not an exception for OkHttp: it is classified by the rule of the contract
+            final String answer = response.isSuccessful() ? response.peekBody(MAX_BODY_BYTES).string() : null;
+            result = resources.classifyUpload(response.code(), response.header("Retry-After"), answer);
         } finally {
             calls.remove(call);
             notifications.cancel(notificationId);
         }
+        return settle(result, shownName, dir, fileName, index, token, stored);
+    }
+
+    /**
+     * Applies the verdict on one answer: keeps the stored path, records the refusal, or asks the user
+     * to log in again.
+     */
+    private Outcome settle(@NonNull uploadResult result, @NonNull String shownName, @NonNull String dir,
+                           @NonNull String fileName, int index, @NonNull String sentToken,
+                           @NonNull AtomicReferenceArray<String> stored) {
+        final UploadVerdict verdict = UploadVerdict.of(result);
+        switch (verdict.step()) {
+            case OK:
+                stored.set(index, storedPath(result, dir, fileName));
+                return Outcome.OK;
+            case FAIL:
+                Log.w(TAG, "upload refused for good: HTTP " + result.status());
+                refuse(verdict.failure(), shownName);
+                return Outcome.FAIL;
+            default:
+                Log.w(TAG, "upload to be retried: HTTP " + result.status());
+                if (verdict.loginAgain()) sessionLost(sentToken);
+                return Outcome.RETRY;
+        }
+    }
+
+    /**
+     * The path the server stored the file under: its answer, which is the path to announce. When the
+     * answer carries none, the path computed with the same rule; when the two differ, the server's one
+     * wins and the difference is logged.
+     */
+    @Nullable
+    private static String storedPath(@NonNull uploadResult result, @NonNull String dir, @NonNull String fileName) {
+        final String computed = resources.userFilePath(fonctionUserPreferences.getIdUserCurrent(), dir, fileName);
+        final String answered = result.path();
+        if (answered == null) return computed;
+        if (computed != null && !computed.equals(answered)) {
+            Log.w(TAG, "the server stored the file under another path than the computed one");
+        }
+        return answered;
+    }
+
+    /**
+     * The server no longer knows the session (401). T7 forgets such a token and the application goes
+     * back to the login screen; the upload does the same, then waits for the next attempt, by which
+     * time the user has logged in again.
+     *
+     * <p>The token is cleared only if it is still the one that was sent: a login that already
+     * replaced it must not be undone.
+     */
+    private void sessionLost(@NonNull String sentToken) {
+        final Context context = getApplicationContext();
+        final sessionStorageAndroid storage = new sessionStorageAndroid(context);
+        if (sentToken.equals(storage.sessionToken())) storage.sessionToken(null);
+        sessionExpiry.handle(context);
+    }
+
+    /**
+     * Records why a file will never be sent; the first reason is the one told to the user.
+     */
+    private synchronized void refuse(@NonNull UploadVerdict.Failure why, @Nullable String name) {
+        if (failure != UploadVerdict.Failure.NONE) return;
+        failure = why;
+        failedName = name;
     }
 
     /**
@@ -371,26 +564,6 @@ public class serviceUploadFile extends Worker {
         final MediaType type = mime != null ? MediaType.parse(mime) : null;
         final MediaType fallback = MediaType.parse(DEFAULT_MIME);
         return type != null ? type : fallback;
-    }
-
-    /**
-     * Le dossier distant tel que le serveur le recevra : des segments simples, séparés par une barre
-     * oblique. Un segment vide ou fait de points ({@code ..}) est écarté et tout caractère hors
-     * lettres, chiffres, point, tiret et soulignement devient un soulignement, de sorte qu'aucune
-     * valeur ne remonte l'arborescence ou ne désigne un chemin absolu.
-     */
-    @NonNull
-    static String sanitizeDir(@Nullable String dir) {
-        if (dir == null) return "";
-
-        final StringBuilder clean = new StringBuilder();
-        for (String segment : dir.split("[/\\\\]")) {
-            final String safe = segment.replaceAll("[^A-Za-z0-9._-]", "_");
-            if (safe.isEmpty() || safe.matches("\\.+")) continue;
-            if (clean.length() > 0) clean.append('/');
-            clean.append(safe);
-        }
-        return clean.toString();
     }
 
     /**
@@ -418,9 +591,9 @@ public class serviceUploadFile extends Worker {
         message.setKeyMessage(messageKey);
         // le message qui remplace l'annonce de saisie chez les autres membres : sans ses médias, la ligne
         // du chat se vidait à l'arrivée du message et l'image n'apparaissait qu'à la prochaine ouverture du groupe.
-        // L'adresse est la distante, comme dans l'annonce faite avant le dépôt : le fichier y est arrivé maintenant
+        // The address is the one the server answered for each file (the computed one when it said nothing)
         message.setMediaSends(fonctionAttachMedia.announcedMedias(message.getIdUser(), job.idGroup,
-                job.idMessage, job.medias));
+                job.idMessage, job.medias, job.remotePaths));
         webSocketHiF.sendMsgMessage(message);
         return true;
     }
@@ -436,7 +609,9 @@ public class serviceUploadFile extends Worker {
     }
 
     /**
-     * Dit à l'utilisateur que l'envoi a échoué : le message n'est pas parti.
+     * Tells the user the upload failed: the message was not sent. When the reason is known (a file too
+     * large, a type that is not stored, a full quota...) the notification says it, with the name of the
+     * file it is about.
      */
     private void notifyFailure(@Nullable payload job) {
         final Context context = getApplicationContext();
@@ -444,10 +619,12 @@ public class serviceUploadFile extends Worker {
                 (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         ensureChannel(notifications);
 
-        final String name = job != null && job.medias != null && !job.medias.isEmpty()
-                && job.medias.get(0).getMediaSelectedBrut() != null
-                ? job.medias.get(0).getMediaSelectedBrut().getName() : null;
-        final String error = context.getString(R.string.error_text_inconnue).trim();
+        String name = failedName;
+        if (name == null && job != null && job.medias != null && !job.medias.isEmpty()
+                && job.medias.get(0).getMediaSelectedBrut() != null) {
+            name = job.medias.get(0).getMediaSelectedBrut().getName();
+        }
+        final String error = failureText(context, failure);
         final String text = name != null ? context.getString(R.string.upload_failed_named, name, error) : error;
         notifications.notify(NOTIFICATION_IDS.incrementAndGet(),
                 new NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID)
@@ -457,5 +634,26 @@ public class serviceUploadFile extends Worker {
                         .setContentText(text)
                         .setSmallIcon(R.drawable.attach_file)
                         .build());
+    }
+
+    /**
+     * What the user reads for a failure: the reason when it is known, the generic error otherwise.
+     */
+    @NonNull
+    private static String failureText(@NonNull Context context, @NonNull UploadVerdict.Failure failure) {
+        switch (failure) {
+            case TOO_LARGE:
+                return context.getString(R.string.upload_error_too_large, MAX_FILE_MEGABYTES);
+            case TOO_LARGE_ON_SERVER:
+                return context.getString(R.string.upload_error_too_large_server);
+            case UNSUPPORTED_TYPE:
+                return context.getString(R.string.upload_error_type);
+            case QUOTA:
+                return context.getString(R.string.upload_error_quota);
+            case REFUSED:
+                return context.getString(R.string.upload_error_refused);
+            default:
+                return context.getString(R.string.error_text_inconnue).trim();
+        }
     }
 }

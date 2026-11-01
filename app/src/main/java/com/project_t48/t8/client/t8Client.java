@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T7.api.clientT7;
+import com.projectt48.T7.api.resources;
 
 /**
  * Le client de HiF, monté une fois pour toute l'application.
@@ -64,5 +65,14 @@ public final class t8Client {
             }
         }
         return current.client();
+    }
+
+    /**
+     * The files of HiF's resource server, on the same base address as every other call: the one place
+     * the application takes that address from. Pure, so it is safe to call on the main thread.
+     */
+    @NonNull
+    public static resources resources(@NonNull Context context) {
+        return get(context).resources();
     }
 }

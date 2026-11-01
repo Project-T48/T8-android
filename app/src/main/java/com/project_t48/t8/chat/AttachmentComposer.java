@@ -285,20 +285,25 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             return;
         }
         final String subDir = fonctionAttachMedia.subDir(idGroup, idMessage);
+        // deux fichiers de même nom (deux « image.jpg » de dossiers différents) auraient le même chemin
+        // distant et le second écraserait le premier : les noms deviennent distincts ICI, avant l'annonce,
+        // l'enregistrement, le dépôt et le lecteur des autres membres, qui tirent tous le chemin du nom.
+        // Les copies remplacent la liste de l'écran de saisie pour toute la suite de l'envoi.
+        final ArrayList<modelMediaSend> named = fonctionAttachMedia.withUniqueNames(medias);
 
         modelMessageGroup message = new modelMessageGroup();
         message.setIdGroup(idGroup);
         message.setIdMessage(idMessage);
         // une copie à l'adresse distante : les objets de l'écran de saisie portent le chemin local, que le
         // dépôt lit et que la réduction d'image modifie sur un autre fil pendant que le flux les sérialise
-        message.setMediaSends(fonctionAttachMedia.announcedMedias(userId, idGroup, idMessage, medias));
+        message.setMediaSends(fonctionAttachMedia.announcedMedias(userId, idGroup, idMessage, named));
         message.setIdUser(userId);
         message.setDate(System.currentTimeMillis());
         message.setMessage(null);
         message.setKeyMessage(key.getPresCall());
         webSocketHiF.sendMsgMessage(message);
 
-        new fonctionAttachMedia(ctx, session, message, subDir, medias).send();
+        new fonctionAttachMedia(ctx, session, message, subDir, named).send();
         listener.onMediaMessageSent(idGroup, userId, idMessage);
     }
 

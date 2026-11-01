@@ -44,7 +44,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.io.Serializable;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -175,7 +174,7 @@ public class fonctionUserPreferences {
      *
      * @param removeOldData conservé pour les appelants : l'ancien contenu est toujours remplacé
      */
-    private static void writeObjectFormatJSON(@NonNull enumRefKeyCommon key, Serializable object, boolean removeOldData) {
+    private static void writeObjectFormatJSON(@NonNull enumRefKeyCommon key, Object object, boolean removeOldData) {
         fileLock.writeLock().lock();
         try {
             if (SECRET_KEYS.contains(key)) {

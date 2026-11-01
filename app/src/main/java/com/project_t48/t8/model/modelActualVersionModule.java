@@ -1,9 +1,12 @@
 package com.project_t48.t8.model;
 
-import java.io.Serializable;
-
-public class modelActualVersionModule implements Serializable {
-    int versionNew = 0, versionCircle = 0, versionT8 = 0;
+/**
+ * Les numéros de version des modules que l'application a chargés : les nouveautés, les cercles, et l'application
+ * elle-même. Rangé en JSON par {@code fonctionUserPreferences} : les noms des champs sont ceux du fichier, ils
+ * ne changent pas.
+ */
+public class modelActualVersionModule {
+    private int versionNew = 0, versionCircle = 0, versionT8 = 0;
 
     public int getVersionNew() {
         return versionNew;

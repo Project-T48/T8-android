@@ -1,8 +1,6 @@
 package com.project_t48.t8.service;
 
 import static android.app.PendingIntent.FLAG_IMMUTABLE;
-import static com.project_t48.t8.model.modelCommonWs.addUserReported;
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
 
 import android.annotation.SuppressLint;
 import android.app.NotificationChannel;
@@ -37,7 +35,7 @@ import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfaceNotificationWs;
-import com.project_t48.t8.model.modelCommonWs;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelReportedWsResponse;
 import com.projectt48.T6.model.modelUserUpdate;
 import com.project_t48.t8.webSocket.webSocketHiF;
@@ -77,6 +75,10 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
     /**
      * The Service running notification id.
      */
+    /**
+     * La session de chat du processus : les signalements reçus du flux y sont rangés, les profils lus.
+     */
+    private final ChatSession session = T8Context.session();
     private final String Service_Running_Notification_ID = "t8_937";
     /**
      * The Final id service.
@@ -242,7 +244,7 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
             // un signalement sans contenu, ou sans utilisateur signalé, n'a rien à afficher
             if (report != null && report.getRefReport() != null && report.getReportedUser() != null) {
                 if (report.getRefReport() == enumRefReport.user) {
-                    addUserReported(report.getReportedUser());
+                    session.reports().put(report.getReportedUser());
 
                     String idUser = fonctionUserPreferences.getIdUserCurrent();
                     String textMessage;
@@ -254,7 +256,7 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
                         // le profil se demande hors du fil du flux, qui ne peut pas attendre la
                         // réponse ; l'affichage, lui, revient sur le fil d'affichage
                         t8Call.run(() -> {
-                            final var reportedUser = getUserService(idReported);
+                            final var reportedUser = session.users().await(idReported);
                             final String text = context.getString(R.string.reported_other_user,
                                     reportedUser != null ? reportedUser.getName() : "");
                             fonctionCallHandlerSecure.runOnUiThread(() ->
@@ -262,7 +264,7 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
                         });
                     } else {
                         // on regarde combient de signalement possede  l'user en ajoutant son signalement a la liste
-                        final int banHours = fonctionUser.timeReported(modelCommonWs.getReportModelIdUser(fonctionUserPreferences.getIdUserCurrent()));
+                        final int banHours = fonctionUser.timeReported(session.reports().find(fonctionUserPreferences.getIdUserCurrent()));
 
                         // sans le nom du signaleur ; la durée suit désormais la phrase qui l'annonce
                         textMessage = ReportedText.exit(StringSource.of(context), banHours);

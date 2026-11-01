@@ -20,7 +20,7 @@ import com.project_t48.t8.client.sessionStorageAndroid;
 import com.project_t48.t8.fonction.fonctionAttachMedia;
 import com.project_t48.t8.fonction.fonctionProgressOkhttp;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.model.modelCommonWs;
+import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T6.model.modelKeyGroupUser;
 import com.projectt48.T6.model.modelMedia;
@@ -104,6 +104,10 @@ public class serviceUploadFile extends Worker {
      * Les appels en vol, pour les couper si le système arrête le travail.
      */
     private final CopyOnWriteArrayList<Call> calls = new CopyOnWriteArrayList<>();
+    /**
+     * La session de chat du processus : le travail s'exécute sans écran, flux ouvert ou non.
+     */
+    private final ChatSession session = T8Context.session();
 
     public serviceUploadFile(@NonNull Context context, @NonNull WorkerParameters workerParams) {
         super(context, workerParams);
@@ -403,7 +407,7 @@ public class serviceUploadFile extends Worker {
         final modelKeyGroupUser key = fonctionUserPreferences.getCommonKey(job.idGroup);
         final String messageKey = key != null ? key.getMessageKey() : null;
         if (messageKey == null || messageKey.isEmpty()
-                || !modelCommonWs.isReady() || !modelCommonWs.isGroupReady(job.idGroup)) return false;
+                || !session.isStreamOpen() || !session.isGroupReady(job.idGroup)) return false;
 
         final modelMessageGroup message = new modelMessageGroup();
         message.setIdGroup(job.idGroup);

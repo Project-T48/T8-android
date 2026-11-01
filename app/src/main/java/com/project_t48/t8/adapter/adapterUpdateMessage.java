@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapterFragment.EditHistoryHolder;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUpdateMessage;
 
@@ -27,16 +28,19 @@ import java.util.List;
 public class adapterUpdateMessage extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     private final Context context;
+    private final ChatSession session;
     private final modelMessageGroup message;
 
     /**
      * Instantiates a new Adapter message group.
      *
      * @param context the context
+     * @param session la session de chat, d'où l'avatar de l'auteur
      * @param message le message dont l'historique s'affiche
      */
-    public adapterUpdateMessage(Context context, @NonNull modelMessageGroup message) {
+    public adapterUpdateMessage(Context context, @NonNull ChatSession session, @NonNull modelMessageGroup message) {
         this.context = context;
+        this.session = session;
         this.message = message;
     }
 
@@ -72,7 +76,7 @@ public class adapterUpdateMessage extends RecyclerView.Adapter<RecyclerView.View
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         final View view = LayoutInflater.from(context).inflate(R.layout.item_message_out, parent, false);
-        return new EditHistoryHolder(view, context);
+        return new EditHistoryHolder(view, context, session);
     }
 
     /**

@@ -19,6 +19,7 @@ import androidx.fragment.app.Fragment;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
+import com.project_t48.t8.T8Context;
 import com.project_t48.t8.activity.activityPermission;
 import com.project_t48.t8.databinding.FragmentNewGroupBinding;
 import com.project_t48.t8.fonction.ChosenImage;
@@ -106,7 +107,7 @@ public class NewGroupFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        final NewGroupPreview preview = new NewGroupPreview(views.demoNewGroup, requireContext());
+        final NewGroupPreview preview = new NewGroupPreview(views.demoNewGroup, requireContext(), T8Context.session());
         bindFields(preview);
         bindMedia();
         bindValidation();

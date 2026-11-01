@@ -1,7 +1,5 @@
 package com.project_t48.t8.adapterFragment;
 
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
-
 import android.content.Context;
 import android.view.View;
 
@@ -18,6 +16,7 @@ import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionPagerIndicator;
 import com.project_t48.t8.fonction.fonctionPreCachingLayoutManager;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
 
@@ -35,11 +34,12 @@ public final class MediaMessageHolder extends MessageRowHolder {
     private final fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat;
     private final modelGroup currentGroup;
 
-    public MediaMessageHolder(@NonNull View itemView, @NonNull Context context, boolean mine,
+    public MediaMessageHolder(@NonNull View itemView, @NonNull Context context, @NonNull ChatSession session,
+                              boolean mine,
                               fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat,
                               adapterInternalItemMessage.inflaterContentMedia inflaterContentMedia,
                               modelGroup currentGroup) {
-        super(itemView, context, mine,
+        super(itemView, context, session, mine,
                 itemView.findViewById(R.id.layoutTime_for_media_content),
                 itemView.findViewById(R.id.layout_creator_for_media_content),
                 itemView.findViewById(R.id.txtInfo_creator_for_media_content),
@@ -86,7 +86,7 @@ public final class MediaMessageHolder extends MessageRowHolder {
 
     public void bind(@NonNull modelMessageGroup item, @Nullable modelMessageGroup previous, int position) {
         // l'auteur peut être encore inconnu : la ligne s'affiche sans son avatar, le profil est demandé au passage
-        getUserService(item.getIdUser());
+        session.users().await(item.getIdUser());
         final String day = dayOf(item.getDate());
         final String previousDay = previous != null ? dayOf(previous.getDate()) : null;
 
@@ -97,7 +97,7 @@ public final class MediaMessageHolder extends MessageRowHolder {
         } else {
             textView.setText(item.getUpdates().get(item.getUpdates().size() - 1).getNewMessage());
         }
-        lineView.setOnClickListener(view -> MessageRowRules.openInfo(context, itemView,
+        lineView.setOnClickListener(view -> MessageRowRules.openInfo(session, context, itemView,
                 listenerActionButtonChat, currentGroup, item));
 
         playEnter(item);

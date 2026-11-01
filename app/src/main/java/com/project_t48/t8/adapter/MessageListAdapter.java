@@ -2,9 +2,6 @@ package com.project_t48.t8.adapter;
 
 import static com.projectt48.T6.enums.enumWs.notificationMessageWs;
 import static com.projectt48.T6.enums.enumWs.presCallMessageWs;
-import static com.project_t48.t8.model.modelCommonWs.addMessageToGroup;
-import static com.project_t48.t8.model.modelCommonWs.getMapMessageGroups;
-import static com.project_t48.t8.model.modelCommonWs.setUserService;
 
 import android.content.Context;
 import android.os.Handler;
@@ -30,6 +27,7 @@ import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionTimeDisplay;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
 
@@ -67,6 +65,10 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
     private final Context context;
     /**
+     * La session de chat : les messages du groupe, les profils des auteurs et leurs avatars.
+     */
+    private final ChatSession session;
+    /**
      * Le groupe affiché, ou {@code null} : l'adaptateur lit ses messages dans la table du flux.
      */
     private final Supplier<modelGroup> currentGroup;
@@ -83,17 +85,19 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
      * Instantiates a new Adapter message group.
      *
      * @param context                  the context
+     * @param session                  la session de chat
      * @param currentGroup             le groupe affiché, ou {@code null}
      * @param expiry                   la durée d'affichage des messages, partagée avec le minuteur des lignes
      * @param inflaterContentMedia     the inflater content media
      * @param listenerActionButtonChat the listener action button chat
      * @param messagesContainer        the messages container
      */
-    public MessageListAdapter(Context context, Supplier<modelGroup> currentGroup,
+    public MessageListAdapter(Context context, @NonNull ChatSession session, Supplier<modelGroup> currentGroup,
                                @NonNull MessageExpiry expiry,
                                adapterInternalItemMessage.inflaterContentMedia inflaterContentMedia,
                                fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat,
                                @NonNull RecyclerView messagesContainer) {
+        this.session = session;
         this.currentGroup = currentGroup;
         this.expiry = expiry;
         this.inflaterContentMedia = inflaterContentMedia;
@@ -131,7 +135,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     @Nullable
     private ArrayList<modelMessageGroup> messages() {
         final modelGroup group = currentGroup.get();
-        return group != null && group.getIdGroup() != null ? getMapMessageGroups(group.getIdGroup()) : null;
+        return group != null && group.getIdGroup() != null ? session.groups().messages(group.getIdGroup()) : null;
     }
 
     @Nullable
@@ -215,16 +219,16 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             }
             case MEDIA_OUT, MEDIA_IN -> {
                 final View view = inflater.inflate(R.layout.item_message_group_media_content, parent, false);
-                return new MediaMessageHolder(view, context, type == RowType.MEDIA_OUT, listenerActionButtonChat,
+                return new MediaMessageHolder(view, context, session, type == RowType.MEDIA_OUT, listenerActionButtonChat,
                         inflaterContentMedia, currentGroup.get());
             }
             case TYPING_OUT, TYPING_IN -> {
                 final boolean mine = type == RowType.TYPING_OUT;
-                return new TypingRowHolder(inflateSide(inflater, parent, mine), context, mine);
+                return new TypingRowHolder(inflateSide(inflater, parent, mine), context, session, mine);
             }
             case TEXT_OUT, TEXT_IN -> {
                 final boolean mine = type == RowType.TEXT_OUT;
-                return new TextMessageHolder(inflateSide(inflater, parent, mine), context, mine,
+                return new TextMessageHolder(inflateSide(inflater, parent, mine), context, session, mine,
                         listenerActionButtonChat, currentGroup.get());
             }
             default -> throw new IllegalStateException("Unexpected value: " + type);
@@ -319,7 +323,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         // la liste et ses annonces changent d'un seul tenant, sur le fil d'affichage : annoncer
         // depuis un autre fil laissait RecyclerView compter autre chose que l'adaptateur
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            final ArrayList<modelMessageGroup> list = getMapMessageGroups(idGroup);
+            final ArrayList<modelMessageGroup> list = session.groups().messages(idGroup);
             if (list != null) {
                 final List<MessageListModel.Change> changes = MessageListModel.addAll(list, toAdd, reverseOrder);
                 // la liste affichée est celle du groupe courant : si l'écran en montre déjà un autre,
@@ -342,7 +346,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         // la liste et l'annonce du retrait vont ensemble, sur le fil d'affichage : le fil brut qui
         // faisait ce travail modifiait la liste pendant que RecyclerView la lisait
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            final ArrayList<modelMessageGroup> messages = getMapMessageGroups(idGroup);
+            final ArrayList<modelMessageGroup> messages = session.groups().messages(idGroup);
             if (messages == null) return;
 
             final List<MessageListModel.Change> changes = MessageListModel.removePresence(messages, idUser);
@@ -403,12 +407,12 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
      * de 5 s par auteur — suivi d'un téléchargement qui rafraîchissait les lignes de l'auteur ; une
      * seule demande groupée suffit.
      */
-    private static void requestAuthors(@NonNull Collection<String> idUsers) {
+    private void requestAuthors(@NonNull Collection<String> idUsers) {
         final ArrayList<String> ids = new ArrayList<>();
         for (String idUser : idUsers) {
             if (idUser != null) ids.add(idUser);
         }
-        if (!ids.isEmpty()) setUserService(ids);
+        if (!ids.isEmpty()) session.users().request(ids);
     }
 
     /**
@@ -417,13 +421,13 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
      */
     private void insertMessage(@NonNull RecyclerView parent, @NonNull String idGroup,
                                @NonNull modelMessageGroup message, boolean reverseOrder) {
-        final ArrayList<modelMessageGroup> list = getMapMessageGroups(idGroup);
+        final ArrayList<modelMessageGroup> list = session.groups().messages(idGroup);
         if (list == null) return;
 
         // l'écran montre peut-être un autre groupe depuis l'arrivée du message : rien à annoncer alors,
         // et seul un vrai message est gardé pour l'affichage futur
         if (!idGroup.equals(currentIdGroup())) {
-            if (message.getTagMessage() == notificationMessageWs) addMessageToGroup(idGroup, reverseOrder, message);
+            if (message.getTagMessage() == notificationMessageWs) session.groups().addMessage(idGroup, reverseOrder, message);
             return;
         }
 

@@ -1,7 +1,5 @@
 package com.project_t48.t8.profile;
 
-import static com.project_t48.t8.model.modelCommonWs.isReady;
-
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Rect;
@@ -25,6 +23,7 @@ import com.project_t48.t8.databinding.ContentBlockModifUserBinding;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T6.enums.enumRefUserUpdate;
 import com.projectt48.T6.model.modelUserUpdate;
@@ -52,16 +51,23 @@ public final class ModifyUserPopup {
 
     @NonNull
     private final View anchor;
+    /**
+     * La session de chat : elle dit si le flux est ouvert, sans quoi la modification ne partirait pas.
+     */
+    @NonNull
+    private final ChatSession session;
     @Nullable
     private PopupWindow window;
     @Nullable
     private ContentBlockModifUserBinding views;
 
     /**
-     * @param anchor la vue qui porte la fenêtre : elle se pose à son angle haut-gauche
+     * @param anchor  la vue qui porte la fenêtre : elle se pose à son angle haut-gauche
+     * @param session la session de chat du processus
      */
-    public ModifyUserPopup(@NonNull View anchor) {
+    public ModifyUserPopup(@NonNull View anchor, @NonNull ChatSession session) {
         this.anchor = anchor;
+        this.session = session;
     }
 
     /**
@@ -165,7 +171,7 @@ public final class ModifyUserPopup {
     @Nullable
     private ContentBlockModifUserBinding open() {
         if (!anchor.isAttachedToWindow()) return null;
-        if (!isReady()) {
+        if (!session.isStreamOpen()) {
             new fonctionT8Dialog(anchor.getContext()).popupInfo(R.string.error_service_missing_title,
                     R.string.error_service_missing_profile, false).show();
             return null;

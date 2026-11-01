@@ -53,6 +53,7 @@ import androidx.media3.ui.PlayerView;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
 import com.project_t48.t8.R;
+import com.project_t48.t8.T8Context;
 import com.project_t48.t8.activity.activityFirst;
 import com.project_t48.t8.adapter.adapterListError;
 import com.project_t48.t8.adapter.adapterPickerColor;
@@ -69,6 +70,7 @@ import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.project_t48.t8.model.modelPublicInfo;
 import com.project_t48.t8.model.modelReportedWsRequest;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelUserWs;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
@@ -89,6 +91,11 @@ public class fonctionT8Dialog extends AppCompatActivity {
      * The Context.
      */
     private final Context context;
+    /**
+     * La session de chat du processus : les fiches publiques y lisent profils, expulsions et avatars. Le
+     * dialogue se crée à la demande, à tout endroit de l'application ; c'est ici que la session lui est donnée.
+     */
+    private final ChatSession session = T8Context.session();
     /**
      * The Builder.
      */
@@ -336,7 +343,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         popupWindow.setAttachedInDecor(true);
         popupWindow.setFocusable(true);
         userImage = view.findViewById(R.id.imageUserGroup);
-        UserAvatarLoader.load(userImage, userGroup, 100);
+        UserAvatarLoader.load(session.avatars(), userImage, userGroup, 100);
 
         WindowManager wm = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
         Display display = wm.getDefaultDisplay();
@@ -373,7 +380,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
             infos.add(new modelPublicInfo(userWs, userGroup, message, group, modelPublicInfo.Message));
         }
 
-        vpPager.setAdapter(new PublicInfoAdapter(infos, listenerActionButtonChat));
+        vpPager.setAdapter(new PublicInfoAdapter(infos, listenerActionButtonChat, session));
         modificationInterface.createDot(0, infos.size(), dotContainer);
 
         vpPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
@@ -409,8 +416,8 @@ public class fonctionT8Dialog extends AppCompatActivity {
     public void actionReport(@NonNull modelPublicInfo info) {
 //on verifie que l'user ne tente pas de signaler le group / media / user ayant un cercle superieur a lui
         // on on recupere le cercle de chague user puis on verifie le lawn level des users
-        modelCircle circleUserRequest = new fonctionCompilCircleRule(info.getUserWs().getIdUser(), null).getActualCircle();
-        modelCircle circleUserReport = new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getActualCircle();
+        modelCircle circleUserRequest = new fonctionCompilCircleRule(session, info.getUserWs().getIdUser(), null).getActualCircle();
+        modelCircle circleUserReport = new fonctionCompilCircleRule(session, info.getUserInfo().getIdUser(), null).getActualCircle();
 
         String idReport;
         enumRefReport nameOfModule;

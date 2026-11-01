@@ -12,10 +12,11 @@ import androidx.work.OneTimeWorkRequest;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 
+import com.project_t48.t8.T8Context;
 import com.project_t48.t8.client.sessionExpiry;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.model.modelCommonWs;
+import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T6.enums.enumRefUserUpdate;
 import com.projectt48.T6.model.modelUserUpdate;
@@ -55,6 +56,11 @@ public class serviceLinkAvatar extends Worker {
      */
     private static final int MAX_ATTEMPTS = 8;
     private static final long BACKOFF_SECONDS = 30;
+
+    /**
+     * La session de chat du processus : le travail s'exécute sans écran, flux ouvert ou non.
+     */
+    private final ChatSession session = T8Context.session();
 
     public serviceLinkAvatar(@NonNull Context context, @NonNull WorkerParameters workerParams) {
         super(context, workerParams);
@@ -118,15 +124,15 @@ public class serviceLinkAvatar extends Worker {
      * <p>Le flux n'est pas attendu : sans lui, les autres apprendront la nouvelle photo avec le profil
      * du compte, que le serveur sert déjà à jour.
      */
-    private static void applyLocally(@NonNull String idUser, @NonNull String path) {
+    private void applyLocally(@NonNull String idUser, @NonNull String path) {
         final modelUserUpdate update = new modelUserUpdate();
         update.setIdUser(idUser);
         update.setRefUpdate(enumRefUserUpdate.photo);
         update.setValueUpdate(path);
-        fonctionUserPreferences.updateUser(idUser, update);
+        fonctionUserPreferences.updateUser(session, idUser, update);
 
         final String key = fonctionUserPreferences.getPrivateKeyUser().getKeyUpdate();
-        if (modelCommonWs.isReady() && key != null && !key.isEmpty()) {
+        if (session.isStreamOpen() && key != null && !key.isEmpty()) {
             update.setKeyForUpdate(key);
             webSocketHiF.sendMsgUpdateUser(update);
         }

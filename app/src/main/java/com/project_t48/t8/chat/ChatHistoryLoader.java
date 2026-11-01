@@ -1,7 +1,5 @@
 package com.project_t48.t8.chat;
 
-import static com.project_t48.t8.model.modelCommonWs.getMapMessageGroups;
-
 import android.content.Context;
 import android.util.Log;
 
@@ -18,6 +16,7 @@ import com.project_t48.t8.fonction.fonctionLoadMessages;
 import com.project_t48.t8.fonction.fonctionLoadUsers;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.interfaces.interfaceOnLoadMoreListener;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelRequestGroup;
@@ -51,6 +50,10 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
         }
     };
 
+    /**
+     * La session de chat : la liste des messages du groupe, et les profils des auteurs qui arrivent.
+     */
+    private final ChatSession session;
     private final RecyclerView messagesContainer;
     private final Supplier<modelGroup> currentGroup;
     private final Supplier<MessageListAdapter> adapterSource;
@@ -61,14 +64,17 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
     private volatile Context context;
 
     /**
+     * @param session           la session de chat
      * @param messagesContainer la liste des messages, où la ligne d'attente est annoncée
      * @param currentGroup      le groupe affiché, ou {@code null}
      * @param adapter           l'adaptateur de la liste, ou {@code null} tant qu'il n'existe pas
      */
-    public ChatHistoryLoader(@NonNull Context context, @NonNull RecyclerView messagesContainer,
+    public ChatHistoryLoader(@NonNull Context context, @NonNull ChatSession session,
+                             @NonNull RecyclerView messagesContainer,
                              @NonNull Supplier<modelGroup> currentGroup,
                              @NonNull Supplier<MessageListAdapter> adapter) {
         this.context = context;
+        this.session = session;
         this.messagesContainer = messagesContainer;
         this.currentGroup = currentGroup;
         this.adapterSource = adapter;
@@ -117,14 +123,14 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
         final ArrayList<String> authors = MessageMerge.authorsOf(received);
         if (!authors.isEmpty()) {
             try {
-                new fonctionLoadUsers(ctx, IGNORE_PROFILES, authors, idGroup).send();
+                new fonctionLoadUsers(ctx, session, IGNORE_PROFILES, authors, idGroup).send();
             } catch (RuntimeException e) {
                 // un profil manquant ne doit pas empêcher d'afficher la page : l'erreur se lit au journal
                 Log.w(TAG, "profils des auteurs non demandés", e);
             }
         }
 
-        final ArrayList<modelMessageGroup> current = getMapMessageGroups(idGroup);
+        final ArrayList<modelMessageGroup> current = session.groups().messages(idGroup);
         if (received == null || current == null) {
             fonctionSnackBarService.make(ctx, ctx.getResources().getString(R.string.error_load_message_title), Snackbar.LENGTH_LONG).show();
             adapter.removeReload();

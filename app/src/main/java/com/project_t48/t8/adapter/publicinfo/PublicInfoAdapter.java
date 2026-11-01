@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.model.modelPublicInfo;
+import com.project_t48.t8.session.ChatSession;
 
 import java.util.List;
 
@@ -27,11 +28,18 @@ public class PublicInfoAdapter extends RecyclerView.Adapter<PublicInfoHolder> {
      */
     @Nullable
     private final fonctionT8Dialog.ListenerActionButtonChat listener;
+    /**
+     * La session de chat, donnée à chaque page : profils, expulsions, groupes connectés, avatars.
+     */
+    @NonNull
+    private final ChatSession session;
 
     public PublicInfoAdapter(@NonNull List<modelPublicInfo> infos,
-                             @Nullable fonctionT8Dialog.ListenerActionButtonChat listener) {
+                             @Nullable fonctionT8Dialog.ListenerActionButtonChat listener,
+                             @NonNull ChatSession session) {
         this.infos = infos;
         this.listener = listener;
+        this.session = session;
     }
 
     @Override
@@ -44,13 +52,13 @@ public class PublicInfoAdapter extends RecyclerView.Adapter<PublicInfoHolder> {
     public PublicInfoHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         switch (viewType) {
             case modelPublicInfo.User:
-                return PublicInfoUserHolder.create(parent);
+                return PublicInfoUserHolder.create(parent, session);
             case modelPublicInfo.Group:
-                return PublicInfoGroupHolder.create(parent);
+                return PublicInfoGroupHolder.create(parent, session);
             case modelPublicInfo.UserGroup:
-                return PublicInfoUserInGroupHolder.create(parent);
+                return PublicInfoUserInGroupHolder.create(parent, session);
             case modelPublicInfo.Message:
-                return PublicInfoMessageHolder.create(parent, listener);
+                return PublicInfoMessageHolder.create(parent, listener, session);
             default:
                 // un onCreateViewHolder ne rend jamais null : RecyclerView lève sinon une erreur sans cause
                 throw new IllegalArgumentException("viewType " + viewType);

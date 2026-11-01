@@ -1,7 +1,5 @@
 package com.project_t48.t8.activity;
 
-import static com.project_t48.t8.model.modelCommonWs.getReportModelIdUser;
-
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -19,6 +17,7 @@ import androidx.fragment.app.FragmentManager;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
+import com.project_t48.t8.T8Context;
 import com.project_t48.t8.client.sessionLogout;
 import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
@@ -37,6 +36,7 @@ import com.project_t48.t8.interfaces.interfaceUpdateActivity;
 import com.projectt48.T6.model.modelUserUpdate;
 import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
+import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.shell.BackPressRule;
 import com.project_t48.t8.shell.DrawerController;
 import com.project_t48.t8.shell.InfoBannerController;
@@ -54,6 +54,10 @@ import com.project_t48.t8.webSocket.webSocketHiF;
 public class activitySecond extends activityBase implements
         interfaceUpdateActivity, fonctionSecureDataForSQL.displayError {
 
+    /**
+     * La session de chat du processus, que l'écran donne aux contrôleurs du tiroir et lit pour les signalements.
+     */
+    private final ChatSession session = T8Context.session();
     /**
      * Le tiroir et son icône dans la barre d'outils.
      */
@@ -153,7 +157,7 @@ public class activitySecond extends activityBase implements
             show(new fragmentGroup(), "fragmentSelectGroupDefault");
         }
 
-        fonctionUser.checkReportUserActual(this, getReportModelIdUser(fonctionUserPreferences.getIdUserCurrent()), true);
+        fonctionUser.checkReportUserActual(this, session.reports().find(fonctionUserPreferences.getIdUserCurrent()), true);
 
         // l'écran se construit tout de suite : l'animation d'ouverture n'est qu'un effet, et si elle ne se
         // terminait pas (activité mise en pause) le tiroir n'existait jamais
@@ -192,8 +196,8 @@ public class activitySecond extends activityBase implements
 
         drawer = new DrawerController(this, toolbar, this::onDestination);
         final View header = drawer.getHeader();
-        serviceButton = new ServiceStateButton(header.findViewById(R.id.nav_header_check_global_service));
-        userHeader = new UserHeader(header);
+        serviceButton = new ServiceStateButton(header.findViewById(R.id.nav_header_check_global_service), session);
+        userHeader = new UserHeader(header, session);
         banner = new InfoBannerController(this);
         checkServiceGlobal(null);
     }

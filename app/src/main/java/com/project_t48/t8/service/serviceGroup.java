@@ -2,12 +2,6 @@ package com.project_t48.t8.service;
 
 import static android.app.PendingIntent.FLAG_IMMUTABLE;
 import static com.projectt48.T6.enums.enumRefActionGroupSuivi.suivi;
-import static com.project_t48.t8.model.modelCommonWs.addMessageToGroup;
-import static com.project_t48.t8.model.modelCommonWs.getGroupConnectedReadOnly;
-import static com.project_t48.t8.model.modelCommonWs.getImageUser;
-import static com.project_t48.t8.model.modelCommonWs.getMapGroupConnected;
-import static com.project_t48.t8.model.modelCommonWs.getMapMessageGroups;
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
 import static com.project_t48.t8.webSocket.webSocketHiF.interfaceMessageGroup;
 
 import android.annotation.SuppressLint;
@@ -59,7 +53,7 @@ import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfaceNotificationWsGroup;
-import com.project_t48.t8.model.modelCommonWs;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelExtraGroupMessage;
 import com.projectt48.T6.model.modelExtraGroupUser;
 import com.projectt48.T6.model.modelGroup;
@@ -92,6 +86,12 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     private static final String Service_Running_Notification_ID = "t8_003";
     private static final String TAG = "serviceGroup";
     private final int FINAL_ID_Service = 33;
+
+    /**
+     * La session de chat du processus : les groupes connectés et leurs messages, les profils, les
+     * avatars. Le service survit à l'activité et la lit sans écran.
+     */
+    private final ChatSession session = T8Context.session();
 
     /**
      * Les événements du flux, traités un par un dans l'ordre d'arrivée.
@@ -144,11 +144,11 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 }
             } else {
                 if (!isDisplayedGroup(bubble, idGroup)) {
-                    final modelGroup group = getMapGroupConnected().get(idGroup);
+                    final modelGroup group = session.groups().get(idGroup);
                     if (group != null) bubble.getChat().displayGroup(group);
                 } else {
-                    if (getMapGroupConnected().containsKey(idGroup) && getMapGroupConnected().get(idGroup) != null) {
-                        InsertNewGroupSuivi(Objects.requireNonNull(getMapGroupConnected().get(idGroup)));
+                    if (session.groups().isConnected(idGroup) && session.groups().get(idGroup) != null) {
+                        InsertNewGroupSuivi(Objects.requireNonNull(session.groups().get(idGroup)));
                     }
                 }
             }
@@ -180,7 +180,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 }
                 if (entry.getKey() != null) {
                     try {
-                        new fonctionLoadUsers(T8Context.getAppContext(), new fonctionLoadUsers.listener() {
+                        new fonctionLoadUsers(T8Context.getAppContext(), session, new fonctionLoadUsers.listener() {
                             @Override
                             public void FinishedUserForGroup(String idGroup, enumRefKeyCommon keyCommon, ArrayList<modelGroup> groups) {
 
@@ -209,9 +209,9 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     }
 
     private void PopulatedArrayList(@Nullable ArrayList<modelMessageGroup> modelMessageGroups, @Nullable String id_group) {
-        if (id_group != null && !id_group.isEmpty() && getMapMessageGroups(id_group) != null) {
+        if (id_group != null && !id_group.isEmpty() && session.groups().messages(id_group) != null) {
 
-            ArrayList<modelMessageGroup> finalList = new ArrayList<>(getMapMessageGroups(id_group));
+            ArrayList<modelMessageGroup> finalList = new ArrayList<>(session.groups().messages(id_group));
             // sur l'exécuteur des événements : le travail touche aux mêmes listes qu'eux
             try {
                 wsEvents.execute(() -> {
@@ -238,8 +238,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             modelMessageGroups.removeIf(received -> knownIds.contains(received.getIdMessage()));
             // seuls les messages nouveaux s'ajoutent : finalList est une copie de la liste déjà en
             // place, la lui rajouter dupliquait tous les messages à chaque rechargement
-            if (!modelMessageGroups.isEmpty() && getMapGroupConnected().get(id_group) != null) {
-                addMessageToGroup(id_group, false, modelMessageGroups);
+            if (!modelMessageGroups.isEmpty() && session.groups().get(id_group) != null) {
+                session.groups().addMessages(id_group, false, modelMessageGroups);
             }
         }
     }
@@ -287,7 +287,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         inflater = LayoutInflater.from(NightMode.themed(this));
         try {
             bubbleRemoveChat = new bubbleRemoveChat(inflater, mWindowManager);
-            bubbleMainChat = new bubbleMainChat(T8Context.getAppContext(), inflater, mWindowManager, bubbleRemoveChat, serviceGroup.this);
+            bubbleMainChat = new bubbleMainChat(T8Context.getAppContext(), session, inflater, mWindowManager, bubbleRemoveChat, serviceGroup.this);
         } catch (RuntimeException e) {
             // onDestroy n'est pas appelé après une exception d'onCreate : la première fenêtre posée
             // resterait à l'écran jusqu'à la mort du processus
@@ -337,7 +337,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
                     @Override
                     public void onSuccess(List<modelReportedUser> userReported) {
-                        modelCommonWs.setListUserReported(new ArrayList<>(userReported));
+                        session.reports().replaceAll(userReported);
                     }
 
                     @Override
@@ -376,7 +376,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         ArrayList<modelGroup> groupSuivisToSend = new ArrayList<>();
         if (!groupSuivis.isEmpty()) {
             for (com.projectt48.T6.model.modelGroup modelGroupSuivi : groupSuivis) {
-                if (!getGroupConnectedReadOnly(modelGroupSuivi.getIdGroup())) {
+                if (!session.groups().isConnected(modelGroupSuivi.getIdGroup())) {
                     groupSuivisToSend.add(modelGroupSuivi);
                 }
             }
@@ -473,7 +473,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
         } else if (wsEnum == enumWs.notificationDisconnectToGroups) {
             if (idUser != null && idGroup != null && extraGroupUser != null && !idUser.equals(current)) {
-                final modelGroup connected = getMapGroupConnected().get(idGroup);
+                final modelGroup connected = session.groups().get(idGroup);
                 if (connected != null) {
                     displayNotificationToCenterPanel(bubble,
                             getString(R.string.group_event_user_left, nameOf(idUser), connected.getName()),
@@ -576,7 +576,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     private void onMessageChanged(@NonNull bubbleMainChat bubble, @NonNull String current,
                                   @NonNull enumWs wsEnum, @Nullable String idGroup,
                                   @NonNull modelMessageGroup message) {
-        final modelGroup connected = idGroup != null ? getMapGroupConnected().get(idGroup) : null;
+        final modelGroup connected = idGroup != null ? session.groups().get(idGroup) : null;
         if (connected == null || connected.getInfoMessage() == null) return;
 
         final ArrayList<modelMessageGroup> messages = connected.getInfoMessage().getMessageGroups();
@@ -626,9 +626,9 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
     private void onPresCall(@NonNull bubbleMainChat bubble, @NonNull String current,
                             @NonNull enumWs wsEnum, @NonNull modelMessageGroup message) {
-        final modelUserWs userGroup = getUserService(message.getIdUser());
+        final modelUserWs userGroup = session.users().await(message.getIdUser());
         if (userGroup != null) {
-            final Bitmap image = getImageUser(message.getIdUser());
+            final Bitmap image = session.avatars().get(message.getIdUser());
             if (image != null) {
                 fonctionCallHandlerSecure.runOnUiThread(() -> new fonctionRounted(image,
                         R.color.color_Green_Avatar, T8Context.getAppContext(), bubble.getMinimalView()));
@@ -690,9 +690,9 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         final ChatController view = bubble.getChat();
         if (view != null) view.includeMessageGroup(message);
 
-        final modelUserWs user = getUserService(message.getIdUser());
+        final modelUserWs user = session.users().await(message.getIdUser());
         if (user != null && user.getIdUser() != null) {
-            final Bitmap image = getImageUser(user.getIdUser());
+            final Bitmap image = session.avatars().get(user.getIdUser());
             if (image != null) {
                 fonctionCallHandlerSecure.runOnUiThread(() -> new fonctionRounted(image,
                         R.color.color_Green_Avatar, T8Context.getAppContext(), bubble.getMinimalView()));
@@ -715,8 +715,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
      * Le nom d'un utilisateur pour une notification, ou « un inconnu » si son profil n'est pas connu.
      */
     @NonNull
-    private static String nameOf(@Nullable String idUser) {
-        final modelUserWs user = getUserService(idUser);
+    private String nameOf(@Nullable String idUser) {
+        final modelUserWs user = session.users().await(idUser);
         return user != null && user.getName() != null ? user.getName()
                 : T8Context.getAppContext().getString(R.string.user_unknown);
     }
@@ -725,8 +725,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
      * Le nom d'un groupe suivi, ou {@code null} s'il n'est pas connecté ou n'a pas de nom.
      */
     @Nullable
-    private static String groupName(@Nullable String idGroup) {
-        final modelGroup group = idGroup != null ? getMapGroupConnected().get(idGroup) : null;
+    private String groupName(@Nullable String idGroup) {
+        final modelGroup group = idGroup != null ? session.groups().get(idGroup) : null;
         return group != null ? group.getName() : null;
     }
 

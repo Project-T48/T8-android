@@ -1,12 +1,13 @@
 package com.project_t48.t8.fonction;
 
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
-import static com.project_t48.t8.model.modelCommonWs.isUserReported24h;
-
 import androidx.annotation.NonNull;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.T8Context;
 import com.project_t48.t8.enumClass.enumParamCircle;
+import com.project_t48.t8.session.ChatSession;
+import com.project_t48.t8.session.ReportRegistry;
+import com.project_t48.t8.session.UserDirectory;
 import com.projectt48.T6.enums.enumRefCircleCommon;
 import com.projectt48.T6.model.modelCircle;
 import com.projectt48.T6.model.modelCirclePurchase;
@@ -32,20 +33,49 @@ public class fonctionCompilCircleRule {
     private final modelUserWs userWs;
     @Nullable
     private final modelCirclePurchase circlePurchaseSelected;
-    private ArrayList<modelCircle> listOfCircle = new ArrayList<modelCircle>();
+    /**
+     * Les expulsions : un utilisateur expulsé n'a que les droits du cercle des expulsés.
+     */
+    @NonNull
+    private final ReportRegistry reports;
+    private final List<modelCircle> listOfCircle;
     private final String idCircleCurrent;
 
 
-    public fonctionCompilCircleRule(@NotNull String idUser, @Nullable modelCirclePurchase circlePurchaseSelected) {
+    /**
+     * @param session le profil de l'utilisateur et ses expulsions se lisent dans la session de chat
+     */
+    public fonctionCompilCircleRule(@NonNull ChatSession session, @NotNull String idUser,
+                                   @Nullable modelCirclePurchase circlePurchaseSelected) {
+        this(session.users(), idUser, session.reports(), fonctionUserPreferences.getCircleAll(),
+                circlePurchaseSelected);
+    }
 
-        this.userWs = getUserService(idUser);
+    /**
+     * La règle d'un utilisateur d'après ce qu'on lui donne : l'annuaire de son profil, les expulsions et la
+     * liste des cercles. Les tests la construisent ainsi, avec un faux annuaire, sans préférences ni flux.
+     *
+     * @param circles la liste des cercles, ou {@code null} tant qu'elle n'est pas reçue
+     */
+    fonctionCompilCircleRule(@NonNull UserDirectory users, @NotNull String idUser, @NonNull ReportRegistry reports,
+                             @Nullable List<modelCircle> circles,
+                             @Nullable modelCirclePurchase circlePurchaseSelected) {
+        this.userWs = users.await(idUser);
+        this.reports = reports;
         this.circlePurchaseSelected = circlePurchaseSelected;
-        final ArrayList<modelCircle> circles = fonctionUserPreferences.getCircleAll();
         this.listOfCircle = circles != null ? circles : new ArrayList<modelCircle>();
         // la liste peut être vide (cercles pas encore reçus) : il n'y a alors pas de cercle courant
         final modelCircle actual = getActualCircle();
         this.idCircleCurrent = actual != null ? actual.getIdCircle() : null;
 
+    }
+
+    /**
+     * @deprecated donner la session que l'on a reçue : {@link #fonctionCompilCircleRule(ChatSession, String, modelCirclePurchase)}
+     */
+    @Deprecated
+    public fonctionCompilCircleRule(@NotNull String idUser, @Nullable modelCirclePurchase circlePurchaseSelected) {
+        this(T8Context.session(), idUser, circlePurchaseSelected);
     }
 
     /**
@@ -98,7 +128,7 @@ public class fonctionCompilCircleRule {
         int MaxSize = 5;
         if (!listOfCircle.isEmpty()) {
 
-            if (isUserReported24h(idUser())) {
+            if (reports.isSuspended(idUser())) {
                 return getModelForCircle("5tV79Qge").getNumberUserConvers();
             } else if (circlePurchaseSelected != null) {
                 if (circlePurchaseSelected.isNumberUserConvers()) {
@@ -135,7 +165,7 @@ public class fonctionCompilCircleRule {
     public int getLawnLevel() {
         int level = 0;
         if (!listOfCircle.isEmpty()) {
-            if (isUserReported24h(idUser())) {
+            if (reports.isSuspended(idUser())) {
                 return getModelForCircle("5tV79Qge").getLawLevel();
             } else {
                 for (modelCircle circle : listOfCircle) {
@@ -154,7 +184,7 @@ public class fonctionCompilCircleRule {
         long maxTime = 7200000;
         if (!listOfCircle.isEmpty()) {
 
-            if (isUserReported24h(idUser())) {
+            if (reports.isSuspended(idUser())) {
                 return getModelForCircle("5tV79Qge").getTimeDisplays();
             } else if (circlePurchaseSelected != null) {
                 if (circlePurchaseSelected.isTimeDisplays()) {
@@ -193,7 +223,7 @@ public class fonctionCompilCircleRule {
         int MaxSize = 2;
         if (!listOfCircle.isEmpty()) {
 
-            if (isUserReported24h(idUser())) {
+            if (reports.isSuspended(idUser())) {
                 return getModelForCircle("5tV79Qge").getSizeExtraUser();
             } else if (circlePurchaseSelected != null) {
                 if (circlePurchaseSelected.isSizeExtraUser()) {
@@ -257,7 +287,7 @@ public class fonctionCompilCircleRule {
         int MaxSize = 0;
         if (!listOfCircle.isEmpty()) {
 
-            if (isUserReported24h(idUser())) {
+            if (reports.isSuspended(idUser())) {
                 return getModelForCircle("5tV79Qge").getNumberExtraUser();
             } else if (circlePurchaseSelected != null) {
                 if (circlePurchaseSelected.isNumberExtraUser()) {
@@ -296,7 +326,7 @@ public class fonctionCompilCircleRule {
     public modelCircle getActualCircle() {
         if (!listOfCircle.isEmpty()) {
             modelCircle modelCircle = defaultCircle();
-            if (isUserReported24h(idUser())) {
+            if (reports.isSuspended(idUser())) {
                 return getModelForCircle("5tV79Qge");
             } else {
                 for (modelCirclePurchase circlePurchase : purchases()) {
@@ -317,7 +347,7 @@ public class fonctionCompilCircleRule {
         boolean valueReturn = defaultValue;
         modelCircle circle = getActualCircle();
         if (!listOfCircle.isEmpty()) {
-            if (isUserReported24h(idUser())) {
+            if (reports.isSuspended(idUser())) {
                 return false;
             } else {
                 for (modelCirclePurchase circlePurchase : purchases()) {

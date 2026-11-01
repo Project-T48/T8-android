@@ -1,7 +1,5 @@
 package com.project_t48.t8.adapter.publicinfo;
 
-import static com.project_t48.t8.model.modelCommonWs.isUserReported24h;
-
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
@@ -14,6 +12,7 @@ import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.model.modelPublicInfo;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelCircle;
 import com.projectt48.T6.model.modelUserWs;
 
@@ -25,16 +24,22 @@ final class PublicInfoUserHolder extends PublicInfoHolder {
 
     @NonNull
     private final ItemPublicUserBinding views;
+    /**
+     * La session de chat : le cercle de l'utilisateur et ses expulsions.
+     */
+    @NonNull
+    private final ChatSession session;
 
-    PublicInfoUserHolder(@NonNull ItemPublicUserBinding views) {
+    PublicInfoUserHolder(@NonNull ItemPublicUserBinding views, @NonNull ChatSession session) {
         super(views.getRoot());
         this.views = views;
+        this.session = session;
     }
 
     @NonNull
-    static PublicInfoUserHolder create(@NonNull ViewGroup parent) {
+    static PublicInfoUserHolder create(@NonNull ViewGroup parent, @NonNull ChatSession session) {
         return new PublicInfoUserHolder(
-                ItemPublicUserBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+                ItemPublicUserBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), session);
     }
 
     @Override
@@ -43,7 +48,7 @@ final class PublicInfoUserHolder extends PublicInfoHolder {
         final modelUserWs target = info.getUserInfo();
 
         // un utilisateur sans cercle connu n'a pas de nom de cercle
-        final modelCircle circle = new fonctionCompilCircleRule(target.getIdUser(), null).getActualCircle();
+        final modelCircle circle = new fonctionCompilCircleRule(session, target.getIdUser(), null).getActualCircle();
         final int messagesToday = target.getNbMessageDay();
         views.titleInfoUser.setText(target.getName());
         views.CercleUser.setText(context.getString(R.string.info_user_circle, circle != null ? circle.getName() : "—"));
@@ -52,7 +57,7 @@ final class PublicInfoUserHolder extends PublicInfoHolder {
 
         // on ne se signale pas soi-même : la cible de la fiche est comparée au visiteur, et non à elle-même
         final PublicInfoAccess.Report report = PublicInfoAccess.report(
-                target.getIdUser().equals(info.getUserWs().getIdUser()), isUserReported24h(target.getIdUser()));
+                target.getIdUser().equals(info.getUserWs().getIdUser()), session.reports().isSuspended(target.getIdUser()));
         if (report == PublicInfoAccess.Report.OWN) {
             disable(views.buttonSignalUser, R.string.report_user_disabled_autor);
             Views.setVisible(views.buttonSignalUser, false);

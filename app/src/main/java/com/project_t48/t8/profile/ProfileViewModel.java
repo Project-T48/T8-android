@@ -36,7 +36,7 @@ public class ProfileViewModel extends ViewModel {
      * Le constructeur du {@code ViewModelProvider} : le profil est lu dans les préférences.
      */
     public ProfileViewModel() {
-        this(new PreferencesProfileSource(T8Context.getAppContext()));
+        this(new PreferencesProfileSource(T8Context.getAppContext(), T8Context.session()));
     }
 
     ProfileViewModel(@NonNull ProfileSource source) {

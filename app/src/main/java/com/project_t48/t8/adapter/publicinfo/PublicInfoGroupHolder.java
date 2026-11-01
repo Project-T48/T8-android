@@ -1,8 +1,5 @@
 package com.project_t48.t8.adapter.publicinfo;
 
-import static com.project_t48.t8.model.modelCommonWs.getMapMessageGroups;
-import static com.project_t48.t8.model.modelCommonWs.isReady;
-
 import android.content.Context;
 import android.text.format.DateUtils;
 import android.view.LayoutInflater;
@@ -25,6 +22,7 @@ import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.model.modelPublicInfo;
+import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.enums.enumTypeGroup;
@@ -56,10 +54,16 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
     private final fonctionDisposeProgressButton requestProgress;
     @NonNull
     private final fonctionDisposeProgressButton inviteProgress;
+    /**
+     * La session de chat : niveaux de pelouse, état du flux et messages déjà reçus du groupe.
+     */
+    @NonNull
+    private final ChatSession session;
 
-    PublicInfoGroupHolder(@NonNull ItemPublicGroupBinding views) {
+    PublicInfoGroupHolder(@NonNull ItemPublicGroupBinding views, @NonNull ChatSession session) {
         super(views.getRoot());
         this.views = views;
+        this.session = session;
         final Context context = itemView.getContext();
         final int green = ContextCompat.getColor(context, R.color.color_Green);
         requestProgress = new fonctionDisposeProgressButton(context, views.buttonRequestGroup, green, 10, 8, true);
@@ -70,9 +74,9 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
     }
 
     @NonNull
-    static PublicInfoGroupHolder create(@NonNull ViewGroup parent) {
+    static PublicInfoGroupHolder create(@NonNull ViewGroup parent, @NonNull ChatSession session) {
         return new PublicInfoGroupHolder(
-                ItemPublicGroupBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+                ItemPublicGroupBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false), session);
     }
 
     @Override
@@ -92,15 +96,15 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
      * La décision d'accès du visiteur à ce groupe, d'après ses groupes et les niveaux de pelouse.
      */
     @NonNull
-    private static PublicInfoAccess accessOf(@NonNull modelPublicInfo info, @NonNull modelGroup group) {
+    private PublicInfoAccess accessOf(@NonNull modelPublicInfo info, @NonNull modelGroup group) {
         final enumTypeGroup type = group.getTypeGroup();
         final boolean own = info.getUserInfo().getIdUser().equals(info.getUserWs().getIdUser());
         final boolean known = fonctionUserPreferences.getModelGroupByRequest(group.getIdGroup(), null) != null;
         final boolean followed = fonctionUserPreferences.getModelGroupByRequest(group.getIdGroup(), enumRefActionGroupSuivi.suivi) != null;
         // le niveau de pelouse ne compte que pour un groupe protégé : les deux profils ne sont lus que là
         final boolean sameLevel = type == enumTypeGroup.Protected
-                && new fonctionCompilCircleRule(info.getUserWs().getIdUser(), null).getLawnLevel()
-                == new fonctionCompilCircleRule(info.getUserInfo().getIdUser(), null).getLawnLevel();
+                && new fonctionCompilCircleRule(session, info.getUserWs().getIdUser(), null).getLawnLevel()
+                == new fonctionCompilCircleRule(session, info.getUserInfo().getIdUser(), null).getLawnLevel();
         return PublicInfoAccess.ofGroup(type, own, known, followed, sameLevel, group.getIdUser() != null, group.isReported());
     }
 
@@ -206,7 +210,7 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
      */
     private void invite(@NonNull Context context, @NonNull modelGroup group) {
         inviteProgress.right();
-        if (isReady()) {
+        if (session.isStreamOpen()) {
             fonctionSnackBarService.make(context, context.getString(R.string.group_connect_invit), Snackbar.LENGTH_SHORT).show();
             final ArrayList<modelGroup> groups = new ArrayList<>();
             groups.add(group);
@@ -267,10 +271,10 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
      * Le nombre de messages du groupe : le total annoncé par le serveur, ou les messages déjà reçus
      * quand ils sont plus nombreux.
      */
-    private static int countMessages(@NonNull modelGroup group) {
+    private int countMessages(@NonNull modelGroup group) {
         final modelExtraGroupMessage infoMessage = group.getInfoMessage();
         int count = infoMessage != null ? infoMessage.getNbMessage() : 0;
-        final ArrayList<modelMessageGroup> received = getMapMessageGroups(group.getIdGroup());
+        final ArrayList<modelMessageGroup> received = session.groups().messages(group.getIdGroup());
         if (received != null) {
             int local = 0;
             synchronized (received) {

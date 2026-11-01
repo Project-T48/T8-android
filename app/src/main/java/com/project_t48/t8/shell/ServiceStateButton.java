@@ -1,7 +1,5 @@
 package com.project_t48.t8.shell;
 
-import static com.project_t48.t8.model.modelCommonWs.isReady;
-
 import android.content.Intent;
 import android.widget.Button;
 
@@ -12,6 +10,7 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.service.serviceStartWebSocket;
+import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T6.enums.enumWs;
 
@@ -25,9 +24,15 @@ import com.projectt48.T6.enums.enumWs;
 public final class ServiceStateButton {
 
     private final Button button;
+    /**
+     * La session de chat : elle dit si le flux est ouvert.
+     */
+    @NonNull
+    private final ChatSession session;
 
-    public ServiceStateButton(@NonNull Button button) {
+    public ServiceStateButton(@NonNull Button button, @NonNull ChatSession session) {
         this.button = button;
+        this.session = session;
     }
 
     /**
@@ -37,7 +42,7 @@ public final class ServiceStateButton {
      *             contente de relire l'état
      */
     public void show(@Nullable enumWs exit) {
-        final boolean ready = isReady();
+        final boolean ready = session.isStreamOpen();
         // fermer le flux est la suite d'une fin annoncée, pas un effet de l'affichage du bouton
         if (ServiceUiState.mustCloseStream(ready, exit)) webSocketHiF.disconnect();
         bind(ServiceUiState.of(ready, exit));

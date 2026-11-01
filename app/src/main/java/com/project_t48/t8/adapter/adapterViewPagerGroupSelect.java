@@ -17,6 +17,7 @@ import com.project_t48.t8.R;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.session.ChatSession;
 
 import java.util.ArrayList;
 import java.util.Map;
@@ -54,14 +55,21 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
      * The Context.
      */
     private final Activity activity;
+    /**
+     * La session de chat, donnée à chaque liste.
+     */
+    private final ChatSession session;
 
     /**
      * @param activity l'activité qui porte les listes
      * @param host     l'écran qui ouvre un groupe et dit les échecs
+     * @param session  la session de chat, d'où les listes tirent profils et avatars
      */
-    public adapterViewPagerGroupSelect(@NonNull Activity activity, @NonNull GroupRowActions.Host host) {
+    public adapterViewPagerGroupSelect(@NonNull Activity activity, @NonNull GroupRowActions.Host host,
+                                       @NonNull ChatSession session) {
         this.activity = activity;
         this.host = host;
+        this.session = session;
         itemTags = new ArrayList<>();
     }
 
@@ -136,7 +144,7 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
      */
     @NonNull
     private GroupListAdapter createPage(@NonNull enumRefKeyCommon refName) {
-        final GroupListAdapter groups = new GroupListAdapter(activity, host, refName);
+        final GroupListAdapter groups = new GroupListAdapter(activity, host, refName, session);
         if (refName.equals(enumRefKeyCommon.RequestPrivateGroup)) {
             groups.addRequest(fonctionUserPreferences.getRequestGroup(enumRefActionGroupSuivi.request));
         } else if (refName.equals(enumRefKeyCommon.Suivi)) {

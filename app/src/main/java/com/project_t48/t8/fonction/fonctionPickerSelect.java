@@ -17,7 +17,8 @@ import com.project_t48.t8.adapter.adapterPicker;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumRefMedia;
 import com.project_t48.t8.model.PickerItem;
-import com.project_t48.t8.model.modelCommonWs;
+import com.project_t48.t8.T8Context;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelMedia;
 
 import java.util.ArrayList;
@@ -28,6 +29,12 @@ import java.util.concurrent.ConcurrentHashMap;
  * The type Fonction picker select.
  */
 public class fonctionPickerSelect implements PickerSelectionListener {
+
+    /**
+     * La session de chat du processus : le sélecteur lit les droits du cercle de l'utilisateur courant. Il se
+     * crée à la demande, dans le gabarit d'une fenêtre ; c'est ici que la session lui est donnée.
+     */
+    private final ChatSession session = T8Context.session();
 
     /**
      * The Olds position.
@@ -98,8 +105,8 @@ public class fonctionPickerSelect implements PickerSelectionListener {
             boolean[] newReward = new boolean[2];
             fonctionUserPreferences.getIdUserCurrent();
             if (!fonctionUserPreferences.getIdUserCurrent().isEmpty()
-                    && modelCommonWs.getUserService(fonctionUserPreferences.getIdUserCurrent()) != null) {
-                fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
+                    && session.users().await(fonctionUserPreferences.getIdUserCurrent()) != null) {
+                fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent(), null);
                 newReward[0] = circleRule.infoCircleWs(R.integer.IMAGE, true);
                 newReward[1] = circleRule.infoCircleWs(R.integer.VIDEO, false);
 
@@ -183,11 +190,11 @@ public class fonctionPickerSelect implements PickerSelectionListener {
 
         new Thread(() -> {
 
-            if (!fonctionUserPreferences.getIdUserCurrent().isEmpty() && modelCommonWs.getUserService(fonctionUserPreferences.getIdUserCurrent()) != null) {
+            if (!fonctionUserPreferences.getIdUserCurrent().isEmpty() && session.users().await(fonctionUserPreferences.getIdUserCurrent()) != null) {
 
                 compress = fonctionUserPreferences.getCompressImage();
 
-                final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
+                final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent(), null);
                 if (item.getMediaType() == enumRefMedia.simpleImage) {
                     // la taille du média est en Mo (voir readImage), comme la règle du cercle
                     Size = item.getSize();

@@ -1,8 +1,5 @@
 package com.project_t48.t8.adapter;
 
-import static com.project_t48.t8.model.modelCommonWs.getKnownUser;
-import static com.project_t48.t8.model.modelCommonWs.isReady;
-
 import android.app.Activity;
 import android.content.Intent;
 import android.provider.Settings;
@@ -23,6 +20,7 @@ import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelRequestGroup;
@@ -62,10 +60,16 @@ public final class GroupRowActions {
 
     private final Activity activity;
     private final Host host;
+    /**
+     * La session de chat : l'état du flux (pour ouvrir un groupe) et les profils (pour la fiche de
+     * l'auteur).
+     */
+    private final ChatSession session;
 
-    public GroupRowActions(@NonNull Activity activity, @NonNull Host host) {
+    public GroupRowActions(@NonNull Activity activity, @NonNull Host host, @NonNull ChatSession session) {
         this.activity = activity;
         this.host = host;
+        this.session = session;
     }
 
     /**
@@ -81,7 +85,7 @@ public final class GroupRowActions {
             activityPermission.explainOverlay(activity);
             return;
         }
-        if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext()) && isReady()) {
+        if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext()) && session.isStreamOpen()) {
             if (!fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, T8Context.getAppContext())) {
                 T8Context.getAppContext().startService(new Intent(T8Context.getAppContext(), serviceGroup.class));
             } else if (group.getIdGroup() != null) {
@@ -115,8 +119,8 @@ public final class GroupRowActions {
      * @param clicked la vue touchée, dont la racine porte la fiche
      */
     public void openAuthorSheet(@NonNull View clicked, @Nullable String idAuthor, @Nullable modelGroup group) {
-        final modelUserWs me = getKnownUser(fonctionUserPreferences.getIdUserCurrent());
-        final modelUserWs author = getKnownUser(idAuthor);
+        final modelUserWs me = session.users().peek(fonctionUserPreferences.getIdUserCurrent());
+        final modelUserWs author = session.users().peek(idAuthor);
         if (me == null || author == null) return;
         new fonctionT8Dialog(activity).dialogInfoPublic(clicked.getRootView(), me, author, group, null, null);
     }

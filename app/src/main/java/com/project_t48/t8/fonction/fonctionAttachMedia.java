@@ -14,6 +14,7 @@ import com.project_t48.t8.T8Context;
 import com.project_t48.t8.client.sessionExpiry;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
+import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.service.serviceUploadFile;
 import com.projectt48.T6.enums.enumRefMedia;
 import com.projectt48.T6.model.modelMedia;
@@ -44,14 +45,19 @@ public final class fonctionAttachMedia {
     public static final String MAIN_DIR = "RessourceUser";
 
     private final Context context;
+    /**
+     * La session de chat : les droits du cercle de l'utilisateur courant se lisent dans son annuaire.
+     */
+    private final ChatSession session;
     private final modelMessageGroup messageGroup;
     private final String mainDir;
     private final String subDir;
     private final ArrayList<modelMediaSend> mediaContentSends;
 
-    public fonctionAttachMedia(Context context, modelMessageGroup messageGroup, String mainDir,
+    public fonctionAttachMedia(Context context, ChatSession session, modelMessageGroup messageGroup, String mainDir,
                                String subDir, ArrayList<modelMediaSend> mediaContentSends) {
         this.context = context;
+        this.session = session;
         this.messageGroup = messageGroup;
         this.mainDir = mainDir;
         this.subDir = subDir;
@@ -148,7 +154,7 @@ public final class fonctionAttachMedia {
         boolean sessionLost = false;
         // une seule fois pour tous les médias : la règle relit les cercles à chaque construction
         final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(
-                fonctionUserPreferences.getIdUserCurrent(), null);
+                session, fonctionUserPreferences.getIdUserCurrent(), null);
 
         for (modelMediaSend media : mediaContentSends) {
             final String path = media.getMediaSelectedBrut().getPath();

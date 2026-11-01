@@ -1,14 +1,5 @@
 package com.project_t48.t8.webSocket;
 
-import static com.project_t48.t8.model.modelCommonWs.addGroupConnected;
-import static com.project_t48.t8.model.modelCommonWs.addUserService;
-import static com.project_t48.t8.model.modelCommonWs.getImageUser;
-import static com.project_t48.t8.model.modelCommonWs.getMapGroupConnected;
-import static com.project_t48.t8.model.modelCommonWs.isGroupReady;
-import static com.project_t48.t8.model.modelCommonWs.isReady;
-import static com.project_t48.t8.model.modelCommonWs.removeGroup;
-import static com.project_t48.t8.model.modelCommonWs.setConnected;
-import static com.project_t48.t8.model.modelCommonWs.setGroupConnected;
 
 import android.content.Context;
 import android.content.Intent;
@@ -25,11 +16,11 @@ import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.interfaces.interfaceActionFragmentGroup;
 import com.project_t48.t8.interfaces.interfaceNotificationWs;
 import com.project_t48.t8.interfaces.interfaceNotificationWsGroup;
 import com.project_t48.t8.interfaces.interfaceUpdateActivity;
-import com.project_t48.t8.model.modelCommonWs;
 import com.project_t48.t8.model.modelReportedWsRequest;
 import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
@@ -53,7 +44,6 @@ import com.projectt48.T6.model.modelUserWs;
 import com.projectt48.T7.interfaces.streamListener;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -100,6 +90,25 @@ public class webSocketHiF {
      */
     private static Context context() {
         return T8Context.getAppContext();
+    }
+
+    /**
+     * La session de chat du processus. Le flux l'écrit, depuis son fil, pendant que les services et
+     * l'écran la lisent : c'est elle qui garantit ces accès concurrents.
+     */
+    private static ChatSession session() {
+        return T8Context.session();
+    }
+
+    /**
+     * Vrai tant que le flux est ouvert.
+     */
+    private static boolean isReady() {
+        return session().isStreamOpen();
+    }
+
+    private static void setConnected(boolean open) {
+        session().setStreamOpen(open);
     }
 
     /**
@@ -334,7 +343,7 @@ public class webSocketHiF {
     private static void restoreGroups(boolean bubbleWasAlive) {
         if (!bubbleWasAlive) return;
 
-        setGroupConnected(new HashMap<>());
+        session().groups().clear();
         final interfaceNotificationWsGroup group = interfaceMessageGroup;
         if (group != null) {
             group.onStreamRestored();
@@ -375,7 +384,7 @@ public class webSocketHiF {
                 }
             });
             setConnected(false);
-            setGroupConnected(new HashMap<>());
+            session().groups().clear();
             fonctionUserPreferences.setPrivateKey(null);
 
             if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, context())) {
@@ -485,7 +494,7 @@ public class webSocketHiF {
      */
     public static void sendMsgMessage(@Nullable modelMessageGroup message) {
         if (!isReady() || message == null || message.getIdGroup() == null
-                || message.getKeyMessage() == null || !isGroupReady(message.getIdGroup())) return;
+                || message.getKeyMessage() == null || !session().isGroupReady(message.getIdGroup())) return;
 
         send(enumWs.notificationMessageWs, message, null);
     }
@@ -656,8 +665,8 @@ public class webSocketHiF {
 
                         if (group.getIdGroup() != null && group.getInfoUser() != null
                                 && enumRefActionGroupSuivi.suivi.equals(group.getInfoUser().getUserStatus(current))
-                                && !getMapGroupConnected().containsKey(group.getIdGroup())) {
-                            addGroupConnected(group);
+                                && !session().groups().isConnected(group.getIdGroup())) {
+                            session().groups().put(group);
                         }
                         if (fragment != null) fragment.updateGroup(group);
                     }
@@ -686,7 +695,7 @@ public class webSocketHiF {
                 final boolean mine = fonctionUserPreferences.getIdUserCurrent().equals(removed.getIdUser());
                 final interfaceNotificationWsGroup group = interfaceMessageGroup;
                 for (Map.Entry<String, modelExtraGroupUser> entry : removed.getGroupsRemoved().entrySet()) {
-                    if (mine && entry.getKey() != null) removeGroup(entry.getKey());
+                    if (mine && entry.getKey() != null) session().groups().remove(entry.getKey());
                     if (group != null) {
                         group.notificationWsGroup(enumWs.notificationDisconnectToGroups,
                                 removed.getIdUser(), entry.getKey(), null, entry.getValue(), null,
@@ -713,16 +722,16 @@ public class webSocketHiF {
                 for (modelUserWs user : received) {
                     if (user.getPhotoUser() == null || user.getPhotoUser().isEmpty()) continue;
 
-                    final modelUserWs known = modelCommonWs.getKnownUser(user.getIdUser());
+                    final modelUserWs known = session().users().peek(user.getIdUser());
                     if (known == null || !user.getPhotoUser().equals(known.getPhotoUser())
-                            || getImageUser(user.getIdUser()) == null) {
+                            || session().avatars().get(user.getIdUser()) == null) {
                         toDownload.add(user);
                     }
                 }
-                addUserService(received);
+                session().users().putAll(received);
                 if (toDownload.isEmpty()) return;
 
-                new callDownloadImageUserWs(context(),
+                new callDownloadImageUserWs(context(), session().avatars(),
                         fonctionModificationInterface.convertDpToPx(context(), 100),
                         fonctionModificationInterface.convertDpToPx(context(), 100))
                         .executeOrder(toDownload);
@@ -765,7 +774,7 @@ public class webSocketHiF {
                 }
                 final String current = fonctionUserPreferences.getIdUserCurrent();
                 if (current.equals(update.getIdUser())) {
-                    fonctionUserPreferences.updateUser(current, update);
+                    fonctionUserPreferences.updateUser(session(), current, update);
                     final interfaceNotificationWsGroup group = interfaceMessageGroup;
                     if (group != null) {
                         group.notificationWsGroup(enumWs.notificationUpdateUser,
@@ -774,7 +783,7 @@ public class webSocketHiF {
                 } else if (update.getRefUpdate() == enumRefUserUpdate.photo) {
                     // la photo d'un autre : son profil connu garde l'ancienne adresse jusqu'à la prochaine
                     // demande de fiche, qui peut ne jamais venir pendant cette session
-                    fonctionUserPreferences.updateUser(update.getIdUser(), update);
+                    fonctionUserPreferences.updateUser(session(), update.getIdUser(), update);
                 }
                 final interfaceUpdateActivity activity = updateActivity;
                 if (activity != null) activity.updateUserInApp(update);
@@ -906,13 +915,13 @@ public class webSocketHiF {
      */
     private static void safely(@NonNull String callback, @NonNull Runnable body) {
         // sur ce fil, une demande de profil ne doit pas attendre sa propre réponse
-        modelCommonWs.setOnSocketThread(true);
+        session().users().setOnSocketThread(true);
         try {
             body.run();
         } catch (Exception e) {
             Log.e(TAG, callback + " : " + e, e);
         } finally {
-            modelCommonWs.setOnSocketThread(false);
+            session().users().setOnSocketThread(false);
         }
     }
 

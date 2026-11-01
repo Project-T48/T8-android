@@ -1,9 +1,5 @@
 package com.project_t48.t8.adapter;
 
-import static com.project_t48.t8.model.modelCommonWs.getKnownUser;
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
-import static com.project_t48.t8.model.modelCommonWs.removeGroup;
-
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -22,7 +18,7 @@ import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fonction.UserAvatarLoader;
-import com.project_t48.t8.model.modelCommonWs;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelUserWs;
 
@@ -43,6 +39,10 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
      * The Context.
      */
     private final Context context;
+    /**
+     * La session de chat : les groupes connectés, les profils et les avatars.
+     */
+    private final ChatSession session;
     /**
      * Le côté, en dp, demandé pour l'avatar (la vue de la bulle en fait 40) : celui qu'on demandait déjà.
      */
@@ -68,15 +68,18 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
      * Instantiates a new Adapter view pager group message.
      *
      * @param context                     the context
+     * @param session                     la session de chat
      * @param listenerServiceMessageGroup the listener service message group
      * @param imgLastUserMessage          the img last user message
      */
-    public adapterViewPagerGroupMessage(Context context, clickListenerServiceMessageGroup listenerServiceMessageGroup,
+    public adapterViewPagerGroupMessage(Context context, @NonNull ChatSession session,
+                                        clickListenerServiceMessageGroup listenerServiceMessageGroup,
                                         ImageView imgLastUserMessage) {
         this.context = context;
+        this.session = session;
         this.listenerServiceMessageGroup = listenerServiceMessageGroup;
         this.imgLastUserMessage = imgLastUserMessage;
-        for (modelGroup group : modelCommonWs.snapshotGroups()) {
+        for (modelGroup group : session.groups().snapshot()) {
             if (isDisplayable(group)) items.add(group);
         }
     }
@@ -92,7 +95,7 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
      */
     @NonNull
     public ArrayList<modelGroup> getItems() {
-        return modelCommonWs.snapshotGroups();
+        return session.groups().snapshot();
     }
 
     /**
@@ -102,7 +105,7 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
      */
     public void refresh() {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            final ArrayList<modelGroup> connected = modelCommonWs.snapshotGroups();
+            final ArrayList<modelGroup> connected = session.groups().snapshot();
             final HashMap<String, modelGroup> byId = new HashMap<>();
             for (modelGroup group : connected) {
                 if (isDisplayable(group)) byId.put(group.getIdGroup(), group);
@@ -151,7 +154,7 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
     public void remove(int i) {
         final modelGroup group = getItem(i);
         if (group == null) return;
-        removeGroup(group.getIdGroup());
+        session.groups().remove(group.getIdGroup());
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             final int index = items.indexOf(group);
             if (index >= 0) {
@@ -208,7 +211,7 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
     @Nullable
     public modelGroup getItemFirst() {
         if (!items.isEmpty()) return items.get(0);
-        for (modelGroup group : modelCommonWs.snapshotGroups()) {
+        for (modelGroup group : session.groups().snapshot()) {
             if (isDisplayable(group)) return group;
         }
         return null;
@@ -250,19 +253,19 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
         }
 
         public void lancement(@NonNull modelGroup group) {
-            modelUserWs userGroup = getUserService(group.getIdUser());
+            modelUserWs userGroup = session.users().await(group.getIdUser());
             title_service.setTextColor(ContextCompat.getColor(context, R.color.color_Blue_Light));
             if (group.getName() != null && !group.getName().isEmpty())
                 title_service.setText(group.getName());
             else title_service.setText(group.getIdGroup());
             // la ligne recyclée est vidée, puis montre l'avatar du créateur du groupe (en cache ou
             // téléchargé) ; un créateur sans photo montre l'image par défaut, comme dans les autres listes
-            UserAvatarLoader.load(img_service, userGroup, AVATAR_DP);
+            UserAvatarLoader.load(session.avatars(), img_service, userGroup, AVATAR_DP);
 
             img_service.setOnClickListener(v -> {
                 // sans le profil du visiteur ou celui du créateur, la fiche ne peut pas s'ouvrir
-                final modelUserWs me = getKnownUser(fonctionUserPreferences.getIdUserCurrent());
-                final modelUserWs author = getKnownUser(group.getIdUser());
+                final modelUserWs me = session.users().peek(fonctionUserPreferences.getIdUserCurrent());
+                final modelUserWs author = session.users().peek(group.getIdUser());
                 if (me != null && author != null)
                     new fonctionT8Dialog(context).dialogInfoPublic(itemView.getRootView(), me, author, group, null, null);
             });

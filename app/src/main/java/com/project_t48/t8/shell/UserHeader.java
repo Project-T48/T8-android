@@ -1,7 +1,5 @@
 package com.project_t48.t8.shell;
 
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
-
 import android.graphics.Color;
 import android.view.View;
 import android.widget.TextView;
@@ -11,6 +9,7 @@ import androidx.annotation.NonNull;
 import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.PointsText;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.enums.enumRefUserUpdate;
 import com.projectt48.T6.model.modelUserUpdate;
 
@@ -24,20 +23,27 @@ public final class UserHeader {
 
     private final TextView name;
     private final TextView points;
+    /**
+     * La session de chat : le nom de l'utilisateur connecté se lit dans son annuaire.
+     */
+    @NonNull
+    private final ChatSession session;
 
     /**
      * Câble l'en-tête et y écrit le nom et les points connus.
      *
-     * @param header la vue {@code header_menu}
+     * @param header  la vue {@code header_menu}
+     * @param session la session de chat du processus
      */
-    public UserHeader(@NonNull View header) {
+    public UserHeader(@NonNull View header, @NonNull ChatSession session) {
+        this.session = session;
         name = header.findViewById(R.id.nav_header_name_user);
         points = header.findViewById(R.id.nav_header_point_user);
         // l'en-tête est posé sur une photo : le texte est blanc dans les deux thèmes
         name.setTextColor(Color.WHITE);
         points.setTextColor(Color.WHITE);
 
-        final var currentUser = getUserService(fonctionUserPreferences.getIdUserCurrent());
+        final var currentUser = session.users().await(fonctionUserPreferences.getIdUserCurrent());
         if (currentUser != null) name.setText(currentUser.getName());
         refreshPoints();
     }
@@ -56,7 +62,7 @@ public final class UserHeader {
     public void onUserUpdate(@NonNull modelUserUpdate update) {
         if (update.getRefUpdate() != enumRefUserUpdate.name) return;
         if (!fonctionUserPreferences.getIdUserCurrent().equals(update.getIdUser())) return;
-        final var user = getUserService(update.getIdUser());
+        final var user = session.users().await(update.getIdUser());
         if (user != null) name.setText(user.getName());
     }
 }

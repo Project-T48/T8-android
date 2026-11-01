@@ -43,6 +43,7 @@ import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.fonction.fonctionRounted;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfaceCircleAnimFinish;
+import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.service.serviceGroup;
 
 import java.util.function.IntUnaryOperator;
@@ -87,6 +88,7 @@ public class bubbleMainChat {
     private ValueAnimator moveAnimator;
     private int x_init_cord = 0, y_init_cord = 0, x_init_margin = 0, y_init_margin = 0, remove_img_width = 0, remove_img_height = 0;
     public bubbleMainChat(@NonNull Context context,
+                          @NonNull ChatSession session,
                           @NonNull LayoutInflater inflater,
                           WindowManager manager,
                           bubbleRemoveChat removeChat,
@@ -96,7 +98,7 @@ public class bubbleMainChat {
         bubbleRoot = inflater.inflate(R.layout.custom_widget, null);
         this.removeChat = removeChat;
 
-        notificationWs = new adapterNotificationWs(context);
+        notificationWs = new adapterNotificationWs(context, session);
 
         params = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -142,10 +144,10 @@ public class bubbleMainChat {
 
         recyclerview = bubbleRoot.findViewById(R.id.tabService);
 
-        chat = ChatController.create(context, bubbleRoot.findViewById(R.id.include_activity_message));
+        chat = ChatController.create(context, bubbleRoot.findViewById(R.id.include_activity_message), session);
 
         recyclerview.setVisibility(View.GONE);
-        adapterViewPagerGroupMessage = new adapterViewPagerGroupMessage(context,
+        adapterViewPagerGroupMessage = new adapterViewPagerGroupMessage(context, session,
                 serviceMessageGroup,
                 minimalView);
 

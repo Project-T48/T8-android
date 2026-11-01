@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.T8Context;
 import com.project_t48.t8.databinding.InflaterCompteUserBinding;
 import com.project_t48.t8.fonction.fonctionDate;
 import com.projectt48.T6.enums.enumRefUserUpdate;
@@ -56,7 +57,7 @@ public class ProfileFragment extends Fragment {
         views.Read13Circle.setClickable(false);
 
         // la fenêtre se pose à l'angle de la vue du compte
-        final ModifyUserPopup modify = new ModifyUserPopup(views.layoutUser);
+        final ModifyUserPopup modify = new ModifyUserPopup(views.layoutUser, T8Context.session());
         popup = modify;
         final ProfileViewModel model = ProfileViewModel.of(this);
         views.modifName.setOnClickListener(v -> {

@@ -1,7 +1,5 @@
 package com.project_t48.t8.adapter;
 
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
-
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
@@ -16,6 +14,7 @@ import com.project_t48.t8.fonction.fonctionActionGroupSuivi;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.model.modelPublicInfo;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelUserWs;
 
 import java.util.ArrayList;
@@ -24,6 +23,10 @@ import java.util.Map;
 public class adapterInfoUserInGroup extends RecyclerView.Adapter {
 
     private final Context context;
+    /**
+     * La session de chat : les profils des membres et leurs avatars.
+     */
+    private final ChatSession session;
     private final modelPublicInfo info;
     /**
      * Les membres, dans l'ordre où ils ont été relevés à l'ouverture : la table de la fiche n'a pas
@@ -33,8 +36,9 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
     @NonNull
     private final ArrayList<String> idUsers = new ArrayList<>();
 
-    public adapterInfoUserInGroup(Context context, modelPublicInfo info) {
+    public adapterInfoUserInGroup(Context context, @NonNull ChatSession session, modelPublicInfo info) {
         this.context = context;
+        this.session = session;
         this.info = info;
         if (info.getGroup() != null && info.getGroup().getInfoUser() != null
                 && info.getGroup().getInfoUser().getMapUserAndStatus() != null) {
@@ -45,7 +49,7 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
     @NonNull
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return UserRequestRowHolder.inflate(LayoutInflater.from(context), parent);
+        return UserRequestRowHolder.inflate(LayoutInflater.from(context), parent, session.avatars());
     }
 
     @Override
@@ -79,7 +83,7 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
         final enumRefActionGroupSuivi refActionGroupSuivi = statuses != null ? statuses.get(idUser) : null;
 
         // le statut s'affiche même quand le profil du membre manque encore
-        final modelUserWs userRequest = getUserService(idUser);
+        final modelUserWs userRequest = session.users().await(idUser);
         final CharSequence status = context.getText(statusLabel(refActionGroupSuivi));
         if (userRequest == null) {
             // la ligne s'affiche sans nom ni avatar, et sans action
@@ -88,7 +92,7 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
         }
 
         row.bind(userRequest, userRequest.getName(), status,
-                v -> UserRequestRowHolder.openProfile(context, row.itemView, userRequest));
+                v -> UserRequestRowHolder.openProfile(context, session.users(), row.itemView, userRequest));
 
         // une ligne recyclée repart de l'état par défaut : les boutons sont remontrés puis masqués
         // selon le statut du membre

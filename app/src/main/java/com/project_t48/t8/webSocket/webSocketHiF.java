@@ -14,6 +14,7 @@ import com.project_t48.t8.appelReseau.callDownloadImageUserWs;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
+import com.project_t48.t8.fonction.UiExecutors;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.profile.CircleChangeWatcher;
@@ -29,6 +30,7 @@ import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.enums.enumRefReport;
 import com.projectt48.T6.enums.enumRefUserUpdate;
 import com.projectt48.T6.enums.enumWs;
+import com.projectt48.T6.model.modelDeletedWs;
 import com.projectt48.T6.model.modelExtraGroupUser;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelInfoWs;
@@ -765,6 +767,62 @@ public class webSocketHiF {
                         presCall ? null : messageWs.getMessage().getIdGroup(),
                         presCall ? null : messageWs.getGroup(),
                         null, messageWs.getMessage(), null, null, null);
+            });
+        }
+
+        /**
+         * Un message a été supprimé par son auteur, peut-être depuis un autre appareil du compte. Sa ligne
+         * disparaît, sans rien à sa place : le service la retire de la liste du groupe.
+         *
+         * <p>Seuls les identifiants voyagent (T6 {@code modelDeletedWs}) : le message qui accompagne
+         * l'événement n'en porte que ce qu'il faut pour le retrouver. Sans service à l'écoute, il n'y a
+         * pas de liste de messages à corriger, et les messages d'un groupe se rechargent du serveur.
+         */
+        @Override
+        public void onMessageDeleted(modelDeletedWs deleted) {
+            safely("onMessageDeleted", () -> {
+                if (deleted == null || deleted.getIdGroup() == null || deleted.getIdMessage() == null) return;
+
+                final interfaceNotificationWsGroup group = interfaceMessageGroup;
+                if (group == null) return;
+
+                final modelMessageGroup message = new modelMessageGroup();
+                message.setIdGroup(deleted.getIdGroup());
+                message.setIdMessage(deleted.getIdMessage());
+                message.setIdUser(deleted.getIdUser());
+                group.notificationWsGroup(enumWs.notificationDeleteMessageWs, deleted.getIdUser(),
+                        deleted.getIdGroup(), null, null, message, null, null, null);
+            });
+        }
+
+        /**
+         * Un groupe a été supprimé par son créateur, peut-être depuis un autre appareil du compte. Il
+         * disparaît avec tout ce qu'il contient : ses messages, sa clé, ses demandes, ses médias locaux,
+         * sa ligne dans chaque liste. Le service retire le groupe de la session et de l'écran.
+         *
+         * <p>Le disque se nettoie ici, sans service : ce que le serveur ne dit plus ne doit pas revenir
+         * au prochain démarrage, ni être réinscrit à la prochaine reconnexion.
+         */
+        @Override
+        public void onGroupDeleted(modelDeletedWs deleted) {
+            safely("onGroupDeleted", () -> {
+                if (deleted == null || deleted.getIdGroup() == null) return;
+
+                final String idGroup = deleted.getIdGroup();
+                fonctionUserPreferences.forgetGroup(idGroup);
+                final Context app = context();
+                if (app != null) UiExecutors.io().execute(() -> fonctionUserPreferences.purgeGroup(app, idGroup));
+
+                final interfaceActionFragmentGroup fragment = interfaceFragmentGroup;
+                if (fragment != null) fragment.removeGroup(idGroup);
+
+                final interfaceNotificationWsGroup group = interfaceMessageGroup;
+                if (group != null) {
+                    group.notificationWsGroup(enumWs.notificationDeleteGroupWs, deleted.getIdUser(), idGroup,
+                            null, null, null, null, null, null);
+                } else {
+                    session().groups().remove(idGroup);
+                }
             });
         }
 

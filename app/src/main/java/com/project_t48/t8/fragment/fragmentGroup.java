@@ -208,6 +208,20 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
     }
 
     /**
+     * Le groupe a été supprimé par son créateur : il sort de chaque onglet, quel que soit celui où il
+     * figure (le type, « Suivi », les demandes).
+     */
+    @Override
+    public void removeGroup(String idGroup) {
+        final adapterViewPagerGroupSelect pages = adapter;
+        if (pages == null) return;
+        for (enumRefKeyCommon tag : TAB_TAGS) {
+            final GroupListAdapter groups = pages.forTag(tag);
+            if (groups != null) groups.removeDeleted(idGroup);
+        }
+    }
+
+    /**
      * Reported group.
      *
      * @param idGroup      the id group

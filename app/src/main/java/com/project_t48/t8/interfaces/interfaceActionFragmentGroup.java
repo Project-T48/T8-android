@@ -22,6 +22,13 @@ public interface interfaceActionFragmentGroup {
     void updateGroup(modelGroup group);
 
     /**
+     * Retire le groupe de toutes les listes : son créateur l'a supprimé.
+     *
+     * @param idGroup the id group
+     */
+    void removeGroup(String idGroup);
+
+    /**
      * Reported group.
      *
      * @param idGroup      the id group

@@ -27,6 +27,7 @@ import com.project_t48.t8.model.ModelSetting;
 import com.project_t48.t8.model.modelActualVersionModule;
 import com.projectt48.T6.model.modelCircle;
 import com.project_t48.t8.session.ChatSession;
+import com.project_t48.t8.session.GroupForgetting;
 import com.project_t48.t8.settings.SettingChange;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelIdUniqueGenerate;
@@ -618,6 +619,38 @@ public class fonctionUserPreferences {
         try {
             final ArrayList<modelGroup> modified = change.apply(getGroupByType(key));
             if (modified != null) writeObjectFormatJSON(key, modified, true);
+        } finally {
+            fileLock.writeLock().unlock();
+        }
+    }
+
+    /**
+     * Oublie un groupe que son créateur a supprimé : il sort des listes de groupes, ses demandes
+     * d'adhésion et sa clé sont effacées. Ce que le serveur ne dit plus ne doit pas revenir à l'écran au
+     * prochain démarrage, ni être réinscrit à la prochaine reconnexion.
+     *
+     * <p>Le tout se fait sous le verrou d'écriture, et seules les listes qui contenaient le groupe sont
+     * réécrites. Les médias du dossier local sont à part ({@link #purgeGroup}) : ils se nettoient hors du
+     * fil du flux.
+     */
+    public static void forgetGroup(@androidx.annotation.Nullable String idGroup) {
+        if (idGroup == null) return;
+
+        fileLock.writeLock().lock();
+        try {
+            for (enumRefKeyCommon key : AccountData.groupListKeys()) {
+                modifyGroupList(key, groups -> GroupForgetting.withoutGroup(groups, idGroup));
+            }
+
+            final ArrayList<modelRequestGroup> requests =
+                    GroupForgetting.withoutRequests(getRequestGroup(null), idGroup);
+            if (requests != null) writeObjectFormatJSON(enumRefKeyCommon.requestGroupPrivate, requests, true);
+
+            final ArrayList<modelKeyGroupUser> keys = GroupForgetting.withoutKey(
+                    (ArrayList<modelKeyGroupUser>) readObjectFromModel(enumRefKeyCommon.wsCommon,
+                            new TypeToken<ArrayList<modelKeyGroupUser>>() {
+                            }.getType()), idGroup);
+            if (keys != null) writeObjectFormatJSON(enumRefKeyCommon.wsCommon, keys, true);
         } finally {
             fileLock.writeLock().unlock();
         }

@@ -157,6 +157,43 @@ public class MessageListModelTest {
         assertEquals(Collections.singletonList("m1"), ids(list));
     }
 
+    // ---- removeMessage (suppression par l'auteur) ----
+
+    @Test
+    public void unMessageSupprimeDisparaitSansRienAsaPlace() {
+        final List<modelMessageGroup> list = list(text("m1", "ana"), text("m2", "bob"), text("m3", "ana"));
+
+        final List<Change> result = MessageListModel.removeMessage(list, "m2");
+
+        assertEquals(Arrays.asList("m1", "m3"), ids(list));
+        assertEquals(changes(MessageRows.removed(1)), result);
+    }
+
+    @Test
+    public void unMessageSupprimeQueLaListeNeContientPasNeChangeRien() {
+        // plus ancien que ce qui est chargé, ou groupe jamais ouvert
+        final List<modelMessageGroup> list = list(text("m1", "ana"));
+
+        assertTrue(MessageListModel.removeMessage(list, "zz").isEmpty());
+        assertTrue(MessageListModel.removeMessage(list, null).isEmpty());
+        assertTrue(MessageListModel.removeMessage(new ArrayList<>(), "m1").isEmpty());
+        assertEquals(Collections.singletonList("m1"), ids(list));
+    }
+
+    @Test
+    public void laSuppressionNeTouchePasALaLigneDAttenteNiALaLigneIlEcrit() {
+        // la ligne « il écrit » porte l'identifiant du message à venir : l'événement ne la concerne pas
+        final List<modelMessageGroup> list = list(null, text("m1", "ana"), MessageRows.typing("m2", "bob"));
+
+        final List<Change> result = MessageListModel.removeMessage(list, "m2");
+
+        assertTrue(result.isEmpty());
+        assertEquals(Arrays.asList(null, "m1", "m2"), ids(list));
+
+        assertEquals(changes(MessageRows.removed(1)), MessageListModel.removeMessage(list, "m1"));
+        assertEquals(Arrays.asList(null, "m2"), ids(list));
+    }
+
     // ---- lectures ----
 
     @Test

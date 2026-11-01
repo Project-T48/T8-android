@@ -49,6 +49,20 @@ public class ComposerRulesTest {
     }
 
     @Test
+    public void unGroupeSupprimeOubliePourDeBonSonBrouillon() {
+        final DraftStore drafts = new DraftStore();
+        drafts.keep("g1", "bonjour");
+        drafts.keep("g2", "salut");
+
+        drafts.forget("g1");
+        drafts.forget(null);
+        drafts.forget("inconnu");
+
+        assertEquals("", drafts.draftOf("g1"));
+        assertEquals("salut", drafts.draftOf("g2"));
+    }
+
+    @Test
     public void unMessageEnvoyeVideLeBrouillonDeSonGroupeSeulement() {
         final DraftStore drafts = new DraftStore();
         drafts.keep("g1", "bonjour");

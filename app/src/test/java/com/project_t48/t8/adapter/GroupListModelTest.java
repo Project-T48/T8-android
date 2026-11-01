@@ -394,6 +394,32 @@ public class GroupListModelTest {
     }
 
     @Test
+    public void lesDemandesDUnGroupeSupprimeSortentToutesEtLesAutresRestentPositionnees() {
+        final GroupListModel model = new GroupListModel();
+        model.insertRequests(Arrays.asList(request("g1", "u1"), request("g2", "u1"), request("g1", "u2"),
+                request("g3", "u3")), false);
+
+        assertEquals(2, model.removeRequestsOfGroup("g1"));
+
+        assertEquals(2, model.requestCount());
+        assertEquals("g2", model.requestAt(0).getIdGroup());
+        assertEquals("g3", model.requestAt(1).getIdGroup());
+        // la table des positions suit : la demande de g3 se retrouve, celles de g1 non
+        assertEquals(1, model.indexOfRequest(request("g3", "u3")));
+        assertEquals(-1, model.indexOfRequest(request("g1", "u1")));
+    }
+
+    @Test
+    public void celuiQuiNAPasDeDemandeDeCeGroupeNeChangeRien() {
+        final GroupListModel model = new GroupListModel();
+        model.insertRequests(Collections.singletonList(request("g1", "u1")), false);
+
+        assertEquals(0, model.removeRequestsOfGroup("g9"));
+        assertEquals(0, model.removeRequestsOfGroup(null));
+        assertEquals(1, model.requestCount());
+    }
+
+    @Test
     public void laPositionHorsDeLaListeDesDemandesNeDonneRien() {
         final GroupListModel model = new GroupListModel();
 

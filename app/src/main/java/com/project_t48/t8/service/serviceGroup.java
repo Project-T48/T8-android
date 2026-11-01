@@ -447,6 +447,12 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                                @Nullable modelUserUpdate userUpdate,
                                @Nullable modelReportedWsResponse report,
                                @Nullable ArrayList<modelGroup> registeredGroups) {
+        // un groupe supprimé sort de la session même si l'écran n'est plus là : il ne doit pas être
+        // réinscrit à la prochaine reconnexion. Son nom est gardé pour le dire.
+        final modelGroup deletedGroup = wsEnum == enumWs.notificationDeleteGroupWs && idGroup != null
+                ? session.groups().get(idGroup) : null;
+        if (wsEnum == enumWs.notificationDeleteGroupWs) session.groups().remove(idGroup);
+
         // la bulle d'un événement en attente peut avoir disparu avec le service
         final bubbleMainChat bubble = bubbleMainChat;
         if (destroyed || bubble == null) return;
@@ -484,6 +490,44 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         } else if (wsEnum == enumWs.notificationReportWs) {
             final ChatController view = bubble.getChat();
             if (report != null && view != null) view.displayMessageReport(report);
+
+        } else if (wsEnum == enumWs.notificationDeleteMessageWs) {
+            final ChatController view = bubble.getChat();
+            if (idGroup != null && message != null && message.getIdMessage() != null && view != null) {
+                view.removeMessage(idGroup, message.getIdMessage());
+            }
+
+        } else if (wsEnum == enumWs.notificationDeleteGroupWs) {
+            if (idGroup != null) onGroupDeleted(bubble, current, idUser, idGroup, deletedGroup);
+        }
+    }
+
+    /**
+     * Un groupe a été supprimé par son créateur : il quitte la liste de la bulle, son brouillon est oublié,
+     * et s'il était affiché un autre groupe suivi prend sa place, s'il en reste. Les autres membres en
+     * sont avertis ; le créateur, qui vient de le faire, ne l'est pas.
+     */
+    private void onGroupDeleted(@NonNull bubbleMainChat bubble, @NonNull String current, @Nullable String idUser,
+                                @NonNull String idGroup, @Nullable modelGroup removed) {
+        final boolean displayed = isDisplayedGroup(bubble, idGroup);
+        final ChatController view = bubble.getChat();
+        if (view != null) view.groupDeleted(idGroup);
+        bubble.getAdapterViewPagerGroupMessage().refresh();
+
+        if (displayed && view != null) {
+            // la session ne contient déjà plus le groupe supprimé
+            for (modelGroup next : session.groups().snapshot()) {
+                if (next != null && next.getIdGroup() != null && !next.getIdGroup().isEmpty()) {
+                    view.displayGroup(next);
+                    break;
+                }
+            }
+        }
+
+        if (removed != null && removed.getName() != null && idUser != null && !idUser.equals(current)) {
+            displayNotificationToCenterPanel(bubble,
+                    getString(R.string.group_event_group_deleted, nameOf(idUser), removed.getName()),
+                    idUser, null, null, null);
         }
     }
 

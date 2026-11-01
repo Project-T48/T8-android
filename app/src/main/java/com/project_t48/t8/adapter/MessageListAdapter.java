@@ -357,6 +357,21 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
+     * Retire le message supprimé par son auteur. La liste du groupe et l'annonce à RecyclerView changent
+     * d'un seul tenant, sur le fil d'affichage ; si l'écran montre un autre groupe, la liste conservée
+     * change sans rien annoncer.
+     */
+    public void removeMessage(@NonNull String idGroup, @NonNull String idMessage) {
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            final ArrayList<modelMessageGroup> list = session.groups().messages(idGroup);
+            if (list == null) return;
+
+            final List<MessageListModel.Change> changes = MessageListModel.removeMessage(list, idMessage);
+            if (idGroup.equals(currentIdGroup())) announce(changes);
+        });
+    }
+
+    /**
      * Remove by id.
      *
      * @param idMessage the id message

@@ -200,6 +200,44 @@ public class ChatController {
     }
 
     /**
+     * Un message a été supprimé par son auteur : sa ligne disparaît de la liste du groupe, sans rien à sa
+     * place. La liste et l'annonce à RecyclerView changent d'un seul tenant, sur le fil d'affichage.
+     */
+    public void removeMessage(@NonNull String idGroup, @NonNull String idMessage) {
+        if (released) return;
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            if (released) return;
+            final MessageListAdapter messages = adapter;
+            if (messages != null) {
+                messages.removeMessage(idGroup, idMessage);
+                return;
+            }
+            // aucun groupe n'a encore été affiché : la liste conservée est seule à retirer le message
+            final ArrayList<modelMessageGroup> list = session.groups().messages(idGroup);
+            if (list != null) MessageListModel.removeMessage(list, idMessage);
+        });
+    }
+
+    /**
+     * Un groupe a été supprimé par son créateur : son brouillon est oublié et, s'il était affiché, le
+     * panneau n'en montre plus aucun (le service ouvre un autre groupe s'il en reste). Le groupe n'est plus
+     * dans la session au moment où ceci s'exécute : la liste affichée se lit vide.
+     */
+    public void groupDeleted(@NonNull String idGroup) {
+        if (released) return;
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            if (released) return;
+            final modelGroup shown = currentModelGroup;
+            final boolean wasShown = shown != null && idGroup.equals(shown.getIdGroup());
+            if (wasShown) currentModelGroup = null;
+            composer.onGroupDeleted(idGroup, wasShown);
+
+            // la liste du groupe affiché se lit vide : tout ce que RecyclerView montrait est à redessiner
+            if (wasShown) removeAllMessage();
+        });
+    }
+
+    /**
      * Display message report.
      *
      * @param reported the reported

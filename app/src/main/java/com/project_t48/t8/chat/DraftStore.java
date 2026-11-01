@@ -38,4 +38,11 @@ public final class DraftStore {
     public void discard(@NonNull String idGroup) {
         drafts.put(idGroup, "");
     }
+
+    /**
+     * Le groupe n'existe plus : son brouillon non plus.
+     */
+    public void forget(@Nullable String idGroup) {
+        if (idGroup != null) drafts.remove(idGroup);
+    }
 }

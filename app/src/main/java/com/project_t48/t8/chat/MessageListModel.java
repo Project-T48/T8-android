@@ -265,6 +265,30 @@ public final class MessageListModel {
     }
 
     /**
+     * Retire le message de cet identifiant : son auteur l'a supprimé. Rien ne le remplace.
+     *
+     * <p>Seul un vrai message est retiré : la ligne « il écrit » porte l'identifiant du message à venir, et
+     * l'événement de suppression ne la concerne pas. Le retrait d'un identifiant que la liste ne contient
+     * pas (message plus ancien que ce qui est chargé, groupe jamais ouvert) ne change rien.
+     */
+    @NonNull
+    public static List<Change> removeMessage(@NonNull List<modelMessageGroup> list, @Nullable String idMessage) {
+        final List<Change> changes = new ArrayList<>();
+        if (idMessage == null) return changes;
+        synchronized (list) {
+            // de la fin vers le début : chaque retrait décale les positions qui le suivent
+            for (int i = list.size() - 1; i >= 0; i--) {
+                final modelMessageGroup row = list.get(i);
+                if (row != null && row.getTagMessage() != presCallMessageWs && idMessage.equals(row.getIdMessage())) {
+                    list.remove(i);
+                    changes.add(Change.removed(i));
+                }
+            }
+        }
+        return changes;
+    }
+
+    /**
      * Déclare obsolète le message de cet identifiant, s'il ne l'est pas déjà : sa durée d'affichage est
      * écoulée. Ne touche à aucun autre état de la liste — en particulier pas à l'attente d'un rechargement
      * (AD-61).

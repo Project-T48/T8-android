@@ -271,6 +271,20 @@ final class GroupListModel {
         return index;
     }
 
+    /**
+     * Retire les demandes qui visaient ce groupe, de n'importe quel utilisateur : le groupe n'existe plus.
+     *
+     * @return le nombre de demandes retirées
+     */
+    int removeRequestsOfGroup(@Nullable String idGroup) {
+        if (idGroup == null) return 0;
+        final int before = requests.size();
+        requests.removeIf(row -> idGroup.equals(((modelRequestGroup) row.item).getIdGroup()));
+        final int removed = before - requests.size();
+        if (removed > 0) reindexRequests();
+        return removed;
+    }
+
     private void reindexRequests() {
         requestPositions.clear();
         for (int i = 0; i < requests.size(); i++) {

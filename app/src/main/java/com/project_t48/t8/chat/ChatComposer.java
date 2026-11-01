@@ -125,6 +125,22 @@ public final class ChatComposer {
     }
 
     /**
+     * Le groupe a été supprimé : son brouillon est oublié, et si le champ le montrait ({@code wasShown}),
+     * il se vide sans annonce de frappe.
+     */
+    public void onGroupDeleted(@NonNull String idGroup, boolean wasShown) {
+        drafts.forget(idGroup);
+        if (!wasShown) return;
+
+        restoringDraft = true;
+        try {
+            input.setText("");
+        } finally {
+            restoringDraft = false;
+        }
+    }
+
+    /**
      * Détache le champ et le bouton et rend le contexte : plus rien ne s'annonce ni ne s'envoie.
      */
     public void release() {

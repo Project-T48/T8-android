@@ -1,10 +1,5 @@
 package com.project_t48.t8.chat;
 
-import static com.project_t48.t8.model.modelCommonWs.addMessageToGroup;
-import static com.project_t48.t8.model.modelCommonWs.getMapGroupConnected;
-import static com.project_t48.t8.model.modelCommonWs.getMapMessageGroups;
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
-
 import android.content.Context;
 import android.view.View;
 
@@ -15,7 +10,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
-import com.project_t48.t8.T8Context;
 import com.project_t48.t8.adapter.MessageListAdapter;
 import com.project_t48.t8.appelReseau.callDownloadImageUrl;
 import com.projectt48.T6.enums.enumWs;
@@ -24,12 +18,12 @@ import com.project_t48.t8.fonction.fonctionCompilCircleRule;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionPreCachingLayoutManager;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelReportedWsResponse;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -80,6 +74,11 @@ public class ChatController {
     @NonNull
     private final View parent;
     /**
+     * La session de chat : les groupes connectés et leurs messages, les profils des auteurs.
+     */
+    @NonNull
+    private final ChatSession session;
+    /**
      * Le chargement des anciens messages, quand la liste remonte jusqu'en haut.
      */
     private final ChatHistoryLoader history;
@@ -119,13 +118,15 @@ public class ChatController {
      *
      * @param context le contexte de la bulle
      * @param parent  le panneau du chat (la liste des messages, la saisie, les pièces jointes)
+     * @param session la session de chat
      */
-    public static ChatController create(@NonNull Context context, @NonNull View parent) {
-        return new ChatController(context, parent);
+    public static ChatController create(@NonNull Context context, @NonNull View parent, @NonNull ChatSession session) {
+        return new ChatController(context, parent, session);
     }
 
-    private ChatController(Context context, @NonNull View parent) {
+    private ChatController(Context context, @NonNull View parent, @NonNull ChatSession session) {
         this.context = context;
+        this.session = session;
         this.messagesContainer = parent.findViewById(R.id.dynamic);
         this.parent = parent;
         actions = new MessageActions(context, this::getCurrentGroup);
@@ -147,7 +148,7 @@ public class ChatController {
                 actions.record(idGroup, idUser, idMessage, text, false, Snackbar.LENGTH_LONG);
             }
         });
-        history = new ChatHistoryLoader(context, messagesContainer, this::getCurrentGroup, () -> adapter);
+        history = new ChatHistoryLoader(context, session, messagesContainer, this::getCurrentGroup, () -> adapter);
         preview = new MediaPreviewPopup(context);
         setUpList();
     }
@@ -207,11 +208,7 @@ public class ChatController {
         final String idMessage = reported.getIdExtra();
         if (released || idMessage == null) return;
 
-        final Map<String, modelGroup> mapGroupConnected = getMapGroupConnected();
-        final Map<String, modelGroup> snapshot;
-        synchronized (mapGroupConnected) {
-            snapshot = new HashMap<>(mapGroupConnected);
-        }
+        final Map<String, modelGroup> snapshot = session.groups().snapshotMap();
 
         for (Map.Entry<String, modelGroup> entry : snapshot.entrySet()) {
             final modelGroup group = entry.getValue();
@@ -255,7 +252,7 @@ public class ChatController {
     private void actualizeList() {
         final modelGroup shown = getCurrentGroup();
         if (shown == null) return;
-        expiry.refresh(getMapMessageGroups(shown.getIdGroup()));
+        expiry.refresh(session.groups().messages(shown.getIdGroup()));
     }
 
     /**
@@ -276,7 +273,7 @@ public class ChatController {
             currentModelGroup = group;
 
             actualizeList();
-            getUserService(fonctionUserPreferences.getIdUserCurrent());
+            session.users().await(fonctionUserPreferences.getIdUserCurrent());
 
             new callDownloadImageUrl(ctx, getCurrentGroup().getBackground(), fonctionModificationInterface.convertDpToPx(ctx, 300), fonctionModificationInterface.convertDpToPx(ctx, 300), messagesContainer).executeOrder();
 
@@ -323,7 +320,7 @@ public class ChatController {
     public MessageListAdapter getAdapter(@Nullable RecyclerView messagesContainer) {
         final Context ctx = context;
         if (adapter == null && messagesContainer != null && ctx != null) {
-            final MessageListAdapter created = new MessageListAdapter(ctx, T8Context.session(), this::getCurrentGroup, expiry, preview, actions, messagesContainer);
+            final MessageListAdapter created = new MessageListAdapter(ctx, session, this::getCurrentGroup, expiry, preview, actions, messagesContainer);
             created.setInterfaceOnLoadMoreListener(history);
             adapter = created;
         }
@@ -339,7 +336,7 @@ public class ChatController {
         if (released) return;
         // un auteur encore inconnu est demandé au passage, sans attendre sur ce fil : le message
         // s'affiche quand même, la ligne montrera un auteur provisoire
-        getUserService(messageGroup.getIdUser());
+        session.users().await(messageGroup.getIdUser());
 
         final modelGroup shown = getCurrentGroup();
         if (shown != null && shown.getIdGroup() != null && shown.getIdGroup().equals(messageGroup.getIdGroup())) {
@@ -347,7 +344,7 @@ public class ChatController {
             if (messages != null) displayMessage(messages, messageGroup);
         } else {
             if (messageGroup.getTagMessage() == enumWs.notificationMessageWs)
-                addMessageToGroup(messageGroup.getIdGroup(), false, messageGroup);
+                session.groups().addMessage(messageGroup.getIdGroup(), false, messageGroup);
         }
     }
 }

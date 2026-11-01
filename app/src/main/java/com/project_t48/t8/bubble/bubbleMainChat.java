@@ -144,7 +144,7 @@ public class bubbleMainChat {
 
         recyclerview = bubbleRoot.findViewById(R.id.tabService);
 
-        chat = ChatController.create(context, bubbleRoot.findViewById(R.id.include_activity_message));
+        chat = ChatController.create(context, bubbleRoot.findViewById(R.id.include_activity_message), session);
 
         recyclerview.setVisibility(View.GONE);
         adapterViewPagerGroupMessage = new adapterViewPagerGroupMessage(context, session,

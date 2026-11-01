@@ -91,6 +91,17 @@ public class fragmentUser extends Fragment {
     }
 
     /**
+     * Les cercles de l'utilisateur ont changé : l'état partagé relit le cercle et les points, l'onglet
+     * Cercle se réécrit et l'onglet Achats refait sa liste. Sans vue, rien : la prochaine création de
+     * la vue relit tout.
+     */
+    public void notifyCircleChange() {
+        if (views != null && isAdded()) {
+            new ViewModelProvider(this).get(ProfileViewModel.class).circleChanged();
+        }
+    }
+
+    /**
      * On create view view.
      *
      * @param inflater           the inflater

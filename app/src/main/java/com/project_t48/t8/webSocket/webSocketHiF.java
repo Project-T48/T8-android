@@ -16,6 +16,7 @@ import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.profile.CircleChangeWatcher;
 import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.interfaces.interfaceActionFragmentGroup;
 import com.project_t48.t8.interfaces.interfaceNotificationWs;
@@ -728,7 +729,11 @@ public class webSocketHiF {
                         toDownload.add(user);
                     }
                 }
+                // the circles of the connected user, compared with the profile known before it is replaced
+                final String idCurrent = fonctionUserPreferences.getIdUserCurrent();
+                final modelUserWs knownSelf = idCurrent != null ? session().users().peek(idCurrent) : null;
                 session().users().putAll(received);
+                CircleChangeWatcher.onProfilesReceived(idCurrent, knownSelf, received, updateActivity);
                 if (toDownload.isEmpty()) return;
 
                 new callDownloadImageUserWs(context(), session().avatars(),

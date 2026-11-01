@@ -93,10 +93,9 @@ public class ProfileViewModel extends ViewModel {
      * Le cercle de l'utilisateur a changé : les règles et les points sont relus, l'onglet Cercle les
      * réécrit.
      *
-     * <p>Personne ne l'appelle aujourd'hui (AD-143) : l'écran des achats ne montre que la progression
-     * vers chaque cercle et n'achète rien, aucun événement ne dit donc qu'un achat a eu lieu. Le rappel
-     * de l'onglet Achats est branché ici pour le jour où l'un d'eux existera ; il pourra venir de
-     * n'importe quel fil (la lecture se fait sur celui de l'appelant, le résultat est posté à l'écran).
+     * <p>Appelé par l'écran du profil quand {@link CircleChangeWatcher} constate que les cercles de
+     * l'utilisateur ont vraiment changé (AD-143). Il peut venir de n'importe quel fil (la lecture se fait
+     * sur celui de l'appelant, le résultat est posté à l'écran).
      */
     public void circleChanged() {
         circle.postValue(source.readCircle());

@@ -21,9 +21,9 @@ import com.project_t48.t8.fonction.fonctionModificationInterface;
  * L'onglet Achats du profil : la progression des points vers chaque cercle et ses articles. Il n'existe
  * que pour un utilisateur non sanctionné.
  *
- * <p>Il n'achète rien. Quand un achat changera le cercle, l'adaptateur le dira par son rappel, branché sur
- * {@link ProfileViewModel#circleChanged()} : c'est l'onglet Cercle, qui observe l'état partagé, qui se
- * réécrit (AD-134, AD-143). Aujourd'hui l'adaptateur n'appelle jamais ce rappel.
+ * <p>Il n'achète rien. Quand le flux apprend que les cercles de l'utilisateur ont changé
+ * ({@link CircleChangeWatcher}, AD-143), l'état partagé relit le cercle ({@link ProfileViewModel#circleChanged()}) :
+ * l'onglet Cercle se réécrit, et cet onglet refait sa liste, que l'adaptateur relève une fois à sa création.
  */
 public class PurchasesFragment extends Fragment {
 
@@ -49,6 +49,17 @@ public class PurchasesFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         // l'animation d'ouverture a besoin d'une vue attachée : elle part après l'affichage
         view.post(this::showPurchase);
+        // un changement de cercle annoncé après l'ouverture : la liste est relevée de nouveau. La première
+        // valeur (celle de l'ouverture) est déjà montrée par showPurchase.
+        final boolean[] first = {true};
+        ProfileViewModel.of(this).circle().observe(getViewLifecycleOwner(), circle -> {
+            if (first[0]) {
+                first[0] = false;
+                return;
+            }
+            if (views != null) views.purchaseAndItem.setAdapter(
+                    new adapterPurchaseCircleUser(requireActivity(), T8Context.session(), views.purchaseAndItem));
+        });
     }
 
     @Override
@@ -65,8 +76,7 @@ public class PurchasesFragment extends Fragment {
         final RecyclerView list = views.purchaseAndItem;
         list.setVisibility(View.GONE);
 
-        final adapterPurchaseCircleUser purchases = new adapterPurchaseCircleUser(getActivity(), T8Context.session(), list,
-                ProfileViewModel.of(this)::circleChanged);
+        final adapterPurchaseCircleUser purchases = new adapterPurchaseCircleUser(getActivity(), T8Context.session(), list);
         list.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
         list.setAdapter(purchases);
         new fonctionModificationInterface(getContext(), getActivity()).playCircleAnimation(list, list.getBackground(),

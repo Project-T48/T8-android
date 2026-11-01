@@ -10,11 +10,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 
 /**
- * The application no longer knows the external resource server (the PHP script and the two static hosts)
- * that HiF's own resource server replaced: files are uploaded to, and read from, the HiF base the user
+ * The application no longer knows the external resource server (its upload script and its two static
+ * hosts) that HiF's own resource server replaced: files are uploaded to, and read from, the HiF base the user
  * picked in the settings, and nothing else.
  *
  * <p>The test reads the sources and resources as files and looks for the names that served to reach the
@@ -24,8 +23,12 @@ import java.util.regex.Pattern;
  */
 public class NoLegacyResourceServerTest {
 
-    private static final Pattern LEGACY = Pattern.compile(
-            "url_first_contact|entrySqluploadFileUser|Upload" + "FileUser|ressource-(user|default|common)");
+    /**
+     * The names written in pieces, so that this file does not carry the very names it forbids elsewhere.
+     */
+    private static final String[] LEGACY = {
+            "url_first" + "_contact", "entrySql" + "uploadFileUser", "Upload" + "FileUser",
+            "ressource" + "-user", "ressource" + "-default", "ressource" + "-common"};
 
     /**
      * File types that can carry an address: code, resources, manifest, rules.
@@ -59,7 +62,9 @@ public class NoLegacyResourceServerTest {
             for (Path file : files) {
                 if (!scanned(file)) continue;
                 final String content = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
-                if (LEGACY.matcher(content).find()) found.add(module.relativize(file).toString());
+                for (String name : LEGACY) {
+                    if (content.contains(name)) found.add(module.relativize(file) + " -> " + name);
+                }
             }
         }
         assertTrue("references to the old resource server in: " + found, found.isEmpty());

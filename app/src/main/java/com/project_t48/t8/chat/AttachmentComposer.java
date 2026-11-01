@@ -25,6 +25,7 @@ import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.model.PickerItem;
+import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumRefMedia;
@@ -66,6 +67,10 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
      */
     @Nullable
     private volatile Context context;
+    /**
+     * La session de chat : les droits du cercle de l'utilisateur courant se lisent dans son annuaire.
+     */
+    private final ChatSession session;
     private final Supplier<modelGroup> currentGroup;
     private final Listener listener;
     /**
@@ -91,13 +96,15 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             new PickerAttachments(() -> fonctionIdUtil.generate(enumLength.idMedium));
 
     /**
+     * @param session      la session de chat
      * @param parent       le panneau du chat : la bande de vignettes, les boutons photos et caméra, le
      *                     sélecteur et la caméra s'y trouvent
      * @param currentGroup le groupe affiché, ou {@code null}
      */
-    public AttachmentComposer(@NonNull Context context, @NonNull View parent,
+    public AttachmentComposer(@NonNull Context context, @NonNull ChatSession session, @NonNull View parent,
                               @NonNull Supplier<modelGroup> currentGroup, @NonNull Listener listener) {
         this.context = context;
+        this.session = session;
         this.parent = parent;
         this.currentGroup = currentGroup;
         this.listener = listener;
@@ -131,7 +138,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         // la teinte reste posée à l'ouverture du groupe, au même moment qu'avant
         fonctionUserPreferences.tintSurface(strip);
 
-        final fonctionCompilCircleRule current = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
+        final fonctionCompilCircleRule current = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent(), null);
         rule = current;
         if (current.infoCircleWs(R.integer.IMAGE, false) && current.getSizeRule() > 0) {
             if (!cameraWired) {
@@ -292,7 +299,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         message.setKeyMessage(key.getPresCall());
         webSocketHiF.sendMsgMessage(message);
 
-        new fonctionAttachMedia(ctx, message, mainDir, subDir, medias).send();
+        new fonctionAttachMedia(ctx, session, message, mainDir, subDir, medias).send();
         listener.onMediaMessageSent(idGroup, userId, idMessage);
     }
 
@@ -347,7 +354,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             }
             mediaContentSend.setMediaSelectedBrut(mediaSelectedBrut);
 
-            final fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
+            final fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent(), null);
             final Long size = mediaSelectedBrut.getSize();
             // image : Mo contre une règle en Mo ; vidéo : minutes contre une règle en millisecondes, ramenée en minutes
             final CameraMediaRules.Verdict verdict = CameraMediaRules.check(mediaType, size != null ? size : 0L,

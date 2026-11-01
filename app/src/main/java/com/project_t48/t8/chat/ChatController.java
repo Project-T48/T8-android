@@ -49,10 +49,7 @@ public class ChatController {
      * La durée d'affichage d'un message, par auteur : celle de son cercle. Lue par les fils du flux comme
      * par l'affichage ; l'adaptateur et le minuteur des lignes la partagent.
      */
-    private final MessageExpiry expiry = new MessageExpiry(idUser -> {
-        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(idUser, null);
-        return new MessageExpiry.Limit(rule.getTimeDisplayMessageRule(), rule.isResolved());
-    });
+    private final MessageExpiry expiry;
 
     /**
      * Le contexte de la vue, rendu par {@link #release()}.
@@ -127,10 +124,14 @@ public class ChatController {
     private ChatController(Context context, @NonNull View parent, @NonNull ChatSession session) {
         this.context = context;
         this.session = session;
+        this.expiry = new MessageExpiry(idUser -> {
+            final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, idUser, null);
+            return new MessageExpiry.Limit(rule.getTimeDisplayMessageRule(), rule.isResolved());
+        });
         this.messagesContainer = parent.findViewById(R.id.dynamic);
         this.parent = parent;
         actions = new MessageActions(context, this::getCurrentGroup);
-        attachments = new AttachmentComposer(context, parent, this::getCurrentGroup,
+        attachments = new AttachmentComposer(context, session, parent, this::getCurrentGroup,
                 (idGroup, idUser, idMessage) -> actions.record(idGroup, idUser, idMessage, "", true, Snackbar.LENGTH_SHORT));
         composer = new ChatComposer(context, parent, this::getCurrentGroup, () -> adapter, new ChatComposer.Listener() {
             @Override

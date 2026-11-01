@@ -25,9 +25,10 @@ import androidx.media3.ui.PlayerView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.client.sessionStorageAndroid;
+import com.project_t48.t8.fonction.ResourceAccess;
 import com.project_t48.t8.model.modelMediaContentRead;
 import com.projectt48.T6.model.modelMessageGroup;
+import com.projectt48.T7.records.resourceLocation;
 
 import java.util.List;
 import java.util.Map;
@@ -38,7 +39,7 @@ import java.util.Map;
  *
  * <p>La liste vient du message ({@link modelMediaContentRead#of}) ; les fichiers se lisent sur le
  * serveur de ressources, qui exige le jeton de session — Glide le porte déjà par
- * {@link fonctionCommonDownloadBitmap}, le lecteur le reçoit de la même source.
+ * {@link fonctionCommonDownloadBitmap}, le lecteur le reçoit de la même source ({@link ResourceAccess}).
  *
  * <p>Une vidéo n'a pas de vignette : Glide ne sait pas en extraire une d'une adresse distante, et
  * préparer un lecteur par ligne affichée épuiserait les décodeurs matériels du téléphone et
@@ -62,7 +63,6 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
 
     private final inflaterContentMedia inflaterContentMedia;
     private final Context context;
-    private final String urlBase;
     private final List<modelMediaContentRead> itemsList;
     /**
      * La taille d'un élément, mesurée une fois à la première ligne créée.
@@ -80,7 +80,6 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
                                       inflaterContentMedia inflaterContentMedia) {
         this.context = context;
         this.inflaterContentMedia = inflaterContentMedia;
-        this.urlBase = context.getString(R.string.url_first_contact);
         this.itemsList = modelMediaContentRead.of(modelMessageGroup);
     }
 
@@ -197,7 +196,7 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
         @Override
         void bind(@NonNull modelMediaContentRead item) {
             super.bind(item);
-            showRemoteThumbnail(context, urlBase, item.getUrl(), itemWidth, itemHeight);
+            showRemoteThumbnail(context, item.getUrl(), itemWidth, itemHeight);
         }
 
         @Override
@@ -267,10 +266,13 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
             if (current == null || player != null) return;
 
             status.setVisibility(View.GONE);
-            // le serveur de ressources veut le jeton de session sur chaque appel, la vidéo comme l'image
+            // The resource server wants the session token on every read of a user file, the video as the
+            // image (and the player adds its own Range header to these defaults). The token comes from the
+            // same place as Glide's, and only a user file gets it.
+            final resourceLocation location = ResourceAccess.locate(context, current.getUrl());
+            final Map<String, String> headers = ResourceAccess.headersFor(context, location);
             final DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory();
-            final String token = new sessionStorageAndroid(context).sessionToken();
-            if (token != null && !token.isBlank()) http.setDefaultRequestProperties(Map.of("token", token));
+            if (!headers.isEmpty()) http.setDefaultRequestProperties(headers);
 
             final ExoPlayer started = new ExoPlayer.Builder(context)
                     .setMediaSourceFactory(new DefaultMediaSourceFactory(new DefaultDataSource.Factory(context, http)))
@@ -286,7 +288,7 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
                     status.setVisibility(View.VISIBLE);
                 }
             });
-            started.setMediaItem(MediaItem.fromUri(urlBase + current.getUrl()));
+            started.setMediaItem(MediaItem.fromUri(location.url()));
             playerView.setPlayer(started);
             playIcon.setVisibility(View.GONE);
             started.prepare();

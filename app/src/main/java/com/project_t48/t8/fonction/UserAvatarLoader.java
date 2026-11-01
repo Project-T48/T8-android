@@ -106,7 +106,7 @@ public final class UserAvatarLoader {
         final Context context = target.getContext();
         final int px = Math.max(1, fonctionModificationInterface.convertDpToPx(context, sizeDp));
         final Download download = new Download(avatars, target, idUser, px);
-        new fonctionCommonDownloadBitmap(context, context.getString(R.string.url_first_contact))
+        new fonctionCommonDownloadBitmap(context)
                 .setBackgroundGlide(user.getPhotoUser())
                 .listener(download.notFoundDetector())
                 .into(download);

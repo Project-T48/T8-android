@@ -10,7 +10,6 @@ import androidx.annotation.NonNull;
 
 import com.bumptech.glide.request.target.CustomTarget;
 import com.bumptech.glide.request.transition.Transition;
-import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionCommonDownloadBitmap;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
@@ -47,7 +46,7 @@ public class callDownloadImageUrl {
     }
 
     private void load() {
-        fonctionCommonDownloadBitmap commonDownloadBitmap = new fonctionCommonDownloadBitmap(context, context.getResources().getString(R.string.url_first_contact));
+        fonctionCommonDownloadBitmap commonDownloadBitmap = new fonctionCommonDownloadBitmap(context);
         fonctionModificationInterface fonctionModificationInterface = new fonctionModificationInterface(context, null);
         final Bitmap[] bitmap = {null};
 

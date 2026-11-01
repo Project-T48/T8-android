@@ -14,18 +14,25 @@ import com.bumptech.glide.load.model.Headers;
 import com.bumptech.glide.load.model.LazyHeaders;
 import com.bumptech.glide.request.RequestOptions;
 import com.project_t48.t8.R;
-import com.project_t48.t8.client.sessionStorageAndroid;
+import com.projectt48.T7.records.resourceLocation;
 
 import org.jetbrains.annotations.NotNull;
 
-public class fonctionCommonDownloadBitmap {
+import java.util.Map;
 
-    static final String urlRessourceDefault = "ressource-default-t8.project-t48.com";
+/**
+ * Loads an image of HiF's resource server with Glide: a user file (profile photo, group background,
+ * message media) or a default image.
+ *
+ * <p>The address and the headers come from {@link ResourceAccess}, which builds them on the HiF base
+ * chosen in the settings: a user file ({@code RessourceUser/...}) is read with the session token, a
+ * default image ({@code RessourceDefaultT8/...}, and the "missing" image shown for an empty path) is
+ * public and is read without it.
+ */
+public class fonctionCommonDownloadBitmap {
 
     @NonNull
     private final Context context;
-    @NonNull
-    private final String urlBase;
 
     /**
      * Une adresse d'image que Glide compare sans ses en-têtes. L'égalité de {@link GlideUrl} comprend
@@ -48,58 +55,35 @@ public class fonctionCommonDownloadBitmap {
         }
     }
 
-    public fonctionCommonDownloadBitmap(@NotNull Context context, @NotNull String urlBase) {
-
+    public fonctionCommonDownloadBitmap(@NotNull Context context) {
         this.context = context;
-        this.urlBase = urlBase;
     }
 
+    /**
+     * The request for the image a recorded path designates.
+     *
+     * @param path the path as recorded ({@code RessourceUser/<idUser>/...}) or a default image
+     *             ({@code /RessourceDefaultT8/<name>}); empty or {@code null} gives the "missing" image
+     */
     @NonNull
-    public RequestBuilder<Bitmap> setBackgroundGlide(@Nullable String... args) {
-        String url = "https://" + urlRessourceDefault + "/media_image-404.png";
-        if (args != null && args.length > 0 && args[0] != null && args[0].length() > 0) {
-            // une copie locale : le tableau de l'appelant n'est plus modifié
-            String first = args[0];
+    public RequestBuilder<Bitmap> setBackgroundGlide(@Nullable String path) {
+        final resourceLocation location = ResourceAccess.locate(context, path);
 
-            if (first.startsWith("/RessourceDefaultT8/") || first.startsWith("RessourceDefaultT8/")) {
-
-                if (first.startsWith("/RessourceDefaultT8/"))
-                    first = first.replace("/RessourceDefaultT8/", "");
-                if (first.startsWith("RessourceDefaultT8/"))
-                    first = first.replace("RessourceDefaultT8/", "");
-                url = "https://" + urlRessourceDefault;
-            } else {
-                url = urlBase + first;
-            }
-            if (args.length == 2) {
-                if (!url.endsWith(args[1])) {
-                    if (!url.endsWith("/")) {
-                        url += "/";
-                    }
-                    url += args[1];
-                }
-            } else {
-                final int index = first.lastIndexOf("/");
-                final String fileName = first.substring(index + 1);
-                if (!url.endsWith(fileName)) {
-                    url += "/" + fileName;
-                }
-            }
-        }
-        // le serveur de ressources exige le jeton de session sur chaque appel ; les images par défaut,
-        // publiques et hébergées ailleurs, ne le reçoivent pas
+        // the token goes with a user file only; a default image is public
         final LazyHeaders.Builder headers = new LazyHeaders.Builder();
-        if (!url.startsWith("https://" + urlRessourceDefault)) {
-            final String token = new sessionStorageAndroid(context).sessionToken();
-            if (token != null && !token.isBlank()) headers.addHeader("token", token);
+        for (Map.Entry<String, String> header : ResourceAccess.headersFor(context, location).entrySet()) {
+            headers.addHeader(header.getKey(), header.getValue());
         }
-        final GlideUrl glideUrl = new StableUrl(url, headers.build());
+        final GlideUrl glideUrl = new StableUrl(location.url(), headers.build());
 
-        // Le résultat décodé reste sur le disque : chaque avatar et chaque arrière-plan de groupe était
-        // retéléchargé à chaque démarrage, ce qui faisait l'essentiel du trafic de l'écran de départ.
-        // Une photo remplacée change de chemin (webSocketHiF compare déjà ce chemin pour la reprendre),
-        // donc l'ancienne ne reste pas affichée. L'image d'erreur se charge par son identifiant, à la
-        // demande : décodée d'avance, elle occupait ≈ 4 Mo à chaque requête même réussie.
+        // The decoded result stays on disk: every avatar and every group background used to be downloaded
+        // again at each start, which was most of the traffic of the start screen. The cache key is the
+        // address, so a picture replaced at the SAME path would keep showing the old one: the application
+        // relies on the path changing when a picture does (webSocketHiF compares the recorded paths). HiF
+        // overwrites a file uploaded under the same name, and nothing uploads a replacement today (the
+        // photo and the background are uploaded once, at sign-up and at group creation); a feature that
+        // does must give the new file a new name. The error image is loaded by its id, on demand: decoded
+        // in advance it took about 4 MB per request even when the request succeeded.
         final RequestOptions options = new RequestOptions()
                 .diskCacheStrategy(DiskCacheStrategy.RESOURCE);
         return Glide

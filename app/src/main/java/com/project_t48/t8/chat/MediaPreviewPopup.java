@@ -76,7 +76,7 @@ public final class MediaPreviewPopup implements adapterInternalItemMessage.infla
         // de la vue (250 dp), pas à celle de la photo
         final Context appContext = ctx.getApplicationContext();
         final int side = Math.round(PREVIEW_DP * ctx.getResources().getDisplayMetrics().density);
-        new fonctionCommonDownloadBitmap(ctx, ctx.getString(R.string.url_first_contact))
+        new fonctionCommonDownloadBitmap(ctx)
                 .setBackgroundGlide(mediaContentRead.getUrl())
                 .override(side, side)
                 .into(imageViewMediaContent);

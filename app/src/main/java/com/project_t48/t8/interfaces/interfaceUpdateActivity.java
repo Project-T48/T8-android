@@ -6,7 +6,7 @@ import com.projectt48.T6.model.modelUserUpdate;
 /**
  * The interface Interface update activity.
  */
-public interface interfaceUpdateActivity {
+public interface interfaceUpdateActivity extends interfaceNotifyCircleUserChange {
 
     /**
      * Update user in app.

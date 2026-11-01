@@ -109,6 +109,20 @@ public class activitySecond extends activityBase implements
     }
 
     /**
+     * Les cercles de l'utilisateur ont changé (AD-143) : si le profil est affiché, ses onglets relisent
+     * le cercle. Venu du fil du flux, le travail passe au fil d'affichage, et se perd si l'écran est
+     * déjà fermé ; un profil ouvert plus tard relit de toute façon les préférences.
+     */
+    @Override
+    public void notifyCircleChange() {
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            final Fragment f = getSupportFragmentManager().findFragmentById(R.id.content_frame);
+            if (f instanceof fragmentUser) ((fragmentUser) f).notifyCircleChange();
+        });
+    }
+
+    /**
      * L'écran principal s'écarte des barres système lui-même (RS-34) : voir {@code SystemBars}.
      */
     @Override

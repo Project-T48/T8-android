@@ -19,7 +19,6 @@ import com.projectt48.T6.enums.enumRefCircleCommon;
 import com.project_t48.t8.fonction.PurchaseLabels;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.interfaces.interfaceNotifyCircleUserChange;
 import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelCircle;
 import com.projectt48.T6.model.modelCirclePurchase;
@@ -32,18 +31,6 @@ import java.util.List;
  * The type Adapter purchase circle user.
  */
 public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurchaseCircleUser.CreateCircle> {
-    /**
-     * Ce que l'écran des achats ferait savoir à l'écran Cercle quand un achat change le cercle.
-     *
-     * <p>Il était statique et réaffecté par chaque constructeur : le dernier adaptateur créé effaçait
-     * les autres. Il est maintenant propre à l'instance. Il n'est toujours <em>pas appelé</em> : cet
-     * écran ne montre que la progression vers chaque cercle, il n'achète rien. L'appeler rafraîchirait
-     * en revanche l'onglet Cercle : {@code PurchasesFragment} l'enregistre sur
-     * {@code ProfileViewModel.circleChanged()}, que le Cercle observe. Quel événement l'appelle, ou
-     * retirer le champ, le paramètre et l'interface, est la décision AD-143 du rapport.
-     */
-    @Nullable
-    private final interfaceNotifyCircleUserChange notifyCircleUserChange;
     /**
      * The Context.
      */
@@ -70,14 +57,11 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
      * @param context                the context
      * @param session                la session de chat du processus
      * @param parent                 the parent
-     * @param notifyCircleUserChange the notify circle user change
      */
-    public adapterPurchaseCircleUser(Context context, @NonNull ChatSession session, View parent,
-                                     @Nullable interfaceNotifyCircleUserChange notifyCircleUserChange) {
+    public adapterPurchaseCircleUser(Context context, @NonNull ChatSession session, View parent) {
         this.context = context;
         this.session = session;
         this.parent = parent;
-        this.notifyCircleUserChange = notifyCircleUserChange;
 
         // le profil peut ne pas être connu : la liste reste alors vide
         final String idUser = fonctionUserPreferences.getIdUserCurrent();

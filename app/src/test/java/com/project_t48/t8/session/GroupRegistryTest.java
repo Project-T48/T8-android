@@ -89,9 +89,8 @@ public class GroupRegistryTest {
     }
 
     @Test
-    public void replaceAllRemplaceLeContenuSansChangerDeTable() {
+    public void replaceAllRemplaceLeContenu() {
         registry.put(group("a"));
-        @SuppressWarnings("deprecation") final Map<String, modelGroup> held = registry.live();
 
         final Map<String, modelGroup> next = new LinkedHashMap<>();
         next.put("x", group("x"));
@@ -99,9 +98,8 @@ public class GroupRegistryTest {
         registry.replaceAll(next);
 
         assertFalse(registry.isConnected("a"));
-        // la table tenue avant le remplacement voit le nouveau contenu
-        assertEquals(2, held.size());
-        assertTrue(held.containsKey("y"));
+        assertEquals(2, registry.snapshot().size());
+        assertTrue(registry.isConnected("y"));
     }
 
     @Test
@@ -116,10 +114,9 @@ public class GroupRegistryTest {
     }
 
     @Test
-    @SuppressWarnings("deprecation")
-    public void replaceAllAvecLaTableElleMemeNeLaVidePas() {
+    public void replaceAllAvecUneCopieDeLaTableLaLaisseInchangee() {
         registry.put(group("a"));
-        registry.replaceAll(registry.live());
+        registry.replaceAll(registry.snapshotMap());
         assertTrue(registry.isConnected("a"));
     }
 

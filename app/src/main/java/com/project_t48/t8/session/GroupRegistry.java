@@ -17,9 +17,9 @@ import java.util.Map;
  * <h2>Accès concurrents</h2>
  * Les groupes sont lus et modifiés depuis le flux, les services et l'affichage. La table est
  * synchronisée (elle garde les clés nulles que les appelants lui ont toujours passées) et garde
- * l'ordre d'arrivée des groupes ; c'est toujours la même instance, de sorte qu'une référence obtenue
- * plus tôt ne devient jamais périmée. Un parcours se fait sur une copie ({@link #snapshot()}) : un
- * parcours direct d'une table modifiée lève {@code ConcurrentModificationException}.
+ * l'ordre d'arrivée des groupes ; c'est toujours la même instance, qui ne sort pas du registre. Un
+ * parcours se fait sur une copie ({@link #snapshot()}) : un parcours direct d'une table modifiée lève
+ * {@code ConcurrentModificationException}.
  *
  * <p>La liste des messages d'un groupe est parcourue ailleurs sous son propre verrou (les services) :
  * l'ajout s'y fait de même, sous le verrou de la liste.
@@ -88,18 +88,6 @@ public final class GroupRegistry {
             groups.clear();
             groups.putAll(copy);
         }
-    }
-
-    /**
-     * La table elle-même, pour ceux qui la tenaient avant ce registre. Un parcours doit se faire sous
-     * son verrou ; préférer {@link #snapshot()}, {@link #get} et {@link #isConnected}.
-     *
-     * @deprecated retiré avec {@code modelCommonWs}
-     */
-    @Deprecated
-    @NonNull
-    public Map<String, modelGroup> live() {
-        return groups;
     }
 
     /**

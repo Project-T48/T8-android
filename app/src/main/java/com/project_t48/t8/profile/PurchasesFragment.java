@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.T8Context;
 import com.project_t48.t8.adapter.adapterPurchaseCircleUser;
 import com.project_t48.t8.databinding.InflaterPurchaseCircleBinding;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
@@ -64,7 +65,7 @@ public class PurchasesFragment extends Fragment {
         final RecyclerView list = views.purchaseAndItem;
         list.setVisibility(View.GONE);
 
-        final adapterPurchaseCircleUser purchases = new adapterPurchaseCircleUser(getActivity(), list,
+        final adapterPurchaseCircleUser purchases = new adapterPurchaseCircleUser(getActivity(), T8Context.session(), list,
                 ProfileViewModel.of(this)::circleChanged);
         list.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
         list.setAdapter(purchases);

@@ -1,7 +1,5 @@
 package com.project_t48.t8.adapter;
 
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
-
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -22,6 +20,7 @@ import com.project_t48.t8.fonction.PurchaseLabels;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfaceNotifyCircleUserChange;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelCircle;
 import com.projectt48.T6.model.modelCirclePurchase;
 import com.projectt48.T6.model.modelUserWs;
@@ -50,6 +49,11 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
      */
     private final Context context;
     /**
+     * La session de chat : le profil de l'utilisateur et les droits de son cercle s'y lisent.
+     */
+    @NonNull
+    private final ChatSession session;
+    /**
      * The Parent.
      */
     private final View parent;
@@ -64,17 +68,20 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
      * Instantiates a new Adapter purchase circle user.
      *
      * @param context                the context
+     * @param session                la session de chat du processus
      * @param parent                 the parent
      * @param notifyCircleUserChange the notify circle user change
      */
-    public adapterPurchaseCircleUser(Context context, View parent, @Nullable interfaceNotifyCircleUserChange notifyCircleUserChange) {
+    public adapterPurchaseCircleUser(Context context, @NonNull ChatSession session, View parent,
+                                     @Nullable interfaceNotifyCircleUserChange notifyCircleUserChange) {
         this.context = context;
+        this.session = session;
         this.parent = parent;
         this.notifyCircleUserChange = notifyCircleUserChange;
 
         // le profil peut ne pas être connu : la liste reste alors vide
         final String idUser = fonctionUserPreferences.getIdUserCurrent();
-        final modelUserWs user = idUser != null ? getUserService(idUser) : null;
+        final modelUserWs user = idUser != null ? session.users().await(idUser) : null;
         final List<modelCirclePurchase> owned = user != null ? user.getModelCirclePurchases() : null;
         if (owned != null) purchases.addAll(owned);
     }
@@ -141,7 +148,7 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
         holder.textViewInfoReward.setVisibility(View.VISIBLE);
         holder.itemPost.setVisibility(View.GONE);
 
-        final fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
+        final fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent(), null);
         final modelCircle circle = circleRule.getModelForCircle(circlePurchase.getIdCircle());
         if (circle == null) {
             holder.textViewTitre.setText("");
@@ -185,7 +192,7 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
             holder.itemPost.setVisibility(View.VISIBLE);
 
             holder.itemPurchase.setVisibility(View.VISIBLE);
-            holder.itemPurchase.setAdapter(new AdapterInternalPurchaseCircle(CompileModelItemPurchase(circle)));
+            holder.itemPurchase.setAdapter(new AdapterInternalPurchaseCircle(session, CompileModelItemPurchase(circle)));
         }
     }
 
@@ -302,13 +309,21 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
          * The Item purchases.
          */
         private final ArrayList<adapterPurchaseCircleUser.ModelItemPurchase> itemPurchases;
+        /**
+         * La session de chat : les droits du cercle de l'utilisateur s'y lisent.
+         */
+        @NonNull
+        private final ChatSession session;
 
         /**
          * Instantiates a new Adapter internal purchase circle.
          *
+         * @param session       la session de chat du processus
          * @param itemPurchases the item purchases
          */
-        public AdapterInternalPurchaseCircle(ArrayList<adapterPurchaseCircleUser.ModelItemPurchase> itemPurchases) {
+        public AdapterInternalPurchaseCircle(@NonNull ChatSession session,
+                                             ArrayList<adapterPurchaseCircleUser.ModelItemPurchase> itemPurchases) {
+            this.session = session;
             this.itemPurchases = itemPurchases;
         }
 
@@ -340,7 +355,7 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
             holder.ProgressBarPurchaseItem.setVisibility(View.VISIBLE);
             if (item == null) return;
 
-            final fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
+            final fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent(), null);
             final modelCircle circle = circleRule.getModelForCircle(item.getIdCircle());
 
             holder.ProgressBarPurchaseItem.setMax(100);

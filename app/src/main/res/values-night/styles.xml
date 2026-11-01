@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+        Les surcouches des boutons colores (values/styles.xml), pour le theme sombre : le texte des boutons
+        suit android:textColorPrimary, blanc dans le theme sombre, et ne fait que 3,5:1 a 4,4:1 sur le rouge,
+        le vert et le rose. Noir sur ces trois-la (4,8:1 a 6:1), blanc sur le bleu (4,9:1). Le clair ne change pas.
+    -->
+    <style name="ThemeOverlay.T8.Button.Red" parent="ThemeOverlay.AppCompat">
+        <item name="colorControlHighlight">@color/color_Red_Dark</item>
+        <item name="colorButtonNormal">@color/color_Red_Light</item>
+        <item name="android:textColorPrimary">@color/color_Black</item>
+    </style>
+
+    <style name="ThemeOverlay.T8.Button.Green" parent="ThemeOverlay.AppCompat">
+        <item name="colorControlHighlight">@color/button_green_highlight</item>
+        <item name="colorButtonNormal">@color/button_green</item>
+        <item name="android:textColorPrimary">@color/color_Black</item>
+    </style>
+
+    <style name="ThemeOverlay.T8.Button.Pink" parent="ThemeOverlay.AppCompat">
+        <item name="colorButtonNormal">@color/button_pink</item>
+        <item name="colorControlHighlight">@color/button_pink_highlight</item>
+        <item name="android:textColorPrimary">@color/color_Black</item>
+    </style>
+
+    <style name="ThemeOverlay.T8.Button.Blue" parent="ThemeOverlay.AppCompat">
+        <item name="colorButtonNormal">@color/color_Blue_Dark</item>
+        <item name="colorControlHighlight">@color/button_blue_highlight</item>
+        <item name="android:textColorPrimary">@color/color_White</item>
+    </style>
+
+</resources>

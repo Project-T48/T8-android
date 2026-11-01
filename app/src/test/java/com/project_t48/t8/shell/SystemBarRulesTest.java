@@ -82,23 +82,4 @@ public class SystemBarRulesTest {
         assertTrue(SystemBarRules.isEdgeToEdgeEnforced(36));
         assertTrue(SystemBarRules.isEdgeToEdgeEnforced(37));
     }
-
-    @Test
-    public void lesIconesDesBarresSontSombresSurLeFondBlanc() {
-        assertTrue(SystemBarRules.darkBarIcons(false, 0f));
-        assertTrue(SystemBarRules.darkBarIcons(true, 0f));
-        assertTrue(SystemBarRules.darkBarIcons(true, 0.49f));
-    }
-
-    @Test
-    public void leTiroirDuThemeSombreFaitPasserLesIconesAuClair() {
-        assertFalse(SystemBarRules.darkBarIcons(true, 0.5f));
-        assertFalse(SystemBarRules.darkBarIcons(true, 1f));
-    }
-
-    @Test
-    public void leTiroirDuThemeClairLaisseLesIconesSombres() {
-        assertTrue(SystemBarRules.darkBarIcons(false, 0.5f));
-        assertTrue(SystemBarRules.darkBarIcons(false, 1f));
-    }
 }

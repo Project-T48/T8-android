@@ -794,7 +794,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         button_no.setText(context.getResources().getText(R.string.no));
 
         message = viewotherlayout.findViewById(R.id.text_explication);
-        message.setTextColor(context.getResources().getColor(R.color.color_Blue_Grey_var_3, null));
+        message.setTextColor(context.getResources().getColor(R.color.t8_text_message, context.getTheme()));
         message.setText(message_value);
         // Le corps de ce bouton était commenté : l'utilisateur confirmait qu'il voulait quitter le
         // groupe, et rien ne se passait. Le départ existe dans T7, c'est le même point d'entrée
@@ -859,7 +859,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         button_no.setText(context.getResources().getText(no_value));
 
         message = viewotherlayout.findViewById(R.id.text_explication);
-        message.setTextColor(context.getResources().getColor(R.color.color_Blue_Grey_var_3));
+        message.setTextColor(context.getResources().getColor(R.color.t8_text_message, context.getTheme()));
         message.setText(message_value);
 
         button_yes.setOnClickListener(v -> {

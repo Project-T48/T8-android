@@ -3,25 +3,29 @@
 
     <!--
         Le thème de l'application, clair et sombre : ses valeurs viennent des couleurs sémantiques de
-        colors.xml, que values-night/colors.xml redit pour le sombre. Le réglage « Design » de
-        l'utilisateur choisit la configuration (NightMode) ; il n'y a plus deux thèmes.
+        colors.xml, que values-night/colors.xml redit pour le sombre. Le réglage « Thème » de
+        l'utilisateur choisit la configuration (NightMode) ; il n'y a qu'un thème.
 
-        Le parent est un thème clair, dans les deux cas : le thème sombre d'avant était le thème clair
-        recoloré, et le garder évite de changer les champs, les cases et les icônes. « Bridge » veut
-        dire que les composants AppCompat restent ce qu'ils sont, et que NavigationView, MaterialToolbar
-        ou TextInputLayout fonctionnent (ils exigent un thème Material, RS-31). Passer au vrai
-        DayNight (parent sombre la nuit) est un choix de design, pas une migration.
+        Le parent est un vrai DayNight : en clair il est le thème clair d'avant (Theme.MaterialComponents.Light,
+        l'aspect du clair ne change pas), en sombre un thème sombre. Les contrôles que le thème dessine lui-même
+        (cases, champs, listes déroulantes, menus, boîtes de dialogue, sélecteur de date) sont ainsi vraiment
+        sombres la nuit, au lieu de rester clairs sous un texte clair. Le sombre d'avant était le thème clair
+        recoloré. « Bridge » veut dire que les composants AppCompat restent ce qu'ils sont, et que
+        NavigationView, MaterialToolbar ou TextInputLayout fonctionnent (ils exigent un thème Material, RS-31).
+
+        Ce que le parent sombre change et que le thème redit ici pour que le clair reste ce qu'il était :
+        colorOnPrimary (noir en sombre, blanc en clair : le texte sur la couleur primaire reste blanc).
     -->
-    <style name="Theme.T8.Base" parent="Theme.MaterialComponents.Light.NoActionBar.Bridge">
+    <style name="Theme.T8.Base" parent="Theme.MaterialComponents.DayNight.NoActionBar.Bridge">
         <item name="colorPrimary">@color/t8_primary</item>
         <item name="colorPrimaryDark">@color/t8_primary_dark</item>
-        <item name="colorAccent">@color/color_Red_Light</item>
+        <item name="colorOnPrimary">@color/color_White</item>
+        <item name="colorAccent">@color/t8_accent</item>
         <item name="colorSurface">@color/t8_surface</item>
         <item name="colorOnSurface">@color/t8_on_surface</item>
         <item name="android:colorBackground">@color/t8_background</item>
         <item name="android:panelColorBackground">@color/t8_surface</item>
-        <!-- le fond des fenêtres flottantes (boîte de choix des réglages, dialogues AppCompat) : sans lui il reste
-             blanc en sombre, où leur texte est clair -->
+        <!-- le fond des fenêtres flottantes (boîte de choix des réglages, dialogues AppCompat) -->
         <item name="android:colorBackgroundFloating">@color/t8_surface</item>
         <item name="android:textColor">@color/t8_on_surface</item>
         <item name="android:textColorPrimary">@color/t8_on_surface</item>

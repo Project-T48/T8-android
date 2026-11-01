@@ -62,9 +62,9 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintVertical_bias="0.0"
-                app:tabIndicatorColor="@color/color_Blue_Grey_var_4"
-                app:tabSelectedTextColor="@color/color_Blue_Dark"
-                app:tabTextColor="@color/color_Blue_Light" />
+                app:tabIndicatorColor="@color/t8_text_info"
+                app:tabSelectedTextColor="@color/t8_tab_accent_strong"
+                app:tabTextColor="@color/t8_tab_accent" />
 
             <androidx.viewpager2.widget.ViewPager2
                 android:id="@+id/view_pager_resume_public"

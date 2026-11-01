@@ -82,7 +82,7 @@
     </item>
     <item>
         <shape>
-            <solid android:color="#ffff" />
+            <solid android:color="@color/t8_surface" />
             <corners
                 android:bottomLeftRadius="21dp"
                 android:bottomRightRadius="21dp" />

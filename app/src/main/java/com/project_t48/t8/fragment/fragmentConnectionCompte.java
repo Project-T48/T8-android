@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.T8Context;
 import com.project_t48.t8.activity.activityFirst;
 import com.project_t48.t8.adapter.adapterViewPagerConnectionCreationCompte;
 import com.project_t48.t8.client.t8Call;
@@ -113,6 +114,9 @@ public class fragmentConnectionCompte extends Fragment {
                                 // le jeton de session est déjà rangé par T7 ; il ne reste que le
                                 // profil à mémoriser
                                 fonctionUserPreferences.setUsersExtra(user);
+                                // rien du compte précédent ne doit rester en mémoire : un rappel tardif de
+                                // l'ancien flux a pu y écrire après la déconnexion
+                                T8Context.session().clear();
                                 fonctionUserPreferences.setIdUserCurrent(user.getIdUser());
 
                                 disposeProgressButton.Dispose();

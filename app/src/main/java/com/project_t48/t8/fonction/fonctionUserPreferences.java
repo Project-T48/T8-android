@@ -108,13 +108,16 @@ public class fonctionUserPreferences {
     private static final ConcurrentHashMap<enumRefKeyCommon, String> secretMemory = new ConcurrentHashMap<>();
 
     /**
-     * Remise à zéro : efface les jetons de session de T7 et les secrets du flux. Sert au {@code cleanAndReboot}, quand l'utilisateur courant ne peut pas être retrouvé.
+     * Remise à zéro : efface les jetons de session de T7, les secrets du flux et la session de chat tenue en
+     * mémoire (profils, avatars, signalements du compte quitté). Sert au {@code cleanAndReboot}, quand
+     * l'utilisateur courant ne peut pas être retrouvé.
      */
     public static void removeAllPreferences(Context context) {
         // les jetons de T7 (session et appareil) et les clés du flux ne survivent pas à une remise à
         // zéro : sans eux, la sauvegarde d'un compte quitté ne servirait à personne
         sessionStorageAndroid.clear(context);
         purgeSecrets();
+        T8Context.session().clear();
     }
 
     /**

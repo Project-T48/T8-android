@@ -5,8 +5,9 @@
         Les couleurs qui changent avec le thème, par rôle. Ce fichier dit le thème clair, values-night/colors.xml
         le sombre : chaque nom doit exister dans les deux (ThemeColorsTest le vérifie). Les valeurs sont celles
         que le code posait vue par vue (ApplyThemeForView) et que theme / theme.dark donnaient : aucune
-        palette nouvelle. Le thème sombre n'est pas un vrai thème sombre d'AppCompat, mais le thème clair
-        recoloré : les contrôles (champs, cases, icônes) gardent leur teinte claire dans les deux.
+        palette nouvelle pour le clair ; le sombre ajoute quelques teintes plus claires pour le texte (rendu lisible
+        sur le fond sombre, 4,5:1 au moins, voir ThemeColorsTest). Le thème parent est un vrai DayNight
+        (values/themes.xml) : les contrôles (champs, cases, icônes, menus) sont sombres la nuit.
     -->
     <!-- le fond des panneaux, des cartes, des listes et des dialogues (colorSurface) -->
     <color name="t8_surface">@color/color_White</color>
@@ -18,6 +19,20 @@
     <color name="t8_primary_dark">@color/color_Blue_Dark</color>
     <!-- le fond du tiroir, et la teinte du bouton du bandeau d'information quand une carte attend -->
     <color name="t8_menu_background">@color/color_White</color>
+    <!-- la couleur d'accent du thème (colorAccent) : contrôles actifs, soulignement des champs, liens -->
+    <color name="t8_accent">@color/color_Red_Light</color>
+    <!-- le texte secondaire (dates, précisions) -->
+    <color name="t8_text_secondary">@color/color_Blue_Grey_var_2</color>
+    <!-- le texte des bulles d'information sous les messages (message_info) -->
+    <color name="t8_text_info">@color/color_Blue_Grey_var_4</color>
+    <!-- le texte d'explication des fenêtres de confirmation, posé sur le panneau (content_block_back) -->
+    <color name="t8_text_message">@color/color_Blue_Grey_var_3</color>
+    <!-- les onglets : l'indicateur et le texte sélectionné (la couleur primaire du thème clair), puis le texte
+         sélectionné des onglets du descriptif de groupe, plus appuyé -->
+    <!-- le fond de la barre d'onglets, quand le layout ne la teinte pas lui-même -->
+    <color name="t8_tab_bar">#F5F5FF</color>
+    <color name="t8_tab_accent">@color/color_Blue_Light</color>
+    <color name="t8_tab_accent_strong">@color/color_Blue_Dark</color>
 
     <!-- l'entrée du tiroir qui désigne la page affichée : le bleu clair du thème, en transparence -->
     <color name="drawer_item_checked">#3300B0FF</color>
@@ -69,6 +84,7 @@
     <color name="color_Blue_Grey_var_4">#263238</color> <!-- 900 -->
 
     <color name="color_White">#FFFFFF</color>
+    <color name="color_Black">#000000</color>
 
     <array name="array_color_accent">
         <item>#FFB900</item>

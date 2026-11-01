@@ -3,21 +3,15 @@ package com.project_t48.t8.shell;
 import android.graphics.Color;
 import android.os.Build;
 import android.view.View;
-import android.view.Window;
 
 import androidx.activity.ComponentActivity;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
-import androidx.core.view.WindowInsetsControllerCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
 
-import com.project_t48.t8.fonction.NightMode;
 
 /**
  * Les barres système de l'écran principal : le bord à bord que le système impose depuis Android 15,
@@ -40,14 +34,15 @@ public final class SystemBars {
      * Déclare le bord à bord, barres transparentes. À appeler avant {@code super.onCreate}, une fois le
      * thème posé : la fenêtre se construit avec le thème qu'elle trouve alors.
      *
-     * <p>Les icônes sont sombres : derrière les barres se trouve le fond blanc de l'écran principal, dans
-     * les deux thèmes ({@link #followDrawer} prend le relais quand le tiroir s'ouvre).
+     * <p>Les icônes suivent le thème de l'écran ({@code SystemBarStyle.auto}) : sombres sur le fond clair du
+     * thème clair, claires sur le fond sombre du thème sombre. Le tiroir, clair ou sombre comme l'écran,
+     * ne les rend jamais illisibles.
      */
     public static void enable(@NonNull ComponentActivity activity) {
         if (!enforced()) return;
         EdgeToEdge.enable(activity,
-                SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
-                SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT));
+                SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+                SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT));
     }
 
     /**
@@ -76,29 +71,5 @@ public final class SystemBars {
             return windowInsets;
         });
         ViewCompat.requestApplyInsets(root);
-    }
-
-    /**
-     * Garde les icônes des barres lisibles quand le tiroir s'ouvre : dans le thème sombre, il passe
-     * derrière elles en sombre.
-     */
-    public static void followDrawer(@NonNull DrawerLayout layout, @NonNull Window window) {
-        if (!enforced()) return;
-        layout.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
-            @Nullable
-            private WindowInsetsControllerCompat controller;
-            private boolean darkIcons = true;
-
-            @Override
-            public void onDrawerSlide(@NonNull View drawerView, float slideOffset) {
-                final boolean dark = SystemBarRules.darkBarIcons(NightMode.isDark(layout.getContext()), slideOffset);
-                if (dark == darkIcons) return;
-                darkIcons = dark;
-                // créé au premier besoin : la fenêtre est alors attachée
-                if (controller == null) controller = WindowCompat.getInsetsController(window, layout);
-                controller.setAppearanceLightStatusBars(dark);
-                controller.setAppearanceLightNavigationBars(dark);
-            }
-        });
     }
 }

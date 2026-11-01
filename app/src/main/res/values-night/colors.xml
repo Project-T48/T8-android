@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Le thème sombre : les mêmes rôles que values/colors.xml, avec les teintes de l'ancien theme.dark et de
-    ApplyThemeForView (le bleu-gris #37474F des panneaux, #212121 du fond, le texte blanc).
+    Le thème sombre : les mêmes rôles que values/colors.xml. Les surfaces et le texte principal gardent les
+    teintes de l'ancien theme.dark et de ApplyThemeForView (le bleu-gris #37474F des panneaux, #212121 du
+    fond, le texte blanc). Les rôles de texte que le clair posait en bleu-gris foncé passent à une teinte
+    claire : sur #37474F, un texte sombre est illisible. Contraste de chaque texte sur la surface (et sur le
+    fond) : au moins 4,5:1, vérifié par ThemeColorsTest.
 -->
 <resources>
 
@@ -11,5 +14,16 @@
     <color name="t8_primary">@color/color_Grey_var_3</color>
     <color name="t8_primary_dark">@color/color_Grey_var_4</color>
     <color name="t8_menu_background">#434650</color>
+
+    <!-- le rouge du clair (#EF5350) ne fait que 2,8:1 sur la surface sombre : le même rouge, plus clair -->
+    <color name="t8_accent">#FF9A94</color>
+    <!-- bleu-gris 200 -->
+    <color name="t8_text_secondary">#B0BEC5</color>
+    <color name="t8_text_info">@color/color_White</color>
+    <color name="t8_text_message">@color/color_White</color>
+    <color name="t8_tab_bar">@color/color_Blue_Grey_var_3</color>
+    <!-- bleu 200 et bleu 100 -->
+    <color name="t8_tab_accent">#90CAF9</color>
+    <color name="t8_tab_accent_strong">#BBDEFB</color>
 
 </resources>

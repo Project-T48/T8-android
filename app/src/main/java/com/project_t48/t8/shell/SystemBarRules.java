@@ -21,12 +21,6 @@ public final class SystemBarRules {
      */
     static final int EDGE_TO_EDGE_ENFORCED_SDK = 35;
 
-    /**
-     * À partir de quelle ouverture le tiroir couvre assez les barres pour que ce soit lui, et non plus
-     * le fond de l'écran, qui se trouve derrière leurs icônes.
-     */
-    static final float DRAWER_COVERS_BARS = 0.5f;
-
     private SystemBarRules() {
     }
 
@@ -53,19 +47,5 @@ public final class SystemBarRules {
     @NonNull
     public static Insets contentPadding(@NonNull Insets systemBars, @NonNull Insets cutout, @NonNull Insets ime) {
         return Insets.max(Insets.max(systemBars, cutout), Insets.of(0, 0, 0, ime.bottom));
-    }
-
-    /**
-     * Vrai si les icônes des barres doivent être sombres, c'est-à-dire si ce qui se trouve derrière est
-     * clair.
-     *
-     * <p>Derrière les barres se trouve le fond de l'écran principal, blanc dans les deux thèmes. Seul le
-     * tiroir du thème sombre y met du sombre, une fois qu'il est ouvert à moitié.
-     *
-     * @param darkTheme    vrai si l'utilisateur a choisi le thème sombre
-     * @param drawerOffset l'ouverture du tiroir, de 0 (fermé) à 1 (ouvert)
-     */
-    public static boolean darkBarIcons(boolean darkTheme, float drawerOffset) {
-        return !(darkTheme && drawerOffset >= DRAWER_COVERS_BARS);
     }
 }

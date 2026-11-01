@@ -16,7 +16,7 @@
         android:right="1dp"
         android:top="0dp">
         <shape android:shape="rectangle">
-            <solid android:color="@android:color/white" />
+            <solid android:color="@color/t8_surface" />
             <corners android:radius="2dp" />
         </shape>
     </item>

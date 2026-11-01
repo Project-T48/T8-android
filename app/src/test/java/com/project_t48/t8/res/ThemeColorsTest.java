@@ -53,6 +53,15 @@ public class ThemeColorsTest {
         EXPECTED.put("t8_primary", new String[]{"#2196F3", "#424242"});
         EXPECTED.put("t8_primary_dark", new String[]{"#2962FF", "#212121"});
         EXPECTED.put("t8_menu_background", new String[]{"#FFFFFF", "#434650"});
+        // les rôles ajoutés avec le vrai thème sombre : le clair est ce que les layouts posaient en dur, le
+        // sombre une teinte claire qui se lit sur la surface sombre
+        EXPECTED.put("t8_accent", new String[]{"#EF5350", "#FF9A94"});
+        EXPECTED.put("t8_text_secondary", new String[]{"#455A64", "#B0BEC5"});
+        EXPECTED.put("t8_text_info", new String[]{"#263238", "#FFFFFF"});
+        EXPECTED.put("t8_text_message", new String[]{"#37474F", "#FFFFFF"});
+        EXPECTED.put("t8_tab_bar", new String[]{"#F5F5FF", "#37474F"});
+        EXPECTED.put("t8_tab_accent", new String[]{"#2196F3", "#90CAF9"});
+        EXPECTED.put("t8_tab_accent_strong", new String[]{"#2962FF", "#BBDEFB"});
     }
 
     private static Path res() {
@@ -151,6 +160,79 @@ public class ThemeColorsTest {
             }
             assertTrue("Theme.T8 absent de " + folder, found);
         }
+    }
+
+    /** Le contraste WCAG entre deux couleurs #RRGGBB. */
+    static double contrast(String first, String second) {
+        final double a = luminance(first);
+        final double b = luminance(second);
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    }
+
+    private static double luminance(String hex) {
+        final double[] channel = new double[3];
+        for (int i = 0; i < 3; i++) {
+            final double v = Integer.parseInt(hex.substring(1 + 2 * i, 3 + 2 * i), 16) / 255.0;
+            channel[i] = v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * channel[0] + 0.7152 * channel[1] + 0.0722 * channel[2];
+    }
+
+    @Test
+    public void lesTextesDuSombreSeLisentSurLeursFonds() throws Exception {
+        final Map<String, String> palette = colors(res().resolve("values/colors.xml"));
+        final Map<String, String> night = colors(res().resolve("values-night/colors.xml"));
+        final String surface = resolve("t8_surface", night, palette);
+        final String background = resolve("t8_background", night, palette);
+        final String menu = resolve("t8_menu_background", night, palette);
+
+        final List<String> weak = new ArrayList<>();
+        for (String text : new String[]{"t8_on_surface", "t8_text_secondary", "t8_text_info", "t8_text_message",
+                "t8_accent", "t8_tab_accent", "t8_tab_accent_strong"}) {
+            final String color = resolve(text, night, palette);
+            for (String[] ground : new String[][]{{"t8_surface", surface}, {"t8_background", background}}) {
+                if (contrast(color, ground[1]) < 4.5) weak.add(text + " sur " + ground[0] + " : " + contrast(color, ground[1]));
+            }
+        }
+        // le texte du tiroir
+        if (contrast(resolve("t8_on_surface", night, palette), menu) < 4.5) weak.add("t8_on_surface sur t8_menu_background");
+        if (!weak.isEmpty()) fail(String.join(", ", weak));
+    }
+
+    @Test
+    public void leContrasteEstCalculeCommeLeWcag() {
+        assertEquals(21.0, contrast("#000000", "#FFFFFF"), 0.01);
+        assertEquals(1.0, contrast("#777777", "#777777"), 0.0001);
+    }
+
+    @Test
+    public void leThemeParentEstUnVraiDayNight() throws Exception {
+        final Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                .parse(res().resolve("values/themes.xml").toFile());
+        final NodeList styles = document.getElementsByTagName("style");
+        for (int i = 0; i < styles.getLength(); i++) {
+            final Element style = (Element) styles.item(i);
+            if ("Theme.T8.Base".equals(style.getAttribute("name"))) {
+                assertEquals("Theme.MaterialComponents.DayNight.NoActionBar.Bridge", style.getAttribute("parent"));
+                return;
+            }
+        }
+        fail("Theme.T8.Base absent");
+    }
+
+    @Test
+    public void aucunDrawableNePoseUnBlancEnDurSousUnTexteDuTheme() throws Exception {
+        final Pattern solid = Pattern.compile("<solid\\s+android:color=\"(#[fF]{3,4}|#[fF]{6,8}|@android:color/white|@color/color_White)\"");
+        final List<String> found = new ArrayList<>();
+        try (Stream<Path> walk = Files.walk(res().resolve("drawable"))) {
+            for (Path file : (Iterable<Path>) walk.filter(path -> path.toString().endsWith(".xml"))::iterator) {
+                if (solid.matcher(new String(Files.readAllBytes(file), StandardCharsets.UTF_8)).find()) {
+                    found.add(file.getFileName().toString());
+                }
+            }
+        }
+        // un fond plein blanc reste blanc en sombre ; la surface du thème (t8_surface) est faite pour ça
+        if (!found.isEmpty()) fail("fonds blancs en dur : " + found);
     }
 
     /** Les layouts, les styles, les drawables et les menus (res/) et les sources Java (java/). */

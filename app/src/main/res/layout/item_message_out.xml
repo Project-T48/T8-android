@@ -32,7 +32,7 @@
             android:layout_marginEnd="8dp"
             android:background="@drawable/shadow_type1"
             android:textAlignment="textEnd"
-            android:textColor="@color/color_Blue_Grey_var_4"
+            android:textColor="@color/t8_text_info"
             android:textSize="12sp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/message_avatar"

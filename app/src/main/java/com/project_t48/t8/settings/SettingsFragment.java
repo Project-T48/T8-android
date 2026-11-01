@@ -2,9 +2,11 @@ package com.project_t48.t8.settings;
 
 import android.os.Bundle;
 import android.text.format.DateUtils;
+import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
@@ -41,6 +43,14 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         bindAccentColor();
         bindRefreshPeriod();
         bindSizeImport();
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        // l'écran principal est blanc dans les deux thèmes (backround_round) : sans surface à lui, le texte clair
+        // du thème sombre s'y lirait blanc sur blanc ; l'ancien écran posait une surface teintée sous ses cases
+        view.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.t8_surface));
     }
 
     /**

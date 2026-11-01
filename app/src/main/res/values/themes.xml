@@ -20,6 +20,9 @@
         <item name="colorOnSurface">@color/t8_on_surface</item>
         <item name="android:colorBackground">@color/t8_background</item>
         <item name="android:panelColorBackground">@color/t8_surface</item>
+        <!-- le fond des fenêtres flottantes (boîte de choix des réglages, dialogues AppCompat) : sans lui il reste
+             blanc en sombre, où leur texte est clair -->
+        <item name="android:colorBackgroundFloating">@color/t8_surface</item>
         <item name="android:textColor">@color/t8_on_surface</item>
         <item name="android:textColorPrimary">@color/t8_on_surface</item>
     </style>

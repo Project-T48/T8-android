@@ -29,7 +29,6 @@ import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fragment.fragmentGroup;
 import com.project_t48.t8.newgroup.NewGroupFragment;
-import com.project_t48.t8.fragment.fragmentSetting;
 import com.project_t48.t8.fragment.fragmentTimeline;
 import com.project_t48.t8.fragment.fragmentUser;
 import com.project_t48.t8.interfaces.interfaceUpdateActivity;
@@ -37,6 +36,7 @@ import com.projectt48.T6.model.modelUserUpdate;
 import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
 import com.project_t48.t8.session.ChatSession;
+import com.project_t48.t8.settings.SettingsFragment;
 import com.project_t48.t8.shell.BackPressRule;
 import com.project_t48.t8.shell.DrawerController;
 import com.project_t48.t8.shell.InfoBannerController;
@@ -217,7 +217,7 @@ public class activitySecond extends activityBase implements
                 show(new fragmentTimeline(), "Timeline_news");
                 break;
             case SETTINGS:
-                show(new fragmentSetting(), "fragmentSetting");
+                show(new SettingsFragment(), "SettingsFragment");
                 break;
             case ACCOUNT:
                 show(fragmentUser.CustomInstance(), "FragmentResumeUser");

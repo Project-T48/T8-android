@@ -20,6 +20,7 @@ import com.projectt48.T6.enums.enumRefMedia;
 import com.projectt48.T6.model.modelMedia;
 import com.projectt48.T6.model.modelMediaSend;
 import com.projectt48.T6.model.modelMessageGroup;
+import com.projectt48.T7.api.resources;
 import com.projectt48.T7.records.result;
 import com.google.android.material.snackbar.Snackbar;
 
@@ -28,21 +29,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Enregistre les médias d'un message auprès du serveur, puis fait déposer les fichiers.
+ * Records the media of a message with the server, then has the files uploaded.
  *
- * <p>Remplace {@code javaCallInsertMediaMessage}. Une étape a disparu : la création du répertoire
- * distant ({@code javaCallCreateDir}), qui passait par le FTP. Le chemin déposé était de toute
- * façon calculé ici, pas rendu par le serveur ; sa création reste à refaire quand le dépôt de
- * fichiers aura son remplaçant.
+ * <p>Replaces {@code javaCallInsertMediaMessage}. The remote folder is not created here: HiF creates
+ * it when the first file arrives. The path of every file is computed here, before the upload, by the
+ * rule of {@link resources}, which is the rule the upload applies to the same name and folder: the path
+ * recorded and announced to the other members is the path that is sent.
  */
 public final class fonctionAttachMedia {
 
     private static final String TAG = "fonctionAttachMedia";
 
     /**
-     * Le dossier racine des fichiers des utilisateurs sur le serveur de ressources.
+     * The first folder of every user file on the resource server.
      */
-    public static final String MAIN_DIR = "RessourceUser";
+    public static final String MAIN_DIR = resources.USER_ROOT;
 
     private final Context context;
     /**
@@ -50,37 +51,39 @@ public final class fonctionAttachMedia {
      */
     private final ChatSession session;
     private final modelMessageGroup messageGroup;
-    private final String mainDir;
     private final String subDir;
     private final ArrayList<modelMediaSend> mediaContentSends;
 
-    public fonctionAttachMedia(Context context, ChatSession session, modelMessageGroup messageGroup, String mainDir,
+    public fonctionAttachMedia(Context context, ChatSession session, modelMessageGroup messageGroup,
                                String subDir, ArrayList<modelMediaSend> mediaContentSends) {
         this.context = context;
         this.session = session;
         this.messageGroup = messageGroup;
-        this.mainDir = mainDir;
         this.subDir = subDir;
         this.mediaContentSends = mediaContentSends;
     }
 
     /**
-     * Le dossier des médias d'un message, sous {@code RessourceUser/<idUser>/}. L'écran du chat le
-     * recalcule avec {@link #remotePath} pour retrouver un média dont il ne connaît que le message.
+     * The folder of the media of a message, under {@code RessourceUser/<idUser>/}; empty when the group
+     * or the message is unknown. The chat screen computes it again with {@link #remotePath} to find a
+     * media of which it only knows the message.
      */
     @NonNull
-    public static String subDir(@NonNull String idGroup, @NonNull String idMessage) {
-        return "ressources_Group_" + idGroup + "/media_message_" + idMessage;
+    public static String subDir(@Nullable String idGroup, @Nullable String idMessage) {
+        return resources.messageMediaDir(idGroup, idMessage);
     }
 
     /**
-     * Où le média est rangé sur le serveur de ressources : c'est l'adresse que le serveur enregistre
-     * pour lui et que les autres membres lisent ensuite.
+     * Where the media is stored on the resource server: the address the server records for it and the
+     * other members read. The folder and the name go through the rule the upload applies to what it
+     * sends (a camera name such as {@code IMG 0001.jpg} is stored as {@code IMG_0001.jpg}), so this is
+     * the path that is sent.
+     *
+     * @return the path, or {@code null} when nothing can be stored for these parts
      */
-    @NonNull
-    public static String remotePath(@NonNull String mainDir, @NonNull String idUser,
-                                    @NonNull String subDir, @NonNull String name) {
-        return mainDir + "/" + idUser + "/" + subDir + "/" + name;
+    @Nullable
+    public static String remotePath(@Nullable String idUser, @Nullable String subDir, @Nullable String name) {
+        return resources.userFilePath(idUser, subDir, name);
     }
 
     /**
@@ -108,20 +111,42 @@ public final class fonctionAttachMedia {
     public static ArrayList<modelMediaSend> announcedMedias(@Nullable String idUser, @Nullable String idGroup,
                                                             @Nullable String idMessage,
                                                             @Nullable List<modelMediaSend> medias) {
+        return announcedMedias(idUser, idGroup, idMessage, medias, null);
+    }
+
+    /**
+     * Same as {@link #announcedMedias(String, String, String, List)}, for a message announced once its
+     * files are stored: the path the server answered for a file is announced as it is, whatever the
+     * client computed in advance.
+     *
+     * @param uploadedPaths the path the server returned for each media, in the order of {@code medias}
+     *                      (an entry may be {@code null}: the computed path is used then), or {@code null}
+     */
+    @NonNull
+    public static ArrayList<modelMediaSend> announcedMedias(@Nullable String idUser, @Nullable String idGroup,
+                                                            @Nullable String idMessage,
+                                                            @Nullable List<modelMediaSend> medias,
+                                                            @Nullable List<String> uploadedPaths) {
         final ArrayList<modelMediaSend> announced = new ArrayList<>();
         if (medias == null || isEmpty(idUser) || isEmpty(idGroup) || isEmpty(idMessage)) return announced;
 
         final String dir = subDir(idGroup, idMessage);
-        for (modelMediaSend sent : medias) {
+        for (int i = 0; i < medias.size(); i++) {
+            final modelMediaSend sent = medias.get(i);
             final modelMedia source = sent != null ? sent.getMediaSelectedBrut() : null;
             if (source == null || isEmpty(source.getName())) continue;
+
+            String path = uploadedPaths != null && i < uploadedPaths.size() ? uploadedPaths.get(i) : null;
+            if (isEmpty(path)) path = remotePath(idUser, dir, source.getName());
+            // nothing can be stored under this name: there is nothing to announce
+            if (path == null) continue;
 
             final modelMedia media = new modelMedia();
             media.setName(source.getName());
             media.setExtension(source.getExtension());
             media.setMediaType(source.getMediaType());
             media.setSize(source.getSize());
-            media.setPath(remotePath(MAIN_DIR, idUser, dir, source.getName()));
+            media.setPath(path);
 
             final modelMediaSend send = new modelMediaSend();
             send.setIdSend(sent.getIdSend());
@@ -162,8 +187,15 @@ public final class fonctionAttachMedia {
 
             shrinkIfTooLarge(media, rule);
 
-            final String remotePath = remotePath(mainDir, messageGroup.getIdUser(), subDir,
+            final String remotePath = remotePath(messageGroup.getIdUser(), subDir,
                     media.getMediaSelectedBrut().getName());
+            // refused here rather than after the server has recorded a media that will never arrive: no
+            // path can be stored for this name, or the file is above the limit of the resource server
+            if (remotePath == null || resources.isTooLarge(new File(media.getMediaSelectedBrut().getPath()).length())) {
+                Log.w(TAG, "media not sent: nothing can be stored for it, or it is too large");
+                rejected++;
+                continue;
+            }
 
             final result<String> outcome = t8Client.get(context).messages().attachMedia(
                     messageGroup.getIdMessage(),

@@ -38,6 +38,7 @@ import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumTypeGroup;
 import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T7.api.resources;
 
 import java.time.Clock;
 import java.util.Set;
@@ -56,13 +57,6 @@ public class NewGroupFragment extends Fragment {
      */
     private final ChatSession session = T8Context.session();
 
-    /**
-     * Le dossier distant du fond d'un groupe, sous {@code ressources_Group_<idGroup>/}, et le nom du
-     * fichier : l'adresse du fond est connue avant la fin du dépôt. Même rangement que les médias de
-     * message (hypothèse : le serveur de ressources place le dépôt sous {@code RessourceUser/<idUser>/}).
-     */
-    private static final String BACKGROUND_DIR = "background";
-    private static final String BACKGROUND_NAME = "background.jpg";
     /**
      * La taille visée, en kilo-octets, du fond déposé.
      */
@@ -230,9 +224,15 @@ public class NewGroupFragment extends Fragment {
             // local, que les autres appareils ne peuvent pas lire
             final String localBackground = background.path();
             if (localBackground != null) {
-                final String dir = "ressources_Group_" + id_group + "/" + BACKGROUND_DIR;
-                group.setBackground(fragmentUploadImage.remotePath(userId, dir, BACKGROUND_NAME));
-                fragmentUploadImage.enqueue(requireContext(), dir, BACKGROUND_NAME, localBackground, BACKGROUND_MAX_KB);
+                // The folder is under RessourceUser/<idUser>/, the user of the session; the address is known
+                // before the upload ends and is the path the server will answer.
+                final String dir = resources.groupBackgroundDir(id_group);
+                final String remote = fragmentUploadImage.remotePath(userId, dir, resources.GROUP_BACKGROUND_NAME);
+                if (remote != null) {
+                    group.setBackground(remote);
+                    fragmentUploadImage.enqueue(requireContext(), dir, resources.GROUP_BACKGROUND_NAME,
+                            localBackground, BACKGROUND_MAX_KB);
+                }
             }
 
             new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(screen.includeMediaPicker.getRoot(), null, false, false, background, R.color.color_Indigo_Light, false);

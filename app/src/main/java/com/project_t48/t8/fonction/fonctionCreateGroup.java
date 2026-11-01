@@ -21,13 +21,16 @@ import com.project_t48.t8.webSocket.webSocketHiF;
  * imbrication de callbacks ; ils s'enchaînent maintenant par retours successifs, chacun sur son
  * thread de fond.
  *
- * <p>L'image de fond n'est pas encore envoyée : son dépôt passait par le FTP, déprécié et en
- * attente de remplacement. Le groupe est créé avec l'image par défaut.
+ * <p>The background picked by the creator is uploaded to HiF's resource server by the screen
+ * ({@code NewGroupFragment}) before this call, and the group carries its address. A group without a
+ * picked background gets {@link #DEFAULT_BACKGROUND}.
  */
 public final class fonctionCreateGroup {
 
     /**
-     * L'image servie tant qu'aucune n'a été déposée.
+     * The background of a group that has none: a default image that HiF itself serves, without a token,
+     * at {@code <HiF base>/RessourceDefaultT8/default_group_img.jpg} (the application builds that address
+     * from the recorded path, see {@code ResourceAccess}).
      */
     private static final String DEFAULT_BACKGROUND = "/RessourceDefaultT8/default_group_img.jpg";
 
@@ -83,7 +86,7 @@ public final class fonctionCreateGroup {
 
     private void create() {
         final String tags = TextUtils.join(",", group.getTags());
-        // le fond choisi par le créateur, déposé sur le serveur de ressources ; sans choix, celui par défaut
+        // the background picked by the creator, uploaded to the resource server; without a choice, the default one
         final String background = group.getBackground() != null && !group.getBackground().isEmpty()
                 ? group.getBackground() : DEFAULT_BACKGROUND;
         t8Call.run(() -> t8Client.get(context).groups().create(group.getIdGroup(), group.getIdUser(),

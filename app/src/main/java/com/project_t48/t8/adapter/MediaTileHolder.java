@@ -216,12 +216,11 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
      * {@link fonctionCommonDownloadBitmap}. Un média introuvable montre l'image d'erreur ; le fond de la
      * vignette tient lieu d'attente.
      *
-     * @param urlBase l'adresse du serveur de ressources
-     * @param url     le chemin du média sur ce serveur
+     * @param url le chemin du média sur le serveur de ressources, tel qu'il est enregistré
      */
-    public void showRemoteThumbnail(@NonNull Context context, @NonNull String urlBase, @Nullable String url,
+    public void showRemoteThumbnail(@NonNull Context context, @Nullable String url,
                                     int widthPx, int heightPx) {
-        new fonctionCommonDownloadBitmap(context, urlBase).setBackgroundGlide(url)
+        new fonctionCommonDownloadBitmap(context).setBackgroundGlide(url)
                 .override(widthPx, heightPx)
                 .into(thumb);
     }

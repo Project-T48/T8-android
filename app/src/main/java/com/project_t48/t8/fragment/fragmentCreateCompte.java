@@ -37,18 +37,13 @@ import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.service.serviceLinkAvatar;
 import com.projectt48.T6.model.modelUserExtra;
+import com.projectt48.T7.api.resources;
 
 import java.util.Calendar;
 import java.util.Date;
 
 public class fragmentCreateCompte extends Fragment {
 
-    /**
-     * Le dossier distant de la photo de profil, sous {@code RessourceUser/<idUser>/}, et le nom du fichier.
-     * Hypothèse : le serveur de ressources range ce dépôt comme ceux des médias de message.
-     */
-    private static final String AVATAR_DIR = "ressources_Profil";
-    private static final String AVATAR_NAME = "avatar.jpg";
     /**
      * La taille visée, en kilo-octets, de la photo de profil déposée.
      */
@@ -332,12 +327,18 @@ public class fragmentCreateCompte extends Fragment {
                             ouvrirApplication();
                             return;
                         }
-                        // le profil ne désigne la photo qu'une fois le fichier arrivé : le rattachement est
-                        // enchaîné au dépôt, il ne part pas si celui-ci échoue
-                        fragmentUploadImage.enqueue(application, AVATAR_DIR, AVATAR_NAME, photo, AVATAR_MAX_KB,
-                                "avatar_" + idUser,
-                                serviceLinkAvatar.request(idUser,
-                                        fragmentUploadImage.remotePath(idUser, AVATAR_DIR, AVATAR_NAME)));
+                        final String remote = fragmentUploadImage.remotePath(idUser,
+                                resources.PROFILE_DIR, resources.PROFILE_PHOTO_NAME);
+                        if (remote == null) {
+                            Log.w("fragmentCreateCompte", "profile photo not uploaded: no valid path for this account");
+                            ouvrirApplication();
+                            return;
+                        }
+                        // The profile points to the photo only once the file is stored: the link is chained to
+                        // the upload and does not start if it fails. The link records the path the upload
+                        // returns (the server's answer), this one is the path computed in advance.
+                        fragmentUploadImage.enqueue(application, resources.PROFILE_DIR, resources.PROFILE_PHOTO_NAME,
+                                photo, AVATAR_MAX_KB, "avatar_" + idUser, serviceLinkAvatar.request(idUser, remote));
                         ouvrirApplication();
                     }
 

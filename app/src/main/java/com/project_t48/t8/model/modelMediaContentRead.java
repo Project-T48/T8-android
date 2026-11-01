@@ -9,7 +9,6 @@ import com.projectt48.T6.model.modelMedia;
 import com.projectt48.T6.model.modelMediaSend;
 import com.projectt48.T6.model.modelMessageGroup;
 
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -54,7 +53,8 @@ public final class modelMediaContentRead {
      * <p>L'historique d'un groupe rend l'adresse enregistrée par le serveur
      * ({@code RessourceUser/<idUser>/<dossier>/<nom>}). Un message annoncé en direct par le flux porte
      * encore le chemin du fichier sur l'appareil de l'auteur, qui ne dit rien au lecteur : l'adresse
-     * est alors recalculée selon la règle de l'envoi ({@link fonctionAttachMedia#remotePath}).
+     * est alors recalculée selon la règle de l'envoi ({@link fonctionAttachMedia#remotePath}), qui
+     * est celle du nom que le dépôt envoie vraiment.
      *
      * @param message le message, ou {@code null}
      * @return la liste, vide si le message n'a aucun média affichable
@@ -76,7 +76,7 @@ public final class modelMediaContentRead {
             // un son déclaré, ou un fichier dont on ne sait rien : rien à montrer
             if (remote == null || (!known && media.getMediaType() == enumRefMedia.simpleSound)) continue;
 
-            reads.add(new modelMediaContentRead(encode(remote), video ? TYPE_VIDEO : TYPE_IMAGE));
+            reads.add(new modelMediaContentRead(remote, video ? TYPE_VIDEO : TYPE_IMAGE));
         }
         return reads;
     }
@@ -119,7 +119,7 @@ public final class modelMediaContentRead {
                 || isEmpty(message.getIdMessage())) {
             return null;
         }
-        return fonctionAttachMedia.remotePath(fonctionAttachMedia.MAIN_DIR, message.getIdUser(),
+        return fonctionAttachMedia.remotePath(message.getIdUser(),
                 fonctionAttachMedia.subDir(message.getIdGroup(), message.getIdMessage()), name);
     }
 
@@ -128,34 +128,9 @@ public final class modelMediaContentRead {
     }
 
     /**
-     * Encode chaque élément du chemin : un nom de fichier peut porter un {@code #}, un {@code ?} ou
-     * un {@code %} qui couperaient l'adresse. Les éléments vides et les {@code .} / {@code ..} sont
-     * écartés, de sorte qu'une valeur du flux ne remonte pas l'arborescence du serveur.
-     */
-    @NonNull
-    static String encode(@NonNull String path) {
-        final StringBuilder url = new StringBuilder();
-        for (String segment : path.split("/")) {
-            if (segment.isEmpty() || segment.equals(".") || segment.equals("..")) continue;
-            if (url.length() > 0) url.append('/');
-            // octet par octet en UTF-8 : URLEncoder n'accepte un jeu de caractères qu'à partir de l'API 33,
-            // et écrit l'espace « + », qui n'en est pas un dans un chemin
-            for (byte b : segment.getBytes(StandardCharsets.UTF_8)) {
-                final int c = b & 0xFF;
-                if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
-                        || c == '-' || c == '.' || c == '_' || c == '~') {
-                    url.append((char) c);
-                } else {
-                    url.append('%').append(Character.toUpperCase(Character.forDigit(c >> 4, 16)))
-                            .append(Character.toUpperCase(Character.forDigit(c & 0xF, 16)));
-                }
-            }
-        }
-        return url.toString();
-    }
-
-    /**
-     * L'adresse du média, relative au serveur de ressources, sans barre initiale et déjà encodée.
+     * Le chemin enregistré du média sur le serveur de ressources, tel quel : ni encodé ni préfixé de
+     * l'adresse de HiF. {@code ResourceAccess} en fait l'adresse à lire (il encode chaque élément, écarte
+     * les {@code ..} et ne sort jamais de l'adresse de HiF).
      */
     @NonNull
     public String getUrl() {

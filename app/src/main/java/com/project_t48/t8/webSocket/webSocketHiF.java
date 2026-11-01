@@ -43,7 +43,6 @@ import com.projectt48.T6.model.modelInfoWs;
 import com.projectt48.T6.model.modelKeyPrivateUser;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelMessageWs;
-import com.projectt48.T6.model.modelNbMessageGroupUser;
 import com.projectt48.T6.model.modelRegisteredGroupsWs;
 import com.projectt48.T6.model.modelRemovedUserForGroupWs;
 import com.projectt48.T6.model.modelReportedWsResponse;
@@ -666,11 +665,6 @@ public class webSocketHiF {
 
                 if (registered.getModelKeyUserGroup() != null) {
                     fonctionUserPreferences.setCommonKey(registered.getModelKeyUserGroup());
-                }
-                if (registered.getNbMessageGroupUsers() != null) {
-                    for (modelNbMessageGroupUser user : registered.getNbMessageGroupUsers()) {
-                        if (user != null) serviceGroup.addUpdateNbMessageUserGroup(user);
-                    }
                 }
                 final interfaceNotificationWsGroup group = interfaceMessageGroup;
                 if (group != null) {

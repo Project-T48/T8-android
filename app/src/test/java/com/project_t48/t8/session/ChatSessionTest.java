@@ -1,0 +1,123 @@
+package com.project_t48.t8.session;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.graphics.Bitmap;
+
+import androidx.annotation.Nullable;
+
+import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T6.model.modelReportedUser;
+
+import org.junit.Test;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * La session : ses morceaux se composent, {@code isGroupReady} demande la clé commune, et {@code clear}
+ * vide tout ce qui vient du compte — c'est ce qui sépare un compte du suivant à la déconnexion.
+ */
+public class ChatSessionTest {
+
+    /**
+     * Un cache d'avatars qui compte ses vidages ; l'image elle-même ne se fabrique pas sur la JVM.
+     */
+    private static final class FakeAvatarCache implements AvatarCache {
+        int clears = 0;
+
+        @Nullable
+        @Override
+        public Bitmap get(@Nullable String idUser) {
+            return null;
+        }
+
+        @Override
+        public void put(@Nullable String idUser, @Nullable Bitmap avatar) {
+        }
+
+        @Override
+        public void remove(@Nullable String idUser) {
+        }
+
+        @Override
+        public void clear() {
+            clears++;
+        }
+    }
+
+    private final StreamState stream = new StreamState();
+    private final FakeUserDirectory users = new FakeUserDirectory();
+    private final GroupRegistry groups = new GroupRegistry();
+    private final FakeAvatarCache avatars = new FakeAvatarCache();
+    private final ReportRegistry reports = new ReportRegistry();
+    private final Set<String> commonKeys = new HashSet<>();
+    private final ChatSession session =
+            new ChatSession(stream, users, groups, avatars, reports, commonKeys::contains);
+
+    private static modelGroup group(String idGroup) {
+        final modelGroup group = new modelGroup();
+        group.setIdGroup(idGroup);
+        return group;
+    }
+
+    @Test
+    public void laSessionDonneSesMorceaux() {
+        assertEquals(users, session.users());
+        assertEquals(groups, session.groups());
+        assertEquals(avatars, session.avatars());
+        assertEquals(reports, session.reports());
+    }
+
+    @Test
+    public void leFluxEstFermeAuDepartEtLEtatSeLitDeLaSession() {
+        assertFalse(session.isStreamOpen());
+        session.setStreamOpen(true);
+        assertTrue(session.isStreamOpen());
+        assertTrue(stream.isOpen());
+    }
+
+    @Test
+    public void unGroupeEstPretQuandIlEstConnecteEtSaCleCommuneConnue() {
+        assertFalse(session.isGroupReady("a"));
+
+        groups.put(group("a"));
+        assertFalse("connecté mais sans clé commune", session.isGroupReady("a"));
+
+        commonKeys.add("a");
+        assertTrue(session.isGroupReady("a"));
+
+        commonKeys.add("b");
+        assertFalse("une clé sans groupe connecté", session.isGroupReady("b"));
+        assertFalse(session.isGroupReady(null));
+    }
+
+    @Test
+    public void clearVideProfilsGroupesAvatarsEtSignalements() {
+        users.add("alice", "Alice");
+        groups.put(group("a"));
+        final modelReportedUser report = new modelReportedUser();
+        report.setIdUserReported("alice");
+        report.setNumberReport(4);
+        reports.put(report);
+        assertTrue(reports.isSuspended("alice"));
+
+        session.clear();
+
+        assertNull(users.peek("alice"));
+        assertEquals(1, users.clears);
+        assertFalse(groups.isConnected("a"));
+        assertEquals(1, avatars.clears);
+        assertFalse(reports.isSuspended("alice"));
+    }
+
+    @Test
+    public void clearLaisseLeFluxCommeIlEtait() {
+        session.setStreamOpen(true);
+        session.clear();
+        assertTrue("c'est la fermeture du flux qui le baisse", session.isStreamOpen());
+    }
+}

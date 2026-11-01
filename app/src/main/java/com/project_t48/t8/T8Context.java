@@ -3,13 +3,61 @@ package com.project_t48.t8;
 import android.app.Application;
 import android.content.Context;
 import android.os.Handler;
+import android.os.Looper;
+
+import androidx.annotation.NonNull;
 
 import com.project_t48.t8.fonction.NightMode;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.session.ChatSession;
+import com.project_t48.t8.session.GroupRegistry;
+import com.project_t48.t8.session.MemoryAvatarCache;
+import com.project_t48.t8.session.ReportRegistry;
+import com.project_t48.t8.session.StreamState;
+import com.project_t48.t8.session.StreamUserDirectory;
+import com.project_t48.t8.session.StreamUserRequester;
 
 public class T8Context extends Application {
     private static Context appContext;
     private static Handler handler;
+    /**
+     * L'état de la conversation, pour la durée du processus. Créé au premier besoin, de n'importe quel
+     * fil : le flux, les services et la bulle s'en servent sans qu'aucune activité n'existe.
+     */
+    private static volatile ChatSession session;
+
+    /**
+     * La session de chat du processus : annuaire des profils, groupes connectés, avatars, signalements
+     * et état du flux. Utilisable dès que le processus tourne, avec ou sans activité.
+     */
+    @NonNull
+    public static ChatSession session() {
+        ChatSession current = session;
+        if (current == null) {
+            synchronized (T8Context.class) {
+                current = session;
+                if (current == null) {
+                    current = createSession();
+                    session = current;
+                }
+            }
+        }
+        return current;
+    }
+
+    /**
+     * Le montage de la session de production : les demandes de profils partent par le flux, et le fil
+     * d'affichage est celui qui ne doit jamais attendre.
+     */
+    @NonNull
+    private static ChatSession createSession() {
+        final StreamState stream = new StreamState();
+        return new ChatSession(stream,
+                new StreamUserDirectory(new StreamUserRequester(stream),
+                        () -> Looper.myLooper() == Looper.getMainLooper()),
+                new GroupRegistry(), new MemoryAvatarCache(), new ReportRegistry(),
+                idGroup -> fonctionUserPreferences.getCommonKey(idGroup) != null);
+    }
 
     public static Context getAppContext() {
         return appContext;

@@ -11,14 +11,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.project_t48.t8.T8Context;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.session.ChatSession;
 
 
 import java.io.Serializable;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -32,8 +29,8 @@ import java.util.Map;
  *       — {@link ChatSession#users()} ;</li>
  *   <li>{@code imageUser} — {@link ChatSession#avatars()} ;</li>
  *   <li>{@code listUserReported} — {@link ChatSession#reports()} ;</li>
+ *   <li>{@code groupConnected} — {@link ChatSession#groups()} ;</li>
  *   <li>{@code connected} — {@link ChatSession#isStreamOpen()} ;</li>
- *   <li>{@code groupConnected} — {@link ChatSession#groups()} (encore ici, jusqu'au commit suivant) ;</li>
  *   <li>{@code nbMessageGroupUsers} — supprimé, personne ne le lisait.</li>
  * </ul>
  *
@@ -41,16 +38,6 @@ import java.util.Map;
  */
 @Deprecated
 public class modelCommonWs implements Serializable {
-
-    /**
-     * Les groupes connectés, lus et modifiés depuis le flux, les services et l'affichage. La table
-     * synchronisée garde les clés nulles que les appelants lui ont toujours passées ; un parcours se
-     * fait sur une copie ({@link #snapshotGroups()}). Elle garde l'ordre d'arrivée des groupes, et
-     * c'est toujours la même instance : une référence obtenue plus tôt par {@link #getMapGroupConnected()}
-     * ne devient jamais périmée.
-     */
-    @NonNull
-    private static final Map<String, modelGroup> groupConnected = Collections.synchronizedMap(new LinkedHashMap<String, modelGroup>());
 
     @NonNull
     private static ChatSession session() {
@@ -135,19 +122,18 @@ public class modelCommonWs implements Serializable {
     }
 
     /**
-     * Une copie des groupes connectés, dans l'ordre où ils sont arrivés. Elle se fait sous le verrou
-     * de la table : un parcours concurrent d'une table modifiée lève ConcurrentModificationException.
+     * Une copie des groupes connectés, dans l'ordre où ils sont arrivés.
      */
     @NonNull
     public static ArrayList<modelGroup> snapshotGroups() {
-        return new ArrayList<>(groupConnected.values());
+        return session().groups().snapshot();
     }
 
     /**
      * Le groupe est-il connecté ?
      */
     public static boolean isGroupConnected(@Nullable String idGroup) {
-        return groupConnected.containsKey(idGroup);
+        return session().groups().isConnected(idGroup);
     }
 
     /**
@@ -163,18 +149,16 @@ public class modelCommonWs implements Serializable {
      * tiennent la table depuis {@link #getMapGroupConnected()} voient le nouveau contenu.
      */
     public static void setGroupConnected(@Nullable Map<String, modelGroup> groups) {
-        if (groups == groupConnected) return;
-        // la copie se fait avant de vider : si groups dérive de la table, il n'est plus vide
-        final Map<String, modelGroup> copy = groups != null ? new LinkedHashMap<>(groups) : new LinkedHashMap<String, modelGroup>();
-        synchronized (groupConnected) {
-            groupConnected.clear();
-            groupConnected.putAll(copy);
-        }
+        session().groups().replaceAll(groups);
     }
 
+    /**
+     * La table des groupes connectés elle-même. Un parcours doit se faire sous son verrou.
+     */
     @NonNull
+    @SuppressWarnings("deprecation")
     public static Map<String, modelGroup> getMapGroupConnected() {
-        return groupConnected;
+        return session().groups().live();
     }
 
     public static void setImageUser(@NonNull String idUser, @Nullable Bitmap btm) {
@@ -196,40 +180,19 @@ public class modelCommonWs implements Serializable {
 
     @Nullable
     public static ArrayList<modelMessageGroup> getMapMessageGroups(String idGroup) {
-        final modelGroup group = groupConnected.get(idGroup);
-        if (group != null && group.getInfoMessage() != null
-                && group.getInfoMessage().getMessageGroups() != null) {
-
-            return group.getInfoMessage().getMessageGroups();
-        } else {
-            return null;
-        }
+        return session().groups().messages(idGroup);
     }
 
     public static void addMessageToGroup(String idGroup, boolean first, modelMessageGroup messageGroup) {
-        final ArrayList<modelMessageGroup> messages = getMapMessageGroups(idGroup);
-        if (messages == null) return;
-
-        // la liste est parcourue ailleurs sous son propre verrou (serviceGroup)
-        synchronized (messages) {
-            if (first) messages.add(0, messageGroup);
-            else messages.add(messageGroup);
-        }
+        session().groups().addMessage(idGroup, first, messageGroup);
     }
 
     public static void addMessageToGroup(String idGroup, boolean first, @NonNull ArrayList<modelMessageGroup> messagesGroup) {
-        final ArrayList<modelMessageGroup> messages = getMapMessageGroups(idGroup);
-        if (messages == null) return;
-
-        synchronized (messages) {
-            if (first) messages.addAll(0, messagesGroup);
-            else messages.addAll(messagesGroup);
-        }
+        session().groups().addMessages(idGroup, first, messagesGroup);
     }
 
     public static void addGroupConnected(@NonNull modelGroup groupConnect) {
-        groupConnected.put(groupConnect.getIdGroup(), groupConnect);
-
+        session().groups().put(groupConnect);
     }
 
     /**
@@ -240,7 +203,7 @@ public class modelCommonWs implements Serializable {
     }
 
     public static void removeGroup(String idGroup) {
-        groupConnected.remove(idGroup);
+        session().groups().remove(idGroup);
     }
 
     public static boolean isReady() {
@@ -248,8 +211,7 @@ public class modelCommonWs implements Serializable {
     }
 
     public static boolean isGroupReady(String idGroup) {
-        return groupConnected.containsKey(idGroup)
-                && fonctionUserPreferences.getCommonKey(idGroup) != null;
+        return session().isGroupReady(idGroup);
     }
 
 }

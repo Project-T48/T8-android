@@ -418,14 +418,6 @@
         <item>300</item>
     </string-array>
 
-    <string-array name="spiner_setting">
-        <item>Faire un choix</item>
-        <item>30 s</item>
-        <item>1 min</item>
-        <item>1 min 30 s</item>
-        <item>5 min</item>
-    </string-array>
-
     <string-array name="spiner_groupe">
         <item>Public</item>
         <item>Protected</item>

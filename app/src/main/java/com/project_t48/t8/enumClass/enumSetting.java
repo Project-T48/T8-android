@@ -5,9 +5,9 @@ package com.project_t48.t8.enumClass;
  */
 public enum enumSetting {
     /**
-     * The Design.
+     * Le thème (suivre le système, clair, sombre) : {@code ModelSetting.themeMode}.
      */
-    design,
+    themeMode,
     /**
      * The Son.
      */

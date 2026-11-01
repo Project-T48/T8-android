@@ -19,7 +19,7 @@ public class SettingsDataStoreTest {
     @Test
     public void chaqueCleLitLeReglageQuiLuiCorrespond() {
         final FakeSettings settings = new FakeSettings();
-        settings.model.setDesign(false);
+        settings.model.setThemeChoice(com.project_t48.t8.fonction.ThemeChoice.LIGHT);
         settings.model.setSon(false);
         settings.model.setCompressImage(false);
         settings.model.setStartWebSocket(false);
@@ -32,7 +32,7 @@ public class SettingsDataStoreTest {
         settings.model.setNotificationExterne(true);
         final SettingsDataStore store = new SettingsDataStore(settings);
 
-        assertFalse(store.getBoolean(SettingsDataStore.DARK_THEME, true));
+        assertEquals("light", store.getString(SettingsDataStore.THEME_MODE, null));
         assertFalse(store.getBoolean(SettingsDataStore.SOUND, true));
         assertFalse(store.getBoolean(SettingsDataStore.COMPRESS_IMAGE, true));
         assertFalse(store.getBoolean(SettingsDataStore.AUTO_START_WEB_SOCKET, true));
@@ -46,7 +46,6 @@ public class SettingsDataStoreTest {
     @Test
     public void chaqueCleEcritLaCleDuFichierQuiLuiCorrespond() {
         final Object[][] cases = {
-                {SettingsDataStore.DARK_THEME, "Design"},
                 {SettingsDataStore.SOUND, "Son"},
                 {SettingsDataStore.COMPRESS_IMAGE, "CompressImage"},
                 {SettingsDataStore.AUTO_START_WEB_SOCKET, "startWebSocket"},
@@ -91,7 +90,7 @@ public class SettingsDataStoreTest {
         final SettingsDataStore store = new SettingsDataStore(settings);
 
         // ce que font les préférences à l'ouverture de l'écran : relire leur valeur, puis la réécrire
-        store.putBoolean(SettingsDataStore.DARK_THEME, store.getBoolean(SettingsDataStore.DARK_THEME, false));
+        store.putString(SettingsDataStore.THEME_MODE, store.getString(SettingsDataStore.THEME_MODE, null));
         store.putBoolean(SettingsDataStore.SOUND, store.getBoolean(SettingsDataStore.SOUND, false));
         store.putInt(SettingsDataStore.ACCENT_COLOR, store.getInt(SettingsDataStore.ACCENT_COLOR, 0));
         store.putInt(SettingsDataStore.SIZE_IMPORT, store.getInt(SettingsDataStore.SIZE_IMPORT, 0));
@@ -117,6 +116,39 @@ public class SettingsDataStoreTest {
     }
 
     @Test
+    public void leThemeSEcritSousLaCleThemeModeEtSuitLeChoix() {
+        final FakeSettings settings = new FakeSettings();
+        // un fichier créé par un autre réglage, sans choix de thème fait : on suit le système
+        settings.model.setThemeChoice(com.project_t48.t8.fonction.ThemeChoice.SYSTEM);
+        final SettingsDataStore store = new SettingsDataStore(settings);
+
+        store.putString(SettingsDataStore.THEME_MODE, "dark");
+        assertEquals("dark", settings.file().get("themeMode").getAsString());
+        assertTrue(settings.file().get("Design").getAsBoolean());
+
+        store.putString(SettingsDataStore.THEME_MODE, "light");
+        assertEquals("light", settings.file().get("themeMode").getAsString());
+        assertFalse(settings.file().get("Design").getAsBoolean());
+
+        store.putString(SettingsDataStore.THEME_MODE, "system");
+        assertEquals("system", settings.file().get("themeMode").getAsString());
+        assertEquals("system", store.getString(SettingsDataStore.THEME_MODE, null));
+    }
+
+    @Test
+    public void lAncienChoixExpliciteSAfficheEtNEstPasReecritParSaRelecture() {
+        final FakeSettings settings = new FakeSettings();
+        settings.model.setDesign(true);
+        final SettingsDataStore store = new SettingsDataStore(settings);
+
+        assertEquals("dark", store.getString(SettingsDataStore.THEME_MODE, null));
+        store.putString(SettingsDataStore.THEME_MODE, "dark");
+
+        assertTrue(settings.saves.isEmpty());
+        assertFalse(settings.file().has("themeMode"));
+    }
+
+    @Test
     public void uneValeurAbsenteNEcritRien() {
         final FakeSettings settings = new FakeSettings();
 
@@ -132,7 +164,8 @@ public class SettingsDataStoreTest {
         assertRefused(() -> store.getBoolean("setting_inconnu", false));
         assertRefused(() -> store.putInt(SettingsDataStore.SOUND, 1));
         assertRefused(() -> store.putBoolean(SettingsDataStore.SIZE_IMPORT, true));
-        assertRefused(() -> store.getString(SettingsDataStore.DARK_THEME, null));
+        assertRefused(() -> store.getString(SettingsDataStore.SOUND, null));
+        assertRefused(() -> store.getBoolean(SettingsDataStore.THEME_MODE, false));
         assertRefused(() -> store.getInt(SettingsDataStore.REFRESH_PERIOD, 0));
     }
 

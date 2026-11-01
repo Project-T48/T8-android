@@ -229,7 +229,7 @@
     <string name="no">non</string>
 
     <string name="setting_title">Setting</string>
-    <string name="setting_label_switch_1">Activer le mode sombre .</string>
+    <string name="setting_label_theme">Thème</string>
     <string name="setting_label_color_theme">Modifier la couleur d\'accentuation  .</string>
     <string name="setting_label_switch_2">Activer les notifications sonores .</string>
     <string name="setting_label_switch_web_socket">Activer le demarrage automatiquement du service
@@ -413,6 +413,19 @@
         <item>60</item>
         <item>90</item>
         <item>300</item>
+    </string-array>
+
+    <!-- Les choix de thème de l'écran des réglages : un libellé et sa valeur (ThemeChoice.value()), à la même
+         position dans les deux tableaux ; « suivre le système » est le choix par défaut. -->
+    <string-array name="setting_theme_entries">
+        <item>Suivre le système</item>
+        <item>Clair</item>
+        <item>Sombre</item>
+    </string-array>
+    <string-array name="setting_theme_values" translatable="false">
+        <item>system</item>
+        <item>light</item>
+        <item>dark</item>
     </string-array>
 
     <string-array name="spiner_groupe">

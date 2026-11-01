@@ -5,6 +5,7 @@ import static com.project_t48.t8.enumClass.enumUrlBase.release;
 
 import com.google.gson.annotations.SerializedName;
 import com.project_t48.t8.enumClass.enumUrlBase;
+import com.project_t48.t8.fonction.ThemeChoice;
 
 /**
  * Les réglages de l'utilisateur, tels qu'ils sont rangés en JSON dans {@code setting.json}.
@@ -20,6 +21,11 @@ import com.project_t48.t8.enumClass.enumUrlBase;
 public class ModelSetting {
     @SerializedName("Design")
     private boolean design = true;
+    /**
+     * Le choix de thème ({@link ThemeChoice#value()}), ou {@code null} dans un fichier d'avant ce choix :
+     * le booléen {@code Design} fait alors foi. Absent du JSON tant qu'il est {@code null}.
+     */
+    private String themeMode;
     private boolean startWebSocket = true;
     @SerializedName("Son")
     private boolean son = true;
@@ -52,6 +58,37 @@ public class ModelSetting {
 
     public void setDesign(boolean design) {
         this.design = design;
+    }
+
+    /**
+     * @return le thème choisi ; un fichier d'avant ce choix garde son booléen {@code Design} comme choix
+     */
+    public ThemeChoice getThemeChoice() {
+        return ThemeChoice.stored(themeMode, design);
+    }
+
+    /**
+     * Pose le choix de thème. {@code Design} suit (sombre seulement pour « sombre ») pour qu'une version
+     * précédente, réinstallée sur ce fichier, lise un thème qui n'est pas inverse du choix.
+     */
+    public void setThemeChoice(ThemeChoice choice) {
+        this.themeMode = choice.value();
+        this.design = choice == ThemeChoice.DARK;
+    }
+
+    /**
+     * Le thème d'une installation : celui du fichier de réglages, ou, sans fichier (jamais rien changé),
+     * suivre le système.
+     */
+    public static ThemeChoice themeChoiceOf(ModelSetting fileOrNull) {
+        return fileOrNull != null ? fileOrNull.getThemeChoice() : ThemeChoice.SYSTEM;
+    }
+
+    /**
+     * @return la valeur brute de {@code themeMode}, {@code null} dans un fichier d'avant ce choix
+     */
+    public String getThemeMode() {
+        return themeMode;
     }
 
     public boolean isSon() {

@@ -17,7 +17,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 
-import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fonction.NightMode;
 
 /**
  * Les barres système de l'écran principal : le bord à bord que le système impose depuis Android 15,
@@ -91,7 +91,7 @@ public final class SystemBars {
 
             @Override
             public void onDrawerSlide(@NonNull View drawerView, float slideOffset) {
-                final boolean dark = SystemBarRules.darkBarIcons(fonctionUserPreferences.isDarkTheme(), slideOffset);
+                final boolean dark = SystemBarRules.darkBarIcons(NightMode.isDark(layout.getContext()), slideOffset);
                 if (dark == darkIcons) return;
                 darkIcons = dark;
                 // créé au premier besoin : la fenêtre est alors attachée

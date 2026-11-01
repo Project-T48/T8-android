@@ -21,8 +21,6 @@ final class FakeSettings implements SettingsDataStore.Source {
     @Override
     public boolean getBoolean(@NonNull enumSetting key) {
         switch (key) {
-            case design:
-                return model.isDesign();
             case son:
                 return model.isSon();
             case compressImage:
@@ -36,6 +34,12 @@ final class FakeSettings implements SettingsDataStore.Source {
             default:
                 throw new AssertionError(key);
         }
+    }
+
+    @NonNull
+    @Override
+    public String getThemeMode() {
+        return model.getThemeChoice().value();
     }
 
     @Override

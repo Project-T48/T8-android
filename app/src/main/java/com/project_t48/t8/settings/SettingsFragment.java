@@ -39,7 +39,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         setPreferencesFromResource(R.xml.preferences, rootKey);
 
         dropIconSpace(getPreferenceScreen());
-        askRestartWhenChanged(SettingsDataStore.DARK_THEME);
+        askRestartWhenChanged(SettingsDataStore.THEME_MODE);
         bindAccentColor();
         bindRefreshPeriod();
         bindSizeImport();

@@ -37,8 +37,8 @@ import java.util.TreeSet;
  */
 public final class SettingsDataStore extends PreferenceDataStore {
 
-    /** Le thème sombre (booléen, {@link enumSetting#design}). */
-    public static final String DARK_THEME = "setting_dark_theme";
+    /** Le thème : suivre le système, clair ou sombre (texte, {@link enumSetting#themeMode}). */
+    public static final String THEME_MODE = "setting_theme_mode";
     /** La couleur d'accent (entier, {@link enumSetting#colorTheme}). */
     public static final String ACCENT_COLOR = "setting_accent_color";
     /** Les notifications sonores (booléen, {@link enumSetting#son}). */
@@ -66,7 +66,6 @@ public final class SettingsDataStore extends PreferenceDataStore {
     private static final Map<String, enumSetting> STRINGS = new HashMap<>();
 
     static {
-        BOOLEANS.put(DARK_THEME, enumSetting.design);
         BOOLEANS.put(SOUND, enumSetting.son);
         BOOLEANS.put(COMPRESS_IMAGE, enumSetting.compressImage);
         BOOLEANS.put(AUTO_START_WEB_SOCKET, enumSetting.startAutoWebSocket);
@@ -75,6 +74,7 @@ public final class SettingsDataStore extends PreferenceDataStore {
         INTS.put(ACCENT_COLOR, enumSetting.colorTheme);
         INTS.put(SIZE_IMPORT, enumSetting.sizeImport);
         STRINGS.put(REFRESH_PERIOD, enumSetting.timeSpinner);
+        STRINGS.put(THEME_MODE, enumSetting.themeMode);
     }
 
     /**
@@ -84,6 +84,10 @@ public final class SettingsDataStore extends PreferenceDataStore {
         boolean getBoolean(@NonNull enumSetting key);
 
         int getInt(@NonNull enumSetting key);
+
+        /** Le thème choisi, tel que {@link com.project_t48.t8.fonction.ThemeChoice#value()} l'écrit. */
+        @NonNull
+        String getThemeMode();
 
         void save(@NonNull enumSetting key, @NonNull Object value);
     }
@@ -146,7 +150,9 @@ public final class SettingsDataStore extends PreferenceDataStore {
     @Nullable
     @Override
     public String getString(String key, @Nullable String defValue) {
-        return String.valueOf(effectiveRefreshSeconds(source.getInt(setting(STRINGS, key))));
+        final enumSetting setting = setting(STRINGS, key);
+        if (setting == enumSetting.themeMode) return source.getThemeMode();
+        return String.valueOf(effectiveRefreshSeconds(source.getInt(setting)));
     }
 
     @Override
@@ -154,6 +160,11 @@ public final class SettingsDataStore extends PreferenceDataStore {
         final enumSetting setting = setting(STRINGS, key);
         if (value == null) return;
 
+        if (setting == enumSetting.themeMode) {
+            // comparé à ce que l'écran affiche : le relire pour s'afficher n'écrit rien
+            if (!value.equals(source.getThemeMode())) source.save(setting, value);
+            return;
+        }
         final int seconds = Integer.parseInt(value);
         // comparée à ce que l'écran affiche : une période conservée à zéro et affichée « 300 » n'est pas réécrite
         if (effectiveRefreshSeconds(source.getInt(setting)) != seconds) source.save(setting, seconds);
@@ -182,8 +193,6 @@ public final class SettingsDataStore extends PreferenceDataStore {
         @Override
         public boolean getBoolean(@NonNull enumSetting key) {
             switch (key) {
-                case design:
-                    return fonctionUserPreferences.isDarkTheme();
                 case son:
                     return fonctionUserPreferences.getSon();
                 case compressImage:
@@ -197,6 +206,12 @@ public final class SettingsDataStore extends PreferenceDataStore {
                 default:
                     throw new IllegalArgumentException("pas un réglage booléen de l'écran : " + key);
             }
+        }
+
+        @NonNull
+        @Override
+        public String getThemeMode() {
+            return fonctionUserPreferences.getThemeChoice().value();
         }
 
         @Override

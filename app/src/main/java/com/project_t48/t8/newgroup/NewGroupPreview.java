@@ -1,7 +1,5 @@
 package com.project_t48.t8.newgroup;
 
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
-
 import android.content.Context;
 import android.view.View;
 
@@ -14,6 +12,7 @@ import com.project_t48.t8.fonction.UserAvatarLoader;
 import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionDate;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.session.ChatSession;
 
 /**
  * L'aperçu du groupe en cours de création : la ligne qu'il aura dans la liste des groupes, avec le nom et les
@@ -30,11 +29,11 @@ final class NewGroupPreview {
     @NonNull
     private final adapterGroupTag tags = new adapterGroupTag();
 
-    NewGroupPreview(@NonNull ItemGroupBinding row, @NonNull Context context) {
+    NewGroupPreview(@NonNull ItemGroupBinding row, @NonNull Context context, @NonNull ChatSession session) {
         this.row = row;
 
         // le profil peut ne pas être chargé : l'avatar attend alors, plutôt que de planter le téléchargement
-        UserAvatarLoader.load(row.PhotoUser, getUserService(fonctionUserPreferences.getIdUserCurrent()), 50);
+        UserAvatarLoader.load(session.avatars(), row.PhotoUser, session.users().await(fonctionUserPreferences.getIdUserCurrent()), 50);
         row.Date.setText(new fonctionDate(context).convertMilisecond(System.currentTimeMillis(), true));
 
         // le nom et les étiquettes n'apparaissent qu'avec la saisie ; le bandeau de signalement n'a pas lieu d'être

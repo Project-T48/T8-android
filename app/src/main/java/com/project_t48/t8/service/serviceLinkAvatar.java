@@ -129,7 +129,7 @@ public class serviceLinkAvatar extends Worker {
         update.setIdUser(idUser);
         update.setRefUpdate(enumRefUserUpdate.photo);
         update.setValueUpdate(path);
-        fonctionUserPreferences.updateUser(idUser, update);
+        fonctionUserPreferences.updateUser(session, idUser, update);
 
         final String key = fonctionUserPreferences.getPrivateKeyUser().getKeyUpdate();
         if (session.isStreamOpen() && key != null && !key.isEmpty()) {

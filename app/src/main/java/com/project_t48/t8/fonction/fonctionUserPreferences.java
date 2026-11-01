@@ -24,7 +24,7 @@ import com.project_t48.t8.enumClass.enumUrlBase;
 import com.project_t48.t8.model.ModelSetting;
 import com.project_t48.t8.model.modelActualVersionModule;
 import com.projectt48.T6.model.modelCircle;
-import com.project_t48.t8.model.modelCommonWs;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelIdUniqueGenerate;
 import com.projectt48.T6.model.modelKeyGroupUser;
@@ -353,30 +353,32 @@ public class fonctionUserPreferences {
      *
      * <p>Le profil en mémoire seulement : appelée depuis un rappel du flux, cette méthode ne doit
      * rien demander au serveur ni attendre.
+     *
+     * @param session la session de chat qui garde les profils et les avatars
      */
-    public static void updateUser(String idUser, @NonNull modelUserUpdate modelUserUpdate) {
+    public static void updateUser(@NonNull ChatSession session, String idUser, @NonNull modelUserUpdate modelUserUpdate) {
         if (idUser == null || modelUserUpdate.getRefUpdate() == null) return;
 
         switch (modelUserUpdate.getRefUpdate()) {
             case name: {
-                final modelUserWs known = modelCommonWs.getKnownUser(idUser);
+                final modelUserWs known = session.users().peek(idUser);
                 if (known != null) known.setName(modelUserUpdate.getValueUpdate());
                 break;
             }
             case signature: {
-                final modelUserWs known = modelCommonWs.getKnownUser(idUser);
+                final modelUserWs known = session.users().peek(idUser);
                 if (known != null) known.setSignature(modelUserUpdate.getValueUpdate());
                 break;
             }
             case photo: {
-                final modelUserWs known = modelCommonWs.getKnownUser(idUser);
+                final modelUserWs known = session.users().peek(idUser);
                 if (known != null) known.setPhotoUser(modelUserUpdate.getValueUpdate());
                 // L'avatar rangé en mémoire est celui de l'ancienne photo, ou l'image « introuvable » que
                 // l'écran a posée faute de photo : oublié, il est retéléchargé à l'affichage suivant, depuis
                 // la nouvelle adresse. Le cache disque de Glide est clé par adresse : rien à purger tant
                 // que l'adresse change, comme au premier dépôt ; un futur changement de photo devra donc
                 // déposer sous un autre nom de fichier, sans quoi Glide resservirait l'ancienne image.
-                modelCommonWs.removeImageUser(idUser);
+                session.avatars().remove(idUser);
                 break;
             }
             case read13Circle:

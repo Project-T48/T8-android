@@ -1,7 +1,5 @@
 package com.project_t48.t8.fragment;
 
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
-
 import android.graphics.PorterDuff;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -17,13 +15,14 @@ import androidx.lifecycle.ViewModelProvider;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.project_t48.t8.R;
+import com.project_t48.t8.T8Context;
 import com.project_t48.t8.databinding.ResumeUserConnectedBinding;
 import com.project_t48.t8.fonction.UserAvatarLoader;
 import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.model.modelCommonWs;
 import com.project_t48.t8.profile.ProfilePagerAdapter;
 import com.project_t48.t8.profile.ProfileViewModel;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.enums.enumRefUserUpdate;
 import com.projectt48.T6.model.modelUserUpdate;
 
@@ -34,6 +33,11 @@ import com.projectt48.T6.model.modelUserUpdate;
  * transmet les modifications que le flux annonce ; les onglets l'observent.
  */
 public class fragmentUser extends Fragment {
+
+    /**
+     * La session de chat du processus : le profil, les signalements et les avatars de l'utilisateur connecté s'y lisent.
+     */
+    private final ChatSession session = T8Context.session();
 
     /**
      * Le nom et l'icône des onglets, dans l'ordre des pages. Le troisième (les achats) n'existe que
@@ -113,7 +117,7 @@ public class fragmentUser extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         // un utilisateur signalé n'a pas la page des achats
-        final boolean report = fonctionUser.checkReportUserActual(requireContext(), modelCommonWs.getReportModelIdUser(fonctionUserPreferences.getIdUserCurrent()), false);
+        final boolean report = fonctionUser.checkReportUserActual(requireContext(), session.reports().find(fonctionUserPreferences.getIdUserCurrent()), false);
         views.pagerUser.setAdapter(new ProfilePagerAdapter(getChildFragmentManager(), getViewLifecycleOwner().getLifecycle(), !report));
 
         views.tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
@@ -177,7 +181,7 @@ public class fragmentUser extends Fragment {
         // le profil peut ne pas être chargé : l'avatar reste vide au lieu d'ajouter un élément nul à la liste.
         // La bordure est celle de tous les avatars : le cyan du seul cas « photo en cache » n'avait pas de pendant
         // quand la photo se téléchargeait (voir la Javadoc de UserAvatarLoader).
-        UserAvatarLoader.load(views.imageViewUser, getUserService(fonctionUserPreferences.getIdUserCurrent()), 100);
+        UserAvatarLoader.load(session.avatars(), views.imageViewUser, session.users().await(fonctionUserPreferences.getIdUserCurrent()), 100);
     }
 
 }

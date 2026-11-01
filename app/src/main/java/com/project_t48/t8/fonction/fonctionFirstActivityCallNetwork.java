@@ -1,7 +1,5 @@
 package com.project_t48.t8.fonction;
 
-import static com.project_t48.t8.model.modelCommonWs.setUserService;
-
 import android.app.Activity;
 import android.content.Intent;
 import android.util.Log;
@@ -20,9 +18,9 @@ import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.model.modelActualVersionModule;
-import com.project_t48.t8.model.modelCommonWs;
 import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.enums.enumRefModuleVersion;
 import com.projectt48.T6.enums.enumTypeGroup;
 import com.projectt48.T6.model.modelCircle;
@@ -55,6 +53,11 @@ public class fonctionFirstActivityCallNetwork {
 
     private final Activity activity;
     private final AlertDialog dialog;
+    /**
+     * La session de chat : la séquence y range les signalements reçus et y déclare les utilisateurs suivis.
+     */
+    @NonNull
+    private final ChatSession session;
 
     @NonNull
     private final ConcurrentHashMap<String, String> errorBlocks = new ConcurrentHashMap<>();
@@ -68,7 +71,8 @@ public class fonctionFirstActivityCallNetwork {
      */
     private volatile boolean sessionLost;
 
-    public fonctionFirstActivityCallNetwork(update u, Activity activity, AlertDialog dialog) {
+    public fonctionFirstActivityCallNetwork(@NonNull ChatSession session, update u, Activity activity, AlertDialog dialog) {
+        this.session = session;
         this.u = u;
         this.activity = activity;
         this.dialog = dialog;
@@ -126,7 +130,7 @@ public class fonctionFirstActivityCallNetwork {
             fail();
             return;
         }
-        modelCommonWs.setListUserReported(new ArrayList<>(reported));
+        session.reports().replaceAll(new ArrayList<>(reported));
 
         say(R.string.chargement_read_group);
         if (!loadGroups(client, idUser)) {
@@ -241,7 +245,7 @@ public class fonctionFirstActivityCallNetwork {
      * si la préférence l'autorise.
      */
     private void startGroupServices() {
-        if (!modelCommonWs.isReady()) return;
+        if (!session.isStreamOpen()) return;
 
         final ArrayList<modelGroup> groups = new ArrayList<>();
         groups.addAll(fonctionUserPreferences.getGroupByType(enumRefKeyCommon.All));
@@ -252,7 +256,7 @@ public class fonctionFirstActivityCallNetwork {
         for (modelGroup group : groups) {
             if (!idUsers.contains(group.getIdUser())) idUsers.add(group.getIdUser());
         }
-        setUserService(idUsers);
+        session.users().request(idUsers);
 
         if (fonctionUserPreferences.isStartWebSocket()
                 && !fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, T8Context.getAppContext())) {

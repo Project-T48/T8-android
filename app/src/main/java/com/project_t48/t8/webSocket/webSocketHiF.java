@@ -774,7 +774,7 @@ public class webSocketHiF {
                 }
                 final String current = fonctionUserPreferences.getIdUserCurrent();
                 if (current.equals(update.getIdUser())) {
-                    fonctionUserPreferences.updateUser(current, update);
+                    fonctionUserPreferences.updateUser(session(), current, update);
                     final interfaceNotificationWsGroup group = interfaceMessageGroup;
                     if (group != null) {
                         group.notificationWsGroup(enumWs.notificationUpdateUser,
@@ -783,7 +783,7 @@ public class webSocketHiF {
                 } else if (update.getRefUpdate() == enumRefUserUpdate.photo) {
                     // la photo d'un autre : son profil connu garde l'ancienne adresse jusqu'à la prochaine
                     // demande de fiche, qui peut ne jamais venir pendant cette session
-                    fonctionUserPreferences.updateUser(update.getIdUser(), update);
+                    fonctionUserPreferences.updateUser(session(), update.getIdUser(), update);
                 }
                 final interfaceUpdateActivity activity = updateActivity;
                 if (activity != null) activity.updateUserInApp(update);

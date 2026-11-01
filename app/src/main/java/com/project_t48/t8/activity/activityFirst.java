@@ -1,7 +1,5 @@
 package com.project_t48.t8.activity;
 
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
-
 import android.app.ActivityOptions;
 import android.content.Intent;
 import android.os.Bundle;
@@ -17,6 +15,7 @@ import androidx.constraintlayout.widget.ConstraintLayout;
 
 import com.project_t48.t8.BuildConfig;
 import com.project_t48.t8.R;
+import com.project_t48.t8.T8Context;
 import com.project_t48.t8.client.sessionExpiry;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
@@ -28,6 +27,7 @@ import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fragment.fragmentScreenFirstConnection;
 import com.project_t48.t8.model.modelActualVersionModule;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelCircle;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
@@ -54,6 +54,10 @@ public class activityFirst extends activityBase implements fonctionFirstActivity
      */
     private static final String EXTRA_CIRCLES_RELOADED = "EXTRA_CIRCLES_RELOADED";
     /**
+     * La session de chat du processus : le démarrage y lit le profil de l'utilisateur courant.
+     */
+    private final ChatSession session = T8Context.session();
+    /**
      * The Info chargement.
      */
     private TextView info_chargement;
@@ -79,7 +83,7 @@ public class activityFirst extends activityBase implements fonctionFirstActivity
         // aucune permission n'est exigée ici : la caméra, la galerie et le micro se demandent à
         // l'ouverture de la fonction, la superposition à l'ouverture d'un groupe. Un chat texte démarre
         // sans rien accorder.
-        new fonctionFirstActivityCallNetwork(this, this, null).callNetwork();
+        new fonctionFirstActivityCallNetwork(session, this, this, null).callNetwork();
     }
 
     /**
@@ -137,7 +141,7 @@ public class activityFirst extends activityBase implements fonctionFirstActivity
 
         // le profil peut devoir être demandé au serveur : ce n'est pas au fil d'affichage de l'attendre
         t8Call.run(() -> {
-            final boolean known = getUserService(idUser) != null;
+            final boolean known = session.users().await(idUser) != null;
             fonctionCallHandlerSecure.runOnUiThread(() -> startApp(idUser, known));
         });
     }
@@ -157,7 +161,7 @@ public class activityFirst extends activityBase implements fonctionFirstActivity
         }
 
         final ArrayList<modelCircle> circles = fonctionUserPreferences.getCircleAll();
-        if (circles == null || circles.isEmpty() || new fonctionCompilCircleRule(idUser, null).getActualCircle() == null) {
+        if (circles == null || circles.isEmpty() || new fonctionCompilCircleRule(session, idUser, null).getActualCircle() == null) {
             reloadCircles();
             return;
         }

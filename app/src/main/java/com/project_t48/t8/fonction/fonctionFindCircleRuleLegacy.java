@@ -1,7 +1,7 @@
 package com.project_t48.t8.fonction;
 
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
-
+import com.project_t48.t8.T8Context;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelCircle;
 import com.projectt48.T6.model.modelCirclePurchase;
 import com.projectt48.T6.model.modelUserWs;
@@ -20,14 +20,22 @@ public class fonctionFindCircleRuleLegacy {
     private final String idCircleCurrent;
     private ArrayList<modelCircle> listOfCircle = new ArrayList<>();
 
-    public fonctionFindCircleRuleLegacy(@NotNull String idUser) {
+    public fonctionFindCircleRuleLegacy(@androidx.annotation.NonNull ChatSession session, @NotNull String idUser) {
 
-        this.userWs = getUserService(idUser);
+        this.userWs = session.users().await(idUser);
         this.listOfCircle = fonctionUserPreferences.getCircleAll();
         // sans profil ou sans cercles chargés (premier lancement sans réseau), il n'y a pas de cercle
         // courant : toutes les règles valent 0, au lieu de lever une exception à l'ouverture du profil
-        final modelCircle actual = new fonctionCompilCircleRule(idUser, null).getActualCircle();
+        final modelCircle actual = new fonctionCompilCircleRule(session, idUser, null).getActualCircle();
         this.idCircleCurrent = actual != null ? actual.getIdCircle() : null;
+    }
+
+    /**
+     * @deprecated donner la session que l'on a reçue : {@link #fonctionFindCircleRuleLegacy(ChatSession, String)}
+     */
+    @Deprecated
+    public fonctionFindCircleRuleLegacy(@NotNull String idUser) {
+        this(T8Context.session(), idUser);
     }
 
     @androidx.annotation.NonNull

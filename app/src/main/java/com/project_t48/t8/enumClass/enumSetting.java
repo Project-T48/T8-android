@@ -7,47 +7,43 @@ public enum enumSetting {
     /**
      * The Design.
      */
-    design, // 0
-    /**
-     * The Mode friend.
-     */
-    modeFriend, // 1
+    design,
     /**
      * The Son.
      */
-    son,  // 2
+    son,
     /**
      * The Notification externe.
      */
-    notificationExterne, // 3
+    notificationExterne,
     /**
      * The Auto time.
      */
-    autoTime, // 4
+    autoTime,
     /**
      * The Reselect.
      */
-    reselect, // 5
+    reselect,
     /**
      * The Compress image.
      */
-    compressImage, // 6
+    compressImage,
     /**
      * The Time spinner.
      */
-    timeSpinner, // 7
+    timeSpinner,
     /**
      * The Size import.
      */
-    sizeImport, //8
+    sizeImport,
     /**
      * The Color theme.
      */
-    colorTheme,  //9
+    colorTheme,
     /**
      * The Start auto web socket.
      */
-    startAutoWebSocket, //10
+    startAutoWebSocket,
 
-    urlBase //11
+    urlBase
 }

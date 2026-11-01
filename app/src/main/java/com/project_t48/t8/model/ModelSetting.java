@@ -3,277 +3,139 @@ package com.project_t48.t8.model;
 import static com.project_t48.t8.enumClass.enumUrlBase.release;
 
 
+import com.google.gson.annotations.SerializedName;
 import com.project_t48.t8.enumClass.enumUrlBase;
 
-import java.io.Serializable;
-
 /**
- * The type Model for setting.
+ * Les réglages de l'utilisateur, tels qu'ils sont rangés en JSON dans {@code setting.json}.
+ *
+ * <p>Le nom de chaque champ est une clé du fichier que les versions précédentes ont déjà écrit chez
+ * chaque utilisateur : le renommer, sans {@link SerializedName} du nom d'avant, ferait repartir les
+ * réglages de zéro, sans une erreur. Les champs sont en camelCase ; ceux dont le fichier garde un nom
+ * capitalisé ou avec un tiret bas l'annoncent, et {@code ModelSettingJsonTest} épingle le fichier.
+ * Un champ absent du fichier garde la valeur par défaut écrite ici ; un champ du fichier que le modèle
+ * ne connaît plus (l'ancien {@code modeFriend}, que rien ne lisait) est ignoré à la lecture et n'est
+ * plus réécrit.
  */
-public class ModelSetting implements Serializable {
-    /**
-     * The Design.
-     */
-    private boolean Design = true,
-    /**
-     * The Start web socket.
-     */
-    startWebSocket = true,
-    /**
-     * The Mode friend.
-     */
-    modeFriend = false, /**
-     * The Son.
-     */
-    Son = true, /**
-     * The Notification externe.
-     */
-    notificationExterne = false,
-    /**
-     * The First read.
-     */
-    firstRead = false, /**
-     * The Auto time.
-     */
-    autoTime = true, /**
-     * The Reselect.
-     */
-    Reselect = false, /**
-     * The Compress image.
-     */
-    CompressImage = true;
-    /**
-     * The Time refresh.
-     */
-    private int time_Refresh = 300, /**
-     * The Size import.
-     */
-    sizeImport = 45, /**
-     * The Color theme.
-     */
-    colorTheme = 0;
+public class ModelSetting {
+    @SerializedName("Design")
+    private boolean design = true;
+    private boolean startWebSocket = true;
+    @SerializedName("Son")
+    private boolean son = true;
+    private boolean notificationExterne = false;
+    private boolean firstRead = false;
+    private boolean autoTime = true;
+    @SerializedName("Reselect")
+    private boolean reselect = false;
+    @SerializedName("CompressImage")
+    private boolean compressImage = true;
+    @SerializedName("time_Refresh")
+    private int timeRefresh = 300;
+    private int sizeImport = 45;
+    private int colorTheme = 0;
 
     private enumUrlBase urlBase = release;
 
     /**
-     * 1
-     * Instantiates a new Model for setting.
+     * Les réglages par défaut d'un utilisateur qui n'a rien changé.
      */
     public ModelSetting() {
     }
 
     /**
-     * Is design boolean.
-     *
-     * @return the boolean
+     * @return vrai pour le thème sombre
      */
     public boolean isDesign() {
-        return Design;
+        return design;
     }
 
-    /**
-     * Sets design.
-     *
-     * @param design the design
-     */
     public void setDesign(boolean design) {
-        Design = design;
+        this.design = design;
     }
 
-    /**
-     * Is mode friend boolean.
-     *
-     * @return the boolean
-     */
-    public boolean isModeFriend() {
-        return modeFriend;
-    }
-
-    /**
-     * Sets mode friend.
-     *
-     * @param modeFriend the mode friend
-     */
-    public void setModeFriend(boolean modeFriend) {
-        this.modeFriend = modeFriend;
-    }
-
-    /**
-     * Is son boolean.
-     *
-     * @return the boolean
-     */
     public boolean isSon() {
-        return Son;
+        return son;
     }
 
-    /**
-     * Sets son.
-     *
-     * @param son the son
-     */
     public void setSon(boolean son) {
-        Son = son;
+        this.son = son;
     }
 
-    /**
-     * Is notification externe boolean.
-     *
-     * @return the boolean
-     */
     public boolean isNotificationExterne() {
         return notificationExterne;
     }
 
-    /**
-     * Sets notification externe.
-     *
-     * @param notificationExterne the notification externe
-     */
     public void setNotificationExterne(boolean notificationExterne) {
         this.notificationExterne = notificationExterne;
     }
 
-    /**
-     * Is first read boolean.
-     *
-     * @return the boolean
-     */
     public boolean isFirstRead() {
         return firstRead;
     }
 
-    /**
-     * Sets first read.
-     *
-     * @param firstRead the first read
-     */
     public void setFirstRead(boolean firstRead) {
         this.firstRead = firstRead;
     }
 
-    /**
-     * Is auto time boolean.
-     *
-     * @return the boolean
-     */
     public boolean isAutoTime() {
         return autoTime;
     }
 
-    /**
-     * Sets auto time.
-     *
-     * @param autoTime the auto time
-     */
     public void setAutoTime(boolean autoTime) {
         this.autoTime = autoTime;
     }
 
-    /**
-     * Is reselect boolean.
-     *
-     * @return the boolean
-     */
     public boolean isReselect() {
-        return Reselect;
+        return reselect;
     }
 
-    /**
-     * Sets reselect.
-     *
-     * @param reselect the reselect
-     */
     public void setReselect(boolean reselect) {
-        Reselect = reselect;
+        this.reselect = reselect;
     }
 
-    /**
-     * Is compress image boolean.
-     *
-     * @return the boolean
-     */
     public boolean isCompressImage() {
-        return CompressImage;
+        return compressImage;
     }
 
-    /**
-     * Sets compress image.
-     *
-     * @param compressImage the compress image
-     */
     public void setCompressImage(boolean compressImage) {
-        CompressImage = compressImage;
+        this.compressImage = compressImage;
     }
 
     /**
-     * Gets time refresh.
-     *
-     * @return the time refresh
+     * @return la période de rafraîchissement, en secondes
      */
-    public int getTime_Refresh() {
-        return time_Refresh;
+    public int getTimeRefresh() {
+        return timeRefresh;
     }
 
-    /**
-     * Sets time refresh.
-     *
-     * @param time_Refresh the time refresh
-     */
-    public void setTime_Refresh(int time_Refresh) {
-        this.time_Refresh = time_Refresh;
+    public void setTimeRefresh(int timeRefresh) {
+        this.timeRefresh = timeRefresh;
     }
 
-    /**
-     * Gets size import.
-     *
-     * @return the size import
-     */
     public int getSizeImport() {
         return sizeImport;
     }
 
-    /**
-     * Sets size import.
-     *
-     * @param sizeImport the size import
-     */
     public void setSizeImport(int sizeImport) {
         this.sizeImport = sizeImport;
     }
 
     /**
-     * Gets color theme.
-     *
-     * @return the color theme
+     * @return la couleur d'accent choisie, ou 0 si l'utilisateur n'en a pas choisi
      */
     public int getColorTheme() {
         return colorTheme;
     }
 
-    /**
-     * Sets color theme.
-     *
-     * @param colorTheme the color theme
-     */
     public void setColorTheme(int colorTheme) {
         this.colorTheme = colorTheme;
     }
 
-    /**
-     * Is start web socket boolean.
-     *
-     * @return the boolean
-     */
     public boolean isStartWebSocket() {
         return startWebSocket;
     }
 
-    /**
-     * Sets start web socket.
-     *
-     * @param startWebSocket the start web socket
-     */
     public void setStartWebSocket(boolean startWebSocket) {
         this.startWebSocket = startWebSocket;
     }

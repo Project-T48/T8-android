@@ -18,7 +18,9 @@ import org.junit.Test;
  *
  * <p>Les chaînes ci-dessous sont ce que le modèle d'origine écrit (noms capitalisés {@code Design},
  * {@code Son}, {@code Reselect}, {@code CompressImage}, {@code time_Refresh}, et deux champs que rien ne
- * lit : {@code modeFriend} et {@code notificationExterne}).
+ * lit : {@code modeFriend} et {@code notificationExterne}). Les champs du modèle sont en camelCase mais
+ * gardent ces clés ({@code @SerializedName}) ; {@code modeFriend}, retiré parce que personne ne le lisait,
+ * se lit encore sans erreur et ne s'écrit plus.
  */
 public class ModelSettingJsonTest {
 
@@ -51,7 +53,7 @@ public class ModelSettingJsonTest {
         assertFalse(setting.isAutoTime());
         assertTrue(setting.isReselect());
         assertFalse(setting.isCompressImage());
-        assertEquals(60, setting.getTime_Refresh());
+        assertEquals(60, setting.getTimeRefresh());
         assertEquals(20, setting.getSizeImport());
         assertEquals(-16711936, setting.getColorTheme());
         assertEquals(enumUrlBase.beta, setting.getUrlBase());
@@ -69,7 +71,7 @@ public class ModelSettingJsonTest {
         assertTrue(setting.isAutoTime());
         assertFalse(setting.isReselect());
         assertTrue(setting.isCompressImage());
-        assertEquals(300, setting.getTime_Refresh());
+        assertEquals(300, setting.getTimeRefresh());
         assertEquals(45, setting.getSizeImport());
         assertEquals(0, setting.getColorTheme());
         assertEquals(enumUrlBase.release, setting.getUrlBase());
@@ -77,15 +79,32 @@ public class ModelSettingJsonTest {
 
     @Test
     public void lesReglagesParDefautSecriventSousLesClesDuFichier() {
-        assertEquals(json(STORED_DEFAULTS), json(new Gson().toJson(new ModelSetting())));
+        assertEquals(withoutModeFriend(STORED_DEFAULTS), json(new Gson().toJson(new ModelSetting())));
+    }
+
+    @Test
+    public void lesCleDuFichierSontCellesDAvant() {
+        // la liste complète, dans l'ordre où le modèle d'origine les écrit : un champ renommé ou ajouté se voit
+        assertEquals("[Design, startWebSocket, Son, notificationExterne, firstRead, autoTime, Reselect,"
+                        + " CompressImage, time_Refresh, sizeImport, colorTheme, urlBase]",
+                json(new Gson().toJson(new ModelSetting())).keySet().toString());
     }
 
     @Test
     public void unFichierRelutPuisReecritResteIdentique() {
         final Gson gson = new Gson();
 
-        assertEquals(json(STORED_ALL_CHANGED), json(gson.toJson(gson.fromJson(STORED_ALL_CHANGED, ModelSetting.class))));
-        assertEquals(json(STORED_DEFAULTS), json(gson.toJson(gson.fromJson(STORED_DEFAULTS, ModelSetting.class))));
+        assertEquals(withoutModeFriend(STORED_ALL_CHANGED), json(gson.toJson(gson.fromJson(STORED_ALL_CHANGED, ModelSetting.class))));
+        assertEquals(withoutModeFriend(STORED_DEFAULTS), json(gson.toJson(gson.fromJson(STORED_DEFAULTS, ModelSetting.class))));
+    }
+
+    @Test
+    public void leChampModeFriendDeLAncienFichierEstIgnorePuisNEstPlusEcrit() {
+        final Gson gson = new Gson();
+
+        final ModelSetting setting = gson.fromJson(STORED_ALL_CHANGED, ModelSetting.class);
+
+        assertFalse(json(gson.toJson(setting)).has("modeFriend"));
     }
 
     @Test
@@ -98,11 +117,17 @@ public class ModelSettingJsonTest {
         assertTrue(setting.isDesign());
         assertTrue(setting.isCompressImage());
         assertTrue(setting.isAutoTime());
-        assertEquals(300, setting.getTime_Refresh());
+        assertEquals(300, setting.getTimeRefresh());
         assertEquals(enumUrlBase.release, setting.getUrlBase());
     }
 
     private static JsonObject json(String text) {
         return new Gson().fromJson(text, JsonObject.class);
+    }
+
+    private static JsonObject withoutModeFriend(String text) {
+        final JsonObject object = json(text);
+        object.remove("modeFriend");
+        return object;
     }
 }

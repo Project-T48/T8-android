@@ -750,11 +750,6 @@ public class fonctionUserPreferences {
                     setting.setDesign((Boolean) value);
                 }
                 break;
-            case modeFriend:
-                if (value != null && !value.equals(setting.isModeFriend())) {
-                    setting.setModeFriend((Boolean) value);
-                }
-                break;
             case son:
                 if (value != null && !value.equals(setting.isSon())) {
                     setting.setSon((Boolean) value);
@@ -781,8 +776,8 @@ public class fonctionUserPreferences {
                 }
                 break;
             case timeSpinner:
-                if (value != null && !value.equals(setting.getTime_Refresh())) {
-                    setting.setTime_Refresh((Integer) value);
+                if (value != null && !value.equals(setting.getTimeRefresh())) {
+                    setting.setTimeRefresh((Integer) value);
                 }
                 break;
             case sizeImport:
@@ -958,7 +953,7 @@ public class fonctionUserPreferences {
     public static int getTimeRefresh() {
         ModelSetting setting = readSettingCached();
         if (setting != null) {
-            return setting.getTime_Refresh();
+            return setting.getTimeRefresh();
         } else {
             return 300;
         }

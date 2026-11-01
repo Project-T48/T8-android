@@ -10,9 +10,13 @@
 
     <PreferenceCategory app:title="@string/setting_title">
 
-        <SwitchPreferenceCompat
-            app:key="setting_dark_theme"
-            app:title="@string/setting_label_switch_1" />
+        <ListPreference
+            app:key="setting_theme_mode"
+            app:title="@string/setting_label_theme"
+            app:dialogTitle="@string/setting_label_theme"
+            app:entries="@array/setting_theme_entries"
+            app:entryValues="@array/setting_theme_values"
+            app:useSimpleSummaryProvider="true" />
 
         <com.project_t48.t8.settings.AccentColorPreference
             app:key="setting_accent_color"

@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import com.google.gson.Gson;
 import com.project_t48.t8.enumClass.enumSetting;
 import com.project_t48.t8.enumClass.enumUrlBase;
+import com.project_t48.t8.fonction.ThemeChoice;
 import com.project_t48.t8.model.ModelSetting;
 
 import org.junit.Test;
@@ -35,7 +36,6 @@ public class SettingChangeTest {
     @Test
     public void chaqueReglageBooleenChangeSonChampEtRienDAutre() {
         final Object[][] cases = {
-                {enumSetting.design, "Design"},
                 {enumSetting.son, "Son"},
                 {enumSetting.notificationExterne, "notificationExterne"},
                 {enumSetting.autoTime, "autoTime"},
@@ -62,6 +62,24 @@ public class SettingChangeTest {
                 }
             }
         }
+    }
+
+    @Test
+    public void leThemeChangeThemeModeEtSuitDesign() {
+        final ModelSetting setting = new ModelSetting();
+
+        assertFalse(SettingChange.apply(setting, enumSetting.themeMode, "system"));
+        assertEquals(ThemeChoice.SYSTEM, setting.getThemeChoice());
+        assertEquals("system", setting.getThemeMode());
+        assertFalse(setting.isDesign());
+
+        SettingChange.apply(setting, enumSetting.themeMode, "dark");
+        assertEquals(ThemeChoice.DARK, setting.getThemeChoice());
+        assertTrue(setting.isDesign());
+
+        SettingChange.apply(setting, enumSetting.themeMode, "light");
+        assertEquals(ThemeChoice.LIGHT, setting.getThemeChoice());
+        assertFalse(setting.isDesign());
     }
 
     @Test

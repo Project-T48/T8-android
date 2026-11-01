@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.project_t48.t8.enumClass.enumSetting;
+import com.project_t48.t8.fonction.ThemeChoice;
 import com.project_t48.t8.model.ModelSetting;
 
 /**
@@ -29,8 +30,10 @@ public final class SettingChange {
         if (value == null) return false;
 
         switch (key) {
-            case design:
-                if (!value.equals(setting.isDesign())) setting.setDesign((Boolean) value);
+            case themeMode:
+                // un choix égal à celui lu ne réécrit rien : un fichier d'avant le choix garde son booléen
+                final ThemeChoice choice = ThemeChoice.fromValue((String) value);
+                if (choice != setting.getThemeChoice()) setting.setThemeChoice(choice);
                 return false;
             case son:
                 if (!value.equals(setting.isSon())) setting.setSon((Boolean) value);

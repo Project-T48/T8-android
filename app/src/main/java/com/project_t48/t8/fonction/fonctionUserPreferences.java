@@ -805,6 +805,9 @@ public class fonctionUserPreferences {
         ModelSetting setting = readSetting();
         if (setting == null) {
             setting = new ModelSetting();
+            // le fichier naît d'un autre réglage : sans ce choix, le booléen par défaut du modèle (sombre)
+            // serait lu comme un choix explicite
+            setting.setThemeChoice(ThemeChoice.SYSTEM);
         }
         final boolean purge = SettingChange.apply(setting, key, value);
         writeObjectFormatJSON(enumRefKeyCommon.setting, setting, true);
@@ -924,13 +927,15 @@ public class fonctionUserPreferences {
         directoryToBeDeleted.delete();
     }
 
-    public static boolean isDarkTheme() {
+    /**
+     * Le thème choisi. Sans fichier de réglages, ou si l'utilisateur n'a rien choisi, l'application suit le
+     * système ; un fichier d'avant le choix garde son ancien booléen comme choix explicite
+     * ({@link ThemeChoice}).
+     */
+    @androidx.annotation.NonNull
+    public static ThemeChoice getThemeChoice() {
         ModelSetting setting = readSettingCached();
-        if (setting != null) {
-            return setting.isDesign();
-        } else {
-            return false;
-        }
+        return ModelSetting.themeChoiceOf(setting);
     }
 
     public static boolean isStartWebSocket() {

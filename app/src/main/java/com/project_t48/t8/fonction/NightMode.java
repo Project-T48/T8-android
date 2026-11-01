@@ -18,11 +18,11 @@ import com.project_t48.t8.R;
  * values/} dit le clair, {@code values-night/} le sombre, et le système choisit celui qui correspond
  * à la configuration du contexte qui lit la ressource.
  *
- * <h2>Le réglage reste celui de l'utilisateur</h2>
- * La clé ({@code Design}, lue par {@link fonctionUserPreferences#isDarkTheme}) et ses valeurs ne
- * changent pas : vrai = sombre, faux = clair. Elle devient {@code MODE_NIGHT_YES} ou {@code MODE_NIGHT_NO},
- * jamais {@code MODE_NIGHT_FOLLOW_SYSTEM} : suivre le thème du système serait une fonction nouvelle, qui
- * reste à décider.
+ * <h2>Le réglage</h2>
+ * Trois choix ({@link ThemeChoice}) : suivre le système (le défaut), clair, sombre. Ils deviennent
+ * {@code MODE_NIGHT_FOLLOW_SYSTEM}, {@code MODE_NIGHT_NO} et {@code MODE_NIGHT_YES}. En suivant le système,
+ * AppCompat recrée les activités quand le thème du système change. Un fichier de réglages d'avant le choix
+ * garde son ancien booléen (vrai = sombre) comme choix explicite : voir {@link ThemeChoice}.
  *
  * <h2>Deux sortes de contextes</h2>
  * <ul>
@@ -30,8 +30,9 @@ import com.project_t48.t8.R;
  *       {@link #apply()} suffit, et {@code activityBase} l'appelle avant que la fenêtre soit bâtie ;</li>
  *   <li>l'application, un service, la bulle ou la barre d'information n'ont pas d'AppCompat : leurs
  *       ressources suivent le thème <em>du système</em>, pas le réglage. {@link #themed} leur donne
- *       un contexte dont la configuration est forcée, sans quoi un utilisateur au thème clair sur un
- *       téléphone sombre verrait la bulle sombre.</li>
+ *       un contexte dont la configuration est forcée pour un choix clair ou sombre, sans quoi un
+ *       utilisateur au thème clair sur un téléphone sombre verrait la bulle sombre. Pour « suivre le
+ *       système » rien n'est forcé : leurs ressources suivent déjà le système.</li>
  * </ul>
  */
 public final class NightMode {
@@ -40,17 +41,42 @@ public final class NightMode {
     }
 
     /**
-     * Le mode d'AppCompat qui répond au réglage : sombre ou clair, jamais « suivre le système ».
+     * Le mode d'AppCompat qui répond au choix.
      */
-    public static int modeFor(boolean dark) {
-        return dark ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO;
+    public static int modeFor(@NonNull ThemeChoice choice) {
+        switch (choice) {
+            case DARK:
+                return AppCompatDelegate.MODE_NIGHT_YES;
+            case LIGHT:
+                return AppCompatDelegate.MODE_NIGHT_NO;
+            default:
+                return AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
+        }
     }
 
     /**
-     * Les bits « nuit » de {@code Configuration.uiMode} qui répondent au réglage.
+     * Les bits « nuit » de {@code Configuration.uiMode} qui répondent à un thème clair ou sombre.
      */
     public static int uiModeFor(boolean dark) {
         return dark ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO;
+    }
+
+    /**
+     * Vrai si l'écran de ce contexte est sombre : le choix explicite, ou à défaut le thème du système tel que
+     * la configuration du contexte le dit.
+     */
+    public static boolean isDark(@NonNull Context context) {
+        return isDark(fonctionUserPreferences.getThemeChoice(), context.getResources().getConfiguration().uiMode);
+    }
+
+    /**
+     * Comme {@link #isDark(Context)}, avec le choix et le {@code uiMode} du système donnés.
+     */
+    public static boolean isDark(@NonNull ThemeChoice choice, int systemUiMode) {
+        if (choice == ThemeChoice.SYSTEM) {
+            return (systemUiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        }
+        return choice == ThemeChoice.DARK;
     }
 
     /**
@@ -63,16 +89,18 @@ public final class NightMode {
      * l'écran : c'est ce que fait AppCompat, et ce qui les remet au thème choisi.
      */
     public static void apply() {
-        AppCompatDelegate.setDefaultNightMode(modeFor(fonctionUserPreferences.isDarkTheme()));
+        AppCompatDelegate.setDefaultNightMode(modeFor(fonctionUserPreferences.getThemeChoice()));
     }
 
     /**
-     * Un contexte au thème de T8 dont la configuration nuit/jour est celle du réglage, à poser sur
-     * ce que gonfle un service ou l'application.
+     * Un contexte au thème de T8 dont la configuration nuit/jour est celle du réglage (celle du système
+     * pour « suivre le système »), à poser sur ce que gonfle un service ou l'application.
      */
     @NonNull
     public static Context themed(@NonNull Context base) {
-        return themed(base, fonctionUserPreferences.isDarkTheme());
+        final ThemeChoice choice = fonctionUserPreferences.getThemeChoice();
+        if (choice == ThemeChoice.SYSTEM) return new ContextThemeWrapper(base, R.style.Theme_T8);
+        return themed(base, choice == ThemeChoice.DARK);
     }
 
     /**

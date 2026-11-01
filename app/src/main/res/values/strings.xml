@@ -125,11 +125,8 @@
     <string name="setting_reload_title">Redémarrage de T8 nécessaire</string>
     <string name="setting_reload_message_theme">L\'application de ce paramètre requiert le
         redémarrage de T8 pour être fonctionnel</string>
-    <string name="setting_reload_message_liste">Certains  paramètres  seront actifs au
-        prochain redémarrage de T8  </string>
     <string name="setting_reload_button_reload">Relancer l\'appli dès maintenant</string>
     <string name="setting_reload_button_exit">Fermer T8</string>
-    <string name="setting_reload_button_continute">Continuer à utiliser T8</string>
 
     <string name="inscription_message">Seuls les champs marqués d\'une * sont obligatoires </string>
     <string name="inscription_identifiant">Votre identifiant (adresse mail) *</string>

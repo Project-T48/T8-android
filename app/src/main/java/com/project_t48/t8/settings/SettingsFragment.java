@@ -75,7 +75,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
     private boolean askRestart() {
         // le sélecteur de couleurs peut se fermer après que l'écran est parti : plus d'activité où poser la fenêtre
-        if (isAdded()) new fonctionT8Dialog(requireContext()).popupSettingReload(requireActivity(), true);
+        if (isAdded()) new fonctionT8Dialog(requireContext()).popupSettingReload(requireActivity());
         return true;
     }
 

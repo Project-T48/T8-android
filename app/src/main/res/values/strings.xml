@@ -567,7 +567,7 @@
     <string name="message_day_on">le %1$s</string>
     <string name="item_menu_logout">Se déconnecter</string>
     <string name="logout_title">Se déconnecter ?</string>
-    <string name="logout_message">Votre session et les clés de vos groupes seront effacées de cet appareil. Il faudra vous reconnecter pour retrouver vos discussions.</string>
+    <string name="logout_message">Votre session, les clés de vos groupes et les données de votre compte (groupes, profil, images en cache) seront effacées de cet appareil, et les envois de fichiers en cours seront abandonnés. Vos réglages sont conservés. Il faudra vous reconnecter pour retrouver vos discussions.</string>
     <string name="logout_yes">Me déconnecter</string>
     <string name="logout_no">Rester connecté</string>
     <!-- Le temps écoulé ou restant (voir ElapsedText) : « 2 ans3 jours4 h 05 min 03 sec », ou une tranche -->

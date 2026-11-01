@@ -1,73 +1,168 @@
 package com.project_t48.t8.enumClass;
 
+import androidx.annotation.NonNull;
+
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * The enum Enum ref key common.
+ * Les clés des fichiers JSON que {@code fonctionUserPreferences} range dans le dossier privé de
+ * l'application ({@code <clé>.json}), et le type de groupe qui sert aussi d'étiquette aux listes.
+ *
+ * <p>Chaque clé dit à quoi appartient ce qu'elle contient ({@link Scope}) : c'est la liste que la
+ * déconnexion lit pour savoir quoi effacer. Une clé nouvelle doit donc dire sa portée, le compilateur
+ * l'exige, et {@code AccountDataTest} épingle le classement.
  */
 public enum enumRefKeyCommon {
     /**
-     * The Model info t 8.
+     * Clé d'une version précédente : plus rien ne l'écrit ni ne la lit.
      */
-    modelInfoT8,
+    modelInfoT8(Scope.LEGACY),
     /**
-     * The News.
+     * Les nouveautés de l'application : la même liste pour tous les comptes.
      */
-    news,
+    news(Scope.SHARED),
     /**
-     * The Ws common.
+     * Les clés des groupes (secret, chiffré par le Keystore).
      */
-    wsCommon,
+    wsCommon(Scope.SECRET),
     /**
-     * The Circle.
+     * Le catalogue des cercles : le même pour tous les comptes. Le cercle d'un utilisateur est dans son
+     * profil, pas ici.
      */
-    Circle,
+    Circle(Scope.SHARED),
     /**
-     * The Ws private.
+     * La clé privée du flux (secret, chiffré par le Keystore).
      */
-    wsPrivate,
+    wsPrivate(Scope.SECRET),
     /**
-     * The Users.
+     * Les informations du compte rendues à la connexion : adresse, dates, lecture du 13e cercle.
      */
-    users,
-    pointsUserCurrent,
+    users(Scope.ACCOUNT),
     /**
-     * The Setting.
+     * Le solde de points du compte.
      */
-    setting,
+    pointsUserCurrent(Scope.ACCOUNT),
     /**
-     * The Suivi.
+     * Les réglages de l'application : l'affichage, le serveur, le son... Ils décrivent l'appareil.
      */
-    Suivi, // type de groupe
+    setting(Scope.DEVICE),
     /**
-     * The All.
+     * Type de groupe : les groupes suivis. Sert aussi d'étiquette de page.
      */
-    All,
+    Suivi(Scope.ACCOUNT),
     /**
-     * The Public.
+     * Tous les groupes connus du compte.
      */
-    Public, // type de groupe
+    All(Scope.ACCOUNT),
     /**
-     * The Protected.
+     * Type de groupe : les groupes publics.
      */
-    Protected, // type de groupe
+    Public(Scope.ACCOUNT),
     /**
-     * The Private.
+     * Type de groupe : les groupes protégés.
      */
-    Private, // type de groupe
+    Protected(Scope.ACCOUNT),
     /**
-     * The Group suivi.
+     * Type de groupe : les groupes privés.
      */
-    groupSuivi,
+    Private(Scope.ACCOUNT),
     /**
-     * The Group message.
+     * Clé d'une version précédente : plus rien ne l'écrit ni ne la lit.
      */
-    groupMessage,
+    groupSuivi(Scope.LEGACY),
     /**
-     * The Id unique generate.
+     * Clé d'une version précédente : plus rien ne l'écrit ni ne la lit.
      */
-    idUniqueGenerate,
+    groupMessage(Scope.LEGACY),
+    /**
+     * L'identifiant d'installation (il désigne l'appareil, pas un compte).
+     */
+    idUniqueGenerate(Scope.DEVICE),
 
-    idUserCurrent,
+    /**
+     * L'identifiant du compte connecté : effacé, plus personne n'est connecté.
+     */
+    idUserCurrent(Scope.ACCOUNT),
 
-    requestGroupPrivate, RequestPrivateGroup, versionNewModule, idUniqueGenerateToFile, versionActualModule
+    /**
+     * Les demandes d'adhésion du compte à des groupes privés.
+     */
+    requestGroupPrivate(Scope.ACCOUNT),
+    /**
+     * Étiquette de la page des demandes ; un fichier de ce nom est traité comme les demandes.
+     */
+    RequestPrivateGroup(Scope.ACCOUNT),
+    /**
+     * Les versions des modules que le serveur annonce : les mêmes pour tous les comptes.
+     */
+    versionNewModule(Scope.SHARED),
+    /**
+     * Le second identifiant d'installation, celui des fichiers (il désigne l'appareil).
+     */
+    idUniqueGenerateToFile(Scope.DEVICE),
+    /**
+     * Les versions des catalogues (cercles, nouveautés) et de l'application déjà chargées sur cet
+     * appareil : elles vont avec les catalogues conservés.
+     */
+    versionActualModule(Scope.DEVICE);
 
+    /**
+     * À quoi appartient ce qu'un fichier contient : c'est ce qui décide s'il survit à une déconnexion.
+     */
+    public enum Scope {
+        /**
+         * Les données d'un compte (profil, groupes, points, demandes) : effacées à la déconnexion, pour
+         * que le compte suivant sur le même téléphone ne les trouve pas.
+         */
+        ACCOUNT,
+        /**
+         * Un secret d'un compte (clés de groupes, clé du flux) : comme {@link #ACCOUNT}, et chiffré sur
+         * le disque. {@code fonctionUserPreferences.purgeSecrets} les efface aussi, seul.
+         */
+        SECRET,
+        /**
+         * Les données du serveur, les mêmes pour tous les comptes (catalogue des cercles, nouveautés,
+         * versions annoncées) : conservées, les effacer ne protégerait personne et les ferait
+         * retélécharger.
+         */
+        SHARED,
+        /**
+         * Ce qui décrit l'installation ou les goûts de la personne qui tient le téléphone (réglages,
+         * identifiant d'installation, versions déjà chargées) : conservé.
+         */
+        DEVICE,
+        /**
+         * Une clé que plus aucun code n'écrit : un fichier laissé par une version précédente peut
+         * contenir des données d'un compte, il est effacé s'il existe.
+         */
+        LEGACY
+    }
+
+    private final Scope scope;
+
+    enumRefKeyCommon(Scope scope) {
+        this.scope = scope;
+    }
+
+    /**
+     * @return la portée de ce que ce fichier contient
+     */
+    @NonNull
+    public Scope scope() {
+        return scope;
+    }
+
+    /**
+     * @param scope une portée
+     * @return les clés de cette portée, dans l'ordre de déclaration
+     */
+    @NonNull
+    public static List<enumRefKeyCommon> keysOf(@NonNull Scope scope) {
+        final List<enumRefKeyCommon> keys = new ArrayList<>();
+        for (enumRefKeyCommon key : values()) {
+            if (key.scope == scope) keys.add(key);
+        }
+        return keys;
+    }
 }

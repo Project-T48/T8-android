@@ -20,6 +20,8 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.activity.activityFirst;
 import com.project_t48.t8.adapter.adapterViewPagerConnectionCreationCompte;
+import com.project_t48.t8.client.AccountData;
+import com.project_t48.t8.client.AccountDataPurge;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
@@ -111,6 +113,16 @@ public class fragmentConnectionCompte extends Fragment {
 
                             @Override
                             public void onSuccess(modelUserExtra user) {
+                                // Une session expirée laisse sur le disque les données du compte qui s'y
+                                // était connecté : si c'est un autre compte qui se connecte, il ne doit pas
+                                // en hériter. Le même compte, lui, retrouve ses données. Avant de ranger le
+                                // profil du nouveau, que cet effacement emporterait. Les envois en attente
+                                // sont laissés : celui d'une photo d'inscription toute fraîche est peut-être
+                                // en cours.
+                                if (AccountData.shouldPurgeOnLogin(
+                                        fonctionUserPreferences.getIdUserCurrent(), user.getIdUser())) {
+                                    AccountDataPurge.run(T8Context.getAppContext(), false);
+                                }
                                 // le jeton de session est déjà rangé par T7 ; il ne reste que le
                                 // profil à mémoriser
                                 fonctionUserPreferences.setUsersExtra(user);

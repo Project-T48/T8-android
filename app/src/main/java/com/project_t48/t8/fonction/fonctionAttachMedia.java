@@ -388,7 +388,7 @@ public final class fonctionAttachMedia {
                 : media.getIdSend();
         final File resized = new fonctionUser().ResizeImage(context,
                 media.getMediaSelectedBrut().getPath(),
-                "T8_Resize" + File.separator + id + ".jpg", rule.getSizeRule() * 1024);
+                fonctionUserPreferences.RESIZE_DIR + File.separator + id + ".jpg", rule.getSizeRule() * 1024);
 
         // le fichier d'origine revient tel quel si l'image n'a pas pu être réduite
         if (resized.getAbsolutePath().equals(media.getMediaSelectedBrut().getPath())) return;

@@ -204,11 +204,30 @@ public class serviceUploadFile extends Worker {
     }
 
     @NonNull
-    private static File payloadFile(@NonNull String name) {
+    private static File payloadDirectory() {
         final File directory = new File(T8Context.getAppContext().getNoBackupFilesDir(), DIRECTORY_PAYLOADS);
         directory.mkdirs();
+        return directory;
+    }
+
+    @NonNull
+    private static File payloadFile(@NonNull String name) {
         // seul le nom est repris : la donnée du travail ne désigne pas un fichier hors du dossier
-        return new File(directory, new File(name).getName());
+        return new File(payloadDirectory(), new File(name).getName());
+    }
+
+    /**
+     * Supprime les commandes de dépôt de tous les travaux en attente. À la déconnexion, une fois les
+     * travaux annulés ({@code WorkManager.cancelAllWork}) : elles désignent des fichiers et des groupes du
+     * compte quitté, et aucune ne doit repartir sous le jeton du compte suivant.
+     */
+    public static void discardPayloads() {
+        final File[] files = payloadDirectory().listFiles();
+        if (files == null) return;
+        for (File file : files) {
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
+        }
     }
 
     private static boolean writePayload(@NonNull File file, @NonNull payload job) {
@@ -266,6 +285,9 @@ public class serviceUploadFile extends Worker {
                 return giveUpOrRetry(file, job);
             }
             job.uploaded = true;
+            // arrêté (déconnexion : le travail est annulé et sa commande supprimée) : la commande ne doit
+            // pas renaître, elle désigne le compte quitté
+            if (isStopped()) return Result.retry();
             // un nouvel essai ne renvoie pas des fichiers déjà arrivés
             writePayload(file, job);
         }
@@ -292,7 +314,8 @@ public class serviceUploadFile extends Worker {
 
     @NonNull
     private Result giveUpOrRetry(@NonNull File file, @NonNull payload job) {
-        if (getRunAttemptCount() < MAX_ATTEMPTS - 1) return Result.retry();
+        // arrêté ou annulé (déconnexion) : pas d'échec à annoncer pour un compte que l'on a quitté
+        if (isStopped() || getRunAttemptCount() < MAX_ATTEMPTS - 1) return Result.retry();
 
         notifyFailure(job);
         file.delete();

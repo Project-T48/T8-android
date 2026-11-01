@@ -16,15 +16,20 @@ import com.project_t48.t8.webSocket.webSocketHiF;
  * secret : la clé privée du flux et les clés des groupes. L'identité courante est oubliée, de sorte
  * que le prochain lancement passe par l'écran de connexion.
  *
- * <p>La session de chat est vidée en dernier : les profils, les avatars et les signalements qu'elle tient
+ * <p>La session de chat est vidée ensuite : les profils, les avatars et les signalements qu'elle tient
  * sont ceux du compte quitté, et ne doivent pas être servis à celui qui se connectera ensuite dans le
  * même processus. Le flux est fermé avant, pour qu'il n'y écrive plus.
+ *
+ * <p>Enfin les données non secrètes du compte sont effacées du disque ({@link AccountDataPurge}) : les
+ * listes de groupes, les informations du compte, les images en cache, les envois en attente. Les réglages
+ * de l'appareil restent (voir {@link AccountData} pour la liste, et pourquoi).
  *
  * <p>Une remise à zéro complète, jeton d'appareil compris, est celle de
  * {@link fonctionUserPreferences#removeAllPreferences(Context)}.
  *
- * <p>Le réseau n'est pas touché : T7 ne fait que vider son stockage local. L'appel peut donc se
- * faire depuis le fil d'affichage.
+ * <p>Le réseau n'est pas touché : T7 ne fait que vider son stockage local (le jeton n'est pas révoqué
+ * côté serveur). L'appel peut donc se faire depuis le fil d'affichage ; les effacements lourds partent
+ * sur un autre fil.
  */
 public final class sessionLogout {
 
@@ -37,5 +42,9 @@ public final class sessionLogout {
         fonctionUserPreferences.purgeSecrets();
         fonctionUserPreferences.setIdUserCurrent(null);
         T8Context.session().clear();
+        // les données non secrètes du compte (groupes, informations, images en cache, envois en attente) :
+        // le compte suivant sur ce téléphone ne doit rien en trouver. Après le vidage de la session, que
+        // le flux n'alimente plus.
+        AccountDataPurge.run(context, true);
     }
 }

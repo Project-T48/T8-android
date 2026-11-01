@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
+import com.project_t48.t8.T8Context;
 import com.project_t48.t8.adapter.MessageListAdapter;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
@@ -117,7 +118,7 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
         final ArrayList<String> authors = MessageMerge.authorsOf(received);
         if (!authors.isEmpty()) {
             try {
-                new fonctionLoadUsers(ctx, IGNORE_PROFILES, authors, idGroup).send();
+                new fonctionLoadUsers(ctx, T8Context.session(), IGNORE_PROFILES, authors, idGroup).send();
             } catch (RuntimeException e) {
                 // un profil manquant ne doit pas empêcher d'afficher la page : l'erreur se lit au journal
                 Log.w(TAG, "profils des auteurs non demandés", e);

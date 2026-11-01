@@ -1,8 +1,5 @@
 package com.project_t48.t8.adapter;
 
-import static com.project_t48.t8.model.modelCommonWs.getKnownUser;
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
-
 import android.app.Activity;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
@@ -18,6 +15,7 @@ import com.project_t48.t8.fonction.fonctionLoadUsers;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelRequestGroup;
 import com.projectt48.T6.model.modelUserExtra;
@@ -72,6 +70,10 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
 
     private final GroupRowActions actions;
     private final Activity activity;
+    /**
+     * La session de chat : les profils des auteurs, leurs avatars, l'état du flux.
+     */
+    private final ChatSession session;
     private final enumRefKeyCommon refName;
     private final Mode mode;
     /**
@@ -89,14 +91,16 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
      * @param activity l'activité qui porte la liste
      * @param host     l'écran qui ouvre un groupe et dit les échecs
      * @param refName  la clé de l'onglet : elle dit ce que la liste montre
+     * @param session  la session de chat, d'où viennent les profils et les avatars
      */
     public GroupListAdapter(@NonNull Activity activity, @NonNull GroupRowActions.Host host,
-                            @NonNull enumRefKeyCommon refName) {
+                            @NonNull enumRefKeyCommon refName, @NonNull ChatSession session) {
         super(new GroupListDiff());
         this.refName = refName;
         this.mode = Mode.of(refName);
         this.activity = activity;
-        this.actions = new GroupRowActions(activity, host);
+        this.session = session;
+        this.actions = new GroupRowActions(activity, host, session);
     }
 
     private static boolean readReportedAllowed() {
@@ -188,8 +192,8 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         final LayoutInflater inflater = LayoutInflater.from(parent.getContext());
         final Mode type = Mode.values()[viewType];
-        if (type == Mode.REQUESTS) return UserRequestRowHolder.inflate(inflater, parent);
-        return GroupRowHolder.inflate(inflater, parent, type == Mode.FOLLOWED, actions,
+        if (type == Mode.REQUESTS) return UserRequestRowHolder.inflate(inflater, parent, session.avatars());
+        return GroupRowHolder.inflate(inflater, parent, type == Mode.FOLLOWED, actions, session,
                 reportBanner::isReadAllowed, this::removeById);
     }
 
@@ -229,9 +233,9 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
      * Les groupes dont l'auteur est connu entrent aussitôt dans la liste ; les autres attendent le
      * profil de leur auteur, une seule demande pour tous.
      *
-     * <p>Rien n'attend ici : {@code getUserService} patientait jusqu'à 5 s par auteur inconnu, ce qui
+     * <p>Rien n'attend ici : {@code await} patientait jusqu'à 5 s par auteur inconnu, ce qui
      * obligeait à un fil par appel. Le tri se fait sur ce que la mémoire sait déjà
-     * ({@code getKnownUser}), et les profils qui manquent sont demandés d'un coup à
+     * ({@code peek}), et les profils qui manquent sont demandés d'un coup à
      * {@link fonctionLoadUsers}, qui a son propre fil. Un groupe dont l'auteur est inconnu entre donc
      * en tête de liste à l'arrivée du profil, comme le faisait déjà celui dont l'auteur n'avait pas
      * répondu dans le délai.
@@ -244,7 +248,7 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
         final ArrayList<String> idUsers = new ArrayList<>();
         for (modelGroup group : incoming) {
             if (group == null || group.getIdUser() == null) continue;
-            if (getKnownUser(group.getIdUser()) == null) {
+            if (session.users().peek(group.getIdUser()) == null) {
                 unknown.add(group);
                 if (!idUsers.contains(group.getIdUser())) idUsers.add(group.getIdUser());
             } else {
@@ -253,7 +257,7 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
         }
         if (!known.isEmpty()) activity.runOnUiThread(() -> insertGroups(known, false));
         if (!idUsers.isEmpty()) {
-            new fonctionLoadUsers(activity, this, idUsers, keyCommon, unknown).send();
+            new fonctionLoadUsers(activity, session, this, idUsers, keyCommon, unknown).send();
         }
     }
 
@@ -286,7 +290,7 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
         final ArrayList<String> idUsers = new ArrayList<>();
         for (modelRequestGroup request : requestGroupUsers) {
             if (request == null || request.getIdUserRequest() == null) continue;
-            if (getKnownUser(request.getIdUserRequest()) == null) {
+            if (session.users().peek(request.getIdUserRequest()) == null) {
                 unknown.add(request);
                 if (!idUsers.contains(request.getIdUserRequest())) idUsers.add(request.getIdUserRequest());
             } else {
@@ -294,7 +298,7 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
             }
         }
         if (!known.isEmpty()) activity.runOnUiThread(() -> insertRequests(known, false));
-        if (!idUsers.isEmpty()) new fonctionLoadUsers(activity, this, idUsers, unknown).send();
+        if (!idUsers.isEmpty()) new fonctionLoadUsers(activity, session, this, idUsers, unknown).send();
     }
 
     private void insertRequests(@NonNull List<modelRequestGroup> toAdd, boolean atStart) {
@@ -340,7 +344,7 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
      */
     private void bindRequest(@NonNull UserRequestRowHolder row, @Nullable modelRequestGroup requestGroup) {
         // le profil du demandeur ou le groupe peuvent manquer : la ligne est alors vide, et non plantée
-        final modelUserWs userRequest = requestGroup != null ? getUserService(requestGroup.getIdUserRequest()) : null;
+        final modelUserWs userRequest = requestGroup != null ? session.users().await(requestGroup.getIdUserRequest()) : null;
         final modelGroup group = requestGroup != null
                 ? fonctionUserPreferences.getModelGroupByRequest(requestGroup.getIdGroup(), null) : null;
         if (requestGroup == null || userRequest == null || group == null) {
@@ -349,7 +353,7 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
         }
 
         row.bind(userRequest, activity.getString(R.string.group_request_title, group.getName()), userRequest.getName(),
-                v -> UserRequestRowHolder.openProfile(activity, v.getRootView(), userRequest));
+                v -> UserRequestRowHolder.openProfile(activity, session.users(), v.getRootView(), userRequest));
 
         // les boutons sont remontrés quand la ligne recyclée redevient celle d'un propriétaire
         final boolean owner = fonctionUserPreferences.getIdUserCurrent().equals(group.getIdUser())

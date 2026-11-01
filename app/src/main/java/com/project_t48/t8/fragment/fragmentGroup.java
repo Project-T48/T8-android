@@ -18,6 +18,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.project_t48.t8.R;
+import com.project_t48.t8.T8Context;
 import com.project_t48.t8.activity.activityCreateConnectionCompte;
 import com.project_t48.t8.adapter.GroupRowActions;
 import com.project_t48.t8.adapter.GroupListAdapter;
@@ -117,7 +118,7 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
         // l'attache vivait dans le constructeur : chaque « new fragmentGroup() » prenait la place du
         // fragment affiché avant même d'être ajouté à l'écran
         webSocketHiF.attachListenerFragmentGroup(this);
-        adapter = new adapterViewPagerGroupSelect(requireActivity(), this);
+        adapter = new adapterViewPagerGroupSelect(requireActivity(), this, T8Context.session());
     }
 
     /**

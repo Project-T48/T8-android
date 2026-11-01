@@ -1,7 +1,5 @@
 package com.project_t48.t8.appelReseau;
 
-import static com.project_t48.t8.model.modelCommonWs.setImageUser;
-
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
@@ -18,6 +16,7 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionCommonDownloadBitmap;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
+import com.project_t48.t8.session.AvatarCache;
 import com.projectt48.T6.model.modelUserWs;
 
 import org.jetbrains.annotations.NotNull;
@@ -25,8 +24,8 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 
 /**
- * Télécharge des avatars pour les ranger dans le cache de l'application ({@code modelCommonWs}),
- * sans vue à remplir.
+ * Télécharge des avatars pour les ranger dans le cache d'avatars de la session de chat, sans vue à
+ * remplir.
  *
  * <p>C'est ce qui reste de l'ancien téléchargeur d'avatars une fois les écrans passés à
  * {@code UserAvatarLoader} : celui-ci remplit une vue et range lui-même la photo, de sorte que cette
@@ -37,11 +36,14 @@ public class callDownloadImageUserWs {
 
     @NonNull
     private final Context context;
+    @NonNull
+    private final AvatarCache avatars;
     private final int witch;
     private final int height;
 
-    public callDownloadImageUserWs(@NotNull Context context, int witch, int height) {
+    public callDownloadImageUserWs(@NotNull Context context, @NonNull AvatarCache avatars, int witch, int height) {
         this.context = context;
+        this.avatars = avatars;
         this.witch = witch;
         this.height = height;
     }
@@ -122,7 +124,7 @@ public class callDownloadImageUserWs {
         return false;
     }
 
-    private static void store(String idUser, @androidx.annotation.Nullable Bitmap bitmap) {
-        if (idUser != null && bitmap != null) setImageUser(idUser, bitmap);
+    private void store(String idUser, @androidx.annotation.Nullable Bitmap bitmap) {
+        if (idUser != null && bitmap != null) avatars.put(idUser, bitmap);
     }
 }

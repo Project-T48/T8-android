@@ -1,7 +1,5 @@
 package com.project_t48.t8.adapter;
 
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
-
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,6 +15,7 @@ import com.project_t48.t8.fonction.UserAvatarLoader;
 import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionDate;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelGroup;
 
 import java.util.ArrayList;
@@ -48,6 +47,10 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
     private final boolean followed;
     private final GroupRowActions actions;
     /**
+     * La session de chat : les profils des auteurs et le cache de leurs avatars.
+     */
+    private final ChatSession session;
+    /**
      * Vrai quand l'utilisateur a accepté de voir les contenus signalés : leurs lignes ne sont plus masquées.
      */
     private final BooleanSupplier readAllowed;
@@ -63,11 +66,13 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
     private boolean rowVisible = true;
 
     private GroupRowHolder(@NonNull ItemGroupBinding views, boolean followed, @NonNull GroupRowActions actions,
-                           @NonNull BooleanSupplier readAllowed, @NonNull Consumer<String> onLeft) {
+                           @NonNull ChatSession session, @NonNull BooleanSupplier readAllowed,
+                           @NonNull Consumer<String> onLeft) {
         super(views.getRoot());
         this.views = views;
         this.followed = followed;
         this.actions = actions;
+        this.session = session;
         this.readAllowed = readAllowed;
         this.onLeft = onLeft;
         shownParams = itemView.getLayoutParams();
@@ -99,10 +104,10 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
      */
     @NonNull
     static GroupRowHolder inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent, boolean followed,
-                                  @NonNull GroupRowActions actions, @NonNull BooleanSupplier readAllowed,
-                                  @NonNull Consumer<String> onLeft) {
+                                  @NonNull GroupRowActions actions, @NonNull ChatSession session,
+                                  @NonNull BooleanSupplier readAllowed, @NonNull Consumer<String> onLeft) {
         return new GroupRowHolder(ItemGroupBinding.inflate(inflater, parent, false), followed, actions,
-                readAllowed, onLeft);
+                session, readAllowed, onLeft);
     }
 
     private static void removeTopMargin(@NonNull View view) {
@@ -151,7 +156,7 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
         views.Connected.setText(item.getName());
         views.Date.setText(new fonctionDate(itemView.getContext()).convertMilisecond(item.getDate(), false));
 
-        UserAvatarLoader.load(views.PhotoUser, getUserService(item.getIdUser()), AVATAR_DP);
+        UserAvatarLoader.load(session.avatars(), views.PhotoUser, session.users().await(item.getIdUser()), AVATAR_DP);
         views.PhotoUser.setOnClickListener(v -> actions.openAuthorSheet(v, item.getIdUser(), item));
 
         final ArrayList<String> itemTags = item.getTags();

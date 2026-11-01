@@ -9,7 +9,7 @@ import com.project_t48.t8.appelReseau.callDownloadImageUserWs;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
-import com.project_t48.t8.model.modelCommonWs;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelRequestGroup;
 import com.projectt48.T6.model.modelUserWs;
@@ -30,6 +30,10 @@ import java.util.List;
 public final class fonctionLoadUsers {
 
     private final Context context;
+    /**
+     * La session de chat : les profils reçus y sont rangés, et leurs avatars préchargés dans son cache.
+     */
+    private final ChatSession session;
     private final listener finishedListener;
     private final ArrayList<String> idUsers;
 
@@ -45,33 +49,36 @@ public final class fonctionLoadUsers {
     /**
      * Pour un groupe désigné par son identifiant.
      */
-    public fonctionLoadUsers(Context context, listener finishedListener,
+    public fonctionLoadUsers(Context context, ChatSession session, listener finishedListener,
                              ArrayList<String> idUsers, @Nullable String idGroup) {
-        this(context, finishedListener, idUsers, idGroup, null, null, null);
+        this(context, session, finishedListener, idUsers, idGroup, null, null, null);
     }
 
     /**
      * Pour une liste de groupes rangée sous une clé d'affichage.
      */
-    public fonctionLoadUsers(Context context, listener finishedListener, ArrayList<String> idUsers,
-                             @Nullable enumRefKeyCommon keyCommon,
+    public fonctionLoadUsers(Context context, ChatSession session, listener finishedListener,
+                             ArrayList<String> idUsers, @Nullable enumRefKeyCommon keyCommon,
                              @Nullable ArrayList<modelGroup> groups) {
-        this(context, finishedListener, idUsers, null, keyCommon, groups, null);
+        this(context, session, finishedListener, idUsers, null, keyCommon, groups, null);
     }
 
     /**
      * Pour une liste de demandes d'adhésion.
      */
-    public fonctionLoadUsers(Context context, listener finishedListener, ArrayList<String> idUsers,
+    public fonctionLoadUsers(Context context, ChatSession session, listener finishedListener,
+                             ArrayList<String> idUsers,
                              @Nullable ArrayList<modelRequestGroup> requestGroupUsers) {
-        this(context, finishedListener, idUsers, null, null, null, requestGroupUsers);
+        this(context, session, finishedListener, idUsers, null, null, null, requestGroupUsers);
     }
 
-    private fonctionLoadUsers(Context context, listener finishedListener, ArrayList<String> idUsers,
+    private fonctionLoadUsers(Context context, ChatSession session, listener finishedListener,
+                              ArrayList<String> idUsers,
                               @Nullable String idGroup, @Nullable enumRefKeyCommon keyCommon,
                               @Nullable ArrayList<modelGroup> groups,
                               @Nullable ArrayList<modelRequestGroup> requestGroupUsers) {
         this.context = context;
+        this.session = session;
         this.finishedListener = finishedListener;
         this.idUsers = idUsers;
         this.idGroup = idGroup;
@@ -116,11 +123,11 @@ public final class fonctionLoadUsers {
     private void cache(@NonNull List<modelUserWs> profiles) {
         final ArrayList<modelUserWs> loaded = new ArrayList<>(profiles);
         for (modelUserWs profile : loaded) {
-            modelCommonWs.addUserService(profile.getIdUser(), profile);
+            session.users().put(profile.getIdUser(), profile);
         }
         if (loaded.isEmpty()) return;
 
-        new callDownloadImageUserWs(context,
+        new callDownloadImageUserWs(context, session.avatars(),
                 fonctionModificationInterface.convertDpToPx(context, 50),
                 fonctionModificationInterface.convertDpToPx(context, 50))
                 .executeOrder(loaded);

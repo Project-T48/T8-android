@@ -722,7 +722,7 @@ public class webSocketHiF {
                 addUserService(received);
                 if (toDownload.isEmpty()) return;
 
-                new callDownloadImageUserWs(context(),
+                new callDownloadImageUserWs(context(), T8Context.session().avatars(),
                         fonctionModificationInterface.convertDpToPx(context(), 100),
                         fonctionModificationInterface.convertDpToPx(context(), 100))
                         .executeOrder(toDownload);

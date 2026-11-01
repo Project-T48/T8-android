@@ -1,7 +1,5 @@
 package com.project_t48.t8.adapter;
 
-import static com.project_t48.t8.model.modelCommonWs.getKnownUser;
-
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,12 +12,15 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.T8Context;
 import com.project_t48.t8.databinding.ItemRequestPrivateGroupBinding;
 import com.project_t48.t8.fonction.UserAvatarLoader;
 import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.session.AvatarCache;
+import com.project_t48.t8.session.UserDirectory;
 import com.projectt48.T6.model.modelUserWs;
 
 /**
@@ -53,12 +54,14 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
     }
 
     private final ItemRequestPrivateGroupBinding views;
+    private final AvatarCache avatars;
     private final fonctionDisposeProgressButton disposeBanned;
     private final fonctionDisposeProgressButton disposeAccept;
 
-    private UserRequestRowHolder(@NonNull ItemRequestPrivateGroupBinding views) {
+    private UserRequestRowHolder(@NonNull ItemRequestPrivateGroupBinding views, @NonNull AvatarCache avatars) {
         super(views.getRoot());
         this.views = views;
+        this.avatars = avatars;
 
         // les couleurs d'attente sont celles d'origine : « Bannir » vert, « Accepter » rouge clair
         // (AD-27 demande de les inverser, à valider à l'écran)
@@ -73,10 +76,23 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
      * Gonfle une ligne dans la liste donnée.
      *
      * @param inflater le gonfleur du contexte de la liste
+     * @param avatars  le cache d'où la ligne lit les avatars
      */
     @NonNull
+    public static UserRequestRowHolder inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent,
+                                               @NonNull AvatarCache avatars) {
+        return new UserRequestRowHolder(ItemRequestPrivateGroupBinding.inflate(inflater, parent, false), avatars);
+    }
+
+    /**
+     * Gonfle une ligne qui lit ses avatars dans le cache de la session de chat du processus.
+     *
+     * @deprecated donner le cache que l'on a reçu : {@link #inflate(LayoutInflater, ViewGroup, AvatarCache)}
+     */
+    @Deprecated
+    @NonNull
     public static UserRequestRowHolder inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent) {
-        return new UserRequestRowHolder(ItemRequestPrivateGroupBinding.inflate(inflater, parent, false));
+        return inflate(inflater, parent, T8Context.session().avatars());
     }
 
     /**
@@ -84,11 +100,23 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
      * de la ligne : le même profil des deux côtés ferait afficher la fiche d'un autre comme celle de son
      * propre profil. Sans le profil courant, rien ne s'ouvre.
      *
+     * @param users  l'annuaire où se lit le profil courant
      * @param anchor la vue sous laquelle la fiche se pose
      */
-    public static void openProfile(@NonNull Context context, @NonNull View anchor, @NonNull modelUserWs target) {
-        final modelUserWs me = getKnownUser(fonctionUserPreferences.getIdUserCurrent());
+    public static void openProfile(@NonNull Context context, @NonNull UserDirectory users, @NonNull View anchor,
+                                   @NonNull modelUserWs target) {
+        final modelUserWs me = users.peek(fonctionUserPreferences.getIdUserCurrent());
         if (me != null) new fonctionT8Dialog(context).dialogInfoPublic(anchor, me, target, null, null, null);
+    }
+
+    /**
+     * Ouvre la fiche avec l'annuaire de la session de chat du processus.
+     *
+     * @deprecated donner l'annuaire que l'on a reçu : {@link #openProfile(Context, UserDirectory, View, modelUserWs)}
+     */
+    @Deprecated
+    public static void openProfile(@NonNull Context context, @NonNull View anchor, @NonNull modelUserWs target) {
+        openProfile(context, T8Context.session().users(), anchor, target);
     }
 
     /**
@@ -101,7 +129,7 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
                      @Nullable CharSequence subtitleText, @NonNull View.OnClickListener onAvatarClick) {
         views.Title.setText(titleText);
         views.Connected.setText(subtitleText);
-        UserAvatarLoader.load(views.PhotoUser, user, AVATAR_DP);
+        UserAvatarLoader.load(avatars, views.PhotoUser, user, AVATAR_DP);
         views.PhotoUser.setOnClickListener(onAvatarClick);
     }
 

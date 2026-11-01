@@ -180,7 +180,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 }
                 if (entry.getKey() != null) {
                     try {
-                        new fonctionLoadUsers(T8Context.getAppContext(), new fonctionLoadUsers.listener() {
+                        new fonctionLoadUsers(T8Context.getAppContext(), T8Context.session(), new fonctionLoadUsers.listener() {
                             @Override
                             public void FinishedUserForGroup(String idGroup, enumRefKeyCommon keyCommon, ArrayList<modelGroup> groups) {
 

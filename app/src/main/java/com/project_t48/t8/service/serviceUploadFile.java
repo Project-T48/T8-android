@@ -19,6 +19,7 @@ import com.project_t48.t8.T8Context;
 import com.project_t48.t8.client.sessionExpiry;
 import com.project_t48.t8.client.sessionStorageAndroid;
 import com.project_t48.t8.client.t8Client;
+import com.project_t48.t8.fonction.MediaKinds;
 import com.project_t48.t8.fonction.fonctionAttachMedia;
 import com.project_t48.t8.fonction.fonctionProgressOkhttp;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
@@ -581,8 +582,11 @@ public class serviceUploadFile extends Worker {
     private static MediaType mediaTypeOf(@NonNull String fileName) {
         final int dot = fileName.lastIndexOf('.');
         final String extension = dot >= 0 ? fileName.substring(dot + 1).toLowerCase(Locale.ROOT) : "";
-        final String mime = extension.isEmpty()
-                ? null : MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
+        // the table of the application first (it knows heic, mov, flac, opus, amr, which an older
+        // platform table may not), the platform's second
+        final String mime = extension.isEmpty() ? null
+                : MediaKinds.mimeOf(extension) != null ? MediaKinds.mimeOf(extension)
+                : MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
 
         final MediaType type = mime != null ? MediaType.parse(mime) : null;
         final MediaType fallback = MediaType.parse(DEFAULT_MIME);

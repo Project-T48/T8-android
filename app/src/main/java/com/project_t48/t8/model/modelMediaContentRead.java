@@ -3,6 +3,7 @@ package com.project_t48.t8.model;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.project_t48.t8.fonction.MediaKinds;
 import com.project_t48.t8.fonction.fonctionAttachMedia;
 import com.projectt48.T6.enums.enumRefMedia;
 import com.projectt48.T6.model.modelMedia;
@@ -12,7 +13,6 @@ import com.projectt48.T6.model.modelMessageGroup;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 
 /**
  * Un média d'un message, prêt à être affiché : où le chercher sur le serveur de ressources, et de
@@ -38,17 +38,14 @@ public final class modelMediaContentRead {
     public static final int TYPE_VIDEO = 5;
 
     /**
-     * Les extensions que l'on sait être des vidéos : l'extension prime sur le type déclaré, que le
-     * serveur ne déduit que d'une extension sans point alors que la caméra en envoie une avec.
-     */
-    private static final Set<String> VIDEO_EXTENSIONS = Set.of("3gp", "mp4", "m4v", "mkv", "mov", "ts", "webm");
-    private static final Set<String> IMAGE_EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif");
-
-    /**
      * Les médias à afficher dans la ligne d'un message, dans l'ordre du message.
      *
      * <p>Un média sans nom ni adresse exploitable, ou qui n'est ni une image ni une vidéo, est écarté :
-     * la ligne n'affiche que ce qu'elle sait montrer.
+     * la ligne n'affiche que ce qu'elle sait montrer. Le genre se tire de l'extension
+     * ({@link MediaKinds}), qui prime sur le genre déclaré : le serveur ne classe que quelques
+     * extensions (le reste lui vaut « image »). Un son (mp3, flac, opus, amr...) n'a pas de tuile, qu'il
+     * se déclare son ou non ; une image ou une vidéo que l'appareil ne sait pas décoder (HEIC avant Android
+     * 9, MOV...) garde sa tuile et montre l'image d'erreur ou l'erreur du lecteur.
      *
      * <p>L'historique d'un groupe rend l'adresse enregistrée par le serveur
      * ({@code RessourceUser/<idUser>/<dossier>/<nom>}). Un message annoncé en direct par le flux porte
@@ -69,10 +66,13 @@ public final class modelMediaContentRead {
 
             final String name = fileName(media);
             final String remote = remotePathOf(message, media, name);
-            final String extension = extensionOf(media, name);
-            final boolean video = VIDEO_EXTENSIONS.contains(extension)
-                    || (!IMAGE_EXTENSIONS.contains(extension) && media.getMediaType() == enumRefMedia.simpleVideo);
-            final boolean known = video || IMAGE_EXTENSIONS.contains(extension);
+            final MediaKinds.Kind kind = MediaKinds.kindOf(extensionOf(media, name));
+            // un son reconnu à son extension : rien à montrer, quel que soit le genre annoncé
+            if (kind == MediaKinds.Kind.AUDIO) continue;
+
+            final boolean video = kind == MediaKinds.Kind.VIDEO
+                    || (kind != MediaKinds.Kind.IMAGE && media.getMediaType() == enumRefMedia.simpleVideo);
+            final boolean known = video || kind == MediaKinds.Kind.IMAGE;
             // un son déclaré, ou un fichier dont on ne sait rien : rien à montrer
             if (remote == null || (!known && media.getMediaType() == enumRefMedia.simpleSound)) continue;
 

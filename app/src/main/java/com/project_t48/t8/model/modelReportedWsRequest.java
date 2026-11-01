@@ -2,12 +2,10 @@ package com.project_t48.t8.model;
 
 import com.projectt48.T6.enums.enumRefReport;
 
-import java.io.Serializable;
-
 /**
  * The type Model reported.
  */
-public class modelReportedWsRequest implements Serializable {
+public class modelReportedWsRequest {
 
     private long date = 0L;
     private String idUserExecuteRequest = "", idUserReported = "", idExtra = "";

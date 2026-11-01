@@ -16,7 +16,6 @@ import com.bumptech.glide.request.target.CustomTarget;
 import com.bumptech.glide.request.target.Target;
 import com.bumptech.glide.request.transition.Transition;
 import com.project_t48.t8.R;
-import com.project_t48.t8.T8Context;
 import com.project_t48.t8.session.AvatarCache;
 import com.projectt48.T6.model.modelUserWs;
 
@@ -111,16 +110,6 @@ public final class UserAvatarLoader {
                 .setBackgroundGlide(user.getPhotoUser())
                 .listener(download.notFoundDetector())
                 .into(download);
-    }
-
-    /**
-     * Montre l'avatar avec le cache de la session de chat du processus.
-     *
-     * @deprecated passer le cache que l'on a reçu : {@link #load(AvatarCache, ImageView, modelUserWs, int)}
-     */
-    @Deprecated
-    public static void load(@NonNull ImageView target, @Nullable modelUserWs user, int sizeDp) {
-        load(T8Context.session().avatars(), target, user, sizeDp);
     }
 
     /**

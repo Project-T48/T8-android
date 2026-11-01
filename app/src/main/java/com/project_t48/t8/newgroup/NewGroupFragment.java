@@ -34,6 +34,7 @@ import com.project_t48.t8.fonction.fonctionRounted;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fragment.fragmentUploadImage;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumTypeGroup;
 import com.projectt48.T6.model.modelGroup;
@@ -49,6 +50,11 @@ import java.util.Set;
  * ajoutait à chaque retour sur l'écran un écouteur de plus sur les mêmes champs.
  */
 public class NewGroupFragment extends Fragment {
+
+    /**
+     * La session de chat du processus : l'avatar de l'aperçu et les droits du cercle du créateur s'y lisent.
+     */
+    private final ChatSession session = T8Context.session();
 
     /**
      * Le dossier distant du fond d'un groupe, sous {@code ressources_Group_<idGroup>/}, et le nom du
@@ -107,7 +113,7 @@ public class NewGroupFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        final NewGroupPreview preview = new NewGroupPreview(views.demoNewGroup, requireContext(), T8Context.session());
+        final NewGroupPreview preview = new NewGroupPreview(views.demoNewGroup, requireContext(), session);
         bindFields(preview);
         bindMedia();
         bindValidation();
@@ -133,7 +139,7 @@ public class NewGroupFragment extends Fragment {
      * Le cercle du créateur autorise-t-il les images ? Sans cette règle, ni la galerie ni la caméra ne servent.
      */
     private boolean imageAllowed() {
-        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(fonctionUserPreferences.getIdUserCurrent(), null);
+        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent(), null);
         return rule.infoCircleWs(R.integer.IMAGE, false) && rule.getSizeRule() > 0;
     }
 

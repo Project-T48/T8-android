@@ -12,7 +12,6 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.T8Context;
 import com.project_t48.t8.databinding.ItemRequestPrivateGroupBinding;
 import com.project_t48.t8.fonction.UserAvatarLoader;
 import com.project_t48.t8.fonction.Views;
@@ -85,17 +84,6 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Gonfle une ligne qui lit ses avatars dans le cache de la session de chat du processus.
-     *
-     * @deprecated donner le cache que l'on a reçu : {@link #inflate(LayoutInflater, ViewGroup, AvatarCache)}
-     */
-    @Deprecated
-    @NonNull
-    public static UserRequestRowHolder inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent) {
-        return inflate(inflater, parent, T8Context.session().avatars());
-    }
-
-    /**
      * Ouvre la fiche publique de l'utilisateur. Le visiteur est l'utilisateur courant et la cible celui
      * de la ligne : le même profil des deux côtés ferait afficher la fiche d'un autre comme celle de son
      * propre profil. Sans le profil courant, rien ne s'ouvre.
@@ -107,16 +95,6 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
                                    @NonNull modelUserWs target) {
         final modelUserWs me = users.peek(fonctionUserPreferences.getIdUserCurrent());
         if (me != null) new fonctionT8Dialog(context).dialogInfoPublic(anchor, me, target, null, null, null);
-    }
-
-    /**
-     * Ouvre la fiche avec l'annuaire de la session de chat du processus.
-     *
-     * @deprecated donner l'annuaire que l'on a reçu : {@link #openProfile(Context, UserDirectory, View, modelUserWs)}
-     */
-    @Deprecated
-    public static void openProfile(@NonNull Context context, @NonNull View anchor, @NonNull modelUserWs target) {
-        openProfile(context, T8Context.session().users(), anchor, target);
     }
 
     /**

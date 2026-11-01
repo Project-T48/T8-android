@@ -4,33 +4,51 @@ import android.graphics.Bitmap;
 
 import androidx.annotation.Nullable;
 
-import java.util.concurrent.ConcurrentHashMap;
-
 /**
- * Le cache d'avatars en mémoire : une table concurrente, sans borne.
+ * Le cache d'avatars en mémoire : les images les plus récemment affichées, dans un budget d'octets.
  *
- * <p>Sans borne parce que c'était le comportement de l'ancien {@code modelCommonWs} : la mémoire croît
- * avec le nombre de contacts rencontrés (MO-04). La table garde les lectures sans verrou.
+ * <p>Avant, une table sans borne gardait l'avatar de chaque utilisateur rencontré, et la mémoire croissait
+ * avec le nombre de contacts (MO-04). Maintenant le total des images est borné (le seizième du tas de
+ * l'application par défaut) et les moins récemment affichées sont oubliées en premier ; un avatar oublié
+ * se retélécharge à l'affichage suivant, comme un avatar jamais vu.
+ *
+ * <p>Les accès sont synchronisés sur la table (voir {@link ByteLruCache}) : une lecture réordonne les
+ * entrées, elle ne peut plus se faire sans verrou.
  */
 public final class MemoryAvatarCache implements AvatarCache {
 
-    private final ConcurrentHashMap<String, Bitmap> avatars = new ConcurrentHashMap<>();
+    /**
+     * Le budget par défaut : le seizième du tas que le système accorde à l'application.
+     */
+    private static final long DEFAULT_SHARE = 16;
+
+    private final ByteLruCache<Bitmap> avatars;
+
+    public MemoryAvatarCache() {
+        this(Runtime.getRuntime().maxMemory() / DEFAULT_SHARE);
+    }
+
+    /**
+     * @param maxBytes le total d'octets d'images que le cache peut garder
+     */
+    public MemoryAvatarCache(long maxBytes) {
+        avatars = new ByteLruCache<>(maxBytes, Bitmap::getByteCount);
+    }
 
     @Override
     @Nullable
     public Bitmap get(@Nullable String idUser) {
-        // la table n'accepte pas de clé nulle
-        return idUser == null ? null : avatars.get(idUser);
+        return avatars.get(idUser);
     }
 
     @Override
     public void put(@Nullable String idUser, @Nullable Bitmap avatar) {
-        if (idUser != null && avatar != null) avatars.put(idUser, avatar);
+        avatars.put(idUser, avatar);
     }
 
     @Override
     public void remove(@Nullable String idUser) {
-        if (idUser != null) avatars.remove(idUser);
+        avatars.remove(idUser);
     }
 
     @Override

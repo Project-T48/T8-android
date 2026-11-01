@@ -7,6 +7,7 @@ import android.os.SystemClock;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.project_t48.t8.T8Context;
 import com.project_t48.t8.activity.activityCreateConnectionCompte;
 import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T7.records.serverResponse;
@@ -23,7 +24,8 @@ import java.util.concurrent.atomic.AtomicLong;
  *
  * <p>Ici, le flux temps réel est fermé — il repose sur la même session — puis l'utilisateur est
  * ramené à la connexion, où un popup lui dit pourquoi. Le profil local est conservé : il n'y a qu'à
- * se reconnecter.
+ * se reconnecter. La session de chat, elle, est vidée : celui qui se reconnecte peut être un autre
+ * compte, qui ne doit pas trouver en mémoire les profils du premier.
  */
 public final class sessionExpiry {
 
@@ -54,6 +56,7 @@ public final class sessionExpiry {
         if (now - last < BURST_MS || !lastHandled.compareAndSet(last, now)) return;
 
         webSocketHiF.stop();
+        T8Context.session().clear();
         context.startActivity(new Intent(context, activityCreateConnectionCompte.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 .putExtra(EXTRA_SESSION_EXPIRED, true));

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    L'écran des réglages (SettingsFragment). Les clés sont celles de SettingsDataStore, qui lit et écrit
+    les réglages dans setting.json : aucune valeur par défaut ici, le magasin rend toujours la valeur conservée.
+    Les titres de Fréquence et de Taille d'importation sont des phrases qui portent leur valeur : le
+    fragment les pose, la valeur courante en main.
+-->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory app:title="@string/setting_title">
+
+        <SwitchPreferenceCompat
+            app:key="setting_dark_theme"
+            app:title="@string/setting_label_switch_1" />
+
+        <com.project_t48.t8.settings.AccentColorPreference
+            app:key="setting_accent_color"
+            app:title="@string/setting_label_color_theme" />
+
+        <SwitchPreferenceCompat
+            app:key="setting_sound"
+            app:title="@string/setting_label_switch_2" />
+
+        <SwitchPreferenceCompat
+            app:key="setting_compress_image"
+            app:title="@string/setting_title_resize_img" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/setting_title_eco_internet">
+
+        <ListPreference
+            app:key="setting_refresh_period"
+            app:entries="@array/setting_refresh_entries"
+            app:entryValues="@array/setting_refresh_values" />
+
+        <SwitchPreferenceCompat
+            app:key="setting_auto_start_web_socket"
+            app:title="@string/setting_label_switch_web_socket" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/setting_title_eco_time">
+
+        <SwitchPreferenceCompat
+            app:key="setting_auto_time"
+            app:title="@string/setting_label_switch_auto_time" />
+
+        <SeekBarPreference
+            android:max="100"
+            app:key="setting_size_import"
+            app:min="5" />
+
+        <SwitchPreferenceCompat
+            app:key="setting_reselect"
+            app:title="@string/setting_label_reselect" />
+
+    </PreferenceCategory>
+
+</PreferenceScreen>

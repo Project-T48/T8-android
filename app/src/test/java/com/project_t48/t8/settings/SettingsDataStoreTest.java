@@ -5,77 +5,16 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import androidx.annotation.NonNull;
-
-import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.project_t48.t8.enumClass.enumSetting;
-import com.project_t48.t8.model.ModelSetting;
 
 import org.junit.Test;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Le magasin de données de l'écran des réglages : chaque préférence lit et écrit la bonne clé de
  * {@code setting.json}, et une préférence qui relit sa valeur pour s'afficher n'écrit rien.
  */
 public class SettingsDataStoreTest {
-
-    /**
-     * Les réglages en mémoire : les mêmes lectures que {@code fonctionUserPreferences}, et la même écriture
-     * ({@link SettingChange}), sans fichier.
-     */
-    private static final class FakeSettings implements SettingsDataStore.Source {
-        final ModelSetting model = new ModelSetting();
-        final List<String> saves = new ArrayList<>();
-
-        @Override
-        public boolean getBoolean(@NonNull enumSetting key) {
-            switch (key) {
-                case design:
-                    return model.isDesign();
-                case son:
-                    return model.isSon();
-                case compressImage:
-                    return model.isCompressImage();
-                case startAutoWebSocket:
-                    return model.isStartWebSocket();
-                case autoTime:
-                    return model.isAutoTime();
-                case reselect:
-                    return model.isReselect();
-                default:
-                    throw new AssertionError(key);
-            }
-        }
-
-        @Override
-        public int getInt(@NonNull enumSetting key) {
-            switch (key) {
-                case colorTheme:
-                    return model.getColorTheme();
-                case timeSpinner:
-                    return model.getTimeRefresh();
-                case sizeImport:
-                    return model.getSizeImport();
-                default:
-                    throw new AssertionError(key);
-            }
-        }
-
-        @Override
-        public void save(@NonNull enumSetting key, @NonNull Object value) {
-            saves.add(key + "=" + value);
-            SettingChange.apply(model, key, value);
-        }
-
-        JsonObject file() {
-            return new Gson().toJsonTree(model).getAsJsonObject();
-        }
-    }
 
     @Test
     public void chaqueCleLitLeReglageQuiLuiCorrespond() {

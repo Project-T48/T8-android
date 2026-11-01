@@ -26,7 +26,10 @@ import com.google.android.material.snackbar.Snackbar;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 /**
  * Records the media of a message with the server, then has the files uploaded.
@@ -44,6 +47,12 @@ public final class fonctionAttachMedia {
      * The first folder of every user file on the resource server.
      */
     public static final String MAIN_DIR = resources.USER_ROOT;
+
+    /**
+     * The longest extension (without the dot) kept when a repeated name is numbered; the rule of
+     * {@link resources#sanitizeFileName}, which treats a longer tail as part of the name.
+     */
+    private static final int MAX_EXTENSION_LENGTH = 16;
 
     private final Context context;
     /**
@@ -160,6 +169,131 @@ public final class fonctionAttachMedia {
 
     private static boolean isEmpty(@Nullable String value) {
         return value == null || value.isEmpty();
+    }
+
+    /**
+     * Copies of the media of ONE message, named so that no two of them land on the same remote path.
+     *
+     * <p>Two files of the same name (two {@code image.jpg} from different gallery folders) would be stored
+     * under the same {@code RessourceUser/<idUser>/<dir>/<name>} and the server replaces a file by the
+     * next one that has its path: the message would show the second file twice. This is the one place
+     * where the names are made distinct, and it must run <em>before</em> everything that derives a path
+     * from a name: the announcement ({@link #announcedMedias}), the record of each media
+     * ({@code attachMedia}), the upload ({@link com.project_t48.t8.service.serviceUploadFile}) and the
+     * reader of the other members ({@link com.project_t48.t8.model.modelMediaContentRead}, which
+     * recomputes the path from the name when the stored path is not a remote one).
+     *
+     * <p>The objects received are not modified (they belong to the compose screen and to the picker);
+     * the copies keep the local path, the kind, the size and the date, and only the name of a repeated
+     * file changes. See {@link #uniqueNames} for the rule.
+     *
+     * @param medias the media of the message, in the order they were attached, or {@code null}
+     * @return a new list in the same order; an entry without a media object is kept as it is
+     */
+    @NonNull
+    public static ArrayList<modelMediaSend> withUniqueNames(@Nullable List<modelMediaSend> medias) {
+        final ArrayList<modelMediaSend> copies = new ArrayList<>();
+        if (medias == null) return copies;
+
+        final List<String> names = new ArrayList<>(medias.size());
+        for (modelMediaSend sent : medias) {
+            final modelMedia source = sent != null ? sent.getMediaSelectedBrut() : null;
+            names.add(source != null ? source.getName() : null);
+        }
+        final List<String> unique = uniqueNames(names);
+
+        for (int i = 0; i < medias.size(); i++) {
+            final modelMediaSend sent = medias.get(i);
+            final modelMedia source = sent != null ? sent.getMediaSelectedBrut() : null;
+            if (source == null) {
+                copies.add(sent);
+                continue;
+            }
+            final modelMedia media = new modelMedia();
+            media.setName(unique.get(i));
+            media.setExtension(source.getExtension());
+            media.setMediaType(source.getMediaType());
+            media.setSize(source.getSize());
+            media.setPath(source.getPath());
+
+            final modelMediaSend copy = new modelMediaSend();
+            copy.setIdSend(sent.getIdSend());
+            copy.setPosition(sent.getPosition());
+            copy.setPourcent(sent.getPourcent());
+            copy.setDate(sent.getDate());
+            copy.setMediaSelectedBrut(media);
+            copies.add(copy);
+        }
+        return copies;
+    }
+
+    /**
+     * The file names of one message with the repeats renamed: the first file of a given name keeps it, the
+     * next ones become {@code name_2.ext}, {@code name_3.ext}...
+     *
+     * <ul>
+     *   <li>Names are compared the way the server stores them: after {@link resources#sanitizeFileName}
+     *       (so {@code IMG 0001.jpg} and {@code IMG_0001.jpg} are the same file) and without regard to case
+     *       (a case-insensitive disk would merge {@code A.jpg} and {@code a.jpg}).</li>
+     *   <li>A name that is not repeated is returned untouched, even if it looks like a numbered one: a
+     *       repeat never takes a number that another file of the message already carries
+     *       ({@code a.jpg}, {@code a.jpg}, {@code a_2.jpg} give {@code a.jpg}, {@code a_3.jpg},
+     *       {@code a_2.jpg}).</li>
+     *   <li>A renamed file is a valid segment of at most {@value resources#MAX_SEGMENT_LENGTH} characters
+     *       that keeps its extension: the number goes before the extension and, when the name is too long,
+     *       the end of the base is cut, never the extension.</li>
+     *   <li>A name that nothing can be stored under ({@code null}, empty, only dots) is returned as it is:
+     *       it is refused further on, and it takes no part in the comparison.</li>
+     * </ul>
+     *
+     * @param names the name of each file, in order; entries may be {@code null}
+     * @return the names to use, same size and order
+     */
+    @NonNull
+    static List<String> uniqueNames(@NonNull List<String> names) {
+        final List<String> result = new ArrayList<>(names);
+        final Set<String> taken = new HashSet<>();
+        final List<Integer> repeats = new ArrayList<>();
+
+        // first pass: the first file of each name keeps it, and every distinct name is reserved before
+        // any repeat is numbered
+        for (int i = 0; i < names.size(); i++) {
+            final String remote = resources.sanitizeFileName(names.get(i));
+            if (remote.isEmpty()) continue;
+            if (!taken.add(remote.toLowerCase(Locale.ROOT))) repeats.add(i);
+        }
+        for (int index : repeats) {
+            result.set(index, numbered(resources.sanitizeFileName(names.get(index)), taken));
+        }
+        return result;
+    }
+
+    /**
+     * The first {@code base_N.ext} (N from 2) that is a valid segment and not yet taken; it is added to
+     * {@code taken}.
+     */
+    @NonNull
+    private static String numbered(@NonNull String name, @NonNull Set<String> taken) {
+        final int dot = name.lastIndexOf('.');
+        // the extension is what follows the last dot, as for the rule of the server
+        final boolean hasExtension = dot > 0 && name.length() - dot - 1 <= MAX_EXTENSION_LENGTH;
+        final String base = hasExtension ? name.substring(0, dot) : name;
+        final String extension = hasExtension ? name.substring(dot) : "";
+
+        // every name taken is one less to try: the loop ends within taken.size() + 2 steps
+        for (int number = 2; number <= taken.size() + 2; number++) {
+            final String suffix = "_" + number;
+            final int room = resources.MAX_SEGMENT_LENGTH - suffix.length() - extension.length();
+            String head = base.length() > room ? base.substring(0, room) : base;
+            // a cut can leave a trailing dot, which the server refuses
+            while (head.endsWith(".")) head = head.substring(0, head.length() - 1);
+            final String candidate = head + suffix + extension;
+            if (resources.isValidSegment(candidate) && taken.add(candidate.toLowerCase(Locale.ROOT))) {
+                return candidate;
+            }
+        }
+        // unreachable: kept so that the compiler, and a future change, never get a null
+        return name;
     }
 
     /**

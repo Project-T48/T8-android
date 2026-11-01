@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La pastille de la couleur d'accent, au bout de la ligne qui la propose (AccentColorPreference) ; la
+     couleur se pose en code : c'est le choix de l'utilisateur, pas une couleur du thème. -->
+<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/accent_swatch"
+    android:layout_width="33dp"
+    android:layout_height="33dp"
+    android:importantForAccessibility="no"
+    app:cardCornerRadius="33dp" />

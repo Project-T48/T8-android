@@ -125,11 +125,8 @@
     <string name="setting_reload_title">Redémarrage de T8 nécessaire</string>
     <string name="setting_reload_message_theme">L\'application de ce paramètre requiert le
         redémarrage de T8 pour être fonctionnel</string>
-    <string name="setting_reload_message_liste">Certains  paramètres  seront actifs au
-        prochain redémarrage de T8  </string>
     <string name="setting_reload_button_reload">Relancer l\'appli dès maintenant</string>
     <string name="setting_reload_button_exit">Fermer T8</string>
-    <string name="setting_reload_button_continute">Continuer à utiliser T8</string>
 
     <string name="inscription_message">Seuls les champs marqués d\'une * sont obligatoires </string>
     <string name="inscription_identifiant">Votre identifiant (adresse mail) *</string>
@@ -402,12 +399,20 @@
     <string name="group_register_unknown">connection impossible ,erreur oscurs sur le group %1$s</string>
 
 
-    <string-array name="spiner_setting">
-        <item>Faire un choix</item>
+    <!-- Les périodes de rafraîchissement que propose l'écran des réglages : un libellé et sa valeur, en
+         secondes, à la même position dans les deux tableaux (SettingsDataStore lit la valeur, l'écran
+         montre le libellé) ; 300 est la période par défaut de ModelSetting. -->
+    <string-array name="setting_refresh_entries">
         <item>30 s</item>
         <item>1 min</item>
         <item>1 min 30 s</item>
         <item>5 min</item>
+    </string-array>
+    <string-array name="setting_refresh_values" translatable="false">
+        <item>30</item>
+        <item>60</item>
+        <item>90</item>
+        <item>300</item>
     </string-array>
 
     <string-array name="spiner_groupe">

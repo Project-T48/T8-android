@@ -25,6 +25,7 @@ import com.project_t48.t8.model.ModelSetting;
 import com.project_t48.t8.model.modelActualVersionModule;
 import com.projectt48.T6.model.modelCircle;
 import com.project_t48.t8.session.ChatSession;
+import com.project_t48.t8.settings.SettingChange;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelIdUniqueGenerate;
 import com.projectt48.T6.model.modelKeyGroupUser;
@@ -737,71 +738,12 @@ public class fonctionUserPreferences {
      * @return vrai si le nouveau réglage impose de purger les médias conservés
      */
     private static boolean enregistrementLocked(@NonNull enumSetting key, @androidx.annotation.Nullable Object value) {
-        boolean purge = false;
-
         // une lecture fraîche, jamais le cache : l'objet est modifié ici
         ModelSetting setting = readSetting();
         if (setting == null) {
             setting = new ModelSetting();
         }
-        switch (key) {
-            case design:
-                if (value != null && !value.equals(setting.isDesign())) {
-                    setting.setDesign((Boolean) value);
-                }
-                break;
-            case modeFriend:
-                if (value != null && !value.equals(setting.isModeFriend())) {
-                    setting.setModeFriend((Boolean) value);
-                }
-                break;
-            case son:
-                if (value != null && !value.equals(setting.isSon())) {
-                    setting.setSon((Boolean) value);
-                }
-                break;
-            case notificationExterne:
-                if (value != null && !value.equals(setting.isNotificationExterne())) {
-                    setting.setNotificationExterne((Boolean) value);
-                }
-                break;
-            case autoTime:
-                if (value != null && !value.equals(setting.isAutoTime())) {
-                    setting.setAutoTime((Boolean) value);
-                }
-                break;
-            case reselect:
-                if (value != null && !value.equals(setting.isReselect())) {
-                    setting.setReselect((Boolean) value);
-                }
-                break;
-            case compressImage:
-                if (value != null && !value.equals(setting.isCompressImage())) {
-                    setting.setCompressImage((Boolean) value);
-                }
-                break;
-            case timeSpinner:
-                if (value != null && !value.equals(setting.getTime_Refresh())) {
-                    setting.setTime_Refresh((Integer) value);
-                }
-                break;
-            case sizeImport:
-                if (value != null && !value.equals(setting.getSizeImport())) {
-                    setting.setSizeImport((Integer) value);
-                    purge = true;
-                }
-                break;
-            case colorTheme:
-                if (value != null && !value.equals(setting.getColorTheme())) {
-                    setting.setColorTheme((Integer) value);
-                }
-                break;
-            case startAutoWebSocket:
-                if (value != null && !value.equals(setting.isStartWebSocket())) {
-                    setting.setStartWebSocket((Boolean) value);
-                }
-                break;
-        }
+        final boolean purge = SettingChange.apply(setting, key, value);
         writeObjectFormatJSON(enumRefKeyCommon.setting, setting, true);
         return purge;
     }
@@ -958,7 +900,7 @@ public class fonctionUserPreferences {
     public static int getTimeRefresh() {
         ModelSetting setting = readSettingCached();
         if (setting != null) {
-            return setting.getTime_Refresh();
+            return setting.getTimeRefresh();
         } else {
             return 300;
         }

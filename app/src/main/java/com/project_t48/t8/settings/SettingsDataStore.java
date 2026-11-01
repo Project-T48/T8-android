@@ -1,0 +1,221 @@
+package com.project_t48.t8.settings;
+
+import android.content.Context;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.preference.PreferenceDataStore;
+
+import com.project_t48.t8.enumClass.enumSetting;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+
+/**
+ * Le magasin de données de l'écran des réglages : il fait lire et écrire les préférences de l'écran
+ * dans {@code ModelSetting}, donc dans {@code setting.json}, par le chemin qui existait déjà
+ * ({@code fonctionUserPreferences}). Les préférences ne passent jamais par les {@code SharedPreferences} :
+ * le fichier, ses clés et sa forme sont ceux des versions précédentes.
+ *
+ * <h2>Les clés</h2>
+ * Les clés de {@code res/xml/preferences.xml} sont celles de cette classe, et chacune désigne un
+ * {@link enumSetting} et un type. Une clé inconnue, ou lue avec le mauvais type, lève
+ * {@link IllegalArgumentException} : c'est une faute de câblage que le test de cohérence du fichier XML
+ * attrape, pas une donnée d'utilisateur.
+ *
+ * <h2>Une valeur identique n'écrit rien</h2>
+ * Une préférence réécrit sa valeur dès qu'elle la lit pour s'afficher ({@code setChecked}, {@code setValue}).
+ * Sans le contrôle de {@link #putBoolean}, {@link #putInt} et {@link #putString}, ouvrir l'écran
+ * réécrirait le fichier (avec un {@code fsync}), et, si le fichier n'existait pas encore, le créerait
+ * avec les valeurs par défaut du modèle, qui ne sont pas celles que les lecteurs rendent alors.
+ *
+ * <p>Toutes les méthodes s'exécutent sur le fil d'affichage, comme l'écran qui les appelle : l'écriture
+ * est immédiate, une préférence à la fois, comme le faisait chaque case de l'ancien écran.
+ */
+public final class SettingsDataStore extends PreferenceDataStore {
+
+    /** Le thème sombre (booléen, {@link enumSetting#design}). */
+    public static final String DARK_THEME = "setting_dark_theme";
+    /** La couleur d'accent (entier, {@link enumSetting#colorTheme}). */
+    public static final String ACCENT_COLOR = "setting_accent_color";
+    /** Les notifications sonores (booléen, {@link enumSetting#son}). */
+    public static final String SOUND = "setting_sound";
+    /** La compression des images à l'envoi (booléen, {@link enumSetting#compressImage}). */
+    public static final String COMPRESS_IMAGE = "setting_compress_image";
+    /** La période de rafraîchissement, en secondes écrites en texte ({@link enumSetting#timeSpinner}). */
+    public static final String REFRESH_PERIOD = "setting_refresh_period";
+    /** Le démarrage automatique du service de groupe (booléen, {@link enumSetting#startAutoWebSocket}). */
+    public static final String AUTO_START_WEB_SOCKET = "setting_auto_start_web_socket";
+    /** Le temps dynamique (booléen, {@link enumSetting#autoTime}). */
+    public static final String AUTO_TIME = "setting_auto_time";
+    /** La taille d'importation (entier, {@link enumSetting#sizeImport}). */
+    public static final String SIZE_IMPORT = "setting_size_import";
+    /** La resélection de groupes (booléen, {@link enumSetting#reselect}). */
+    public static final String RESELECT = "setting_reselect";
+
+    /**
+     * La période que l'écran affiche quand le réglage conservé vaut zéro (« jamais choisi »).
+     */
+    static final int DEFAULT_REFRESH_SECONDS = 300;
+
+    private static final Map<String, enumSetting> BOOLEANS = new HashMap<>();
+    private static final Map<String, enumSetting> INTS = new HashMap<>();
+    private static final Map<String, enumSetting> STRINGS = new HashMap<>();
+
+    static {
+        BOOLEANS.put(DARK_THEME, enumSetting.design);
+        BOOLEANS.put(SOUND, enumSetting.son);
+        BOOLEANS.put(COMPRESS_IMAGE, enumSetting.compressImage);
+        BOOLEANS.put(AUTO_START_WEB_SOCKET, enumSetting.startAutoWebSocket);
+        BOOLEANS.put(AUTO_TIME, enumSetting.autoTime);
+        BOOLEANS.put(RESELECT, enumSetting.reselect);
+        INTS.put(ACCENT_COLOR, enumSetting.colorTheme);
+        INTS.put(SIZE_IMPORT, enumSetting.sizeImport);
+        STRINGS.put(REFRESH_PERIOD, enumSetting.timeSpinner);
+    }
+
+    /**
+     * Ce que le magasin lit et écrit : en production les réglages de l'utilisateur, dans un test un double.
+     */
+    public interface Source {
+        boolean getBoolean(@NonNull enumSetting key);
+
+        int getInt(@NonNull enumSetting key);
+
+        void save(@NonNull enumSetting key, @NonNull Object value);
+    }
+
+    @NonNull
+    private final Source source;
+
+    public SettingsDataStore(@NonNull Source source) {
+        this.source = source;
+    }
+
+    /**
+     * Le magasin des réglages de l'utilisateur de l'application.
+     */
+    @NonNull
+    public static SettingsDataStore create(@NonNull Context context) {
+        return new SettingsDataStore(new UserSettings(context.getApplicationContext()));
+    }
+
+    /**
+     * Toutes les clés que l'écran des réglages peut employer.
+     */
+    @NonNull
+    public static Set<String> keys() {
+        final Set<String> keys = new TreeSet<>(BOOLEANS.keySet());
+        keys.addAll(INTS.keySet());
+        keys.addAll(STRINGS.keySet());
+        return keys;
+    }
+
+    /**
+     * La période qu'affiche l'écran : le réglage conservé, ou cinq minutes s'il vaut zéro.
+     */
+    static int effectiveRefreshSeconds(int stored) {
+        return stored == 0 ? DEFAULT_REFRESH_SECONDS : stored;
+    }
+
+    @Override
+    public boolean getBoolean(String key, boolean defValue) {
+        return source.getBoolean(setting(BOOLEANS, key));
+    }
+
+    @Override
+    public void putBoolean(String key, boolean value) {
+        final enumSetting setting = setting(BOOLEANS, key);
+        if (source.getBoolean(setting) != value) source.save(setting, value);
+    }
+
+    @Override
+    public int getInt(String key, int defValue) {
+        return source.getInt(setting(INTS, key));
+    }
+
+    @Override
+    public void putInt(String key, int value) {
+        final enumSetting setting = setting(INTS, key);
+        if (source.getInt(setting) != value) source.save(setting, value);
+    }
+
+    @Nullable
+    @Override
+    public String getString(String key, @Nullable String defValue) {
+        return String.valueOf(effectiveRefreshSeconds(source.getInt(setting(STRINGS, key))));
+    }
+
+    @Override
+    public void putString(String key, @Nullable String value) {
+        final enumSetting setting = setting(STRINGS, key);
+        if (value == null) return;
+
+        final int seconds = Integer.parseInt(value);
+        // comparée à ce que l'écran affiche : une période conservée à zéro et affichée « 300 » n'est pas réécrite
+        if (effectiveRefreshSeconds(source.getInt(setting)) != seconds) source.save(setting, seconds);
+    }
+
+    @NonNull
+    private static enumSetting setting(@NonNull Map<String, enumSetting> keys, @Nullable String key) {
+        final enumSetting setting = keys.get(key);
+        if (setting == null) {
+            throw new IllegalArgumentException("réglage inconnu, ou lu avec un autre type : " + key);
+        }
+        return setting;
+    }
+
+    /**
+     * Les réglages de l'utilisateur, tels que {@code fonctionUserPreferences} les lit et les écrit.
+     */
+    private static final class UserSettings implements Source {
+
+        private final Context context;
+
+        UserSettings(@NonNull Context context) {
+            this.context = context;
+        }
+
+        @Override
+        public boolean getBoolean(@NonNull enumSetting key) {
+            switch (key) {
+                case design:
+                    return fonctionUserPreferences.isDarkTheme();
+                case son:
+                    return fonctionUserPreferences.getSon();
+                case compressImage:
+                    return fonctionUserPreferences.getCompressImage();
+                case startAutoWebSocket:
+                    return fonctionUserPreferences.isStartWebSocket();
+                case autoTime:
+                    return fonctionUserPreferences.getAutoTime();
+                case reselect:
+                    return fonctionUserPreferences.getReselect();
+                default:
+                    throw new IllegalArgumentException("pas un réglage booléen de l'écran : " + key);
+            }
+        }
+
+        @Override
+        public int getInt(@NonNull enumSetting key) {
+            switch (key) {
+                case colorTheme:
+                    return fonctionUserPreferences.getColorTheme();
+                case timeSpinner:
+                    return fonctionUserPreferences.getTimeRefresh();
+                case sizeImport:
+                    return fonctionUserPreferences.getSizeImport();
+                default:
+                    throw new IllegalArgumentException("pas un réglage entier de l'écran : " + key);
+            }
+        }
+
+        @Override
+        public void save(@NonNull enumSetting key, @NonNull Object value) {
+            fonctionUserPreferences.enregistrement(context, key, value);
+        }
+    }
+}

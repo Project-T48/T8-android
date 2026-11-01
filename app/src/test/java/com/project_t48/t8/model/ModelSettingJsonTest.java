@@ -1,0 +1,133 @@
+package com.project_t48.t8.model;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.project_t48.t8.enumClass.enumUrlBase;
+
+import org.junit.Test;
+
+/**
+ * Les réglages sont rangés en JSON dans {@code setting.json}, sur l'appareil de chaque utilisateur : les
+ * noms des champs de {@link ModelSetting} sont les clés du fichier, et une mise à jour de l'application
+ * doit relire à l'identique ce que la version précédente a écrit. Renommer un champ sans garder son nom
+ * de fichier ferait repartir tous les réglages de zéro, sans une erreur.
+ *
+ * <p>Les chaînes ci-dessous sont ce que le modèle d'origine écrit (noms capitalisés {@code Design},
+ * {@code Son}, {@code Reselect}, {@code CompressImage}, {@code time_Refresh}, et deux champs que rien ne
+ * lit : {@code modeFriend} et {@code notificationExterne}). Les champs du modèle sont en camelCase mais
+ * gardent ces clés ({@code @SerializedName}) ; {@code modeFriend}, retiré parce que personne ne le lisait,
+ * se lit encore sans erreur et ne s'écrit plus.
+ */
+public class ModelSettingJsonTest {
+
+    /**
+     * Un fichier de réglages d'une installation qui a tout changé : aucune valeur n'est celle par défaut,
+     * pour qu'une clé relue sous un autre nom se voie.
+     */
+    private static final String STORED_ALL_CHANGED = "{\"Design\":false,\"startWebSocket\":false,"
+            + "\"modeFriend\":true,\"Son\":false,\"notificationExterne\":true,\"firstRead\":true,"
+            + "\"autoTime\":false,\"Reselect\":true,\"CompressImage\":false,\"time_Refresh\":60,"
+            + "\"sizeImport\":20,\"colorTheme\":-16711936,\"urlBase\":\"beta\"}";
+
+    /**
+     * Ce que le modèle d'origine écrit pour un utilisateur qui n'a rien changé.
+     */
+    private static final String STORED_DEFAULTS = "{\"Design\":true,\"startWebSocket\":true,"
+            + "\"modeFriend\":false,\"Son\":true,\"notificationExterne\":false,\"firstRead\":false,"
+            + "\"autoTime\":true,\"Reselect\":false,\"CompressImage\":true,\"time_Refresh\":300,"
+            + "\"sizeImport\":45,\"colorTheme\":0,\"urlBase\":\"release\"}";
+
+    @Test
+    public void unFichierDeLAncienFormatSeRelitValeurParValeur() {
+        final ModelSetting setting = new Gson().fromJson(STORED_ALL_CHANGED, ModelSetting.class);
+
+        assertFalse(setting.isDesign());
+        assertFalse(setting.isStartWebSocket());
+        assertFalse(setting.isSon());
+        assertTrue(setting.isNotificationExterne());
+        assertTrue(setting.isFirstRead());
+        assertFalse(setting.isAutoTime());
+        assertTrue(setting.isReselect());
+        assertFalse(setting.isCompressImage());
+        assertEquals(60, setting.getTimeRefresh());
+        assertEquals(20, setting.getSizeImport());
+        assertEquals(-16711936, setting.getColorTheme());
+        assertEquals(enumUrlBase.beta, setting.getUrlBase());
+    }
+
+    @Test
+    public void unFichierSansRienDeChangeSeRelitAvecLesValeursParDefaut() {
+        final ModelSetting setting = new Gson().fromJson(STORED_DEFAULTS, ModelSetting.class);
+
+        assertTrue(setting.isDesign());
+        assertTrue(setting.isStartWebSocket());
+        assertTrue(setting.isSon());
+        assertFalse(setting.isNotificationExterne());
+        assertFalse(setting.isFirstRead());
+        assertTrue(setting.isAutoTime());
+        assertFalse(setting.isReselect());
+        assertTrue(setting.isCompressImage());
+        assertEquals(300, setting.getTimeRefresh());
+        assertEquals(45, setting.getSizeImport());
+        assertEquals(0, setting.getColorTheme());
+        assertEquals(enumUrlBase.release, setting.getUrlBase());
+    }
+
+    @Test
+    public void lesReglagesParDefautSecriventSousLesClesDuFichier() {
+        assertEquals(withoutModeFriend(STORED_DEFAULTS), json(new Gson().toJson(new ModelSetting())));
+    }
+
+    @Test
+    public void lesCleDuFichierSontCellesDAvant() {
+        // la liste complète, dans l'ordre où le modèle d'origine les écrit : un champ renommé ou ajouté se voit
+        assertEquals("[Design, startWebSocket, Son, notificationExterne, firstRead, autoTime, Reselect,"
+                        + " CompressImage, time_Refresh, sizeImport, colorTheme, urlBase]",
+                json(new Gson().toJson(new ModelSetting())).keySet().toString());
+    }
+
+    @Test
+    public void unFichierRelutPuisReecritResteIdentique() {
+        final Gson gson = new Gson();
+
+        assertEquals(withoutModeFriend(STORED_ALL_CHANGED), json(gson.toJson(gson.fromJson(STORED_ALL_CHANGED, ModelSetting.class))));
+        assertEquals(withoutModeFriend(STORED_DEFAULTS), json(gson.toJson(gson.fromJson(STORED_DEFAULTS, ModelSetting.class))));
+    }
+
+    @Test
+    public void leChampModeFriendDeLAncienFichierEstIgnorePuisNEstPlusEcrit() {
+        final Gson gson = new Gson();
+
+        final ModelSetting setting = gson.fromJson(STORED_ALL_CHANGED, ModelSetting.class);
+
+        assertFalse(json(gson.toJson(setting)).has("modeFriend"));
+    }
+
+    @Test
+    public void unFichierIncompletLaisseLesValeursParDefaut() {
+        // une version plus ancienne n'avait pas tous les champs : les absents gardent leur valeur par défaut
+        final ModelSetting setting = new Gson().fromJson("{\"Son\":false,\"sizeImport\":30}", ModelSetting.class);
+
+        assertFalse(setting.isSon());
+        assertEquals(30, setting.getSizeImport());
+        assertTrue(setting.isDesign());
+        assertTrue(setting.isCompressImage());
+        assertTrue(setting.isAutoTime());
+        assertEquals(300, setting.getTimeRefresh());
+        assertEquals(enumUrlBase.release, setting.getUrlBase());
+    }
+
+    private static JsonObject json(String text) {
+        return new Gson().fromJson(text, JsonObject.class);
+    }
+
+    private static JsonObject withoutModeFriend(String text) {
+        final JsonObject object = json(text);
+        object.remove("modeFriend");
+        return object;
+    }
+}

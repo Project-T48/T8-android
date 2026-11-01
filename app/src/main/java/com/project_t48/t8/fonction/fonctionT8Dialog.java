@@ -923,12 +923,15 @@ public class fonctionT8Dialog extends AppCompatActivity {
     }
 
     /**
-     * Popup setting reload.
+     * La fenêtre « redémarrage de T8 nécessaire » : le thème et la couleur d'accent ne s'appliquent qu'au
+     * lancement suivant. Elle propose de relancer T8 tout de suite ou de le fermer.
      *
-     * @param activity        the activity
-     * @param required_reload the required reload
+     * <p>Elle avait aussi une variante « continuer à utiliser T8 », pour des réglages qui ne s'appliquent qu'au
+     * prochain lancement ; aucun appelant ne la demandait (le paramètre valait toujours vrai).
+     *
+     * @param activity l'écran qui la porte, que le choix ferme
      */
-    public void popupSettingReload(@NonNull Activity activity, boolean required_reload) {
+    public void popupSettingReload(@NonNull Activity activity) {
 
         alertDialog = CreateDialogForPopupType(R.style.WindowAnimation_Slide, android.graphics.Color.TRANSPARENT, R.drawable.device_information, R.color.color_Blue_Light, R.string.setting_reload_title, null, true);
 
@@ -936,39 +939,24 @@ public class fonctionT8Dialog extends AppCompatActivity {
         button_reload = viewotherlayout.findViewById(R.id.button_reload);
         message = viewotherlayout.findViewById(R.id.text_reload);
 
-        if (required_reload) {
-            button_reload.setText(R.string.setting_reload_button_reload);
-            message.setText(R.string.setting_reload_message_theme);
-            close.setText(R.string.setting_reload_button_exit);
-            close.setOnClickListener(v -> {
-                alertDialog.cancel();
-                activity.finishAffinity();
-                activity.finishAndRemoveTask();
-                activity.finish();
-                System.exit(0);
-            });
-            button_reload.setOnClickListener(v -> {
-                alertDialog.cancel();
-                Intent intent = new Intent(context, activityFirst.class);
-                activity.startActivity(intent);
-                activity.finishAffinity();
-                activity.finishAndRemoveTask();
-                activity.finish();
-            });
-        } else {
-            message.setText(R.string.setting_reload_message_liste);
-            button_reload.setText(R.string.setting_reload_button_reload);
-            close.setText(R.string.setting_reload_button_continute);
-            close.setOnClickListener(v -> alertDialog.cancel());
-            button_reload.setOnClickListener(v -> {
-                alertDialog.cancel();
-                Intent intent = new Intent(context, activityFirst.class);
-                activity.startActivity(intent);
-                activity.finishAffinity();
-                activity.finishAndRemoveTask();
-                activity.finish();
-            });
-        }
+        button_reload.setText(R.string.setting_reload_button_reload);
+        message.setText(R.string.setting_reload_message_theme);
+        close.setText(R.string.setting_reload_button_exit);
+        close.setOnClickListener(v -> {
+            alertDialog.cancel();
+            activity.finishAffinity();
+            activity.finishAndRemoveTask();
+            activity.finish();
+            System.exit(0);
+        });
+        button_reload.setOnClickListener(v -> {
+            alertDialog.cancel();
+            Intent intent = new Intent(context, activityFirst.class);
+            activity.startActivity(intent);
+            activity.finishAffinity();
+            activity.finishAndRemoveTask();
+            activity.finish();
+        });
         layoutContentPopup.addView(viewotherlayout);
         alertDialog.setView(view);
         alertDialog.show();

@@ -3,7 +3,6 @@ package com.project_t48.t8.fonction;
 import androidx.annotation.NonNull;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.T8Context;
 import com.project_t48.t8.enumClass.enumParamCircle;
 import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.session.ReportRegistry;
@@ -68,14 +67,6 @@ public class fonctionCompilCircleRule {
         final modelCircle actual = getActualCircle();
         this.idCircleCurrent = actual != null ? actual.getIdCircle() : null;
 
-    }
-
-    /**
-     * @deprecated donner la session que l'on a reçue : {@link #fonctionCompilCircleRule(ChatSession, String, modelCirclePurchase)}
-     */
-    @Deprecated
-    public fonctionCompilCircleRule(@NotNull String idUser, @Nullable modelCirclePurchase circlePurchaseSelected) {
-        this(T8Context.session(), idUser, circlePurchaseSelected);
     }
 
     /**

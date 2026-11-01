@@ -1,7 +1,5 @@
 package com.project_t48.t8.adapter;
 
-import static com.project_t48.t8.model.modelCommonWs.getUserService;
-
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -19,8 +17,8 @@ import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fonction.UserAvatarLoader;
 import com.project_t48.t8.fonction.Views;
-import com.project_t48.t8.model.modelCommonWs;
 import com.project_t48.t8.model.modelNotificationWs;
+import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelUserWs;
 
 
@@ -40,8 +38,14 @@ public class adapterNotificationWs extends RecyclerView.Adapter<adapterNotificat
      * The Activity context.
      */
     private final Context context;
-    public adapterNotificationWs(Context context) {
+    /**
+     * La session de chat : les profils des auteurs et le cache de leurs avatars.
+     */
+    private final ChatSession session;
+
+    public adapterNotificationWs(Context context, @NonNull ChatSession session) {
         this.context = context;
+        this.session = session;
     }
 
     /**
@@ -90,15 +94,15 @@ public class adapterNotificationWs extends RecyclerView.Adapter<adapterNotificat
             holder.imageNotificationWs.setOnClickListener(null);
             // la photo de l'auteur n'est montrée que déjà connue : sans elle la notification garde sa
             // propre image (la liste ne la télécharge pas, elle ne l'a jamais fait)
-            final modelUserWs known = modelCommonWs.getKnownUser(item.getIdUser());
-            if (known != null && modelCommonWs.getImageUser(item.getIdUser()) != null) {
+            final modelUserWs known = session.users().peek(item.getIdUser());
+            if (known != null && session.avatars().get(item.getIdUser()) != null) {
                 Views.setVisible(holder.imageNotificationWs, true);
-                UserAvatarLoader.load(holder.imageNotificationWs, known, AVATAR_DP);
+                UserAvatarLoader.load(session.avatars(), holder.imageNotificationWs, known, AVATAR_DP);
                 // le visiteur est l'utilisateur courant, la cible l'auteur de la notification ; sans l'un des
                 // deux profils la fiche ne s'ouvre pas
                 holder.imageNotificationWs.setOnClickListener(v -> {
-                    final modelUserWs me = modelCommonWs.getKnownUser(fonctionUserPreferences.getIdUserCurrent());
-                    final modelUserWs author = getUserService(item.getIdUser());
+                    final modelUserWs me = session.users().peek(fonctionUserPreferences.getIdUserCurrent());
+                    final modelUserWs author = session.users().await(item.getIdUser());
                     if (me == null || author == null) return;
                     new fonctionT8Dialog(context).dialogInfoPublic(v.getRootView(), me, author, null, null, null);
                 });

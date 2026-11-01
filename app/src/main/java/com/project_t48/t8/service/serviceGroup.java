@@ -287,7 +287,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         inflater = LayoutInflater.from(NightMode.themed(this));
         try {
             bubbleRemoveChat = new bubbleRemoveChat(inflater, mWindowManager);
-            bubbleMainChat = new bubbleMainChat(T8Context.getAppContext(), inflater, mWindowManager, bubbleRemoveChat, serviceGroup.this);
+            bubbleMainChat = new bubbleMainChat(T8Context.getAppContext(), T8Context.session(), inflater, mWindowManager, bubbleRemoveChat, serviceGroup.this);
         } catch (RuntimeException e) {
             // onDestroy n'est pas appelé après une exception d'onCreate : la première fenêtre posée
             // resterait à l'écran jusqu'à la mort du processus

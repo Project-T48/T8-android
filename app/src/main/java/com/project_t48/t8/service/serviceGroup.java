@@ -64,7 +64,6 @@ import com.projectt48.T6.model.modelExtraGroupMessage;
 import com.projectt48.T6.model.modelExtraGroupUser;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
-import com.projectt48.T6.model.modelNbMessageGroupUser;
 import com.project_t48.t8.model.modelNotificationWs;
 import com.projectt48.T6.model.modelReportedWsResponse;
 import com.projectt48.T6.model.modelRequestGroup;
@@ -115,11 +114,6 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     private NotificationCompat.Builder notificationPresLaunch;
 
     public serviceGroup() {
-    }
-
-    public static void addUpdateNbMessageUserGroup(@NonNull modelNbMessageGroupUser nbMessageGroupUser) {
-        String values = nbMessageGroupUser.getIdUser() + nbMessageGroupUser.getIdGroup();
-        modelCommonWs.nbMessageGroupUsers.put(values, nbMessageGroupUser);
     }
 
     public int onStartCommand(Intent intent, int flags, int startId) {

@@ -2,7 +2,6 @@ package com.project_t48.t8.model;
 
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
-import com.projectt48.T6.model.modelNbMessageGroupUser;
 import com.projectt48.T6.model.modelReportedUser;
 import com.projectt48.T6.model.modelUserRegistered;
 import com.projectt48.T6.model.modelUserWs;
@@ -28,8 +27,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 
 public class modelCommonWs implements Serializable {
-    public static final ConcurrentHashMap<String, modelNbMessageGroupUser> nbMessageGroupUsers = new ConcurrentHashMap<>();
-
     /**
      * Combien de temps un appelant autorisé à attendre patiente avant de rendre la main sans le
      * profil demandé : un utilisateur inconnu du serveur ne répond jamais.

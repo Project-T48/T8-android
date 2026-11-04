@@ -79,7 +79,25 @@ public class ModelSettingJsonTest {
 
     @Test
     public void lesReglagesParDefautSecriventSousLesClesDuFichier() {
-        assertEquals(withoutModeFriend(STORED_DEFAULTS), json(new Gson().toJson(new ModelSetting())));
+        // le serveur par défaut dépend de la version (alpha en débogage, release sinon)
+        final JsonObject expected = withoutModeFriend(STORED_DEFAULTS);
+        expected.addProperty("urlBase", enumUrlBase.byDefault().name());
+
+        assertEquals(expected, json(new Gson().toJson(new ModelSetting())));
+    }
+
+    @Test
+    public void leServeurParDefautSuitLaVersionConstruite() {
+        assertEquals(enumUrlBase.valueOf(com.project_t48.t8.BuildConfig.DEFAULT_SERVER), enumUrlBase.byDefault());
+        assertEquals(enumUrlBase.byDefault(), new ModelSetting().getUrlBase());
+    }
+
+    @Test
+    public void unFichierDeReglagesDejaEcritGardeSonServeur() {
+        // une installation qui a déjà écrit « release » ne change pas de serveur à la mise à jour
+        final ModelSetting setting = new Gson().fromJson("{\"urlBase\":\"release\"}", ModelSetting.class);
+
+        assertEquals(enumUrlBase.release, setting.getUrlBase());
     }
 
     @Test
@@ -118,7 +136,7 @@ public class ModelSettingJsonTest {
         assertTrue(setting.isCompressImage());
         assertTrue(setting.isAutoTime());
         assertEquals(300, setting.getTimeRefresh());
-        assertEquals(enumUrlBase.release, setting.getUrlBase());
+        assertEquals(enumUrlBase.byDefault(), setting.getUrlBase());
     }
 
     private static JsonObject json(String text) {

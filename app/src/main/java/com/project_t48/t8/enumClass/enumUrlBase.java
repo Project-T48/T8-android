@@ -2,6 +2,8 @@ package com.project_t48.t8.enumClass;
 
 import androidx.annotation.Nullable;
 
+import com.project_t48.t8.BuildConfig;
+
 import java.util.HashMap;
 
 public enum enumUrlBase {
@@ -30,6 +32,16 @@ public enum enumUrlBase {
      */
     enumUrlBase(String i) {
         this.value = i;
+    }
+
+    /**
+     * Le serveur d'une installation qui n'a rien choisi : {@code release} pour l'application publiée,
+     * {@code alpha} pour une version de débogage (voir {@code DEFAULT_SERVER} dans {@code app/build.gradle}).
+     * Un fichier de réglages déjà écrit garde le serveur qu'il porte : pour qu'une installation de débogage
+     * déjà faite passe sur alpha, effacer ses données.
+     */
+    public static enumUrlBase byDefault() {
+        return valueOf(BuildConfig.DEFAULT_SERVER);
     }
 
     /**

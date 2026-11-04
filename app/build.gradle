@@ -50,8 +50,12 @@ android {
         debug {
             jniDebuggable true
             debuggable true
+            // le serveur d'une installation qui n'a rien choisi (enumUrlBase.byDefault) : les essais
+            // se font sur HiF alpha, jamais sur la simulation de production
+            buildConfigField 'String', 'DEFAULT_SERVER', '"alpha"'
         }
         release {
+            buildConfigField 'String', 'DEFAULT_SERVER', '"release"'
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

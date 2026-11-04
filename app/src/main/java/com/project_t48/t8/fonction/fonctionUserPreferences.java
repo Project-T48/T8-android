@@ -1023,7 +1023,7 @@ public class fonctionUserPreferences {
     public static String getBaseUrl() {
         ModelSetting setting = readSettingCached();
         return setting != null && setting.getUrlBase() != null
-                ? setting.getUrlBase().getValue() : enumUrlBase.release.getValue();
+                ? setting.getUrlBase().getValue() : enumUrlBase.byDefault().getValue();
     }
 
     public static boolean getSon() {

@@ -1,8 +1,5 @@
 package com.project_t48.t8.model;
 
-import static com.project_t48.t8.enumClass.enumUrlBase.release;
-
-
 import com.google.gson.annotations.SerializedName;
 import com.project_t48.t8.enumClass.enumUrlBase;
 import com.project_t48.t8.fonction.ThemeChoice;
@@ -41,7 +38,7 @@ public class ModelSetting {
     private int sizeImport = 45;
     private int colorTheme = 0;
 
-    private enumUrlBase urlBase = release;
+    private enumUrlBase urlBase = enumUrlBase.byDefault();
 
     /**
      * Les réglages par défaut d'un utilisateur qui n'a rien changé.

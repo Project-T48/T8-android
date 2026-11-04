@@ -92,10 +92,8 @@ public final class fonctionButtonTextAnimator {
         int gravity = animateTextChange.getGravity();
         int ForegroudGravity = 0;
         ForegroudGravity = animateTextChange.getForegroundGravity();
-        boolean allCaps = false;
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-            allCaps = animateTextChange.isAllCaps();
-        }
+        // TextView.isAllCaps() existe depuis Android 9 : minSdk 29 n'a plus à le tester
+        final boolean allCaps = animateTextChange.isAllCaps();
 
         fonctionButtonTextAnimator.cancelAnimations(animateTextChange);
         modelSettingAnimationAndButton params = fonctionProgressButton.getAttachedViews().get(animateTextChange);

@@ -8,7 +8,6 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.net.Uri;
-import android.os.Build;
 import android.provider.MediaStore;
 import android.util.Log;
 
@@ -55,12 +54,10 @@ public class fonctionUser {
     static ArrayList<modelMedia> readImage(@NonNull Context context) {
         ArrayList<modelMedia> arrayList = new ArrayList<>();
 
-        // La branche inférieure visait INTERNAL_CONTENT_URI, qui est le stockage interne du
-        // système : sous Android 10 la galerie affichait donc les images de l'appareil, jamais
-        // celles de l'utilisateur. Les deux volumes ne se distinguent que par leur nom d'accès.
-        final Uri collection = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                ? MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
-                : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+        // Le volume externe se nomme depuis Android 10, le niveau minimal de T8 : l'ancienne branche
+        // visait INTERNAL_CONTENT_URI, le stockage interne du système, et la galerie affichait les
+        // images de l'appareil, jamais celles de l'utilisateur.
+        final Uri collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL);
 
         String[] projection = new String[]{
                 MediaStore.Images.Media.DATA,

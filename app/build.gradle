@@ -8,7 +8,10 @@ android {
 
     defaultConfig {
         applicationId 'com.project_t48.t8.main_class'
-        minSdk 26
+        // Android 10 : le thème système (sombre) et TLS 1.3 existent, l'accès aux fichiers y est déjà
+        // cloisonné. Les bibliothèques maison (modelUnify, globalEncrypt-core, globalEncrypt-vector, T7)
+        // doivent n'appeler aucune API au-delà de ce niveau sans la garder.
+        minSdk 29
         targetSdk 37
         // versionCode et versionName se déclarent ici seulement (le manifeste ne porte plus le nom) ; le
         // serveur reçoit la même valeur, lue dans R.integer.app_version_code : à garder égales tant que

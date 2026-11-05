@@ -1,91 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape>
-            <size
-                android:width="25dp"
-                android:height="25dp" /> <!-- definition d'une taille par default -->
-            <padding android:bottom="1dp" />
-            <stroke
-                android:width="1dp"
-                android:color="#02000000" />
-            <corners
-                android:bottomLeftRadius="24dp"
-                android:bottomRightRadius="24dp" />
-        </shape>
-    </item>
-    <item>
-        <shape>
-            <padding android:bottom="1dp" />
-            <stroke
-                android:width="1dp"
-                android:color="#05000000" />
-            <corners
-                android:bottomLeftRadius="23dp"
-                android:bottomRightRadius="23dp" />
-        </shape>
-    </item>
-    <item>
-        <shape>
-            <padding android:bottom="1dp" />
-            <stroke
-                android:width="1dp"
-                android:color="#10000000" />
-            <corners
-                android:bottomLeftRadius="22dp"
-                android:bottomRightRadius="22dp" />
-        </shape>
-    </item>
-    <item>
-        <shape>
-            <padding android:bottom="1dp" />
-            <stroke
-                android:width="1dp"
-                android:color="#15000000" />
-            <corners
-                android:bottomLeftRadius="21dp"
-                android:bottomRightRadius="21dp" />
-        </shape>
-    </item>
-    <item>
-        <shape>
-            <padding android:bottom="1dp" />
-            <stroke
-                android:width="1dp"
-                android:color="#20000000" />
-            <corners
-                android:bottomLeftRadius="21dp"
-                android:bottomRightRadius="21dp" />
-        </shape>
-    </item>
-    <item>
-        <shape>
-            <padding android:bottom="1dp" />
-            <stroke
-                android:width="1dp"
-                android:color="#25000000" />
-            <corners
-                android:bottomLeftRadius="21dp"
-                android:bottomRightRadius="21dp" />
-        </shape>
-    </item>
-    <item>
-        <shape>
-            <padding android:bottom="1dp" />
-            <stroke
-                android:width="1dp"
-                android:color="#30000000" />
-            <corners
-                android:bottomLeftRadius="21dp"
-                android:bottomRightRadius="21dp" />
-        </shape>
-    </item>
-    <item>
-        <shape>
-            <solid android:color="@color/t8_surface" />
-            <corners
-                android:bottomLeftRadius="21dp"
-                android:bottomRightRadius="21dp" />
-        </shape>
-    </item>
-</layer-list>
+<!-- Un fond arrondi par le bas (l'en-tête de la bulle flottante) : verre léger (voir shadow_type1). Le
+     rembourrage du bas est celui que les sept couches donnaient (1 dp chacune). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <size
+        android:width="25dp"
+        android:height="25dp" /> <!-- définition d'une taille par défaut -->
+    <padding android:bottom="7dp" />
+    <solid android:color="@color/t8_glass" />
+    <stroke
+        android:width="@dimen/stroke_glass"
+        android:color="@color/t8_glass_stroke" />
+    <corners
+        android:bottomLeftRadius="@dimen/radius_card"
+        android:bottomRightRadius="@dimen/radius_card" />
+</shape>

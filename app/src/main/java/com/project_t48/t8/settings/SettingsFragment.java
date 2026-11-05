@@ -48,7 +48,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        // l'écran principal est blanc dans les deux thèmes (backround_round) : sans surface à lui, le texte clair
+        // l'écran principal est blanc dans les deux thèmes (bg_panel) : sans surface à lui, le texte clair
         // du thème sombre s'y lirait blanc sur blanc ; l'ancien écran posait une surface teintée sous ses cases
         view.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.t8_surface));
     }

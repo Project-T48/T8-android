@@ -48,13 +48,14 @@
         app:layout_constraintVertical_bias="0.0" />
 
     <androidx.cardview.widget.CardView
+        app:cardCornerRadius="@dimen/radius_card"
         android:id="@+id/cardView_new_presentation"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:backgroundTint="@color/t8_surface"
-        app:cardElevation="15dp"
-        app:cardMaxElevation="15dp"
+        app:cardElevation="@dimen/elevation_card"
+        app:cardMaxElevation="@dimen/elevation_card"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/divider__new"
@@ -125,12 +126,13 @@
         app:layout_constraintVertical_bias="0.0">
 
         <androidx.cardview.widget.CardView
+            app:cardCornerRadius="@dimen/radius_card"
             android:id="@+id/cardView_new_detail"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:backgroundTint="@color/t8_surface"
-            app:cardElevation="20dp"
-            app:cardMaxElevation="20dp">
+            app:cardElevation="@dimen/elevation_card"
+            app:cardMaxElevation="@dimen/elevation_card">
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/list_release"

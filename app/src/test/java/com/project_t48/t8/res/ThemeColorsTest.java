@@ -62,7 +62,26 @@ public class ThemeColorsTest {
         EXPECTED.put("t8_tab_bar", new String[]{"#F5F5FF", "#37474F"});
         EXPECTED.put("t8_tab_accent", new String[]{"#2196F3", "#90CAF9"});
         EXPECTED.put("t8_tab_accent_strong", new String[]{"#2962FF", "#BBDEFB"});
+        // le verre léger (sans flou) : des surfaces translucides, #AARRGGBB. Le clair est le blanc (et le bleu pâle
+        // des onglets) à 80 %, le sombre la surface #37474F à 80 % ; la bulle flottante est à 92 %, les bulles de
+        // message à 90 %
+        EXPECTED.put("t8_glass", new String[]{"#CCFFFFFF", "#CC37474F"});
+        EXPECTED.put("t8_glass_bar", new String[]{"#CCF5F5FF", "#CC37474F"});
+        EXPECTED.put("t8_glass_overlay", new String[]{"#EBFFFFFF", "#EB37474F"});
+        EXPECTED.put("t8_glass_stroke", new String[]{"#1A263238", "#33FFFFFF"});
+        EXPECTED.put("t8_bubble_own", new String[]{"#E6EF5350", "#E6FF9A94"});
+        EXPECTED.put("t8_bubble_other", new String[]{"#E6FF5252", "#E6FF5252"});
+        EXPECTED.put("t8_bubble_stroke", new String[]{"#4DFFFFFF", "#4DFFFFFF"});
     }
+
+    /** Les trois fonds de verre, du plus translucide au plus opaque : les écrans, les barres, la bulle flottante. */
+    private static final String[] GLASS = {"t8_glass", "t8_glass_bar", "t8_glass_overlay"};
+
+    /** Ce que peut y avoir derrière un verre : le pire pour un texte sombre, le pire pour un texte clair. */
+    private static final String[] BACKDROPS = {"#FFFFFF", "#000000"};
+
+    /** Le texte posé sur une surface, dans les deux thèmes. */
+    private static final String[] TEXT_BOTH = {"t8_on_surface", "t8_text_info", "t8_text_message"};
 
     private static Path res() {
         // Gradle lance les tests dans le dossier du module ; un IDE peut les lancer à la racine
@@ -197,6 +216,127 @@ public class ThemeColorsTest {
         // le texte du tiroir
         if (contrast(resolve("t8_on_surface", night, palette), menu) < 4.5) weak.add("t8_on_surface sur t8_menu_background");
         if (!weak.isEmpty()) fail(String.join(", ", weak));
+    }
+
+    /** Une couleur #AARRGGBB (ou #RRGGBB) posée sur un fond opaque #RRGGBB : ce que l'œil en voit, en #RRGGBB. */
+    static String over(String color, String backdrop) {
+        final String hex = color.substring(1);
+        final double alpha = alphaOf(color) / 255.0;
+        final String rgb = hex.substring(hex.length() - 6);
+        final StringBuilder out = new StringBuilder("#");
+        for (int i = 0; i < 3; i++) {
+            final int front = Integer.parseInt(rgb.substring(2 * i, 2 * i + 2), 16);
+            final int back = Integer.parseInt(backdrop.substring(1 + 2 * i, 3 + 2 * i), 16);
+            out.append(String.format("%02X", (int) Math.round(front * alpha + back * (1 - alpha))));
+        }
+        return out.toString();
+    }
+
+    /** L'opacité (0-255) d'une couleur #AARRGGBB ; #RRGGBB est opaque. */
+    static int alphaOf(String color) {
+        return color.length() == 9 ? Integer.parseInt(color.substring(1, 3), 16) : 255;
+    }
+
+    @Test
+    public void laSuperpositionEstCalculeeCommeLOeil() {
+        assertEquals("#FFFFFF", over("#FFFFFF", "#000000"));
+        assertEquals("#000000", over("#00FFFFFF", "#000000"));
+        assertEquals("#808080", over("#80FFFFFF", "#000000"));
+        assertEquals(204, alphaOf("#CCFFFFFF"));
+        assertEquals(255, alphaOf("#FFFFFF"));
+    }
+
+    /**
+     * Le texte principal garde 4,5:1 sur le verre quoi qu'il y ait derrière, un fond blanc comme un fond noir.
+     * Le pire cas dépend du thème (un texte sombre craint le noir, un texte clair le blanc) ; les deux sont
+     * essayés dans les deux thèmes.
+     */
+    @Test
+    public void leTextePrincipalSeLitSurLeVerreSurFondBlancOuNoir() throws Exception {
+        final Map<String, String> palette = colors(res().resolve("values/colors.xml"));
+        final Map<String, String> night = colors(res().resolve("values-night/colors.xml"));
+        final List<String> weak = new ArrayList<>();
+
+        for (Object[] theme : new Object[][]{{"clair", palette}, {"sombre", night}}) {
+            @SuppressWarnings("unchecked") final Map<String, String> own = (Map<String, String>) theme[1];
+            for (String glass : GLASS) {
+                for (String backdrop : BACKDROPS) {
+                    final String surface = over(resolve(glass, own, palette), backdrop);
+                    for (String text : TEXT_BOTH) {
+                        final double ratio = contrast(resolve(text, own, palette), surface);
+                        if (ratio < 4.5) weak.add(theme[0] + " : " + text + " sur " + glass + " devant " + backdrop + " : " + ratio);
+                    }
+                }
+            }
+        }
+        if (!weak.isEmpty()) fail(String.join("\n", weak));
+    }
+
+    /**
+     * Tous les rôles de texte (le secondaire, les accents, les onglets) sur le verre posé sur le fond de la
+     * fenêtre. Pas sur un fond blanc sous un verre sombre : la fenêtre est unie, ce cas n'existe pas.
+     */
+    @Test
+    public void tousLesTextesSeLisentSurLeVerreSurLeFondDeLaFenetre() throws Exception {
+        final Map<String, String> palette = colors(res().resolve("values/colors.xml"));
+        final Map<String, String> night = colors(res().resolve("values-night/colors.xml"));
+        final List<String> weak = new ArrayList<>();
+
+        final String[] lightText = {"t8_on_surface", "t8_text_secondary", "t8_text_info", "t8_text_message"};
+        final String[] nightText = {"t8_on_surface", "t8_text_secondary", "t8_text_info", "t8_text_message",
+                "t8_accent", "t8_tab_accent", "t8_tab_accent_strong"};
+        for (Object[] theme : new Object[][]{{"clair", palette, lightText}, {"sombre", night, nightText}}) {
+            @SuppressWarnings("unchecked") final Map<String, String> own = (Map<String, String>) theme[1];
+            final String ground = resolve("t8_background", own, palette);
+            for (String glass : GLASS) {
+                final String surface = over(resolve(glass, own, palette), ground);
+                for (String text : (String[]) theme[2]) {
+                    final double ratio = contrast(resolve(text, own, palette), surface);
+                    if (ratio < 4.5) weak.add(theme[0] + " : " + text + " sur " + glass + " : " + ratio);
+                }
+            }
+        }
+        if (!weak.isEmpty()) fail(String.join("\n", weak));
+    }
+
+    /** Le texte des bulles de message est noir (item_message_in / item_message_out) : il se lit sur leur rouge. */
+    @Test
+    public void leTexteNoirSeLitSurLesBullesSurFondBlancOuNoir() throws Exception {
+        final Map<String, String> palette = colors(res().resolve("values/colors.xml"));
+        final Map<String, String> night = colors(res().resolve("values-night/colors.xml"));
+        final List<String> weak = new ArrayList<>();
+
+        for (Object[] theme : new Object[][]{{"clair", palette}, {"sombre", night}}) {
+            @SuppressWarnings("unchecked") final Map<String, String> own = (Map<String, String>) theme[1];
+            for (String bubble : new String[]{"t8_bubble_own", "t8_bubble_other"}) {
+                for (String backdrop : BACKDROPS) {
+                    final double ratio = contrast("#000000", over(resolve(bubble, own, palette), backdrop));
+                    if (ratio < 4.5) weak.add(theme[0] + " : texte noir sur " + bubble + " devant " + backdrop + " : " + ratio);
+                }
+            }
+        }
+        if (!weak.isEmpty()) fail(String.join("\n", weak));
+    }
+
+    /** Du verre : translucide ; la bulle flottante, qui se pose sur d'autres applications, presque opaque (92 %). */
+    @Test
+    public void leVerreEstTranslucideEtLaBulleFlottantePresqueOpaque() throws Exception {
+        final Map<String, String> palette = colors(res().resolve("values/colors.xml"));
+        final Map<String, String> night = colors(res().resolve("values-night/colors.xml"));
+
+        for (Map<String, String> own : java.util.Arrays.asList(palette, night)) {
+            final int screens = alphaOf(resolve("t8_glass", own, palette));
+            final int bar = alphaOf(resolve("t8_glass_bar", own, palette));
+            final int overlay = alphaOf(resolve("t8_glass_overlay", own, palette));
+            assertTrue("les écrans sont translucides", screens < 255 && bar < 255);
+            assertEquals("à 80 %", 0xCC, screens);
+            assertEquals("à 80 %", 0xCC, bar);
+            assertEquals("la bulle flottante à 92 %", 0xEB, overlay);
+            assertTrue("la bulle est moins translucide que les écrans", overlay > screens);
+            for (String bubble : new String[]{"t8_bubble_own", "t8_bubble_other"}) {
+                assertEquals(bubble + " à 90 %", 0xE6, alphaOf(resolve(bubble, own, palette)));
+            }
+        }
     }
 
     @Test

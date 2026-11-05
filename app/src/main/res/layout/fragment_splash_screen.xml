@@ -5,7 +5,7 @@
     style="@style/Widget.T8.Panel"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:elevation="18dp">
+    android:elevation="@dimen/elevation_card">
 
     <ImageView
         android:id="@+id/image"

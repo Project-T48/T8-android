@@ -13,7 +13,7 @@
         android:id="@+id/media_player"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/shadow_type1"
+        android:background="@drawable/bg_solid_type1"
         android:backgroundTint="@color/media_placeholder" />
 
     <ImageView

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pour une teinte pleine posée par le layout (backgroundTint : bouton rouge, pastille bleue) là où shadow_type1
+     serait translucide : la teinte multiplie la transparence du fond, un bouton rouge à 80 % se lirait mal.
+     Même rembourrage que shadow_type1. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <size
+        android:width="25dp"
+        android:height="25dp" />
+    <padding
+        android:bottom="7dp"
+        android:left="7dp"
+        android:right="7dp"
+        android:top="7dp" />
+    <solid android:color="@color/t8_surface" />
+    <corners android:radius="@dimen/radius_panel" />
+</shape>

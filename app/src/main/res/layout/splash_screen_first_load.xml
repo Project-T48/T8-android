@@ -12,7 +12,7 @@
     android:id="@+id/relativeLayout2"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/backround_round">
+    android:background="@drawable/bg_panel">
 
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/pager_introduction"
@@ -31,7 +31,7 @@
         android:id="@+id/layout"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="@drawable/shadow_type2"
+        android:background="@drawable/bg_solid"
         android:backgroundTint="@color/color_Blue_Light"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

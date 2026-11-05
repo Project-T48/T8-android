@@ -5,7 +5,7 @@
     android:id="@+id/layoutSplashScreen"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/backround_round">
+    android:background="@drawable/bg_panel">
 
     <ImageView
         android:id="@+id/turned"
@@ -30,7 +30,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:layout_marginEnd="8dp"
-        android:background="@drawable/shadow_type1"
+        android:background="@drawable/bg_solid_type1"
         android:backgroundTint="@color/color_Blue_Grey_var_4"
         android:elevation="30dp"
         android:minHeight="48dp"
@@ -52,7 +52,7 @@
         android:layout_marginTop="8dp"
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="8dp"
-        android:background="@drawable/shadow_type2"
+        android:background="@drawable/bg_solid"
         android:backgroundTint="@color/color_Blue_Grey_var_4"
         android:padding="8dp"
         android:textColor="@color/splash_text"

@@ -3,17 +3,15 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/layoutBackgroudGroupList"
     style="@style/Widget.T8.Panel"
-    android:elevation="24dp"
+    android:elevation="@dimen/elevation_card"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:backgroundTint="@color/t8_surface">
+    android:layout_height="match_parent">
 
     <TextView
         android:id="@+id/infoReportGroup"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/shadow_type1"
-        android:backgroundTint="@color/t8_surface"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"

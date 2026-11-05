@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/backround_round"
+    android:background="@drawable/bg_panel"
     android:elevation="24dp">
 
     <androidx.viewpager2.widget.ViewPager2
@@ -22,8 +22,7 @@
         android:layout_height="50dp"
         android:layout_marginStart="4dp"
         android:layout_marginEnd="4dp"
-        android:background="@drawable/bar_backround"
-        android:backgroundTint="@color/t8_surface"
+        android:background="@drawable/bg_bar"
         android:elevation="15dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -37,7 +36,6 @@
     <LinearLayout
         android:id="@+id/layoutUserImageResume"
         style="@style/Widget.T8.Panel"
-        android:backgroundTint="@color/t8_surface"
         android:layout_width="0dp"
         android:layout_height="130dp"
         android:elevation="12dp"

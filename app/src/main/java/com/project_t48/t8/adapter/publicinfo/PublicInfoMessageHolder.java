@@ -14,7 +14,6 @@ import com.project_t48.t8.databinding.ItemPublicMessageBinding;
 import com.project_t48.t8.databinding.SendMessageDivBinding;
 import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.model.modelPublicInfo;
 import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.enums.enumWs;
@@ -50,8 +49,6 @@ final class PublicInfoMessageHolder extends PublicInfoHolder {
         this.listener = listener;
         this.session = session;
 
-        // le champ vient de send_message_div, que le chat tient aussi : sa teinte se pose en code, comme là
-        fonctionUserPreferences.tintSurface(views.includeInDialog.messageUser);
     }
 
     @NonNull

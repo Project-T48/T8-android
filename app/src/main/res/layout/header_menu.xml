@@ -22,7 +22,7 @@
         android:layout_marginEnd="8dp"
         android:layout_marginBottom="4dp"
         android:background="@android:color/transparent"
-        android:elevation="8dp"
+        android:elevation="@dimen/elevation_card"
         android:visibility="visible"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

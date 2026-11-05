@@ -119,9 +119,6 @@ public final class ChatComposer {
         } finally {
             restoringDraft = false;
         }
-        // le champ vient de send_message_div, que la fiche publique d'un message inclut aussi : sa teinte se
-        // pose ici, à l'ouverture du groupe, comme avant
-        fonctionUserPreferences.tintSurface(input);
     }
 
     /**

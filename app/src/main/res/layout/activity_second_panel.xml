@@ -6,7 +6,7 @@
     android:id="@+id/layoutSecondPanel"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/backround_round">
+    android:background="@drawable/bg_panel">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/linearLayout3"
@@ -35,7 +35,7 @@
             android:layout_marginEnd="16dp"
             android:background="@drawable/device_information"
             android:backgroundTint="@color/banner_button_tint"
-            android:elevation="25dp"
+            android:elevation="@dimen/elevation_card"
             app:layout_constraintBottom_toBottomOf="@+id/toolbar"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintHorizontal_bias="1.0"
@@ -76,7 +76,7 @@
             android:layout_marginTop="16dp"
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="16dp"
-            android:background="@drawable/shadow_type1"
+            android:background="@drawable/bg_solid_type1"
             android:backgroundTint="@color/color_Blue_Grey_var_2"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"

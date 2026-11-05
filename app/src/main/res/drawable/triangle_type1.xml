@@ -7,7 +7,7 @@
     <group android:name="triableGroup">
         <path
             android:name="triangle_vector"
-            android:fillColor="#848af8"
+            android:fillColor="@color/t8_surface"
             android:pathData="m 50,0 l 50,100 -100,0 z" />
     </group>
 </vector>

@@ -135,8 +135,6 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         if (ctx == null) return;
 
         clear();
-        // la teinte reste posée à l'ouverture du groupe, au même moment qu'avant
-        fonctionUserPreferences.tintSurface(strip);
 
         final fonctionCompilCircleRule current = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent(), null);
         rule = current;

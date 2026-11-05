@@ -2,7 +2,7 @@
     android:id="@+id/popup_select_media"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:elevation="30dp"
+    android:elevation="@dimen/elevation_card"
     android:orientation="vertical">
 
     <ImageButton

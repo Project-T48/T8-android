@@ -1,108 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
 <!--
-    Le fond des panneaux. Il est teinté par le layout (android:backgroundTint="@color/t8_surface" : blanc en
-    clair, bleu-gris en sombre) ; ses couches de contours noirs translucides ne se voient presque plus une
-    fois teintées. Une forme à une seule couche (bg_panel, RS-51) changerait l'aspect des deux thèmes : à
-    décider avec des captures claire et sombre. Même chose pour shadow_type2 et shadow_type3.
+    Le fond des panneaux : verre léger, sans flou. Le nom reste (une centaine d'usages) mais ce n'est plus une pile
+    de huit couches de contours noirs, que la teinte du layout effaçait : une seule forme, remplissage translucide
+    (t8_glass), liseré clair de 1 dp, angle de panneau. Un layout ne doit pas la teinter, sauf pour une teinte
+    pleine (voir bg_solid_type1).
+
+    Le rembourrage est celui que les sept couches donnaient (1 dp chacune, additionnés par LayerDrawable) : les
+    vues qui n'ont pas de padding à elles ne bougent pas. À vérifier à l'écran avec le reste.
 -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape>
-            <size
-                android:width="25dp"
-                android:height="25dp" /> <!-- definition d'une taille par default -->
-            <padding
-                android:bottom="1dp"
-                android:left="1dp"
-                android:right="1dp"
-                android:top="1dp" />
-            <stroke
-                android:width="1dp"
-                android:color="#02000000" />
-            <corners android:radius="8dp" />
-        </shape>
-    </item>
-    <item>
-        <shape>
-            <padding
-                android:bottom="1dp" 
-                android:left="1dp"
-                android:right="1dp"
-                android:top="1dp" />
-            <stroke
-                android:width="1dp"
-                android:color="#05000000" />
-            <corners android:radius="7dp" />
-        </shape>
-    </item>
-    <item>
-        <shape>
-            <padding
-                android:bottom="1dp"
-                android:left="1dp"
-                android:right="1dp"
-                android:top="1dp" />
-            <stroke
-                android:width="1dp"
-                android:color="#10000000" />
-            <corners android:radius="6dp" />
-        </shape>
-    </item>
-    <item>
-        <shape>
-            <padding
-                android:bottom="1dp"
-                android:left="1dp"
-                android:right="1dp"
-                android:top="1dp" />
-            <stroke
-                android:width="1dp"
-                android:color="#15000000" />
-            <corners android:radius="5dp" />
-        </shape>
-    </item>
-    <item>
-        <shape>
-            <padding
-                android:bottom="1dp"
-                android:left="1dp"
-                android:right="1dp"
-                android:top="1dp" />
-            <stroke
-                android:width="1dp"
-                android:color="#20000000" />
-            <corners android:radius="4dp" />
-        </shape>
-    </item>
-    <item>
-        <shape>
-            <padding
-                android:bottom="1dp"
-                android:left="1dp"
-                android:right="1dp"
-                android:top="1dp" />
-            <stroke
-                android:width="1dp"
-                android:color="#25000000" />
-            <corners android:radius="3dp" />
-        </shape>
-    </item>
-    <item>
-        <shape>
-            <padding
-                android:bottom="1dp"
-                android:left="1dp"
-                android:right="1dp"
-                android:top="1dp" />
-            <stroke
-                android:width="1dp"
-                android:color="#30000000" />
-            <corners android:radius="3dp" />
-        </shape>
-    </item>
-    <item>
-        <shape>
-            <solid android:color="@color/t8_surface" />
-            <corners android:radius="3dp" />
-        </shape>
-    </item>
-</layer-list>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <size
+        android:width="25dp"
+        android:height="25dp" /> <!-- définition d'une taille par défaut -->
+    <padding
+        android:bottom="7dp"
+        android:left="7dp"
+        android:right="7dp"
+        android:top="7dp" />
+    <solid android:color="@color/t8_glass" />
+    <stroke
+        android:width="@dimen/stroke_glass"
+        android:color="@color/t8_glass_stroke" />
+    <corners android:radius="@dimen/radius_panel" />
+</shape>

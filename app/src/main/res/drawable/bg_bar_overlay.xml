@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La pastille de la bulle flottante (92 %, voir bg_panel_overlay). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/t8_glass_overlay" />
+    <stroke
+        android:width="@dimen/stroke_glass"
+        android:color="@color/t8_glass_stroke" />
+    <corners android:radius="300dp" />
+</shape>

@@ -6,7 +6,7 @@
     style="@style/Widget.T8.Panel"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:elevation="25dp">
+    android:elevation="@dimen/elevation_card">
 
     <FrameLayout
         android:id="@+id/font_texture_view"

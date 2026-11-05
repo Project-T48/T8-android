@@ -11,15 +11,14 @@
     android:id="@+id/item_group"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:elevation="10dp"
+    android:elevation="@dimen/elevation_card"
     android:paddingBottom="5dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/layout_group_item"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/shadow_type2"
-        android:backgroundTint="@color/t8_surface">
+        android:background="@drawable/shadow_type2">
 
         <ImageView
             android:id="@+id/PhotoUser"
@@ -68,6 +67,7 @@
 
         <!-- 8 dp sous les boutons quand ils sont là, collée en haut quand ils sont masqués -->
         <androidx.cardview.widget.CardView
+            app:cardCornerRadius="@dimen/radius_card"
             android:id="@+id/cardViewGroup"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -76,7 +76,7 @@
             android:layout_marginEnd="8dp"
             android:layout_marginBottom="8dp"
             app:cardBackgroundColor="@color/t8_surface"
-            app:cardElevation="15dp"
+            app:cardElevation="@dimen/elevation_card"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@+id/PhotoUser"
@@ -150,7 +150,7 @@
             android:id="@+id/infoReportItemGroup"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:background="@drawable/shadow_type1"
+            android:background="@drawable/bg_solid_type1"
             android:backgroundTint="@color/color_Red_Light"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"

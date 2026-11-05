@@ -28,7 +28,7 @@
         app:layout_constraintHorizontal_bias="1.0"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@+id/info_notification_ws"
-        app:srcCompat="@drawable/bar_backround" />
+        app:srcCompat="@drawable/bg_bar" />
 
     <Button
         android:id="@+id/button_notification_ws"

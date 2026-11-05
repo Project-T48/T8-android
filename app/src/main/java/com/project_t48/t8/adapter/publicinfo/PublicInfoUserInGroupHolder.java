@@ -12,7 +12,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterInfoUserInGroup;
 import com.project_t48.t8.databinding.FragmentGroupListBinding;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.model.modelPublicInfo;
 import com.project_t48.t8.session.ChatSession;
 
@@ -43,9 +42,8 @@ final class PublicInfoUserInGroupHolder extends PublicInfoHolder {
         final Context context = itemView.getContext();
 
         views.infoReportGroup.setText(R.string.list_user_group);
-        // ce fond n'est pas dans le layout, que partage la liste des groupes : il est teinté ici
+        // ce fond n'est pas dans le layout, que partage la liste des groupes : il se pose ici, en verre comme ceux des layouts
         views.dynamic.setBackground(ContextCompat.getDrawable(context, R.drawable.shadow_type2));
-        fonctionUserPreferences.tintSurface(views.dynamic);
         views.dynamic.setLayoutManager(new LinearLayoutManager(context));
     }
 

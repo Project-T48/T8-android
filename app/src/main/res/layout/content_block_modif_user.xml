@@ -7,13 +7,12 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_gravity="top"
-    app:cardElevation="8dp"
+    app:cardElevation="@dimen/elevation_card"
     tools:visibility="visible">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/layoutBackgroundChangeNormalUser"
         style="@style/Widget.T8.Panel"
-        android:backgroundTint="@color/t8_surface"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:orientation="vertical"

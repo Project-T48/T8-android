@@ -15,6 +15,7 @@
         android:id="@+id/image_popup_type"
         android:importantForAccessibility="no"
         style="@style/Widget.T8.Panel"
+        android:background="@drawable/bg_solid_type1"
         android:layout_width="75dp"
         android:layout_height="75dp"
         android:layout_marginStart="8dp"
@@ -29,6 +30,7 @@
         app:srcCompat="@drawable/news" />
 
     <androidx.cardview.widget.CardView
+        app:cardCornerRadius="@dimen/radius_card"
         android:id="@+id/cardView_popupType"
         style="@style/Widget.T8.Panel"
         android:layout_width="match_parent"
@@ -36,7 +38,7 @@
         android:layout_marginTop="70dp"
         android:layout_marginBottom="4dp"
         app:cardBackgroundColor="@color/t8_surface"
-        app:cardElevation="20dp"
+        app:cardElevation="@dimen/elevation_card"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -63,7 +65,7 @@
                 android:layout_marginStart="24dp"
                 android:layout_marginEnd="24dp"
                 android:layout_marginBottom="8dp"
-                android:background="@drawable/shadow_type2"
+                android:background="@drawable/bg_solid"
                 android:backgroundTint="@color/color_Red_Light"
                 android:minHeight="48dp"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -72,6 +74,7 @@
                 app:layout_constraintTop_toBottomOf="@+id/scrollView3" />
 
             <androidx.cardview.widget.CardView
+                app:cardCornerRadius="@dimen/radius_card"
                 android:id="@+id/cardView_title_popup_type"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -115,7 +118,6 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:background="@drawable/shadow_type1"
-                android:backgroundTint="@color/t8_surface"
                 android:elevation="20dp"
                 android:maxHeight="450dp"
                 app:layout_constraintBottom_toBottomOf="parent"

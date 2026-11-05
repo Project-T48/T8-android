@@ -10,12 +10,11 @@
         android:id="@+id/linearLayout9"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/backround_round">
+        android:background="@drawable/bg_panel">
 
         <LinearLayout
             android:id="@+id/layoutDesignResumeUserGroup"
             style="@style/Widget.T8.Panel"
-            android:backgroundTint="@color/t8_surface"
             android:layout_width="0dp"
             android:layout_height="130dp"
             android:gravity="center"
@@ -33,7 +32,7 @@
                 android:layout_height="100dp"
                 android:background="@drawable/circle"
                 android:backgroundTint="@color/color_Red_Light"
-                android:elevation="15dp" />
+                android:elevation="@dimen/elevation_card" />
 
         </LinearLayout>
 
@@ -53,9 +52,8 @@
                 android:layout_height="50dp"
                 android:layout_marginStart="4dp"
                 android:layout_marginEnd="4dp"
-                android:background="@drawable/bar_backround"
-                android:backgroundTint="@color/t8_surface"
-                android:elevation="15dp"
+                android:background="@drawable/bg_bar"
+                android:elevation="@dimen/elevation_card"
                 android:theme="@style/Theme.MaterialComponents.NoActionBar"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"

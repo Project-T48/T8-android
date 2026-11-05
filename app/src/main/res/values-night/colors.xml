@@ -26,4 +26,15 @@
     <color name="t8_tab_accent">#90CAF9</color>
     <color name="t8_tab_accent_strong">#BBDEFB</color>
 
+    <!-- le verre : la surface sombre (#37474F) à 80 % (92 % pour la bulle flottante), liseré blanc à 20 % -->
+    <color name="t8_glass">#CC37474F</color>
+    <color name="t8_glass_bar">#CC37474F</color>
+    <color name="t8_glass_overlay">#EB37474F</color>
+    <color name="t8_glass_stroke">#33FFFFFF</color>
+    <!-- la bulle de l'utilisateur : le rouge d'accent du sombre (#FF9A94), à 90 % ; celle des autres garde son
+         rouge, qui tient déjà la nuit sous un texte noir -->
+    <color name="t8_bubble_own">#E6FF9A94</color>
+    <color name="t8_bubble_other">#E6FF5252</color>
+    <color name="t8_bubble_stroke">#4DFFFFFF</color>
+
 </resources>

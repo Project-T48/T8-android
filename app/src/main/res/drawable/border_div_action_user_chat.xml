@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Le cadre des actions d'un message, plein : les layouts le teintent de rouge (backgroundTint) sous un texte
+     blanc, une transparence en baisserait le contraste. Il posait un beige en dur (#E7DFCC) là où personne ne
+     le teintait : la surface du thème. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape>
-            <solid android:color="#E7DFCC" />
-            <corners android:bottomLeftRadius="11dp" android:bottomRightRadius="11dp" android:topLeftRadius="11dp" android:topRightRadius="11dp" />
+            <solid android:color="@color/t8_surface" />
+            <corners android:radius="@dimen/radius_panel" />
         </shape>
     </item>
 </selector>

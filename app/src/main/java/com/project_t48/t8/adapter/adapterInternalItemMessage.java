@@ -18,7 +18,6 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DefaultDataSource;
-import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.PlayerView;
@@ -26,6 +25,10 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.ResourceAccess;
+import com.project_t48.t8.media.MediaAccess;
+import com.project_t48.t8.media.MediaFailure;
+import com.project_t48.t8.media.RetryLoop;
+import com.project_t48.t8.media.RetryPolicy;
 import com.project_t48.t8.model.modelMediaContentRead;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T7.records.resourceLocation;
@@ -56,6 +59,11 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
      * La hauteur de la liste dans {@code item_message_group_media_content}, tant qu'elle n'est pas mesurée.
      */
     private static final int HEIGHT_DP = 250;
+    /**
+     * How far a video must have played between two failures for a dropped connection to be tried again:
+     * a stream that stops as soon as it starts, every time, is given up instead of reconnecting for ever.
+     */
+    private static final long PROGRESS_MS = 1_000;
     /**
      * Les coins et l'ombre de la tuile d'un média, en dp.
      */
@@ -221,6 +229,15 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
         @Nullable
         private ExoPlayer player;
         /**
+         * Les essais de lecture du lancement en cours : {@code null} quand rien n'est lancé.
+         */
+        @Nullable
+        private RetryLoop loop;
+        /**
+         * Où le prochain lecteur reprend, en ms : 0 au lancement, la position de la coupure après un échec.
+         */
+        private long resumeAtMs;
+        /**
          * Le cycle de vie de l'écran qui porte le lecteur, absent dans la bulle (une fenêtre sans activité).
          */
         @Nullable
@@ -261,55 +278,118 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
             super.recycle();
         }
 
-        @OptIn(markerClass = UnstableApi.class)
         private void startPlayer() {
-            if (current == null || player != null) return;
+            // already playing, or waiting for the next try of a read that failed
+            if (current == null || player != null || (loop != null && !loop.isFinished())) return;
 
             status.setVisibility(View.GONE);
+            resumeAtMs = 0;
+            startLoop();
+        }
+
+        /**
+         * One loop per start of the video: a failure that is worth another try (a slow server, a connection
+         * lost, a session that is not open yet) makes a new player after a delay, from where the previous one
+         * stopped; a file that is not there, or that cannot be read, ends it at once.
+         */
+        private void startLoop() {
+            final RetryLoop started = new RetryLoop(RetryPolicy.STANDARD,
+                    (task, delay) -> itemView.postDelayed(task, delay),
+                    retriesDone -> play(),
+                    failure -> giveUp());
+            loop = started;
+            started.start();
+        }
+
+        /** No more tries: the row says so, and a new touch starts again. */
+        private void giveUp() {
+            releasePlayer();
+            status.setText(R.string.message_media_unavailable);
+            status.setVisibility(View.VISIBLE);
+        }
+
+        @OptIn(markerClass = UnstableApi.class)
+        private void play() {
+            final modelMediaContentRead media = current;
+            final RetryLoop running = loop;
+            if (media == null || running == null) return;
+
             // The resource server wants the session token on every read of a user file, the video as the
             // image (and the player adds its own Range header to these defaults). The token comes from the
             // same place as Glide's, and only a user file gets it.
-            final resourceLocation location = ResourceAccess.locate(context, current.getUrl());
+            final resourceLocation location = ResourceAccess.locate(context, media.getUrl());
+            if (MediaAccess.waitsForSession(context, location)) {
+                // no session token yet: a request now would be refused and read as a missing file
+                running.failed(MediaFailure.TRANSIENT);
+                return;
+            }
             final Map<String, String> headers = ResourceAccess.headersFor(context, location);
-            final DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory();
-            if (!headers.isEmpty()) http.setDefaultRequestProperties(headers);
 
             final ExoPlayer started = new ExoPlayer.Builder(context)
-                    .setMediaSourceFactory(new DefaultMediaSourceFactory(new DefaultDataSource.Factory(context, http)))
+                    .setMediaSourceFactory(new DefaultMediaSourceFactory(
+                            new DefaultDataSource.Factory(context, MediaAccess.httpDataSource(headers))))
                     // deux vidéos lancées ensemble ne parlent pas l'une sur l'autre : la première cède
                     .setAudioAttributes(AudioAttributes.DEFAULT, true)
                     .build();
             started.addListener(new Player.Listener() {
                 @Override
+                public void onPlaybackStateChanged(int state) {
+                    // the media is being read: what fails from now on is a new loop, with its own tries
+                    if (state == Player.STATE_READY && player == started) running.succeeded();
+                }
+
+                @Override
                 public void onPlayerError(@NonNull PlaybackException error) {
-                    // introuvable, refusé ou coupé : la ligne le dit, et un nouveau toucher réessaie
-                    releasePlayer();
-                    status.setText(R.string.message_media_unavailable);
-                    status.setVisibility(View.VISIBLE);
+                    if (player != started) return;
+                    final MediaFailure failure = MediaFailure.ofPlayback(error.errorCode, error.getCause());
+                    final long position = Math.max(0, started.getCurrentPosition());
+                    // the next player starts where this one stopped
+                    final boolean progressed = position - resumeAtMs >= PROGRESS_MS;
+                    resumeAtMs = position;
+                    discardPlayer();
+                    if (!running.isFinished()) {
+                        running.failed(failure);
+                    } else if (progressed && failure == MediaFailure.TRANSIENT) {
+                        // it was playing, and the connection dropped: a new loop, unless it never gets anywhere
+                        startLoop();
+                    } else {
+                        giveUp();
+                    }
                 }
             });
-            started.setMediaItem(MediaItem.fromUri(location.url()));
+            started.setMediaItem(MediaItem.fromUri(location.url()), resumeAtMs);
             playerView.setPlayer(started);
             playIcon.setVisibility(View.GONE);
             started.prepare();
             started.play();
             player = started;
 
-            owner = ViewTreeLifecycleOwner.get(itemView);
-            if (owner != null) owner.getLifecycle().addObserver(stopWatcher);
+            if (owner == null) {
+                owner = ViewTreeLifecycleOwner.get(itemView);
+                if (owner != null) owner.getLifecycle().addObserver(stopWatcher);
+            }
         }
 
-        private void releasePlayer() {
-            if (owner != null) {
-                owner.getLifecycle().removeObserver(stopWatcher);
-                owner = null;
-            }
-            playIcon.setVisibility(View.VISIBLE);
+        /** Frees the player only: a try that follows makes another, and the row keeps its waiting state. */
+        private void discardPlayer() {
             if (player == null) return;
 
             playerView.setPlayer(null);
             player.release();
             player = null;
+        }
+
+        private void releasePlayer() {
+            if (loop != null) {
+                loop.cancel();
+                loop = null;
+            }
+            if (owner != null) {
+                owner.getLifecycle().removeObserver(stopWatcher);
+                owner = null;
+            }
+            playIcon.setVisibility(View.VISIBLE);
+            discardPlayer();
         }
     }
 

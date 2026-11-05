@@ -12,8 +12,10 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.model.GlideUrl;
 import com.bumptech.glide.load.model.Headers;
 import com.bumptech.glide.load.model.LazyHeaders;
+import com.bumptech.glide.load.model.stream.HttpGlideUrlLoader;
 import com.bumptech.glide.request.RequestOptions;
 import com.project_t48.t8.R;
+import com.project_t48.t8.media.MediaAccess;
 import com.projectt48.T7.records.resourceLocation;
 
 import org.jetbrains.annotations.NotNull;
@@ -84,8 +86,12 @@ public class fonctionCommonDownloadBitmap {
         // photo and the background are uploaded once, at sign-up and at group creation); a feature that
         // does must give the new file a new name. The error image is loaded by its id, on demand: decoded
         // in advance it took about 4 MB per request even when the request succeeded.
+        // Glide waits 2.5 s for the server by default, which a first byte from the object store behind the
+        // proxy on a mobile network often exceeds: the slow answer was shown as a missing image.
+        // MediaImage retries what still times out.
         final RequestOptions options = new RequestOptions()
-                .diskCacheStrategy(DiskCacheStrategy.RESOURCE);
+                .diskCacheStrategy(DiskCacheStrategy.RESOURCE)
+                .set(HttpGlideUrlLoader.TIMEOUT, MediaAccess.IMAGE_TIMEOUT_MS);
         return Glide
                 .with(context)
                 .asBitmap()

@@ -3,4 +3,6 @@
     <item name="include_media_picker" type="id" />
     <!-- Le profil que l'avatar d'une vue doit montrer : une ligne recyclée refuse l'image d'un autre -->
     <item name="avatar_user_id" type="id" />
+    <!-- La boucle de reprise de l'image qu'une vue montre (MediaImage) : une vue recyclée arrête celle d'avant -->
+    <item name="media_image_loop" type="id" />
 </resources>

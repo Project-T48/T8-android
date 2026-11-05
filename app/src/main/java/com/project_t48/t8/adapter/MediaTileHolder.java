@@ -24,6 +24,7 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionCommonDownloadBitmap;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
+import com.project_t48.t8.media.MediaImage;
 
 import java.io.File;
 
@@ -212,25 +213,24 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * L'image d'un média du serveur de ressources, qui exige le jeton de session : Glide le porte par
-     * {@link fonctionCommonDownloadBitmap}. Un média introuvable montre l'image d'erreur ; le fond de la
+     * L'image d'un média du serveur de ressources, qui exige le jeton de session : {@link MediaImage} la
+     * demande (jeton et délais de {@link fonctionCommonDownloadBitmap}) et la redemande si le réseau ou la
+     * session ne sont pas prêts. Seul un média réellement introuvable montre l'image d'erreur ; le fond de la
      * vignette tient lieu d'attente.
      *
      * @param url le chemin du média sur le serveur de ressources, tel qu'il est enregistré
      */
     public void showRemoteThumbnail(@NonNull Context context, @Nullable String url,
                                     int widthPx, int heightPx) {
-        new fonctionCommonDownloadBitmap(context).setBackgroundGlide(url)
-                .override(widthPx, heightPx)
-                .into(thumb);
+        MediaImage.show(thumb, url, widthPx, heightPx);
     }
 
     /**
-     * La tuile rend sa vignette : la requête en cours s'arrête et le bitmap est libéré, la ligne
-     * recyclée ne montre pas l'image d'une autre.
+     * La tuile rend sa vignette : la requête en cours et sa reprise s'arrêtent et le bitmap est libéré, la
+     * ligne recyclée ne montre pas l'image d'une autre.
      */
     public void clearThumbnail() {
-        Glide.with(itemView.getContext().getApplicationContext()).clear(thumb);
+        MediaImage.clear(thumb);
         thumb.setImageDrawable(null);
     }
 }

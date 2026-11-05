@@ -13,10 +13,9 @@ import android.widget.PopupWindow;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.bumptech.glide.Glide;
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterInternalItemMessage;
-import com.project_t48.t8.fonction.fonctionCommonDownloadBitmap;
+import com.project_t48.t8.media.MediaImage;
 import com.project_t48.t8.model.modelMediaContentRead;
 
 /**
@@ -74,13 +73,10 @@ public final class MediaPreviewPopup implements adapterInternalItemMessage.infla
 
         // l'aperçu s'ouvre tout de suite, l'image s'y pose à son arrivée ; elle est décodée à la taille
         // de la vue (250 dp), pas à celle de la photo
-        final Context appContext = ctx.getApplicationContext();
+        // MediaImage redemande une image qui n'est pas arrivée (réseau lent, session pas encore ouverte)
         final int side = Math.round(PREVIEW_DP * ctx.getResources().getDisplayMetrics().density);
-        new fonctionCommonDownloadBitmap(ctx)
-                .setBackgroundGlide(mediaContentRead.getUrl())
-                .override(side, side)
-                .into(imageViewMediaContent);
-        // fermé avant l'arrivée de l'image, l'aperçu n'attend plus rien
-        popupWindow.setOnDismissListener(() -> Glide.with(appContext).clear(imageViewMediaContent));
+        MediaImage.show(imageViewMediaContent, mediaContentRead.getUrl(), side, side);
+        // fermé avant l'arrivée de l'image, l'aperçu n'attend plus rien : ni la requête, ni une reprise
+        popupWindow.setOnDismissListener(() -> MediaImage.clear(imageViewMediaContent));
     }
 }

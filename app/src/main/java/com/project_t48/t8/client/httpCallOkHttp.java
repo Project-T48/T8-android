@@ -1,6 +1,7 @@
 package com.project_t48.t8.client;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.projectt48.T7.interfaces.httpCall;
 
@@ -8,8 +9,10 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import okhttp3.FormBody;
+import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
+import okhttp3.RequestBody;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 
@@ -53,7 +56,40 @@ public final class httpCallOkHttp implements httpCall {
             request.addHeader(header.getKey(), header.getValue());
         }
 
-        try (Response response = client.newCall(request.build()).execute()) {
+        return execute(request.build());
+    }
+
+    /**
+     * Une requête dont le corps est du JSON : les appels de T10-rest (connexion, session, déconnexion). Sans
+     * {@code @Override} tant que T8 peut être construit contre un T7 qui n'a pas encore cette méthode ; contre
+     * le T7 qui l'a, c'est elle qui est appelée.
+     */
+    public httpResponse request(String method, String url, Map<String, String> headers, @Nullable String jsonBody) {
+        final Request.Builder request = new Request.Builder().url(url)
+                .header("Accept", "application/json, application/problem+json");
+        for (Map.Entry<String, String> header : headers.entrySet()) {
+            request.addHeader(header.getKey(), header.getValue());
+        }
+
+        final RequestBody body;
+        if (jsonBody != null) {
+            body = RequestBody.create(jsonBody, JSON);
+        } else if ("GET".equals(method)) {
+            body = null;
+        } else {
+            // OkHttp refuse un POST sans corps
+            body = RequestBody.create(new byte[0]);
+        }
+        try {
+            return execute(request.method(method, body).build());
+        } catch (IllegalArgumentException refused) {
+            // une adresse ou une méthode que OkHttp refuse : pas de réponse, comme un réseau coupé
+            return httpResponse.networkError();
+        }
+    }
+
+    private httpResponse execute(@NonNull Request request) {
+        try (Response response = client.newCall(request).execute()) {
             final ResponseBody responseBody = response.body();
             // le corps est lu ici, dans le try : hors du bloc, la connexion est déjà rendue au pool
             return new httpResponse(response.code(), responseBody != null ? responseBody.string() : null);
@@ -63,4 +99,6 @@ public final class httpCallOkHttp implements httpCall {
             return httpResponse.networkError();
         }
     }
+
+    private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
 }

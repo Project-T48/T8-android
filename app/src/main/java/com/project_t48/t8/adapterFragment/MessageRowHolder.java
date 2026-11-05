@@ -1,6 +1,7 @@
 package com.project_t48.t8.adapterFragment;
 
 import android.content.Context;
+import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
 import android.view.View;
@@ -9,6 +10,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
@@ -17,6 +19,7 @@ import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionDate;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fonction.Motion;
+import com.project_t48.t8.fonction.ReadableText;
 import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUserWs;
@@ -153,16 +156,19 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
      */
     protected final void tintBubble() {
         if (!mine) return;
+        final int accent = fonctionUserPreferences.getColorTheme();
         final Drawable background = bubbleView.getBackground();
-        if (background instanceof LayerDrawable) {
-            // la teinte ne touche que le remplissage : sur toute la bulle, elle effacerait le liseré
-            final Drawable fill = ((LayerDrawable) background.mutate()).findDrawableByLayerId(R.id.bubble_fill);
-            if (fill != null) {
-                fill.setTint(fonctionUserPreferences.getColorTheme());
-                return;
-            }
-        }
-        fonctionUserPreferences.tintAccent(bubbleView);
+        // la teinte ne touche que le remplissage : sur toute la bulle, elle effacerait le liseré
+        final Drawable fill = background instanceof LayerDrawable
+                ? ((LayerDrawable) background.mutate()).findDrawableByLayerId(R.id.bubble_fill) : null;
+        if (fill != null) fill.setTint(accent);
+        else fonctionUserPreferences.tintAccent(bubbleView);
+
+        // le texte noir du layout ne se lit pas sur toutes les couleurs d'accent (37 sur 48 font moins de 4,5:1) :
+        // noir ou blanc, selon la couleur que la bulle montre vraiment (l'accent, translucide, sur le fond du thème)
+        final int shown = ReadableText.over(accent, Color.alpha(ContextCompat.getColor(context, R.color.t8_bubble_own)),
+                ContextCompat.getColor(context, R.color.t8_background));
+        textView.setTextColor(ReadableText.on(shown));
     }
 
     /**

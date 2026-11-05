@@ -631,7 +631,10 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 for (modelMessageGroup item : messages) {
                     if (item != null && message.getIdMessage() != null
                             && message.getIdMessage().equals(item.getIdMessage())) {
-                        item.setPoints(item.getPoints() + 1);
+                        // le serveur publie les points entiers du message, que chaque vote fait valoir selon
+                        // le cercle de son votant : ajouter 1 ici montrait un point là où un vote en vaut
+                        // 0,2. Un vote ne retire jamais de point : la valeur ne descend pas.
+                        item.setPoints(Math.max(item.getPoints(), message.getPoints()));
                         break;
                     }
                 }

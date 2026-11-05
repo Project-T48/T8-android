@@ -563,6 +563,7 @@
     <string name="login_error_otp">Un code de validation est requis pour ce compte.</string>
     <string name="login_error_disabled">Les connexions sont fermées sur ce serveur.</string>
     <string name="login_error_network">Serveur injoignable. Vérifiez votre connexion.</string>
+    <string name="login_error_arrival_required">Une étape reste à faire sur votre compte, par exemple un mot de passe à renouveler ou des clés de secours à noter. Ouvrez le site de HiF dans un navigateur, page « Mon compte », puis reconnectez-vous ici.</string>
     <string name="camera_unavailable">Caméra indisponible</string>
     <string name="camera_record_failed">Impossible de démarrer l\'enregistrement</string>
     <string name="camera_photo_save_failed">Impossible d\'enregistrer la photo</string>

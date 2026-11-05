@@ -89,6 +89,9 @@ public class fragmentConnectionCompte extends Fragment {
             case "blocked" -> R.string.login_error_blocked;
             case "otp" -> R.string.login_error_otp;
             case "loginDisabled", "systemDisabled" -> R.string.login_error_disabled;
+            // T10 doit encore une étape au compte (mot de passe à remplacer, clés de secours...) : elle se fait
+            // dans un navigateur, sur le site
+            case "arrivalRequired" -> R.string.login_error_arrival_required;
             case "network" -> R.string.login_error_network;
             default -> R.string.connect_error_user;
         };

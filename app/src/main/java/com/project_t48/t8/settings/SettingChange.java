@@ -4,8 +4,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.project_t48.t8.enumClass.enumSetting;
+import com.project_t48.t8.enumClass.enumUrlBase;
 import com.project_t48.t8.fonction.ThemeChoice;
 import com.project_t48.t8.model.ModelSetting;
+
+import java.util.Objects;
 
 /**
  * Applique un changement de réglage à {@link ModelSetting}, sans fichier ni Android : ce que
@@ -63,8 +66,18 @@ public final class SettingChange {
             case startAutoWebSocket:
                 if (!value.equals(setting.isStartWebSocket())) setting.setStartWebSocket((Boolean) value);
                 return false;
+            case urlBase:
+                if (value != setting.getUrlBase()) setting.setUrlBase((enumUrlBase) value);
+                return false;
+            case customServer:
+                // une adresse vide efface ; une adresse qui ne se lit pas n'est jamais gardée (l'écran l'a
+                // déjà refusée, ceci n'est que la dernière garde) ; une adresse lue est gardée ramenée à sa forme
+                final String text = ((String) value).trim();
+                final String address = text.isEmpty() ? null : ServerAddress.check(text).url();
+                if (!text.isEmpty() && address == null) return false;
+                if (!Objects.equals(address, setting.getCustomServer())) setting.setCustomServer(address);
+                return false;
             default:
-                // urlBase : choisi hors de l'écran des réglages, jamais enregistré par ce chemin
                 return false;
         }
     }

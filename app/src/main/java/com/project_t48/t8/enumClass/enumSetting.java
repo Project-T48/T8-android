@@ -45,5 +45,12 @@ public enum enumSetting {
      */
     startAutoWebSocket,
 
-    urlBase
+    /**
+     * Le serveur appelé : {@code ModelSetting.urlBase}.
+     */
+    urlBase,
+    /**
+     * L'adresse du serveur de l'utilisateur : {@code ModelSetting.customServer}.
+     */
+    customServer
 }

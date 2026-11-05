@@ -1,12 +1,16 @@
 package com.project_t48.t8.settings;
 
+import android.app.Activity;
 import android.os.Bundle;
+import android.text.InputType;
 import android.text.format.DateUtils;
 import android.view.View;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.preference.EditTextPreference;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
@@ -14,6 +18,9 @@ import androidx.preference.PreferenceGroup;
 import androidx.preference.SeekBarPreference;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.client.sessionLogout;
+import com.project_t48.t8.enumClass.enumUrlBase;
+import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.interfaces.interfacePickerColor;
 
@@ -32,10 +39,13 @@ import com.project_t48.t8.interfaces.interfacePickerColor;
  */
 public class SettingsFragment extends PreferenceFragmentCompat {
 
+    private SettingsDataStore store;
+
     @Override
     public void onCreatePreferences(@Nullable Bundle savedInstanceState, @Nullable String rootKey) {
         // le magasin avant les préférences : elles lisent leur valeur en s'attachant à la hiérarchie
-        getPreferenceManager().setPreferenceDataStore(SettingsDataStore.create(requireContext()));
+        store = SettingsDataStore.create(requireContext());
+        getPreferenceManager().setPreferenceDataStore(store);
         setPreferencesFromResource(R.xml.preferences, rootKey);
 
         dropIconSpace(getPreferenceScreen());
@@ -43,6 +53,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         bindAccentColor();
         bindRefreshPeriod();
         bindSizeImport();
+        bindServer();
     }
 
     @Override
@@ -129,6 +140,119 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         period.setTitle(text);
         // la boîte de choix a été créée sans titre, avant que la phrase existe
         period.setDialogTitle(text);
+    }
+
+    /**
+     * Le choix du serveur : l'un des serveurs de T8, ou celui que l'utilisateur héberge lui-même.
+     *
+     * <p>Changer de serveur déconnecte : un jeton de session n'a de sens que pour le serveur qui l'a émis, et
+     * l'envoyer à un autre le lui remettrait. Le changement passe donc par une confirmation, et ne s'écrit
+     * qu'une fois la session fermée ; les préférences ne l'écrivent jamais d'elles-mêmes (leurs écouteurs rendent
+     * {@code false}) — c'est ce fragment qui écrit, dans l'ordre : déconnexion, nouveau serveur, retour à
+     * l'écran de connexion.
+     *
+     * <p>L'adresse personnalisée se vérifie avant d'être gardée ({@link ServerAddress}) et se garde ramenée à
+     * {@code https://hôte[:port]/}. Tant qu'elle n'est pas le serveur en service, elle se modifie sans rien
+     * demander ; quand elle l'est, elle se change comme un changement de serveur.
+     */
+    private void bindServer() {
+        final ListPreference server = findPreference(SettingsDataStore.SERVER);
+        final EditTextPreference custom = findPreference(SettingsDataStore.SERVER_CUSTOM);
+        if (server == null || custom == null) return;
+
+        showCustomAddress(custom);
+        custom.setOnBindEditTextListener(edit -> {
+            edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+            edit.setHint(R.string.setting_server_custom_hint);
+            edit.setSingleLine(true);
+            edit.setSelection(edit.getText().length());
+        });
+        server.setOnPreferenceChangeListener((changed, value) -> chooseServer((String) value));
+        custom.setOnPreferenceChangeListener((changed, value) -> typeAddress(custom, (String) value));
+    }
+
+    private void showCustomAddress(@NonNull EditTextPreference custom) {
+        final String address = store.customServer();
+        custom.setSummary(address == null || address.isEmpty()
+                ? getString(R.string.setting_server_custom_none) : ServerAddress.authority(address));
+    }
+
+    /**
+     * Le serveur choisi dans la liste. Toujours {@code false} : l'écriture, s'il y en a une, est faite par
+     * {@link #signOutThen}.
+     */
+    private boolean chooseServer(@NonNull String value) {
+        final enumUrlBase target = enumUrlBase.valueOf(value);
+        if (target == store.server()) return false;
+
+        String customUrl = null;
+        if (target == enumUrlBase.custom) {
+            customUrl = ServerAddress.check(store.customServer()).url();
+            if (customUrl == null) {
+                // un serveur à soi sans adresse : on dit où la saisir, on ne change rien
+                Toast.makeText(requireContext(), R.string.setting_server_needs_address, Toast.LENGTH_LONG).show();
+                return false;
+            }
+        }
+        confirmSwitch(customUrl, () -> store.putString(SettingsDataStore.SERVER, target.name()));
+        return false;
+    }
+
+    /**
+     * L'adresse saisie pour le serveur personnalisé. Toujours {@code false} : elle est gardée ici, ramenée à sa
+     * forme (le texte affiché par la boîte est mis à jour avec).
+     */
+    private boolean typeAddress(@NonNull EditTextPreference custom, @NonNull String typed) {
+        final boolean inUse = store.server() == enumUrlBase.custom;
+
+        if (typed.trim().isEmpty()) {
+            if (inUse) {
+                Toast.makeText(requireContext(), R.string.setting_server_custom_in_use, Toast.LENGTH_LONG).show();
+                return false;
+            }
+            custom.setText("");
+            showCustomAddress(custom);
+            return false;
+        }
+
+        final ServerAddress.Result address = ServerAddress.check(typed);
+        if (!address.valid()) {
+            Toast.makeText(requireContext(), ServerProblemText.of(address.problem()), Toast.LENGTH_LONG).show();
+            return false;
+        }
+        if (address.url().equals(store.customServer())) return false;
+
+        if (inUse) {
+            confirmSwitch(address.url(), () -> store.putString(SettingsDataStore.SERVER_CUSTOM, address.url()));
+        } else {
+            custom.setText(address.url());
+            showCustomAddress(custom);
+        }
+        return false;
+    }
+
+    /**
+     * Demande confirmation avant de changer de serveur. Le message dit qu'on sera déconnecté, et, pour un serveur
+     * personnalisé ({@code customUrl} non nul), lequel et ce que cela suppose.
+     */
+    private void confirmSwitch(@Nullable String customUrl, @NonNull Runnable save) {
+        final Activity activity = requireActivity();
+        final CharSequence message = customUrl == null
+                ? getString(R.string.setting_server_switch_message)
+                : getString(R.string.setting_server_switch_message_custom, ServerAddress.authority(customUrl));
+        fonctionModificationInterface.DisplayDialog(activity, new fonctionT8Dialog(activity).Popup_QuitteAction(
+                activity, R.string.setting_server_switch_title, message, R.string.setting_server_switch_yes,
+                R.string.setting_server_switch_no, () -> signOutThen(activity, save)));
+    }
+
+    /**
+     * Ferme la session, écrit le réglage, puis rend la main à l'écran de connexion. Dans cet ordre : la session
+     * du serveur quitté ne doit plus exister quand le suivant devient celui qu'on appelle.
+     */
+    private void signOutThen(@NonNull Activity activity, @NonNull Runnable save) {
+        sessionLogout.run(activity);
+        save.run();
+        sessionLogout.returnToLogin(activity);
     }
 
     /**

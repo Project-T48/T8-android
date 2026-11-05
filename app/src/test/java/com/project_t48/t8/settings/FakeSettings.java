@@ -5,6 +5,7 @@ import androidx.annotation.NonNull;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.project_t48.t8.enumClass.enumSetting;
+import com.project_t48.t8.enumClass.enumUrlBase;
 import com.project_t48.t8.model.ModelSetting;
 
 import java.util.ArrayList;
@@ -40,6 +41,18 @@ final class FakeSettings implements SettingsDataStore.Source {
     @Override
     public String getThemeMode() {
         return model.getThemeChoice().value();
+    }
+
+    @NonNull
+    @Override
+    public enumUrlBase getServer() {
+        return model.getUrlBase();
+    }
+
+    @NonNull
+    @Override
+    public String getCustomServer() {
+        return model.getCustomServer() == null ? "" : model.getCustomServer();
     }
 
     @Override

@@ -27,6 +27,7 @@ import com.project_t48.t8.model.modelActualVersionModule;
 import com.projectt48.T6.model.modelCircle;
 import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.session.GroupForgetting;
+import com.project_t48.t8.settings.ServerChoice;
 import com.project_t48.t8.settings.SettingChange;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelIdUniqueGenerate;
@@ -1020,9 +1021,25 @@ public class fonctionUserPreferences {
      * les adresses {@code ws://} tenues ici à part n'étaient plus lues.
      */
     public static String getBaseUrl() {
+        return ServerChoice.baseUrl(getServer(), getCustomServer(), enumUrlBase.byDefault());
+    }
+
+    /**
+     * Le serveur choisi dans les réglages ; celui d'une installation qui n'a rien choisi si le fichier n'en porte pas.
+     */
+    @NonNull
+    public static enumUrlBase getServer() {
         ModelSetting setting = readSettingCached();
-        return setting != null && setting.getUrlBase() != null
-                ? setting.getUrlBase().getValue() : enumUrlBase.byDefault().getValue();
+        return setting != null && setting.getUrlBase() != null ? setting.getUrlBase() : enumUrlBase.byDefault();
+    }
+
+    /**
+     * L'adresse du serveur personnalisé, ramenée à {@code https://hôte[:port]/} ; vide si aucune n'est saisie.
+     */
+    @NonNull
+    public static String getCustomServer() {
+        ModelSetting setting = readSettingCached();
+        return setting != null && setting.getCustomServer() != null ? setting.getCustomServer() : "";
     }
 
     public static boolean getSon() {

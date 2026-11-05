@@ -246,6 +246,33 @@
         messages, actuel : %1$d</string>
     <string name="setting_label_reselect">Autoriser la resélection de nouveau(x) groupe-messages -BETA-</string>
 
+    <string name="setting_title_server">Serveur</string>
+    <string name="setting_label_server">Serveur de T8</string>
+    <string name="setting_label_server_custom">Adresse de mon serveur</string>
+    <string name="setting_server_custom_help">L\'adresse d\'un serveur HiF que vous hébergez, en HTTPS : par
+        exemple hif.mon-domaine.fr ou hif.mon-domaine.fr:8443. Le certificat doit être reconnu par ce téléphone.</string>
+    <string name="setting_server_custom_none">Aucune adresse saisie</string>
+    <string name="setting_server_custom_hint">hif.mon-domaine.fr</string>
+    <string name="setting_server_needs_address">Saisissez d\'abord l\'adresse de votre serveur, puis choisissez-le.</string>
+    <string name="setting_server_custom_in_use">C\'est le serveur que vous utilisez : choisissez-en un autre avant
+        d\'effacer son adresse.</string>
+    <string name="setting_server_switch_title">Changer de serveur</string>
+    <string name="setting_server_switch_message">Vous allez être déconnecté : une session n\'est valable que
+        sur le serveur qui l\'a ouverte. Vous vous reconnecterez sur le nouveau serveur. Les données de ce compte
+        gardées sur ce téléphone seront effacées.</string>
+    <string name="setting_server_switch_message_custom">Vous allez être déconnecté et passer sur %1$s.\n\nCe
+        serveur n\'est pas géré par T8 : les données de votre compte y transitent, ne l\'utilisez que si vous faites
+        confiance à son exploitant. Les données de ce compte gardées sur ce téléphone seront effacées.</string>
+    <string name="setting_server_switch_yes">Changer et me déconnecter</string>
+    <string name="setting_server_switch_no">Annuler</string>
+    <string name="setting_server_problem_empty">Aucune adresse saisie.</string>
+    <string name="setting_server_problem_not_https">Seule une adresse en HTTPS est acceptée : sans chiffrement, la clé
+        qui protège vos échanges voyagerait avec eux.</string>
+    <string name="setting_server_problem_user_info">Une adresse ne doit pas contenir « @ » : saisissez seulement l\'hôte.</string>
+    <string name="setting_server_problem_path">Saisissez seulement l\'hôte (et son port), sans chemin.</string>
+    <string name="setting_server_problem_host">Cet hôte n\'est pas valide. Exemples : hif.mon-domaine.fr, 192.168.1.20.</string>
+    <string name="setting_server_problem_port">Le port doit être un nombre de 1 à 65535.</string>
+
     <string name="error_title">Error</string>
     <string name="error_text_inconnue">Une erreur inconnue a été détectée .</string>
     <string name="error_text_insert_message">Une erreur  d\'insertion de message a été détectée
@@ -428,6 +455,21 @@
         <item>system</item>
         <item>light</item>
         <item>dark</item>
+    </string-array>
+
+    <!-- Les serveurs de l'écran des réglages : un libellé et sa valeur (le nom d'un enumUrlBase), à la même position
+         dans les deux tableaux. « custom » est le serveur dont l'utilisateur saisit l'adresse. -->
+    <string-array name="setting_server_entries">
+        <item>Serveur T8</item>
+        <item>Serveur bêta</item>
+        <item>Serveur alpha (essais)</item>
+        <item>Mon propre serveur</item>
+    </string-array>
+    <string-array name="setting_server_values" translatable="false">
+        <item>release</item>
+        <item>beta</item>
+        <item>alpha</item>
+        <item>custom</item>
     </string-array>
 
     <string-array name="spiner_groupe">

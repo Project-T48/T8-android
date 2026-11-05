@@ -7,6 +7,7 @@ import androidx.annotation.Nullable;
 import androidx.preference.PreferenceDataStore;
 
 import com.project_t48.t8.enumClass.enumSetting;
+import com.project_t48.t8.enumClass.enumUrlBase;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 
 import java.util.HashMap;
@@ -55,6 +56,10 @@ public final class SettingsDataStore extends PreferenceDataStore {
     public static final String SIZE_IMPORT = "setting_size_import";
     /** La resélection de groupes (booléen, {@link enumSetting#reselect}). */
     public static final String RESELECT = "setting_reselect";
+    /** Le serveur appelé (texte : le nom d'un {@link enumUrlBase}, {@link enumSetting#urlBase}). */
+    public static final String SERVER = "setting_server";
+    /** L'adresse du serveur de l'utilisateur (texte, {@link enumSetting#customServer}). */
+    public static final String SERVER_CUSTOM = "setting_server_custom";
 
     /**
      * La période que l'écran affiche quand le réglage conservé vaut zéro (« jamais choisi »).
@@ -75,6 +80,8 @@ public final class SettingsDataStore extends PreferenceDataStore {
         INTS.put(SIZE_IMPORT, enumSetting.sizeImport);
         STRINGS.put(REFRESH_PERIOD, enumSetting.timeSpinner);
         STRINGS.put(THEME_MODE, enumSetting.themeMode);
+        STRINGS.put(SERVER, enumSetting.urlBase);
+        STRINGS.put(SERVER_CUSTOM, enumSetting.customServer);
     }
 
     /**
@@ -88,6 +95,14 @@ public final class SettingsDataStore extends PreferenceDataStore {
         /** Le thème choisi, tel que {@link com.project_t48.t8.fonction.ThemeChoice#value()} l'écrit. */
         @NonNull
         String getThemeMode();
+
+        /** Le serveur choisi. */
+        @NonNull
+        enumUrlBase getServer();
+
+        /** L'adresse du serveur de l'utilisateur, ramenée à sa forme ; vide s'il n'en a pas saisi. */
+        @NonNull
+        String getCustomServer();
 
         void save(@NonNull enumSetting key, @NonNull Object value);
     }
@@ -116,6 +131,22 @@ public final class SettingsDataStore extends PreferenceDataStore {
         keys.addAll(INTS.keySet());
         keys.addAll(STRINGS.keySet());
         return keys;
+    }
+
+    /**
+     * Le serveur en service, tel que les réglages le gardent.
+     */
+    @NonNull
+    public enumUrlBase server() {
+        return source.getServer();
+    }
+
+    /**
+     * L'adresse du serveur de l'utilisateur, ramenée à sa forme ; vide s'il n'en a pas saisi.
+     */
+    @NonNull
+    public String customServer() {
+        return source.getCustomServer();
     }
 
     /**
@@ -151,8 +182,16 @@ public final class SettingsDataStore extends PreferenceDataStore {
     @Override
     public String getString(String key, @Nullable String defValue) {
         final enumSetting setting = setting(STRINGS, key);
-        if (setting == enumSetting.themeMode) return source.getThemeMode();
-        return String.valueOf(effectiveRefreshSeconds(source.getInt(setting)));
+        switch (setting) {
+            case themeMode:
+                return source.getThemeMode();
+            case urlBase:
+                return source.getServer().name();
+            case customServer:
+                return source.getCustomServer();
+            default:
+                return String.valueOf(effectiveRefreshSeconds(source.getInt(setting)));
+        }
     }
 
     @Override
@@ -163,6 +202,16 @@ public final class SettingsDataStore extends PreferenceDataStore {
         if (setting == enumSetting.themeMode) {
             // comparé à ce que l'écran affiche : le relire pour s'afficher n'écrit rien
             if (!value.equals(source.getThemeMode())) source.save(setting, value);
+            return;
+        }
+        if (setting == enumSetting.urlBase) {
+            // un nom qui n'est pas celui d'un serveur est une faute de câblage, pas une saisie
+            final enumUrlBase server = enumUrlBase.valueOf(value);
+            if (server != source.getServer()) source.save(setting, server);
+            return;
+        }
+        if (setting == enumSetting.customServer) {
+            if (!value.trim().equals(source.getCustomServer())) source.save(setting, value);
             return;
         }
         final int seconds = Integer.parseInt(value);
@@ -212,6 +261,18 @@ public final class SettingsDataStore extends PreferenceDataStore {
         @Override
         public String getThemeMode() {
             return fonctionUserPreferences.getThemeChoice().value();
+        }
+
+        @NonNull
+        @Override
+        public enumUrlBase getServer() {
+            return fonctionUserPreferences.getServer();
+        }
+
+        @NonNull
+        @Override
+        public String getCustomServer() {
+            return fonctionUserPreferences.getCustomServer();
         }
 
         @Override

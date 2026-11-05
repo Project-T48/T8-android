@@ -1,11 +1,16 @@
 package com.project_t48.t8.client;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 
 import androidx.annotation.NonNull;
 
 import com.project_t48.t8.T8Context;
+import com.project_t48.t8.activity.activityFirst;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.service.serviceGroup;
+import com.project_t48.t8.service.serviceStartWebSocket;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
 /**
@@ -46,5 +51,18 @@ public final class sessionLogout {
         // le compte suivant sur ce téléphone ne doit rien en trouver. Après le vidage de la session, que
         // le flux n'alimente plus.
         AccountDataPurge.run(context, true);
+    }
+
+    /**
+     * Après {@link #run} : arrête les services de discussion, rend la main à l'écran de connexion (toute la
+     * pile des écrans est vidée) et ferme l'activité courante. C'est ce que fait la déconnexion du menu, et ce
+     * qui suit un changement de serveur (voir {@code SettingsFragment}).
+     */
+    public static void returnToLogin(@NonNull Activity activity) {
+        activity.stopService(new Intent(activity, serviceGroup.class));
+        activity.stopService(new Intent(activity, serviceStartWebSocket.class));
+        activity.startActivity(new Intent(activity, activityFirst.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        activity.finish();
     }
 }

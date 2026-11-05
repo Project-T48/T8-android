@@ -7,6 +7,7 @@ import static org.junit.Assert.fail;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.project_t48.t8.enumClass.enumUrlBase;
 
 import org.junit.Test;
 
@@ -170,8 +171,56 @@ public class SettingsDataStoreTest {
     }
 
     @Test
-    public void lesNeufReglagesDeLEcranOntChacunUneCleDifferente() {
-        assertEquals(9, SettingsDataStore.keys().size());
+    public void lesOnzeReglagesDeLEcranOntChacunUneCleDifferente() {
+        assertEquals(11, SettingsDataStore.keys().size());
+    }
+
+    @Test
+    public void leServeurSAfficheSousSonNomEtSEcritSousLaCleUrlBase() {
+        final FakeSettings settings = new FakeSettings();
+        final SettingsDataStore store = new SettingsDataStore(settings);
+        assertEquals(enumUrlBase.byDefault().name(), store.getString(SettingsDataStore.SERVER, null));
+
+        final JsonObject before = settings.file();
+        store.putString(SettingsDataStore.SERVER, "custom");
+
+        assertChangedOnly(before, settings.file(), "urlBase");
+        assertEquals("custom", settings.file().get("urlBase").getAsString());
+        assertEquals(enumUrlBase.custom, store.server());
+    }
+
+    @Test
+    public void lAdresseDuServeurPersonnaliseEstGardeeRamenee() {
+        final FakeSettings settings = new FakeSettings();
+        final SettingsDataStore store = new SettingsDataStore(settings);
+        assertEquals("", store.getString(SettingsDataStore.SERVER_CUSTOM, null));
+        assertEquals("", store.customServer());
+
+        store.putString(SettingsDataStore.SERVER_CUSTOM, " Hif.Exemple.ORG:8443 ");
+
+        assertEquals("https://hif.exemple.org:8443/", settings.file().get("customServer").getAsString());
+        assertEquals("https://hif.exemple.org:8443/", store.getString(SettingsDataStore.SERVER_CUSTOM, null));
+    }
+
+    @Test
+    public void relireLeServeurPourLAfficherNEcritRien() {
+        final FakeSettings settings = new FakeSettings();
+        final SettingsDataStore store = new SettingsDataStore(settings);
+        store.putString(SettingsDataStore.SERVER_CUSTOM, "hif.exemple.org");
+        store.putString(SettingsDataStore.SERVER, "custom");
+        settings.saves.clear();
+
+        store.putString(SettingsDataStore.SERVER, store.getString(SettingsDataStore.SERVER, null));
+        store.putString(SettingsDataStore.SERVER_CUSTOM, store.getString(SettingsDataStore.SERVER_CUSTOM, null));
+
+        assertTrue(settings.saves.toString(), settings.saves.isEmpty());
+    }
+
+    @Test
+    public void unNomQuiNEstPasCeluiDUnServeurEstUneFauteDeCablage() {
+        final SettingsDataStore store = new SettingsDataStore(new FakeSettings());
+
+        assertRefused(() -> store.putString(SettingsDataStore.SERVER, "pirate"));
     }
 
     private interface Call {

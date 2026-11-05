@@ -2,6 +2,7 @@ package com.project_t48.t8.settings;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.google.gson.Gson;
@@ -125,12 +126,53 @@ public class SettingChangeTest {
     }
 
     @Test
-    public void laBaseDuServeurNEstPasUnReglageDeLEcran() {
+    public void leServeurChoisiChangeLaBaseEtNePurgeRien() {
         final ModelSetting setting = new ModelSetting();
         setting.setUrlBase(enumUrlBase.beta);
 
         assertFalse(SettingChange.apply(setting, enumSetting.urlBase, enumUrlBase.alpha));
+        assertEquals(enumUrlBase.alpha, setting.getUrlBase());
 
-        assertEquals(enumUrlBase.beta, setting.getUrlBase());
+        assertFalse(SettingChange.apply(setting, enumSetting.urlBase, enumUrlBase.custom));
+        assertEquals(enumUrlBase.custom, setting.getUrlBase());
+        assertNull(setting.getCustomServer());
+    }
+
+    @Test
+    public void lAdresseDuServeurPersonnaliseEstGardeeRamenee() {
+        final ModelSetting setting = new ModelSetting();
+
+        SettingChange.apply(setting, enumSetting.customServer, "  HIF.exemple.org:443 ");
+
+        assertEquals("https://hif.exemple.org/", setting.getCustomServer());
+        assertEquals(enumUrlBase.byDefault(), setting.getUrlBase());
+    }
+
+    @Test
+    public void uneAdresseQuiNeSLitPasNEstJamaisGardee() {
+        final ModelSetting setting = new ModelSetting();
+        SettingChange.apply(setting, enumSetting.customServer, "hif.exemple.org");
+
+        for (String refused : new String[]{"http://hif.exemple.org", "ftp://x", "hif.exemple.org/chemin", "a@b",
+                "a b", "hif.exemple.org:0", "999.1.1.1"}) {
+            SettingChange.apply(setting, enumSetting.customServer, refused);
+            assertEquals(refused, "https://hif.exemple.org/", setting.getCustomServer());
+        }
+    }
+
+    @Test
+    public void uneAdresseVideEffaceLAdresse() {
+        final ModelSetting setting = new ModelSetting();
+        SettingChange.apply(setting, enumSetting.customServer, "hif.exemple.org");
+
+        SettingChange.apply(setting, enumSetting.customServer, "  ");
+
+        assertNull(setting.getCustomServer());
+    }
+
+    @Test
+    public void lAdresseDuServeurPersonnaliseAbsenteDuFichierNEstPasEcrite() {
+        // Gson n'écrit pas un champ nul : un fichier d'avant ce réglage garde exactement ses clés
+        assertFalse(json(new ModelSetting()).contains("customServer"));
     }
 }

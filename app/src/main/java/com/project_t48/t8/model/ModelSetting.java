@@ -39,6 +39,11 @@ public class ModelSetting {
     private int colorTheme = 0;
 
     private enumUrlBase urlBase = enumUrlBase.byDefault();
+    /**
+     * L'adresse du serveur de l'utilisateur, ramenée à {@code https://hôte[:port]/}, quand {@link #urlBase}
+     * vaut {@code custom}. Absente (donc non écrite dans le fichier) tant qu'il n'en a pas saisi.
+     */
+    private String customServer;
 
     /**
      * Les réglages par défaut d'un utilisateur qui n'a rien changé.
@@ -180,6 +185,15 @@ public class ModelSetting {
 
     public void setUrlBase(enumUrlBase urlBase) {
         this.urlBase = urlBase;
+    }
+
+    @androidx.annotation.Nullable
+    public String getCustomServer() {
+        return customServer;
+    }
+
+    public void setCustomServer(@androidx.annotation.Nullable String customServer) {
+        this.customServer = customServer;
     }
 
 }

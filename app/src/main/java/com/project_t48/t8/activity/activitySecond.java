@@ -269,11 +269,7 @@ public class activitySecond extends activityBase implements
 
     private void logout() {
         sessionLogout.run(this);
-        stopService(new Intent(this, serviceGroup.class));
-        stopService(new Intent(this, serviceStartWebSocket.class));
-        startActivity(new Intent(this, activityFirst.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-        finish();
+        sessionLogout.returnToLogin(this);
     }
 
     @Override

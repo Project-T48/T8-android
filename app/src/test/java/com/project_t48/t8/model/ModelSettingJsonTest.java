@@ -2,6 +2,7 @@ package com.project_t48.t8.model;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.google.gson.Gson;
@@ -137,6 +138,24 @@ public class ModelSettingJsonTest {
         assertTrue(setting.isAutoTime());
         assertEquals(300, setting.getTimeRefresh());
         assertEquals(enumUrlBase.byDefault(), setting.getUrlBase());
+    }
+
+    @Test
+    public void unServeurPersonnaliseSeRelitEtSeReecritIdentique() {
+        final String stored = "{\"urlBase\":\"custom\",\"customServer\":\"https://hif.exemple.org:8443/\"}";
+        final Gson gson = new Gson();
+
+        final ModelSetting setting = gson.fromJson(stored, ModelSetting.class);
+
+        assertEquals(enumUrlBase.custom, setting.getUrlBase());
+        assertEquals("https://hif.exemple.org:8443/", setting.getCustomServer());
+        assertEquals(json(stored).get("customServer"), json(gson.toJson(setting)).get("customServer"));
+        assertEquals(json(stored).get("urlBase"), json(gson.toJson(setting)).get("urlBase"));
+    }
+
+    @Test
+    public void unFichierSansAdresseSaisieNeLaPortePas() {
+        assertNull(new Gson().fromJson("{\"urlBase\":\"release\"}", ModelSetting.class).getCustomServer());
     }
 
     private static JsonObject json(String text) {

@@ -86,6 +86,7 @@ public class PreferencesXmlTest {
                     store.getInt(key, 0);
                     break;
                 case "ListPreference":
+                case "EditTextPreference":
                     store.getString(key, null);
                     break;
                 default:

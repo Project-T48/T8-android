@@ -62,4 +62,22 @@
 
     </PreferenceCategory>
 
+    <PreferenceCategory app:title="@string/setting_title_server">
+
+        <ListPreference
+            app:key="setting_server"
+            app:title="@string/setting_label_server"
+            app:dialogTitle="@string/setting_label_server"
+            app:entries="@array/setting_server_entries"
+            app:entryValues="@array/setting_server_values"
+            app:useSimpleSummaryProvider="true" />
+
+        <EditTextPreference
+            app:key="setting_server_custom"
+            app:title="@string/setting_label_server_custom"
+            app:dialogTitle="@string/setting_label_server_custom"
+            app:dialogMessage="@string/setting_server_custom_help" />
+
+    </PreferenceCategory>
+
 </PreferenceScreen>

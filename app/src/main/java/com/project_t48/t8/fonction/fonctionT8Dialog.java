@@ -847,6 +847,16 @@ public class fonctionT8Dialog extends AppCompatActivity {
      */
     public AlertDialog Popup_QuitteAction(@NonNull Activity activity, int titre_value, int message_value,
                                           int yes_value, int no_value, @Nullable BackListener backListener) {
+        return Popup_QuitteAction(activity, titre_value, context.getResources().getText(message_value), yes_value,
+                no_value, backListener);
+    }
+
+    /**
+     * Comme {@link #Popup_QuitteAction(Activity, int, int, int, int, BackListener)}, avec un message composé par
+     * l'appelant (celui qui porte l'adresse d'un serveur, par exemple).
+     */
+    public AlertDialog Popup_QuitteAction(@NonNull Activity activity, int titre_value, @NonNull CharSequence message_value,
+                                          int yes_value, int no_value, @Nullable BackListener backListener) {
 
         alertDialog = CreateDialogForPopupType(R.style.WindowAnimation_Glass, android.graphics.Color.TRANSPARENT, R.drawable.info, R.color.color_Cyan_Light, titre_value, null, false);
         viewotherlayout = vi.inflate(R.layout.content_block_back, layoutContentPopup, false);

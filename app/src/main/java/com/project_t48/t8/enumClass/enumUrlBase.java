@@ -10,7 +10,13 @@ public enum enumUrlBase {
 
     release("https://hif-beta.project-t48.com/"),
     beta("https://hif-alpha.project-t48.com/"),
-    alpha("https://hif-alpha.project-t48.com/");
+    alpha("https://hif-alpha.project-t48.com/"),
+    /**
+     * Un serveur HiF que l'utilisateur héberge lui-même : son adresse est saisie dans les réglages
+     * ({@code ModelSetting.customServer}), pas portée ici. Sa valeur est vide — ne jamais la lire pour appeler
+     * un serveur : passer par {@code ServerChoice.baseUrl}.
+     */
+    custom("");
 
     private static final HashMap<Object, Object> map = new HashMap<>();
 

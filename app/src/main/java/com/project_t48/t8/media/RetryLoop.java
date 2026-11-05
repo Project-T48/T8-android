@@ -42,6 +42,7 @@ public final class RetryLoop {
     private int retriesDone;
     private boolean started;
     private boolean finished;
+    private boolean givenUp;
     /** Bumped by every attempt and by {@link #cancel()}: a report from an older one is stale. */
     private int generation;
 
@@ -78,6 +79,7 @@ public final class RetryLoop {
         final long delay = policy.delayMillis(failure, retriesDone);
         if (delay == RetryPolicy.GIVE_UP) {
             finished = true;
+            givenUp = true;
             generation++;
             listener.onGiveUp(failure);
             return RetryPolicy.GIVE_UP;
@@ -108,6 +110,11 @@ public final class RetryLoop {
     /** True once the loop has succeeded, given up or been cancelled. */
     public boolean isFinished() {
         return finished;
+    }
+
+    /** True once the loop has stopped because no try was left (not for a success or a cancel). */
+    public boolean isGivenUp() {
+        return givenUp;
     }
 
     private void runAttempt() {

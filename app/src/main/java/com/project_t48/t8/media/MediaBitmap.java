@@ -65,7 +65,18 @@ public final class MediaBitmap {
         self[0] = new RetryLoop(RetryPolicy.STANDARD,
                 (task, delay) -> main.postDelayed(task, delay),
                 retriesDone -> attempt(context, path, widthPx, heightPx, stillWanted, callback, self[0]),
-                callback::onFailed);
+                new RetryLoop.Listener() {
+                    @Override
+                    public void onRetry(@NonNull MediaFailure failure, int retriesDone, long delayMillis) {
+                        MediaLog.retry("avatar/fond", failure, retriesDone, delayMillis);
+                    }
+
+                    @Override
+                    public void onGiveUp(@NonNull MediaFailure failure) {
+                        MediaLog.giveUp("avatar/fond", failure);
+                        callback.onFailed(failure);
+                    }
+                });
         self[0].start();
     }
 

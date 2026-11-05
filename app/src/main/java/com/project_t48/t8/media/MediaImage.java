@@ -55,7 +55,18 @@ public final class MediaImage {
         self[0] = new RetryLoop(RetryPolicy.STANDARD,
                 (task, delay) -> view.postDelayed(task, delay),
                 retriesDone -> attempt(view, path, widthPx, heightPx, retriesDone, self[0]),
-                failure -> view.setImageResource(R.drawable.media_image_404));
+                new RetryLoop.Listener() {
+                    @Override
+                    public void onRetry(@NonNull MediaFailure failure, int retriesDone, long delayMillis) {
+                        MediaLog.retry("image", failure, retriesDone, delayMillis);
+                    }
+
+                    @Override
+                    public void onGiveUp(@NonNull MediaFailure failure) {
+                        MediaLog.giveUp("image", failure);
+                        view.setImageResource(R.drawable.media_image_404);
+                    }
+                });
         view.setTag(R.id.media_image_loop, self[0]);
         self[0].start();
     }
@@ -66,6 +77,15 @@ public final class MediaImage {
     public static void clear(@NonNull ImageView view) {
         stopLoop(view);
         Glide.with(view.getContext().getApplicationContext()).clear(view);
+    }
+
+    /**
+     * Vrai si la dernière lecture de cette vue a été abandonnée après ses essais : la vue montre l'image
+     * « introuvable », et un toucher peut relancer la lecture avec {@link #show}.
+     */
+    public static boolean gaveUp(@NonNull ImageView view) {
+        final Object loop = view.getTag(R.id.media_image_loop);
+        return loop instanceof RetryLoop && ((RetryLoop) loop).isGivenUp();
     }
 
     private static void stopLoop(@NonNull ImageView view) {
@@ -85,7 +105,10 @@ public final class MediaImage {
         final Context context = view.getContext();
         final resourceLocation location = ResourceAccess.locate(context, path);
         if (MediaAccess.waitsForSession(context, location)) {
-            // no token yet: not worth a request that is bound to be refused
+            // No token yet: not worth a request that is bound to be refused. No request replaces the view's
+            // previous one here either, so one still under way for the row's former media would paint it
+            // over this one: it is cancelled.
+            if (retriesDone == 0) Glide.with(context.getApplicationContext()).clear(view);
             loop.failed(MediaFailure.TRANSIENT);
             return;
         }

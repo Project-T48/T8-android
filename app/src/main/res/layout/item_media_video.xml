@@ -27,6 +27,22 @@
         android:src="@drawable/media_sound"
         android:visibility="gone" />
 
+    <!-- Le nom du fichier d'un son : caché pour une vidéo. Au-dessus de la barre du lecteur, sous le bouton de lecture -->
+    <TextView
+        android:id="@+id/media_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="56dp"
+        android:ellipsize="middle"
+        android:gravity="center"
+        android:maxLines="1"
+        android:textColor="@android:color/white"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
     <ImageView
         android:id="@+id/media_play"
         android:layout_width="64dp"

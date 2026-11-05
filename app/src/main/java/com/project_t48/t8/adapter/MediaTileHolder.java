@@ -226,6 +226,19 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     /**
+     * Un toucher sur une vignette que {@link MediaImage} a abandonnée (l'image « introuvable » est montrée)
+     * relance sa lecture plutôt que d'ouvrir l'aperçu d'un média absent.
+     *
+     * @return vrai si la lecture a été relancée, faux si la vignette n'était pas abandonnée (le toucher garde
+     * son sens habituel)
+     */
+    public boolean retryThumbnail(@NonNull Context context, @Nullable String url, int widthPx, int heightPx) {
+        if (!MediaImage.gaveUp(thumb)) return false;
+        showRemoteThumbnail(context, url, widthPx, heightPx);
+        return true;
+    }
+
+    /**
      * La tuile rend sa vignette : la requête en cours et sa reprise s'arrêtent et le bitmap est libéré, la
      * ligne recyclée ne montre pas l'image d'une autre.
      */

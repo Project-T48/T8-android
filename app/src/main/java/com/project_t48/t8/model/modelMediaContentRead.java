@@ -148,6 +148,15 @@ public final class modelMediaContentRead {
     }
 
     /**
+     * Le nom du fichier : le dernier élément du chemin enregistré, tel quel (la tuile d'un son l'affiche).
+     */
+    @NonNull
+    public String getName() {
+        final int slash = url.lastIndexOf('/');
+        return slash >= 0 ? url.substring(slash + 1) : url;
+    }
+
+    /**
      * {@link #TYPE_IMAGE}, {@link #TYPE_SOUND} ou {@link #TYPE_VIDEO}.
      */
     public int getType() {

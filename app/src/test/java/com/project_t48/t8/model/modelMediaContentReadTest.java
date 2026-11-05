@@ -141,6 +141,15 @@ public class modelMediaContentReadTest {
     }
 
     @Test
+    public void lNomDuFichierEstLeDernierElementDuChemin() {
+        final List<modelMediaContentRead> reads = modelMediaContentRead.of(message(
+                media("voix 1.mp3", BASE + "voix 1.mp3", "mp3", enumRefMedia.simpleSound),
+                media("clip.mp4", "/storage/emulated/0/DCIM/clip.mp4", ".mp4", enumRefMedia.simpleVideo)));
+        assertEquals("voix 1.mp3", reads.get(0).getName());
+        assertEquals("clip.mp4", reads.get(1).getName());
+    }
+
+    @Test
     public void unSonDontLExtensionEstInconnueNEstPasAffiche() {
         // déclaré son, mais rien dans l'extension ne le confirme : le lecteur n'a pas à deviner
         assertTrue(modelMediaContentRead.of(message(

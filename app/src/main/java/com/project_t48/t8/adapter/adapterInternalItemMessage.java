@@ -27,6 +27,7 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.ResourceAccess;
 import com.project_t48.t8.media.MediaAccess;
 import com.project_t48.t8.media.MediaFailure;
+import com.project_t48.t8.media.MediaLog;
 import com.project_t48.t8.media.RetryLoop;
 import com.project_t48.t8.media.RetryPolicy;
 import com.project_t48.t8.model.modelMediaContentRead;
@@ -198,7 +199,10 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
             super(parent);
             describeThumb(R.string.message_media_image);
             setOnTileClick(v -> {
-                if (current != null) inflaterContentMedia.InterfaceInflaterContentMedia(current, itemView);
+                if (current == null) return;
+                // une image abandonnée après ses essais : le toucher la redemande
+                if (retryThumbnail(context, current.getUrl(), itemWidth, itemHeight)) return;
+                inflaterContentMedia.InterfaceInflaterContentMedia(current, itemView);
             });
         }
 
@@ -226,6 +230,11 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
         private final PlayerView playerView;
         private final View playIcon;
         private final TextView status;
+        /**
+         * Le nom du fichier d'un son ; caché pour une vidéo.
+         */
+        private final TextView name;
+        private final boolean sound;
         /**
          * Le lecteur de la ligne, présent seulement tant que la vidéo est lancée.
          */
@@ -260,7 +269,13 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
             playerView = layer.findViewById(R.id.media_player);
             playIcon = layer.findViewById(R.id.media_play);
             status = layer.findViewById(R.id.media_status);
-            if (sound) layer.findViewById(R.id.media_kind).setVisibility(View.VISIBLE);
+            name = layer.findViewById(R.id.media_name);
+            this.sound = sound;
+            if (sound) {
+                // le lecteur n'a pas d'image à montrer : la note et le nom du fichier disent ce qu'est la tuile
+                layer.findViewById(R.id.media_kind).setVisibility(View.VISIBLE);
+                name.setVisibility(View.VISIBLE);
+            }
             setOnTileClick(v -> startPlayer());
         }
 
@@ -269,6 +284,7 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
             super.bind(item);
             releasePlayer();
             status.setVisibility(View.GONE);
+            if (sound) name.setText(item.getName());
         }
 
         @Override
@@ -300,7 +316,18 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
             final RetryLoop started = new RetryLoop(RetryPolicy.STANDARD,
                     (task, delay) -> itemView.postDelayed(task, delay),
                     retriesDone -> play(),
-                    failure -> giveUp());
+                    new RetryLoop.Listener() {
+                        @Override
+                        public void onRetry(@NonNull MediaFailure failure, int retriesDone, long delayMillis) {
+                            MediaLog.retry(sound ? "son" : "vidéo", failure, retriesDone, delayMillis);
+                        }
+
+                        @Override
+                        public void onGiveUp(@NonNull MediaFailure failure) {
+                            MediaLog.giveUp(sound ? "son" : "vidéo", failure);
+                            giveUp();
+                        }
+                    });
             loop = started;
             started.start();
         }

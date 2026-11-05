@@ -223,6 +223,35 @@ public class RetryLoopTest {
     }
 
     @Test
+    public void onlyAnExhaustedLoopHasGivenUp() {
+        // abandonnée après ses essais : un toucher peut la relancer
+        final Probe exhausted = new Probe();
+        final FakeScheduler clock = new FakeScheduler();
+        final RetryLoop gone = loop(exhausted, clock, MediaFailure.TRANSIENT, MediaFailure.TRANSIENT,
+                MediaFailure.TRANSIENT, MediaFailure.TRANSIENT);
+        gone.start();
+        clock.runAll();
+        assertTrue(gone.isGivenUp());
+
+        // un succès, une annulation, un échec définitif : seul le dernier est un abandon
+        final Probe done = new Probe();
+        final RetryLoop ok = loop(done, new FakeScheduler(), (MediaFailure) null);
+        ok.start();
+        assertFalse(ok.isGivenUp());
+
+        final Probe cancelled = new Probe();
+        final RetryLoop stopped = loop(cancelled, new FakeScheduler());
+        stopped.start();
+        stopped.cancel();
+        assertFalse(stopped.isGivenUp());
+
+        final Probe missing = new Probe();
+        final RetryLoop notThere = loop(missing, new FakeScheduler(), MediaFailure.NOT_FOUND);
+        notThere.start();
+        assertTrue(notThere.isGivenUp());
+    }
+
+    @Test
     public void aLoopStartsOnce() {
         final Probe probe = new Probe();
         final FakeScheduler clock = new FakeScheduler();

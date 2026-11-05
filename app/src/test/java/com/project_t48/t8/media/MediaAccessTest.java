@@ -128,12 +128,43 @@ public class MediaAccessTest {
     }
 
     @Test
-    public void theVideoPlayerRetriesWithTheUnifiedPolicyAndDecidesOnTheClassifiedFailure() throws IOException {
+    public void thePlayerRetriesWithTheUnifiedPolicyAndDecidesOnTheClassifiedFailure() throws IOException {
         final String adapter = read(sources().resolve("adapter/adapterInternalItemMessage.java"));
 
         assertTrue(adapter.contains("MediaAccess.httpDataSource("));
         assertTrue(adapter.contains("MediaFailure.ofPlayback("));
         assertTrue(adapter.contains("new RetryLoop(RetryPolicy.STANDARD"));
         assertTrue(adapter.contains("MediaAccess.waitsForSession("));
+    }
+
+    @Test
+    public void aSoundIsPlayedByTheSamePlayerAsAVideo() throws IOException {
+        final String adapter = read(sources().resolve("adapter/adapterInternalItemMessage.java"));
+
+        // one holder for both: the same tries, the same HTTP source, the same release
+        assertTrue(adapter.contains("new itemPlayer(parent, false)"));
+        assertTrue(adapter.contains("new itemPlayer(parent, true)"));
+        assertTrue(adapter.contains("modelMediaContentRead.TYPE_SOUND"));
+    }
+
+    @Test
+    public void everyGlideRequestForAHifBitmapIsMadeByMediaImageOrMediaBitmap() throws IOException {
+        // the three loaders that used to build a request each, with no retry, now go through MediaBitmap
+        final List<String> builders = filesWithCode("setBackgroundGlide(");
+        assertEquals(List.of("MediaBitmap.java", "MediaImage.java", "fonctionCommonDownloadBitmap.java"),
+                builders.stream().sorted().collect(java.util.stream.Collectors.toList()));
+
+        for (String loader : new String[]{"fonction/UserAvatarLoader.java", "appelReseau/callDownloadImageUserWs.java",
+                "appelReseau/callDownloadImageUrl.java"}) {
+            assertTrue(loader, read(sources().resolve(loader)).contains("MediaBitmap.load("));
+        }
+    }
+
+    @Test
+    public void anAvatarThatTheServerCouldNotBeAskedForIsNotRememberedAsMissing() throws IOException {
+        // only a file the server says it does not have goes to the cache as the "missing" picture
+        for (String loader : new String[]{"fonction/UserAvatarLoader.java", "appelReseau/callDownloadImageUserWs.java"}) {
+            assertTrue(loader, read(sources().resolve(loader)).contains("failure == MediaFailure.NOT_FOUND"));
+        }
     }
 }

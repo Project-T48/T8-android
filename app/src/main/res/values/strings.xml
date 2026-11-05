@@ -56,6 +56,7 @@
     <string name="message_author_photo">Photo de l\'auteur du message</string>
     <string name="message_media_image">Image jointe au message</string>
     <string name="message_media_video_play">Lire la vidéo jointe au message</string>
+    <string name="message_media_sound_play">Écouter le son joint au message</string>
     <string name="message_media_unavailable">Média indisponible</string>
     <string name="chat_typing_indicator">Un membre écrit un message</string>
     <string name="group_tab_follow">Suivi</string>

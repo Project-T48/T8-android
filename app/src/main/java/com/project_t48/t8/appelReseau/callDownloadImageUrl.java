@@ -3,20 +3,24 @@ package com.project_t48.t8.appelReseau;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
-import android.graphics.drawable.Drawable;
 import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
-import com.bumptech.glide.request.target.CustomTarget;
-import com.bumptech.glide.request.transition.Transition;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
-import com.project_t48.t8.fonction.fonctionCommonDownloadBitmap;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
+import com.project_t48.t8.media.MediaBitmap;
+import com.project_t48.t8.media.MediaFailure;
 
 import org.jetbrains.annotations.NotNull;
 
 
+/**
+ * Pose une image du serveur de ressources en fond d'une vue (le fond d'un groupe). {@link MediaBitmap} la
+ * redemande si le réseau ou la session ne l'ont pas donnée ; seule l'absence du fichier, ou un échec
+ * qui ne passera pas, montre l'image « introuvable ».
+ */
 public class callDownloadImageUrl {
 
     @NonNull
@@ -46,38 +50,23 @@ public class callDownloadImageUrl {
     }
 
     private void load() {
-        fonctionCommonDownloadBitmap commonDownloadBitmap = new fonctionCommonDownloadBitmap(context);
-        fonctionModificationInterface fonctionModificationInterface = new fonctionModificationInterface(context, null);
-        final Bitmap[] bitmap = {null};
+        final fonctionModificationInterface fonctionModificationInterface = new fonctionModificationInterface(context, null);
 
-        commonDownloadBitmap.setBackgroundGlide(urlRelative).into(new CustomTarget<Bitmap>(Math.max(1, witch), Math.max(1, height)) {
+        MediaBitmap.load(context, urlRelative, Math.max(1, witch), Math.max(1, height), () -> true,
+                new MediaBitmap.Callback() {
+                    @Override
+                    public void onReady(@NonNull Bitmap bitmap) {
+                        show(fonctionModificationInterface.getResizedBitmap(bitmap, witch, height));
+                    }
 
-            @Override
-            public void onResourceReady(@NonNull Bitmap resource, @androidx.annotation.Nullable Transition<? super Bitmap> transition) {
-
-                bitmap[0] = fonctionModificationInterface.getResizedBitmap(resource, witch, height);
-                show(bitmap[0]);
-            }
-
-            @Override
-            public void onLoadFailed(@androidx.annotation.Nullable Drawable errorDrawable) {
-                super.onLoadFailed(errorDrawable);
-
-                if (errorDrawable != null) {
-                    bitmap[0] = fonctionModificationInterface.convertToBitmap(errorDrawable, witch, height);
-                    show(bitmap[0]);
-                }
-            }
-
-            @Override
-            public void onLoadCleared(@androidx.annotation.Nullable Drawable placeholder) {
-
-            }
-
-        });
+                    @Override
+                    public void onFailed(@NonNull MediaFailure failure) {
+                        show(MediaBitmap.missing(context, witch, height));
+                    }
+                });
     }
 
-    private void show(@androidx.annotation.Nullable Bitmap bitmap) {
+    private void show(@Nullable Bitmap bitmap) {
         if (bitmap == null) return;
 
         fonctionCallHandlerSecure.runOnUiThread(() -> view.setBackground(new BitmapDrawable(context.getResources(), bitmap)));

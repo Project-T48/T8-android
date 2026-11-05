@@ -129,12 +129,30 @@ public class modelMediaContentReadTest {
     }
 
     @Test
-    public void unSonNEstPasAffiche() {
+    public void unSonAUneTuileDeLecture() {
         final List<modelMediaContentRead> reads = modelMediaContentRead.of(message(
                 media("voix.mp3", BASE + "voix.mp3", "mp3", enumRefMedia.simpleSound),
                 media("photo.png", BASE + "photo.png", "png", enumRefMedia.simpleImage)));
-        assertEquals(1, reads.size());
-        assertEquals(BASE + "photo.png", reads.get(0).getUrl());
+        assertEquals(2, reads.size());
+        assertEquals(BASE + "voix.mp3", reads.get(0).getUrl());
+        assertEquals(modelMediaContentRead.TYPE_SOUND, reads.get(0).getType());
+        assertEquals(BASE + "photo.png", reads.get(1).getUrl());
+        assertEquals(modelMediaContentRead.TYPE_IMAGE, reads.get(1).getType());
+    }
+
+    @Test
+    public void unSonDontLExtensionEstInconnueNEstPasAffiche() {
+        // déclaré son, mais rien dans l'extension ne le confirme : le lecteur n'a pas à deviner
+        assertTrue(modelMediaContentRead.of(message(
+                media("voix.xyz", BASE + "voix.xyz", "xyz", enumRefMedia.simpleSound))).isEmpty());
+    }
+
+    @Test
+    public void lesTypesDeTuileSontDistincts() {
+        // chacun est aussi le type de vue de la liste : deux genres ne partagent pas une ligne recyclée
+        final int[] types = {modelMediaContentRead.TYPE_IMAGE, modelMediaContentRead.TYPE_SOUND,
+                modelMediaContentRead.TYPE_VIDEO};
+        assertEquals(3, java.util.Arrays.stream(types).distinct().count());
     }
 
     @Test

@@ -38,7 +38,7 @@ import java.util.Map;
 
 /**
  * Les médias d'un message, en liste horizontale dans sa ligne du chat : une image se charge à la
- * taille de l'écran, une vidéo ne démarre qu'au toucher.
+ * taille de l'écran, une vidéo ou un son ne démarre qu'au toucher.
  *
  * <p>La liste vient du message ({@link modelMediaContentRead#of}) ; les fichiers se lisent sur le
  * serveur de ressources, qui exige le jeton de session — Glide le porte déjà par
@@ -95,9 +95,10 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
     @Override
     public mediaHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         measure(parent);
-        final mediaHolder holder = viewType == modelMediaContentRead.TYPE_VIDEO
-                ? new itemVideo(parent)
-                : new itemImage(parent);
+        final mediaHolder holder;
+        if (viewType == modelMediaContentRead.TYPE_VIDEO) holder = new itemPlayer(parent, false);
+        else if (viewType == modelMediaContentRead.TYPE_SOUND) holder = new itemPlayer(parent, true);
+        else holder = new itemImage(parent);
         // seul le premier média remplit la liste : plusieurs, et le bord du suivant laisse deviner qu'on peut défiler
         if (itemsList.size() > 1) {
             holder.itemView.setLayoutParams(new RecyclerView.LayoutParams(itemWidth, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -216,10 +217,12 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
     }
 
     /**
-     * Une vidéo : un fond neutre et un bouton de lecture, puis un lecteur qui n'existe que le temps
-     * de la lecture.
+     * Une vidéo ou un son : un fond neutre et un bouton de lecture, puis un lecteur qui n'existe que le temps
+     * de la lecture. Le son passe par le même lecteur, les mêmes essais et la même source HTTP que la vidéo ;
+     * il ne s'en distingue que par une note affichée en permanence (le lecteur n'a pas d'image à montrer) et
+     * par la description de la tuile.
      */
-    private final class itemVideo extends mediaHolder {
+    private final class itemPlayer extends mediaHolder {
         private final PlayerView playerView;
         private final View playIcon;
         private final TextView status;
@@ -250,13 +253,14 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
             }
         };
 
-        itemVideo(@NonNull ViewGroup parent) {
+        itemPlayer(@NonNull ViewGroup parent, boolean sound) {
             super(parent);
-            describeTile(R.string.message_media_video_play);
+            describeTile(sound ? R.string.message_media_sound_play : R.string.message_media_video_play);
             final View layer = inflateVideoLayer();
             playerView = layer.findViewById(R.id.media_player);
             playIcon = layer.findViewById(R.id.media_play);
             status = layer.findViewById(R.id.media_status);
+            if (sound) layer.findViewById(R.id.media_kind).setVisibility(View.VISIBLE);
             setOnTileClick(v -> startPlayer());
         }
 

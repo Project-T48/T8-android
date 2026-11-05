@@ -162,7 +162,7 @@ public class MediaKindsTest {
     }
 
     @Test
-    public void aSoundHasNoTileWhateverKindTheMessageDeclares() {
+    public void aSoundGetsASoundTileWhateverKindTheMessageDeclares() {
         // declared as an image (the server's default for an extension it does not list), as a video, as a sound
         final List<modelMediaContentRead> reads = modelMediaContentRead.of(message(
                 media("a.flac", "flac", enumRefMedia.simpleImage),
@@ -171,8 +171,10 @@ public class MediaKindsTest {
                 media("d.mp3", "mp3", enumRefMedia.simpleImage),
                 media("e.png", "png", enumRefMedia.simpleImage)));
 
-        assertEquals(1, reads.size());
-        assertEquals(BASE + "e.png", reads.get(0).getUrl());
+        assertEquals(5, reads.size());
+        for (int i = 0; i < 4; i++) assertEquals(modelMediaContentRead.TYPE_SOUND, reads.get(i).getType());
+        assertEquals(BASE + "e.png", reads.get(4).getUrl());
+        assertEquals(modelMediaContentRead.TYPE_IMAGE, reads.get(4).getType());
     }
 
     @Test
@@ -182,8 +184,9 @@ public class MediaKindsTest {
                 media("clip.mov", "", enumRefMedia.simpleImage),
                 media("voice.opus", "", enumRefMedia.simpleImage)));
 
-        assertEquals(2, reads.size());
+        assertEquals(3, reads.size());
         assertEquals(modelMediaContentRead.TYPE_IMAGE, reads.get(0).getType());
         assertEquals(modelMediaContentRead.TYPE_VIDEO, reads.get(1).getType());
+        assertEquals(modelMediaContentRead.TYPE_SOUND, reads.get(2).getType());
     }
 }

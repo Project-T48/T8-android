@@ -33,6 +33,10 @@ public final class modelMediaContentRead {
      */
     public static final int TYPE_IMAGE = 3;
     /**
+     * Un son (mp3, flac, opus, amr...), lu par le même lecteur que la vidéo.
+     */
+    public static final int TYPE_SOUND = 4;
+    /**
      * Un média vidéo.
      */
     public static final int TYPE_VIDEO = 5;
@@ -40,12 +44,13 @@ public final class modelMediaContentRead {
     /**
      * Les médias à afficher dans la ligne d'un message, dans l'ordre du message.
      *
-     * <p>Un média sans nom ni adresse exploitable, ou qui n'est ni une image ni une vidéo, est écarté :
-     * la ligne n'affiche que ce qu'elle sait montrer. Le genre se tire de l'extension
+     * <p>Un média sans nom ni adresse exploitable, ou qui n'est ni une image, ni une vidéo, ni un son, est
+     * écarté : la ligne n'affiche que ce qu'elle sait montrer. Le genre se tire de l'extension
      * ({@link MediaKinds}), qui prime sur le genre déclaré : le serveur ne classe que quelques
-     * extensions (le reste lui vaut « image »). Un son (mp3, flac, opus, amr...) n'a pas de tuile, qu'il
-     * se déclare son ou non ; une image ou une vidéo que l'appareil ne sait pas décoder (HEIC avant Android
-     * 9, MOV...) garde sa tuile et montre l'image d'erreur ou l'erreur du lecteur.
+     * extensions (le reste lui vaut « image »). Un son (mp3, flac, opus, amr...) a sa tuile de lecture, qu'il
+     * se déclare son ou non ; un son déclaré dont l'extension est inconnue est écarté. Une image ou une vidéo
+     * que l'appareil ne sait pas décoder (HEIC avant Android 9, MOV...) garde sa tuile et montre l'image
+     * d'erreur ou l'erreur du lecteur.
      *
      * <p>L'historique d'un groupe rend l'adresse enregistrée par le serveur
      * ({@code RessourceUser/<idUser>/<dossier>/<nom>}). Un message annoncé en direct par le flux porte
@@ -66,15 +71,20 @@ public final class modelMediaContentRead {
 
             final String name = fileName(media);
             final String remote = remotePathOf(message, media, name);
+            if (remote == null) continue;
+
             final MediaKinds.Kind kind = MediaKinds.kindOf(extensionOf(media, name));
-            // un son reconnu à son extension : rien à montrer, quel que soit le genre annoncé
-            if (kind == MediaKinds.Kind.AUDIO) continue;
+            // un son reconnu à son extension a sa tuile, quel que soit le genre annoncé
+            if (kind == MediaKinds.Kind.AUDIO) {
+                reads.add(new modelMediaContentRead(remote, TYPE_SOUND));
+                continue;
+            }
 
             final boolean video = kind == MediaKinds.Kind.VIDEO
                     || (kind != MediaKinds.Kind.IMAGE && media.getMediaType() == enumRefMedia.simpleVideo);
             final boolean known = video || kind == MediaKinds.Kind.IMAGE;
-            // un son déclaré, ou un fichier dont on ne sait rien : rien à montrer
-            if (remote == null || (!known && media.getMediaType() == enumRefMedia.simpleSound)) continue;
+            // un son déclaré dont l'extension ne dit rien, ou un fichier dont on ne sait rien : rien à montrer
+            if (!known && media.getMediaType() == enumRefMedia.simpleSound) continue;
 
             reads.add(new modelMediaContentRead(remote, video ? TYPE_VIDEO : TYPE_IMAGE));
         }
@@ -138,7 +148,7 @@ public final class modelMediaContentRead {
     }
 
     /**
-     * {@link #TYPE_IMAGE} ou {@link #TYPE_VIDEO}.
+     * {@link #TYPE_IMAGE}, {@link #TYPE_SOUND} ou {@link #TYPE_VIDEO}.
      */
     public int getType() {
         return type;

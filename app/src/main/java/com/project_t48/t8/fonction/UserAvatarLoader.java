@@ -2,20 +2,14 @@ package com.project_t48.t8.fonction;
 
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.drawable.Drawable;
 import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.bumptech.glide.load.DataSource;
-import com.bumptech.glide.load.HttpException;
-import com.bumptech.glide.load.engine.GlideException;
-import com.bumptech.glide.request.RequestListener;
-import com.bumptech.glide.request.target.CustomTarget;
-import com.bumptech.glide.request.target.Target;
-import com.bumptech.glide.request.transition.Transition;
 import com.project_t48.t8.R;
+import com.project_t48.t8.media.MediaBitmap;
+import com.project_t48.t8.media.MediaFailure;
 import com.project_t48.t8.session.AvatarCache;
 import com.projectt48.T6.model.modelUserWs;
 
@@ -63,6 +57,9 @@ import java.lang.ref.WeakReference;
  *   <li>l'image d'erreur n'est rangée au cache que si le serveur répond « introuvable » (404 ou 410).
  *       Une coupure passagère l'y rangeait pour toute la durée du processus, et plus personne
  *       n'essayait de nouveau.</li>
+ *   <li>une photo que le réseau ou la session n'ont pas donnée est redemandée (1, 2 puis 4 s,
+ *       {@link MediaBitmap}) avant d'être déclarée absente ; la demande s'arrête si la vue a été
+ *       recyclée pour un autre utilisateur.</li>
  * </ul>
  *
  * <p>Hors de cette classe : la mise à jour des autres lignes d'un adaptateur à l'arrivée d'une
@@ -106,10 +103,10 @@ public final class UserAvatarLoader {
         final Context context = target.getContext();
         final int px = Math.max(1, fonctionModificationInterface.convertDpToPx(context, sizeDp));
         final Download download = new Download(avatars, target, idUser, px);
-        new fonctionCommonDownloadBitmap(context)
-                .setBackgroundGlide(user.getPhotoUser())
-                .listener(download.notFoundDetector())
-                .into(download);
+        // MediaBitmap redemande une photo que le réseau ou la session n'ont pas donnée (1, 2, 4 s), et
+        // abandonne si la vue a été recyclée pour un autre utilisateur entre-temps
+        MediaBitmap.load(context, user.getPhotoUser(), px, px,
+                () -> isStillWanted(download.view.get(), idUser), download);
     }
 
     /**
@@ -136,35 +133,18 @@ public final class UserAvatarLoader {
     }
 
     /**
-     * Vrai si le serveur a répondu « introuvable » : le seul échec qui est définitif.
-     */
-    private static boolean isNotFound(@Nullable GlideException e) {
-        if (e == null) return false;
-        for (Throwable cause : e.getRootCauses()) {
-            if (cause instanceof HttpException http
-                    && (http.getStatusCode() == 404 || http.getStatusCode() == 410)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
      * Une demande en cours. La vue n'est tenue que faiblement : la demande peut durer plus que
      * l'écran, et ne doit pas le retenir.
      */
-    private static final class Download extends CustomTarget<Bitmap> {
+    private static final class Download implements MediaBitmap.Callback {
 
         private final AvatarCache avatars;
-        private final WeakReference<ImageView> view;
+        final WeakReference<ImageView> view;
         private final Context appContext;
         private final String idUser;
         private final int px;
-        // vrai quand le serveur a répondu « introuvable » ; renseigné par le détecteur avant le rappel d'échec
-        private boolean notFound;
 
         Download(@NonNull AvatarCache avatars, @NonNull ImageView view, @NonNull String idUser, int px) {
-            super(px, px);
             this.avatars = avatars;
             this.view = new WeakReference<>(view);
             this.appContext = view.getContext().getApplicationContext();
@@ -172,27 +152,8 @@ public final class UserAvatarLoader {
             this.px = px;
         }
 
-        @NonNull
-        RequestListener<Bitmap> notFoundDetector() {
-            return new RequestListener<Bitmap>() {
-                @Override
-                public boolean onLoadFailed(@Nullable GlideException e, @Nullable Object model,
-                                            @NonNull Target<Bitmap> target, boolean isFirstResource) {
-                    notFound = isNotFound(e);
-                    return false;
-                }
-
-                @Override
-                public boolean onResourceReady(@NonNull Bitmap resource, @NonNull Object model,
-                                               Target<Bitmap> target, @NonNull DataSource dataSource,
-                                               boolean isFirstResource) {
-                    return false;
-                }
-            };
-        }
-
         @Override
-        public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
+        public void onReady(@NonNull Bitmap resource) {
             final Bitmap avatar = new fonctionModificationInterface(appContext, null).getResizedBitmap(resource, px, px);
             if (avatar == null) return;
             avatars.put(idUser, avatar);
@@ -200,18 +161,13 @@ public final class UserAvatarLoader {
         }
 
         @Override
-        public void onLoadFailed(@Nullable Drawable errorDrawable) {
-            super.onLoadFailed(errorDrawable);
-            if (errorDrawable == null) return;
-            final Bitmap fallback = new fonctionModificationInterface(appContext, null)
-                    .convertToBitmap(errorDrawable, px, px);
-            // l'image d'erreur n'est rangée que si le serveur a dit « introuvable »
-            if (notFound) avatars.put(idUser, fallback);
+        public void onFailed(@NonNull MediaFailure failure) {
+            final Bitmap fallback = MediaBitmap.missing(appContext, px, px);
+            if (fallback == null) return;
+            // l'image d'erreur n'est rangée que si le serveur a dit « introuvable » : un réseau qui manque
+            // ou une session refusée ne disent rien de la photo, et la ranger fermait la porte à une reprise
+            if (failure == MediaFailure.NOT_FOUND) avatars.put(idUser, fallback);
             display(fallback);
-        }
-
-        @Override
-        public void onLoadCleared(@Nullable Drawable placeholder) {
         }
 
         private void display(@NonNull Bitmap avatar) {

@@ -2,6 +2,16 @@ plugins {
     id 'com.android.application'
 }
 
+// Outils de contrôle, À LA DEMANDE : leurs bibliothèques ne sont pas dans le cache hors ligne tant qu'un premier
+// passage en ligne ne les y a pas mises, et une dépendance absente ferait échouer chaque build, même sans rien
+// contrôler. Une fois en cache, les mêmes commandes tournent avec --offline.
+//   .\gradlew.bat :app:testDebugUnitTest -Probolectric -Pcoverage
+// -Probolectric : Robolectric (tests qui ont besoin des vraies classes Android : adaptateurs, vues) et les tests de
+//                 src/testRobolectric ; sans lui ce dossier n'est pas compilé.
+// -Pcoverage    : JaCoCo sur les tests unitaires ; rapport : :app:createDebugUnitTestCoverageReport
+def withRobolectric = project.hasProperty('robolectric')
+def withCoverage = project.hasProperty('coverage')
+
 android {
     namespace 'com.project_t48.t8'
     compileSdk 37
@@ -51,6 +61,8 @@ android {
 
     buildTypes {
         debug {
+            // l'agent JaCoCo instrumente les classes : seulement sur demande (-Pcoverage)
+            enableUnitTestCoverage = withCoverage
             jniDebuggable true
             debuggable true
             // le serveur d'une installation qui n'a rien choisi (enumUrlBase.byDefault) : les essais
@@ -69,6 +81,25 @@ android {
     lint {
         abortOnError true
         checkReleaseBuilds false
+        // le rapport se lit sans ouvrir de navigateur : texte et XML à côté du HTML, sous app/build/reports/
+        // (lint-results-debug.txt, lint-results-debug.xml, lint-results-debug.html)
+        textReport true
+        xmlReport true
+        htmlReport true
+    }
+
+    testOptions {
+        unitTests {
+            // Robolectric lit les ressources et le manifeste fusionnés : seulement quand il est demandé
+            includeAndroidResources = withRobolectric
+        }
+    }
+
+    sourceSets {
+        test {
+            // les tests qui ne tournent que sous Robolectric : un autre dossier, compilé seulement avec lui
+            if (withRobolectric) java.srcDir 'src/testRobolectric/java'
+        }
     }
 }
 
@@ -126,6 +157,9 @@ dependencies {
     // Les tests qui tournent sur la JVM, sans appareil : les parties pures (formats, règles). Rien ici
     // ne remplace un essai sur appareil — une vue, une ressource ou Glide ne s'y exécutent pas.
     testImplementation 'junit:junit:4.13.2'
+    // Les vraies classes Android sur la JVM (un adaptateur qui annonce ses changements, une vue) : ce que les
+    // stubs de l'android.jar ne permettent pas (android.database.Observable y lève « not mocked »)
+    if (withRobolectric) testImplementation 'org.robolectric:robolectric:4.17'
 
     androidTestImplementation 'androidx.test.ext:junit:1.3.0'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'

@@ -15,6 +15,9 @@
   attendent un `lintDebug` complet. Le rapport complet reste dans -Out (lint-report.xml / .txt).
 
   Utilisation (PowerShell, depuis la racine de T8-android) :
+    # Gradle (pas le lint) doit tourner sous le JDK d'Android Studio, pas sous le JDK 27 : le Groovy de Gradle 9.6 ne
+    # sait pas relire un script de build avec des classes en version 71 (« Unsupported class file major version 71 »)
+    $env:JAVA_HOME = 'C:\Users\Administrateur\AppData\Local\Programs\Android Studio\jbr'
     .\gradlew.bat :app:compileDebugJavaWithJavac --offline   # une fois : le lint lit les classes compilées
     .\tools\lint-offline.ps1                                 # constats utiles
     .\tools\lint-offline.ps1 -All                            # tout, bruit compris

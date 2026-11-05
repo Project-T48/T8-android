@@ -8,7 +8,6 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.AnimationUtils;
 import android.widget.EditText;
 import android.widget.ImageView;
 
@@ -33,6 +32,7 @@ import com.project_t48.t8.fonction.fonctionProgressButton;
 import com.project_t48.t8.fonction.fonctionRounted;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fonction.Motion;
 import com.project_t48.t8.fragment.fragmentUploadImage;
 import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.enums.enumLength;
@@ -126,7 +126,7 @@ public class NewGroupFragment extends Fragment {
      */
     private void markMissing(@NonNull EditText field) {
         field.setError(getString(R.string.error_field_required));
-        field.startAnimation(AnimationUtils.loadAnimation(requireContext(), R.anim.vibration_text));
+        field.startAnimation(Motion.load(requireContext(), R.anim.vibration_text));
     }
 
     /**

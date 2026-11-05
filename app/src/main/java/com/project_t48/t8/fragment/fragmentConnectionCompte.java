@@ -5,7 +5,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.AnimationUtils;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
@@ -26,6 +25,7 @@ import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fonction.Motion;
 import com.projectt48.T6.model.modelUserExtra;
 
 public class fragmentConnectionCompte extends Fragment {
@@ -142,17 +142,17 @@ public class fragmentConnectionCompte extends Fragment {
                                 disposeProgressButton.Dispose();
                                 message.setText(messageErreur(raison));
                                 rootView.startAnimation(
-                                        AnimationUtils.loadAnimation(getActivity(), R.anim.vibration_ecran));
+                                        Motion.load(getActivity(), R.anim.vibration_ecran));
                             }
                         });
             } else {
                 if (identifiant_edit.getText().length() == 0) {
-                    identifiant_edit.startAnimation(AnimationUtils.loadAnimation(getActivity(), R.anim.vibration_text));
+                    identifiant_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
                 }
                 if (password_edit.getText().length() == 0 || password_edit.getText().length() < 8) {
-                    password_edit.startAnimation(AnimationUtils.loadAnimation(getActivity(), R.anim.vibration_text));
+                    password_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
                 }
-                rootView.startAnimation(AnimationUtils.loadAnimation(getActivity(), R.anim.vibration_ecran));
+                rootView.startAnimation(Motion.load(getActivity(), R.anim.vibration_ecran));
             }
 
         });

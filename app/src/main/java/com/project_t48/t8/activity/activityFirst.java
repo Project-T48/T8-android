@@ -6,7 +6,6 @@ import android.os.Bundle;
 import android.util.AndroidRuntimeException;
 import android.view.View;
 import android.view.WindowManager;
-import android.view.animation.AnimationUtils;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -25,6 +24,7 @@ import com.project_t48.t8.fonction.fonctionFirstActivityCallNetwork;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fonction.Motion;
 import com.project_t48.t8.fragment.fragmentScreenFirstConnection;
 import com.project_t48.t8.model.modelActualVersionModule;
 import com.project_t48.t8.session.ChatSession;
@@ -111,7 +111,7 @@ public class activityFirst extends activityBase implements fonctionFirstActivity
             finish();
             return true;
         }
-        logos.setAnimation(AnimationUtils.loadAnimation(this, R.anim.fromtop));
+        logos.setAnimation(Motion.load(this, R.anim.fromtop));
         getWindow().setFlags(67108864, 67108864);
         return false;
     }

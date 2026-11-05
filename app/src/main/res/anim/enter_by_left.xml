@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<set xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- La ligne d'un message d'un autre membre qui arrive : elle glisse depuis la gauche en un quart de seconde
+     (elle mettait 0,7 s, à chaque message). -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:interpolator/fast_out_slow_in">
     <alpha
-        android:duration="500"
+        android:duration="@integer/motion_short"
         android:fromAlpha="0.0"
         android:toAlpha="1.0" />
     <translate
-        android:duration="700"
+        android:duration="@integer/motion_medium"
         android:fromXDelta="-100%"
         android:toXDelta="0" />
 </set>

@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<set xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- L'avatar d'un message qui arrive : il apparaît (fondu). Elle faisait aussi le fondu inverse après deux
+     secondes, de sorte que l'avatar disparaissait puis revenait d'un coup. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:interpolator/fast_out_slow_in">
     <alpha
-        android:duration="2000"
+        android:duration="@integer/motion_long"
         android:fromAlpha="0"
-        android:toAlpha="1"></alpha>
-
-    <alpha
-        android:duration="2000"
-        android:fromAlpha="1"
-        android:startOffset="2000"
-        android:toAlpha="0"></alpha>
+        android:toAlpha="1" />
 </set>

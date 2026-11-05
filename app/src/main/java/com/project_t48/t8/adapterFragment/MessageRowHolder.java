@@ -1,8 +1,9 @@
 package com.project_t48.t8.adapterFragment;
 
 import android.content.Context;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
 import android.view.View;
-import android.view.animation.AnimationUtils;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -15,6 +16,7 @@ import com.project_t48.t8.fonction.TimeFormat;
 import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionDate;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fonction.Motion;
 import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUserWs;
@@ -150,7 +152,17 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
      * (AF-12). La ligne des médias ne l'appelle pas : son bandeau de texte garde la couleur du layout.
      */
     protected final void tintBubble() {
-        if (mine) fonctionUserPreferences.tintAccent(bubbleView);
+        if (!mine) return;
+        final Drawable background = bubbleView.getBackground();
+        if (background instanceof LayerDrawable) {
+            // la teinte ne touche que le remplissage : sur toute la bulle, elle effacerait le liseré
+            final Drawable fill = ((LayerDrawable) background.mutate()).findDrawableByLayerId(R.id.bubble_fill);
+            if (fill != null) {
+                fill.setTint(fonctionUserPreferences.getColorTheme());
+                return;
+            }
+        }
+        fonctionUserPreferences.tintAccent(bubbleView);
     }
 
     /**
@@ -167,7 +179,7 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
     protected final void playEnter(@NonNull modelMessageGroup item) {
         if (!item.isPlayAnimation()) return;
         item.setPlayAnimation(false);
-        lineView.setAnimation(AnimationUtils.loadAnimation(context, mine ? R.anim.enter_by_right : R.anim.enter_by_left));
-        avatarView.setAnimation(AnimationUtils.loadAnimation(context, R.anim.appearance));
+        lineView.setAnimation(Motion.load(context, mine ? R.anim.enter_by_right : R.anim.enter_by_left));
+        avatarView.setAnimation(Motion.load(context, R.anim.appearance));
     }
 }

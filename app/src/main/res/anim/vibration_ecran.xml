@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- La secousse d'un écran qui refuse (champ invalide, action refusée). Elle déplaçait tout l'écran jusqu'à un
+     quart de sa largeur ; elle ne va plus qu'à 6 %, avec le même rythme et le même retour à zéro (3 - 6 + 6 - 5
+     + 2 = 0). -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:fillAfter="true"
     android:interpolator="@android:anim/overshoot_interpolator">
@@ -7,33 +10,30 @@
         android:duration="50"
         android:fromXDelta="0%p"
         android:startOffset="100"
-        android:toXDelta="10%p" />
+        android:toXDelta="3%p" />
 
     <translate
         android:duration="110"
         android:fromXDelta="0%p"
         android:startOffset="150"
-        android:toXDelta="-25%p" />
-
+        android:toXDelta="-6%p" />
 
     <translate
         android:duration="120"
         android:fromXDelta="0%p"
         android:startOffset="260"
-        android:toXDelta="25%p" />
-
+        android:toXDelta="6%p" />
 
     <translate
         android:duration="130"
         android:fromXDelta="0%p"
         android:startOffset="380"
-        android:toXDelta="-20%p" />
-
+        android:toXDelta="-5%p" />
 
     <translate
         android:duration="140"
         android:fromXDelta="0%p"
         android:startOffset="510"
-        android:toXDelta="10%p" />
+        android:toXDelta="2%p" />
 
 </set>

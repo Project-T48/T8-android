@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Pas de transition : la fenêtre reste en place le temps que l'autre prenne la sienne
+     (overridePendingTransition). Un geste court suffit, c'était 400 ms d'attente sans rien voir. -->
 <set xmlns:android="http://schemas.android.com/apk/res/android">
     <translate
-        android:duration="@android:integer/config_mediumAnimTime"
+        android:duration="@integer/motion_short"
         android:fromYDelta="0"
         android:toYDelta="0" />
 </set>

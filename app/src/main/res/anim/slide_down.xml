@@ -1,11 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- L'écran principal s'ouvre en se dépliant depuis le haut (ActivityOptions.makeCustomAnimation). Elle gardait
+     fillAfter : une transition d'activité n'en a pas l'usage, et sur une vue il laissait l'état écrasé. -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
-    android:fillAfter="true">
-
+    android:interpolator="@android:interpolator/fast_out_slow_in">
     <scale
-        android:duration="500"
+        android:duration="@integer/motion_medium"
         android:fromXScale="1.0"
         android:fromYScale="0.0"
         android:toXScale="1.0"
         android:toYScale="1.0" />
-
 </set>

@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<set xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- Les logos de l'écran de démarrage descendent du haut : une seconde (c'était deux), qui ralentit en arrivant. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:interpolator/fast_out_slow_in">
     <translate
-        android:duration="2000"
+        android:duration="@integer/motion_intro"
         android:fromXDelta="0%p"
-        android:fromYDelta="-100%p" />
-
+        android:fromYDelta="-100%p"
+        android:toXDelta="0%p"
+        android:toYDelta="0%p" />
 </set>

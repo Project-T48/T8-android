@@ -1,12 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- L'écran de démarrage se replie vers le haut quand l'écran principal s'ouvre (voir slide_down). -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
-    android:fillAfter="true">
-
+    android:interpolator="@android:interpolator/fast_out_linear_in">
     <scale
-        android:duration="500"
+        android:duration="@integer/motion_medium"
         android:fromXScale="1.0"
         android:fromYScale="1.0"
-        android:interpolator="@android:anim/linear_interpolator"
         android:toXScale="1.0"
         android:toYScale="0.0" />
-
 </set>

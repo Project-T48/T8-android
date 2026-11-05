@@ -11,7 +11,6 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.AnimationUtils;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -35,6 +34,7 @@ import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
+import com.project_t48.t8.fonction.Motion;
 import com.project_t48.t8.service.serviceLinkAvatar;
 import com.projectt48.T6.model.modelUserExtra;
 import com.projectt48.T7.api.resources;
@@ -236,22 +236,22 @@ public class fragmentCreateCompte extends Fragment {
                 disposeProgressButton.Dispose();
                 if (!fonctionProtectedUser.isValidEmailAddress(identifiant_edit.getText().toString())) {
                     fonctionSnackBarService.make(getActivity(), getActivity().getString(R.string.error_email_invalid), Snackbar.LENGTH_LONG).show();
-                    identifiant_edit.startAnimation(AnimationUtils.loadAnimation(getActivity(), R.anim.vibration_text));
+                    identifiant_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
                 }
                 if (identifiant_edit.getText().length() == 0) {
-                    identifiant_edit.startAnimation(AnimationUtils.loadAnimation(getActivity(), R.anim.vibration_text));
+                    identifiant_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
                 }
                 if (password_edit.getText().length() == 0 || password_edit.getText().length() < 8) {
-                    password_edit.startAnimation(AnimationUtils.loadAnimation(getActivity(), R.anim.vibration_text));
+                    password_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
                 }
                 if (verification_edit.getText().length() == 0 || verification_edit.getText().length() < 8 || !password_edit.getText().toString().equals(verification_edit.getText().toString())) {
-                    verification_edit.startAnimation(AnimationUtils.loadAnimation(getActivity(), R.anim.vibration_text));
-                    password_edit.startAnimation(AnimationUtils.loadAnimation(getActivity(), R.anim.vibration_text));
+                    verification_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
+                    password_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
                 }
                 if (nom_edit.getText().length() == 0) {
-                    nom_edit.startAnimation(AnimationUtils.loadAnimation(getActivity(), R.anim.vibration_text));
+                    nom_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
                 }
-                rootView.findViewById(R.id.content_compte).startAnimation(AnimationUtils.loadAnimation(getActivity(), R.anim.vibration_ecran));
+                rootView.findViewById(R.id.content_compte).startAnimation(Motion.load(getActivity(), R.anim.vibration_ecran));
 
             }
 
@@ -365,7 +365,7 @@ public class fragmentCreateCompte extends Fragment {
     private void erreurCompte(int message) {
         disposeProgressButton.Dispose();
         fonctionSnackBarService.make(getActivity(), getActivity().getString(message), Snackbar.LENGTH_LONG).show();
-        identifiant_edit.startAnimation(AnimationUtils.loadAnimation(getActivity(), R.anim.vibration_text));
-        password_edit.startAnimation(AnimationUtils.loadAnimation(getActivity(), R.anim.vibration_text));
+        identifiant_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
+        password_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
     }
 }

@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<set xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- La sortie d'un écran (fragment) : il part vers la droite en accélérant. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:interpolator/fast_out_linear_in">
     <translate
-        android:duration="@android:integer/config_mediumAnimTime"
+        android:duration="@integer/motion_medium"
         android:fromXDelta="0%p"
-        android:interpolator="@android:anim/accelerate_interpolator"
-        android:toXDelta="100%p"></translate>
+        android:toXDelta="100%p" />
 </set>

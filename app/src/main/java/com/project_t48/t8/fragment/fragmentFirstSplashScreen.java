@@ -6,7 +6,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.Animation;
-import android.view.animation.AnimationUtils;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -17,6 +16,7 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.fonction.Motion;
 
 /**
  * The type Fragment first splash screen.
@@ -96,7 +96,7 @@ public class fragmentFirstSplashScreen extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         view = inflater.inflate(R.layout.fragment_splash_screen, container, false);
         layout = view.findViewById(R.id.Layout_FirstSplashScreen);
-        animation = AnimationUtils.loadAnimation(getContext(), R.anim.vibration_text);
+        animation = Motion.load(getContext(), R.anim.vibration_text);
         return view;
     }
 

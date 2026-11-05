@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<set xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- La ligne d'un message de l'utilisateur qui arrive : elle glisse depuis la droite (voir enter_by_left). -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:interpolator/fast_out_slow_in">
     <alpha
-        android:duration="500"
+        android:duration="@integer/motion_short"
         android:fromAlpha="0.0"
         android:toAlpha="1.0" />
     <translate
-        android:duration="700"
+        android:duration="@integer/motion_medium"
         android:fromXDelta="100%"
         android:toXDelta="0" />
 </set>

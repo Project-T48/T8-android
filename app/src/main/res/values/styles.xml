@@ -3,11 +3,11 @@
     <!-- Le thème de l'application : values/themes.xml et values-night/themes.xml. -->
 
     <!--
-        Le panneau des écrans et des dialogues : fond, marges et ombre. Les deux styles qui ne différaient
+        Le panneau des écrans et des dialogues : fond (verre léger), marges et ombre (une seule élévation, 4 dp). Les deux styles qui ne différaient
         que par l'élévation (12 dp contre 24 dp) n'en font plus qu'un ; ceux qui voulaient 24 dp la
         posent dans leur layout (RS-33). Les marges sont symétriques : Start/End ne changent rien en
         écriture de gauche à droite et suivent le sens de lecture sinon. Pas de teinte ici : c'est le
-        layout qui décide (backgroundTint en @color/t8_surface), car tous les panneaux ne sont pas teintés.
+        layout qui décide, et une teinte (backgroundTint) efface le verre et son liseré : un panneau n'est teinté que pour une couleur pleine.
     -->
     <style name="Widget.T8.Panel" parent="">
         <item name="android:background">@drawable/shadow_type1</item>
@@ -15,7 +15,7 @@
         <item name="android:layout_marginEnd">24dp</item>
         <item name="android:layout_marginTop">4dp</item>
         <item name="android:layout_marginBottom">16dp</item>
-        <item name="android:elevation">12dp</item>
+        <item name="android:elevation">@dimen/elevation_card</item>
     </style>
 
     <style name="Main_label">
@@ -23,10 +23,11 @@
         <item name="android:textAlignment">center</item>
     </style>
 
-    <!-- L'animation d'entrée et de sortie de la fenêtre d'un dialogue : ce n'est pas un thème (RS-33). -->
-    <style name="WindowAnimation.Slide" parent="">
-        <item name="android:windowEnterAnimation">@anim/slide_start</item>
-        <item name="android:windowExitAnimation">@anim/slide_end</item>
+    <!-- L'animation d'entrée et de sortie de la fenêtre d'un dialogue : un fondu et un très léger zoom, 150 ms.
+         Ce n'est pas un thème (RS-33). Le système y applique lui-même le réglage « Supprimer les animations ». -->
+    <style name="WindowAnimation.Glass" parent="">
+        <item name="android:windowEnterAnimation">@anim/glass_enter</item>
+        <item name="android:windowExitAnimation">@anim/glass_exit</item>
     </style>
 
     <style name="Menu_label">

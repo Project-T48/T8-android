@@ -198,6 +198,108 @@ public final class MessageListModel {
     }
 
     /**
+     * Remet à jour la liste du groupe affiché avec ce que le serveur en dit après une reprise du flux :
+     * les messages arrivés pendant la coupure s'ajoutent à la suite, dans l'ordre de leur date, et les
+     * messages déjà affichés prennent ce que le serveur sait de plus récent.
+     *
+     * <p>Pendant la coupure, le client n'a reçu aucune trame — un message, un vote, une modification —
+     * et le serveur ne rejoue rien. Le groupe affiché est donc relu en entier, comme le serveur le
+     * rend ({@code selectMessageOneGroup}), puis fusionné :
+     * <ul>
+     *   <li>un message inconnu entre à la suite, sans doublon ; le serveur ne range pas ses lignes, elles
+     *       sont triées par date ici ;</li>
+     *   <li>pour un message connu, les points ne baissent jamais (un vote est définitif), les
+     *       modifications ne reculent pas (la liste du serveur n'est reprise que si elle est plus longue),
+     *       et un vote de l'appelant, une fois donné, le reste ;</li>
+     *   <li>la ligne d'attente d'un rechargement disparaît, comme pour {@link #addAll} ; une ligne « il
+     *       écrit » dont le message définitif est dans la réponse est retirée — l'auteur a fini pendant la
+     *       coupure —, les autres restent et un message de même identifiant qu'elles n'est pas pris pour
+     *       un message affiché.</li>
+     * </ul>
+     * Un message supprimé pendant la coupure n'est pas retiré : la suppression est annoncée par le flux, et
+     * la liste du serveur ne dit pas à elle seule si une ligne locale est un envoi en cours.
+     *
+     * @return d'abord les lignes redessinées, puis l'insertion à la suite : les positions des premières ne
+     * bougent pas
+     */
+    @NonNull
+    public static List<Change> resume(@NonNull List<modelMessageGroup> list,
+                                      @NonNull List<modelMessageGroup> received) {
+        final List<Change> changes = new ArrayList<>();
+        synchronized (list) {
+            dropWaitRows(list, changes);
+
+            final Set<String> receivedIds = new HashSet<>();
+            for (modelMessageGroup message : received) {
+                if (message != null && message.getIdMessage() != null) receivedIds.add(message.getIdMessage());
+            }
+            // du dernier au premier : retirer une ligne ne décale que celles qui la suivent
+            for (int i = list.size() - 1; i >= 0; i--) {
+                final modelMessageGroup row = list.get(i);
+                if (row != null && row.getTagMessage() == presCallMessageWs && receivedIds.contains(row.getIdMessage())) {
+                    list.remove(i);
+                    changes.add(Change.removed(i));
+                }
+            }
+
+            final Map<String, Integer> positions = new HashMap<>();
+            for (int i = 0; i < list.size(); i++) {
+                final modelMessageGroup row = list.get(i);
+                if (row != null && row.getIdMessage() != null && row.getTagMessage() != presCallMessageWs) {
+                    positions.putIfAbsent(row.getIdMessage(), i);
+                }
+            }
+
+            final List<modelMessageGroup> fresh = new ArrayList<>();
+            final Set<String> seen = new HashSet<>();
+            for (modelMessageGroup message : received) {
+                if (message == null) continue;
+                final String id = message.getIdMessage();
+                if (id == null) {
+                    fresh.add(message);
+                    continue;
+                }
+                final Integer position = positions.get(id);
+                if (position == null) {
+                    if (seen.add(id)) fresh.add(message);
+                } else if (refreshKnown(list.get(position), message)) {
+                    changes.add(Change.changed(position));
+                }
+            }
+
+            if (!fresh.isEmpty()) {
+                fresh.sort(java.util.Comparator.comparingLong(modelMessageGroup::getDate));
+                final int start = list.size();
+                list.addAll(fresh);
+                changes.add(Change.inserted(start, fresh.size()));
+            }
+        }
+        return changes;
+    }
+
+    /**
+     * Reprend du message du serveur ce qui ne peut que progresser. Vrai si le message affiché a changé.
+     */
+    private static boolean refreshKnown(@NonNull modelMessageGroup shown, @NonNull modelMessageGroup server) {
+        boolean changed = false;
+        if (server.getPoints() > shown.getPoints()) {
+            shown.setPoints(server.getPoints());
+            changed = true;
+        }
+        if (server.isUserVoted() && !shown.isUserVoted()) {
+            shown.setUserVoted(true);
+            changed = true;
+        }
+        final int known = shown.getUpdates() == null ? 0 : shown.getUpdates().size();
+        final int latest = server.getUpdates() == null ? 0 : server.getUpdates().size();
+        if (latest > known) {
+            shown.setUpdates(new ArrayList<>(server.getUpdates()));
+            changed = true;
+        }
+        return changed;
+    }
+
+    /**
      * Range un message arrivé du flux, en tête ({@code reverseOrder}) ou à la suite. Voir la présence
      * d'appel dans la description de la classe.
      */

@@ -335,6 +335,35 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
+     * Fusionne dans la liste affichée ce que le serveur dit du groupe après une reprise du flux : les
+     * messages arrivés pendant la coupure, et les points ou modifications des messages déjà là. Voir
+     * {@link MessageListModel#resume}.
+     */
+    public void resume(@Nullable ArrayList<modelMessageGroup> received) {
+        if (received == null) return;
+        final String idGroup = currentIdGroup();
+        if (idGroup == null) return;
+
+        final ArrayList<modelMessageGroup> incoming = new ArrayList<>();
+        final LinkedHashSet<String> authors = new LinkedHashSet<>();
+        for (modelMessageGroup message : received) {
+            if (message == null) continue;
+            message.setObsolete(expiry.isObsolete(message.getDate(), message.getIdUser()));
+            incoming.add(message);
+            authors.add(message.getIdUser());
+        }
+        requestAuthors(authors);
+
+        // comme addAll : la liste et ses annonces changent d'un seul tenant, sur le fil d'affichage
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            final ArrayList<modelMessageGroup> list = session.groups().messages(idGroup);
+            if (list == null) return;
+            final List<MessageListModel.Change> changes = MessageListModel.resume(list, incoming);
+            if (idGroup.equals(currentIdGroup())) announce(changes);
+        });
+    }
+
+    /**
      * Remove user pres call.
      *
      * @param idUser the id user

@@ -31,6 +31,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.adapter.adapterNotificationWs;
+import com.project_t48.t8.adapter.MessageListAdapter;
 import com.project_t48.t8.adapter.adapterViewPagerGroupMessage;
 import com.project_t48.t8.fragment.fragmentGroup;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
@@ -76,6 +77,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * The type Service group.
@@ -102,6 +104,12 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         return thread;
     });
     private volatile boolean destroyed = false;
+
+    /**
+     * Le groupe qui était affiché quand le flux est revenu après une perte : rendu à l'écran, et relu, quand
+     * la réponse à l'inscription des groupes arrive. Vide hors reprise.
+     */
+    private final AtomicReference<String> resumeIdGroup = new AtomicReference<>();
 
     @Nullable
     private volatile bubbleMainChat bubbleMainChat;
@@ -612,9 +620,13 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             }
         });
 
-        final modelGroup first = bubble.getAdapterViewPagerGroupMessage().getItemFirst();
+        // après une perte, l'écran revient au groupe que l'utilisateur regardait, s'il est toujours suivi
+        final String resumed = resumeIdGroup.getAndSet(null);
+        final modelGroup back = resumed != null ? session.groups().get(resumed) : null;
+        final modelGroup first = back != null ? back : bubble.getAdapterViewPagerGroupMessage().getItemFirst();
         final ChatController view = bubble.getChat();
         if (first != null && view != null) view.displayGroup(first);
+        if (back != null) reloadDisplayedGroup(resumed);
     }
 
     private void onMessageChanged(@NonNull bubbleMainChat bubble, @NonNull String current,
@@ -840,8 +852,51 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     @Override
     public void onStreamRestored() {
         if (destroyed) return;
+        // les groupes ont été oubliés avec l'ancien flux : le groupe affiché se retient ici, avant que
+        // l'inscription ne le rende (la réponse remet l'écran sur le premier groupe sans cela)
+        final bubbleMainChat bubble = bubbleMainChat;
+        final ChatController view = bubble != null ? bubble.getChat() : null;
+        final modelGroup shown = view != null ? view.getCurrentGroup() : null;
+        resumeIdGroup.set(shown != null ? shown.getIdGroup() : null);
         start();
         newGroup();
+    }
+
+    /**
+     * Relit le groupe affiché après une reprise du flux : pendant la coupure le client n'a reçu ni message
+     * ni vote ni modification, et le serveur ne rejoue rien. La relecture est celle de tout chargement de
+     * messages ; sa fusion ajoute ce qui manque et reprend les points et les modifications
+     * ({@link com.project_t48.t8.chat.MessageListModel#resume}). Un échec ne coupe rien : la connexion vient de revenir, et
+     * l'écran garde ce que l'inscription lui a rendu.
+     */
+    private void reloadDisplayedGroup(@NonNull String idGroup) {
+        final ArrayList<String> idGroups = new ArrayList<>();
+        idGroups.add(idGroup);
+        new fonctionLoadMessages(T8Context.getAppContext(), idGroups, received -> {
+            final ArrayList<modelMessageGroup> messages = received.get(idGroup);
+            if (messages == null) return;
+            // sur l'exécuteur des événements : la fusion touche aux mêmes listes qu'eux
+            try {
+                wsEvents.execute(() -> {
+                    try {
+                        final bubbleMainChat bubble = bubbleMainChat;
+                        final ChatController view = bubble != null ? bubble.getChat() : null;
+                        final MessageListAdapter adapter = view != null && isDisplayedGroup(bubble, idGroup)
+                                ? view.getAdapter(null) : null;
+                        if (adapter != null) {
+                            adapter.resume(messages);
+                        } else if (session.groups().messages(idGroup) != null) {
+                            // le groupe n'est plus à l'écran : la liste se met à jour, l'écran la lira à l'ouverture
+                            mergeMessages(messages, new ArrayList<>(session.groups().messages(idGroup)), idGroup);
+                        }
+                    } catch (Exception e) {
+                        Log.e(TAG, "reprise du groupe " + idGroup + " : " + e, e);
+                    }
+                });
+            } catch (RejectedExecutionException ignored) {
+                // le service est arrêté
+            }
+        }, reason -> Log.w(TAG, "reprise : messages du groupe " + idGroup + " non rechargés : " + reason)).send();
     }
 
     @Override

@@ -63,6 +63,12 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         RELOAD, TEXT_OUT, TEXT_IN, MEDIA_OUT, MEDIA_IN, TYPING_OUT, TYPING_IN
     }
 
+    /**
+     * La charge utile d'un {@link #refreshRows()} : sa seule présence dit à RecyclerView de garder la ligne et de
+     * la lier de nouveau.
+     */
+    private static final Object ROWS_REFRESHED = Boolean.TRUE;
+
     private final Context context;
     /**
      * La session de chat : les messages du groupe, les profils des auteurs et leurs avatars.
@@ -297,6 +303,30 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
                 case CHANGED -> notifyItemChanged(change.position);
             }
         }
+    }
+
+    /**
+     * Toutes les lignes affichées se lient de nouveau, en place : ce que dit la liste n'a pas changé de rang ni
+     * de nombre, mais la façon de la montrer oui (une préférence du lecteur, par exemple). À appeler sur le fil
+     * d'affichage.
+     *
+     * <p>Le nombre annoncé est celui que l'adaptateur rend lui-même, comme dans {@link #announce}. Avec une
+     * charge utile, RecyclerView garde chaque ligne : sans elle, l'animation de changement créait une seconde
+     * ligne par ligne visible — pour une ligne à média, un second lecteur — le temps du fondu.
+     */
+    public void refreshRows() {
+        final int count = getItemCount();
+        if (count > 0) notifyItemRangeChanged(0, count, ROWS_REFRESHED);
+    }
+
+    /**
+     * La liste du groupe affiché a disparu de la session sans que l'adaptateur sache combien de lignes elle
+     * comptait : il n'y a pas de nombre exact à annoncer, donc tout est à redessiner. C'est le seul endroit où
+     * {@code notifyDataSetChanged} reste juste ; annoncer un retrait de {@code getItemCount()} lignes, ici nul,
+     * laisserait RecyclerView compter les lignes d'avant. À appeler sur le fil d'affichage.
+     */
+    public void listGone() {
+        notifyDataSetChanged();
     }
 
     /**

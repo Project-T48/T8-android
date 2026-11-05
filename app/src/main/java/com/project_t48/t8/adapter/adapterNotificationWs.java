@@ -130,8 +130,8 @@ public class adapterNotificationWs extends RecyclerView.Adapter<adapterNotificat
      * @param message the message
      */
     public void add(modelNotificationWs message) {
-        this.notificationWs.add(message);
-        notifyDataSetChanged();
+        // une seule ligne arrive, en bas : les autres ne sont pas redessinées
+        add(java.util.Collections.singletonList(message));
     }
 
     /**
@@ -140,8 +140,8 @@ public class adapterNotificationWs extends RecyclerView.Adapter<adapterNotificat
      * @param messages the messages
      */
     public void add(@NonNull List<modelNotificationWs> messages) {
-        this.notificationWs.addAll(messages);
-        notifyDataSetChanged();
+        final ListChanges.Range added = ListChanges.append(notificationWs, messages);
+        if (added != null) notifyItemRangeInserted(added.position(), added.count());
     }
 
     /**
@@ -150,8 +150,8 @@ public class adapterNotificationWs extends RecyclerView.Adapter<adapterNotificat
      * @param message the message
      */
     void remove(@NonNull List<modelNotificationWs> message) {
-        notificationWs.removeAll(message);
-        notifyDataSetChanged();
+        // toutes les occurrences, comme List.removeAll ; seules les plages retirées sont annoncées
+        ListChanges.announceRemoved(this, ListChanges.removeWhere(notificationWs, message::contains));
     }
 
     /**
@@ -160,8 +160,9 @@ public class adapterNotificationWs extends RecyclerView.Adapter<adapterNotificat
      * @param message the message
      */
     public void remove(modelNotificationWs message) {
-        notificationWs.remove(message);
-        notifyDataSetChanged();
+        // la première occurrence, comme List.remove ; une notification absente ne dit rien
+        final ListChanges.Range removed = ListChanges.removeFirst(notificationWs, message);
+        if (removed != null) notifyItemRemoved(removed.position());
     }
 
     /**

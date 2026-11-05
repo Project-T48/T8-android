@@ -409,7 +409,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         if (bubble == null) return;
 
         if (!isDisplayedGroup(bubble, group.getIdGroup())) {
-            bubble.getChat().removeAllMessage();
+            bubble.getChat().refreshMessages();
             bubble.getChat().displayGroup(group);
         }
 
@@ -556,8 +556,9 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 fonctionCallHandlerSecure.runOnUiThread(() -> {
                     final ChatController view = bubble.getChat();
                     final var adapter = view != null ? view.getAdapter(null) : null;
-                    // on notifie simplement que les preference ont changé
-                    if (adapter != null) adapter.notifyDataSetChanged();
+                    // la préférence change la façon de montrer les lignes, pas leur nombre : elles se lient de
+                    // nouveau en place
+                    if (adapter != null) adapter.refreshRows();
                 });
             }
         }
@@ -844,7 +845,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 if (!idList.contains(modelGroupSuivis.get(i).getIdGroup()))
                     idList.add(modelGroupSuivis.get(i).getIdGroup());
             }
-            if (bubble.getChat() != null) bubble.getChat().removeAllMessage();
+            if (bubble.getChat() != null) bubble.getChat().refreshMessages();
             webSocketHiF.sendMsgDisconnectGroup(idList);
         }
     }

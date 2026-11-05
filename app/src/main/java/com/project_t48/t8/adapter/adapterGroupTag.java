@@ -79,12 +79,13 @@ public class adapterGroupTag extends RecyclerView.Adapter<adapterGroupTag.MyView
      * l'itérateur, réveillé en parallèle de la boucle, lève une {@code ConcurrentModificationException}.
      *
      * <p>Le retrait se fait maintenant d'un bloc, et la notification part ensuite — l'index d'un
-     * élément déjà retiré ne veut plus rien dire.
+     * élément déjà retiré ne veut plus rien dire. Seules les plages retirées sont annoncées, de la dernière à
+     * la première ({@link ListChanges}) : les étiquettes gardées ne sont pas redessinées.
      */
     public void removeByList(@NonNull ArrayList<String> items) {
-        fonctionCallHandlerSecure.runOnUiThread(() -> {
-            if (list.retainAll(items)) notifyDataSetChanged();
-        });
+        final ArrayList<String> kept = new ArrayList<>(items);
+        fonctionCallHandlerSecure.runOnUiThread(() ->
+                ListChanges.announceRemoved(this, ListChanges.removeWhere(list, tag -> !kept.contains(tag))));
     }
 
     /**
@@ -101,10 +102,8 @@ public class adapterGroupTag extends RecyclerView.Adapter<adapterGroupTag.MyView
      * Remove all.
      */
     public void removeAll() {
-        fonctionCallHandlerSecure.runOnUiThread(() -> {
-            list.clear();
-            notifyDataSetChanged();
-        });
+        fonctionCallHandlerSecure.runOnUiThread(() ->
+                ListChanges.announceRemoved(this, ListChanges.removeEverything(list)));
     }
 
     /**

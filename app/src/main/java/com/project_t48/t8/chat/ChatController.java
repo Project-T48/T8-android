@@ -189,14 +189,15 @@ public class ChatController {
     }
 
     /**
-     * Remove all message.
+     * Les lignes affichées se lient de nouveau, en place. Cet appel s'appelait {@code removeAllMessage} et ne
+     * retirait rien : la liste du groupe reste telle quelle (la coupure du flux n'y touche pas, et l'ouverture
+     * d'un autre groupe repose l'adaptateur), seul l'affichage est rafraîchi.
      */
-    public void removeAllMessage() {
+    public void refreshMessages() {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             final MessageListAdapter messages = adapter;
-            if (messages != null) messages.notifyDataSetChanged();
+            if (messages != null) messages.refreshRows();
         });
-
     }
 
     /**
@@ -232,8 +233,10 @@ public class ChatController {
             if (wasShown) currentModelGroup = null;
             composer.onGroupDeleted(idGroup, wasShown);
 
-            // la liste du groupe affiché se lit vide : tout ce que RecyclerView montrait est à redessiner
-            if (wasShown) removeAllMessage();
+            // la liste du groupe affiché se lit vide : tout ce que RecyclerView montrait est à redessiner, et
+            // le nombre de lignes d'avant n'est plus connu (la session a déjà retiré le groupe)
+            final MessageListAdapter messages = adapter;
+            if (wasShown && messages != null) messages.listGone();
         });
     }
 

@@ -1,6 +1,7 @@
 package com.project_t48.t8.adapter;
 
 import android.content.Context;
+import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.ViewGroup;
@@ -61,8 +62,9 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
      */
     private static final int HEIGHT_DP = 250;
     /**
-     * How far a video must have played between two failures for a dropped connection to be tried again:
-     * a stream that stops as soon as it starts, every time, is given up instead of reconnecting for ever.
+     * How far a video must have played for its loop to count as a success, and so for a connection dropped
+     * later to start a new loop: a stream that stops as soon as it starts, every time, spends the tries of one
+     * loop (three retries) and is given up, instead of reconnecting for ever.
      */
     private static final long PROGRESS_MS = 1_000;
     /**
@@ -365,8 +367,8 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
             started.addListener(new Player.Listener() {
                 @Override
                 public void onPlaybackStateChanged(int state) {
-                    // the media is being read: what fails from now on is a new loop, with its own tries
-                    if (state == Player.STATE_READY && player == started) running.succeeded();
+                    // a clip shorter than PROGRESS_MS never reaches the position message below: its end is the proof
+                    if (state == Player.STATE_ENDED && player == started && !running.isFinished()) running.succeeded();
                 }
 
                 @Override
@@ -389,6 +391,15 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
                 }
             });
             started.setMediaItem(MediaItem.fromUri(location.url()), resumeAtMs);
+            // The loop is over once the media has PLAYED for PROGRESS_MS, not once the first frame is ready: a
+            // stream cut within that first second is a failure of this same series, retried after 1, 2, 4 s
+            // like any other (it used to be given up at once). What fails after it is a new loop.
+            started.createMessage((type, payload) -> {
+                        if (player == started && !running.isFinished()) running.succeeded();
+                    })
+                    .setLooper(Looper.getMainLooper())
+                    .setPosition(resumeAtMs + PROGRESS_MS)
+                    .send();
             playerView.setPlayer(started);
             playIcon.setVisibility(View.GONE);
             started.prepare();

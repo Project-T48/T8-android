@@ -137,6 +137,19 @@ public class MediaAccessTest {
         assertTrue(adapter.contains("MediaAccess.waitsForSession("));
     }
 
+    /**
+     * A stream cut within the first second of playing must spend the tries of its loop, not be given up: the loop
+     * succeeds when the media has played (a position message), never on the first ready frame.
+     */
+    @Test
+    public void thePlayerLoopSucceedsOnProgressNotOnTheFirstReadyFrame() throws IOException {
+        final String adapter = read(sources().resolve("adapter/adapterInternalItemMessage.java"));
+
+        assertTrue(adapter.contains(".setPosition(resumeAtMs + PROGRESS_MS)"));
+        assertFalse("succeeded() on STATE_READY gives a cut within the first second no retry",
+                adapter.contains("Player.STATE_READY"));
+    }
+
     @Test
     public void aSoundIsPlayedByTheSamePlayerAsAVideo() throws IOException {
         final String adapter = read(sources().resolve("adapter/adapterInternalItemMessage.java"));

@@ -70,7 +70,7 @@ public class ThemeColorsTest {
         EXPECTED.put("t8_glass_overlay", new String[]{"#EBFFFFFF", "#EB37474F"});
         // refonte du 2026-11-06 : liseré blanc à 30 % en clair, et les deux rôles de la bulle flottante
         EXPECTED.put("t8_glass_stroke", new String[]{"#4DFFFFFF", "#33FFFFFF"});
-        EXPECTED.put("t8_glass_bar_overlay", new String[]{"#59FFFFFF", "#CC37474F"});
+        EXPECTED.put("t8_glass_bar_overlay", new String[]{"#99FFFFFF", "#CC37474F"});
         EXPECTED.put("t8_glass_stroke_overlay", new String[]{"#80FFFFFF", "#4DFFFFFF"});
         EXPECTED.put("t8_bubble_own", new String[]{"#E6EF5350", "#E6FF9A94"});
         EXPECTED.put("t8_bubble_other", new String[]{"#E6FF5252", "#E6FF5252"});
@@ -78,7 +78,13 @@ public class ThemeColorsTest {
     }
 
     /** Les trois fonds de verre, du plus translucide au plus opaque : les écrans, les barres, la bulle flottante. */
-    private static final String[] GLASS = {"t8_glass", "t8_glass_bar", "t8_glass_overlay"};
+    private static final String[] GLASS = {"t8_glass", "t8_glass_bar", "t8_glass_overlay", "t8_glass_bar_overlay"};
+
+    /**
+     * Les textes posés sur un verre qui n'en porte pas d'autres : la barre de la bulle flottante (60 %) ne
+     * montre que les noms de groupe, dans la couleur de texte du thème.
+     */
+    private static final Map<String, String[]> TEXT_ON = Map.of("t8_glass_bar_overlay", new String[]{"t8_on_surface"});
 
     /** Ce que peut y avoir derrière un verre : le pire pour un texte sombre, le pire pour un texte clair. */
     private static final String[] BACKDROPS = {"#FFFFFF", "#000000"};
@@ -265,7 +271,7 @@ public class ThemeColorsTest {
             for (String glass : GLASS) {
                 for (String backdrop : BACKDROPS) {
                     final String surface = over(resolve(glass, own, palette), backdrop);
-                    for (String text : TEXT_BOTH) {
+                    for (String text : TEXT_ON.getOrDefault(glass, TEXT_BOTH)) {
                         final double ratio = contrast(resolve(text, own, palette), surface);
                         if (ratio < 4.5) weak.add(theme[0] + " : " + text + " sur " + glass + " devant " + backdrop + " : " + ratio);
                     }

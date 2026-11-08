@@ -1,12 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <!--
-    La ligne d'un groupe, pour tous les onglets. Dans l'onglet des groupes suivis, la ligne montre en
-    plus « purger » et « quitter » au-dessus de la carte ; ailleurs ces deux boutons restent masqués
-    et la carte remonte en haut de la ligne. L'aperçu du formulaire de création de groupe inclut aussi
-    ce layout.
+    La ligne d'un groupe, pour tous les onglets.
 -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/item_group"
     android:layout_width="match_parent"
@@ -14,150 +10,112 @@
     android:elevation="@dimen/elevation_card"
     android:paddingBottom="5dp">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/layout_group_item"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@drawable/shadow_type2">
+    <ImageButton
+        android:id="@+id/ButtonPurge"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="@drawable/restore_page"
+        android:backgroundTint="@color/logo_background"
+        android:contentDescription="@string/group_purge"
+        android:theme="@style/ThemeOverlay.T8.Button.Green"
+        android:visibility="gone"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
-        <ImageView
-            android:id="@+id/PhotoUser"
-            android:importantForAccessibility="no"
-            android:layout_width="50dp"
-            android:layout_height="50dp"
-            android:layout_marginTop="4dp"
-            app:layout_constraintBottom_toBottomOf="@+id/cardViewGroup"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHorizontal_bias="0.0"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="@+id/cardViewGroup" />
+    <ImageButton
+        android:id="@+id/buttonRemove"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="@drawable/exit_app"
+        android:backgroundTint="@color/color_Pink_Dark"
+        android:contentDescription="@string/group_leave"
+        android:theme="@style/ThemeOverlay.T8.Button.Pink"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
-        <ImageButton
-            android:id="@+id/ButtonPurge"
-            android:contentDescription="@string/group_purge"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/restore_page"
-            android:backgroundTint="@color/logo_background"
-            android:theme="@style/ThemeOverlay.T8.Button.Green"
-            android:visibility="gone"
-            app:layout_constraintBottom_toTopOf="@+id/cardViewGroup"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHorizontal_bias="0.006"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintVertical_bias="0.0" />
+    <ImageView
+        android:id="@+id/PhotoUser"
+        android:layout_width="50dp"
+        android:layout_height="50dp"
+        android:importantForAccessibility="no"
+        app:layout_constraintBottom_toBottomOf="@+id/cardViewGroup"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/cardViewGroup" />
 
-        <ImageButton
-            android:id="@+id/buttonRemove"
-            android:contentDescription="@string/group_leave"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="@drawable/exit_app"
-            android:backgroundTint="@color/color_Pink_Dark"
-            android:theme="@style/ThemeOverlay.T8.Button.Pink"
-            android:visibility="gone"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHorizontal_bias="1.0"
-            app:layout_constraintStart_toEndOf="@+id/ButtonPurge"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintVertical_bias="0.0" />
+    <androidx.cardview.widget.CardView
+        android:id="@+id/cardViewGroup"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="8dp"
+        app:cardBackgroundColor="@color/t8_surface"
+        app:cardCornerRadius="@dimen/radius_card"
+        app:cardElevation="@dimen/elevation_card"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@+id/PhotoUser"
+        app:layout_constraintTop_toBottomOf="@+id/buttonRemove"
+        app:layout_goneMarginTop="0dp">
 
-        <!-- 8 dp sous les boutons quand ils sont là, collée en haut quand ils sont masqués -->
-        <androidx.cardview.widget.CardView
-            app:cardCornerRadius="@dimen/radius_card"
-            android:id="@+id/cardViewGroup"
-            android:layout_width="0dp"
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="start"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="8dp"
-            android:layout_marginBottom="8dp"
-            app:cardBackgroundColor="@color/t8_surface"
-            app:cardElevation="@dimen/elevation_card"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@+id/PhotoUser"
-            app:layout_constraintTop_toBottomOf="@+id/buttonRemove"
-            app:layout_constraintVertical_bias="0.0"
-            app:layout_goneMarginTop="0dp">
+            android:padding="8dp">
 
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent">
+            <TextView
+                android:id="@+id/Date"
+                style="@style/info_message_chat"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textAlignment="textEnd"
+                android:textColor="@color/t8_text_secondary"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
 
-                <TextView
-                    android:id="@+id/Connected"
-                    style="@style/Widget.AppCompat.TextView.SpinnerItem"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginBottom="4dp"
-                    android:background="@drawable/shadow_type2"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/Date"
-                    app:layout_constraintVertical_bias="0.0" />
+            <TextView
+                android:id="@+id/Connected"
+                style="@style/Widget.AppCompat.TextView.SpinnerItem"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/shadow_type2"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/Date" />
 
-                <TextView
-                    android:id="@+id/Date"
-                    style="@style/info_message_chat"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:textAlignment="textEnd"
-                    android:textColor="@color/t8_text_secondary"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintHorizontal_bias="1.0"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintVertical_bias="0.0" />
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/tags"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_marginTop="4dp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/Connected" />
 
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/tags"
-                    android:layout_width="0dp"
-                    android:layout_height="36dp"
-                    android:layout_marginTop="4dp"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintHorizontal_bias="0.0"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/Connected"
-                    app:layout_constraintVertical_bias="1.0" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </androidx.cardview.widget.CardView>
 
-            </androidx.constraintlayout.widget.ConstraintLayout>
-        </androidx.cardview.widget.CardView>
+    <View
+        android:id="@+id/divider4"
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_marginTop="8dp"
+        android:background="@color/color_Blue_Grey_var_4"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@+id/PhotoUser"
+        app:layout_constraintTop_toBottomOf="@+id/cardViewGroup" />
 
-        <View
-            android:id="@+id/divider4"
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp"
-            android:background="@color/color_Blue_Grey_var_4"
-            app:layout_constraintBottom_toTopOf="@id/infoReportItemGroup"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHorizontal_bias="0.0"
-            app:layout_constraintStart_toEndOf="@+id/PhotoUser"
-            app:layout_constraintTop_toBottomOf="@+id/cardViewGroup"
-            app:layout_constraintVertical_bias="0.18" />
+    <TextView
+        android:id="@+id/infoReportItemGroup"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_solid_type1"
+        android:backgroundTint="@color/color_Red_Light"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/divider4" />
 
-        <TextView
-            android:id="@+id/infoReportItemGroup"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_solid_type1"
-            android:backgroundTint="@color/color_Red_Light"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintVertical_bias="1.0" />
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
-</FrameLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

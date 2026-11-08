@@ -68,7 +68,10 @@ public class ThemeColorsTest {
         EXPECTED.put("t8_glass", new String[]{"#CCFFFFFF", "#CC37474F"});
         EXPECTED.put("t8_glass_bar", new String[]{"#CCF5F5FF", "#CC37474F"});
         EXPECTED.put("t8_glass_overlay", new String[]{"#EBFFFFFF", "#EB37474F"});
-        EXPECTED.put("t8_glass_stroke", new String[]{"#1A263238", "#33FFFFFF"});
+        // refonte du 2026-11-06 : liseré blanc à 30 % en clair, et les deux rôles de la bulle flottante
+        EXPECTED.put("t8_glass_stroke", new String[]{"#4DFFFFFF", "#33FFFFFF"});
+        EXPECTED.put("t8_glass_bar_overlay", new String[]{"#59FFFFFF", "#CC37474F"});
+        EXPECTED.put("t8_glass_stroke_overlay", new String[]{"#80FFFFFF", "#4DFFFFFF"});
         EXPECTED.put("t8_bubble_own", new String[]{"#E6EF5350", "#E6FF9A94"});
         EXPECTED.put("t8_bubble_other", new String[]{"#E6FF5252", "#E6FF5252"});
         EXPECTED.put("t8_bubble_stroke", new String[]{"#4DFFFFFF", "#4DFFFFFF"});

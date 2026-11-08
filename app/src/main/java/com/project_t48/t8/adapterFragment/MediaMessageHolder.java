@@ -41,7 +41,7 @@ public final class MediaMessageHolder extends MessageRowHolder {
                               modelGroup currentGroup) {
         super(itemView, context, session, mine,
                 itemView.findViewById(R.id.layoutTime_for_media_content),
-                itemView.findViewById(R.id.layout_creator_for_media_content),
+                itemView,
                 itemView.findViewById(R.id.txtInfo_creator_for_media_content),
                 itemView.findViewById(mine ? R.id.image_message_creator_for_media_content
                         : R.id.image_message_friend_for_media_content),

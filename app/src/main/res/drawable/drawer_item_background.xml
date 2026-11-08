@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Le fond d'une entrée du tiroir : teinté quand elle est la page affichée. L'effet de toucher est
-     déjà celui de la ligne (foreground de NavigationMenuItemView). -->
+<!-- Le fond d'une entrée du tiroir : teinté quand elle est la page affichée. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_checked="true">
         <color android:color="@color/drawer_item_checked" />

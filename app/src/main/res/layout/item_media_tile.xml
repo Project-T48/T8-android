@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    La tuile d'un média, pour le sélecteur, les médias d'un message et les pièces jointes : une
-    vignette, et selon l'écran un badge (taille ou durée), le nom sous la vignette et l'avancement
-    d'un envoi. Ce qui est masqué ici s'allume dans MediaTileHolder, qui règle aussi la taille de la
-    carte, ses coins et son ombre : ces trois écrans n'ont pas la même.
+    La tuile d'un média.
 -->
 <androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/media_tile"

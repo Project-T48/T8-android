@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/popup_select_media"
     android:layout_width="match_parent"
@@ -20,4 +21,5 @@
         android:layout_height="match_parent"
         android:background="@drawable/shadow_type2"
         android:visibility="visible" />
+
 </LinearLayout>

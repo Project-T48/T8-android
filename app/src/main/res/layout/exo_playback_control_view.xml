@@ -19,13 +19,13 @@
 
         <ImageButton
             android:id="@id/exo_play"
-            android:contentDescription="@string/player_play"
-            style="@style/ExoMediaButton.Play" />
+            style="@style/ExoMediaButton.Play"
+            android:contentDescription="@string/player_play" />
 
         <ImageButton
             android:id="@id/exo_pause"
-            android:contentDescription="@string/player_pause"
-            style="@style/ExoMediaButton.Pause" />
+            style="@style/ExoMediaButton.Pause"
+            android:contentDescription="@string/player_pause" />
 
     </LinearLayout>
 

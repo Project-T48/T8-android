@@ -154,7 +154,7 @@ public class activitySecond extends activityBase implements
         setContentView(R.layout.activity_second_panel);
         final DrawerLayout root = findViewById(R.id.layoutSecondPanel);
         // le contenu s'écarte des barres, de l'encoche et du clavier ; le tiroir se tient à ses propres encarts
-        SystemBars.padContent(root, findViewById(R.id.linearLayout3));
+        SystemBars.padContent(root, findViewById(R.id.secondPanelContent));
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override

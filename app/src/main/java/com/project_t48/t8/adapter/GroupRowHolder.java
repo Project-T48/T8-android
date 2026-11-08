@@ -152,7 +152,7 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
         Views.setVisible(views.infoReportItemGroup, reportShown);
 
         views.itemGroup.setVisibility(View.VISIBLE);
-        views.layoutGroupItem.setVisibility(View.VISIBLE);
+        views.getRoot().setVisibility(View.VISIBLE);
         views.Connected.setText(item.getName());
         views.Date.setText(new fonctionDate(itemView.getContext()).convertMilisecond(item.getDate(), false));
 

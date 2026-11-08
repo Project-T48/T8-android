@@ -130,7 +130,7 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
         holder.ProgressBarPurchase.setEnabled(true);
         holder.ProgressBarPurchase.setClickable(true);
         holder.textViewInfoReward.setVisibility(View.VISIBLE);
-        holder.itemPost.setVisibility(View.GONE);
+        holder.itemPurchase.setVisibility(View.GONE);
 
         final fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent(), null);
         final modelCircle circle = circleRule.getModelForCircle(circlePurchase.getIdCircle());
@@ -173,8 +173,6 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
         } else {
             holder.textViewInfoReward.setVisibility(View.GONE);
             holder.ProgressBarPurchase.setVisibility(View.GONE);
-            holder.itemPost.setVisibility(View.VISIBLE);
-
             holder.itemPurchase.setVisibility(View.VISIBLE);
             holder.itemPurchase.setAdapter(new AdapterInternalPurchaseCircle(session, CompileModelItemPurchase(circle)));
         }
@@ -256,10 +254,6 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
          * The Button purchase.
          */
         ProgressBar ProgressBarPurchase;
-        /**
-         * The Item post.
-         */
-        ConstraintLayout itemPost;
 
         /**
          * The Item purchase.
@@ -276,7 +270,6 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
             textViewTitre = view.findViewById(R.id.circlePurchase);
             textViewInfoReward = view.findViewById(R.id.info_newReward_circlePurchase);
             ProgressBarPurchase = view.findViewById(R.id.progress_purchase_circle);
-            itemPost = view.findViewById(R.id.cardView_item_service);
             itemPurchase = view.findViewById(R.id.recyclerView_purchase_circle);
             // le layout manager ne change jamais : il est posé une fois, avant tout adaptateur
             itemPurchase.setLayoutManager(new LinearLayoutManager(view.getContext(), LinearLayoutManager.VERTICAL, false));

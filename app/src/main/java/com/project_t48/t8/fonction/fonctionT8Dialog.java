@@ -350,11 +350,10 @@ public class fonctionT8Dialog extends AppCompatActivity {
         display.getSize(size);
         int height = size.y;
 
-        ConstraintLayout mainLayout = view.findViewById(R.id.mainLayout);
-        ViewGroup.LayoutParams layoutParams = mainLayout.getLayoutParams();
-        layoutParams.width = size.x;
-        layoutParams.height = height - fonctionModificationInterface.convertDpToPx(context, 150);
-        mainLayout.setLayoutParams(layoutParams);
+        // le panneau est désormais la racine du layout (le LinearLayout qui l'enveloppait est parti) :
+        // c'est la fenêtre qui prend sa taille, la largeur de l'écran moins 150 dp de haut
+        popupWindow.setWidth(size.x);
+        popupWindow.setHeight(height - fonctionModificationInterface.convertDpToPx(context, 150));
 
         ViewPager2 vpPager = view.findViewById(R.id.view_pager_resume_public);
         LinearLayout dotContainer = view.findViewById(R.id.dotResumePublicContainer);
@@ -431,7 +430,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         assert vi != null;
         View customView = vi.inflate(R.layout.content_block_report, null);
 
-        LinearLayout parentLayout = customView.findViewById(R.id.parentReport);
+        ViewGroup parentLayout = customView.findViewById(R.id.parentReport);
         TextView warningReport = parentLayout.findViewById(R.id.warningReport);
         TextView infoReport = parentLayout.findViewById(R.id.infoReport);
         Button send = parentLayout.findViewById(R.id.validationReport);
@@ -708,7 +707,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
             }
         });
 
-        LinearLayout parentLayout = customView.findViewById(R.id.LayoutColor);
+        ViewGroup parentLayout = customView.findViewById(R.id.LayoutColor);
         ImageView triangle = customView.findViewById(R.id.triangleColor);
         RecyclerView gallery = parentLayout.findViewById(R.id.recyclerViewColor);
 

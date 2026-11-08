@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Le panneau de la bulle flottante : elle se pose sur d'autres applications, derrière lesquelles le verre
-     doit rester lisible : presque opaque (92 %). -->
+<!-- 
+    Panneau de la bulle flottante - Style Glassmorphism renforcé.
+-->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <solid android:color="@color/t8_glass_overlay" />
     <stroke
-        android:width="@dimen/stroke_glass"
-        android:color="@color/t8_glass_stroke" />
+        android:width="@dimen/stroke_glass_overlay"
+        android:color="@color/t8_glass_stroke_overlay" />
     <corners android:radius="@dimen/radius_panel" />
 </shape>

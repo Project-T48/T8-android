@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pour une teinte pleine posée par le layout sur une pastille (le compteur de la bulle flottante) : voir
-     bg_solid_type1. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- 
+    Pastille pleine modernisée.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
     <solid android:color="@color/t8_surface" />
     <corners android:radius="300dp" />
 </shape>

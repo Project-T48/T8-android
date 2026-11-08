@@ -27,5 +27,7 @@ http://developer.android.com/guide/topics/appwidgets/index.html#CreatingLayout
     <dimen name="elevation_card">4dp</dimen>
     <!-- le liseré clair qui borde une surface de verre -->
     <dimen name="stroke_glass">1dp</dimen>
+    <!-- celui, plus marqué, du panneau de la bulle flottante -->
+    <dimen name="stroke_glass_overlay">1.5dp</dimen>
 
 </resources>

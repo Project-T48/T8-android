@@ -11,6 +11,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.cardview.widget.CardView;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -293,7 +294,7 @@ public class adapterInflaterFragmentNew extends Fragment {
             /**
              * The Layout expense.
              */
-            LinearLayout layoutExpense;
+            CardView layoutExpense;
             RecyclerView listRelease;
 
             /**
@@ -308,7 +309,7 @@ public class adapterInflaterFragmentNew extends Fragment {
                 itemLine = itemView.findViewById(R.id.divider__new);
                 routed_image = itemView.findViewById(R.id.routed_image);
                 descriptif_courts = itemView.findViewById(R.id.descriptif_court_new);
-                layoutExpense = itemView.findViewById(R.id.layout_sub_info_new);
+                layoutExpense = itemView.findViewById(R.id.cardView_new_detail);
                 listRelease = itemView.findViewById(R.id.list_release);
                 listRelease.setLayoutManager(new LinearLayoutManager(context));
             }

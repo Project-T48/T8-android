@@ -48,6 +48,11 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
     private final fonctionDate dates;
 
     protected final TextView dayView;
+    /**
+     * La ligne entière, que l'on touche pour les informations du message et qui s'anime à l'arrivée.
+     * Depuis l'aplatissement des layouts c'est la racine de la ligne : le conteneur qui regroupait
+     * avatar, bulle, points et heure sous le séparateur de jour n'existe plus.
+     */
     protected final View lineView;
     protected final TextView infoView;
     protected final ImageView avatarView;
@@ -61,7 +66,7 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
     protected MessageRowHolder(@NonNull View itemView, @NonNull Context context, @NonNull ChatSession session,
                                boolean mine) {
         this(itemView, context, session, mine,
-                itemView.findViewById(R.id.message_day), itemView.findViewById(R.id.message_line),
+                itemView.findViewById(R.id.message_day), itemView,
                 itemView.findViewById(R.id.message_info), itemView.findViewById(R.id.message_avatar),
                 itemView.findViewById(R.id.message_bubble), itemView.findViewById(R.id.message_text),
                 itemView.findViewById(R.id.message_points));

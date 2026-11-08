@@ -1,70 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
     <androidx.cardview.widget.CardView
-        app:cardCornerRadius="@dimen/radius_card"
         android:id="@+id/cardView_item_service"
         style="@style/Widget.T8.Panel"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        app:cardCornerRadius="@dimen/radius_card"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <ScrollView
+        <androidx.core.widget.NestedScrollView
             android:id="@+id/scrollView7"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:paddingBottom="5dp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHorizontal_bias="0.0"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/triangle_Circle"
-            app:layout_constraintVertical_bias="0.0">
+            android:fillViewport="true">
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/layout_circle"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_margin="4dp"
+                android:layout_height="wrap_content"
                 android:elevation="15dp"
-                android:padding="15dp">
+                android:padding="16dp">
 
                 <TextView
                     android:id="@+id/label_info_circle_Bienvenue"
                     style="@style/Main_label"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginEnd="8dp"
                     android:background="@drawable/shadow_type2"
-                    tools:text="TextView"
-                    app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintHorizontal_bias="0.0"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintVertical_bias="0.0" />
+                    tools:text="TextView" />
 
                 <TextView
                     android:id="@+id/name_of_circle_label"
                     style="@style/Menu_label"
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginEnd="8dp"
-                    tools:text="TextView"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toStartOf="@+id/name_of_circle"
+                    android:layout_marginTop="12dp"
+                    app:layout_constraintBaseline_toBaselineOf="@+id/name_of_circle"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/label_info_circle_Bienvenue"
-                    app:layout_constraintVertical_bias="0.0" />
+                    tools:text="TextView" />
 
                 <TextView
                     android:id="@+id/name_of_circle"
@@ -72,104 +56,83 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_marginBottom="8dp"
+                    android:layout_marginTop="12dp"
                     android:background="@drawable/shadow_type2"
                     android:elevation="5dp"
-                    tools:text="TextView"
-                    app:layout_constraintBottom_toBottomOf="@+id/name_of_circle_label"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toEndOf="@+id/name_of_circle_label"
-                    app:layout_constraintTop_toTopOf="@+id/name_of_circle_label" />
+                    app:layout_constraintTop_toBottomOf="@+id/label_info_circle_Bienvenue"
+                    tools:text="TextView" />
 
                 <TextView
                     android:id="@+id/nb_point_user"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginTop="12dp"
                     android:background="@drawable/shadow_type2"
                     android:elevation="5dp"
                     android:paddingStart="16dp"
                     android:paddingEnd="16dp"
-                    tools:text="TextView"
-                    app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/name_of_circle_label"
-                    app:layout_constraintVertical_bias="0.0" />
+                    app:layout_constraintTop_toBottomOf="@+id/name_of_circle"
+                    tools:text="TextView" />
 
                 <TextView
                     android:id="@+id/label_avantage_circle"
                     style="@style/Menu_label"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginEnd="8dp"
-                    tools:text="TextView"
-                    app:layout_constraintBottom_toBottomOf="parent"
+                    android:layout_marginTop="12dp"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@+id/nb_point_user"
-                    app:layout_constraintVertical_bias="0.0" />
+                    tools:text="TextView" />
 
                 <TextView
                     android:id="@+id/avantage_circle"
                     style="@style/div_message_chat"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
                     android:layout_marginTop="8dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_marginBottom="8dp"
                     android:background="@drawable/shadow_type2"
                     android:elevation="5dp"
                     android:inputType="textLongMessage|textMultiLine"
-                    tools:text="TextView"
-                    app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@+id/label_avantage_circle"
-                    app:layout_constraintVertical_bias="0.0" />
+                    tools:text="TextView" />
 
                 <TextView
                     android:id="@+id/label_avantage_legacy_circle"
                     style="@style/Menu_label"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="9dp"
-                    android:layout_marginEnd="8dp"
-                    tools:text="TextView"
-                    app:layout_constraintBottom_toBottomOf="parent"
+                    android:layout_marginTop="12dp"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@+id/avantage_circle"
-                    app:layout_constraintVertical_bias="0.0" />
+                    tools:text="TextView" />
 
                 <TextView
                     android:id="@+id/avantage_legacy_circle"
                     style="@style/div_message_chat"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
                     android:layout_marginTop="8dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_marginBottom="8dp"
                     android:background="@drawable/shadow_type2"
                     android:elevation="5dp"
                     android:inputType="textLongMessage|textMultiLine"
-                    tools:text="TextView"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@+id/label_avantage_legacy_circle"
-                    app:layout_constraintVertical_bias="0.0" />
+                    tools:text="TextView" />
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 
-        </ScrollView>
+        </androidx.core.widget.NestedScrollView>
 
     </androidx.cardview.widget.CardView>
+
 </androidx.constraintlayout.widget.ConstraintLayout>

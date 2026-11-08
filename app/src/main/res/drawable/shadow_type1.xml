@@ -1,18 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    Le fond des panneaux : verre léger, sans flou. Le nom reste (une centaine d'usages) mais ce n'est plus une pile
-    de huit couches de contours noirs, que la teinte du layout effaçait : une seule forme, remplissage translucide
-    (t8_glass), liseré clair de 1 dp, angle de panneau. Un layout ne doit pas la teinter, sauf pour une teinte
-    pleine (voir bg_solid_type1).
-
-    Le rembourrage est celui que les sept couches donnaient (1 dp chacune, additionnés par LayerDrawable) : les
-    vues qui n'ont pas de padding à elles ne bougent pas. À vérifier à l'écran avec le reste.
--->
+<!-- Le fond des panneaux : style Glassmorphism moderne -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <size
         android:width="25dp"
-        android:height="25dp" /> <!-- définition d'une taille par défaut -->
+        android:height="25dp" />
     <padding
         android:bottom="7dp"
         android:left="7dp"

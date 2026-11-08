@@ -6,19 +6,38 @@
     android:background="@drawable/bg_panel"
     android:elevation="24dp">
 
+    <FrameLayout
+        android:id="@+id/layoutUserImageResume"
+        style="@style/Widget.T8.Panel"
+        android:layout_width="0dp"
+        android:layout_height="130dp"
+        android:elevation="12dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageView
+            android:id="@+id/imageView_user"
+            android:layout_width="100dp"
+            android:layout_height="100dp"
+            android:layout_gravity="center"
+            android:contentDescription="@string/profile_photo"
+            android:scaleType="centerCrop" />
+
+    </FrameLayout>
+
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/pager_user"
         android:layout_width="0dp"
         android:layout_height="0dp"
         app:layout_constraintBottom_toTopOf="@+id/tabLayout"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.0"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/layoutUserImageResume" />
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabLayout"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="50dp"
         android:layout_marginStart="4dp"
         android:layout_marginEnd="4dp"
@@ -27,33 +46,8 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="1.0"
         app:tabIndicatorColor="@color/t8_tab_accent"
         app:tabSelectedTextColor="@color/t8_tab_accent"
         app:tabTextAppearance="@style/other_label" />
-
-    <LinearLayout
-        android:id="@+id/layoutUserImageResume"
-        style="@style/Widget.T8.Panel"
-        android:layout_width="0dp"
-        android:layout_height="130dp"
-        android:elevation="12dp"
-        android:gravity="center"
-        android:orientation="horizontal"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.0">
-
-        <ImageView
-            android:id="@+id/imageView_user"
-            android:contentDescription="@string/profile_photo"
-            android:layout_width="100dp"
-            android:layout_height="100dp"
-            android:layout_gravity="center"
-            android:scaleType="centerCrop" />
-    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

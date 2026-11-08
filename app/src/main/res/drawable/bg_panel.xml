@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fond arrondi des panneaux : verre léger, sans flou. Remplissage translucide du thème
-     (blanc à 80 % en clair, bleu-gris à 80 % en sombre), liseré clair de 1 dp, angle de panneau. Un layout
-     ne doit pas le teinter : la teinte efface le liseré. -->
+<!-- 
+    Fond arrondi des panneaux - Style Glassmorphism moderne.
+-->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <solid android:color="@color/t8_glass" />

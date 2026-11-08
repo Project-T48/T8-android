@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- La bulle des autres membres : portait la surface du thème, que le layout teintait en rouge
-     (l'ancien color_friend_message). Elle porte maintenant son rouge (t8_bubble_other) elle-même : une teinte de layout
-     effacerait le liseré. -->
+<!-- La bulle des autres membres avec contour Glassmorphic -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <solid android:color="@color/t8_bubble_other" />

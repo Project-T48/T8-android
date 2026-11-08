@@ -126,7 +126,7 @@ public class GlassResourcesTest {
     public void lesFormesDeVerreLisentLeursAnglesEtLeurLisereDansLesJetons() throws IOException {
         // 300 dp : la pastille, dont l'angle est « tout le rayon possible », pas une valeur de design
         final Pattern literal = Pattern.compile("android:(?:radius|topLeftRadius|topRightRadius|bottomLeftRadius|bottomRightRadius)=\"(?!300dp\")[0-9.]+dp\"");
-        final Pattern strokeWidth = Pattern.compile("<stroke[^>]*android:width=\"(?!@dimen/stroke_glass\")[^\"]*\"", Pattern.DOTALL);
+        final Pattern strokeWidth = Pattern.compile("<stroke[^>]*android:width=\"(?!@dimen/stroke_glass(?:_overlay)?\")[^\"]*\"", Pattern.DOTALL);
         final List<String> found = new ArrayList<>();
 
         for (String name : SHAPES) {
@@ -179,7 +179,7 @@ public class GlassResourcesTest {
         for (String name : new String[]{"shadow_type1", "shadow_type2", "shadow_type3", "bg_panel", "bg_bar",
                 "bg_panel_overlay", "bg_bar_overlay"}) {
             final String text = read(res().resolve("drawable").resolve(name + ".xml"));
-            assertTrue(name + " remplit avec t8_glass*", Pattern.compile("<solid android:color=\"@color/t8_glass(?:_bar|_overlay)?\"").matcher(text).find());
+            assertTrue(name + " remplit avec t8_glass*", Pattern.compile("<solid android:color=\"@color/t8_glass(?:_bar|_overlay|_bar_overlay)?\"").matcher(text).find());
             assertTrue(name + " a un liseré", text.contains("@color/t8_glass_stroke"));
         }
     }

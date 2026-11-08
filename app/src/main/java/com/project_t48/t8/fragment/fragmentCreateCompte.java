@@ -14,7 +14,6 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
-import android.widget.Switch;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -22,6 +21,7 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterViewPagerConnectionCreationCompte;
@@ -66,7 +66,7 @@ public class fragmentCreateCompte extends Fragment {
     private EditText verification_edit;
     private EditText date_edit;
     private ImageView photo_edit;
-    private Switch switchRead_13_circle;
+    private MaterialSwitch switchRead_13_circle;
     private boolean read_13_cercle;
     /**
      * La date de naissance choisie, en millisecondes ; 0 tant qu'aucune n'est choisie.

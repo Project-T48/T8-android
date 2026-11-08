@@ -38,17 +38,22 @@
         Le verre léger (sans flou) : des surfaces translucides bordées d'un liseré clair. Chaque rôle existe dans
         values-night (ThemeColorsTest) et le texte posé dessus garde 4,5:1 au moins, sur le fond de la fenêtre
         comme sur un fond blanc ou noir derrière le verre.
-        - t8_glass : le fond des panneaux, des listes et des zones de saisie, à 80 %
+        - t8_glass : le fond des panneaux, des listes et des zones de saisie, à 80 % : à 20 % (essai de la refonte du 2026-11-06) le texte
+          ne se lisait plus devant une image sombre
         - t8_glass_bar : le fond des barres arrondies (onglets, pastilles), à 80 %
         - t8_glass_overlay : la bulle flottante, qui se pose sur d'autres applications : presque opaque, 92 %
-        - t8_glass_stroke : le liseré de 1 dp
+        - t8_glass_bar_overlay : la barre de la bulle flottante, blanc à 35 %
+        - t8_glass_stroke : le liseré de 1 dp, blanc à 30 %
+        - t8_glass_stroke_overlay : le liseré plus marqué de la bulle flottante, blanc à 50 %
         - t8_bubble_own / t8_bubble_other : les bulles de message, à 90 %, texte noir dessus
         - t8_bubble_stroke : le liseré des bulles, clair sur le rouge
     -->
     <color name="t8_glass">#CCFFFFFF</color>
     <color name="t8_glass_bar">#CCF5F5FF</color>
     <color name="t8_glass_overlay">#EBFFFFFF</color>
-    <color name="t8_glass_stroke">#1A263238</color>
+    <color name="t8_glass_bar_overlay">#59FFFFFF</color>
+    <color name="t8_glass_stroke">#4DFFFFFF</color>
+    <color name="t8_glass_stroke_overlay">#80FFFFFF</color>
     <color name="t8_bubble_own">#E6EF5350</color>
     <color name="t8_bubble_other">#E6FF5252</color>
     <color name="t8_bubble_stroke">#4DFFFFFF</color>

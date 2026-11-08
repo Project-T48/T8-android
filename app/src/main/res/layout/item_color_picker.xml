@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:cardview="http://schemas.android.com/apk/res-auto"
-
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/cardview_color_picker_id"
     android:layout_width="75dp"
@@ -21,10 +19,12 @@
 
         <ImageView
             android:id="@+id/checkColor"
-            android:contentDescription="@string/color_selected"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:contentDescription="@string/color_selected"
             cardview:srcCompat="@drawable/check"
             tools:visibility="gone" />
+
     </androidx.cardview.widget.CardView>
+
 </androidx.cardview.widget.CardView>

@@ -30,7 +30,9 @@
     <color name="t8_glass">#CC37474F</color>
     <color name="t8_glass_bar">#CC37474F</color>
     <color name="t8_glass_overlay">#EB37474F</color>
+    <color name="t8_glass_bar_overlay">#CC37474F</color>
     <color name="t8_glass_stroke">#33FFFFFF</color>
+    <color name="t8_glass_stroke_overlay">#4DFFFFFF</color>
     <!-- la bulle de l'utilisateur : le rouge d'accent du sombre (#FF9A94), à 90 % ; celle des autres garde son
          rouge, qui tient déjà la nuit sous un texte noir -->
     <color name="t8_bubble_own">#E6FF9A94</color>

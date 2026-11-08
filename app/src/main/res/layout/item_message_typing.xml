@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    L'indicateur « écrit » d'une ligne de présence : quatre carrés qui rebondissent, dessinés par la
-    vue (elle remplace la page web qu'une WebView chargeait dans chaque bulle). Sa taille est celle de
-    l'animation ; ses marges viennent de la souche message_typing_stub des lignes de message.
+    L'indicateur « écrit » d'une ligne de présence.
 -->
 <com.project_t48.t8.fonction.TypingIndicatorView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/message_typing"

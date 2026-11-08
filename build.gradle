@@ -1,7 +1,7 @@
 // Les dépôts et la version du plugin sont déclarés dans settings.gradle : ce fichier ne fait plus
 // que rendre le plugin disponible aux modules.
 plugins {
-    id 'com.android.application' version '9.4.0' apply false
+    id 'com.android.application' version '9.5.1' apply false
 }
 
 tasks.register('clean', Delete) {

@@ -20,13 +20,11 @@ import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Display;
-import android.view.TextureView;
 import android.view.View;
 import android.view.ViewAnimationUtils;
 import android.view.ViewTreeObserver;
 import android.view.WindowManager;
 import android.view.animation.AccelerateDecelerateInterpolator;
-import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
@@ -34,6 +32,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.camera.view.PreviewView;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -49,9 +48,7 @@ import com.google.android.material.tabs.TabLayout;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.activity.activityFirst;
-import com.project_t48.t8.camera.cameraPartCommon;
-import com.project_t48.t8.camera.cameraPartPhoto;
-import com.project_t48.t8.camera.cameraPartVideo;
+import com.project_t48.t8.camera.CameraCapture;
 import com.project_t48.t8.enumClass.enumFlashCamera;
 import com.project_t48.t8.interfaces.interfaceCircleAnimFinish;
 
@@ -62,7 +59,7 @@ import java.util.Objects;
 /**
  * The type Fonction modification interface.
  */
-public class fonctionModificationInterface implements cameraPartPhoto.CameraResult, cameraPartVideo.VideoResult {
+public class fonctionModificationInterface implements CameraCapture.Result {
     /**
      * The Context.
      */
@@ -116,9 +113,9 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
      */
     private boolean startingVideo = false;
     /**
-     * The Fonction capture camera.
+     * La caméra du panneau.
      */
-    private cameraPartPhoto fonctionCaptureCamera;
+    private CameraCapture cameraCapture;
 
     /**
      * Instantiates a new Fonction modification interface.
@@ -273,22 +270,19 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
 
         root = parent.findViewById(R.id.include_camera);
         close = root.findViewById(R.id.close_camera);
-        FrameLayout frameRoot = root.findViewById(R.id.font_texture_view);
         ImageButton MainAction = root.findViewById(R.id.selected_media_button);
         ImageButton other_media_button = root.findViewById(R.id.other_media_button);
         ImageButton other_media_position = root.findViewById(R.id.selected_media_button_return);
         other_media_position.setBackground(context.getDrawable(R.drawable.camera_front));
         ImageButton other_media_flash = root.findViewById(R.id.selected_media_buttonlight);
-        TextureView fonctionCircularCamera = frameRoot.findViewById(R.id.TextureCamera);
-        TextView timeRecord = frameRoot.findViewById(R.id.action_text);
-        cameraPartCommon common = new cameraPartCommon(context, fonctionCircularCamera);
-        fonctionCaptureCamera = new cameraPartPhoto(common, this);
-        cameraPartVideo captureVideo = new cameraPartVideo(common, this);
+        PreviewView preview = root.findViewById(R.id.camera_preview);
+        TextView timeRecord = root.findViewById(R.id.action_text);
+        cameraCapture = new CameraCapture(context, preview, this);
 
         timeRecord.setTextColor(context.getResources().getColor(R.color.color_Blue_Grey_var_4, null));
         timeRecord.setText(context.getResources().getString(R.string.camera_fonction_capture));
 
-        root.findViewById(R.id.font_texture_view).setAlpha(1);
+        root.findViewById(R.id.camera_header).setAlpha(1);
         Display display = null;
         WindowManager windowManager =
                 (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
@@ -316,14 +310,12 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
         // La fermeture complète, par le bouton « fermer », à la disparition de l'écran ou quand le
         // système reprend la caméra.
         final Runnable shutDown = () -> {
-            fonctionCaptureCamera.closeCamera();
-            captureVideo.closeVideo();
-            common.closeDevice();
+            cameraCapture.close();
             photoMode.run();
         };
         final View overlay = root;
         final View closeButton = close;
-        common.setOnLost(() -> {
+        cameraCapture.setOnLost(() -> {
             final boolean shown = overlay.isShown();
             shutDown.run();
             overlay.setVisibility(View.GONE);
@@ -356,19 +348,15 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
         });
         MainAction.setOnClickListener(v -> {
             if (!referenceAction) {
-                try {
-                    fonctionCaptureCamera.takePicture();
-                } catch (Exception ignored) {
-                    ignored.printStackTrace();
-                }
+                cameraCapture.takePicture();
             } else {
                 if (!VideoTurn) {
                     // un second appui avant la réponse ne relance rien, et n'annonce pas d'échec
                     if (startingVideo) return;
                     startingVideo = true;
-                    // la session de capture se configure sur le fil de la caméra : l'écran ne passe en
-                    // enregistrement que lorsque l'enregistreur tourne vraiment
-                    captureVideo.startRecordingVideo(started -> fonctionCallHandlerSecure.runOnUiThread(() -> {
+                    // l'écran ne passe en enregistrement que lorsque l'enregistreur tourne vraiment ;
+                    // la réponse arrive sur le fil d'affichage
+                    cameraCapture.startRecordingVideo(started -> {
                         startingVideo = false;
                         if (started) {
                             MainAction.setBackground(context.getDrawable(R.drawable.rec));
@@ -379,9 +367,9 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
                             fonctionSnackBarService.make(context, context.getString(R.string.camera_record_failed),
                                     Snackbar.LENGTH_SHORT).show();
                         }
-                    }));
+                    });
                 } else {
-                    captureVideo.stopRecordingVideo();
+                    cameraCapture.stopRecordingVideo();
                     MainAction.setBackground(context.getResources().getDrawable(R.drawable.videocam, null));
                     VideoTurn = false;
                 }
@@ -393,15 +381,13 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
                     timeRecord.setText(context.getResources().getString(R.string.camera_fonction_video));
                     MainAction.setBackground(context.getDrawable(R.drawable.videocam));
                     other_media_button.setBackground(context.getDrawable(R.drawable.camera_alt));
-                    fonctionCaptureCamera.closeCamera();
-                    captureVideo.openVideo();
+                    cameraCapture.open(true);
                     referenceAction = true;
                 } else {
                     timeRecord.setText(context.getResources().getString(R.string.camera_fonction_capture));
                     MainAction.setBackground(context.getDrawable(R.drawable.camera_alt));
                     other_media_button.setBackground(context.getDrawable(R.drawable.videocam));
-                    captureVideo.closeVideo();
-                    fonctionCaptureCamera.openCamera();
+                    cameraCapture.open(false);
                     referenceAction = false;
                 }
             });
@@ -423,23 +409,15 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
                 case off -> R.drawable.flash_off;
             };
             other_media_flash.setBackground(context.getDrawable(icon));
-            common.setFlash(flashCamera);
+            cameraCapture.setFlash(flashCamera);
         });
 
         other_media_position.setOnClickListener(v -> {
-            // en mode vidéo c'est la caméra de la vidéo qu'on change : rouvrir celle de la photo
-            // ouvrirait un second aperçu par-dessus
-            if (!frontCamera) {
-                other_media_position.setBackground(context.getDrawable(R.drawable.camera_front));
-                if (referenceAction) captureVideo.setCameraBack(frontCamera);
-                else fonctionCaptureCamera.setCameraBack(frontCamera);
-                frontCamera = true;
-            } else {
-                other_media_position.setBackground(context.getDrawable(R.drawable.camera_rear));
-                if (referenceAction) captureVideo.setCameraBack(frontCamera);
-                else fonctionCaptureCamera.setCameraBack(frontCamera);
-                frontCamera = false;
-            }
+            // la caméra garde son mode (photo ou vidéo) ; pendant un enregistrement le changement
+            // attend la fin de la vidéo
+            if (!cameraCapture.setCameraBack(frontCamera)) return;
+            frontCamera = !frontCamera;
+            other_media_position.setBackground(context.getDrawable(frontCamera ? R.drawable.camera_front : R.drawable.camera_rear));
         });
 
         viewParentListener.setOnClickListener(v -> {
@@ -447,7 +425,7 @@ public class fonctionModificationInterface implements cameraPartPhoto.CameraResu
                 root.setVisibility(View.VISIBLE);
                 close.setVisibility(View.VISIBLE);
                 playCircleAnimation(root, root.getBackground(), null, true,
-                        true, () -> fonctionCaptureCamera.openCamera());
+                        true, () -> cameraCapture.open(false));
 
             }
         });

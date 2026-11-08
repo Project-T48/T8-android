@@ -3,6 +3,7 @@ package com.project_t48.t8.client;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 
@@ -12,11 +13,15 @@ import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
 import com.project_t48.t8.webSocket.webSocketHiF;
+import com.projectt48.T7.api.clientT7;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * La déconnexion volontaire de l'utilisateur.
  *
- * <p>Elle ferme le flux, efface le jeton de session par la déconnexion de T7 — qui garde le jeton
+ * <p>Elle ferme le flux, efface les jetons de session et de renouvellement par la déconnexion de T7 — qui garde le jeton
  * d'appareil, lequel désigne l'appareil et non une session —, puis efface ce que T8 tient de
  * secret : la clé privée du flux et les clés des groupes. L'identité courante est oubliée, de sorte
  * que le prochain lancement passe par l'écran de connexion.
@@ -32,18 +37,41 @@ import com.project_t48.t8.webSocket.webSocketHiF;
  * <p>Une remise à zéro complète, jeton d'appareil compris, est celle de
  * {@link fonctionUserPreferences#removeAllPreferences(Context)}.
  *
- * <p>Le réseau n'est pas touché : T7 ne fait que vider son stockage local (le jeton n'est pas révoqué
- * côté serveur). L'appel peut donc se faire depuis le fil d'affichage ; les effacements lourds partent
- * sur un autre fil.
+ * <p>Le serveur oublie aussi la session et son jeton de renouvellement ({@code revokeSession}), sur un fil à
+ * part : l'appel peut donc se faire depuis le fil d'affichage, comme les effacements lourds qui partent eux
+ * aussi sur un autre fil.
  */
 public final class sessionLogout {
 
     private sessionLogout() {
     }
 
+    /** Le fil des révocations : la déconnexion part du fil d'affichage, la révocation est un appel réseau. */
+    private static final ExecutorService revoker = Executors.newSingleThreadExecutor(runnable -> {
+        final Thread thread = new Thread(runnable, "t8Revoke");
+        thread.setDaemon(true);
+        return thread;
+    });
+
     public static void run(@NonNull Context context) {
+        // le client du serveur qui a émis les jetons, pris avant tout : après un changement de serveur, le réglage
+        // désigne déjà le suivant, à qui ces jetons ne doivent jamais être envoyés
+        final clientT7 client = t8Client.get(context);
+        final sessionStorageAndroid storage = new sessionStorageAndroid(context);
+        final String sessionToken = storage.sessionToken();
+        final String renewalToken = storage.renewalToken();
+
         webSocketHiF.stop();
-        t8Client.get(context).accounts().logout();
+        client.accounts().logout();
+        // sans cela, une copie du jeton de renouvellement resterait valable jusqu'à son échéance. Un échec (réseau
+        // coupé) n'empêche pas la déconnexion locale, déjà faite
+        revoker.execute(() -> {
+            try {
+                client.accounts().revoke(sessionToken, renewalToken);
+            } catch (RuntimeException e) {
+                Log.w("sessionLogout", "révocation sur le serveur : " + e);
+            }
+        });
         fonctionUserPreferences.purgeSecrets();
         fonctionUserPreferences.setIdUserCurrent(null);
         T8Context.session().clear();

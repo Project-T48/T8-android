@@ -30,6 +30,7 @@ import com.projectt48.T6.model.modelMedia;
 import com.projectt48.T6.model.modelMediaSend;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T7.api.resources;
+import com.projectt48.T7.records.renewalOutcome;
 import com.projectt48.T7.records.uploadResult;
 
 import java.io.File;
@@ -551,15 +552,20 @@ public class serviceUploadFile extends Worker {
     }
 
     /**
-     * The server no longer knows the session (401). T7 forgets such a token and the application goes
-     * back to the login screen; the upload does the same, then waits for the next attempt, by which
-     * time the user has logged in again.
+     * The server no longer knows the session (401). T7 first tries to re-open it with the renewal token (the
+     * server restarted, or the session expired): when that works the upload simply goes again with the new
+     * token, the user sees nothing. Only when it cannot be re-opened does the application go back to the login
+     * screen; the upload then waits for the next attempt, by which time the user has logged in again.
      *
-     * <p>The token is cleared only if it is still the one that was sent: a login that already
-     * replaced it must not be undone.
+     * <p>Runs on the upload's worker thread: the renewal is a network call. T7 renews once for every caller
+     * that was refused the same token, and the token is cleared only if it is still the one that was sent: a
+     * login that already replaced it must not be undone.
      */
     private void sessionLost(@NonNull String sentToken) {
         final Context context = getApplicationContext();
+        final renewalOutcome outcome = t8Client.get(context).accounts().renew(sentToken);
+        // re-opened, or the server could not say: the retry decides, the user is not sent to the login screen
+        if (outcome == renewalOutcome.RENEWED || outcome == renewalOutcome.UNAVAILABLE) return;
         final sessionStorageAndroid storage = new sessionStorageAndroid(context);
         if (sentToken.equals(storage.sessionToken())) storage.sessionToken(null);
         sessionExpiry.handle(context);

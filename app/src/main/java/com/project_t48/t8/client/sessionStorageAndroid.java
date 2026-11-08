@@ -38,6 +38,8 @@ public final class sessionStorageAndroid implements sessionStorage {
     private static final String FILE = "t7-session";
     private static final String KEY_SESSION = "sessionToken";
     private static final String KEY_DEVICE = "deviceToken";
+    /** Le jeton qui rouvre une session perdue sans mot de passe : le plus durable des trois, chiffré comme eux. */
+    private static final String KEY_RENEWAL = "renewalToken";
 
     private static final ConcurrentHashMap<String, String> memory = new ConcurrentHashMap<>();
 
@@ -52,8 +54,8 @@ public final class sessionStorageAndroid implements sessionStorage {
     }
 
     /**
-     * Efface les deux jetons, en mémoire comme sur disque : le jeton de session et celui de
-     * l'appareil. Pour une déconnexion, T7 n'efface que le premier ; ceci sert à la remise à zéro.
+     * Efface les trois jetons, en mémoire comme sur disque : le jeton de session, celui de renouvellement et
+     * celui de l'appareil. Pour une déconnexion, T7 garde le dernier ; ceci sert à la remise à zéro.
      */
     public static void clear(@NonNull Context context) {
         memory.clear();
@@ -80,6 +82,17 @@ public final class sessionStorageAndroid implements sessionStorage {
     @Override
     public void deviceToken(@Nullable String token) {
         write(KEY_DEVICE, token);
+    }
+
+    @Override
+    @Nullable
+    public String renewalToken() {
+        return read(KEY_RENEWAL);
+    }
+
+    @Override
+    public void renewalToken(@Nullable String token) {
+        write(KEY_RENEWAL, token);
     }
 
     @Nullable

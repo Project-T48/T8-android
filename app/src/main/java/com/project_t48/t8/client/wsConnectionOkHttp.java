@@ -84,6 +84,12 @@ public final class wsConnectionOkHttp implements wsConnection {
             public void onFailure(@NonNull WebSocket webSocket, @NonNull Throwable cause,
                                   @Nullable Response response) {
                 open.set(false);
+                // le serveur a répondu au handshake par un code au lieu d'ouvrir (401 : session inconnue après un
+                // redémarrage) : T7 doit le savoir pour rouvrir la session avant la tentative suivante
+                if (response != null && response.code() != 101) {
+                    listener.onError(new wsConnection.refused(response.code()));
+                    return;
+                }
                 listener.onError(cause);
             }
         });

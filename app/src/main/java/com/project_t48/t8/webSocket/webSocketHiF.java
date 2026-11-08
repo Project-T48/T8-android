@@ -11,6 +11,7 @@ import androidx.core.content.ContextCompat;
 
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.appelReseau.callDownloadImageUserWs;
+import com.project_t48.t8.client.sessionExpiry;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
@@ -45,6 +46,7 @@ import com.projectt48.T6.model.modelUserRegistered;
 import com.projectt48.T6.model.modelUserUpdate;
 import com.projectt48.T6.model.modelUserWs;
 import com.projectt48.T7.interfaces.streamListener;
+import com.projectt48.T7.part.reconnection;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -160,7 +162,7 @@ public class webSocketHiF {
     /**
      * Le rythme des tentatives de reconnexion d'un flux qui marchait.
      */
-    private static final streamReconnector reconnector = new streamReconnector(webSocketHiF::reconnectAttempt);
+    private static final reconnection reconnector = new reconnection(webSocketHiF::reconnectAttempt, new androidNetworkWatch());
 
     /**
      * Posé juste avant de démarrer le service pour une tentative automatique : le {@link #Connect} qui
@@ -310,7 +312,8 @@ public class webSocketHiF {
     }
 
     /**
-     * Une tentative de reconnexion, appelée par le minuteur de {@link streamReconnector}.
+     * Une tentative de reconnexion, appelée par le minuteur de {@link reconnection} (T7). Une session que le
+     * serveur a perdue entre-temps est rouverte par T7 à l'ouverture du flux, avec le jeton de renouvellement.
      */
     private static void reconnectAttempt() {
         if (isReady()) return;
@@ -624,13 +627,13 @@ public class webSocketHiF {
 
                 fonctionUserPreferences.setPrivateKey(privateKey);
 
-                final streamReconnector.Recovery recovery = renewal ? null : reconnector.established();
+                final reconnection.recovery recovery = renewal ? null : reconnector.established();
                 if (!renewal) {
                     final interfaceNotificationWs service = interfaceMessageService;
                     if (service != null) service.notificationWs(enumWs.registeredPrivateKeyWs, null, null);
                 }
                 flushPendingSends();
-                if (recovery != null && recovery.afterLoss) restoreGroups(recovery.bubbleWasAlive);
+                if (recovery != null && recovery.afterLoss()) restoreGroups(recovery.restore());
             });
         }
 
@@ -922,6 +925,22 @@ public class webSocketHiF {
             safely("onUnknownEvent", () -> {
                 final interfaceNotificationWs service = interfaceMessageService;
                 if (flag != null && service != null) service.notificationWs(flag, null, null);
+            });
+        }
+
+        /**
+         * Le serveur a refusé la session et T7 n'a pas pu la rouvrir (jeton de renouvellement absent ou refusé) :
+         * plus rien à retenter, l'utilisateur doit se reconnecter.
+         */
+        @Override
+        public void onSessionLost() {
+            if (active != this) return;
+
+            safely("onSessionLost", () -> {
+                reconnector.stop();
+                setConnected(false);
+                notifyExit(enumWs.failureExitWs);
+                sessionExpiry.handle(context());
             });
         }
 

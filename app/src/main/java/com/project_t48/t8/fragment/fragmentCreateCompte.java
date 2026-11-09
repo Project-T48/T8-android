@@ -127,6 +127,11 @@ public class fragmentCreateCompte extends Fragment {
         signature = rootView.findViewById(R.id.signature);
 
         switchRead_13_circle = rootView.findViewById(R.id.read_13_circle);
+        // sans texte « oui / non » : SwitchCompat mesurait un texte nul et faisait tomber l'application quand la page se
+        // remesurait (fenêtre « session expirée » ouverte par-dessus, Android 17)
+        switchRead_13_circle.setShowText(false);
+        switchRead_13_circle.setTextOn("");
+        switchRead_13_circle.setTextOff("");
 
         photo_edit = rootView.findViewById(R.id.photo);
 

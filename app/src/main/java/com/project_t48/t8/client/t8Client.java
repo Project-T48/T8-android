@@ -55,11 +55,14 @@ public final class t8Client {
             synchronized (t8Client.class) {
                 current = holder;
                 if (current == null || !base.equals(current.url())) {
-                    current = new Holder(base, new clientT7(
+                    final clientT7 client = new clientT7(
                             base,
                             new sessionStorageAndroid(context),
                             new httpCallOkHttp(),
-                            new wsConnectionOkHttp()));
+                            new wsConnectionOkHttp());
+                    // les incidents techniques (réseau, HTTP, déchiffrement) : journal et écran d'erreur
+                    client.incidents(com.project_t48.t8.fonction.CallFailureText::incident);
+                    current = new Holder(base, client);
                     holder = current;
                 }
             }

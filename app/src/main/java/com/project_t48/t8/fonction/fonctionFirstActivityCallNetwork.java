@@ -281,7 +281,9 @@ public class fonctionFirstActivityCallNetwork {
         // la session n'est plus reconnue : l'étape a échoué, mais c'est la connexion qu'il faut
         // proposer, pas l'écran d'erreur
         if (sessionExpiry.isSessionLost(outcome.reason())) sessionLost = true;
-        errorBlocks.put(step, outcome.reason() != null ? outcome.reason() : "unknown");
+        // la phrase en clair et, pour un incident technique, son détail (message de l'erreur de déchiffrement…)
+        errorBlocks.put(step, CallFailureText.of(T8Context.getAppContext().getResources(), outcome.reason(),
+                CallFailureText.lastDetail(outcome.reason())));
         return null;
     }
 

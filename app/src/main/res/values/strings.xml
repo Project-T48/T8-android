@@ -666,4 +666,16 @@
     <string name="time_about_minute">Il y a 1 minute environ</string>
     <string name="time_few_seconds">Il y a quelques secondes</string>
     <string name="time_unspecified">Temps non spécifié</string>
+    <!-- motifs d'échec d'un appel au serveur (CallFailureText) -->
+    <string name="call_failure_network">Serveur injoignable : vérifiez la connexion internet.</string>
+    <string name="call_failure_session">Session expirée : reconnectez-vous.</string>
+    <string name="call_failure_undecryptable">Réponse du serveur indéchiffrable : versions de T8 et du serveur incompatibles, ou réponse qui ne vient pas du serveur.</string>
+    <string name="call_failure_malformed">Réponse du serveur dans un format inattendu.</string>
+    <string name="call_failure_unreadable">La réponse du serveur ne contient pas les données attendues.</string>
+    <string name="call_failure_http">Le serveur a répondu une erreur HTTP %1$s.</string>
+    <string name="call_failure_sql">Erreur de base de données côté serveur (donnée absente ou requête refusée).</string>
+    <string name="call_failure_connexion">Le serveur n\'arrive pas à joindre sa base de données.</string>
+    <string name="call_failure_var">Paramètre manquant dans la requête.</string>
+    <string name="call_failure_deprecated">Fonction retirée du serveur : mettez T8 à jour.</string>
+    <string name="call_failure_other">Échec : %1$s</string>
 </resources>

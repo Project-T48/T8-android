@@ -678,4 +678,37 @@
     <string name="call_failure_var">Paramètre manquant dans la requête.</string>
     <string name="call_failure_deprecated">Fonction retirée du serveur : mettez T8 à jour.</string>
     <string name="call_failure_other">Échec : %1$s</string>
+    <!-- Connexion par T10-rest (second facteur, étape de navigateur, ordres en attente) -->
+    <string name="rest_login_cancel">Annuler</string>
+    <string name="rest_login_otp_title">Code de vérification</string>
+    <string name="rest_login_otp_message">Saisissez le code de votre application d\'authentification.</string>
+    <string name="rest_login_otp_hint">123456</string>
+    <string name="rest_login_otp_send">Valider</string>
+    <string name="rest_login_browser_title">Une étape dans le navigateur</string>
+    <string name="rest_login_browser_message">Votre compte demande une étape que seul un navigateur sait faire. Ouvrez la page puis saisissez ce code :\n\n%1$s\n\n%2$s\n\nLa connexion reprendra ici toute seule.</string>
+    <string name="rest_login_browser_open">Ouvrir la page</string>
+    <string name="rest_login_browser_missing">Aucun navigateur pour ouvrir la page : saisissez l\'adresse à la main.</string>
+    <string name="rest_login_keys_title">Vos clés de secours</string>
+    <string name="rest_login_keys_message">Notez ces clés en lieu sûr. Elles permettent de retrouver votre compte et ne seront plus montrées :\n\n%1$s</string>
+    <string name="rest_login_keys_noted">Je les ai notées</string>
+    <string name="rest_login_keys_not_now">Pas maintenant</string>
+    <string name="rest_login_export_title">Export de vos données</string>
+    <string name="rest_login_export_message">L\'export de vos données que vous avez demandé est prêt. Le récupérer sur cet appareil ?</string>
+    <string name="rest_login_export_fetch">Récupérer</string>
+    <string name="rest_login_export_skip">Plus tard</string>
+    <string name="rest_login_export_failed">Aucune application pour recevoir l\'export : il reste demandable depuis « Mon compte » sur le site.</string>
+    <string name="rest_login_export_too_big">L\'export est trop gros pour être partagé d\'ici : récupérez-le depuis « Mon compte » sur le site.</string>
+    <string name="rest_login_erasure_title">Effacement prêt</string>
+    <string name="rest_login_erasure_message">Vous avez demandé un effacement (%1$s). Le confirmer maintenant, retirer la demande, ou décider plus tard ?</string>
+    <string name="rest_login_erasure_erase">Effacer</string>
+    <string name="rest_login_erasure_withdraw">Retirer la demande</string>
+    <string name="rest_login_erasure_later">Plus tard</string>
+    <string name="rest_login_erasure_confirm_title">Effacer définitivement ?</string>
+    <string name="rest_login_erasure_confirm_message">L\'effacement ne peut pas être annulé.</string>
+    <string name="rest_login_erasure_confirm_yes">Effacer définitivement</string>
+    <string name="rest_login_erased">Votre compte a été effacé.</string>
+    <string name="rest_login_profile_pending">Session ouverte, mais ce serveur ne sait pas encore rendre le profil avec elle.</string>
+    <string name="login_error_pending_expired">La connexion a pris trop de temps. Recommencez.</string>
+    <string name="login_error_keys_not_noted">La session ne s\'ouvre qu\'une fois les clés de secours notées. Les mêmes clés vous seront montrées à la prochaine connexion.</string>
+    <string name="login_error_cancelled">Connexion annulée.</string>
 </resources>

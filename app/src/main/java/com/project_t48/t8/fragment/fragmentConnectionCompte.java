@@ -23,6 +23,7 @@ import com.project_t48.t8.client.AccountData;
 import com.project_t48.t8.client.AccountDataPurge;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
+import com.project_t48.t8.client.t8Rest;
 import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fonction.Motion;
@@ -39,6 +40,9 @@ public class fragmentConnectionCompte extends Fragment {
     private TextView message;
     private EditText identifiant_edit;
     private EditText password_edit;
+    /** La connexion par T10-rest en cours, s'il y en a une. */
+    @Nullable
+    private RestLoginFlow restFlow;
 
     /**
      * Constructeur sans argument : le FragmentManager recrée le fragment par réflexion après une rotation
@@ -93,8 +97,48 @@ public class fragmentConnectionCompte extends Fragment {
             // dans un navigateur, sur le site
             case "arrivalRequired" -> R.string.login_error_arrival_required;
             case "network" -> R.string.login_error_network;
+            case "pendingExpired" -> R.string.login_error_pending_expired;
+            case "keysNotNoted" -> R.string.login_error_keys_not_noted;
+            case "cancelled" -> R.string.login_error_cancelled;
             default -> R.string.connect_error_user;
         };
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (restFlow != null) restFlow.stop();
+        restFlow = null;
+        super.onDestroyView();
+    }
+
+    /**
+     * La connexion par T10-rest ({@link RestLoginFlow}) : second facteur, étape de navigateur et ordres en attente se
+     * passent dans l'application. Le profil T8 se lira ensuite chez HiF avec le jeton de T10, quand HiF saura le rendre.
+     */
+    private void loginByRest(@NonNull String email, @NonNull String motDePasse,
+                             @NonNull fonctionDisposeProgressButton disposeProgressButton) {
+        if (restFlow != null) restFlow.stop();
+        restFlow = new RestLoginFlow(requireActivity(), t8Rest.get(requireContext()), new RestLoginFlow.Listener() {
+            @Override
+            public void opened() {
+                disposeProgressButton.Dispose();
+                message.setText(R.string.rest_login_profile_pending);
+            }
+
+            @Override
+            public void erased() {
+                disposeProgressButton.Dispose();
+                message.setText(R.string.rest_login_erased);
+            }
+
+            @Override
+            public void failed(@Nullable String raison) {
+                disposeProgressButton.Dispose();
+                message.setText(messageErreur(raison));
+                rootView.startAnimation(Motion.load(getActivity(), R.anim.vibration_ecran));
+            }
+        });
+        restFlow.start(email, motDePasse);
     }
 
     private void show(@NonNull Button validation) {
@@ -107,6 +151,11 @@ public class fragmentConnectionCompte extends Fragment {
                 imm.hideSoftInputFromWindow(rootView.getWindowToken(), 0);
                 final String email = identifiant_edit.getText().toString();
                 final String motDePasse = password_edit.getText().toString();
+
+                if (RestLoginFlow.ENABLED) {
+                    loginByRest(email, motDePasse, disposeProgressButton);
+                    return;
+                }
 
                 // Le mot de passe part tel quel dans le canal chiffré : c'est le serveur qui le
                 // hache, avec sel et coût. L'empreinte SHA-512 que le client calculait traversait

@@ -985,6 +985,12 @@ public class fonctionUserPreferences {
         return ModelSetting.themeChoiceOf(setting);
     }
 
+    /** Recevoir les alertes faibles ; oui sans réglage lisible. */
+    public static boolean isWeakAlerts() {
+        final ModelSetting setting = readSettingCached();
+        return setting == null || setting.isWeakAlerts();
+    }
+
     public static boolean isStartWebSocket() {
         ModelSetting setting = readSettingCached();
         if (setting != null) {

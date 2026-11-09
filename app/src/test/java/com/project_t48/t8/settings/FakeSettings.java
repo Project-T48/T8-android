@@ -28,6 +28,8 @@ final class FakeSettings implements SettingsDataStore.Source {
                 return model.isCompressImage();
             case startAutoWebSocket:
                 return model.isStartWebSocket();
+            case weakAlerts:
+                return model.isWeakAlerts();
             case autoTime:
                 return model.isAutoTime();
             case reselect:

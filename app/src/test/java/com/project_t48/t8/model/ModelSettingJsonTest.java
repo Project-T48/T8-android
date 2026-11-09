@@ -83,6 +83,8 @@ public class ModelSettingJsonTest {
         // le serveur par défaut dépend de la version (alpha en débogage, release sinon)
         final JsonObject expected = withoutModeFriend(STORED_DEFAULTS);
         expected.addProperty("urlBase", enumUrlBase.byDefault().name());
+        // ajouté le 2026-11-09 : les alertes faibles, reçues par défaut
+        expected.addProperty("weakAlerts", true);
 
         assertEquals(expected, json(new Gson().toJson(new ModelSetting())));
     }
@@ -104,7 +106,7 @@ public class ModelSettingJsonTest {
     @Test
     public void lesCleDuFichierSontCellesDAvant() {
         // la liste complète, dans l'ordre où le modèle d'origine les écrit : un champ renommé ou ajouté se voit
-        assertEquals("[Design, startWebSocket, Son, notificationExterne, firstRead, autoTime, Reselect,"
+        assertEquals("[Design, startWebSocket, weakAlerts, Son, notificationExterne, firstRead, autoTime, Reselect,"
                         + " CompressImage, time_Refresh, sizeImport, colorTheme, urlBase]",
                 json(new Gson().toJson(new ModelSetting())).keySet().toString());
     }
@@ -113,8 +115,13 @@ public class ModelSettingJsonTest {
     public void unFichierRelutPuisReecritResteIdentique() {
         final Gson gson = new Gson();
 
-        assertEquals(withoutModeFriend(STORED_ALL_CHANGED), json(gson.toJson(gson.fromJson(STORED_ALL_CHANGED, ModelSetting.class))));
-        assertEquals(withoutModeFriend(STORED_DEFAULTS), json(gson.toJson(gson.fromJson(STORED_DEFAULTS, ModelSetting.class))));
+        // un fichier d'avant les alertes faibles les reçoit (valeur par défaut) et l'écrit désormais
+        final JsonObject allChanged = withoutModeFriend(STORED_ALL_CHANGED);
+        allChanged.addProperty("weakAlerts", true);
+        final JsonObject defaults = withoutModeFriend(STORED_DEFAULTS);
+        defaults.addProperty("weakAlerts", true);
+        assertEquals(allChanged, json(gson.toJson(gson.fromJson(STORED_ALL_CHANGED, ModelSetting.class))));
+        assertEquals(defaults, json(gson.toJson(gson.fromJson(STORED_DEFAULTS, ModelSetting.class))));
     }
 
     @Test

@@ -54,6 +54,17 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         bindRefreshPeriod();
         bindSizeImport();
         bindServer();
+        bindWeakAlerts();
+    }
+
+    /** Le serveur apprend tout de suite si cette session veut encore les alertes faibles. */
+    private void bindWeakAlerts() {
+        final Preference weak = findPreference(SettingsDataStore.WEAK_ALERTS);
+        if (weak == null) return;
+        weak.setOnPreferenceChangeListener((changed, value) -> {
+            com.project_t48.t8.webSocket.webSocketHiF.sendAlertSubscriptions(Boolean.TRUE.equals(value));
+            return true;
+        });
     }
 
     @Override

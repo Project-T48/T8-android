@@ -66,6 +66,9 @@ public final class SettingChange {
             case startAutoWebSocket:
                 if (!value.equals(setting.isStartWebSocket())) setting.setStartWebSocket((Boolean) value);
                 return false;
+            case weakAlerts:
+                if (!value.equals(setting.isWeakAlerts())) setting.setWeakAlerts((Boolean) value);
+                return false;
             case urlBase:
                 if (value != setting.getUrlBase()) setting.setUrlBase((enumUrlBase) value);
                 return false;

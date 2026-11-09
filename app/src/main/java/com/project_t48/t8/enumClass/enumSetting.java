@@ -44,6 +44,10 @@ public enum enumSetting {
      * The Start auto web socket.
      */
     startAutoWebSocket,
+    /**
+     * Recevoir les alertes faibles du canal des alertes : {@code ModelSetting.weakAlerts}. Les fortes arrivent toujours.
+     */
+    weakAlerts,
 
     /**
      * Le serveur appelé : {@code ModelSetting.urlBase}.

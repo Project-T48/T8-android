@@ -151,4 +151,19 @@ public class MessageExpiryTest {
         message.setDate(date);
         return message;
     }
+
+    @Test
+    public void unChangementDeReglesAnnonceParHiFFaitRedemanderToutesLesDurees() {
+        rules.limits.put("alice", new MessageExpiry.Limit(HOUR, true));
+        rules.limits.put("bob", new MessageExpiry.Limit(HOUR, true));
+        expiry.isObsolete(now, "alice");
+        expiry.isObsolete(now, "bob");
+
+        MessageExpiry.rulesChanged();
+        rules.limits.put("alice", new MessageExpiry.Limit(4 * HOUR, true));
+        assertFalse("la nouvelle durée de HiF", expiry.isObsolete(now - 2 * HOUR, "alice"));
+        expiry.isObsolete(now, "bob");
+        assertEquals(2, rules.askedFor("alice"));
+        assertEquals(2, rules.askedFor("bob"));
+    }
 }

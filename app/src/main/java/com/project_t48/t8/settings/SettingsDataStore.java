@@ -50,6 +50,8 @@ public final class SettingsDataStore extends PreferenceDataStore {
     public static final String REFRESH_PERIOD = "setting_refresh_period";
     /** Le démarrage automatique du service de groupe (booléen, {@link enumSetting#startAutoWebSocket}). */
     public static final String AUTO_START_WEB_SOCKET = "setting_auto_start_web_socket";
+    /** Recevoir les alertes faibles (booléen, {@link enumSetting#weakAlerts}). */
+    public static final String WEAK_ALERTS = "setting_weak_alerts";
     /** Le temps dynamique (booléen, {@link enumSetting#autoTime}). */
     public static final String AUTO_TIME = "setting_auto_time";
     /** La taille d'importation (entier, {@link enumSetting#sizeImport}). */
@@ -74,6 +76,7 @@ public final class SettingsDataStore extends PreferenceDataStore {
         BOOLEANS.put(SOUND, enumSetting.son);
         BOOLEANS.put(COMPRESS_IMAGE, enumSetting.compressImage);
         BOOLEANS.put(AUTO_START_WEB_SOCKET, enumSetting.startAutoWebSocket);
+        BOOLEANS.put(WEAK_ALERTS, enumSetting.weakAlerts);
         BOOLEANS.put(AUTO_TIME, enumSetting.autoTime);
         BOOLEANS.put(RESELECT, enumSetting.reselect);
         INTS.put(ACCENT_COLOR, enumSetting.colorTheme);
@@ -248,6 +251,8 @@ public final class SettingsDataStore extends PreferenceDataStore {
                     return fonctionUserPreferences.getCompressImage();
                 case startAutoWebSocket:
                     return fonctionUserPreferences.isStartWebSocket();
+                case weakAlerts:
+                    return fonctionUserPreferences.isWeakAlerts();
                 case autoTime:
                     return fonctionUserPreferences.getAutoTime();
                 case reselect:

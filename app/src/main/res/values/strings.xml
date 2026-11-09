@@ -233,6 +233,8 @@
     <string name="setting_label_theme">Thème</string>
     <string name="setting_label_color_theme">Modifier la couleur d\'accentuation  .</string>
     <string name="setting_label_switch_2">Activer les notifications sonores .</string>
+    <string name="setting_label_weak_alerts">Recevoir les alertes faibles</string>
+    <string name="setting_summary_weak_alerts">Changements de cercle des autres comptes. Les alertes fortes (vos droits) arrivent toujours.</string>
     <string name="setting_label_switch_web_socket">Activer le demarrage automatiquement du service
         de Groupe .</string>
     <string name="setting_label_switch_auto_time">Activer le temps dynamique .</string>

@@ -50,6 +50,7 @@ public class SettingsDataStoreTest {
                 {SettingsDataStore.SOUND, "Son"},
                 {SettingsDataStore.COMPRESS_IMAGE, "CompressImage"},
                 {SettingsDataStore.AUTO_START_WEB_SOCKET, "startWebSocket"},
+                {SettingsDataStore.WEAK_ALERTS, "weakAlerts"},
                 {SettingsDataStore.AUTO_TIME, "autoTime"},
                 {SettingsDataStore.RESELECT, "Reselect"},
         };
@@ -172,7 +173,7 @@ public class SettingsDataStoreTest {
 
     @Test
     public void lesOnzeReglagesDeLEcranOntChacunUneCleDifferente() {
-        assertEquals(11, SettingsDataStore.keys().size());
+        assertEquals(12, SettingsDataStore.keys().size());
     }
 
     @Test

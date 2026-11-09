@@ -1,6 +1,8 @@
 package com.project_t48.t8.webSocket;
 
 
+import com.projectt48.T6.enums.enumAlertType;
+import com.projectt48.T6.model.modelAlert;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.fonction.CircleRightsSync;
 import android.content.Context;
@@ -461,6 +463,25 @@ public class webSocketHiF {
     }
 
     /**
+     * Dit au serveur si cette session reçoit les alertes faibles ; chaque demande est signée avec la clé de son type.
+     * Les alertes fortes arrivent toujours.
+     */
+    public static void sendAlertSubscriptions(boolean receiveWeak) {
+        final modelKeyPrivateUser keys = fonctionUserPreferences.getPrivateKeyUser();
+        if (!isReady() || keys == null) return;
+        writer.execute(() -> {
+            for (enumAlertType type : enumAlertType.values()) {
+                if (type.level() != enumAlertType.Level.weak) continue;
+                try {
+                    t8Client.get(context()).stream().alertSubscription(type, receiveWeak, keys);
+                } catch (Exception e) {
+                    Log.w(TAG, "abonnement " + type + " : " + e);
+                }
+            }
+        });
+    }
+
+    /**
      * Annonce la création d'un groupe.
      */
     public static void sendMsgInsertGroup(modelGroup group) {
@@ -628,6 +649,8 @@ public class webSocketHiF {
                 final boolean renewal = previous != null && previous.getKeyRegisteredUser() != null;
 
                 fonctionUserPreferences.setPrivateKey(privateKey);
+                // la session vient d'ouvrir (ou ses clés de changer) : le serveur apprend si elle veut les alertes faibles
+                sendAlertSubscriptions(fonctionUserPreferences.isWeakAlerts());
 
                 final reconnection.recovery recovery = renewal ? null : reconnector.established();
                 if (!renewal) {
@@ -637,6 +660,11 @@ public class webSocketHiF {
                 flushPendingSends();
                 if (recovery != null && recovery.afterLoss()) restoreGroups(recovery.restore());
             });
+        }
+
+        @Override
+        public void onAlert(modelAlert alert) {
+            safely("onAlert", () -> AlertHandler.handle(alert, context(), updateActivity));
         }
 
         @Override

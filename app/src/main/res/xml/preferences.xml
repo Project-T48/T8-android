@@ -43,6 +43,11 @@
             app:key="setting_auto_start_web_socket"
             app:title="@string/setting_label_switch_web_socket" />
 
+        <SwitchPreferenceCompat
+            app:key="setting_weak_alerts"
+            app:title="@string/setting_label_weak_alerts"
+            app:summary="@string/setting_summary_weak_alerts" />
+
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/setting_title_eco_time">

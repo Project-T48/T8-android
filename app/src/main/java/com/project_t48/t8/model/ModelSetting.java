@@ -24,6 +24,8 @@ public class ModelSetting {
      */
     private String themeMode;
     private boolean startWebSocket = true;
+    /** Recevoir les alertes faibles (changements de cercle des autres...) ; les fortes arrivent toujours. */
+    private boolean weakAlerts = true;
     @SerializedName("Son")
     private boolean son = true;
     private boolean notificationExterne = false;
@@ -169,6 +171,14 @@ public class ModelSetting {
 
     public void setColorTheme(int colorTheme) {
         this.colorTheme = colorTheme;
+    }
+
+    public boolean isWeakAlerts() {
+        return weakAlerts;
+    }
+
+    public void setWeakAlerts(boolean weakAlerts) {
+        this.weakAlerts = weakAlerts;
     }
 
     public boolean isStartWebSocket() {

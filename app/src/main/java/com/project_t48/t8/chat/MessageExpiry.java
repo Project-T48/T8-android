@@ -1,5 +1,6 @@
 package com.project_t48.t8.chat;
 
+import java.util.concurrent.atomic.AtomicLong;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -49,7 +50,11 @@ public final class MessageExpiry {
         Limit limitOf(@Nullable String idUser);
     }
 
+    /** Relevé à chaque changement de règles annoncé par HiF : chaque instance oublie alors ses durées retenues. */
+    private static final AtomicLong GENERATION = new AtomicLong();
+
     private final ConcurrentHashMap<String, Long> limits = new ConcurrentHashMap<>();
+    private final AtomicLong seenGeneration = new AtomicLong(GENERATION.get());
     private final Rules rules;
     private final LongSupplier clock;
 
@@ -66,6 +71,8 @@ public final class MessageExpiry {
      * Vrai quand le message, daté de {@code date}, a dépassé la durée d'affichage de son auteur.
      */
     public boolean isObsolete(long date, @Nullable String idUser) {
+        final long generation = GENERATION.get();
+        if (seenGeneration.getAndSet(generation) != generation) limits.clear();
         final long age = clock.getAsLong() - date;
         Long limit = idUser != null ? limits.get(idUser) : null;
         if (limit == null) {
@@ -97,6 +104,14 @@ public final class MessageExpiry {
      */
     public void invalidate(@Nullable String idUser) {
         if (idUser != null) limits.remove(idUser);
+    }
+
+    /**
+     * HiF a annoncé que des durées d'affichage ont changé (alerte {@code circleChange}) : toutes les durées retenues,
+     * dans tous les écrans, sont redemandées. Les changements sont rares : tout oublier coûte peu.
+     */
+    public static void rulesChanged() {
+        GENERATION.incrementAndGet();
     }
 
     /**

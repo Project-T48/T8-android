@@ -38,8 +38,8 @@ android {
         applicationId 'com.project_t48.t8.main_class'
         minSdk 29
         targetSdk 37
-        versionCode 22
-        versionName '0.4.2-beta06'
+        versionCode 23
+        versionName '0.4.2-beta07'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         vectorDrawables.useSupportLibrary = true
     }
@@ -113,8 +113,8 @@ dependencies {
     // sont dans T6 1.0.0
     implementation "com.projectt48:T6:1.0.0"
     // T7 1.0.0 tire encore modelUnify 3.1.0, vector 1.10.0 et core 2.3.0 : le serveur HiF est passé aux
-    // versions ci-dessous (modelUnify 3.2.0), client et serveur doivent être de la même génération
-    implementation "com.projectt48:modelUnify:3.2.0"
+    // versions ci-dessous (modelUnify 3.2.1 : records reconnus sous Android 14 et plus), client et serveur doivent être de la même génération
+    implementation "com.projectt48:modelUnify:3.2.1"
     implementation "com.projectt48:globalEncrypt-vector:1.10.1"
     implementation "com.projectt48:globalEncrypt-core:2.3.1"
 

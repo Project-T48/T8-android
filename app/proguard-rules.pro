@@ -37,6 +37,10 @@
 # modèles et énumérations de T6, partagés avec le serveur
 -keep class com.projectt48.T6.** { *; }
 
+# modèles chiffrés de globalEncrypt-core : modelUnify 3.2.0 vérifie que le type annoncé par l'enveloppe
+# est exactement la classe demandée, un nom obfusqué serait refusé
+-keep class com.projectt48.globalEncryptCore.model.** { *; }
+
 # les sous-classes anonymes de TypeToken portent leur type en signature : elles ne doivent ni
 # disparaître ni être renommées
 -keep class com.google.common.reflect.TypeToken { *; }

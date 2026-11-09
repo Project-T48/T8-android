@@ -100,33 +100,8 @@
                     android:inputType="textLongMessage|textMultiLine"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/label_avantage_circle"
-                    tools:text="TextView" />
-
-                <TextView
-                    android:id="@+id/label_avantage_legacy_circle"
-                    style="@style/Menu_label"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/avantage_circle"
-                    tools:text="TextView" />
-
-                <TextView
-                    android:id="@+id/avantage_legacy_circle"
-                    style="@style/div_message_chat"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/shadow_type2"
-                    android:elevation="5dp"
-                    android:inputType="textLongMessage|textMultiLine"
                     app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/label_avantage_legacy_circle"
+                    app:layout_constraintTop_toBottomOf="@+id/label_avantage_circle"
                     tools:text="TextView" />
 
             </androidx.constraintlayout.widget.ConstraintLayout>

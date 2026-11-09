@@ -48,7 +48,7 @@ final class PublicInfoUserHolder extends PublicInfoHolder {
         final modelUserWs target = info.getUserInfo();
 
         // un utilisateur sans cercle connu n'a pas de nom de cercle
-        final modelCircle circle = new fonctionCompilCircleRule(session, target.getIdUser(), null).getActualCircle();
+        final modelCircle circle = new fonctionCompilCircleRule(session, target.getIdUser()).getActualCircle();
         final int messagesToday = target.getNbMessageDay();
         views.titleInfoUser.setText(target.getName());
         views.CercleUser.setText(context.getString(R.string.info_user_circle, circle != null ? circle.getName() : "—"));

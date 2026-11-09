@@ -133,7 +133,7 @@ public class NewGroupFragment extends Fragment {
      * Le cercle du créateur autorise-t-il les images ? Sans cette règle, ni la galerie ni la caméra ne servent.
      */
     private boolean imageAllowed() {
-        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent(), null);
+        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent());
         return rule.infoCircleWs(R.integer.IMAGE, false) && rule.getSizeRule() > 0;
     }
 

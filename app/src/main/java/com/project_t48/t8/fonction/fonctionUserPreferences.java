@@ -1,6 +1,7 @@
 package com.project_t48.t8.fonction;
 
 
+import com.projectt48.T6.model.modelCircleRights;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.os.Environment;
@@ -548,6 +549,19 @@ public class fonctionUserPreferences {
 
     public static void setPoints(Float points) {
         writeObjectFormatJSON(enumRefKeyCommon.pointsUserCurrent, points, true);
+    }
+
+    /**
+     * Les droits de cercle du compte, tels que HiF les a calculés ; {@code null} tant qu'il ne les a pas rendus.
+     */
+    @androidx.annotation.Nullable
+    public static modelCircleRights getCircleRights() {
+        return (modelCircleRights) readObjectFromModel(enumRefKeyCommon.circleRights, new TypeToken<modelCircleRights>() {
+        }.getType());
+    }
+
+    public static void setCircleRights(@NonNull modelCircleRights rights) {
+        writeObjectFormatJSON(enumRefKeyCommon.circleRights, rights, true);
     }
 
     @NonNull

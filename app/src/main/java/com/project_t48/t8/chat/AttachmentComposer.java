@@ -136,7 +136,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
 
         clear();
 
-        final fonctionCompilCircleRule current = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent(), null);
+        final fonctionCompilCircleRule current = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent());
         rule = current;
         if (current.infoCircleWs(R.integer.IMAGE, false) && current.getSizeRule() > 0) {
             if (!cameraWired) {
@@ -356,7 +356,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             }
             mediaContentSend.setMediaSelectedBrut(mediaSelectedBrut);
 
-            final fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent(), null);
+            final fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent());
             final Long size = mediaSelectedBrut.getSize();
             // image : Mo contre une règle en Mo ; vidéo : minutes contre une règle en millisecondes, ramenée en minutes
             final CameraMediaRules.Verdict verdict = CameraMediaRules.check(mediaType, size != null ? size : 0L,

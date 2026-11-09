@@ -1,251 +1,118 @@
 package com.project_t48.t8.fonction;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.enumClass.enumParamCircle;
 import com.project_t48.t8.session.ChatSession;
-import com.project_t48.t8.session.ReportRegistry;
 import com.project_t48.t8.session.UserDirectory;
 import com.projectt48.T6.model.modelCircle;
-import com.projectt48.T6.model.modelCirclePurchase;
+import com.projectt48.T6.model.modelCircleRights;
 import com.projectt48.T6.model.modelUserWs;
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
- * The type Fonction compil circle rule.
+ * Les droits de cercle d'un utilisateur, <b>tels que HiF les a calculés</b> (décision du propriétaire, 2026-11-09 :
+ * HiF est la seule source de vérité). L'application ne les déduit plus des cercles et des achats.
+ *
+ * <ul>
+ *   <li>pour l'utilisateur connecté : ses droits complets ({@code modelCircleRights}), relus au démarrage, après un
+ *       achat et quand le flux annonce un changement ({@link CircleRightsSync}) ;</li>
+ *   <li>pour un autre utilisateur : ce que son profil public porte, le cercle tenu et la durée d'affichage de ses
+ *       messages.</li>
+ * </ul>
+ *
+ * <p>Tant que HiF n'a rien dit, la règle n'est pas résolue ({@link #isResolved()}) et rend des valeurs nulles : aucun
+ * droit n'est inventé par l'application. Le serveur applique de toute façon les siens.
  */
 public class fonctionCompilCircleRule {
 
-    /**
-     * Le profil de l'utilisateur, ou {@code null} tant que le serveur ne l'a pas rendu : toutes les
-     * règles retombent alors sur leur valeur par défaut au lieu de lever une exception.
-     */
+    /** Le profil public, ou {@code null} tant que le serveur ne l'a pas rendu. */
     @Nullable
     private final modelUserWs userWs;
+    /** Les droits complets, connus pour l'utilisateur connecté seulement. */
     @Nullable
-    private final modelCirclePurchase circlePurchaseSelected;
-    /**
-     * Les expulsions : un utilisateur expulsé n'a que les droits du cercle des expulsés.
-     */
+    private final modelCircleRights rights;
     @NonNull
-    private final ReportRegistry reports;
     private final List<modelCircle> listOfCircle;
-    private final String idCircleCurrent;
-
 
     /**
-     * @param session le profil de l'utilisateur et ses expulsions se lisent dans la session de chat
+     * @param session le profil de l'utilisateur se lit dans la session de chat
      */
-    public fonctionCompilCircleRule(@NonNull ChatSession session, @NotNull String idUser,
-                                   @Nullable modelCirclePurchase circlePurchaseSelected) {
-        this(session.users(), idUser, session.reports(), fonctionUserPreferences.getCircleAll(),
-                circlePurchaseSelected);
+    public fonctionCompilCircleRule(@NonNull ChatSession session, @Nullable String idUser) {
+        this(session.users(), idUser, fonctionUserPreferences.getCircleAll(),
+                idUser != null && idUser.equals(fonctionUserPreferences.getIdUserCurrent())
+                        ? fonctionUserPreferences.getCircleRights() : null);
     }
 
     /**
-     * La règle d'un utilisateur d'après ce qu'on lui donne : l'annuaire de son profil, les expulsions et la
-     * liste des cercles. Les tests la construisent ainsi, avec un faux annuaire, sans préférences ni flux.
+     * La règle d'un utilisateur d'après ce qu'on lui donne. Les tests la construisent ainsi, sans préférences ni flux.
      *
-     * @param circles la liste des cercles, ou {@code null} tant qu'elle n'est pas reçue
+     * @param circles le catalogue des cercles, ou {@code null} tant qu'il n'est pas reçu
+     * @param rights  les droits calculés par HiF, pour l'utilisateur connecté ; {@code null} sinon
      */
-    fonctionCompilCircleRule(@NonNull UserDirectory users, @NotNull String idUser, @NonNull ReportRegistry reports,
-                             @Nullable List<modelCircle> circles,
-                             @Nullable modelCirclePurchase circlePurchaseSelected) {
+    fonctionCompilCircleRule(@NonNull UserDirectory users, @Nullable String idUser, @Nullable List<modelCircle> circles,
+                             @Nullable modelCircleRights rights) {
         this.userWs = users.await(idUser);
-        this.reports = reports;
-        this.circlePurchaseSelected = circlePurchaseSelected;
-        this.listOfCircle = circles != null ? circles : new ArrayList<modelCircle>();
-        // la liste peut être vide (cercles pas encore reçus) : il n'y a alors pas de cercle courant
-        final modelCircle actual = getActualCircle();
-        this.idCircleCurrent = actual != null ? actual.getIdCircle() : null;
+        this.listOfCircle = circles != null ? circles : new ArrayList<>();
+        this.rights = rights;
+    }
 
+    /** Le cercle tenu selon HiF, ou {@code null} s'il ne l'a pas encore dit. */
+    @Nullable
+    private String idCircleHeld() {
+        if (rights != null && notEmpty(rights.idCircle())) return rights.idCircle();
+        if (userWs != null && notEmpty(userWs.getIdCircle())) return userWs.getIdCircle();
+        return null;
+    }
+
+    private static boolean notEmpty(@Nullable String value) {
+        return value != null && !value.isEmpty();
     }
 
     /**
-     * Vrai si la règle repose sur un profil et une liste de cercles connus. Sinon ce sont les valeurs
-     * par défaut qui sont rendues, et un appelant qui garde le résultat ne doit pas le figer.
+     * Vrai quand HiF a dit le cercle tenu et que le catalogue le connaît. Sinon les valeurs rendues sont nulles, et un
+     * appelant qui garde le résultat ne doit pas le figer.
      */
     public boolean isResolved() {
-        return userWs != null && !listOfCircle.isEmpty();
+        return getActualCircle() != null;
     }
 
+    /** Le cercle du catalogue qui porte cet identifiant, {@code null} s'il est inconnu. */
     @Nullable
-    private String idUser() {
-        return userWs != null ? userWs.getIdUser() : null;
+    public modelCircle getModelForCircle(@Nullable String idCircle) {
+        if (idCircle == null) return null;
+        for (modelCircle circle : listOfCircle) {
+            if (idCircle.equals(circle.getIdCircle())) return circle;
+        }
+        return null;
     }
 
-    @NonNull
-    private List<modelCirclePurchase> purchases() {
-        if (userWs == null || userWs.getModelCirclePurchases() == null) return Collections.emptyList();
-        return userWs.getModelCirclePurchases();
-    }
-
-    /**
-     * Le cercle de repli : le deuxième de la liste, comme avant, ou le premier si elle n'en a qu'un.
-     * La liste ne doit pas être vide.
-     */
-    private modelCircle defaultCircle() {
-        return listOfCircle.size() > 1 ? listOfCircle.get(1) : listOfCircle.get(0);
-    }
-
-    /**
-     * @return le cercle demandé, le cercle de repli s'il n'existe pas, ou {@code null} si la liste
-     * des cercles est vide
-     */
+    /** Le cercle tenu, calculé par HiF ; {@code null} tant qu'il ne l'a pas dit ou que le catalogue manque. */
     @Nullable
-    public modelCircle getModelForCircle(String id_Circle) {
-        if (listOfCircle.isEmpty()) return null;
-
-        modelCircle Circle = defaultCircle();
-        for (modelCircle modelForCircle : listOfCircle) {
-            if (modelForCircle.getIdCircle() != null && modelForCircle.getIdCircle().equals(id_Circle)) {
-                Circle = modelForCircle;
-                break;
-            }
-        }
-        return Circle;
+    public modelCircle getActualCircle() {
+        return getModelForCircle(idCircleHeld());
     }
 
-
-    public int getNumberUserConversRule() {
-        int MaxSize = 5;
-        if (!listOfCircle.isEmpty()) {
-
-            if (reports.isSuspended(idUser())) {
-                return getModelForCircle("5tV79Qge").getNumberUserConvers();
-            } else if (circlePurchaseSelected != null) {
-                if (circlePurchaseSelected.isNumberUserConvers()) {
-                    for (modelCircle circle : listOfCircle) {
-                        if (circle.getIdCircle().equals(circlePurchaseSelected.getIdCircle())) {
-                            MaxSize = circle.getNumberUserConvers();
-                            break;
-                        }
-                    }
-                }
-            } else {
-
-                for (modelCirclePurchase circlePurchase : purchases()) {
-                    if (circlePurchase.isNumberUserConvers()) {
-
-                        for (modelCircle circle : listOfCircle) {
-                            if (circle.getIdCircle().equals(circlePurchase.getIdCircle())) {
-                                if (circle.getNumberUserConvers() > MaxSize) {
-                                    MaxSize = circle.getNumberUserConvers();
-                                }
-                                if (idCircleCurrent != null) {
-                                    if (idCircleCurrent.equals(circle.getIdCircle())) break;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        return MaxSize;
-
-    }
-
+    /** Le niveau de loi du cercle tenu, 0 s'il n'est pas connu. */
     public int getLawnLevel() {
-        int level = 0;
-        if (!listOfCircle.isEmpty()) {
-            if (reports.isSuspended(idUser())) {
-                return getModelForCircle("5tV79Qge").getLawLevel();
-            } else {
-                for (modelCircle circle : listOfCircle) {
-                    if (idCircleCurrent != null && idCircleCurrent.equals(circle.getIdCircle())) {
-                        level = circle.getLawLevel();
-                        break;
-                    }
-                }
-            }
-        }
-        return level;
+        if (rights != null) return rights.lawLevel();
+        final modelCircle circle = getActualCircle();
+        return circle != null ? circle.getLawLevel() : 0;
     }
 
+    /** La durée d'affichage des messages, en millisecondes ; 0 tant que HiF ne l'a pas dite. */
     public long getTimeDisplayMessageRule() {
-
-        long maxTime = 7200000;
-        if (!listOfCircle.isEmpty()) {
-
-            if (reports.isSuspended(idUser())) {
-                return getModelForCircle("5tV79Qge").getTimeDisplays();
-            } else if (circlePurchaseSelected != null) {
-                if (circlePurchaseSelected.isTimeDisplays()) {
-                    for (modelCircle circle : listOfCircle) {
-                        if (circle.getIdCircle().equals(circlePurchaseSelected.getIdCircle())) {
-                            maxTime = circle.getTimeDisplays();
-                            break;
-                        }
-                    }
-                }
-            } else {
-
-                for (modelCirclePurchase circlePurchase : purchases()) {
-                    if (circlePurchase.isTimeDisplays()) {
-
-                        for (modelCircle circle : listOfCircle) {
-                            if (circle.getIdCircle().equals(circlePurchase.getIdCircle())) {
-                                if (circle.getTimeDisplays() > maxTime) {
-                                    maxTime = circle.getTimeDisplays();
-                                }
-                                if (idCircleCurrent != null) {
-                                    if (idCircleCurrent.equals(circle.getIdCircle())) break;
-                                }
-                            }
-                        }
-
-                    }
-                }
-
-            }
-        }
-        return maxTime;
+        if (rights != null) return rights.timeDisplay();
+        return userWs != null ? userWs.getTimeDisplay() : 0;
     }
 
+    /** La taille maximale d'un média, en Mo (utilisateur connecté). */
     public int getSizeRule() {
-        int MaxSize = 2;
-        if (!listOfCircle.isEmpty()) {
-
-            if (reports.isSuspended(idUser())) {
-                return getModelForCircle("5tV79Qge").getSizeExtraUser();
-            } else if (circlePurchaseSelected != null) {
-                if (circlePurchaseSelected.isSizeExtraUser()) {
-                    for (modelCircle circle : listOfCircle) {
-                        if (circle.getIdCircle().equals(circlePurchaseSelected.getIdCircle())) {
-                            MaxSize = circle.getSizeExtraUser();
-                            break;
-                        }
-                    }
-                }
-            } else {
-
-                for (modelCirclePurchase circlePurchase : purchases()) {
-                    if (circlePurchase.isSizeExtraUser()) {
-
-                        for (modelCircle circle : listOfCircle) {
-                            if (circle.getIdCircle().equals(circlePurchase.getIdCircle())) {
-                                if (circle.getSizeExtraUser() > MaxSize) {
-                                    MaxSize = circle.getSizeExtraUser();
-                                }
-                                if (idCircleCurrent != null) {
-                                    if (idCircleCurrent.equals(circle.getIdCircle())) break;
-                                }
-                            }
-                        }
-
-                    }
-                }
-
-            }
-        }
-        return MaxSize;
+        return rights != null ? rights.sizeExtraUser() : 0;
     }
 
     /**
@@ -272,92 +139,27 @@ public class fonctionCompilCircleRule {
         return (Math.max(0L, durationMs) + 59_999L) / 60_000L;
     }
 
+    /** Le nombre de médias d'un message (utilisateur connecté). */
     public int getNumberRule() {
-
-        int MaxSize = 0;
-        if (!listOfCircle.isEmpty()) {
-
-            if (reports.isSuspended(idUser())) {
-                return getModelForCircle("5tV79Qge").getNumberExtraUser();
-            } else if (circlePurchaseSelected != null) {
-                if (circlePurchaseSelected.isNumberExtraUser()) {
-                    for (modelCircle circle : listOfCircle) {
-                        if (circle.getIdCircle().equals(circlePurchaseSelected.getIdCircle())) {
-                            MaxSize = circle.getNumberExtraUser();
-                            break;
-                        }
-                    }
-                }
-            } else {
-
-                for (modelCirclePurchase circlePurchase : purchases()) {
-                    if (circlePurchase.isNumberExtraUser()) {
-
-                        for (modelCircle circle : listOfCircle) {
-                            if (circle.getIdCircle().equals(circlePurchase.getIdCircle())) {
-                                if (circle.getNumberExtraUser() > MaxSize) {
-                                    MaxSize = circle.getNumberExtraUser();
-                                }
-                                if (idCircleCurrent != null) {
-                                    if (idCircleCurrent.equals(circle.getIdCircle())) break;
-                                }
-                            }
-                        }
-
-                    }
-                }
-            }
-
-        }
-        return MaxSize;
+        return rights != null ? rights.numberExtraUser() : 0;
     }
 
-    @Nullable
-    public modelCircle getActualCircle() {
-        if (!listOfCircle.isEmpty()) {
-            modelCircle modelCircle = defaultCircle();
-            if (reports.isSuspended(idUser())) {
-                return getModelForCircle("5tV79Qge");
-            } else {
-                for (modelCirclePurchase circlePurchase : purchases()) {
-                    if (circlePurchase.isCircle()) {
-                        for (modelCircle circle : listOfCircle) {
-                            if (circle.getIdCircle().equals(circlePurchase.getIdCircle())) {
-                                modelCircle = circle;
-                            }
-                        }
-                    }
-                }
-            }
-            return modelCircle;
-        } else return null;
+    /** Le nombre d'utilisateurs d'une conversation privée (utilisateur connecté). */
+    public int getNumberUserConversRule() {
+        return rights != null ? rights.numberUserConvers() : 0;
     }
 
+    /**
+     * Vrai si le cercle tenu permet d'envoyer ce type de média ({@code R.integer.IMAGE}, {@code VIDEO}, {@code SON}).
+     *
+     * @param defaultValue la réponse tant que HiF n'a pas rendu les droits
+     */
     public boolean infoCircleWs(int valeurRecherche, boolean defaultValue) {
-        boolean valueReturn = defaultValue;
-        modelCircle circle = getActualCircle();
-        if (!listOfCircle.isEmpty()) {
-            if (reports.isSuspended(idUser())) {
-                return false;
-            } else {
-                for (modelCirclePurchase circlePurchase : purchases()) {
-                    if (circlePurchase.getIdCircle().equals(circle.getIdCircle())) {
-                        if (circlePurchase.isCircle()) {
-                            // les identifiants de ressources ne sont plus des constantes de
-                            // compilation depuis AGP 8 : un switch ne les accepte donc plus
-                            if (valeurRecherche == R.integer.IMAGE) {
-                                valueReturn = circle.getNewReward().contains(enumParamCircle.imageMedia.name());
-                            } else if (valeurRecherche == R.integer.VIDEO) {
-                                valueReturn = circle.getNewReward().contains(enumParamCircle.videoMedia.name());
-                            } else if (valeurRecherche == R.integer.SON) {
-                                valueReturn = circle.getNewReward().contains(enumParamCircle.sonMedia.name());
-                            }
-                        }
-                        break;
-                    }
-                }
-            }
-        }
-        return valueReturn;
+        if (rights == null) return defaultValue;
+        // les identifiants de ressources ne sont plus des constantes de compilation depuis AGP 8 : pas de switch
+        if (valeurRecherche == R.integer.IMAGE) return rights.grants(enumParamCircle.imageMedia.name());
+        if (valeurRecherche == R.integer.VIDEO) return rights.grants(enumParamCircle.videoMedia.name());
+        if (valeurRecherche == R.integer.SON) return rights.grants(enumParamCircle.sonMedia.name());
+        return defaultValue;
     }
 }

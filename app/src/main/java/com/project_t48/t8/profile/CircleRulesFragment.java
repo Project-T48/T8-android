@@ -57,8 +57,8 @@ public class CircleRulesFragment extends Fragment {
     }
 
     /**
-     * Remplit l'écran (nom, avantages, points). Les deux blocs d'avantages sont remontrés avant d'être
-     * éventuellement masqués, puisqu'un nouvel achat peut en faire apparaître un.
+     * Remplit l'écran (nom, avantages, points). Le bloc d'avantages est remontré avant d'être éventuellement
+     * masqué, puisqu'un nouvel achat peut le remplir.
      */
     private void bind(@NonNull ProfileCircle circle) {
         if (views == null) return;
@@ -66,7 +66,6 @@ public class CircleRulesFragment extends Fragment {
                 StringSource.of(views.getRoot().getContext()), circle.rules());
         views.nameOfCircle.setText(summary.circleName());
         showBlock(views.labelAvantageCircle, views.avantageCircle, summary.current());
-        showBlock(views.labelAvantageLegacyCircle, views.avantageLegacyCircle, summary.legacy());
         views.nbPointUser.setText(PointsText.format(views.nbPointUser.getResources(), circle.points()));
     }
 

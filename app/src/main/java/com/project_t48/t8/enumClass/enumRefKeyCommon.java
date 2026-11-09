@@ -44,6 +44,10 @@ public enum enumRefKeyCommon {
      */
     pointsUserCurrent(Scope.ACCOUNT),
     /**
+     * Les droits de cercle du compte, calculés par HiF (modelCircleRights).
+     */
+    circleRights(Scope.ACCOUNT),
+    /**
      * Les réglages de l'application : l'affichage, le serveur, le son... Ils décrivent l'appareil.
      */
     setting(Scope.DEVICE),

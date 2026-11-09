@@ -84,7 +84,8 @@ public class AccountDataTest {
         for (enumRefKeyCommon key : erased) assertFalse(key.name(), kept.contains(key));
         // le classement complet, épinglé
         assertEquals(set(enumRefKeyCommon.modelInfoT8, enumRefKeyCommon.wsCommon, enumRefKeyCommon.wsPrivate,
-                enumRefKeyCommon.users, enumRefKeyCommon.pointsUserCurrent, enumRefKeyCommon.Suivi,
+                enumRefKeyCommon.users, enumRefKeyCommon.pointsUserCurrent, enumRefKeyCommon.circleRights,
+                enumRefKeyCommon.Suivi,
                 enumRefKeyCommon.All, enumRefKeyCommon.Public, enumRefKeyCommon.Protected,
                 enumRefKeyCommon.Private, enumRefKeyCommon.groupSuivi, enumRefKeyCommon.groupMessage,
                 enumRefKeyCommon.idUserCurrent, enumRefKeyCommon.requestGroupPrivate,

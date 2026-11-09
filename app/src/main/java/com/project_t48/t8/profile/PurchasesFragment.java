@@ -1,5 +1,6 @@
 package com.project_t48.t8.profile;
 
+import com.project_t48.t8.fonction.CircleRightsSync;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -157,7 +158,7 @@ public class PurchasesFragment extends Fragment {
 
     /**
      * Lit l'état sur le serveur ; sans réponse, les drapeaux du profil gardé en session et pas de porte-monnaie. Les
-     * drapeaux frais remplacent ceux du profil, que les règles de cercle de l'application relisent.
+     * drapeaux frais remplacent ceux du profil, et les droits calculés par HiF sont relus.
      */
     @NonNull
     private static State read(@NonNull Context app, @NonNull String idUser) {
@@ -169,6 +170,7 @@ public class PurchasesFragment extends Fragment {
             return new State(kept != null ? kept : List.of(), null);
         }
         if (user != null) user.setModelCirclePurchases(new ArrayList<>(circles.value()));
+        CircleRightsSync.refresh(client, idUser);
         final result<modelItemWallet> wallet = client.server().wallet(idUser);
         return new State(circles.value(), wallet.successful() ? wallet.value() : null);
     }

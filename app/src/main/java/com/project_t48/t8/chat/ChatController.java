@@ -125,8 +125,10 @@ public class ChatController {
         this.context = context;
         this.session = session;
         this.expiry = new MessageExpiry(idUser -> {
-            final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, idUser, null);
-            return new MessageExpiry.Limit(rule.getTimeDisplayMessageRule(), rule.isResolved());
+            final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, idUser);
+            // durée calculée par HiF ; tant qu'il ne l'a pas dite, rien n'est caché
+            final long display = rule.getTimeDisplayMessageRule();
+            return display > 0 ? new MessageExpiry.Limit(display, true) : new MessageExpiry.Limit(Long.MAX_VALUE, false);
         });
         this.messagesContainer = parent.findViewById(R.id.dynamic);
         this.parent = parent;

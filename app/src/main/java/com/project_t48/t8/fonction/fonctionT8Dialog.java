@@ -64,7 +64,6 @@ import com.projectt48.T6.enums.enumRefMedia;
 import com.projectt48.T6.enums.enumRefReport;
 import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.interfaces.interfacePickerColor;
-import com.projectt48.T6.model.modelCircle;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.project_t48.t8.model.modelPublicInfo;
@@ -414,8 +413,8 @@ public class fonctionT8Dialog extends AppCompatActivity {
     public void actionReport(@NonNull modelPublicInfo info) {
 //on verifie que l'user ne tente pas de signaler le group / media / user ayant un cercle superieur a lui
         // on on recupere le cercle de chague user puis on verifie le lawn level des users
-        modelCircle circleUserRequest = new fonctionCompilCircleRule(session, info.getUserWs().getIdUser(), null).getActualCircle();
-        modelCircle circleUserReport = new fonctionCompilCircleRule(session, info.getUserInfo().getIdUser(), null).getActualCircle();
+        final int lawUserRequest = new fonctionCompilCircleRule(session, info.getUserWs().getIdUser()).getLawnLevel();
+        final int lawUserReport = new fonctionCompilCircleRule(session, info.getUserInfo().getIdUser()).getLawnLevel();
 
         String idReport;
         enumRefReport nameOfModule;
@@ -440,7 +439,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
 
         // un membre ne signale pas un contenu dont l'auteur a un cercle supérieur au sien : le dialogue le dit
         // au lieu de demander confirmation, et le bouton reste éteint
-        if (circleUserReport.getLawLevel() > circleUserRequest.getLawLevel()) circleAccept = false;
+        if (lawUserReport > lawUserRequest) circleAccept = false;
 
         // la page dit ce qu'elle signale : celle du message porte aussi le groupe, et testé en premier celui-ci
         // l'emportait, le bouton « signaler le message » signalait le groupe

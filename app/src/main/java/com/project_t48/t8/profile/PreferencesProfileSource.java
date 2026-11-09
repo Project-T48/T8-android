@@ -8,8 +8,6 @@ import androidx.annotation.Nullable;
 import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.CircleRulesText;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
-import com.project_t48.t8.fonction.fonctionFindCircleRuleCurrent;
-import com.project_t48.t8.fonction.fonctionFindCircleRuleLegacy;
 import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.session.ChatSession;
@@ -59,8 +57,8 @@ public final class PreferencesProfileSource implements ProfileSource {
 
     /**
      * Relève les données du cercle de l'utilisateur connecté (profil, cercles reçus, signalements), que
-     * {@link CircleRulesFormatter} écrit ensuite. Sans profil ni cercles reçus il n'y a rien à décrire,
-     * et les règles courante et ancienne lèvent une exception sans cercle courant.
+     * {@link CircleRulesFormatter} écrit ensuite. Les droits sont ceux que HiF a calculés ; tant qu'il ne les a pas
+     * rendus, il n'y a rien à décrire.
      */
     @NonNull
     @Override
@@ -71,25 +69,19 @@ public final class PreferencesProfileSource implements ProfileSource {
     @Nullable
     private CircleRulesFormatter.Input readRules() {
         final String idCurrent = fonctionUserPreferences.getIdUserCurrent();
-        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, idCurrent, null);
+        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, idCurrent);
         final modelCircle actual = rule.getActualCircle();
         if (!rule.isResolved() || actual == null) return null;
 
         final modelReportedUser report = session.reports().find(idCurrent);
         final int reports = fonctionUser.checkReportUserActual(context, report, false) ? Math.round(report.getNumberReport()) : 0;
 
-        final fonctionFindCircleRuleCurrent circleRuleCurrent = new fonctionFindCircleRuleCurrent(session, idCurrent);
-        final fonctionFindCircleRuleLegacy circleRuleLegacy = new fonctionFindCircleRuleLegacy(session, idCurrent);
-
-        // les droits d'envoi sont ceux du cercle courant ; la règle courante et l'ancienne n'en diffèrent
-        // que par leurs valeurs
+        // les droits de HiF : cercle tenu et meilleur article acheté jusqu'à lui, ou la valeur de départ
         return new CircleRulesFormatter.Input(actual.getName(), reports,
                 rule.infoCircleWs(R.integer.IMAGE, false),
                 rule.infoCircleWs(R.integer.VIDEO, false),
                 rule.infoCircleWs(R.integer.SON, false),
-                new CircleRulesText.Rule(circleRuleCurrent.getSizeRule(), circleRuleCurrent.getTimeDisplayMessageRule(),
-                        circleRuleCurrent.getNumberRule(), circleRuleCurrent.getNumberUserConversRule()),
-                new CircleRulesText.Rule(circleRuleLegacy.getSizeRule(), circleRuleLegacy.getTimeDisplayMessageRule(),
-                        circleRuleLegacy.getNumberRule(), circleRuleLegacy.getNumberUserConversRule()));
+                new CircleRulesText.Rule(rule.getSizeRule(), rule.getTimeDisplayMessageRule(),
+                        rule.getNumberRule(), rule.getNumberUserConversRule()));
     }
 }

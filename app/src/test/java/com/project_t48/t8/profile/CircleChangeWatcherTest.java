@@ -16,42 +16,53 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * When the circles of the connected user really changed (AD-143): once per change, never for the same
- * circles delivered again, never for the first profile seen.
+ * When the rights of the connected user really changed (AD-143), as HiF computed them: once per change, never
+ * for the same profile delivered again, never for the first profile seen.
  */
 public class CircleChangeWatcherTest {
 
+    /** A user holding {@code held}; each circle listed is reached ("a"), or reached with the display time bought ("a+t"). */
     private static modelUserWs user(String id, String... circles) {
         final modelUserWs user = new modelUserWs();
         user.setIdUser(id);
         final ArrayList<modelCirclePurchase> purchases = new ArrayList<>();
         for (String circle : circles) {
             final modelCirclePurchase purchase = new modelCirclePurchase();
-            purchase.setIdCircle(circle);
+            purchase.setIdCircle(circle.replace("+t", ""));
+            purchase.setCircle(true);
+            purchase.setTimeDisplays(circle.endsWith("+t"));
             purchases.add(purchase);
+            user.setIdCircle(purchase.getIdCircle());
         }
         user.setModelCirclePurchases(purchases);
         return user;
     }
 
     @Test
-    public void circlesAreSortedSoTheOrderOfTheServerIsNotAChange() {
-        assertEquals(Arrays.asList("a", "b"), CircleChangeWatcher.circlesOf(user("u", "b", "a")));
-        assertFalse(CircleChangeWatcher.changed(user("u", "a", "b"), user("u", "b", "a")));
+    public void theOrderOfTheServerIsNotAChange() {
+        final modelUserWs ba = user("u", "b", "a");
+        ba.setIdCircle("b");
+        assertFalse(CircleChangeWatcher.changed(user("u", "a", "b"), ba));
     }
 
     @Test
-    public void aMissingProfileOrListHasNoCircles() {
-        assertTrue(CircleChangeWatcher.circlesOf(null).isEmpty());
-        assertTrue(CircleChangeWatcher.circlesOf(new modelUserWs()).isEmpty());
+    public void aMissingProfileOrListSaysNothing() {
+        assertTrue(CircleChangeWatcher.stateOf(null).isEmpty());
+        assertTrue(CircleChangeWatcher.stateOf(new modelUserWs()).isEmpty());
         assertFalse(CircleChangeWatcher.changed(new modelUserWs(), user("u")));
     }
 
     @Test
-    public void anAddedOrRemovedCircleIsAChange() {
+    public void aReachedCircleABoughtItemOrAnotherHeldCircleIsAChange() {
         assertTrue(CircleChangeWatcher.changed(user("u", "a"), user("u", "a", "b")));
         assertTrue(CircleChangeWatcher.changed(user("u", "a", "b"), user("u", "a")));
-        assertTrue(CircleChangeWatcher.changed(user("u", "a"), user("u", "c")));
+        assertTrue("an item bought", CircleChangeWatcher.changed(user("u", "a"), user("u", "a+t")));
+        final modelUserWs fallen = user("u", "a");
+        fallen.setIdCircle("fallen");
+        assertTrue("the circle held, computed by HiF", CircleChangeWatcher.changed(user("u", "a"), fallen));
+        final modelUserWs longer = user("u", "a");
+        longer.setTimeDisplay(14_400_000L);
+        assertTrue("the display time", CircleChangeWatcher.changed(user("u", "a"), longer));
     }
 
     @Test
@@ -74,7 +85,9 @@ public class CircleChangeWatcherTest {
 
         // a real change, then the same new circles delivered again
         assertTrue(CircleChangeWatcher.onProfilesReceived("me", first, List.of(second), calls::incrementAndGet));
-        assertFalse(CircleChangeWatcher.onProfilesReceived("me", second, List.of(user("me", "b", "a")), calls::incrementAndGet));
+        final modelUserWs again = user("me", "b", "a");
+        again.setIdCircle(second.getIdCircle());
+        assertFalse(CircleChangeWatcher.onProfilesReceived("me", second, List.of(again), calls::incrementAndGet));
         assertEquals(1, calls.get());
     }
 

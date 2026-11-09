@@ -103,8 +103,8 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         final boolean followed = fonctionUserPreferences.getModelGroupByRequest(group.getIdGroup(), enumRefActionGroupSuivi.suivi) != null;
         // le niveau de pelouse ne compte que pour un groupe protégé : les deux profils ne sont lus que là
         final boolean sameLevel = type == enumTypeGroup.Protected
-                && new fonctionCompilCircleRule(session, info.getUserWs().getIdUser(), null).getLawnLevel()
-                == new fonctionCompilCircleRule(session, info.getUserInfo().getIdUser(), null).getLawnLevel();
+                && new fonctionCompilCircleRule(session, info.getUserWs().getIdUser()).getLawnLevel()
+                == new fonctionCompilCircleRule(session, info.getUserInfo().getIdUser()).getLawnLevel();
         return PublicInfoAccess.ofGroup(type, own, known, followed, sameLevel, group.getIdUser() != null, group.isReported());
     }
 

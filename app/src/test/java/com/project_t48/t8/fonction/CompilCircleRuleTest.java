@@ -5,11 +5,11 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import com.project_t48.t8.R;
 import com.project_t48.t8.session.FakeUserDirectory;
-import com.project_t48.t8.session.ReportRegistry;
 import com.projectt48.T6.model.modelCircle;
+import com.projectt48.T6.model.modelCircleRights;
 import com.projectt48.T6.model.modelCirclePurchase;
-import com.projectt48.T6.model.modelReportedUser;
 import com.projectt48.T6.model.modelUserWs;
 
 import org.junit.Test;
@@ -20,16 +20,14 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Les droits d'un utilisateur d'après ses achats de cercle et ses expulsions. L'annuaire est un faux :
- * la règle ne lit que le profil qu'il rend, et le demande s'il manque.
+ * Les droits de cercle d'un utilisateur sont ceux que HiF a calculés (décision du 2026-11-09) : l'application les lit,
+ * elle ne les déduit plus de ses achats. L'annuaire est un faux.
  */
 public class CompilCircleRuleTest {
 
     private static final long HOUR = 3_600_000L;
-    private static final String BANNED = "5tV79Qge";
 
     private final FakeUserDirectory users = new FakeUserDirectory();
-    private final ReportRegistry reports = new ReportRegistry();
 
     private static modelCircle circle(String id, int lawLevel, long timeDisplays) {
         final modelCircle circle = new modelCircle();
@@ -39,110 +37,85 @@ public class CompilCircleRuleTest {
         return circle;
     }
 
-    /**
-     * Le premier cercle, celui de repli (le deuxième), un cercle payant, et celui des expulsés.
-     */
     private static List<modelCircle> circles() {
-        return Arrays.asList(
-                circle("zero", 0, HOUR),
-                circle("free", 1, 2 * HOUR),
-                circle("gold", 3, 24 * HOUR),
-                circle(BANNED, 0, HOUR / 2));
+        return Arrays.asList(circle("zero", 0, HOUR), circle("free", 1, 2 * HOUR), circle("gold", 3, 24 * HOUR));
     }
 
-    private static modelCirclePurchase purchaseOf(String idCircle) {
-        final modelCirclePurchase purchase = new modelCirclePurchase();
-        purchase.setIdCircle(idCircle);
-        purchase.setCircle(true);
-        purchase.setTimeDisplays(true);
-        return purchase;
+    /** Les droits de Ada selon HiF : elle tient « free » et a acheté la durée d'affichage de « gold ». */
+    private static modelCircleRights ada() {
+        return new modelCircleRights("free", 1, false, false, 4 * HOUR, 2, 1, 5, List.of("imageMedia"));
     }
 
-    private modelUserWs userWithPurchase(String id, String idCircle) {
-        final modelUserWs user = users.add(id, id);
-        user.setModelCirclePurchases(new ArrayList<>(Collections.singletonList(purchaseOf(idCircle))));
-        return user;
-    }
-
-    private fonctionCompilCircleRule rule(String idUser) {
-        return new fonctionCompilCircleRule(users, idUser, reports, circles(), null);
-    }
-
-    private void report(String idUser, float count, long lastDate) {
-        final modelReportedUser report = new modelReportedUser();
-        report.setIdUserReported(idUser);
-        report.setNumberReport(count);
-        report.setLastDateReport(lastDate);
-        reports.put(report);
+    private fonctionCompilCircleRule rule(String idUser, modelCircleRights rights) {
+        return new fonctionCompilCircleRule(users, idUser, circles(), rights);
     }
 
     @Test
-    public void unProfilInconnuEstDemandeEtLesReglesRetombentSurLeCercleDeRepli() {
-        final fonctionCompilCircleRule rule = rule("alice");
+    public void lesDroitsDuCompteSontCeuxDeHiF() {
+        users.add("ada", "Ada");
+        final fonctionCompilCircleRule rule = rule("ada", ada());
 
-        assertEquals(Collections.singletonList("alice"), users.requested);
-        assertFalse(rule.isResolved());
-        assertEquals("free", rule.getActualCircle().getIdCircle());
-        assertEquals(2 * HOUR, rule.getTimeDisplayMessageRule());
-    }
-
-    @Test
-    public void unProfilConnuNeSeDemandePas() {
-        users.add("alice", "Alice");
-        final fonctionCompilCircleRule rule = rule("alice");
-
-        assertTrue(users.requested.isEmpty());
         assertTrue(rule.isResolved());
+        assertEquals("free", rule.getActualCircle().getIdCircle());
+        assertEquals(1, rule.getLawnLevel());
+        assertEquals("pas la valeur du cercle : celle que HiF a calculée", 4 * HOUR, rule.getTimeDisplayMessageRule());
+        assertEquals(2, rule.getSizeRule());
+        assertEquals(2L * 1024 * 1024, rule.getSizeRuleBytes());
+        assertEquals(1, rule.getNumberRule());
+        assertEquals(5, rule.getNumberUserConversRule());
+        assertTrue(rule.infoCircleWs(R.integer.IMAGE, false));
+        assertFalse(rule.infoCircleWs(R.integer.VIDEO, true));
     }
 
     @Test
-    public void unCercleAcheteDevientLeCercleActuelEtDonneSesDroits() {
-        userWithPurchase("alice", "gold");
-        final fonctionCompilCircleRule rule = rule("alice");
+    public void lesAchatsDuProfilNeComptentPlus() {
+        final modelUserWs ada = users.add("ada", "Ada");
+        final modelCirclePurchase gold = new modelCirclePurchase();
+        gold.setIdCircle("gold");
+        gold.setCircle(true);
+        gold.setTimeDisplays(true);
+        ada.setModelCirclePurchases(new ArrayList<>(Collections.singletonList(gold)));
 
+        // sans droits rendus par HiF ni cercle tenu dans le profil, rien n'est déduit des drapeaux
+        final fonctionCompilCircleRule rule = rule("ada", null);
+        assertFalse(rule.isResolved());
+        assertNull(rule.getActualCircle());
+        assertEquals(0, rule.getTimeDisplayMessageRule());
+        assertEquals(0, rule.getLawnLevel());
+    }
+
+    @Test
+    public void unAutreUtilisateurAPourCercleEtDureeCeQueDitSonProfil() {
+        final modelUserWs bob = users.add("bob", "Bob");
+        bob.setIdCircle("gold");
+        bob.setTimeDisplay(24 * HOUR);
+        final fonctionCompilCircleRule rule = rule("bob", null);
+
+        assertTrue(rule.isResolved());
         assertEquals("gold", rule.getActualCircle().getIdCircle());
         assertEquals(3, rule.getLawnLevel());
         assertEquals(24 * HOUR, rule.getTimeDisplayMessageRule());
+        assertEquals("les droits d'envoi ne regardent que le compte connecté", 0, rule.getSizeRule());
     }
 
     @Test
-    public void unUtilisateurExpulseN_aQueLesDroitsDuCercleDesExpulses() {
-        userWithPurchase("alice", "gold");
-        report("alice", 4, 0);
-        final fonctionCompilCircleRule rule = rule("alice");
+    public void unProfilInconnuEstDemandeEtRienNEstInvente() {
+        final fonctionCompilCircleRule rule = rule("alice", null);
 
-        assertEquals(BANNED, rule.getActualCircle().getIdCircle());
-        assertEquals(0, rule.getLawnLevel());
-        assertEquals(HOUR / 2, rule.getTimeDisplayMessageRule());
+        assertEquals(Collections.singletonList("alice"), users.requested);
+        assertFalse(rule.isResolved());
+        assertNull(rule.getActualCircle());
+        assertEquals(0, rule.getTimeDisplayMessageRule());
+        assertTrue("la valeur par défaut de l'appelant", rule.infoCircleWs(R.integer.IMAGE, true));
     }
 
     @Test
-    public void uneExpulsionPasseeRendLesDroitsDuCercleAchete() {
-        userWithPurchase("alice", "gold");
-        // un signalement vieux de dix jours : 24 h d'expulsion, depuis longtemps finies
-        report("alice", 1, System.currentTimeMillis() - 240 * HOUR);
-        final fonctionCompilCircleRule rule = rule("alice");
-
-        assertEquals("gold", rule.getActualCircle().getIdCircle());
-    }
-
-    @Test
-    public void l_expulsionDUnAutreNeChangeRienPourSoi() {
-        userWithPurchase("alice", "gold");
-        report("bob", 4, 0);
-
-        assertEquals("gold", rule("alice").getActualCircle().getIdCircle());
-    }
-
-    @Test
-    public void sansListeDeCerclesIlN_yAPasDeCercleEtLesValeursParDefautServent() {
-        users.add("alice", "Alice");
-        final fonctionCompilCircleRule rule =
-                new fonctionCompilCircleRule(users, "alice", reports, null, null);
+    public void unCercleQueLeCatalogueNeConnaitPasNEstPasResolu() {
+        users.add("ada", "Ada");
+        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(users, "ada", null, ada());
 
         assertNull(rule.getActualCircle());
         assertFalse(rule.isResolved());
-        assertEquals(2, rule.getSizeRule());
-        assertEquals(0, rule.getLawnLevel());
+        assertEquals("les droits restent ceux de HiF", 4 * HOUR, rule.getTimeDisplayMessageRule());
     }
 }

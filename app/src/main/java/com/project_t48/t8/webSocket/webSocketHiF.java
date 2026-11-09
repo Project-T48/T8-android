@@ -1,6 +1,8 @@
 package com.project_t48.t8.webSocket;
 
 
+import com.project_t48.t8.client.t8Call;
+import com.project_t48.t8.fonction.CircleRightsSync;
 import android.content.Context;
 import android.content.Intent;
 import android.util.Log;
@@ -738,7 +740,13 @@ public class webSocketHiF {
                 final String idCurrent = fonctionUserPreferences.getIdUserCurrent();
                 final modelUserWs knownSelf = idCurrent != null ? session().users().peek(idCurrent) : null;
                 session().users().putAll(received);
-                CircleChangeWatcher.onProfilesReceived(idCurrent, knownSelf, received, updateActivity);
+                final interfaceUpdateActivity screen = updateActivity;
+                CircleChangeWatcher.onProfilesReceived(idCurrent, knownSelf, received, screen == null ? null
+                        : () -> t8Call.run(() -> {
+                            // les droits sont ceux de HiF : relus avant que l'écran ne les réaffiche
+                            CircleRightsSync.refresh(t8Client.get(context()), idCurrent);
+                            screen.notifyCircleChange();
+                        }));
                 if (toDownload.isEmpty()) return;
 
                 new callDownloadImageUserWs(context(), session().avatars(),

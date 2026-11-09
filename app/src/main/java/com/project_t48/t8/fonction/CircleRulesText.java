@@ -23,8 +23,8 @@ import java.util.concurrent.TimeUnit;
 public final class CircleRulesText {
 
     /**
-     * Les règles d'un cercle, telles que {@code fonctionFindCircleRuleCurrent} et
-     * {@code ...Legacy} les rendent. Une règle à zéro n'est pas accordée : sa ligne n'est pas écrite.
+     * Les droits d'un compte, tels que HiF les a calculés ({@code fonctionCompilCircleRule}). Une règle à
+     * zéro n'est pas accordée : sa ligne n'est pas écrite.
      *
      * @param sizeMb        la taille d'une image, en mégaoctets
      * @param timeDisplayMs la durée d'un média et celle d'affichage des messages, en millisecondes

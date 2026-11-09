@@ -19,7 +19,6 @@ import com.project_t48.t8.client.sessionExpiry;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
-import com.project_t48.t8.fonction.fonctionCompilCircleRule;
 import com.project_t48.t8.fonction.fonctionFirstActivityCallNetwork;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
@@ -161,7 +160,8 @@ public class activityFirst extends activityBase implements fonctionFirstActivity
         }
 
         final ArrayList<modelCircle> circles = fonctionUserPreferences.getCircleAll();
-        if (circles == null || circles.isEmpty() || new fonctionCompilCircleRule(session, idUser, null).getActualCircle() == null) {
+        // le cercle tenu vient de HiF (fonctionCompilCircleRule) : seul le catalogue manquant demande une relecture
+        if (circles == null || circles.isEmpty()) {
             reloadCircles();
             return;
         }

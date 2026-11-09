@@ -106,7 +106,7 @@ public class fonctionPickerSelect implements PickerSelectionListener {
             fonctionUserPreferences.getIdUserCurrent();
             if (!fonctionUserPreferences.getIdUserCurrent().isEmpty()
                     && session.users().await(fonctionUserPreferences.getIdUserCurrent()) != null) {
-                fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent(), null);
+                fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent());
                 newReward[0] = circleRule.infoCircleWs(R.integer.IMAGE, true);
                 newReward[1] = circleRule.infoCircleWs(R.integer.VIDEO, false);
 
@@ -194,7 +194,7 @@ public class fonctionPickerSelect implements PickerSelectionListener {
 
                 compress = fonctionUserPreferences.getCompressImage();
 
-                final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent(), null);
+                final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent());
                 if (item.getMediaType() == enumRefMedia.simpleImage) {
                     // la taille du média est en Mo (voir readImage), comme la règle du cercle
                     Size = item.getSize();

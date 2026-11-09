@@ -118,8 +118,8 @@ public class MessageListModelResumeTest {
 
         final List<Change> result = MessageListModel.resume(list, list(withPoints("m1", 4), withPoints("m2", 3)));
 
-        assertEquals(4, list.get(0).getPoints());
-        assertEquals("un vote est définitif : la valeur ne descend pas", 5, list.get(1).getPoints());
+        assertEquals(4, list.get(0).getPoints(), 0);
+        assertEquals("un vote est définitif : la valeur ne descend pas", 5, list.get(1).getPoints(), 0);
         assertEquals(changes(changed(0)), result);
     }
 
@@ -221,6 +221,6 @@ public class MessageListModelResumeTest {
         // l'attente part (0), la ligne « il écrit » part (devenue 0), m1 est alors à la position 0
         assertEquals(changes(waitRowRemoved(0), removed(0), changed(0), inserted(1)), result);
         assertEquals(Arrays.asList("m1", "m5"), ids(list));
-        assertEquals(4, list.get(0).getPoints());
+        assertEquals(4, list.get(0).getPoints(), 0);
     }
 }

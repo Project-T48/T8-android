@@ -93,4 +93,13 @@ public class PointsTextTest {
     public void unTresGrandNombreNeDepassePasLEntier() {
         assertEquals(Integer.MAX_VALUE, quantity(3.0e20f));
     }
+
+    @Test
+    public void theDecimalPointsOfTheServerAreWrittenWithTwoDecimalsAtMost() {
+        assertEquals("0.95", PointsText.number(PointsText.rounded(0.95d), Locale.US));
+        assertEquals("3.46", PointsText.number(PointsText.rounded(3.456d), Locale.US));
+        assertEquals("0,3", PointsText.number(PointsText.rounded(0.1d + 0.2d), Locale.FRANCE));
+        assertEquals("-3,5", PointsText.number(PointsText.rounded(-3.5d), Locale.FRANCE));
+        assertEquals("0", PointsText.number(PointsText.rounded(Double.NaN), Locale.US));
+    }
 }

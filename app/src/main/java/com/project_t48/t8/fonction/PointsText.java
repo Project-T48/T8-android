@@ -57,6 +57,24 @@ public final class PointsText {
     }
 
     /**
+     * Le nombre seul, écrit selon la langue à deux décimales au plus : « 0,95 », « 3 ». Pour les points d'un
+     * message et les prix, là où la phrase entière n'a pas sa place.
+     */
+    @NonNull
+    public static String number(@NonNull Resources resources, double points) {
+        return number(rounded(points), resources.getConfiguration().getLocales().get(0));
+    }
+
+    /**
+     * Comme {@link #rounded(float)}, pour un décimal reçu du serveur.
+     */
+    @NonNull
+    static BigDecimal rounded(double points) {
+        if (Double.isNaN(points) || Double.isInfinite(points)) return BigDecimal.ZERO;
+        return new BigDecimal(Double.toString(points)).setScale(MAX_DECIMALS, RoundingMode.HALF_UP);
+    }
+
+    /**
      * Le nombre de points arrondi à {@link #MAX_DECIMALS} décimales. Une valeur qui n'est pas un
      * nombre (jamais écrite par l'application, mais lisible dans des préférences abîmées) compte
      * pour zéro : l'écran affiche « 0 point » plutôt que « NaN ».

@@ -7,7 +7,6 @@ import com.project_t48.t8.enumClass.enumParamCircle;
 import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.session.ReportRegistry;
 import com.project_t48.t8.session.UserDirectory;
-import com.projectt48.T6.enums.enumRefCircleCommon;
 import com.projectt48.T6.model.modelCircle;
 import com.projectt48.T6.model.modelCirclePurchase;
 import com.projectt48.T6.model.modelUserWs;
@@ -356,36 +355,6 @@ public class fonctionCompilCircleRule {
                         }
                         break;
                     }
-                }
-            }
-        }
-        return valueReturn;
-    }
-
-    public int getPointRequiredForItem(@NonNull enumRefCircleCommon valeurRecherche, @NotNull modelCircle circleSearch) {
-        int valueReturn = 0;
-        if (!listOfCircle.isEmpty()) {
-            for (modelCircle circle : listOfCircle) {
-                if (!circleSearch.getIdCircle().equals(circle.getIdCircle())) {
-                    valueReturn += circle.getPointEntry();
-                    valueReturn += circle.getPriceArticle() * circle.getNbItemCircle();
-                } else {
-                    if (valeurRecherche.equals(enumRefCircleCommon.circle)) {
-                        valueReturn += circle.getPointEntry();
-                    } else if (valeurRecherche.equals(enumRefCircleCommon.sizeExtraUser)) {
-                        valueReturn += circle.getPointEntry();
-                        valueReturn += circle.getPriceArticle() * 2;
-                    } else if (valeurRecherche.equals(enumRefCircleCommon.numberExtraUser)) {
-                        valueReturn += circle.getPointEntry();
-                        valueReturn += circle.getPriceArticle() * 3;
-                    } else if (valeurRecherche.equals(enumRefCircleCommon.numberUserConvers)) {
-                        valueReturn += circle.getPointEntry();
-                        valueReturn += circle.getPriceArticle() * 4;
-                    } else if (valeurRecherche.equals(enumRefCircleCommon.timeDisplay)) {
-                        valueReturn += circle.getPointEntry();
-                        valueReturn += circle.getPriceArticle();
-                    }
-                    break;
                 }
             }
         }

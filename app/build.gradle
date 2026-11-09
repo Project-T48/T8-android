@@ -109,6 +109,9 @@ dependencies {
         exclude group: 'org.springframework'
         exclude group: 'io.micrometer'
     }
+    // T7 1.0.0 tire encore T6 0.0.5 (version figée dans son pom) : les points décimaux et le porte-monnaie
+    // sont dans T6 1.0.0
+    implementation "com.projectt48:T6:1.0.0"
 
 
     implementation "com.squareup.okhttp3:okhttp:${okhttpVersion}"

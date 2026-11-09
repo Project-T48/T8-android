@@ -2,12 +2,14 @@ package com.project_t48.t8.fonction;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 import com.project_t48.t8.enumClass.enumParamCircle;
 import com.project_t48.t8.res.TestStrings;
 import com.projectt48.T6.enums.enumRefCircleCommon;
+import com.projectt48.T6.model.modelCirclePurchase;
 
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -99,5 +101,28 @@ public class PurchaseLabelsTest {
         assertEquals(0, PurchaseLabels.reward("teleportation"));
         assertEquals(0, PurchaseLabels.reward(null));
         assertEquals(0, PurchaseLabels.reward(""));
+    }
+
+    @Test
+    public void unArticleEstAcheteSelonLeDrapeauDeSonCercle() {
+        final modelCirclePurchase circle = new modelCirclePurchase();
+        circle.setTimeDisplays(true);
+        assertTrue(PurchaseLabels.owned(circle, enumRefCircleCommon.timeDisplay));
+        assertFalse(PurchaseLabels.owned(circle, enumRefCircleCommon.sizeExtraUser));
+        assertFalse("le cercle n'est pas un article", PurchaseLabels.owned(circle, enumRefCircleCommon.circle));
+        assertFalse(PurchaseLabels.owned(null, enumRefCircleCommon.timeDisplay));
+    }
+
+    @Test
+    public void chaqueRefusDuServeurASonMessage() {
+        assertEquals("Pas assez de points dépensables", texts.string(PurchaseLabels.refusal("points")));
+        assertEquals("Cet article est déjà acheté dans ce cercle", texts.string(PurchaseLabels.refusal("owned")));
+        assertEquals("Ce cercle est au-dessus du vôtre", texts.string(PurchaseLabels.refusal("above")));
+        final Set<Integer> seen = new HashSet<>();
+        for (String code : new String[]{"status", "circle", "above", "owned", "points"}) {
+            assertTrue("message partagé : " + code, seen.add(PurchaseLabels.refusal(code)));
+        }
+        assertEquals("un code inconnu, le réseau ou la base", PurchaseLabels.refusal("sql"), PurchaseLabels.refusal(null));
+        assertEquals(PurchaseLabels.refusal("sql"), PurchaseLabels.refusal("var"));
     }
 }

@@ -184,9 +184,9 @@ public class fonctionFirstActivityCallNetwork {
      * fait donc ici et non dans le protocole.
      */
     private boolean loadGroups(@NonNull clientT7 client, @NonNull String idUser) {
-        final Integer points = value("points", client.users().points(idUser));
+        final Double points = value("points", client.users().points(idUser));
         if (points == null) return false;
-        fonctionUserPreferences.setPoints((float) points);
+        fonctionUserPreferences.setPoints(points.floatValue());
 
         final List<modelGroup> groups = value("groups", client.groups().mostFollowed(10));
         if (groups == null) return false;

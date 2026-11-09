@@ -520,6 +520,23 @@
     <string name="purchase_item_media_count">Nombre de médias lié par ce cercle</string>
     <string name="purchase_item_users">Nombre d\'utilisateurs par forum private lié à ce cercle</string>
     <string name="purchase_item_time">Temps de d\'affichage lié à ce cercle</string>
+    <!-- Onglet Achats (POINTS-V2.md §6) : %1$s = nom de l'article, %2$s = prix -->
+    <string name="purchase_item_with_price">%1$s · %2$s pts</string>
+    <string name="purchase_spendable">Points dépensables : %1$s</string>
+    <string name="purchase_spendable_blocked">Votre statut ne permet pas d\'acheter d\'article</string>
+    <string name="purchase_spendable_unknown">Points dépensables : lecture en cours…</string>
+    <string name="purchase_confirm_title">Acheter cet article ?</string>
+    <!-- %1$s = article, %2$s = cercle, %3$s = prix, %4$s = ce qui restera -->
+    <string name="purchase_confirm_message">Acheter « %1$s » (cercle %2$s) pour %3$s points ? Il vous restera %4$s points dépensables.</string>
+    <string name="purchase_confirm_buy">Acheter</string>
+    <string name="purchase_confirm_cancel">Annuler</string>
+    <string name="purchase_done">Article acheté</string>
+    <string name="purchase_refused_status">Votre statut (Maître ou compte déchu) ne permet pas d\'acheter</string>
+    <string name="purchase_refused_circle">Ce cercle ne propose pas d\'article</string>
+    <string name="purchase_refused_above">Ce cercle est au-dessus du vôtre</string>
+    <string name="purchase_refused_owned">Cet article est déjà acheté dans ce cercle</string>
+    <string name="purchase_refused_points">Pas assez de points dépensables</string>
+    <string name="purchase_refused_other">L\'achat n\'a pas abouti, réessayez plus tard</string>
     <string name="purchase_circle_unavailable">Ce cercle n\'est pas encore disponible ,il le sera dans une prochaine update</string>
 
     <string name="group_connect_invit">connexion au groupe en tant qu\'invité</string>

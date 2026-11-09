@@ -7,6 +7,7 @@ import androidx.annotation.StringRes;
 import com.project_t48.t8.R;
 import com.project_t48.t8.enumClass.enumParamCircle;
 import com.projectt48.T6.enums.enumRefCircleCommon;
+import com.projectt48.T6.model.modelCirclePurchase;
 
 /**
  * Les libellés de la boutique de cercles : ce que débloque un cercle, et ce qu'un cercle acquis
@@ -77,5 +78,36 @@ public final class PurchaseLabels {
         if (reward.equals(enumParamCircle.createProtectedGroup.name())) return R.string.purchase_reward_protected_group;
         if (reward.equals(enumParamCircle.createPrivateGroup.name())) return R.string.purchase_reward_private_group;
         return 0;
+    }
+    /**
+     * Vrai si l'article est déjà acheté dans le cercle de cette ligne (drapeaux rendus par le serveur).
+     */
+    public static boolean owned(@Nullable modelCirclePurchase circle, @Nullable enumRefCircleCommon reference) {
+        if (circle == null || reference == null) return false;
+        return switch (reference) {
+            case sizeExtraUser -> circle.isSizeExtraUser();
+            case numberExtraUser -> circle.isNumberExtraUser();
+            case numberUserConvers -> circle.isNumberUserConvers();
+            case timeDisplay -> circle.isTimeDisplays();
+            default -> false;
+        };
+    }
+
+    /**
+     * Le message d'un achat refusé, d'après le code du serveur (route {@code buyItem}) : {@code status} (Maître ou
+     * compte déchu), {@code circle}, {@code above}, {@code owned}, {@code points} ; tout autre code (réseau, base,
+     * session) donne le message générique.
+     */
+    @StringRes
+    public static int refusal(@Nullable String code) {
+        if (code == null) return R.string.purchase_refused_other;
+        return switch (code) {
+            case "status" -> R.string.purchase_refused_status;
+            case "circle" -> R.string.purchase_refused_circle;
+            case "above" -> R.string.purchase_refused_above;
+            case "owned" -> R.string.purchase_refused_owned;
+            case "points" -> R.string.purchase_refused_points;
+            default -> R.string.purchase_refused_other;
+        };
     }
 }

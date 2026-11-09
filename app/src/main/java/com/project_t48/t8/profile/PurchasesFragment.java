@@ -1,9 +1,11 @@
 package com.project_t48.t8.profile;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -11,27 +13,59 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.adapter.adapterPurchaseCircleUser;
+import com.project_t48.t8.client.t8Call;
+import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.databinding.InflaterPurchaseCircleBinding;
+import com.project_t48.t8.fonction.ItemOffer;
+import com.project_t48.t8.fonction.PointsText;
+import com.project_t48.t8.fonction.PurchaseLabels;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.projectt48.T6.enums.enumRefCircleCommon;
+import com.projectt48.T6.model.modelCircle;
+import com.projectt48.T6.model.modelCirclePurchase;
+import com.projectt48.T6.model.modelItemWallet;
+import com.projectt48.T6.model.modelUserWs;
+import com.projectt48.T7.api.clientT7;
+import com.projectt48.T7.records.result;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * L'onglet Achats du profil : la progression des points vers chaque cercle et ses articles. Il n'existe
- * que pour un utilisateur non sanctionné.
+ * L'onglet Achats du profil (POINTS-V2.md §6) : la progression vers les cercles du dessus et les articles des cercles
+ * atteints. L'en-tête dit ce qui se dépense ; toucher un article demande « Acheter X (cercle Y) pour P points ? Il
+ * vous restera R points dépensables », puis l'achète. Il n'existe que pour un utilisateur non sanctionné.
  *
- * <p>Il n'achète rien. Quand le flux apprend que les cercles de l'utilisateur ont changé
- * ({@link CircleChangeWatcher}, AD-143), l'état partagé relit le cercle ({@link ProfileViewModel#circleChanged()}) :
- * l'onglet Cercle se réécrit, et cet onglet refait sa liste, que l'adaptateur relève une fois à sa création.
+ * <p>Les drapeaux par cercle et le porte-monnaie viennent du serveur à chaque ouverture, après chaque achat et quand
+ * le flux annonce un changement de cercle ({@link CircleChangeWatcher}). Sans réseau, la liste reprend les drapeaux
+ * du profil gardé en session, et rien ne s'achète.
  */
 public class PurchasesFragment extends Fragment {
+
+    /** Ce que l'onglet montre : les drapeaux par cercle et, s'il a pu être lu, le porte-monnaie. */
+    record State(@NonNull List<modelCirclePurchase> circles, @Nullable modelItemWallet wallet) {
+    }
 
     /**
      * Les vues de l'onglet, de {@link #onCreateView} à {@link #onDestroyView}.
      */
     @Nullable
     private InflaterPurchaseCircleBinding views;
+
+    /** Le dernier porte-monnaie lu, pour la question de confirmation. */
+    @Nullable
+    private modelItemWallet wallet;
+
+    /**
+     * Vrai quand c'est cet onglet qui vient d'annoncer un changement de cercle, après un achat : l'annonce revient par
+     * l'observateur, qui ne relit pas une liste qui vient de l'être.
+     */
+    private boolean selfAnnounced;
 
     @NonNull
     public static PurchasesFragment newInstance() {
@@ -49,16 +83,19 @@ public class PurchasesFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         // l'animation d'ouverture a besoin d'une vue attachée : elle part après l'affichage
         view.post(this::showPurchase);
-        // un changement de cercle annoncé après l'ouverture : la liste est relevée de nouveau. La première
-        // valeur (celle de l'ouverture) est déjà montrée par showPurchase.
+        // un changement de cercle annoncé après l'ouverture : la liste est relue. La première valeur (celle de
+        // l'ouverture) est déjà demandée par showPurchase.
         final boolean[] first = {true};
         ProfileViewModel.of(this).circle().observe(getViewLifecycleOwner(), circle -> {
             if (first[0]) {
                 first[0] = false;
                 return;
             }
-            if (views != null) views.purchaseAndItem.setAdapter(
-                    new adapterPurchaseCircleUser(requireActivity(), T8Context.session(), views.purchaseAndItem));
+            if (selfAnnounced) {
+                selfAnnounced = false;
+                return;
+            }
+            load(false);
         });
     }
 
@@ -72,14 +109,132 @@ public class PurchasesFragment extends Fragment {
         // la vue peut avoir été détruite entre la demande et l'exécution
         if (views == null || getActivity() == null) return;
         views.labelInfoPurchaseBienvenue.setText(R.string.bienvenue_purchase);
-        views.nameOfPurchaseLabel.setText(R.string.bienvenue_avantage_purchase);
+        header(null, false);
         final RecyclerView list = views.purchaseAndItem;
         list.setVisibility(View.GONE);
-
-        final adapterPurchaseCircleUser purchases = new adapterPurchaseCircleUser(getActivity(), T8Context.session(), list);
         list.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
-        list.setAdapter(purchases);
+        list.setAdapter(new adapterPurchaseCircleUser(requireContext(), null, null, this::onItem));
         new fonctionModificationInterface(getContext(), getActivity()).playCircleAnimation(list, list.getBackground(),
                 null, false, true, () -> list.setVisibility(View.VISIBLE));
+        load(false);
+    }
+
+    /** L'en-tête : l'invitation, puis ce qui se dépense (ou pourquoi rien ne s'achète). */
+    private void header(@Nullable modelItemWallet wallet, boolean read) {
+        if (views == null) return;
+        final String spendable;
+        if (wallet == null) {
+            spendable = getString(read ? R.string.purchase_refused_other : R.string.purchase_spendable_unknown);
+        } else if (!wallet.canBuy()) {
+            spendable = getString(R.string.purchase_spendable_blocked);
+        } else {
+            spendable = getString(R.string.purchase_spendable, PointsText.number(getResources(), wallet.spendable()));
+        }
+        views.nameOfPurchaseLabel.setText(getString(R.string.bienvenue_avantage_purchase) + "\n" + spendable);
+    }
+
+    /**
+     * Relit les drapeaux et le porte-monnaie, puis refait la liste.
+     *
+     * @param announce après un achat : une fois les drapeaux du profil remplacés, l'onglet Cercle relit les droits
+     */
+    private void load(boolean announce) {
+        final String idUser = fonctionUserPreferences.getIdUserCurrent();
+        if (idUser == null || getContext() == null) return;
+        final Context app = requireContext().getApplicationContext();
+        final ProfileViewModel model = ProfileViewModel.of(this);
+        t8Call.run(() -> {
+            final State state = read(app, idUser);
+            if (announce) model.circleChanged();
+            return result.success(state);
+        }, new t8Call.onResult<State>() {
+            @Override
+            public void onSuccess(State state) {
+                show(state);
+            }
+        });
+    }
+
+    /**
+     * Lit l'état sur le serveur ; sans réponse, les drapeaux du profil gardé en session et pas de porte-monnaie. Les
+     * drapeaux frais remplacent ceux du profil, que les règles de cercle de l'application relisent.
+     */
+    @NonNull
+    private static State read(@NonNull Context app, @NonNull String idUser) {
+        final clientT7 client = t8Client.get(app);
+        final modelUserWs user = T8Context.session().users().await(idUser);
+        final result<List<modelCirclePurchase>> circles = client.server().purchasedCircles(idUser);
+        if (!circles.successful() || circles.value() == null) {
+            final List<modelCirclePurchase> kept = user != null ? user.getModelCirclePurchases() : null;
+            return new State(kept != null ? kept : List.of(), null);
+        }
+        if (user != null) user.setModelCirclePurchases(new ArrayList<>(circles.value()));
+        final result<modelItemWallet> wallet = client.server().wallet(idUser);
+        return new State(circles.value(), wallet.successful() ? wallet.value() : null);
+    }
+
+    private void show(@NonNull State state) {
+        if (views == null || getContext() == null) return;
+        header(state.wallet(), true);
+        wallet = state.wallet();
+        views.purchaseAndItem.setAdapter(new adapterPurchaseCircleUser(requireContext(), state.circles(), state.wallet(),
+                this::onItem));
+    }
+
+    private void onItem(@NonNull modelCircle circle, @NonNull enumRefCircleCommon item, @NonNull ItemOffer offer) {
+        if (getContext() == null) return;
+        switch (offer) {
+            case BLOCKED -> toast(PurchaseLabels.refusal("status"));
+            case SHORT -> toast(PurchaseLabels.refusal("points"));
+            case BUY -> confirm(circle, item);
+            default -> {
+            }
+        }
+    }
+
+    private void confirm(@NonNull modelCircle circle, @NonNull enumRefCircleCommon item) {
+        if (wallet == null) return;
+        final double price = circle.getPriceArticle();
+        final String message = getString(R.string.purchase_confirm_message, getString(PurchaseLabels.item(item)),
+                circle.getName(), PointsText.number(getResources(), price),
+                PointsText.number(getResources(), ItemOffer.leftAfter(wallet, price)));
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.purchase_confirm_title)
+                .setMessage(message)
+                .setNegativeButton(R.string.purchase_confirm_cancel, null)
+                .setPositiveButton(R.string.purchase_confirm_buy, (dialog, which) -> buy(circle, item))
+                .show();
+    }
+
+    private void buy(@NonNull modelCircle circle, @NonNull enumRefCircleCommon item) {
+        final String idUser = fonctionUserPreferences.getIdUserCurrent();
+        if (idUser == null || getContext() == null) return;
+        final Context app = requireContext().getApplicationContext();
+        t8Call.run(() -> t8Client.get(app).server().buyItem(idUser, circle.getIdCircle(), item),
+                new t8Call.onResult<modelItemWallet>() {
+                    @Override
+                    public void onSuccess(modelItemWallet left) {
+                        toast(R.string.purchase_done);
+                        afterPurchase();
+                    }
+
+                    @Override
+                    public void onFailure(@Nullable String reason) {
+                        toast(PurchaseLabels.refusal(reason));
+                        afterPurchase();
+                    }
+                });
+    }
+
+    /** Relit la liste, et l'onglet Cercle relit les droits : un article acheté change ce que le compte peut faire. */
+    private void afterPurchase() {
+        if (views == null) return;
+        selfAnnounced = true;
+        load(true);
+    }
+
+    private void toast(int text) {
+        final Context context = getContext();
+        if (context != null) Toast.makeText(context, text, Toast.LENGTH_LONG).show();
     }
 }

@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.fonction.PointsText;
 import com.project_t48.t8.fonction.TimeFormat;
 import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionDate;
@@ -178,10 +179,10 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
 
     /**
      * Écrit le compteur de points. Sa teinte (blanche ou bleu-gris selon le thème) est dans les layouts :
-     * elle était posée ici à chaque liaison.
+     * elle était posée ici à chaque liaison. Les points d'un message ont deux décimales au plus (« 0,95 »).
      */
-    protected final void bindPoints(int points) {
-        pointsView.setText(String.valueOf(points));
+    protected final void bindPoints(double points) {
+        pointsView.setText(PointsText.number(pointsView.getResources(), points));
     }
 
     /**

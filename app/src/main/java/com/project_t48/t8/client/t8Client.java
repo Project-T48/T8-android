@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T7.api.clientT7;
 import com.projectt48.T7.api.resources;
+import com.projectt48.T7.api.restAccounts;
 
 /**
  * Le client de HiF, monté une fois pour toute l'application.
@@ -31,8 +32,11 @@ public final class t8Client {
      * Le client et l'adresse qui l'a bâti, publiés ensemble : deux champs lus séparément pouvaient
      * donner l'ancien client avec la nouvelle adresse pendant qu'un autre fil les remplaçait.
      */
-    private record Holder(String url, clientT7 client) {
+    private record Holder(String url, clientT7 client, restAccounts rest) {
     }
+
+    /** Le realm des comptes T8 dans T10. */
+    public static final String REALM = "HiF";
 
     private static volatile Holder holder;
 
@@ -48,6 +52,17 @@ public final class t8Client {
      * le chiffrement de la charge transportant sa propre clé.
      */
     public static clientT7 get(@NonNull Context context) {
+        return holderOf(context).client();
+    }
+
+    /** La connexion par T10-rest, sur le même serveur et le même stockage que {@link #get}. */
+    @NonNull
+    public static restAccounts rest(@NonNull Context context) {
+        return holderOf(context).rest();
+    }
+
+    /** Le client de HiF et celui de T10-rest, bâtis ensemble pour l'adresse des réglages. */
+    private static Holder holderOf(@NonNull Context context) {
         final String base = fonctionUserPreferences.getBaseUrl();
 
         Holder current = holder;
@@ -55,19 +70,21 @@ public final class t8Client {
             synchronized (t8Client.class) {
                 current = holder;
                 if (current == null || !base.equals(current.url())) {
-                    final clientT7 client = new clientT7(
-                            base,
-                            new sessionStorageAndroid(context),
-                            new httpCallOkHttp(),
-                            new wsConnectionOkHttp());
+                    final sessionStorageAndroid storage = new sessionStorageAndroid(context);
+                    final httpCallOkHttp http = new httpCallOkHttp();
+                    final clientT7 client = new clientT7(base, storage, http, new wsConnectionOkHttp());
                     // les incidents techniques (réseau, HTTP, déchiffrement) : journal et écran d'erreur
                     client.incidents(com.project_t48.t8.fonction.CallFailureText::incident);
-                    current = new Holder(base, client);
+                    // la connexion par T10-rest, et la rouverture de ses sessions (jeton t10r_) branchée dès le
+                    // premier appel : après un redémarrage de l'application, le premier 401 doit déjà la trouver
+                    final restAccounts rest = new restAccounts(base, REALM, storage, http);
+                    client.restRenewal(rest);
+                    current = new Holder(base, client, rest);
                     holder = current;
                 }
             }
         }
-        return current.client();
+        return current;
     }
 
     /**

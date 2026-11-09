@@ -36,13 +36,15 @@ import java.util.function.Supplier;
  * dialogue qui lui va. Les ordres, eux, posent leurs questions depuis le fil de l'appel ({@link RestOrders.Ui}) : une
  * boîte s'ouvre sur le fil principal et le fil de l'appel attend la réponse.
  *
- * <p><strong>Pas encore branché par défaut</strong> ({@link #ENABLED}) : HiF doit d'abord accepter les jetons
- * {@code t10s_} et rendre le profil T8 avec eux (ACCOUNTS.md, étape 2), et T10-rest gagner {@code session/renew}.
+ * <p>Branché par {@link #ENABLED} (ACCOUNTS.md, étape 3).
  */
 public final class RestLoginFlow {
 
-    /** La connexion passe par T10-rest. Faux tant que HiF n'accepte pas les jetons de T10. */
-    public static final boolean ENABLED = false;
+    /**
+     * La connexion passe par T10-rest (HiF 2.0.0-beta-7 et T10-rest 0.0.172 : jetons t10s_ acceptés, profil rendu par
+     * {@code selectUserProfile}, renouvellement par t10r_). Faux rend la connexion par mot de passe de HiF.
+     */
+    public static final boolean ENABLED = true;
 
     private static final String TAG = "RestLoginFlow";
     /** Au-delà, un partage par intention risque de dépasser la taille d'une transaction Android. */

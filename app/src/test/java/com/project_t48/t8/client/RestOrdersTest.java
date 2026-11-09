@@ -100,7 +100,7 @@ public class RestOrdersTest {
                 List.of(offered), null);
     }
 
-    private static final String OPEN = "{\"state\":\"OPEN\",\"token\":\"t10s_a\",\"renewalToken\":\"t10r_a\"}";
+    private static final String OPEN = "{\"state\":\"OPEN\",\"token\":\"t10s_a\",\"renewToken\":\"t10r_a\"}";
 
     @Test
     public void notedKeysThenDoneOpenTheSession() {

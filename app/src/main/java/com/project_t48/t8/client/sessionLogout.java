@@ -14,6 +14,7 @@ import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
 import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T7.api.clientT7;
+import com.projectt48.T7.api.restAccounts;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -43,6 +44,9 @@ import java.util.concurrent.Executors;
  */
 public final class sessionLogout {
 
+    /** Le préfixe des jetons de session de T10-rest. */
+    private static final String T10_SESSION_PREFIX = "t10s_";
+
     private sessionLogout() {
     }
 
@@ -57,6 +61,7 @@ public final class sessionLogout {
         // le client du serveur qui a émis les jetons, pris avant tout : après un changement de serveur, le réglage
         // désigne déjà le suivant, à qui ces jetons ne doivent jamais être envoyés
         final clientT7 client = t8Client.get(context);
+        final restAccounts rest = t8Client.rest(context);
         final sessionStorageAndroid storage = new sessionStorageAndroid(context);
         final String sessionToken = storage.sessionToken();
         final String renewalToken = storage.renewalToken();
@@ -67,7 +72,12 @@ public final class sessionLogout {
         // coupé) n'empêche pas la déconnexion locale, déjà faite
         revoker.execute(() -> {
             try {
-                client.accounts().revoke(sessionToken, renewalToken);
+                if (sessionToken != null && sessionToken.startsWith(T10_SESSION_PREFIX)) {
+                    // une session de T10 : T10 la ferme et révoque avec elle son jeton de renouvellement
+                    rest.revoke(sessionToken);
+                } else {
+                    client.accounts().revoke(sessionToken, renewalToken);
+                }
             } catch (RuntimeException e) {
                 Log.w("sessionLogout", "révocation sur le serveur : " + e);
             }

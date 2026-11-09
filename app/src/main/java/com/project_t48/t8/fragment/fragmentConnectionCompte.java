@@ -113,7 +113,7 @@ public class fragmentConnectionCompte extends Fragment {
 
     /**
      * La connexion par T10-rest ({@link RestLoginFlow}) : second facteur, étape de navigateur et ordres en attente se
-     * passent dans l'application. Le profil T8 se lira ensuite chez HiF avec le jeton de T10, quand HiF saura le rendre.
+     * passent dans l'application. Le profil T8 se lit ensuite chez HiF avec le jeton de T10 ({@code selectUserProfile}).
      */
     private void loginByRest(@NonNull String email, @NonNull String motDePasse,
                              @NonNull fonctionDisposeProgressButton disposeProgressButton) {
@@ -121,8 +121,8 @@ public class fragmentConnectionCompte extends Fragment {
         restFlow = new RestLoginFlow(requireActivity(), t8Rest.get(requireContext()), new RestLoginFlow.Listener() {
             @Override
             public void opened() {
-                disposeProgressButton.Dispose();
-                message.setText(R.string.rest_login_profile_pending);
+                // la session de T10 est ouverte et rangée : le profil T8 se lit chez HiF avec son jeton
+                t8Call.run(() -> t8Client.get(requireContext()).accounts().profile(), afterLogin(disposeProgressButton));
             }
 
             @Override
@@ -139,6 +139,48 @@ public class fragmentConnectionCompte extends Fragment {
             }
         });
         restFlow.start(email, motDePasse);
+    }
+
+    /**
+     * Ce qui suit une connexion réussie, par mot de passe comme par T10-rest : le profil T8 rangé, puis l'application.
+     */
+    private t8Call.onResult<modelUserExtra> afterLogin(@NonNull fonctionDisposeProgressButton disposeProgressButton) {
+        return new t8Call.onResult<modelUserExtra>() {
+
+            @Override
+            public void onSuccess(modelUserExtra user) {
+                // Une session expirée laisse sur le disque les données du compte qui s'y
+                // était connecté : si c'est un autre compte qui se connecte, il ne doit pas
+                // en hériter. Le même compte, lui, retrouve ses données. Avant de ranger le
+                // profil du nouveau, que cet effacement emporterait. Les envois en attente
+                // sont laissés : celui d'une photo d'inscription toute fraîche est peut-être
+                // en cours.
+                if (AccountData.shouldPurgeOnLogin(
+                        fonctionUserPreferences.getIdUserCurrent(), user.getIdUser())) {
+                    AccountDataPurge.run(T8Context.getAppContext(), false);
+                }
+                // le jeton de session est déjà rangé par T7 ; il ne reste que le
+                // profil à mémoriser
+                fonctionUserPreferences.setUsersExtra(user);
+                // rien du compte précédent ne doit rester en mémoire : un rappel tardif de
+                // l'ancien flux a pu y écrire après la déconnexion
+                T8Context.session().clear();
+                fonctionUserPreferences.setIdUserCurrent(user.getIdUser());
+
+                disposeProgressButton.Dispose();
+                Intent intent = new Intent(getActivity(), activityFirst.class);
+                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getActivity().startActivity(intent);
+            }
+
+            @Override
+            public void onFailure(@Nullable String raison) {
+                disposeProgressButton.Dispose();
+                message.setText(messageErreur(raison));
+                rootView.startAnimation(
+                        Motion.load(getActivity(), R.anim.vibration_ecran));
+            }
+        };
     }
 
     private void show(@NonNull Button validation) {
@@ -161,42 +203,7 @@ public class fragmentConnectionCompte extends Fragment {
                 // hache, avec sel et coût. L'empreinte SHA-512 que le client calculait traversait
                 // la politique de mot de passe sans la respecter.
                 t8Call.run(() -> t8Client.get(getActivity()).accounts().login(email, motDePasse),
-                        new t8Call.onResult<modelUserExtra>() {
-
-                            @Override
-                            public void onSuccess(modelUserExtra user) {
-                                // Une session expirée laisse sur le disque les données du compte qui s'y
-                                // était connecté : si c'est un autre compte qui se connecte, il ne doit pas
-                                // en hériter. Le même compte, lui, retrouve ses données. Avant de ranger le
-                                // profil du nouveau, que cet effacement emporterait. Les envois en attente
-                                // sont laissés : celui d'une photo d'inscription toute fraîche est peut-être
-                                // en cours.
-                                if (AccountData.shouldPurgeOnLogin(
-                                        fonctionUserPreferences.getIdUserCurrent(), user.getIdUser())) {
-                                    AccountDataPurge.run(T8Context.getAppContext(), false);
-                                }
-                                // le jeton de session est déjà rangé par T7 ; il ne reste que le
-                                // profil à mémoriser
-                                fonctionUserPreferences.setUsersExtra(user);
-                                // rien du compte précédent ne doit rester en mémoire : un rappel tardif de
-                                // l'ancien flux a pu y écrire après la déconnexion
-                                T8Context.session().clear();
-                                fonctionUserPreferences.setIdUserCurrent(user.getIdUser());
-
-                                disposeProgressButton.Dispose();
-                                Intent intent = new Intent(getActivity(), activityFirst.class);
-                                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                                getActivity().startActivity(intent);
-                            }
-
-                            @Override
-                            public void onFailure(@Nullable String raison) {
-                                disposeProgressButton.Dispose();
-                                message.setText(messageErreur(raison));
-                                rootView.startAnimation(
-                                        Motion.load(getActivity(), R.anim.vibration_ecran));
-                            }
-                        });
+                        afterLogin(disposeProgressButton));
             } else {
                 if (identifiant_edit.getText().length() == 0) {
                     identifiant_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));

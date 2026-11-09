@@ -707,7 +707,6 @@
     <string name="rest_login_erasure_confirm_message">L\'effacement ne peut pas être annulé.</string>
     <string name="rest_login_erasure_confirm_yes">Effacer définitivement</string>
     <string name="rest_login_erased">Votre compte a été effacé.</string>
-    <string name="rest_login_profile_pending">Session ouverte, mais ce serveur ne sait pas encore rendre le profil avec elle.</string>
     <string name="login_error_pending_expired">La connexion a pris trop de temps. Recommencez.</string>
     <string name="login_error_keys_not_noted">La session ne s\'ouvre qu\'une fois les clés de secours notées. Les mêmes clés vous seront montrées à la prochaine connexion.</string>
     <string name="login_error_cancelled">Connexion annulée.</string>

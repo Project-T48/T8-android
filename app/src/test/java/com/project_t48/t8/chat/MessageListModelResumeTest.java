@@ -2,6 +2,7 @@ package com.project_t48.t8.chat;
 
 import static com.project_t48.t8.chat.MessageRows.changed;
 import static com.project_t48.t8.chat.MessageRows.changes;
+import static com.project_t48.t8.chat.MessageRows.refreshed;
 import static com.project_t48.t8.chat.MessageRows.ids;
 import static com.project_t48.t8.chat.MessageRows.inserted;
 import static com.project_t48.t8.chat.MessageRows.list;
@@ -120,7 +121,7 @@ public class MessageListModelResumeTest {
 
         assertEquals(4, list.get(0).getPoints(), 0);
         assertEquals("un vote est définitif : la valeur ne descend pas", 5, list.get(1).getPoints(), 0);
-        assertEquals(changes(changed(0)), result);
+        assertEquals(changes(refreshed(0)), result);
     }
 
     @Test
@@ -133,7 +134,7 @@ public class MessageListModelResumeTest {
         final List<Change> result = MessageListModel.resume(list, list(server));
 
         assertTrue(shown.isUserVoted());
-        assertEquals(changes(changed(0)), result);
+        assertEquals(changes(refreshed(0)), result);
 
         final modelMessageGroup later = text("m1", "ana");
         MessageListModel.resume(list, list(later));
@@ -158,7 +159,7 @@ public class MessageListModelResumeTest {
         assertEquals(2, edited.getUpdates().size());
         assertEquals("v3", edited.getUpdates().get(1).getNewMessage());
         assertEquals(2, untouched.getUpdates().size());
-        assertEquals(changes(changed(0)), result);
+        assertEquals(changes(refreshed(0)), result);
     }
 
     @Test
@@ -219,7 +220,7 @@ public class MessageListModelResumeTest {
         final List<Change> result = MessageListModel.resume(list, list(withPoints("m1", 4), dated("m5", 50)));
 
         // l'attente part (0), la ligne « il écrit » part (devenue 0), m1 est alors à la position 0
-        assertEquals(changes(waitRowRemoved(0), removed(0), changed(0), inserted(1)), result);
+        assertEquals(changes(waitRowRemoved(0), removed(0), refreshed(0), inserted(1)), result);
         assertEquals(Arrays.asList("m1", "m5"), ids(list));
         assertEquals(4, list.get(0).getPoints(), 0);
     }

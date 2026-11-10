@@ -357,6 +357,11 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
                     }
                 }
                 case CHANGED -> notifyItemChanged(change.position);
+                case REFRESHED -> {
+                    // les points et le texte seulement : une vidéo du message continue de jouer
+                    notifyItemChanged(change.position, POINTS_CHANGED);
+                    notifyItemChanged(change.position, TEXT_CHANGED);
+                }
             }
         }
     }

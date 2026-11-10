@@ -18,6 +18,7 @@ import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.fragment.fragmentGroup;
 import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.service.serviceStartWebSocket;
 import com.project_t48.t8.session.ChatSession;
@@ -77,8 +78,8 @@ public final class GroupRowActions {
      *
      * <p>Le groupe s'ouvre dans une bulle par-dessus les autres applications : sans cette autorisation,
      * le service renonce. On explique à quoi elle sert au lieu de la réclamer dès le démarrage. Si le
-     * service de chat n'est pas encore démarré, ce toucher le démarre sans ouvrir le groupe : le
-     * suivant l'ouvrira.
+     * service de chat n'est pas encore démarré, ce toucher le démarre avec l'identifiant du groupe : sa
+     * bulle existe dès sa création, et le groupe s'ouvre du premier coup (il fallait toucher deux fois).
      */
     public void open(@NonNull modelGroup group) {
         if (!Settings.canDrawOverlays(activity)) {
@@ -87,7 +88,9 @@ public final class GroupRowActions {
         }
         if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext()) && session.isStreamOpen()) {
             if (!fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, T8Context.getAppContext())) {
-                T8Context.getAppContext().startService(new Intent(T8Context.getAppContext(), serviceGroup.class));
+                final Intent start = new Intent(T8Context.getAppContext(), serviceGroup.class);
+                if (group.getIdGroup() != null) start.putExtra(fragmentGroup.EXTRA_ID_GROUP, group.getIdGroup());
+                T8Context.getAppContext().startService(start);
             } else if (group.getIdGroup() != null) {
                 host.openGroup(group.getIdGroup());
             }

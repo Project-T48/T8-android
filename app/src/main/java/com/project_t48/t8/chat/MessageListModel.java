@@ -73,7 +73,13 @@ public final class MessageListModel {
             /**
              * La ligne à {@code position} montre un autre contenu, ou dépend d'un voisin qui a changé.
              */
-            CHANGED
+            CHANGED,
+            /**
+             * Le message à {@code position} est le même, avec des points ou un texte plus récents (reprise du flux) :
+             * seuls son compteur et son texte se réécrivent. Redessinée en entier, une ligne à média refaisait ses
+             * lecteurs, et la vidéo qu'on regardait s'arrêtait à chaque reconnexion.
+             */
+            REFRESHED
         }
 
         public final Kind kind;
@@ -100,6 +106,10 @@ public final class MessageListModel {
 
         static Change changed(int position) {
             return new Change(Kind.CHANGED, position, 1);
+        }
+
+        static Change refreshed(int position) {
+            return new Change(Kind.REFRESHED, position, 1);
         }
 
         @Override
@@ -266,7 +276,7 @@ public final class MessageListModel {
                 if (position == null) {
                     if (seen.add(id)) fresh.add(message);
                 } else if (refreshKnown(list.get(position), message)) {
-                    changes.add(Change.changed(position));
+                    changes.add(Change.refreshed(position));
                 }
             }
 

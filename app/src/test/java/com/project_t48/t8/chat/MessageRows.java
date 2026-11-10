@@ -68,6 +68,10 @@ final class MessageRows {
         return MessageListModel.Change.changed(position);
     }
 
+    static MessageListModel.Change refreshed(int position) {
+        return MessageListModel.Change.refreshed(position);
+    }
+
     static MessageListModel.Change waitRowRemoved(int position) {
         return MessageListModel.Change.waitRowRemoved(position);
     }

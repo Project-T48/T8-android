@@ -28,67 +28,39 @@ public class fonctionDisposeProgressButton {
     }
 
     public void right() {
-        new Thread(() -> {
-            fonctionCallHandlerSecure.runOnUiThread(() -> {
-                button.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-
-                modelSettingProgressButton modelSettingProgressButton = new modelSettingProgressButton();
-                modelSettingProgressButton.setProgressColor(color);
-                modelSettingProgressButton.setProgressStrokePx(fonctionModificationInterface.convertPxToDp(context, button.getMeasuredHeight()) / 2);
-                modelSettingProgressButton.setProgressRadiusPx(radius);
-
-                modelSettingButtonDrawable params = new modelSettingButtonDrawable();
-                params.setTextMarginPx(margin);
-                params.setButtonText(button.getText().toString());
-                params.setGravity(enumButtonGravity.GRAVITY_TEXT_END);
-
-                fonctionDrawableButton.showProgress(button, modelSettingProgressButton, params);
-                if (disabled) button.setEnabled(false);
-            });
-        }).start();
+        show(enumButtonGravity.GRAVITY_TEXT_END);
     }
 
     public void center() {
-        new Thread(() -> {
-            fonctionCallHandlerSecure.runOnUiThread(() -> {
-                button.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-
-                modelSettingProgressButton modelSettingProgressButton = new modelSettingProgressButton();
-                modelSettingProgressButton.setProgressColor(color);
-                modelSettingProgressButton.setProgressStrokePx(fonctionModificationInterface.convertPxToDp(context, button.getMeasuredHeight()) / 2);
-                modelSettingProgressButton.setProgressRadiusPx(radius);
-
-                modelSettingButtonDrawable params = new modelSettingButtonDrawable();
-                params.setTextMarginPx(margin);
-                params.setButtonText(button.getText().toString());
-                params.setGravity(enumButtonGravity.GRAVITY_CENTER);
-
-                fonctionDrawableButton.showProgress(button, modelSettingProgressButton, params);
-                if (disabled) button.setEnabled(false);
-            });
-        }).start();
+        show(enumButtonGravity.GRAVITY_CENTER);
     }
 
     public void left() {
-        new Thread(() -> {
-            fonctionCallHandlerSecure.runOnUiThread(() -> {
-                button.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        show(enumButtonGravity.GRAVITY_TEXT_START);
+    }
 
-                modelSettingProgressButton modelSettingProgressButton = new modelSettingProgressButton();
-                modelSettingProgressButton.setProgressColor(color);
-                modelSettingProgressButton.setProgressStrokePx(fonctionModificationInterface.convertPxToDp(context, button.getMeasuredHeight()) / 2);
-                modelSettingProgressButton.setProgressRadiusPx(radius);
+    /**
+     * Montre la roue dans le bouton. Sur le fil d'affichage, tout de suite : la roue était posée par un fil
+     * lancé exprès, donc après coup, et une réponse rapide (échec immédiat, pas de réseau) faisait passer
+     * {@link #Dispose()} avant elle. Le bouton restait alors en attente et désactivé pour de bon.
+     */
+    private void show(@androidx.annotation.NonNull enumButtonGravity gravity) {
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            button.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
 
-                modelSettingButtonDrawable params = new modelSettingButtonDrawable();
-                params.setTextMarginPx(margin);
-                params.setButtonText(button.getText().toString());
-                params.setGravity(enumButtonGravity.GRAVITY_TEXT_START);
+            modelSettingProgressButton modelSettingProgressButton = new modelSettingProgressButton();
+            modelSettingProgressButton.setProgressColor(color);
+            modelSettingProgressButton.setProgressStrokePx(fonctionModificationInterface.convertPxToDp(context, button.getMeasuredHeight()) / 2);
+            modelSettingProgressButton.setProgressRadiusPx(radius);
 
-                fonctionDrawableButton.showProgress(button, modelSettingProgressButton, params);
-                if (disabled) button.setEnabled(false);
-            });
+            modelSettingButtonDrawable params = new modelSettingButtonDrawable();
+            params.setTextMarginPx(margin);
+            params.setButtonText(button.getText().toString());
+            params.setGravity(gravity);
 
-        }).start();
+            fonctionDrawableButton.showProgress(button, modelSettingProgressButton, params);
+            if (disabled) button.setEnabled(false);
+        });
     }
 
     public void Dispose() {

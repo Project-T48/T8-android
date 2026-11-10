@@ -245,6 +245,9 @@ public class activitySecond extends activityBase implements
      * Remplace le fragment affiché, avec l'animation d'écran.
      */
     private void show(@NonNull Fragment fragment, @NonNull String key) {
+        // le tiroir rappelle à sa fermeture : l'écran a pu passer en arrière-plan entre-temps, et une transaction
+        // validée après l'enregistrement de son état lève IllegalStateException
+        if (isFinishing() || isDestroyed() || getSupportFragmentManager().isStateSaved()) return;
         new fonctionModificationInterface(this, this).replaceFragmentWithAnimation(fragment, key, R.anim.slide_start, R.anim.slide_end);
     }
 

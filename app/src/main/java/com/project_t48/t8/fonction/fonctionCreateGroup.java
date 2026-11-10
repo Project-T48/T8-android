@@ -67,7 +67,7 @@ public final class fonctionCreateGroup {
 
                     @Override
                     public void onSuccess(Boolean taken) {
-                        if (taken) {
+                        if (Boolean.TRUE.equals(taken)) {
                             fonctionSnackBarService.make(context,
                                     context.getString(R.string.error_group_exist),
                                     Snackbar.LENGTH_LONG).show();

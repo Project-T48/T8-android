@@ -164,7 +164,7 @@ public final class fonctionActionGroupSuivi {
         final ArrayList<modelRequestGroup> suivis =
                 fonctionUserPreferences.getRequestGroup(enumRefActionGroupSuivi.suivi);
         for (modelRequestGroup suivi : suivis) {
-            if (suivi.getIdGroup().equals(group.getIdGroup())) {
+            if (group.getIdGroup() != null && group.getIdGroup().equals(suivi.getIdGroup())) {
                 suivi.setRefActionGroupSuivi(refActionGroupSuivi);
             }
         }

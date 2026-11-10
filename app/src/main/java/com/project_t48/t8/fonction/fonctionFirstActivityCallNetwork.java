@@ -82,7 +82,19 @@ public class fonctionFirstActivityCallNetwork {
      * Lance la séquence. Rend la main immédiatement ; l'écran est prévenu par {@link update}.
      */
     public void callNetwork() {
-        t8Call.run(this::sequence);
+        t8Call.run(() -> {
+            try {
+                sequence();
+            } catch (RuntimeException e) {
+                // Une exception dans la séquence (donnée reçue inattendue, préférence illisible) n'était que
+                // journalisée par t8Call : l'écran de démarrage attendait alors pour toujours. Elle s'affiche
+                // maintenant comme un échec d'étape, avec son détail.
+                Log.e("firstCall", "séquence de démarrage : " + e, e);
+                errorBlocks.put("sequence", CallFailureText.of(T8Context.getAppContext().getResources(), null,
+                        e.getClass().getSimpleName() + (e.getMessage() != null ? " : " + e.getMessage() : "")));
+                fail();
+            }
+        });
     }
 
     /**

@@ -75,8 +75,12 @@ public class fonctionSnackBarService {
      * @return the fonction snack bar service
      */
     @NonNull
-    public static fonctionSnackBarService make(@NonNull Context applicationContext, @NonNull CharSequence text, @Snackbar.Duration int duration) {
-        return new fonctionSnackBarService(applicationContext, text, duration);
+    public static fonctionSnackBarService make(@Nullable Context applicationContext, @Nullable CharSequence text, @Snackbar.Duration int duration) {
+        // Un écran quitté entre l'appel et sa réponse passe un getContext() nul, et un message de serveur absent un
+        // texte nul : le bandeau tombait alors sur une NullPointerException. Il se montre par l'application, vide
+        // au pire.
+        final Context context = applicationContext != null ? applicationContext : com.project_t48.t8.T8Context.getAppContext();
+        return new fonctionSnackBarService(context, text != null ? text : "", duration);
     }
 
     /**

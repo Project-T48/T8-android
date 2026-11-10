@@ -65,8 +65,8 @@ public abstract class activityBase extends AppCompatActivity {
      */
     public void showDialog(@NonNull AlertDialog dialog) {
         dismissDialog();
-        alert = dialog;
-        dialog.show();
+        // une session qui expire, une réponse tardive : l'écran peut déjà se fermer, et show() le ferait tomber
+        if (com.project_t48.t8.fonction.SafeDialog.show(dialog)) alert = dialog;
     }
 
     /**

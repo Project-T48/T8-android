@@ -199,7 +199,7 @@ public class fonctionUser {
                 if (displayAlert) {
                     String finalMessageValue = messageValue;
                     fonctionCallHandlerSecure.runOnUiThread(() -> {
-                        new fonctionT8Dialog(context).popupInfo(context.getString(R.string.reported_title), finalMessageValue, false).show();
+                        SafeDialog.show(new fonctionT8Dialog(context).popupInfo(context.getString(R.string.reported_title), finalMessageValue, false));
 
                     });
                 }
@@ -211,7 +211,7 @@ public class fonctionUser {
                 if (displayAlert) {
                     String finalMessageValue1 = messageValue;
                     fonctionCallHandlerSecure.runOnUiThread(() -> {
-                        new fonctionT8Dialog(context).popupInfo(context.getString(R.string.reported_title), finalMessageValue1, false).show();
+                        SafeDialog.show(new fonctionT8Dialog(context).popupInfo(context.getString(R.string.reported_title), finalMessageValue1, false));
 
                     });
                 }
@@ -222,7 +222,7 @@ public class fonctionUser {
                 if (displayAlert) {
                     String finalMessageValue2 = messageValue;
                     fonctionCallHandlerSecure.runOnUiThread(() -> {
-                        new fonctionT8Dialog(context).popupInfo(context.getString(R.string.reported_title), finalMessageValue2, false).show();
+                        SafeDialog.show(new fonctionT8Dialog(context).popupInfo(context.getString(R.string.reported_title), finalMessageValue2, false));
 
                     });
                 }

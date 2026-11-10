@@ -22,6 +22,7 @@ import com.projectt48.T7.api.restAccounts;
 import com.projectt48.T7.records.loginStep;
 
 import java.util.List;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -63,7 +64,11 @@ public final class RestLoginFlow {
         void failed(@Nullable String reason);
     }
 
-    private static final ExecutorService CALLS = Executors.newSingleThreadExecutor(runnable -> {
+    /**
+     * Des fils à la demande : un parcours dont une question reste ouverte (écran tourné, quitté) ne doit jamais
+     * bloquer le suivant.
+     */
+    private static final ExecutorService CALLS = Executors.newCachedThreadPool(runnable -> {
         final Thread thread = new Thread(runnable, "RestLoginFlow");
         thread.setDaemon(true);
         return thread;
@@ -78,6 +83,12 @@ public final class RestLoginFlow {
     private String password;
     @Nullable
     private AlertDialog browserDialog;
+    /** La boîte de question ouverte (code, clés, export, effacement), à fermer si l'écran s'en va. */
+    @Nullable
+    private AlertDialog questionDialog;
+    /** La réponse qu'attend le fil d'un ordre ; libérée par {@link #stop()}. */
+    @Nullable
+    private volatile CountDownLatch waiting;
     private volatile boolean stopped;
 
     public RestLoginFlow(@NonNull Activity activity, @NonNull restAccounts rest, @NonNull Listener listener) {
@@ -93,11 +104,19 @@ public final class RestLoginFlow {
         call(() -> rest.login(email, password));
     }
 
-    /** Arrête le parcours (écran quitté) : plus d'interrogation, plus de boîte. */
+    /**
+     * Arrête le parcours (écran quitté, tourné) : plus d'interrogation, plus de boîte, et le fil qui attendait une
+     * réponse est libéré — sans cela il attendrait une boîte détruite avec l'écran. Les ordres s'arrêtent là, sans
+     * ouvrir de session.
+     */
     public void stop() {
         stopped = true;
         main.removeCallbacksAndMessages(null);
         dismissBrowser();
+        if (questionDialog != null) questionDialog.dismiss();
+        questionDialog = null;
+        final CountDownLatch pending = waiting;
+        if (pending != null) pending.countDown();
     }
 
     private void call(@NonNull Supplier<loginStep> request) {
@@ -105,6 +124,9 @@ public final class RestLoginFlow {
             loginStep step;
             try {
                 step = request.get();
+            } catch (CancellationException stoppedMeanwhile) {
+                // l'écran est parti pendant une question : rien à montrer
+                return;
             } catch (RuntimeException e) {
                 Log.w(TAG, "appel de T10-rest", e);
                 step = loginStep.failed("network");
@@ -136,7 +158,7 @@ public final class RestLoginFlow {
         final EditText code = new EditText(activity);
         code.setInputType(InputType.TYPE_CLASS_NUMBER);
         code.setHint(R.string.rest_login_otp_hint);
-        new MaterialAlertDialogBuilder(activity)
+        questionDialog = new MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.rest_login_otp_title)
                 .setMessage(R.string.rest_login_otp_message)
                 .setView(code)
@@ -267,10 +289,16 @@ public final class RestLoginFlow {
             return confirm == AlertDialog.BUTTON_POSITIVE ? RestOrders.Erasure.ERASE : RestOrders.Erasure.LATER;
         }
 
-        /** Ouvre une boîte sur le fil principal et attend le bouton choisi ({@code 0} si l'écran est quitté). */
+        /**
+         * Ouvre une boîte sur le fil principal et attend le bouton choisi.
+         *
+         * @throws CancellationException si l'écran est parti : le parcours s'arrête sans rien ouvrir
+         */
         private int ask(int title, @NonNull String message, int positive, int neutral, int negative) {
+            if (stopped) throw new CancellationException();
             final AtomicInteger chosen = new AtomicInteger(0);
             final CountDownLatch answered = new CountDownLatch(1);
+            waiting = answered;
             main.post(() -> {
                 if (stopped || activity.isFinishing()) {
                     answered.countDown();
@@ -284,13 +312,17 @@ public final class RestLoginFlow {
                         .setNegativeButton(negative, (dialog, which) -> chosen.set(which));
                 if (neutral != 0) builder.setNeutralButton(neutral, (dialog, which) -> chosen.set(which));
                 builder.setOnDismissListener(dialog -> answered.countDown());
-                builder.show();
+                questionDialog = builder.show();
             });
             try {
                 answered.await();
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
+                throw new CancellationException();
+            } finally {
+                waiting = null;
             }
+            if (stopped) throw new CancellationException();
             return chosen.get();
         }
     }

@@ -122,23 +122,30 @@ public class fragmentConnectionCompte extends Fragment {
             @Override
             public void opened() {
                 // la session de T10 est ouverte et rangée : le profil T8 se lit chez HiF avec son jeton
-                t8Call.run(() -> t8Client.get(requireContext()).accounts().profile(), afterLogin(disposeProgressButton));
+                t8Call.run(() -> t8Client.get(T8Context.getAppContext()).accounts().profile(), afterLogin(disposeProgressButton));
             }
 
             @Override
             public void erased() {
+                if (!isAdded()) return;
                 disposeProgressButton.Dispose();
                 message.setText(R.string.rest_login_erased);
             }
 
             @Override
             public void failed(@Nullable String raison) {
-                disposeProgressButton.Dispose();
-                message.setText(messageErreur(raison));
-                rootView.startAnimation(Motion.load(getActivity(), R.anim.vibration_ecran));
+                showFailure(disposeProgressButton, raison);
             }
         });
         restFlow.start(email, motDePasse);
+    }
+
+    /** Le motif d'un échec à l'écran ; rien si l'écran est déjà parti (la réponse arrive après lui). */
+    private void showFailure(@NonNull fonctionDisposeProgressButton disposeProgressButton, @Nullable String raison) {
+        if (!isAdded() || getActivity() == null) return;
+        disposeProgressButton.Dispose();
+        message.setText(messageErreur(raison));
+        rootView.startAnimation(Motion.load(getActivity(), R.anim.vibration_ecran));
     }
 
     /**
@@ -167,18 +174,18 @@ public class fragmentConnectionCompte extends Fragment {
                 T8Context.session().clear();
                 fonctionUserPreferences.setIdUserCurrent(user.getIdUser());
 
-                disposeProgressButton.Dispose();
-                Intent intent = new Intent(getActivity(), activityFirst.class);
+                // la session est ouverte et le profil rangé même si l'écran est parti entre-temps (écran tourné,
+                // application quittée) : l'application s'ouvre alors depuis le contexte de l'application
+                if (isAdded()) disposeProgressButton.Dispose();
+                final android.content.Context from = getActivity() != null ? getActivity() : T8Context.getAppContext();
+                Intent intent = new Intent(from, activityFirst.class);
                 intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                getActivity().startActivity(intent);
+                from.startActivity(intent);
             }
 
             @Override
             public void onFailure(@Nullable String raison) {
-                disposeProgressButton.Dispose();
-                message.setText(messageErreur(raison));
-                rootView.startAnimation(
-                        Motion.load(getActivity(), R.anim.vibration_ecran));
+                showFailure(disposeProgressButton, raison);
             }
         };
     }

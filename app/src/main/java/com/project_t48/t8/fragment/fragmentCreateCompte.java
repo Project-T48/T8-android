@@ -302,6 +302,8 @@ public class fragmentCreateCompte extends Fragment {
 
                     @Override
                     public void onFailure(@Nullable String raison) {
+                        // la réponse arrive après l'écran (retour arrière, écran tourné) : rien à y montrer
+                        if (getActivity() == null || !isAdded()) return;
                         if ("pending".equals(raison)) {
                             // la demande est enregistrée mais le compte n'existe pas encore : ce n'est pas une erreur
                             disposeProgressButton.Dispose();
@@ -396,6 +398,7 @@ public class fragmentCreateCompte extends Fragment {
      * Rend la main et signale l'échec sur les deux champs concernés.
      */
     private void erreurCompte(int message) {
+        if (getActivity() == null || !isAdded()) return;
         disposeProgressButton.Dispose();
         fonctionSnackBarService.make(getActivity(), getActivity().getString(message), Snackbar.LENGTH_LONG).show();
         identifiant_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));

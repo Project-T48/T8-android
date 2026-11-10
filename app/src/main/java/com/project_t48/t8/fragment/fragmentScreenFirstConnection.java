@@ -203,7 +203,7 @@ public class fragmentScreenFirstConnection extends activityBase {
 
     /**
      * La page qui sort pivote autour de son coin haut gauche en s'effaçant, celle qui entre se tient
-     * déjà en place derrière elle.
+     * déjà en place derrière elle et apparaît à mesure.
      */
     public static class HingeTransformation implements ViewPager2.PageTransformer {
         /**
@@ -233,7 +233,10 @@ public class fragmentScreenFirstConnection extends activityBase {
 
             } else if (position <= 1) {    // (0,1]
                 page.setRotation(0);
-                page.setAlpha(1);
+                // La page suivante attend exactement derrière la page affichée, dont le fond est en verre (80 %) :
+                // opaque, elle se voyait au travers dès qu'elle avait été créée, après un retour arrière. Elle ne
+                // paraît donc qu'à mesure qu'elle entre : invisible au repos, pleine une fois en place.
+                page.setAlpha(1 - position);
 
             } else {    // (1,+Infinity]
                 // This page is way off-screen to the right.

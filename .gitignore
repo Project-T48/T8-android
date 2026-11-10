@@ -11,3 +11,6 @@
 /build
 /captures
 .externalNativeBuild
+
+# journaux des émulateurs et logcat de la semaine de test (tools/emulateurs.ps1)
+/tools/journaux/

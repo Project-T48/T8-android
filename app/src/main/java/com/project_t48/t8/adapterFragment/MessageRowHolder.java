@@ -186,6 +186,24 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
+     * Le texte que la ligne montre : celui de la dernière modification, ou celui d'origine.
+     */
+    @Nullable
+    protected static String currentText(@NonNull modelMessageGroup item) {
+        final java.util.List<com.projectt48.T6.model.modelUpdateMessage> updates = item.getUpdates();
+        if (updates == null || updates.isEmpty()) return item.getMessage();
+        final com.projectt48.T6.model.modelUpdateMessage latest = updates.get(updates.size() - 1);
+        return latest != null ? latest.getNewMessage() : item.getMessage();
+    }
+
+    /**
+     * Réécrit seulement le texte : une modification reçue ne relie pas toute la ligne.
+     */
+    public void showText(@NonNull modelMessageGroup item) {
+        textView.setText(currentText(item));
+    }
+
+    /**
      * Réécrit seulement le compteur de points : un vote reçu ne relie pas toute la ligne.
      */
     public final void showPoints(double points) {

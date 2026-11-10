@@ -89,19 +89,23 @@ public final class MediaMessageHolder extends MessageRowHolder {
         return context.getString(R.string.message_day_on, day);
     }
 
+    /**
+     * Le bandeau de texte n'existe que pour un message écrit, modifications comprises.
+     */
+    @Override
+    public void showText(@NonNull modelMessageGroup item) {
+        final String text = currentText(item);
+        Views.setVisible(bubbleView, text != null && !text.isEmpty());
+        textView.setText(text);
+    }
+
     public void bind(@NonNull modelMessageGroup item, @Nullable modelMessageGroup previous, int position) {
         // l'auteur peut être encore inconnu : la ligne s'affiche sans son avatar, le profil est demandé au passage
         session.users().await(item.getIdUser());
         final String day = dayOf(item.getDate());
         final String previousDay = previous != null ? dayOf(previous.getDate()) : null;
 
-        // le bandeau de texte n'existe que pour un message écrit
-        Views.setVisible(bubbleView, item.getMessage() != null && !item.getMessage().isEmpty());
-        if (item.getUpdates().isEmpty()) {
-            textView.setText(item.getMessage());
-        } else {
-            textView.setText(item.getUpdates().get(item.getUpdates().size() - 1).getNewMessage());
-        }
+        showText(item);
         lineView.setOnClickListener(view -> MessageRowRules.openInfo(session, context, itemView,
                 listenerActionButtonChat, currentGroup.get(), item));
 

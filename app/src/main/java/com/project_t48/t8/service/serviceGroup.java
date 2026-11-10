@@ -683,10 +683,9 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             final ChatController view = bubble.getChat();
             final var adapter = view != null ? view.getAdapter(null) : null;
-            if (adapter == null) return;
-            // -1 : le message n'est pas dans la liste affichée, il n'y a rien à rafraîchir
-            final int position = adapter.getItemIdPosition(message.getIdMessage());
-            if (position >= 0) adapter.notifyItemChanged(position);
+            // seul le texte change : la ligne ne se relie pas en entier (une vidéo du message continuerait sinon
+            // de s'arrêter à chaque modification) ; un message absent de la liste affichée n'a rien à rafraîchir
+            if (adapter != null) adapter.textChanged(message.getIdMessage());
         });
     }
 

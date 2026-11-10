@@ -75,6 +75,11 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
      */
     private static final Object POINTS_CHANGED = new Object();
 
+    /**
+     * La charge utile de {@link #textChanged} : seul le texte de la ligne est réécrit.
+     */
+    private static final Object TEXT_CHANGED = new Object();
+
     private final Context context;
     /**
      * La session de chat : les messages du groupe, les profils des auteurs et leurs avatars.
@@ -264,19 +269,31 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
      */
     @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position, @NonNull List<Object> payloads) {
-        if (!payloads.isEmpty() && holder instanceof MessageRowHolder row && onlyPoints(payloads)) {
+        if (!payloads.isEmpty() && holder instanceof MessageRowHolder row && onlyPartial(payloads)) {
             final modelMessageGroup item = getItemNormal(position);
-            if (item != null) row.showPoints(item.getPoints());
+            if (item == null) return;
+            if (payloads.contains(POINTS_CHANGED)) row.showPoints(item.getPoints());
+            if (payloads.contains(TEXT_CHANGED)) row.showText(item);
             return;
         }
         onBindViewHolder(holder, position);
     }
 
-    private static boolean onlyPoints(@NonNull List<Object> payloads) {
+    private static boolean onlyPartial(@NonNull List<Object> payloads) {
         for (Object payload : payloads) {
-            if (payload != POINTS_CHANGED) return false;
+            if (payload != POINTS_CHANGED && payload != TEXT_CHANGED) return false;
         }
         return true;
+    }
+
+    /**
+     * Le texte d'un message a changé (une modification reçue) : sa ligne réécrit son texte, rien d'autre — une
+     * vidéo du message continue de jouer. À appeler sur le fil d'affichage.
+     */
+    public void textChanged(@Nullable String idMessage) {
+        if (idMessage == null) return;
+        final int position = getItemIdPosition(idMessage);
+        if (position >= 0) notifyItemChanged(position, TEXT_CHANGED);
     }
 
     /**

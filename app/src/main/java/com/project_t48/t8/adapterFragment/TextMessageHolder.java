@@ -46,11 +46,7 @@ public final class TextMessageHolder extends MessageRowHolder {
                 listenerActionButtonChat, currentGroup.get(), item));
         playEnter(item);
 
-        if (item.getUpdates().isEmpty()) {
-            textView.setText(item.getMessage());
-        } else {
-            textView.setText(item.getUpdates().get(item.getUpdates().size() - 1).getNewMessage());
-        }
+        textView.setText(currentText(item));
         bindPoints(item.getPoints());
 
         bindSent(item, author);

@@ -108,10 +108,21 @@ public final class fonctionCreateGroup {
 
                     @Override
                     public void onFailure(@Nullable String raison) {
+                        // le nom (ou l'identifiant) a été pris entre la vérification et la création : HiF le
+                        // dit désormais au lieu de répondre « créé » sans rien créer
+                        if (NAME_TAKEN.equals(raison)) {
+                            fonctionSnackBarService.make(context, context.getString(R.string.error_group_exist),
+                                    Snackbar.LENGTH_LONG).show();
+                            dispose();
+                            return;
+                        }
                         fail(raison);
                     }
                 });
     }
+
+    /** Le motif de HiF {@code insertGroup} pour un nom ou un identifiant de groupe déjà pris. */
+    static final String NAME_TAKEN = "exist";
 
     private void fail(@Nullable String raison) {
         if (errorListener != null) {

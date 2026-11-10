@@ -31,6 +31,22 @@ public class MessageListModelTest {
     // ---- addAll ----
 
     @Test
+    public void lHistoriqueRecuDansLeDesordreSAfficheDansLOrdreDesDates() {
+        final List<modelMessageGroup> list = list(text("m4", "ana"));
+        list.get(0).setDate(4000);
+        final modelMessageGroup late = text("m3", "ana");
+        late.setDate(3000);
+        final modelMessageGroup early = text("m1", "ana");
+        early.setDate(1000);
+        final modelMessageGroup middle = text("m2", "ana");
+        middle.setDate(2000);
+
+        MessageListModel.addAll(list, list(late, early, middle), true);
+
+        assertEquals(Arrays.asList("m1", "m2", "m3", "m4"), ids(list));
+    }
+
+    @Test
     public void lesAnciensMessagesSAjoutentEnTete() {
         final List<modelMessageGroup> list = list(text("m3", "ana"));
 

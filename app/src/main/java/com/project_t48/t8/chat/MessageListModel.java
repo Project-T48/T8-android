@@ -187,6 +187,9 @@ public final class MessageListModel {
                 if (message.getIdMessage() == null || known.add(message.getIdMessage())) fresh.add(message);
             }
             if (fresh.isEmpty()) return changes;
+            // dans l'ordre de leur date : le serveur rendait ses lignes sans ordre, et un message récent
+            // pouvait s'afficher au milieu des anciens. Le tri est stable : à date égale, l'ordre reçu reste
+            fresh.sort(java.util.Comparator.comparingLong(modelMessageGroup::getDate));
 
             // toute la plage est annoncée : une seule insertion annoncée pour N éléments ajoutés
             // laissait RecyclerView avec N - 1 éléments de retard

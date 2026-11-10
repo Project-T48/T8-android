@@ -146,8 +146,15 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
     private void showRefresh(@NonNull ListPreference period, @Nullable String seconds) {
         if (seconds == null) return;
+        final long value;
+        try {
+            value = Long.parseLong(seconds.trim());
+        } catch (NumberFormatException e) {
+            // une valeur gardée illisible (ancien format) ne doit pas empêcher d'ouvrir les réglages
+            return;
+        }
 
-        final String text = getString(R.string.setting_label_refresh, DateUtils.formatElapsedTime(Long.parseLong(seconds)));
+        final String text = getString(R.string.setting_label_refresh, DateUtils.formatElapsedTime(value));
         period.setTitle(text);
         // la boîte de choix a été créée sans titre, avant que la phrase existe
         period.setDialogTitle(text);

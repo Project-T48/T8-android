@@ -100,11 +100,19 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
         final boolean canBan = owner && refActionGroupSuivi == enumRefActionGroupSuivi.suivi;
         final boolean canAccept = owner && refActionGroupSuivi == enumRefActionGroupSuivi.request;
         row.setActions(canBan, canAccept,
-                (progress, pos) -> new fonctionActionGroupSuivi(context, userRequest.getIdUser(),
-                        System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.banned,
-                        adapterInfoUserInGroup.this, progress, pos, null).send(),
-                (progress, pos) -> new fonctionActionGroupSuivi(context, userRequest.getIdUser(),
-                        System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.suivi,
-                        adapterInfoUserInGroup.this, progress, pos, null).send());
+                (progress, pos) -> {
+                    // le bouton passe en attente (et se désactive) : un second appui renvoyait l'action
+                    progress.right();
+                    new fonctionActionGroupSuivi(context, userRequest.getIdUser(),
+                            System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.banned,
+                            adapterInfoUserInGroup.this, progress, pos, null).send();
+                },
+                (progress, pos) -> {
+                    // le bouton passe en attente (et se désactive) : un second appui renvoyait l'action
+                    progress.right();
+                    new fonctionActionGroupSuivi(context, userRequest.getIdUser(),
+                            System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.suivi,
+                            adapterInfoUserInGroup.this, progress, pos, null).send();
+                });
     }
 }

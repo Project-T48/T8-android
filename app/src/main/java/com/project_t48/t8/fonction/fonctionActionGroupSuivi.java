@@ -182,6 +182,17 @@ public final class fonctionActionGroupSuivi {
 
     private void refreshDisplay() {
         if (adapterInfoUserInGroup != null) {
+            // Le statut du membre change dans la fiche avant de la redessiner : la ligne se relisait avec
+            // l'ancien statut et remontrait les boutons « bannir » ou « accepter » d'une action déjà faite.
+            final java.util.Map<String, enumRefActionGroupSuivi> statuses =
+                    group.getInfoUser() != null ? group.getInfoUser().getMapUserAndStatus() : null;
+            if (statuses != null && idUserInserted != null) {
+                try {
+                    statuses.put(idUserInserted, refActionGroupSuivi);
+                } catch (UnsupportedOperationException ignored) {
+                    // une table figée : la ligne garde l'ancien statut jusqu'à la prochaine ouverture
+                }
+            }
             adapterInfoUserInGroup.notifyItemChanged(positionItem);
         } else if (onRequestUpdated != null) {
             final modelRequestGroup requestGroup =

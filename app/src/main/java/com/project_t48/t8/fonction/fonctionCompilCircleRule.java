@@ -139,6 +139,15 @@ public class fonctionCompilCircleRule {
         return (Math.max(0L, durationMs) + 59_999L) / 60_000L;
     }
 
+    /**
+     * La taille d'une image en Mo, arrondie vers le haut comme la durée d'une vidéo : une photo de 5,9 Mo compte
+     * pour 6 et dépasse un plafond de 5, au lieu de passer sous lui par l'arrondi puis d'être refusée au dépôt.
+     */
+    public static long imageSizeMegabytes(long bytes) {
+        final long megabyte = 1024L * 1024L;
+        return (Math.max(0L, bytes) + megabyte - 1) / megabyte;
+    }
+
     /** Le nombre de médias d'un message (utilisateur connecté). */
     public int getNumberRule() {
         return rights != null ? rights.numberExtraUser() : 0;

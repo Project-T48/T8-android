@@ -194,6 +194,19 @@ public final class ChatComposer {
     }
 
     private void sendText(@NonNull String idGroup, @NonNull String idMessage, @NonNull String text) {
+        // sans la clé du groupe (pas encore reçue, groupe quitté), rien ne part : le message était enregistré sur le
+        // serveur puis l'application tombait sur la clé absente. Le texte reste dans la saisie, prêt à repartir.
+        final modelKeyGroupUser key = fonctionUserPreferences.getCommonKey(idGroup);
+        if (key == null) {
+            drafts.keep(idGroup, text);
+            final Context ctx = context;
+            if (ctx != null) {
+                com.project_t48.t8.fonction.fonctionSnackBarService.make(ctx,
+                        ctx.getString(R.string.error_text_insert_message),
+                        com.google.android.material.snackbar.Snackbar.LENGTH_SHORT).show();
+            }
+            return;
+        }
         final String idUser = fonctionUserPreferences.getIdUserCurrent();
         listener.recordText(idGroup, idUser, idMessage, text);
 
@@ -203,7 +216,7 @@ public final class ChatComposer {
         message.setIdUser(idUser);
         message.setDate(System.currentTimeMillis());
         message.setMessage(text);
-        message.setKeyMessage(fonctionUserPreferences.getCommonKey(idGroup).getMessageKey());
+        message.setKeyMessage(key.getMessageKey());
         clearInput();
         webSocketHiF.sendMsgMessage(message);
         presence.reset();

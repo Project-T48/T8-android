@@ -17,6 +17,7 @@ import com.project_t48.t8.model.modelPublicInfo;
 import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T6.enums.enumWs;
 import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T6.model.modelKeyGroupUser;
 import com.projectt48.T6.model.modelMessageGroup;
 
 import java.util.function.Supplier;
@@ -76,61 +77,70 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
         return announcement;
     }
 
+    /**
+     * Un vote ou une modification demandés sur un message, depuis l'écran. Sans clé du groupe (pas encore reçue,
+     * groupe quitté) ou sans groupe affiché, l'action est refusée par un bandeau : ces cas levaient une
+     * {@code NullPointerException}, sur le fil d'affichage ou sur un fil brut, et l'application tombait.
+     */
     @Override
     public void onActionMessage(@NonNull modelPublicInfo info, @NonNull enumWs action) {
         final Context ctx = context;
-        if (ctx == null) return;
+        final modelMessageGroup target = info.getMessageGroup();
+        if (ctx == null || target == null) return;
 
-        new Thread(() -> {
-            if (info.getMessageGroup() != null) {
-                if (action.equals(enumWs.notificationPointMessageAddWs)) {
-                    final modelMessageGroup messageAddOrLess = voteAnnouncement(info.getMessageGroup(), System.currentTimeMillis());
-
-                    fonctionCallHandlerSecure.runOnUiThread(() -> {
-                        final modelGroup group = currentGroup.get();
-                        messageAddOrLess.setKeyMessage(fonctionUserPreferences.getCommonKey(group.getIdGroup()).getAddKey());
-                        t8Call.run(() -> t8Client.get(ctx).messages().togglePoint(
-                                        group.getIdGroup(), messageAddOrLess.getIdMessage(),
-                                        info.getUserInfo().getIdUser(), info.getUserWs().getIdUser()),
-                                new t8Call.onResult<String>() {
-
-                                    @Override
-                                    public void onSuccess(String code) {
-                                        // un vote est définitif : il est retenu ici quelle que soit la réponse
-                                        info.getMessageGroup().setUserVoted(true);
-                                        if (announcesVote(code)) webSocketHiF.sendMsgMessage(messageAddOrLess);
-                                    }
-
-                                    @Override
-                                    public void onFailure(@Nullable String raison) {
-                                        showError(R.string.error_chat_other, Snackbar.LENGTH_SHORT);
-                                    }
-                                });
-                    });
-                } else if (action.equals(enumWs.notificationUpdateMessageWs)) {
-
-                    info.getMessageGroup().setKeyMessage(fonctionUserPreferences.getCommonKey(info.getMessageGroup().getIdGroup()).getUpdateMessageKey());
-                    t8Call.run(() -> t8Client.get(ctx).messages().update(
-                                    info.getMessageGroup().getIdGroup(), info.getMessageGroup().getIdMessage(),
-                                    info.getMessageGroup().getMessage(), info.getMessageGroup().getDate()),
-                            new t8Call.onResult<String>() {
-
-                                @Override
-                                public void onSuccess(String code) {
-                                    // la modification n'est diffusée aux autres membres qu'une fois
-                                    // acceptée par le serveur
-                                    webSocketHiF.sendMsgMessage(info.getMessageGroup());
-                                }
-
-                                @Override
-                                public void onFailure(@Nullable String raison) {
-                                    showError(R.string.error_chat_other, Snackbar.LENGTH_SHORT);
-                                }
-                            });
-                }
-
+        if (action == enumWs.notificationPointMessageAddWs) {
+            final modelGroup group = currentGroup.get();
+            final modelKeyGroupUser key = group != null && group.getIdGroup() != null
+                    ? fonctionUserPreferences.getCommonKey(group.getIdGroup()) : null;
+            if (key == null || info.getUserInfo() == null || info.getUserWs() == null) {
+                showError(R.string.error_chat_other, Snackbar.LENGTH_SHORT);
+                return;
             }
-        }).start();
+            final modelMessageGroup vote = voteAnnouncement(target, System.currentTimeMillis());
+            vote.setKeyMessage(key.getAddKey());
+            final String idGroup = group.getIdGroup();
+            final String voter = info.getUserInfo().getIdUser();
+            final String author = info.getUserWs().getIdUser();
+            t8Call.run(() -> t8Client.get(ctx).messages().togglePoint(idGroup, vote.getIdMessage(), voter, author),
+                    new t8Call.onResult<String>() {
+
+                        @Override
+                        public void onSuccess(String code) {
+                            // un vote est définitif : il est retenu ici quelle que soit la réponse
+                            target.setUserVoted(true);
+                            if (announcesVote(code)) webSocketHiF.sendMsgMessage(vote);
+                        }
+
+                        @Override
+                        public void onFailure(@Nullable String raison) {
+                            showError(R.string.error_chat_other, Snackbar.LENGTH_SHORT);
+                        }
+                    });
+
+        } else if (action == enumWs.notificationUpdateMessageWs) {
+            final modelKeyGroupUser key = target.getIdGroup() != null
+                    ? fonctionUserPreferences.getCommonKey(target.getIdGroup()) : null;
+            if (key == null) {
+                showError(R.string.error_chat_other, Snackbar.LENGTH_SHORT);
+                return;
+            }
+            target.setKeyMessage(key.getUpdateMessageKey());
+            t8Call.run(() -> t8Client.get(ctx).messages().update(
+                            target.getIdGroup(), target.getIdMessage(), target.getMessage(), target.getDate()),
+                    new t8Call.onResult<String>() {
+
+                        @Override
+                        public void onSuccess(String code) {
+                            // la modification n'est diffusée aux autres membres qu'une fois acceptée par le serveur
+                            webSocketHiF.sendMsgMessage(target);
+                        }
+
+                        @Override
+                        public void onFailure(@Nullable String raison) {
+                            showError(R.string.error_chat_other, Snackbar.LENGTH_SHORT);
+                        }
+                    });
+        }
     }
 
     /**

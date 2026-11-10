@@ -293,6 +293,9 @@ public class webSocketHiF {
     public static void stop() {
         reconnector.stop();
         automaticStart = false;
+        // la fermeture voulue ne revient pas comme une perte : son onClose tardif ne rejoue ni son d'échec ni
+        // annonce aux écrans d'une session que l'utilisateur vient de quitter
+        active = null;
         disconnect();
     }
 
@@ -624,6 +627,8 @@ public class webSocketHiF {
 
         @Override
         public void onOpen() {
+            // un flux remplacé entre-temps ne dit plus rien du flux en cours
+            if (active != this) return;
             safely("onOpen", () -> {
                 fonctionUserPreferences.setPrivateKey(null);
                 setConnected(true);
@@ -639,6 +644,8 @@ public class webSocketHiF {
          */
         @Override
         public void onPrivateKey(modelKeyPrivateUser privateKey) {
+            // la clé d'un flux remplacé signerait les envois du nouveau : le serveur les refuserait tous
+            if (active != this) return;
             safely("onPrivateKey", () -> {
                 removeAutoClosing();
 
@@ -676,7 +683,7 @@ public class webSocketHiF {
 
                 // le créateur a déjà son groupe en mémoire : seul un autre utilisateur l'ajoute
                 if (group.getIdGroup() == null
-                        || fonctionUserPreferences.getIdUserCurrent().equals(group.getIdUser())) return;
+                        || java.util.Objects.equals(fonctionUserPreferences.getIdUserCurrent(), group.getIdUser())) return;
 
                 addGroupIfAbsent(enumRefKeyCommon.All, group);
 
@@ -688,6 +695,7 @@ public class webSocketHiF {
 
         @Override
         public void onRegisteredGroups(modelRegisteredGroupsWs registered) {
+            if (active != this) return;
             safely("onRegisteredGroups", () -> {
                 removeAutoClosing();
                 if (registered == null) return;
@@ -728,7 +736,7 @@ public class webSocketHiF {
                 removeAutoClosing();
                 if (removed == null || removed.getGroupsRemoved() == null) return;
 
-                final boolean mine = fonctionUserPreferences.getIdUserCurrent().equals(removed.getIdUser());
+                final boolean mine = java.util.Objects.equals(fonctionUserPreferences.getIdUserCurrent(), removed.getIdUser());
                 final interfaceNotificationWsGroup group = interfaceMessageGroup;
                 for (Map.Entry<String, modelExtraGroupUser> entry : removed.getGroupsRemoved().entrySet()) {
                     if (mine && entry.getKey() != null) session().groups().remove(entry.getKey());
@@ -875,7 +883,7 @@ public class webSocketHiF {
                     service.notificationWs(enumWs.notificationUpdateUser, null, update);
                 }
                 final String current = fonctionUserPreferences.getIdUserCurrent();
-                if (current.equals(update.getIdUser())) {
+                if (current != null && !current.isEmpty() && current.equals(update.getIdUser())) {
                     fonctionUserPreferences.updateUser(session(), current, update);
                     final interfaceNotificationWsGroup group = interfaceMessageGroup;
                     if (group != null) {
@@ -1014,11 +1022,11 @@ public class webSocketHiF {
             if (active != this) return;
 
             safely("onError", () -> {
-                // une charge illisible arrive aussi par onError alors que la connexion est restée
-                // ouverte : il n'y a rien à rouvrir
+                // Un message illisible (charge mal formée, drapeau inconnu de ce T6) arrive aussi par onError, et T7
+                // garde alors le flux ouvert pour écouter la suite. Le marquer fermé coupait l'application d'un flux
+                // vivant : plus aucun envoi, la bulle en échec, et aucune reconnexion puisque rien n'était perdu.
                 if (isStreamOpen()) {
-                    setConnected(false);
-                    notifyExit(enumWs.failureExitWs);
+                    Log.w(TAG, "message illisible ignoré, le flux reste ouvert : " + cause);
                     return;
                 }
                 streamLost(enumWs.failureExitWs, false);

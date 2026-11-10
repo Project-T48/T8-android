@@ -395,7 +395,7 @@ public final class fonctionAttachMedia {
         media.getMediaSelectedBrut().setPath(resized.getAbsolutePath());
         media.getMediaSelectedBrut().setName(resized.getName());
         media.getMediaSelectedBrut().setExtension(".jpg");
-        media.getMediaSelectedBrut().setSize(resized.length() / (1024 * 1024));
+        media.getMediaSelectedBrut().setSize(fonctionCompilCircleRule.imageSizeMegabytes(resized.length()));
     }
 
     private void enqueueUpload(@NonNull List<modelMediaSend> medias) {

@@ -319,6 +319,19 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         if (ctx == null) return;
 
         new Thread(() -> {
+            try {
+                judgeCameraMedia(ctx, sendImmediately, mediaType, media);
+            } catch (RuntimeException e) {
+                // un fil brut qui lève fait tomber l'application : la prise est perdue, l'écran le dit
+                android.util.Log.w("AttachmentComposer", "média de la caméra illisible : " + e);
+                fonctionCallHandlerSecure.runOnUiThread(() -> showError(R.string.picker_camera_media_no_authorise, Snackbar.LENGTH_SHORT));
+            }
+        }, "t8CameraMedia").start();
+    }
+
+    private void judgeCameraMedia(@NonNull Context ctx, boolean sendImmediately, enumRefMedia mediaType,
+                                  @Nullable File media) {
+        {
             if (media == null) return;
 
             modelMediaSend mediaContentSend = new modelMediaSend();
@@ -335,7 +348,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
 
             if (mediaType == enumRefMedia.simpleImage) {
                 // en Mo comme les médias du sélecteur (voir readImage) et la règle du cercle
-                mediaSelectedBrut.setSize(media.length() / (1024 * 1024));
+                mediaSelectedBrut.setSize(fonctionCompilCircleRule.imageSizeMegabytes(media.length()));
             } else if (mediaType == enumRefMedia.simpleVideo) {
                 MediaMetadataRetriever retriever = new MediaMetadataRetriever();
                 // en minutes comme les médias du sélecteur (voir readVideo)
@@ -384,7 +397,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
                 case NOT_ALLOWED -> fonctionCallHandlerSecure.runOnUiThread(
                         () -> showError(R.string.picker_camera_media_no_authorise, Snackbar.LENGTH_SHORT));
             }
-        }).start();
+        }
     }
 
     /**

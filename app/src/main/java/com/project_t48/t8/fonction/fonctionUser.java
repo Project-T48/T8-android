@@ -77,12 +77,14 @@ public class fonctionUser {
 
             while (cursor.moveToNext()) {
                 String path = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATA));
+                // une image en attente ou à la corbeille n'a pas de chemin : sans ce saut, toute la galerie tombait
+                if (path == null) continue;
                 long size = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.SIZE));
                 String extension = path.substring(path.lastIndexOf(".") + 1);
                 String name = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME));
                 modelMedia mediaSelectedBrut = new modelMedia();
                 mediaSelectedBrut.setMediaType(enumRefMedia.simpleImage);
-                mediaSelectedBrut.setSize(size / (1024 * 1024));
+                mediaSelectedBrut.setSize(fonctionCompilCircleRule.imageSizeMegabytes(size));
                 mediaSelectedBrut.setName(name);
                 mediaSelectedBrut.setPath(path);
                 mediaSelectedBrut.setExtension(extension);

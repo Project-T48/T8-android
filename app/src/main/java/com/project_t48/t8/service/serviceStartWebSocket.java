@@ -160,7 +160,26 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
     void startWebSocket() {
         String idUser = fonctionUserPreferences.getIdUserCurrent();
         String idMachine = fonctionUserPreferences.getIdGenerate();
+        // relancé par le système (START_STICKY) après une déconnexion, le service n'a plus de compte : ouvrir un
+        // flux sans utilisateur échouait en boucle, la notification de premier plan restant affichée
+        if (idUser == null || idUser.isEmpty() || idMachine == null || idMachine.isEmpty()) {
+            stopService();
+            stopSelf();
+            return;
+        }
         webSocketHiF.Connect(idUser, idMachine, this);
+    }
+
+    /**
+     * Joue un son de notification. Le lecteur précédent est libéré et le suivant créé sur le même fil, celui de
+     * l'affichage : libéré depuis le fil du flux pendant qu'un son se créait, un lecteur pouvait rester sans
+     * jamais être libéré.
+     */
+    public static void playSound(@NotNull Context context, int raw) {
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            if (player != null) player.release();
+            player = new fonctionT8Dialog(context, null).NotificationSonore(raw);
+        });
     }
 
     /**
@@ -226,19 +245,9 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
     public void notificationWs(@NotNull enumWs wsEnum, @Nullable modelReportedWsResponse report, @Nullable modelUserUpdate update) {
         if (wsEnum == enumWs.failureExitWs || wsEnum == enumWs.normalExitWs) {
             displayNotification(getString(R.string.notification_global_lost));
-            if (player != null) {
-                player.release();
-            }
-            fonctionCallHandlerSecure.runOnUiThread(() -> {
-                player = new fonctionT8Dialog(Objects.requireNonNull(context), null).NotificationSonore(R.raw.echec_ws);
-            });
+            playSound(Objects.requireNonNull(context), R.raw.echec_ws);
         } else if (wsEnum == enumWs.registeredPrivateKeyWs) {
-            if (player != null) {
-                player.release();
-            }
-            fonctionCallHandlerSecure.runOnUiThread(() -> {
-                player = new fonctionT8Dialog(Objects.requireNonNull(context), null).NotificationSonore(R.raw.connexion_ws);
-            });
+            playSound(Objects.requireNonNull(context), R.raw.connexion_ws);
             displayNotification(getString(R.string.notification_global_connected));
         } else if (wsEnum == enumWs.notificationReportWs) {
             // un signalement sans contenu, ou sans utilisateur signalé, n'a rien à afficher

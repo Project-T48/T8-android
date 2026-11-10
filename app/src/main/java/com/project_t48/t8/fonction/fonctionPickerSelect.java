@@ -1,8 +1,8 @@
 package com.project_t48.t8.fonction;
 
 import android.content.Context;
+import android.util.Log;
 import android.util.TypedValue;
-import android.view.View;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -24,6 +24,8 @@ import com.projectt48.T6.model.modelMedia;
 import java.util.ArrayList;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * The type Fonction picker select.
@@ -80,10 +82,6 @@ public class fonctionPickerSelect implements PickerSelectionListener {
      * The Number.
      */
     private int number;
-    /**
-     * The Compress.
-     */
-    private boolean compress;
 
     /**
      * Gets type select.
@@ -102,6 +100,19 @@ public class fonctionPickerSelect implements PickerSelectionListener {
         this.IsMultipleSelect = IsMultipleSelect;
         this.result = result;
         new Thread(() -> {
+            try {
+                load(context, parent, displayNoImageMedia, returnView);
+            } catch (RuntimeException e) {
+                // la galerie illisible (permission retirée, média corrompu) : un fil brut qui lève fait tomber
+                // l'application, le sélecteur reste simplement vide
+                Log.w("fonctionPickerSelect", "galerie illisible : " + e);
+            }
+        }, "t8PickerLoad").start();
+    }
+
+    private void load(@NonNull Context context, @NonNull RecyclerView parent, boolean displayNoImageMedia,
+                      @NonNull ReturnView returnView) {
+        {
             boolean[] newReward = new boolean[2];
             fonctionUserPreferences.getIdUserCurrent();
             if (!fonctionUserPreferences.getIdUserCurrent().isEmpty()
@@ -136,11 +147,6 @@ public class fonctionPickerSelect implements PickerSelectionListener {
                     selecteds.add(new PickerItem(item, fonctionIdUtil.generate(enumLength.idShort)));
                 }
             }
-            parent.setHasFixedSize(true);
-            parent.setItemViewCacheSize(selecteds.size());
-            parent.setDrawingCacheEnabled(true);
-            parent.setDrawingCacheQuality(View.DRAWING_CACHE_QUALITY_AUTO);
-
             int parentWidth = Math.max(parent.getWidth(), 1);
             parentWidth =
                     parentWidth / (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 95, context.getResources().getDisplayMetrics());
@@ -150,6 +156,9 @@ public class fonctionPickerSelect implements PickerSelectionListener {
             }
             int finalParentWidth = parentWidth;
             fonctionCallHandlerSecure.runOnUiThread(() -> {
+                // sur le fil d'affichage, comme toute modification d'une vue. Plus de cache d'une vue par média ni
+                // de cache de dessin : sur une galerie de milliers de photos, toutes les tuiles restaient en mémoire
+                parent.setHasFixedSize(true);
                 if (!selecteds.isEmpty()) {
                     imageAdapter.add(selecteds);
                     GridLayoutManager gridLayoutManager = new GridLayoutManager(context, finalParentWidth, GridLayoutManager.VERTICAL, false);
@@ -163,9 +172,7 @@ public class fonctionPickerSelect implements PickerSelectionListener {
                         fonctionSnackBarService.make(context, context.getResources().getString(R.string.picker_no_media_error), Snackbar.LENGTH_LONG).show();
                 }
             });
-        }).
-
-                start();
+        }
     }
 
     /**
@@ -183,197 +190,124 @@ public class fonctionPickerSelect implements PickerSelectionListener {
     }
 
     /**
-     * Une tuile est touchée : la sélection se met à jour hors du fil d'affichage.
+     * Ce que les règles du cercle disent d'un média touché : lues hors du fil d'affichage (le profil de
+     * l'utilisateur peut devoir être attendu), appliquées ensuite sur lui.
+     *
+     * @param anonymous aucun utilisateur connu (inscription) : une seule photo, quelle que soit sa taille
+     * @param allowed   le média peut être choisi
+     * @param resize    une photo trop grande, admise parce qu'elle sera réduite
+     */
+    private record Verdict(boolean anonymous, boolean allowed, boolean resize, int number, int maxSize, double size) {
+    }
+
+    /** Un seul fil pour juger les touchers, dans l'ordre : deux touchers rapides ne se doublent plus. */
+    private static final ExecutorService JUDGE = Executors.newSingleThreadExecutor(runnable -> {
+        final Thread thread = new Thread(runnable, "t8Picker");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    /**
+     * Une tuile est touchée. Les règles se lisent sur un fil à part ; la sélection, elle, ne change que sur le fil
+     * d'affichage : {@code oldPosition}, {@code oldsPosition} et {@code list} n'y sont touchés que par lui. Chaque
+     * toucher lançait jusqu'à cinq fils qui les modifiaient sans ordre : deux touchers rapides pouvaient cocher
+     * deux photos dans un choix unique, ou lever une exception de modification concurrente.
      */
     @Override
-    public synchronized void onMediaClicked(@NonNull modelMedia item, int position, @NonNull CardView cardView, @NonNull TextView size) {
-
-        new Thread(() -> {
-
-            if (!fonctionUserPreferences.getIdUserCurrent().isEmpty() && session.users().await(fonctionUserPreferences.getIdUserCurrent()) != null) {
-
-                compress = fonctionUserPreferences.getCompressImage();
-
-                final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent());
-                if (item.getMediaType() == enumRefMedia.simpleImage) {
-                    // la taille du média est en Mo (voir readImage), comme la règle du cercle
-                    Size = item.getSize();
-                    maxSize = rule.getSizeRule();
-
-                } else if (item.getMediaType() == enumRefMedia.simpleVideo) {
-                    // la durée du média est en minutes (voir readVideo), la règle du cercle en millisecondes
-                    Size = item.getSize();
-                    maxSize = (int) rule.getVideoDurationRuleMinutes();
-                }
-                number = rule.getNumberRule();
-                if (maxSize > 0 && maxSize >= Size || (compress && item.getMediaType() == enumRefMedia.simpleImage)) {
-                    if (!IsMultipleSelect) {
-                        new Thread(() -> {
-                            if (oldPosition == -1) {
-                                new Thread(() -> {
-                                    if (maxSize < Size && (compress && item.getMediaType() == enumRefMedia.simpleImage)) {
-                                        new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() -> Snackbar.make(parent,
-                                                context.getResources().getText(R.string.picker_camera_resize_image), Snackbar.LENGTH_SHORT).setTextColor(context.getResources().getColor(R.color.color_Blue_Light)).show())).start();
-                                    }
-                                    oldPosition = position;
-                                    PickerItem selected = imageAdapter.getItem(position);
-                                    if (selected != null) {
-                                        selected.setSelected(true);
-
-                                        list.remove(selected.getIdItem());
-                                        list.put(selected.getIdItem(), selected);
-                                        result.PickerResult(list, null);
-
-                                        parent.post(() -> imageAdapter.notifyItemChanged(position, null));
-                                        parent.post(() -> new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() -> imageAdapter.notifyItemChanged(position))).start());
-                                    }
-                                }).start();
-                            } else {
-                                new Thread(() -> {
-                                    if (oldPosition == position) {
-                                        new Thread(() -> {
-                                            PickerItem selected = imageAdapter.getItem(position);
-                                            if (selected != null) {
-                                                selected.setSelected(false);
-
-                                                list.remove(selected.getIdItem());
-                                                list.put(selected.getIdItem(), selected);
-                                                result.PickerResult(list, null);
-
-                                                parent.post(() -> imageAdapter.notifyItemChanged(position, null));
-                                                parent.post(() -> new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() -> imageAdapter.notifyItemChanged(position))).start());
-                                            }
-                                            oldPosition = -1;
-                                        }).start();
-                                    } else {
-                                        new Thread(() -> {
-                                            PickerItem selected = imageAdapter.getItem(oldPosition);
-                                            if (selected != null) {
-                                                selected.setSelected(false);
-
-                                                list.remove(selected.getIdItem());
-                                                list.put(selected.getIdItem(), selected);
-
-                                                parent.post(() -> imageAdapter.notifyItemChanged(oldPosition, null));
-                                                parent.post(() -> new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() -> imageAdapter.notifyItemChanged(oldPosition))).start());
-                                            }
-                                            selected = imageAdapter.getItem(position);
-                                            if (selected != null) {
-                                                selected.setSelected(true);
-
-                                                list.remove(selected.getIdItem());
-                                                list.put(selected.getIdItem(), selected);
-                                                result.PickerResult(list, null);
-
-                                                parent.post(() -> imageAdapter.notifyItemChanged(position, null));
-                                                parent.post(() -> new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() -> imageAdapter.notifyItemChanged(position))).start());
-                                            }
-                                            oldPosition = position;
-                                        }).start();
-                                    }
-                                }).start();
-                            }
-                        }).start();
-                    } else {
-                        new Thread(() -> {
-                            if (!oldsPosition.contains(String.valueOf(position))) {
-                                if (number > selectedCount()) {
-                                    if (maxSize < Size && (compress && item.getMediaType() == enumRefMedia.simpleImage)) {
-                                        new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() -> Snackbar.make(parent,
-                                                context.getResources().getText(R.string.picker_camera_resize_image), Snackbar.LENGTH_SHORT).setTextColor(context.getResources().getColor(R.color.color_Blue_Light)).show())).start();
-                                    }
-                                    new Thread(() -> {
-                                        oldsPosition.add(String.valueOf(position));
-                                        PickerItem selected = imageAdapter.getItem(position);
-                                        if (selected != null) {
-                                            selected.setSelected(true);
-
-                                            list.remove(selected.getIdItem());
-                                            list.put(selected.getIdItem(), selected);
-                                            result.PickerResult(list, null);
-
-                                            parent.post(() -> imageAdapter.notifyItemChanged(position, null));
-                                            parent.post(() -> new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() -> imageAdapter.notifyItemChanged(position))).start());
-                                        }
-                                    }).start();
-                                } else {
-                                    new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() ->
-                                            fonctionSnackBarService.make(context, Objects.requireNonNull(context).getString(R.string.picker_max_number_error, number, selectedCount()),
-                                                    Snackbar.LENGTH_LONG).show()
-                                    )).start();
-                                }
-                            } else {
-                                new Thread(() -> {
-                                    oldsPosition.remove(String.valueOf(position));
-                                    PickerItem selected = imageAdapter.getItem(position);
-                                    if (selected != null) {
-                                        selected.setSelected(false);
-
-                                        list.remove(selected.getIdItem());
-                                        list.put(selected.getIdItem(), selected);
-                                        result.PickerResult(list, null);
-
-                                        parent.post(() -> imageAdapter.notifyItemChanged(position, null));
-                                        parent.post(() -> new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() -> imageAdapter.notifyItemChanged(position))).start());
-                                    }
-                                }).start();
-                            }
-
-                        }).start();
-                    }
-                } else {
-
-                    new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() ->
-                            fonctionSnackBarService.make(context,
-                                    Objects.requireNonNull(context).getString(R.string.picker_max_size_error, maxSize, String.valueOf(Size)), Snackbar.LENGTH_LONG).show()
-                    )).start();
-                }
-            } else {
-                // l'orsque l'id de l'user est ,null on permet l'insertion uniquement d'une seule photo quelque soi sa taille
-
-                if (item.getMediaType() == enumRefMedia.simpleImage) {
-                    Size = item.getSize();
-                    new Thread(() -> {
-                        if (oldPosition == -1) {
-                            new Thread(() -> {
-                                oldPosition = position;
-                                PickerItem selected = imageAdapter.getItem(position);
-                                if (selected != null) {
-                                    selected.setSelected(true);
-
-                                    list.remove(selected.getIdItem());
-                                    list.put(selected.getIdItem(), selected);
-                                    result.PickerResult(list, null);
-
-                                    parent.post(() -> imageAdapter.notifyItemChanged(position, null));
-                                    parent.post(() -> new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() -> imageAdapter.notifyItemChanged(position))).start());
-                                }
-                            }).start();
-                        } else {
-                            new Thread(() -> {
-                                if (oldPosition == position) {
-                                    new Thread(() -> {
-                                        PickerItem selected = imageAdapter.getItem(position);
-                                        if (selected != null) {
-                                            selected.setSelected(false);
-
-                                            list.remove(selected.getIdItem());
-                                            list.put(selected.getIdItem(), selected);
-                                            result.PickerResult(list, null);
-
-                                            parent.post(() -> imageAdapter.notifyItemChanged(position, null));
-                                            parent.post(() -> new Thread(() -> fonctionCallHandlerSecure.runOnUiThread(() -> imageAdapter.notifyItemChanged(position))).start());
-                                        }
-                                    }).start();
-                                    oldPosition = -1;
-
-                                }
-                            }).start();
-                        }
-                    }).start();
-                }
+    public void onMediaClicked(@NonNull modelMedia item, int position, @NonNull CardView cardView, @NonNull TextView size) {
+        JUDGE.execute(() -> {
+            final Verdict verdict;
+            try {
+                verdict = judge(item);
+            } catch (RuntimeException e) {
+                // un fil brut qui lève fait tomber l'application : le toucher est simplement ignoré
+                Log.w("fonctionPickerSelect", "règles du cercle illisibles : " + e);
+                return;
             }
-        }).start();
+            fonctionCallHandlerSecure.runOnUiThread(() -> apply(position, verdict));
+        });
+    }
+
+    private Verdict judge(@NonNull modelMedia item) {
+        final String current = fonctionUserPreferences.getIdUserCurrent();
+        final boolean image = item.getMediaType() == enumRefMedia.simpleImage;
+        if (current == null || current.isEmpty() || session.users().await(current) == null) {
+            return new Verdict(true, image, false, 1, 0, item.getSize());
+        }
+        final boolean compressImages = fonctionUserPreferences.getCompressImage();
+        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, current);
+        // la taille d'une photo est en Mo (voir readImage), comme la règle du cercle ; la durée d'une vidéo en
+        // minutes (voir readVideo), la règle convertie de même
+        final double mediaSize = item.getSize();
+        final int max = image ? rule.getSizeRule()
+                : item.getMediaType() == enumRefMedia.simpleVideo ? (int) rule.getVideoDurationRuleMinutes() : 0;
+        final boolean allowed = max > 0 && max >= mediaSize || (compressImages && image);
+        final boolean resize = max < mediaSize && compressImages && image;
+        return new Verdict(false, allowed, resize, rule.getNumberRule(), max, mediaSize);
+    }
+
+    /** Applique le verdict à la sélection ; sur le fil d'affichage. */
+    private void apply(int position, @NonNull Verdict verdict) {
+        if (imageAdapter == null || context == null) return;
+        Size = verdict.size();
+        maxSize = verdict.maxSize();
+        number = verdict.number();
+
+        if (verdict.anonymous()) {
+            // sans compte, une seule photo
+            if (verdict.allowed()) chooseSingle(position);
+            return;
+        }
+        if (!verdict.allowed()) {
+            fonctionSnackBarService.make(context, context.getString(R.string.picker_max_size_error, verdict.maxSize(),
+                    String.valueOf(verdict.size())), Snackbar.LENGTH_LONG).show();
+            return;
+        }
+        if (!IsMultipleSelect) {
+            if (verdict.resize() && oldPosition != position) showResizeNotice();
+            chooseSingle(position);
+            return;
+        }
+        final String key = String.valueOf(position);
+        if (oldsPosition.contains(key)) {
+            oldsPosition.remove(key);
+            select(position, false, true);
+        } else if (verdict.number() > selectedCount()) {
+            if (verdict.resize()) showResizeNotice();
+            oldsPosition.add(key);
+            select(position, true, true);
+        } else {
+            fonctionSnackBarService.make(context, context.getString(R.string.picker_max_number_error, verdict.number(),
+                    selectedCount()), Snackbar.LENGTH_LONG).show();
+        }
+    }
+
+    /** Choix unique : la tuile touchée se coche, ou se décoche si c'était elle ; l'ancienne se décoche. */
+    private void chooseSingle(int position) {
+        if (oldPosition == position) {
+            select(position, false, true);
+            oldPosition = -1;
+            return;
+        }
+        if (oldPosition != -1) select(oldPosition, false, false);
+        select(position, true, true);
+        oldPosition = position;
+    }
+
+    private void select(int position, boolean value, boolean announce) {
+        final PickerItem selected = imageAdapter.getItem(position);
+        if (selected == null) return;
+        selected.setSelected(value);
+        list.remove(selected.getIdItem());
+        list.put(selected.getIdItem(), selected);
+        if (announce && result != null) result.PickerResult(list, null);
+        imageAdapter.notifyItemChanged(position);
+    }
+
+    private void showResizeNotice() {
+        if (parent == null) return;
+        Snackbar.make(parent, context.getResources().getText(R.string.picker_camera_resize_image), Snackbar.LENGTH_SHORT)
+                .setTextColor(context.getResources().getColor(R.color.color_Blue_Light, context.getTheme())).show();
     }
 
     /**

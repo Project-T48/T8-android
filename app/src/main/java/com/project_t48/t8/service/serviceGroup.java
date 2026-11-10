@@ -208,10 +208,10 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
             }
         }, (raison) -> {
-            if (fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, T8Context.getAppContext())) {
-                disconnectFromAllGroup();
-                T8Context.getAppContext().stopService(new Intent(T8Context.getAppContext(), serviceGroup.class));
-            }
+            // les messages d'un groupe n'ont pas pu être lus (réseau, serveur) : cela se dit, mais la bulle et les
+            // autres groupes restent. Le groupe se relira à sa prochaine ouverture ; la bulle entière se fermait,
+            // désinscrite de tous les groupes, pour un seul chargement manqué.
+            Log.w(TAG, "messages du groupe " + id_group + " non chargés : " + raison);
             fonctionSnackBarService.make(T8Context.getAppContext(), T8Context.getAppContext().getResources().getString(R.string.error_text_url_server), Snackbar.LENGTH_LONG).show();
         }).send();
     }
@@ -466,6 +466,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         if (destroyed || bubble == null) return;
 
         final String current = fonctionUserPreferences.getIdUserCurrent();
+        // plus de compte (déconnexion en cours) : les événements restants ne concernent plus personne
+        if (current == null || current.isEmpty()) return;
 
         if (wsEnum == enumWs.notificationUpdateUser) {
             if (userUpdate != null && userUpdate.getRefUpdate() != null) onUserUpdated(bubble, current, userUpdate);
@@ -608,9 +610,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             // le son « connecté » est créé à chaque fois : il ne l'était que si un lecteur existait déjà
-            if (serviceStartWebSocket.player != null) serviceStartWebSocket.player.release();
-            serviceStartWebSocket.player = new fonctionT8Dialog(Objects.requireNonNull(T8Context.getAppContext()), null)
-                    .NotificationSonore(R.raw.connexion_ws);
+            serviceStartWebSocket.playSound(T8Context.getAppContext(), R.raw.connexion_ws);
 
             if (registeredGroups != null) bubble.getAdapterViewPagerGroupMessage().refresh();
             bubble.setBlocked(false);
@@ -652,6 +652,14 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                     }
                 }
             }
+            // le vote d'un autre se voit tout de suite sur la ligne affichée, sans attendre qu'elle se relie
+            fonctionCallHandlerSecure.runOnUiThread(() -> {
+                final ChatController view = bubble.getChat();
+                final var adapter = view != null && isDisplayedGroup(bubble, idGroup) ? view.getAdapter(null) : null;
+                if (adapter == null) return;
+                final int position = adapter.getItemIdPosition(message.getIdMessage());
+                if (position >= 0) adapter.notifyItemChanged(position);
+            });
             return;
         }
 
@@ -725,11 +733,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         if (idGroup != null && !idGroup.isEmpty()) {
             final boolean mine = current.equals(message.getIdUser());
 
-            fonctionCallHandlerSecure.runOnUiThread(() -> {
-                if (serviceStartWebSocket.player != null) serviceStartWebSocket.player.release();
-                serviceStartWebSocket.player = new fonctionT8Dialog(Objects.requireNonNull(context), null)
-                        .NotificationSonore(mine ? R.raw.sendmessage : R.raw.reception_ws);
-            });
+            serviceStartWebSocket.playSound(context, mine ? R.raw.sendmessage : R.raw.reception_ws);
 
             if (!isDisplayedGroup(bubble, idGroup)) {
                 if (!mine) {

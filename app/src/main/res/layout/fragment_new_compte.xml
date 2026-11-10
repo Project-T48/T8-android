@@ -33,123 +33,123 @@
             <TextView
                 android:id="@+id/textidentifiant_inscription"
                 style="@style/div_message_chat"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:labelFor="@id/identifiant_inscription"
                 android:text="@string/inscription_identifiant"
-                app:layout_constraintBaseline_toBaselineOf="@+id/identifiant_inscription"
-                app:layout_constraintStart_toStartOf="parent" />
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/message_inscription" />
 
             <EditText
                 android:id="@+id/identifiant_inscription"
                 style="@style/div_message_chat"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="4dp"
                 android:autofillHints="emailAddress"
                 android:inputType="textEmailAddress"
                 android:minHeight="50dp"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toEndOf="@+id/textidentifiant_inscription"
-                app:layout_constraintTop_toBottomOf="@+id/message_inscription" />
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/textidentifiant_inscription" />
 
             <TextView
                 android:id="@+id/text_password_inscription"
                 style="@style/div_message_chat"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:labelFor="@id/pasword_inscription"
                 android:text="@string/inscription_mots_de_passe"
-                app:layout_constraintBaseline_toBaselineOf="@+id/pasword_inscription"
-                app:layout_constraintStart_toStartOf="parent" />
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/identifiant_inscription" />
 
             <EditText
                 android:id="@+id/pasword_inscription"
                 style="@style/div_message_chat"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="4dp"
                 android:autofillHints="newPassword"
                 android:ems="10"
                 android:inputType="textPassword"
                 android:minHeight="50dp"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toEndOf="@+id/text_password_inscription"
-                app:layout_constraintTop_toBottomOf="@+id/identifiant_inscription" />
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/text_password_inscription" />
 
             <TextView
                 android:id="@+id/textpassword2"
                 style="@style/div_message_chat"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:labelFor="@id/pasword2"
                 android:text="@string/inscription_verification_mots_de_passe"
-                app:layout_constraintBaseline_toBaselineOf="@+id/pasword2"
-                app:layout_constraintStart_toStartOf="parent" />
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/pasword_inscription" />
 
             <EditText
                 android:id="@+id/pasword2"
                 style="@style/div_message_chat"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="4dp"
                 android:autofillHints="newPassword"
                 android:ems="10"
                 android:inputType="textPassword"
                 android:minHeight="50dp"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toEndOf="@+id/textpassword2"
-                app:layout_constraintTop_toBottomOf="@+id/pasword_inscription" />
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/textpassword2" />
 
             <TextView
                 android:id="@+id/textnom"
                 style="@style/div_message_chat"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:labelFor="@id/nom"
                 android:text="@string/inscription_nom"
-                app:layout_constraintBaseline_toBaselineOf="@+id/nom"
-                app:layout_constraintStart_toStartOf="parent" />
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/pasword2" />
 
             <EditText
                 android:id="@+id/nom"
                 style="@style/div_message_chat"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="4dp"
                 android:autofillHints="name"
                 android:inputType="textShortMessage"
                 android:minHeight="50dp"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toEndOf="@+id/textnom"
-                app:layout_constraintTop_toBottomOf="@+id/pasword2" />
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/textnom" />
 
             <TextView
                 android:id="@+id/text_date"
                 style="@style/div_message_chat"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:labelFor="@id/date"
                 android:text="@string/inscription_date"
-                app:layout_constraintBaseline_toBaselineOf="@+id/date"
-                app:layout_constraintStart_toStartOf="parent" />
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/nom" />
 
             <EditText
                 android:id="@+id/date"
                 style="@style/div_message_chat"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="4dp"
                 android:clickable="false"
                 android:cursorVisible="false"
                 android:focusable="false"
@@ -158,34 +158,34 @@
                 android:inputType="date"
                 android:minHeight="50dp"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toEndOf="@+id/text_date"
-                app:layout_constraintTop_toBottomOf="@+id/nom" />
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/text_date" />
 
             <TextView
                 android:id="@+id/text_signature"
                 style="@style/div_message_chat"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:labelFor="@id/signature"
                 android:text="@string/inscription_signature"
-                app:layout_constraintBaseline_toBaselineOf="@+id/signature"
-                app:layout_constraintStart_toStartOf="parent" />
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/date" />
 
             <EditText
                 android:id="@+id/signature"
                 style="@style/div_message_chat"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="4dp"
                 android:ems="10"
                 android:importantForAutofill="no"
                 android:inputType="textShortMessage"
                 android:minHeight="50dp"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toEndOf="@+id/text_signature"
-                app:layout_constraintTop_toBottomOf="@+id/date" />
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/text_signature" />
 
             <TextView
                 android:id="@+id/text_read_13_circle"

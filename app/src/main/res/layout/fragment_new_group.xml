@@ -82,52 +82,51 @@
                 <TextView
                     android:id="@+id/name_group"
                     style="@style/label_new_compte"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:labelFor="@id/edit_name_groupe"
                     android:text="@string/new_group_name"
-                    app:layout_constraintBaseline_toBaselineOf="@+id/edit_name_groupe"
-                    app:layout_constraintStart_toStartOf="parent" />
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@+id/text_info" />
 
                 <EditText
                     android:id="@+id/edit_name_groupe"
                     style="@style/label_new_compte"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="4dp"
                     android:ems="10"
                     android:importantForAutofill="no"
                     android:inputType="textShortMessage"
                     android:minHeight="50dp"
                     app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toEndOf="@+id/name_group"
-                    app:layout_constraintTop_toBottomOf="@+id/text_info" />
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@+id/name_group" />
 
                 <TextView
                     android:id="@+id/status_group"
                     style="@style/label_new_compte"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:labelFor="@id/spinner_status"
                     android:text="@string/new_group_statut"
-                    app:layout_constraintBottom_toBottomOf="@+id/spinner_status"
+                    app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="@+id/spinner_status" />
+                    app:layout_constraintTop_toBottomOf="@+id/edit_name_groupe" />
 
                 <Spinner
                     android:id="@+id/spinner_status"
                     style="@style/label_new_compte"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="4dp"
                     android:minHeight="50dp"
                     app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toEndOf="@+id/status_group"
-                    app:layout_constraintTop_toBottomOf="@+id/edit_name_groupe" />
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@+id/status_group" />
 
                 <TextView
                     android:id="@+id/text_descriptif"

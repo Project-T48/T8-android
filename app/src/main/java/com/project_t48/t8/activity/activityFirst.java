@@ -121,6 +121,9 @@ public class activityFirst extends activityBase implements fonctionFirstActivity
     @Override
     public void onDestroy() {
         super.onDestroy();
+        // une rotation détruit l'écran pour le recréer aussitôt : fermer la tâche ici fermait l'application
+        // pendant le démarrage
+        if (isChangingConfigurations()) return;
         this.finishAffinity();
         this.finishAndRemoveTask();
         this.finish();

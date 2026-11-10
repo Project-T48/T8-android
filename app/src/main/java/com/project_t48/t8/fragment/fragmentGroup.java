@@ -296,7 +296,10 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
                 page.setScaleX(1 - Math.abs(position));
                 page.setScaleY(1 - Math.abs(position));
             } else if (Math.abs(position) > 0.5) {
-                page.setVisibility(View.GONE);
+                // INVISIBLE et non GONE : une page GONE se mesure nulle dans la liste de ViewPager2, et les
+                // pages suivantes se décalaient ; invisible, elle garde sa place et ne reçoit pas le toucher
+                // alors qu'elle est posée par-dessus la page courante (translationX)
+                page.setVisibility(View.INVISIBLE);
             }
 
         }

@@ -64,7 +64,8 @@ public final class ChatComposer {
     @Nullable
     private Context context;
     /**
-     * Vrai le temps de remettre le brouillon dans le champ : l'écouteur n'annonce alors rien.
+     * Vrai le temps que l'application écrive elle-même dans le champ (brouillon remis, champ vidé après un
+     * envoi) : l'écouteur n'annonce alors rien et ne touche pas au brouillon.
      */
     private boolean restoringDraft = false;
 
@@ -113,9 +114,16 @@ public final class ChatComposer {
      */
     public void onGroupOpened() {
         final modelGroup group = currentGroup.get();
+        setSilently(drafts.draftOf(group != null ? group.getIdGroup() : null));
+    }
+
+    /**
+     * Écrit dans le champ sans que l'écouteur y voie une frappe de l'utilisateur.
+     */
+    private void setSilently(@Nullable CharSequence text) {
         restoringDraft = true;
         try {
-            input.setText(drafts.draftOf(group != null ? group.getIdGroup() : null));
+            input.setText(text);
         } finally {
             restoringDraft = false;
         }
@@ -128,13 +136,7 @@ public final class ChatComposer {
     public void onGroupDeleted(@NonNull String idGroup, boolean wasShown) {
         drafts.forget(idGroup);
         if (!wasShown) return;
-
-        restoringDraft = true;
-        try {
-            input.setText("");
-        } finally {
-            restoringDraft = false;
-        }
+        setSilently("");
     }
 
     /**
@@ -185,11 +187,13 @@ public final class ChatComposer {
         drafts.discard(idGroup);
 
         final String text = input.getText().toString();
-        final String idMessage = presence.idMessage();
         if (listener.hasAttachments()) {
-            sendAttachments(idMessage);
+            sendAttachments(presence.idMessage());
+            // le texte tapé avec des pièces jointes était effacé sans partir : il suit maintenant les pièces
+            // jointes, dans un message à lui (sendAttachments a déjà changé d'identifiant)
+            if (!TextUtils.isEmpty(text)) sendText(idGroup, presence.idMessage(), text);
         } else if (!TextUtils.isEmpty(text)) {
-            sendText(idGroup, idMessage, text);
+            sendText(idGroup, presence.idMessage(), text);
         }
     }
 
@@ -199,6 +203,8 @@ public final class ChatComposer {
         final modelKeyGroupUser key = fonctionUserPreferences.getCommonKey(idGroup);
         if (key == null) {
             drafts.keep(idGroup, text);
+            // vidé par l'envoi des pièces jointes, le champ reprend le texte qui n'a pas pu partir
+            if (input.getText().length() == 0) setSilently(text);
             final Context ctx = context;
             if (ctx != null) {
                 com.project_t48.t8.fonction.fonctionSnackBarService.make(ctx,
@@ -235,9 +241,13 @@ public final class ChatComposer {
 
     /**
      * Efface le champ, lui retire le focus et cache le clavier.
+     *
+     * <p>Sans annonce de frappe : le champ vidé annonçait la fin de la saisie juste avant le message, et chez les
+     * autres membres cette annonce retirait la ligne que le message devait remplacer — pour des pièces jointes,
+     * la ligne de leur annonce, qui disparaissait jusqu'à la fin du dépôt.
      */
     private void clearInput() {
-        input.setText(null);
+        setSilently(null);
         input.clearFocus();
         final Context ctx = context;
         if (ctx == null) return;

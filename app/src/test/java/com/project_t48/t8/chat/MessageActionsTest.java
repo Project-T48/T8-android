@@ -58,4 +58,32 @@ public class MessageActionsTest {
         assertEquals("cle-du-message", voted.getKeyMessage());
         assertNotEquals("cle-du-message", announcement.getKeyMessage());
     }
+    @Test
+    public void laModificationEnregistreeEstLaDerniereDeL_historique() {
+        final modelMessageGroup message = new modelMessageGroup();
+        message.setMessage("texte d'origine");
+        message.setDate(1000L);
+        assertNull("sans modification, rien à enregistrer", MessageActions.latestEdit(message));
+
+        message.setUpdate(edit("première", 2000L));
+        message.setUpdate(edit("seconde", 3000L));
+        final com.projectt48.T6.model.modelUpdateMessage latest = MessageActions.latestEdit(message);
+        // le texte et la date envoyés au serveur sont ceux de la modification, pas ceux du message d'origine
+        assertEquals("seconde", latest.getNewMessage());
+        assertEquals(3000L, latest.getDate());
+    }
+
+    @Test
+    public void uneModificationVideN_estPasEnregistree() {
+        final modelMessageGroup message = new modelMessageGroup();
+        message.setUpdate(edit("", 2000L));
+        assertNull(MessageActions.latestEdit(message));
+    }
+
+    private static com.projectt48.T6.model.modelUpdateMessage edit(String text, long date) {
+        final com.projectt48.T6.model.modelUpdateMessage update = new com.projectt48.T6.model.modelUpdateMessage();
+        update.setNewMessage(text);
+        update.setDate(date);
+        return update;
+    }
 }

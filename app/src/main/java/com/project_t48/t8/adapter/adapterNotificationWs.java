@@ -142,7 +142,19 @@ public class adapterNotificationWs extends RecyclerView.Adapter<adapterNotificat
     public void add(@NonNull List<modelNotificationWs> messages) {
         final ListChanges.Range added = ListChanges.append(notificationWs, messages);
         if (added != null) notifyItemRangeInserted(added.position(), added.count());
+        // la liste grandissait toute la vie de la bulle, image de chaque notification comprise : les plus
+        // anciennes laissent la place au-delà de MAX_NOTIFICATIONS
+        final int extra = notificationWs.size() - MAX_NOTIFICATIONS;
+        if (extra > 0) {
+            notificationWs.subList(0, extra).clear();
+            notifyItemRangeRemoved(0, extra);
+        }
     }
+
+    /**
+     * Le nombre de notifications gardées dans la bulle.
+     */
+    static final int MAX_NOTIFICATIONS = 100;
 
     /**
      * Remove.

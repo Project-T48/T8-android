@@ -19,6 +19,7 @@ import com.projectt48.T6.enums.enumWs;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelKeyGroupUser;
 import com.projectt48.T6.model.modelMessageGroup;
+import com.projectt48.T6.model.modelUpdateMessage;
 
 import java.util.function.Supplier;
 
@@ -60,6 +61,17 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
      */
     static boolean announcesVote(@Nullable String code) {
         return "ok".equals(code);
+    }
+
+    /**
+     * La modification à enregistrer : la dernière de l'historique du message, si elle porte un texte.
+     */
+    @Nullable
+    static modelUpdateMessage latestEdit(@NonNull modelMessageGroup message) {
+        final java.util.List<modelUpdateMessage> updates = message.getUpdates();
+        if (updates == null || updates.isEmpty()) return null;
+        final modelUpdateMessage latest = updates.get(updates.size() - 1);
+        return latest != null && latest.getNewMessage() != null && !latest.getNewMessage().isEmpty() ? latest : null;
     }
 
     /**
@@ -120,13 +132,18 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
         } else if (action == enumWs.notificationUpdateMessageWs) {
             final modelKeyGroupUser key = target.getIdGroup() != null
                     ? fonctionUserPreferences.getCommonKey(target.getIdGroup()) : null;
-            if (key == null) {
+            // la modification est la dernière de l'historique du message, que la fiche vient d'y ajouter
+            final modelUpdateMessage edit = latestEdit(target);
+            if (key == null || edit == null) {
+                if (edit != null) target.getUpdates().remove(edit);
                 showError(R.string.error_chat_other, Snackbar.LENGTH_SHORT);
                 return;
             }
             target.setKeyMessage(key.getUpdateMessageKey());
+            // Le texte et la date envoyés sont ceux de la modification. C'étaient ceux du message d'origine : le
+            // serveur enregistrait l'ancien texte comme modification, et elle disparaissait au rechargement du groupe.
             t8Call.run(() -> t8Client.get(ctx).messages().update(
-                            target.getIdGroup(), target.getIdMessage(), target.getMessage(), target.getDate()),
+                            target.getIdGroup(), target.getIdMessage(), edit.getNewMessage(), edit.getDate()),
                     new t8Call.onResult<String>() {
 
                         @Override
@@ -137,6 +154,8 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
 
                         @Override
                         public void onFailure(@Nullable String raison) {
+                            // refusée, la modification ne reste pas affichée comme si elle avait été enregistrée
+                            target.getUpdates().remove(edit);
                             showError(R.string.error_chat_other, Snackbar.LENGTH_SHORT);
                         }
                     });

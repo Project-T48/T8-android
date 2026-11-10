@@ -53,7 +53,18 @@ public final class MessageExpiry {
     /** Relevé à chaque changement de règles annoncé par HiF : chaque instance oublie alors ses durées retenues. */
     private static final AtomicLong GENERATION = new AtomicLong();
 
+    /**
+     * Combien de temps une durée non établie (profil pas encore arrivé, durée que HiF n'a pas dite) sert avant
+     * d'être redemandée. Sans ce délai, chaque ligne affichée la redemandait à chaque seconde, et la demande
+     * relisait les préférences du cercle sur le disque, sur le fil d'affichage.
+     */
+    static final long UNRESOLVED_TTL_MS = 5_000L;
+
     private final ConcurrentHashMap<String, Long> limits = new ConcurrentHashMap<>();
+    /**
+     * Les durées non établies et l'heure où elles ont été demandées : {@code {durée, heure}}.
+     */
+    private final ConcurrentHashMap<String, long[]> unresolved = new ConcurrentHashMap<>();
     private final AtomicLong seenGeneration = new AtomicLong(GENERATION.get());
     private final Rules rules;
     private final LongSupplier clock;
@@ -71,17 +82,43 @@ public final class MessageExpiry {
      * Vrai quand le message, daté de {@code date}, a dépassé la durée d'affichage de son auteur.
      */
     public boolean isObsolete(long date, @Nullable String idUser) {
+        return remainingMs(date, idUser) < 0;
+    }
+
+    /**
+     * Le temps qui reste au message avant de passer sa durée d'affichage : négatif quand il l'a passée,
+     * {@link Long#MAX_VALUE} quand sa durée est illimitée. Le minuteur d'une ligne se règle dessus au lieu de
+     * vérifier chaque seconde.
+     */
+    public long remainingMs(long date, @Nullable String idUser) {
         final long generation = GENERATION.get();
-        if (seenGeneration.getAndSet(generation) != generation) limits.clear();
-        final long age = clock.getAsLong() - date;
-        Long limit = idUser != null ? limits.get(idUser) : null;
-        if (limit == null) {
-            final Limit rule = rules.limitOf(idUser);
-            limit = rule.displayMs;
-            // un profil encore inconnu donne la règle par défaut : la garder figerait cette valeur
-            if (idUser != null && rule.resolved) limits.put(idUser, limit);
+        if (seenGeneration.getAndSet(generation) != generation) {
+            limits.clear();
+            unresolved.clear();
         }
-        return age > limit;
+        final long now = clock.getAsLong();
+        final long limit = limitOf(idUser, now);
+        if (limit == Long.MAX_VALUE) return Long.MAX_VALUE;
+        return limit - (now - date);
+    }
+
+    private long limitOf(@Nullable String idUser, long now) {
+        if (idUser == null) return rules.limitOf(null).displayMs;
+        final Long known = limits.get(idUser);
+        if (known != null) return known;
+        final long[] pending = unresolved.get(idUser);
+        if (pending != null && now - pending[1] >= 0 && now - pending[1] < UNRESOLVED_TTL_MS) return pending[0];
+
+        final Limit rule = rules.limitOf(idUser);
+        // un profil encore inconnu donne la règle par défaut : la garder figerait cette valeur ; elle sert
+        // seulement quelques secondes, le temps que le profil arrive
+        if (rule.resolved) {
+            limits.put(idUser, rule.displayMs);
+            unresolved.remove(idUser);
+        } else {
+            unresolved.put(idUser, new long[]{rule.displayMs, now});
+        }
+        return rule.displayMs;
     }
 
     /**
@@ -103,7 +140,9 @@ public final class MessageExpiry {
      * (achat de cercle).
      */
     public void invalidate(@Nullable String idUser) {
-        if (idUser != null) limits.remove(idUser);
+        if (idUser == null) return;
+        limits.remove(idUser);
+        unresolved.remove(idUser);
     }
 
     /**
@@ -119,5 +158,6 @@ public final class MessageExpiry {
      */
     public void clear() {
         limits.clear();
+        unresolved.clear();
     }
 }

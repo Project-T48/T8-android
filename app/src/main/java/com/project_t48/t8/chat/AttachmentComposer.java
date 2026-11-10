@@ -192,8 +192,9 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         // les pièces jointes affichées : celles du sélecteur comme celles de la caméra
         sendMedia(idMessage, snapshot());
 
-        new fonctionModificationInterface(ctx, null).camera(parent,
-                activityPermission.gate(addCamera, activityPermission.Kind.CAMERA), null, true, this);
+        // La caméra n'est plus recâblée ici : câblée une fois à l'ouverture du premier groupe où le cercle
+        // l'autorise (onGroupOpened), elle l'était à chaque envoi, même sans l'autorisation du cercle, en laissant
+        // la caméra précédente allumée et en recalculant un fond flouté plein écran sur le fil d'affichage.
         new fonctionModificationInterface(ctx, null).ListenerPickerMedia(parent, null, true, true, this, R.color.color_Green, false);
         // les contrôles se rendent même sans liste de pièces jointes : sinon la saisie restait bloquée
         setEnabled(true); // on debloque les control

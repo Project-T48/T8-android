@@ -403,6 +403,7 @@ public final class fonctionAttachMedia {
                 .setInputData(serviceUploadFile.generateParams(subDir,
                         new ArrayList<>(medias), messageGroup.getIdGroup(),
                         messageGroup.getIdMessage(), messageGroup.getMessage()))
+                .setConstraints(serviceUploadFile.constraints())
                 .build();
         WorkManager.getInstance(context).enqueue(upload);
     }

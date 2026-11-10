@@ -531,7 +531,8 @@ public class fonctionT8Dialog extends AppCompatActivity {
      * @param camera      the camera
      * @return the alert dialog
      */
-    public AlertDialog actionPhotoCamera(@NonNull byte[] imageEncode, @NonNull ActionCamera camera) {
+    public AlertDialog actionPhotoCamera(@NonNull byte[] imageEncode, @Nullable Bitmap preview,
+                                         @NonNull ActionCamera camera) {
         builder = new AlertDialog.Builder(context);
         alertDialog = builder.create();
         applyWindowType(alertDialog);
@@ -545,13 +546,8 @@ public class fonctionT8Dialog extends AppCompatActivity {
         layoutContentPopup = view.findViewById(R.id.layouts_display_photo_release);
 
         imageLogo_popup = view.findViewById(R.id.image_display_photo_release);
-        Bitmap bitmap = BitmapFactory.decodeByteArray(imageEncode, 0, imageEncode.length);
-
-        Matrix matrix = new Matrix();
-        matrix.postRotate(90);
-        bitmap = Bitmap.createScaledBitmap(bitmap, bitmap.getWidth(), bitmap.getHeight(), true);
-        bitmap = Bitmap.createBitmap(bitmap, 0, 0, bitmap.getWidth(), bitmap.getHeight(), matrix, true);
-        imageLogo_popup.setImageBitmap(bitmap);
+        // l'aperçu est décodé hors du fil d'affichage, à la taille de l'écran et remis droit (voir fonctionUser.previewOf)
+        if (preview != null) imageLogo_popup.setImageBitmap(preview);
         int WandH = fonctionModificationInterface.convertDpToPx(context, 40);
         Drawable icon;
         ImageButton skip_display_photo_release = layoutContentPopup.findViewById(R.id.skip_display_photo_release);

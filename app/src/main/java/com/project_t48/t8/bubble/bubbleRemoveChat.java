@@ -54,6 +54,19 @@ public class bubbleRemoveChat {
         }
     }
 
+    /**
+     * Déplace la fenêtre de suppression, si elle est posée : un geste en cours peut survivre à l'arrêt du
+     * service, et {@code updateViewLayout} sur une vue retirée lève une {@code IllegalArgumentException}.
+     */
+    public void update(@NonNull WindowManager.LayoutParams params) {
+        if (!added) return;
+        try {
+            mWindowManager.updateViewLayout(removeRoot, params);
+        } catch (IllegalArgumentException ignored) {
+            // retirée entre-temps
+        }
+    }
+
     public View getRemoveRoot() {
         return removeRoot;
     }

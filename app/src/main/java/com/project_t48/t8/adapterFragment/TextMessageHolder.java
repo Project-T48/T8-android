@@ -9,6 +9,8 @@ import androidx.annotation.Nullable;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelGroup;
+
+import java.util.function.Supplier;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUserWs;
 
@@ -18,12 +20,15 @@ import com.projectt48.T6.model.modelUserWs;
 public final class TextMessageHolder extends MessageRowHolder {
 
     private final fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat;
-    private final modelGroup currentGroup;
+    /**
+     * Le groupe affiché, lu au toucher : une ligne recyclée d'un groupe à l'autre ne garde pas celui de sa création.
+     */
+    private final Supplier<modelGroup> currentGroup;
 
     public TextMessageHolder(@NonNull View itemView, @NonNull Context context, @NonNull ChatSession session,
                              boolean mine,
                              fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat,
-                             modelGroup currentGroup) {
+                             Supplier<modelGroup> currentGroup) {
         super(itemView, context, session, mine);
         this.listenerActionButtonChat = listenerActionButtonChat;
         this.currentGroup = currentGroup;
@@ -38,7 +43,7 @@ public final class TextMessageHolder extends MessageRowHolder {
         bindDay(day, previousDay, position);
 
         lineView.setOnClickListener(view -> MessageRowRules.openInfo(session, context, itemView,
-                listenerActionButtonChat, currentGroup, item));
+                listenerActionButtonChat, currentGroup.get(), item));
         playEnter(item);
 
         if (item.getUpdates().isEmpty()) {

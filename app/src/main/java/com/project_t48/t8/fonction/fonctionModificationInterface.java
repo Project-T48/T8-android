@@ -11,7 +11,6 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
-import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
@@ -19,7 +18,6 @@ import android.text.Html;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.TypedValue;
-import android.view.Display;
 import android.view.View;
 import android.view.ViewAnimationUtils;
 import android.view.ViewTreeObserver;
@@ -184,7 +182,7 @@ public class fonctionModificationInterface implements CameraCapture.Result {
                 if (context instanceof activityBase screen) {
                     screen.showDialog(source);
                 } else {
-                    source.show();
+                    SafeDialog.show(source);
                 }
             }
         } catch (IllegalArgumentException e) {
@@ -283,18 +281,15 @@ public class fonctionModificationInterface implements CameraCapture.Result {
         timeRecord.setText(context.getResources().getString(R.string.camera_fonction_capture));
 
         root.findViewById(R.id.camera_header).setAlpha(1);
-        Display display = null;
-        WindowManager windowManager =
-                (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
-        if (windowManager != null) {
-            display = windowManager.getDefaultDisplay();
+        // Le fond flouté se calcule une fois par panneau : il est gardé par la vue et repris quand le panneau
+        // est câblé de nouveau.
+        if (!(root.getTag(R.id.camera_header) instanceof BitmapDrawable)) {
+            final DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+            final Bitmap font = fastBlur(convertToBitmap(context.getResources().getDrawable(R.drawable.compte, null),
+                    Math.max(1, metrics.widthPixels), Math.max(1, metrics.heightPixels)), 0.5f, 20);
+            root.setTag(R.id.camera_header, new BitmapDrawable(context.getResources(), font));
         }
-        Point size = new Point();
-        display.getSize(size);
-        int width = size.x;
-        int height = size.y;
-        Bitmap font = fastBlur(convertToBitmap(context.getResources().getDrawable(R.drawable.compte, null), width, height), 0.5f, 20);
-        root.setBackground(new BitmapDrawable(context.getResources(), font));
+        root.setBackground((Drawable) root.getTag(R.id.camera_header));
 
         // Le retour au mode photo : la caméra qui se rouvre ouvre la photo, l'écran doit la montrer.
         // Il restait en mode vidéo après une fermeture, icône « rec » comprise, et le bouton principal
@@ -326,7 +321,7 @@ public class fonctionModificationInterface implements CameraCapture.Result {
         });
         // Rien ne fermait la caméra quand l'écran qui la porte disparaît (page quittée, conversation
         // fermée) : elle restait ouverte, avec son fil, jusqu'à la fin du processus.
-        overlay.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+        final View.OnAttachStateChangeListener detach = new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(@NonNull View v) {
             }
@@ -337,7 +332,14 @@ public class fonctionModificationInterface implements CameraCapture.Result {
                 overlay.setVisibility(View.GONE);
                 closeButton.setVisibility(View.GONE);
             }
-        });
+        };
+        // Un panneau câblé une seconde fois gardait sa première caméra : liée à l'écran, elle restait allumée
+        // derrière le panneau fermé (le bouton « fermer » ne connaissait plus que la nouvelle), et chaque câblage
+        // ajoutait un écouteur. L'ancien câblage est défait d'abord.
+        final Object previous = overlay.getTag(R.id.include_camera);
+        if (previous instanceof CameraWiring old) old.dispose(overlay);
+        overlay.addOnAttachStateChangeListener(detach);
+        overlay.setTag(R.id.include_camera, new CameraWiring(cameraCapture, detach));
 
         close.setOnClickListener(v -> {
             shutDown.run();
@@ -377,6 +379,8 @@ public class fonctionModificationInterface implements CameraCapture.Result {
         });
         if (displayNoImageMedia) {
             other_media_button.setOnClickListener(v -> {
+                // pendant un enregistrement (ou son démarrage), le mode ne change pas : la vidéo se couperait
+                if (VideoTurn || startingVideo) return;
                 if (!referenceAction) {
                     timeRecord.setText(context.getResources().getString(R.string.camera_fonction_video));
                     MainAction.setBackground(context.getDrawable(R.drawable.videocam));
@@ -459,7 +463,6 @@ public class fonctionModificationInterface implements CameraCapture.Result {
         int h = bitmap.getHeight();
 
         int[] pix = new int[w * h];
-        Log.e("pix", w + " " + h + " " + pix.length);
         bitmap.getPixels(pix, 0, w, 0, 0, w, h);
 
         int wm = w - 1;
@@ -872,6 +875,13 @@ public class fonctionModificationInterface implements CameraCapture.Result {
                     viewTreeObserver.addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
                         @Override
                         public void onGlobalLayout() {
+                            // retiré tout de suite : retiré plus tard (dans un runOnUiThread), un second passage de
+                            // mise en page lançait une seconde animation, et rouvrait la caméra une seconde fois
+                            root.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                            if (!root.isAttachedToWindow()) {
+                                animFinish.animateFinish();
+                                return;
+                            }
                             int cx = root.getWidth() / 2;
                             int cy = root.getHeight() / 2;
                             float finalRadius = Math.max(root.getWidth(), root.getHeight());
@@ -891,17 +901,8 @@ public class fonctionModificationInterface implements CameraCapture.Result {
                             } else {
                                 circularReveal[0].addListener(animatorListenerClose);
                             }
-                            if (activity != null) {
-                                activity.runOnUiThread(() -> {
-                                    circularReveal[0].start();
-                                    root.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                                });
-                            } else {
-                                fonctionCallHandlerSecure.runOnUiThread(() -> {
-                                    circularReveal[0].start();
-                                    root.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                                });
-                            }
+                            // déjà sur le fil d'affichage : la mise en page s'y fait
+                            circularReveal[0].start();
                         }
                     });
                 } else {
@@ -1067,9 +1068,45 @@ public class fonctionModificationInterface implements CameraCapture.Result {
      */
     @Override
     public void byteCamera(@NonNull byte[] bytes) {
-        fonctionCallHandlerSecure.runOnUiThread(() -> new fonctionT8Dialog(context, null).actionPhotoCamera(bytes,
-                actionCamera).show());
+        // l'aperçu se décode hors du fil d'affichage : une photo de plusieurs dizaines de Mpx le figeait
+        final int maxSide = Math.max(context.getResources().getDisplayMetrics().widthPixels,
+                context.getResources().getDisplayMetrics().heightPixels);
+        UiExecutors.io().execute(() -> {
+            final Bitmap preview = fonctionUser.previewOf(bytes, maxSide);
+            fonctionCallHandlerSecure.runOnUiThread(() -> showCameraDialog(
+                    new fonctionT8Dialog(context, null).actionPhotoCamera(bytes, preview, actionCamera)));
+        });
+    }
 
+    @Override
+    public void pictureFailed() {
+        fonctionSnackBarService.make(context, context.getString(R.string.camera_picture_failed), Snackbar.LENGTH_SHORT).show();
+    }
+
+    /**
+     * Montre la boîte d'une prise de vue. Sur un écran, seulement s'il est encore là ; dans la bulle (fenêtre
+     * superposée d'un service), une fenêtre refusée par le système ne fait pas tomber l'application.
+     */
+    private void showCameraDialog(@NonNull AlertDialog dialog) {
+        if (SafeDialog.activityOf(context) != null) {
+            SafeDialog.show(dialog);
+            return;
+        }
+        try {
+            dialog.show();
+        } catch (WindowManager.BadTokenException | IllegalStateException e) {
+            Log.w("fonctionModificationInterface", "boîte de la caméra non montrée : " + e);
+        }
+    }
+
+    /**
+     * Le câblage d'un panneau de caméra, gardé par sa vue pour être défait si le panneau est câblé de nouveau.
+     */
+    private record CameraWiring(@NonNull CameraCapture capture, @NonNull View.OnAttachStateChangeListener detach) {
+        void dispose(@NonNull View panel) {
+            panel.removeOnAttachStateChangeListener(detach);
+            capture.close();
+        }
     }
 
     /**
@@ -1079,8 +1116,8 @@ public class fonctionModificationInterface implements CameraCapture.Result {
      */
     @Override
     public void FileVideo(@NonNull File file) {
-        fonctionCallHandlerSecure.runOnUiThread(() -> new fonctionT8Dialog(context, null).actionVideoCamera(file, actionCamera).show());
-
+        fonctionCallHandlerSecure.runOnUiThread(() -> showCameraDialog(
+                new fonctionT8Dialog(context, null).actionVideoCamera(file, actionCamera)));
     }
 
     @NonNull

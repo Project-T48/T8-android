@@ -628,6 +628,7 @@
     <string name="camera_unavailable">Caméra indisponible</string>
     <string name="camera_record_failed">Impossible de démarrer l\'enregistrement</string>
     <string name="camera_photo_save_failed">Impossible d\'enregistrer la photo</string>
+    <string name="camera_picture_failed">La photo n\'a pas pu être prise</string>
     <plurals name="media_not_sent">
         <item quantity="one">%d média non envoyé</item>
         <item quantity="other">%d médias non envoyés</item>

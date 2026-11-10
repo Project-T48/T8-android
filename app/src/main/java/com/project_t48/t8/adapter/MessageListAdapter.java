@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapterFragment.MediaMessageHolder;
+import com.project_t48.t8.adapterFragment.MessageRowHolder;
 import com.project_t48.t8.adapterFragment.LoadingRowHolder;
 import com.project_t48.t8.adapterFragment.TextMessageHolder;
 import com.project_t48.t8.adapterFragment.TypingRowHolder;
@@ -68,6 +69,11 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
      * la lier de nouveau.
      */
     private static final Object ROWS_REFRESHED = Boolean.TRUE;
+
+    /**
+     * La charge utile de {@link #pointsChanged} : seul le compteur de points de la ligne est réécrit.
+     */
+    private static final Object POINTS_CHANGED = new Object();
 
     private final Context context;
     /**
@@ -194,7 +200,9 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
      * Vrai quand le message est de l'utilisateur courant : sa ligne est à droite.
      */
     private static boolean isMine(@NonNull modelMessageGroup message) {
-        return fonctionUserPreferences.getIdUserCurrent().equals(message.getIdUser());
+        // pendant une déconnexion le compte courant est déjà effacé alors que des lignes se lient encore
+        final String current = fonctionUserPreferences.getIdUserCurrent();
+        return current != null && !current.isEmpty() && current.equals(message.getIdUser());
     }
 
     /**
@@ -226,7 +234,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             case MEDIA_OUT, MEDIA_IN -> {
                 final View view = inflater.inflate(R.layout.item_message_group_media_content, parent, false);
                 return new MediaMessageHolder(view, context, session, type == RowType.MEDIA_OUT, listenerActionButtonChat,
-                        inflaterContentMedia, currentGroup.get());
+                        inflaterContentMedia, currentGroup);
             }
             case TYPING_OUT, TYPING_IN -> {
                 final boolean mine = type == RowType.TYPING_OUT;
@@ -235,7 +243,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             case TEXT_OUT, TEXT_IN -> {
                 final boolean mine = type == RowType.TEXT_OUT;
                 return new TextMessageHolder(inflateSide(inflater, parent, mine), context, session, mine,
-                        listenerActionButtonChat, currentGroup.get());
+                        listenerActionButtonChat, currentGroup);
             }
             default -> throw new IllegalStateException("Unexpected value: " + type);
         }
@@ -248,6 +256,37 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     @NonNull
     private static View inflateSide(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent, boolean mine) {
         return inflater.inflate(mine ? R.layout.item_message_out : R.layout.item_message_in, parent, false);
+    }
+
+    /**
+     * Une ligne dont seuls les points ont changé ne réécrit que son compteur. Liée en entier, une ligne à média
+     * refaisait sa liste de médias : la vidéo qu'on regardait s'arrêtait au premier vote d'un autre membre.
+     */
+    @Override
+    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position, @NonNull List<Object> payloads) {
+        if (!payloads.isEmpty() && holder instanceof MessageRowHolder row && onlyPoints(payloads)) {
+            final modelMessageGroup item = getItemNormal(position);
+            if (item != null) row.showPoints(item.getPoints());
+            return;
+        }
+        onBindViewHolder(holder, position);
+    }
+
+    private static boolean onlyPoints(@NonNull List<Object> payloads) {
+        for (Object payload : payloads) {
+            if (payload != POINTS_CHANGED) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Les points d'un message ont changé (un vote) : son compteur se réécrit, rien d'autre de la ligne. À appeler
+     * sur le fil d'affichage.
+     */
+    public void pointsChanged(@Nullable String idMessage) {
+        if (idMessage == null) return;
+        final int position = getItemIdPosition(idMessage);
+        if (position >= 0) notifyItemChanged(position, POINTS_CHANGED);
     }
 
     /**
@@ -436,12 +475,15 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
      * @param idMessage the id message
      */
     public void obsoleteById(@Nullable String idMessage) {
-        final ArrayList<modelMessageGroup> list = messages();
-        if (idMessage == null || list == null) return;
-
-        // l'expiration d'un message ne touche pas à un rechargement en cours : l'indicateur reste tel quel
-        final List<MessageListModel.Change> changes = MessageListModel.markObsolete(list, idMessage);
-        if (!changes.isEmpty()) fonctionCallHandlerSecure.runOnUiThread(() -> announce(changes));
+        if (idMessage == null) return;
+        // la liste et son annonce changent ensemble, sur le fil d'affichage, comme partout ailleurs
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            final ArrayList<modelMessageGroup> list = messages();
+            if (list == null) return;
+            // l'expiration d'un message ne touche pas à un rechargement en cours : l'indicateur reste tel quel
+            final List<MessageListModel.Change> changes = MessageListModel.markObsolete(list, idMessage);
+            if (!changes.isEmpty()) announce(changes);
+        });
     }
 
     @NonNull
@@ -543,10 +585,12 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
      * messages arrivent ; ceci couvre l'échec du chargement.
      */
     public void removeReload() {
-        final ArrayList<modelMessageGroup> list = messages();
-        final List<MessageListModel.Change> changes = list != null
-                ? MessageListModel.removeWaitRow(list) : Collections.<MessageListModel.Change>emptyList();
+        // retirée hors du fil d'affichage puis annoncée plus tard, la ligne manquait déjà à la liste quand
+        // RecyclerView la comptait encore : les deux se font maintenant d'un bloc, sur le fil d'affichage
         fonctionCallHandlerSecure.runOnUiThread(() -> {
+            final ArrayList<modelMessageGroup> list = messages();
+            final List<MessageListModel.Change> changes = list != null
+                    ? MessageListModel.removeWaitRow(list) : Collections.<MessageListModel.Change>emptyList();
             announce(changes);
             endReload();
         });

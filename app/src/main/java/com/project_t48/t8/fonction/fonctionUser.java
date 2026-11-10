@@ -350,6 +350,56 @@ public class fonctionUser {
     }
 
     /**
+     * L'aperçu d'une photo JPEG tenue en mémoire : décodée à la taille de l'écran et remise droite selon son EXIF.
+     *
+     * <p>L'aperçu de la caméra décodait la photo en pleine résolution puis la tournait toujours d'un quart de
+     * tour. Une photo de 50 Mpx (200 Mo une fois décodée) faisait tomber l'application, et une photo prise en
+     * paysage ou par la caméra frontale (capteur à 270°) s'affichait de travers.
+     *
+     * @param maxSide le plus grand côté voulu, en pixels
+     * @return {@code null} si l'image est illisible ou trop lourde pour la mémoire
+     */
+    @Nullable
+    public static Bitmap previewOf(@NonNull byte[] jpeg, int maxSide) {
+        final BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length, options);
+        if (options.outWidth <= 0 || options.outHeight <= 0) return null;
+
+        options.inJustDecodeBounds = false;
+        options.inSampleSize = previewSampleSize(options.outWidth, options.outHeight, maxSide);
+        try {
+            final Bitmap decoded = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length, options);
+            if (decoded == null) return null;
+            int orientation = ExifInterface.ORIENTATION_NORMAL;
+            try {
+                orientation = new ExifInterface(new java.io.ByteArrayInputStream(jpeg)).getAttributeInt(
+                        ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+            } catch (IOException | RuntimeException ignored) {
+                // sans balise lisible, l'image reste comme elle a été enregistrée
+            }
+            final Matrix matrix = orientationMatrix(orientation);
+            if (matrix == null) return decoded;
+            final Bitmap upright = Bitmap.createBitmap(decoded, 0, 0, decoded.getWidth(), decoded.getHeight(), matrix, true);
+            if (upright != decoded) decoded.recycle();
+            return upright;
+        } catch (OutOfMemoryError e) {
+            return null;
+        }
+    }
+
+    /**
+     * La plus grande puissance de deux qui garde le plus grand côté décodé au moins égal à {@code maxSide}.
+     */
+    static int previewSampleSize(int width, int height, int maxSide) {
+        final int longest = Math.max(width, height);
+        final int wanted = Math.max(1, maxSide);
+        int sample = 1;
+        while (longest / (sample * 2) >= wanted) sample *= 2;
+        return sample;
+    }
+
+    /**
      * La transformation qui remet droite une image selon sa balise EXIF d'orientation.
      *
      * @return {@code null} si l'image est déjà droite ou si la balise est illisible
@@ -363,7 +413,16 @@ public class fonctionUser {
         } catch (IOException | RuntimeException e) {
             return null;
         }
+        return orientationMatrix(orientation);
+    }
 
+    /**
+     * La transformation d'une valeur d'orientation EXIF.
+     *
+     * @return {@code null} si l'image est déjà droite
+     */
+    @Nullable
+    private static Matrix orientationMatrix(int orientation) {
         final Matrix matrix = new Matrix();
         switch (orientation) {
             case ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90);

@@ -71,11 +71,45 @@ public class MessageExpiryTest {
 
     @Test
     public void laDureeParDefautNe_estPasRetenue() {
-        // le profil n'est pas encore arrivé : la durée par défaut sert, mais la suivante est redemandée
+        // le profil n'est pas encore arrivé : la durée par défaut sert, mais elle est redemandée passé quelques secondes
         assertFalse(expiry.isObsolete(now - HOUR, "bob"));
         rules.limits.put("bob", new MessageExpiry.Limit(HOUR / 2, true));
+        now += MessageExpiry.UNRESOLVED_TTL_MS;
         assertTrue(expiry.isObsolete(now - HOUR, "bob"));
         assertEquals(2, rules.askedFor("bob"));
+    }
+
+    @Test
+    public void uneDureeNonEtablieN_estPasRedemandeeAChaqueSeconde() {
+        // chaque ligne affichée vérifie son message : la règle d'un auteur inconnu n'est relue qu'une fois par délai
+        for (int i = 0; i < 4; i++) {
+            expiry.isObsolete(now - HOUR, "bob");
+            now += 1_000L;
+        }
+        assertEquals(1, rules.askedFor("bob"));
+        now += MessageExpiry.UNRESOLVED_TTL_MS;
+        expiry.isObsolete(now - HOUR, "bob");
+        assertEquals(2, rules.askedFor("bob"));
+    }
+
+    @Test
+    public void invalidateOublieAussiUneDureeNonEtablie() {
+        expiry.isObsolete(now, "bob");
+        rules.limits.put("bob", new MessageExpiry.Limit(HOUR, true));
+        expiry.invalidate("bob");
+        assertTrue(expiry.isObsolete(now - 2 * HOUR, "bob"));
+        assertEquals(2, rules.askedFor("bob"));
+    }
+
+    @Test
+    public void leTempsRestantSuitLaDureeEtResteIllimiteSansLimite() {
+        rules.limits.put("alice", new MessageExpiry.Limit(HOUR, true));
+        rules.limits.put("carol", new MessageExpiry.Limit(Long.MAX_VALUE, true));
+        assertEquals(HOUR / 4, expiry.remainingMs(now - 3 * HOUR / 4, "alice"));
+        assertTrue(expiry.remainingMs(now - 2 * HOUR, "alice") < 0);
+        assertEquals(Long.MAX_VALUE, expiry.remainingMs(now - 1000 * HOUR, "carol"));
+        // un message daté dans le futur (horloges décalées) ne déborde pas
+        assertEquals(Long.MAX_VALUE, expiry.remainingMs(Long.MAX_VALUE / 2, "carol"));
     }
 
     @Test

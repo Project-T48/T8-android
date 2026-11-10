@@ -61,6 +61,20 @@ public class fonctionCompilCircleRule {
         this.rights = rights;
     }
 
+    /**
+     * La durée d'affichage des messages d'un auteur, comme {@link #getTimeDisplayMessageRule()}, sans lire le
+     * catalogue des cercles, qu'elle n'utilise pas : la durée d'affichage de chaque ligne du chat se demande ici,
+     * et la règle entière relisait le catalogue depuis le disque à chaque demande.
+     */
+    public static long timeDisplayOf(@NonNull ChatSession session, @Nullable String idUser) {
+        if (idUser != null && idUser.equals(fonctionUserPreferences.getIdUserCurrent())) {
+            final modelCircleRights rights = fonctionUserPreferences.getCircleRights();
+            if (rights != null) return rights.timeDisplay();
+        }
+        final modelUserWs user = session.users().await(idUser);
+        return user != null ? user.getTimeDisplay() : 0;
+    }
+
     /** Le cercle tenu selon HiF, ou {@code null} s'il ne l'a pas encore dit. */
     @Nullable
     private String idCircleHeld() {

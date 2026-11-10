@@ -186,6 +186,13 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
+     * Réécrit seulement le compteur de points : un vote reçu ne relie pas toute la ligne.
+     */
+    public final void showPoints(double points) {
+        bindPoints(points);
+    }
+
+    /**
      * Joue l'arrivée du message, une seule fois : la ligne glisse depuis son côté et l'avatar apparaît.
      */
     protected final void playEnter(@NonNull modelMessageGroup item) {

@@ -324,7 +324,7 @@ public class bubbleMainChat {
         param_remove.x = x_cord_remove;
         param_remove.y = y_cord_remove;
 
-        mWindowManager.updateViewLayout(removeChat.getRemoveRoot(), param_remove);
+        removeChat.update(param_remove);
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -339,6 +339,12 @@ public class bubbleMainChat {
             final int touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
             long time_start = 0, time_end = 0;
             boolean isLongclick = false, inBounded = false;
+            /**
+             * Vrai quand le geste a commencé sur la bulle réduite. Ouverte, la fenêtre occupe tout l'écran : la
+             * déplacer avec le doigt décalait tout le panneau du chat hors de l'écran, et le rebond le collait à
+             * un bord. Le geste n'y est alors qu'un toucher, qui referme le panneau.
+             */
+            boolean draggable = true;
             final Runnable runnable_longClick = new Runnable() {
                 @Override
                 public void run() {
@@ -364,7 +370,8 @@ public class bubbleMainChat {
                         // reprendre la bulle arrête le rebond en cours
                         cancelMoveAnimation();
                         time_start = System.currentTimeMillis();
-                        handler_longClick.postDelayed(runnable_longClick, 600);
+                        draggable = !recyclerview.isShown();
+                        if (draggable) handler_longClick.postDelayed(runnable_longClick, 600);
                         remove_img_width = removeChat.getRemoveImg().getLayoutParams().width;
                         remove_img_height = removeChat.getRemoveImg().getLayoutParams().height;
                         x_init_cord = x_cord;
@@ -373,6 +380,7 @@ public class bubbleMainChat {
                         y_init_margin = layoutParams.y;
                     }
                     case MotionEvent.ACTION_MOVE -> {
+                        if (!draggable) break;
                         int x_diff_move = x_cord - x_init_cord;
                         int y_diff_move = y_cord - y_init_cord;
                         x_cord_Destination = x_init_margin + x_diff_move;
@@ -398,7 +406,7 @@ public class bubbleMainChat {
                                     param_remove.x = x_cord_remove;
                                     param_remove.y = y_cord_remove;
 
-                                    mWindowManager.updateViewLayout(removeChat.getRemoveRoot(), param_remove);
+                                    removeChat.update(param_remove);
                                 }
 
                                 layoutParams.x = x_cord_remove + (Math.abs(removeChat.getRemoveRoot().getWidth() - minimalView.getWidth())) / 2;
@@ -418,7 +426,7 @@ public class bubbleMainChat {
                                 param_remove.x = x_cord_remove;
                                 param_remove.y = y_cord_remove;
 
-                                mWindowManager.updateViewLayout(removeChat.getRemoveRoot(), param_remove);
+                                removeChat.update(param_remove);
                             }
                             layout_notification.setVisibility(View.GONE);
                         }
@@ -461,6 +469,8 @@ public class bubbleMainChat {
                                 }
                             }
                         }
+                        // le panneau ouvert ne bouge pas : seul le toucher compte
+                        if (!draggable) break;
                         y_cord_Destination = y_init_margin + y_diff;
                         int BarHeight = getStatusBarHeight();
                         if (y_cord_Destination < 0) {

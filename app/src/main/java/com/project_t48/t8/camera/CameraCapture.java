@@ -72,6 +72,12 @@ public final class CameraCapture {
          * Une vidéo terminée, dans le dossier privé des captures.
          */
         void FileVideo(@NonNull File file);
+
+        /**
+         * La photo n'a pas pu être prise (caméra occupée, prise interrompue) : l'appui ne faisait rien de visible.
+         */
+        default void pictureFailed() {
+        }
     }
 
     private final Context context;
@@ -150,6 +156,9 @@ public final class CameraCapture {
      */
     @MainThread
     public void open(boolean video) {
+        // pendant un enregistrement, changer de mode reliait la caméra : la vidéo s'arrêtait net et partait
+        // comme une vidéo terminée, l'écran croyant encore enregistrer
+        if (recording != null || pendingStart != null) return;
         videoMode = video;
         wanted = true;
         final ProcessCameraProvider ready = provider;
@@ -232,6 +241,8 @@ public final class CameraCapture {
             @Override
             public void onError(@NonNull ImageCaptureException exception) {
                 Log.w(TAG, "prise de vue : " + exception.getImageCaptureError() + " " + exception.getMessage());
+                // une prise annulée par la fermeture de la caméra n'est pas un échec à dire
+                if (wanted) result.pictureFailed();
             }
         });
     }

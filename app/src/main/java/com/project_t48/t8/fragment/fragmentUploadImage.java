@@ -79,6 +79,19 @@ public final class fragmentUploadImage {
         final Context application = context.getApplicationContext();
         final String id = UUID.randomUUID().toString();
         new Thread(() -> {
+            try {
+                enqueueShrunk(application, dir, name, localPath, maxKb, chainName, then, id);
+            } catch (RuntimeException e) {
+                // un fil brut qui lève fait tomber l'application : l'image n'est pas déposée, le profil garde l'ancienne
+                android.util.Log.w("fragmentUploadImage", "image non déposée : " + e);
+            }
+        }, "uploadImage").start();
+    }
+
+    private static void enqueueShrunk(@NonNull Context application, @NonNull String dir, @NonNull String name,
+                                      @NonNull String localPath, int maxKb, @Nullable String chainName,
+                                      @Nullable OneTimeWorkRequest then, @NonNull String id) {
+        {
             final File shrunk = new fonctionUser().ResizeImage(application, localPath,
                     fonctionUserPreferences.RESIZE_DIR + File.separator + id + ".jpg", maxKb);
 
@@ -87,7 +100,7 @@ public final class fragmentUploadImage {
             media.setPath(shrunk.getAbsolutePath());
             media.setName(name);
             media.setExtension(".jpg");
-            media.setSize(shrunk.length() / (1024 * 1024));
+            media.setSize(com.project_t48.t8.fonction.fonctionCompilCircleRule.imageSizeMegabytes(shrunk.length()));
 
             final modelMediaSend send = new modelMediaSend();
             send.setIdSend(id);
@@ -98,6 +111,7 @@ public final class fragmentUploadImage {
             // ni groupe ni message à annoncer : le dépôt suffit
             final OneTimeWorkRequest upload = new OneTimeWorkRequest.Builder(serviceUploadFile.class)
                     .setInputData(serviceUploadFile.generateParams(dir, medias, null, null, null))
+                    .setConstraints(serviceUploadFile.constraints())
                     .build();
             final WorkManager manager = WorkManager.getInstance(application);
             if (then == null || chainName == null) {
@@ -105,6 +119,6 @@ public final class fragmentUploadImage {
             } else {
                 manager.beginUniqueWork(chainName, ExistingWorkPolicy.REPLACE, upload).then(then).enqueue();
             }
-        }, "uploadImage").start();
+        }
     }
 }

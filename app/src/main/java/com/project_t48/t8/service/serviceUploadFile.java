@@ -205,6 +205,18 @@ public class serviceUploadFile extends Worker {
         return data.build();
     }
 
+    /**
+     * Les conditions d'un dépôt : un réseau. Sans elles, un envoi fait hors réseau (métro, avion) épuisait ses
+     * trois essais en une minute et demie de délai, puis annonçait l'échec ; il attend maintenant le réseau, et
+     * les essais ne comptent que les vrais échecs.
+     */
+    @NonNull
+    public static androidx.work.Constraints constraints() {
+        return new androidx.work.Constraints.Builder()
+                .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED)
+                .build();
+    }
+
     @NonNull
     private static File payloadDirectory() {
         final File directory = new File(T8Context.getAppContext().getNoBackupFilesDir(), DIRECTORY_PAYLOADS);
@@ -484,11 +496,20 @@ public class serviceUploadFile extends Worker {
                 .addFormDataPart("file", fileName, RequestBody.create(file, mediaTypeOf(fileName)))
                 .build();
 
+        // La progression arrive à chaque bloc de 8 Ko écrit : des milliers d'appels pour une vidéo. Chacun
+        // reconstruisait et republiait la notification ; le système en jette l'essentiel au-delà de quelques
+        // mises à jour par seconde, et chaque appel coûte un aller-retour avec lui. Seul un pourcentage nouveau,
+        // et au plus quatre fois par seconde, est publié.
+        final long[] lastShown = {-1L, 0L}; // le pourcentage publié, l'heure de la publication
         final fonctionProgressOkhttp.Listener progress = (bytesRead, contentLength) -> {
-            if (contentLength > 0) {
-                notification.setProgress(100, (int) (((double) bytesRead / contentLength) * 100), false);
-                notifications.notify(notificationId, notification.build());
-            }
+            if (contentLength <= 0) return;
+            final int percent = (int) Math.min(100, (bytesRead * 100) / contentLength);
+            final long now = System.currentTimeMillis();
+            if (percent == lastShown[0] || (percent < 100 && now - lastShown[1] < 250)) return;
+            lastShown[0] = percent;
+            lastShown[1] = now;
+            notification.setProgress(100, percent, false);
+            notifications.notify(notificationId, notification.build());
         };
 
         final Request request = new Request.Builder()

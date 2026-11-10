@@ -18,6 +18,8 @@ import com.project_t48.t8.fonction.fonctionPreCachingLayoutManager;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelGroup;
+
+import java.util.function.Supplier;
 import com.projectt48.T6.model.modelMessageGroup;
 
 /**
@@ -32,13 +34,16 @@ public final class MediaMessageHolder extends MessageRowHolder {
     private final RecyclerView mediaList;
     private final adapterInternalItemMessage.inflaterContentMedia inflaterContentMedia;
     private final fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat;
-    private final modelGroup currentGroup;
+    /**
+     * Le groupe affiché, lu au toucher : une ligne recyclée d'un groupe à l'autre ne garde pas celui de sa création.
+     */
+    private final Supplier<modelGroup> currentGroup;
 
     public MediaMessageHolder(@NonNull View itemView, @NonNull Context context, @NonNull ChatSession session,
                               boolean mine,
                               fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat,
                               adapterInternalItemMessage.inflaterContentMedia inflaterContentMedia,
-                              modelGroup currentGroup) {
+                              Supplier<modelGroup> currentGroup) {
         super(itemView, context, session, mine,
                 itemView.findViewById(R.id.layoutTime_for_media_content),
                 itemView,
@@ -98,7 +103,7 @@ public final class MediaMessageHolder extends MessageRowHolder {
             textView.setText(item.getUpdates().get(item.getUpdates().size() - 1).getNewMessage());
         }
         lineView.setOnClickListener(view -> MessageRowRules.openInfo(session, context, itemView,
-                listenerActionButtonChat, currentGroup, item));
+                listenerActionButtonChat, currentGroup.get(), item));
 
         playEnter(item);
         bindPoints(item.getPoints());

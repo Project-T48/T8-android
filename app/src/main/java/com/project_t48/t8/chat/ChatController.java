@@ -125,9 +125,8 @@ public class ChatController {
         this.context = context;
         this.session = session;
         this.expiry = new MessageExpiry(idUser -> {
-            final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, idUser);
             // durée calculée par HiF ; tant qu'il ne l'a pas dite, rien n'est caché
-            final long display = rule.getTimeDisplayMessageRule();
+            final long display = fonctionCompilCircleRule.timeDisplayOf(session, idUser);
             return display > 0 ? new MessageExpiry.Limit(display, true) : new MessageExpiry.Limit(Long.MAX_VALUE, false);
         });
         this.messagesContainer = parent.findViewById(R.id.dynamic);
@@ -276,13 +275,15 @@ public class ChatController {
             // c'était l'identifiant du message que l'on comparait à celui du groupe affiché ; c'est le
             // groupe où le message a été trouvé qui doit être celui de l'écran
             final String idGroupOfMessage = entry.getKey();
-            final int position = found;
             fonctionCallHandlerSecure.runOnUiThread(() -> {
                 final modelGroup shown = getCurrentGroup();
                 final MessageListAdapter messages = adapter;
                 if (messages != null && shown != null && idGroupOfMessage != null
                         && idGroupOfMessage.equals(shown.getIdGroup())) {
-                    messages.notifyItemChanged(position);
+                    // la position se relit ici : la liste a pu bouger depuis la recherche (message arrivé,
+                    // ligne d'attente d'un rechargement), et l'index trouvé désignait alors une autre ligne
+                    final int position = messages.getItemIdPosition(idMessage);
+                    if (position >= 0) messages.notifyItemChanged(position);
                 }
             });
             return;

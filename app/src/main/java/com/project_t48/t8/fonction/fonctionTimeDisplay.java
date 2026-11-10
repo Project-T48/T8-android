@@ -21,7 +21,12 @@ import java.util.concurrent.ConcurrentHashMap;
  * elle s'arrête d'elle-même quand l'adaptateur a disparu.
  */
 public class fonctionTimeDisplay implements Runnable {
-    private static final long CHECK_EVERY_MS = 1000;
+    /**
+     * Le minuteur se règle sur le temps qui reste au message, dans ces bornes : au plus tôt un quart de seconde,
+     * au plus tard une minute (une durée qui change, un achat de cercle, est ainsi relue). Il vérifiait chaque
+     * seconde chaque message affiché, illimité ou non, pour toute la vie de la bulle.
+     */
+    static final long MIN_CHECK_MS = 250, MAX_CHECK_MS = 60_000;
 
     /**
      * Les surveillances en cours, pour n'en garder qu'une par adaptateur et par message.
@@ -92,13 +97,22 @@ public class fonctionTimeDisplay implements Runnable {
             return;
         }
 
-        if (expiry.isObsolete(date, idUser)) {
+        final long remaining = expiry.remainingMs(date, idUser);
+        if (remaining < 0) {
             handler.removeCallbacks(this);
             finish();
             adapter.obsoleteById(idMessage);
         } else {
-            handler.postDelayed(this, CHECK_EVERY_MS);
+            handler.postDelayed(this, nextCheckDelay(remaining));
         }
+    }
+
+    /**
+     * Le délai avant la vérification suivante, d'après le temps qui reste au message.
+     */
+    static long nextCheckDelay(long remainingMs) {
+        if (remainingMs >= MAX_CHECK_MS) return MAX_CHECK_MS;
+        return Math.max(MIN_CHECK_MS, remainingMs + 1);
     }
 
     private void finish() {

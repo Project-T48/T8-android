@@ -656,9 +656,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             fonctionCallHandlerSecure.runOnUiThread(() -> {
                 final ChatController view = bubble.getChat();
                 final var adapter = view != null && isDisplayedGroup(bubble, idGroup) ? view.getAdapter(null) : null;
-                if (adapter == null) return;
-                final int position = adapter.getItemIdPosition(message.getIdMessage());
-                if (position >= 0) adapter.notifyItemChanged(position);
+                if (adapter != null) adapter.pointsChanged(message.getIdMessage());
             });
             return;
         }

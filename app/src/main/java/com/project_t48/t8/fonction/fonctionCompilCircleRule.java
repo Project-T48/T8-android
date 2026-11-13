@@ -138,11 +138,17 @@ public class fonctionCompilCircleRule {
     }
 
     /**
-     * Le plafond d'une vidéo en minutes, l'unité de {@code modelMedia.getSize()} pour une vidéo
-     * (comme les Mo pour une image) : la règle du cercle est en millisecondes.
+     * Le plafond de durée d'une vidéo ou d'un son, en minutes : le nombre d'<em>heures</em> d'affichage des messages
+     * du cercle (achats compris), lu en minutes — 2 h d'affichage donnent 2 min de média, 48 h en donnent 48
+     * (décision du propriétaire, 2026-11-13). Il rendait la même durée que l'affichage : 120 min pour 2 h.
      */
-    public long getVideoDurationRuleMinutes() {
-        return getTimeDisplayMessageRule() / 60000L;
+    public long getMediaDurationRuleMinutes() {
+        return mediaDurationLimitMinutes(getTimeDisplayMessageRule());
+    }
+
+    /** Le plafond de durée d'un média, en minutes, pour une durée d'affichage en millisecondes (heures → minutes). */
+    public static long mediaDurationLimitMinutes(long displayMs) {
+        return Math.max(0L, displayMs) / 3_600_000L;
     }
 
     /**

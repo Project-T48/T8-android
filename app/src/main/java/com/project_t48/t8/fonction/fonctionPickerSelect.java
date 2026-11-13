@@ -14,6 +14,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.PickerSelectionListener;
 import com.project_t48.t8.adapter.adapterPicker;
+import com.project_t48.t8.chat.CameraMediaRules;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumRefMedia;
 import com.project_t48.t8.model.PickerItem;
@@ -197,7 +198,8 @@ public class fonctionPickerSelect implements PickerSelectionListener {
      * @param allowed   le média peut être choisi
      * @param resize    une photo trop grande, admise parce qu'elle sera réduite
      */
-    private record Verdict(boolean anonymous, boolean allowed, boolean resize, int number, int maxSize, double size) {
+    private record Verdict(boolean anonymous, boolean allowed, boolean resize, int number, int maxSize, double size,
+                           String refusal) {
     }
 
     /** Un seul fil pour juger les touchers, dans l'ordre : deux touchers rapides ne se doublent plus. */
@@ -232,18 +234,45 @@ public class fonctionPickerSelect implements PickerSelectionListener {
         final String current = fonctionUserPreferences.getIdUserCurrent();
         final boolean image = item.getMediaType() == enumRefMedia.simpleImage;
         if (current == null || current.isEmpty() || session.users().await(current) == null) {
-            return new Verdict(true, image, false, 1, 0, item.getSize());
+            return new Verdict(true, image, false, 1, 0, item.getSize(), "");
         }
         final boolean compressImages = fonctionUserPreferences.getCompressImage();
         final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, current);
-        // la taille d'une photo est en Mo (voir readImage), comme la règle du cercle ; la durée d'une vidéo en
-        // minutes (voir readVideo), la règle convertie de même
-        final double mediaSize = item.getSize();
-        final int max = image ? rule.getSizeRule()
-                : item.getMediaType() == enumRefMedia.simpleVideo ? (int) rule.getVideoDurationRuleMinutes() : 0;
-        final boolean allowed = max > 0 && max >= mediaSize || (compressImages && image);
-        final boolean resize = max < mediaSize && compressImages && image;
-        return new Verdict(false, allowed, resize, rule.getNumberRule(), max, mediaSize);
+        final boolean video = item.getMediaType() == enumRefMedia.simpleVideo;
+        // la taille d'une photo est en Mo (voir readImage), la durée d'une vidéo en minutes (voir readVideo) ; une
+        // vidéo est aussi pesée, sur le fichier : deux limites, la taille et la durée (décision du 2026-11-13)
+        final long size = item.getSize() != null ? item.getSize() : 0L;
+        final long sizeMb = video ? fonctionCompilCircleRule.imageSizeMegabytes(fileLength(item.getPath())) : size;
+        final long durationMin = video ? size : 0L;
+        final long sizeLimitMb = rule.getSizeRule();
+        final long durationLimitMin = rule.getMediaDurationRuleMinutes();
+        final CameraMediaRules.Verdict verdict = CameraMediaRules.check(item.getMediaType(), sizeMb, durationMin,
+                rule.infoCircleWs(R.integer.IMAGE, false), rule.infoCircleWs(R.integer.VIDEO, false),
+                sizeLimitMb, durationLimitMin, compressImages);
+        final boolean allowed = verdict == CameraMediaRules.Verdict.ACCEPTED;
+        final boolean resize = image && sizeMb > sizeLimitMb && compressImages;
+        final String refusal;
+        if (verdict == CameraMediaRules.Verdict.NOT_ALLOWED) {
+            refusal = context == null ? "" : context.getString(R.string.picker_camera_media_no_authorise);
+        } else if (verdict == CameraMediaRules.Verdict.TOO_LARGE && context != null) {
+            refusal = video
+                    ? context.getString(R.string.media_video_too_large, durationLimitMin, sizeLimitMb, durationMin, sizeMb)
+                    : context.getString(R.string.media_image_too_large, sizeLimitMb, sizeMb);
+        } else {
+            refusal = "";
+        }
+        return new Verdict(false, allowed, resize, rule.getNumberRule(), (int) (video ? durationLimitMin : sizeLimitMb),
+                size, refusal);
+    }
+
+    /** La taille d'un fichier en octets, 0 s'il ne se lit pas (HiF refusera de toute façon ce qui dépasse). */
+    private static long fileLength(String path) {
+        if (path == null) return 0L;
+        try {
+            return new java.io.File(path).length();
+        } catch (SecurityException unreadable) {
+            return 0L;
+        }
     }
 
     /** Applique le verdict à la sélection ; sur le fil d'affichage. */
@@ -259,8 +288,10 @@ public class fonctionPickerSelect implements PickerSelectionListener {
             return;
         }
         if (!verdict.allowed()) {
-            fonctionSnackBarService.make(context, context.getString(R.string.picker_max_size_error, verdict.maxSize(),
-                    String.valueOf(verdict.size())), Snackbar.LENGTH_LONG).show();
+            final String text = verdict.refusal() == null || verdict.refusal().isEmpty()
+                    ? context.getString(R.string.picker_max_size_error, verdict.maxSize(), String.valueOf(verdict.size()))
+                    : verdict.refusal();
+            fonctionSnackBarService.make(context, text, Snackbar.LENGTH_LONG).show();
             return;
         }
         if (!IsMultipleSelect) {

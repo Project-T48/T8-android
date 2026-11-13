@@ -19,11 +19,11 @@ public class CameraMediaRulesTest {
     private static final enumRefMedia VIDEO = enumRefMedia.simpleVideo;
 
     private static CameraMediaRules.Verdict image(long mb, boolean allowed, long limitMb, boolean compress) {
-        return CameraMediaRules.check(IMAGE, mb, allowed, true, limitMb, 5, compress);
+        return CameraMediaRules.check(IMAGE, mb, 0, allowed, true, limitMb, 5, compress);
     }
 
     private static CameraMediaRules.Verdict video(long minutes, boolean allowed, long limitMin) {
-        return CameraMediaRules.check(VIDEO, minutes, true, allowed, 2, limitMin, true);
+        return CameraMediaRules.check(VIDEO, 1, minutes, true, allowed, 2, limitMin, true);
     }
 
     @Test
@@ -64,7 +64,7 @@ public class CameraMediaRulesTest {
     @Test
     public void laReductionNeSauvePasUneVideo() {
         // la réduction ne concerne que les images
-        assertEquals(TOO_LARGE, CameraMediaRules.check(VIDEO, 60, true, true, 2, 5, true));
+        assertEquals(TOO_LARGE, CameraMediaRules.check(VIDEO, 1, 60, true, true, 2, 5, true));
     }
 
     @Test
@@ -74,13 +74,13 @@ public class CameraMediaRulesTest {
 
     @Test
     public void lesImagesAutoriseesNeFontPasPasserLesVideos() {
-        assertEquals(NOT_ALLOWED, CameraMediaRules.check(VIDEO, 1, true, false, 2, 5, false));
+        assertEquals(NOT_ALLOWED, CameraMediaRules.check(VIDEO, 1, 1, true, false, 2, 5, false));
     }
 
     @Test
     public void unAutreGenreDeMediaOuUnGenreAbsentNEstPasAutorise() {
-        assertEquals(NOT_ALLOWED, CameraMediaRules.check(enumRefMedia.simpleSound, 1, true, true, 2, 5, true));
-        assertEquals(NOT_ALLOWED, CameraMediaRules.check(null, 1, true, true, 2, 5, true));
+        assertEquals(NOT_ALLOWED, CameraMediaRules.check(enumRefMedia.simpleSound, 1, 1, true, true, 2, 5, true));
+        assertEquals(NOT_ALLOWED, CameraMediaRules.check(null, 1, 1, true, true, 2, 5, true));
     }
 
     @Test
@@ -97,5 +97,21 @@ public class CameraMediaRulesTest {
     public void unPointDansUnDossierN_estPasUneExtension() {
         assertEquals("", CameraMediaRules.extensionOf("/data/app.v2/files/capture"));
         assertEquals(".mp4", CameraMediaRules.extensionOf("/data/app.v2/files/clip.mp4"));
+    }
+
+    @Test
+    public void uneVideoTropLourdeEstRefuseeMemeCourte() {
+        // deux limites pour une vidéo : la durée ET la taille (décision du 2026-11-13)
+        assertEquals(TOO_LARGE, CameraMediaRules.check(VIDEO, 30, 1, true, true, 20, 5, true));
+        assertEquals(ACCEPTED, CameraMediaRules.check(VIDEO, 20, 5, true, true, 20, 5, false));
+    }
+
+    @Test
+    public void laDureePermiseEstLeNombreDHeuresDAffichageLuEnMinutes() {
+        assertEquals(2, com.project_t48.t8.fonction.fonctionCompilCircleRule.mediaDurationLimitMinutes(7_200_000L));
+        assertEquals(48, com.project_t48.t8.fonction.fonctionCompilCircleRule.mediaDurationLimitMinutes(172_800_000L));
+        assertEquals("1 h 30 d'affichage : 1 min (arrondi vers le bas, jamais plus que permis)", 1,
+                com.project_t48.t8.fonction.fonctionCompilCircleRule.mediaDurationLimitMinutes(5_400_000L));
+        assertEquals(0, com.project_t48.t8.fonction.fonctionCompilCircleRule.mediaDurationLimitMinutes(-1L));
     }
 }

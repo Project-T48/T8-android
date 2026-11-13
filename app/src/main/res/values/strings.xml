@@ -155,6 +155,9 @@
     <!-- Refus d'un média pris à la caméra : le plafond n'est pas connu de cet écran, le texte s'arrête donc sur le libellé (inchangé) -->
     <string name="picker_camera_too_large">Ce média est trop volumineux
         (veuiller activer la compression s\'il s\'agit d\'une image) taille max :</string>
+    <!-- Refus d'un média par la règle du cercle (2026-11-13) : la limite, puis ce que pèse ou dure le média -->
+    <string name="media_image_too_large">Image trop lourde pour votre cercle : %1$d Mo au plus, celle-ci fait %2$d Mo. Activez la compression des images pour l\'envoyer réduite.</string>
+    <string name="media_video_too_large">Vidéo trop longue ou trop lourde pour votre cercle : %1$d min et %2$d Mo au plus ; celle-ci dure %3$d min et pèse %4$d Mo.</string>
     <string name="picker_max_number_error">Le nombre de média(s) est trop important nombre max : %1$d - nombre(s)
         actuel(s) de média(s) : %2$d</string>
     <string name="picker_image_no_authorise">Votre groupe ne vous permet pas d\'afficher des images\media</string>

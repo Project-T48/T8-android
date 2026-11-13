@@ -372,11 +372,15 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
 
             final fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent());
             final Long size = mediaSelectedBrut.getSize();
-            // image : Mo contre une règle en Mo ; vidéo : minutes contre une règle en millisecondes, ramenée en minutes
-            final CameraMediaRules.Verdict verdict = CameraMediaRules.check(mediaType, size != null ? size : 0L,
+            final boolean video = mediaType == enumRefMedia.simpleVideo;
+            // deux limites : la taille en Mo (image comme vidéo) et, pour une vidéo, la durée en minutes
+            final long sizeMb = fonctionCompilCircleRule.imageSizeMegabytes(media.length());
+            final long durationMin = video && size != null ? size : 0L;
+            final long sizeLimitMb = circleRule.getSizeRule();
+            final long durationLimitMin = circleRule.getMediaDurationRuleMinutes();
+            final CameraMediaRules.Verdict verdict = CameraMediaRules.check(mediaType, sizeMb, durationMin,
                     circleRule.infoCircleWs(R.integer.IMAGE, false), circleRule.infoCircleWs(R.integer.VIDEO, false),
-                    circleRule.getSizeRule(), circleRule.getVideoDurationRuleMinutes(),
-                    fonctionUserPreferences.getCompressImage());
+                    sizeLimitMb, durationLimitMin, fonctionUserPreferences.getCompressImage());
 
             switch (verdict) {
                 case ACCEPTED -> {
@@ -393,8 +397,15 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
                         fonctionCallHandlerSecure.runOnUiThread(() -> addFromCamera(mediaContentSend));
                     }
                 }
-                case TOO_LARGE -> fonctionCallHandlerSecure.runOnUiThread(
-                        () -> showError(R.string.picker_camera_too_large, Snackbar.LENGTH_LONG));
+                case TOO_LARGE -> fonctionCallHandlerSecure.runOnUiThread(() -> {
+                    final Context shown = context;
+                    if (shown == null) return;
+                    // le refus dit la limite du cercle, et ce que pèse ou dure le média
+                    final String text = video
+                            ? shown.getString(R.string.media_video_too_large, durationLimitMin, sizeLimitMb, durationMin, sizeMb)
+                            : shown.getString(R.string.media_image_too_large, sizeLimitMb, sizeMb);
+                    fonctionSnackBarService.make(shown, text, Snackbar.LENGTH_LONG).show();
+                });
                 case NOT_ALLOWED -> fonctionCallHandlerSecure.runOnUiThread(
                         () -> showError(R.string.picker_camera_media_no_authorise, Snackbar.LENGTH_SHORT));
             }

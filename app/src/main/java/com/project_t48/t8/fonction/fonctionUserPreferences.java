@@ -814,6 +814,58 @@ public class fonctionUserPreferences {
         }
     }
 
+    /**
+     * The very first start of a new installation: it will be asked for its master server after the introduction.
+     * Called only while the introduction has never been read, so an older installation is never asked.
+     */
+    public static void markMasterServerPending() {
+        fileLock.writeLock().lock();
+        try {
+            ModelSetting setting = readSetting();
+            if (setting == null) setting = new ModelSetting();
+            if (setting.isMasterServerPending()) return;
+            setting.setMasterServerPending(true);
+            writeObjectFormatJSON(enumRefKeyCommon.setting, setting, true);
+        } finally {
+            fileLock.writeLock().unlock();
+        }
+    }
+
+    /** Does this installation still have to choose its master server? */
+    public static boolean isMasterServerPending() {
+        final ModelSetting setting = readSettingCached();
+        return setting != null && setting.isMasterServerPending();
+    }
+
+    /**
+     * The user confirmed a master server: it becomes the server of this installation ({@code custom} with its
+     * address), with the id of the key it showed.
+     *
+     * @param url the address, as {@code ServerAddress} gives it ({@code https://host[:port]/})
+     * @param kid the id of its signing key, or {@code null} when it showed none
+     */
+    public static void retainMasterServer(@NonNull String url, @androidx.annotation.Nullable String kid) {
+        fileLock.writeLock().lock();
+        try {
+            ModelSetting setting = readSetting();
+            if (setting == null) setting = new ModelSetting();
+            setting.setUrlBase(enumUrlBase.custom);
+            setting.setCustomServer(url);
+            setting.setMasterServerKid(kid);
+            setting.setMasterServerPending(false);
+            writeObjectFormatJSON(enumRefKeyCommon.setting, setting, true);
+        } finally {
+            fileLock.writeLock().unlock();
+        }
+    }
+
+    /** The id of the signing key of the master server, as confirmed by the user; {@code null} when unknown. */
+    @androidx.annotation.Nullable
+    public static String getMasterServerKid() {
+        final ModelSetting setting = readSettingCached();
+        return setting != null ? setting.getMasterServerKid() : null;
+    }
+
     public static void FirstEnregistrement(@androidx.annotation.Nullable Boolean FirstRead) {
         fileLock.writeLock().lock();
         try {

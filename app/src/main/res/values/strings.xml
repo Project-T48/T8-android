@@ -680,6 +680,23 @@
     <string name="call_failure_sql">Erreur de base de données côté serveur (donnée absente ou requête refusée).</string>
     <string name="call_failure_connexion">Le serveur n\'arrive pas à joindre sa base de données.</string>
     <string name="call_failure_var">Paramètre manquant dans la requête.</string>
+    <!-- First start: the master server (2026-11-13, APRES-TESTS.md §7) -->
+    <string name="master_server_title">Votre serveur</string>
+    <string name="master_server_explain">T8 n\'a pas de serveur par défaut : tapez l\'adresse HTTPS du serveur HiF qui gardera votre compte, votre serveur maître. Vous ne pourrez en changer ensuite que par une migration de compte.</string>
+    <string name="master_server_address_label">Adresse de votre serveur</string>
+    <string name="master_server_address_hint">https://hif.exemple.org</string>
+    <string name="master_server_check">Vérifier</string>
+    <string name="master_server_checking">Vérification du serveur…</string>
+    <string name="master_server_unreachable">Aucun serveur HiF ne répond à cette adresse.</string>
+    <string name="master_server_card_name">Serveur : %1$s</string>
+    <string name="master_server_card_instance">Instance : %1$s</string>
+    <string name="master_server_card_fingerprint">Empreinte de sa clé : %1$s</string>
+    <string name="master_server_card_no_key">Ce serveur ne présente pas de clé de serveur (version ancienne de HiF) : rien ne permettra de le reconnaître plus tard.</string>
+    <string name="master_server_card_origin_differs">Attention : ce serveur se présente comme %1$s, pas sous l\'adresse tapée.</string>
+    <string name="master_server_confirm_hint">Vérifiez que l\'empreinte est bien celle que vous a donnée l\'administrateur du serveur.</string>
+    <string name="master_server_confirm">C\'est mon serveur</string>
+    <string name="master_server_change">Changer d\'adresse</string>
+
     <!-- HiF en mode d'urgence (2026-11-13) : maintenance, T8 réessaie seul -->
     <string name="call_failure_maintenance">Serveur en maintenance : réessayez dans un moment, T8 se reconnecte seul.</string>
     <string name="server_maintenance">Serveur en maintenance : T8 réessaie seul.</string>

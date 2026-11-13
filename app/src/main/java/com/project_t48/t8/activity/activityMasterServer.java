@@ -1,0 +1,139 @@
+package com.project_t48.t8.activity;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+
+import androidx.annotation.Nullable;
+
+import com.project_t48.t8.R;
+import com.project_t48.t8.client.httpCallOkHttp;
+import com.project_t48.t8.client.sessionStorageAndroid;
+import com.project_t48.t8.client.t8Call;
+import com.project_t48.t8.client.wsConnectionOkHttp;
+import com.project_t48.t8.fonction.CallFailureText;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.settings.MasterServerCard;
+import com.project_t48.t8.settings.ServerAddress;
+import com.project_t48.t8.settings.ServerProblemText;
+import com.projectt48.T7.api.clientT7;
+import com.projectt48.T7.records.serverCard;
+
+/**
+ * The first start of a new installation: the user types the HTTPS address of its master server — there is no
+ * default server any more, and no list (owner's decision, 2026-11-13; APRES-TESTS.md §7). T8 asks that server for
+ * its card, shows its name and the fingerprint of its signing key, and keeps both once the user confirms. Changing
+ * the master server afterwards is the migration of HiF V2, not this screen.
+ *
+ * <p>An installation made before this version never sees it: it keeps the server it had.
+ */
+public class activityMasterServer extends activityBase {
+
+    private EditText address;
+    private TextView problem;
+    private Button check;
+    private ProgressBar progress;
+    private View cardBlock;
+    private TextView cardName;
+    private TextView cardInstance;
+    private TextView cardFingerprint;
+    private TextView cardWarning;
+
+    /** The address that was checked and the card it answered: what « confirm » keeps. */
+    @Nullable
+    private String checkedUrl;
+    @Nullable
+    private serverCard checkedCard;
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_master_server);
+        address = findViewById(R.id.master_server_address);
+        problem = findViewById(R.id.master_server_problem);
+        check = findViewById(R.id.master_server_check);
+        progress = findViewById(R.id.master_server_progress);
+        cardBlock = findViewById(R.id.master_server_card);
+        cardName = findViewById(R.id.master_server_card_name);
+        cardInstance = findViewById(R.id.master_server_card_instance);
+        cardFingerprint = findViewById(R.id.master_server_card_fingerprint);
+        cardWarning = findViewById(R.id.master_server_card_warning);
+
+        check.setOnClickListener(v -> checkAddress());
+        findViewById(R.id.master_server_confirm).setOnClickListener(v -> confirm());
+        findViewById(R.id.master_server_change).setOnClickListener(v -> showForm());
+        showForm();
+    }
+
+    private void showForm() {
+        checkedUrl = null;
+        checkedCard = null;
+        cardBlock.setVisibility(View.GONE);
+        address.setEnabled(true);
+        check.setEnabled(true);
+        progress.setVisibility(View.GONE);
+    }
+
+    private void checkAddress() {
+        final ServerAddress.Result typed = ServerAddress.check(address.getText().toString());
+        if (!typed.valid() || typed.url() == null) {
+            problem.setText(typed.problem() != null ? ServerProblemText.of(typed.problem()) : R.string.master_server_unreachable);
+            problem.setVisibility(View.VISIBLE);
+            return;
+        }
+        final String url = typed.url();
+        problem.setVisibility(View.GONE);
+        address.setEnabled(false);
+        check.setEnabled(false);
+        progress.setVisibility(View.VISIBLE);
+        t8Call.run(() -> new clientT7(url, new sessionStorageAndroid(getApplicationContext()), new httpCallOkHttp(),
+                new wsConnectionOkHttp()).server().card(), new t8Call.onResult<>() {
+            @Override
+            public void onSuccess(serverCard card) {
+                if (isFinishing() || isDestroyed()) return;
+                showCard(url, card);
+            }
+
+            @Override
+            public void onFailure(@Nullable String reason) {
+                if (isFinishing() || isDestroyed()) return;
+                showForm();
+                final String detail = CallFailureText.of(getResources(), reason, null);
+                problem.setText(getString(R.string.master_server_unreachable) + "\n" + detail);
+                problem.setVisibility(View.VISIBLE);
+            }
+        });
+    }
+
+    private void showCard(String url, serverCard card) {
+        checkedUrl = url;
+        checkedCard = card;
+        progress.setVisibility(View.GONE);
+        final MasterServerCard shown = MasterServerCard.of(card, url);
+        cardName.setText(getString(R.string.master_server_card_name, shown.name()));
+        cardInstance.setText(getString(R.string.master_server_card_instance, card.idHiF()));
+        cardFingerprint.setText(shown.hasKey()
+                ? getString(R.string.master_server_card_fingerprint, shown.fingerprint())
+                : getString(R.string.master_server_card_no_key));
+        if (shown.originDiffers()) {
+            cardWarning.setText(getString(R.string.master_server_card_origin_differs, shown.origin()));
+            cardWarning.setVisibility(View.VISIBLE);
+        } else {
+            cardWarning.setVisibility(View.GONE);
+        }
+        cardBlock.setVisibility(View.VISIBLE);
+    }
+
+    private void confirm() {
+        final String url = checkedUrl;
+        final serverCard card = checkedCard;
+        if (url == null || card == null) return;
+        fonctionUserPreferences.retainMasterServer(url, card.hasKey() ? card.kid() : null);
+        startActivity(new Intent(this, activityFirst.class));
+        finish();
+    }
+}

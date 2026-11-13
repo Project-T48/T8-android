@@ -48,6 +48,19 @@ public class ModelSetting {
     private String customServer;
 
     /**
+     * A new installation still has to choose its master server (APRES-TESTS.md §7): set before the introduction of
+     * the very first start, cleared once the user confirmed a server. An installation made before this version
+     * never has it, and keeps its server.
+     */
+    private Boolean masterServerPending; // null = not pending: the key is absent from the file
+
+    /**
+     * The id of the signing key the master server showed when the user confirmed it (its fingerprint, read in
+     * groups of four); {@code null} when none was shown (a server older than HiF beta-14) or for an older install.
+     */
+    private String masterServerKid;
+
+    /**
      * Les réglages par défaut d'un utilisateur qui n'a rien changé.
      */
     public ModelSetting() {
@@ -204,6 +217,23 @@ public class ModelSetting {
 
     public void setCustomServer(@androidx.annotation.Nullable String customServer) {
         this.customServer = customServer;
+    }
+
+    public boolean isMasterServerPending() {
+        return Boolean.TRUE.equals(masterServerPending);
+    }
+
+    public void setMasterServerPending(boolean masterServerPending) {
+        this.masterServerPending = masterServerPending ? Boolean.TRUE : null;
+    }
+
+    @androidx.annotation.Nullable
+    public String getMasterServerKid() {
+        return masterServerKid;
+    }
+
+    public void setMasterServerKid(@androidx.annotation.Nullable String masterServerKid) {
+        this.masterServerKid = masterServerKid;
     }
 
 }

@@ -106,7 +106,14 @@ public class activityFirst extends activityBase implements fonctionFirstActivity
         // on s'assure que la machine dispose d'un id unique long
 
         if (!fonctionUserPreferences.getFirstRead()) {
+            // a new installation: no default server any more, it chooses its master server after the introduction
+            fonctionUserPreferences.markMasterServerPending();
             startActivity(new Intent(this, fragmentScreenFirstConnection.class));
+            finish();
+            return true;
+        }
+        if (fonctionUserPreferences.isMasterServerPending()) {
+            startActivity(new Intent(this, activityMasterServer.class));
             finish();
             return true;
         }

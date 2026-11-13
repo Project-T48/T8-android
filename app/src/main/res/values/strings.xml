@@ -680,6 +680,11 @@
     <string name="call_failure_sql">Erreur de base de données côté serveur (donnée absente ou requête refusée).</string>
     <string name="call_failure_connexion">Le serveur n\'arrive pas à joindre sa base de données.</string>
     <string name="call_failure_var">Paramètre manquant dans la requête.</string>
+    <!-- HiF en mode d'urgence (2026-11-13) : maintenance, T8 réessaie seul -->
+    <string name="call_failure_maintenance">Serveur en maintenance : réessayez dans un moment, T8 se reconnecte seul.</string>
+    <string name="server_maintenance">Serveur en maintenance : T8 réessaie seul.</string>
+    <string name="server_maintenance_retry">Serveur en maintenance : T8 réessaie seul (prochain essai du serveur dans %1$d s).</string>
+    <string name="server_maintenance_over">Le serveur est de nouveau disponible.</string>
     <string name="call_failure_deprecated">Fonction retirée du serveur : mettez T8 à jour.</string>
     <string name="call_failure_other">Échec : %1$s</string>
     <!-- Connexion par T10-rest (second facteur, étape de navigateur, ordres en attente) -->

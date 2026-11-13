@@ -67,6 +67,9 @@ public final class CallFailureText {
 
     @NonNull
     static String sentence(@NonNull Resources resources, @Nullable String reason) {
+        if ("http-503".equals(reason) && com.project_t48.t8.client.ServerMaintenance.active()) {
+            return resources.getString(R.string.call_failure_maintenance);
+        }
         if (reason != null && reason.startsWith("http-")) {
             return resources.getString(R.string.call_failure_http, reason.substring("http-".length()));
         }

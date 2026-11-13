@@ -1,0 +1,97 @@
+package com.project_t48.t8.groupsearch;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
+
+import com.project_t48.t8.R;
+import com.projectt48.T6.enums.enumTypeGroup;
+import com.projectt48.T6.model.modelGroup;
+
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * What the group search screen decides (HiF APRES-TESTS.md §8), apart from its views: which query may leave, and what
+ * a found group offers.
+ */
+public final class GroupSearchRules {
+
+    /** As HiF: a shorter query would match everything. */
+    public static final int MIN_QUERY = 2;
+    public static final int MAX_QUERY = 100;
+
+    /** What a found group offers. */
+    public enum Action {
+        /** A group followed: open it in the chat. */
+        OPEN,
+        /** A public or protected group not followed: its sheet, to follow it or ask to enter. */
+        SHEET,
+        /** A private group, found by its exact name: ask to enter it. */
+        REQUEST,
+        /** A private group already asked for. */
+        PENDING
+    }
+
+    private GroupSearchRules() {
+    }
+
+    /** The query to send, stripped, or {@code null} when it is too short or too long. */
+    @Nullable
+    public static String queryOf(@Nullable CharSequence typed) {
+        if (typed == null) return null;
+        final String query = typed.toString().strip();
+        return query.length() < MIN_QUERY || query.length() > MAX_QUERY ? null : query;
+    }
+
+    /** Why the query cannot leave, or 0. */
+    @StringRes
+    public static int problemOf(@Nullable CharSequence typed) {
+        final int length = typed == null ? 0 : typed.toString().strip().length();
+        if (length < MIN_QUERY) return R.string.group_search_too_short;
+        if (length > MAX_QUERY) return R.string.group_search_too_long;
+        return 0;
+    }
+
+    /**
+     * @param followed the user follows the group
+     * @param known    the group is among the user's (followed or asked for)
+     */
+    @NonNull
+    public static Action actionOf(@Nullable enumTypeGroup type, boolean followed, boolean known) {
+        if (followed) return Action.OPEN;
+        if (type == enumTypeGroup.Private) return known ? Action.PENDING : Action.REQUEST;
+        return Action.SHEET;
+    }
+
+    @StringRes
+    public static int typeLabel(@Nullable enumTypeGroup type) {
+        if (type == enumTypeGroup.Private) return R.string.group_search_type_private;
+        if (type == enumTypeGroup.Protected) return R.string.group_search_type_protected;
+        return R.string.group_search_type_public;
+    }
+
+    /** « #walks  #plants », or an empty text. */
+    @NonNull
+    public static String tagsLine(@Nullable List<String> tags) {
+        if (tags == null) return "";
+        final StringBuilder line = new StringBuilder();
+        for (String tag : tags) {
+            if (tag == null || tag.isBlank()) continue;
+            if (line.length() > 0) line.append("  ");
+            line.append('#').append(tag.strip());
+        }
+        return line.toString();
+    }
+
+    /** The creators of the groups found, once each, in their order: their profiles open the group sheet. */
+    @NonNull
+    public static Set<String> creatorsOf(@NonNull List<modelGroup> groups) {
+        final Set<String> creators = new LinkedHashSet<>();
+        for (modelGroup group : groups) {
+            if (group.getIdUser() != null && !group.getIdUser().isEmpty()) creators.add(group.getIdUser());
+        }
+        return creators;
+    }
+}

@@ -684,6 +684,26 @@
     <!-- Surveys (2026-11-13, HiF APRES-TESTS.md §2) -->
     <string name="survey_list_title">Enquêtes — %1$s</string>
     <string name="survey_new">Nouvelle enquête</string>
+    <!-- search of groups (HiF APRES-TESTS.md §8) -->
+    <string name="group_search_title">Rechercher un groupe</string>
+    <string name="group_search_help">Par nom, identifiant, étiquette ou nom du créateur. Un groupe privé ne se trouve que par son nom exact.</string>
+    <string name="group_search_hint">Nom, identifiant, étiquette…</string>
+    <string name="group_search_button">Rechercher</string>
+    <string name="group_search_too_short">Au moins 2 caractères.</string>
+    <string name="group_search_too_long">100 caractères au plus.</string>
+    <string name="group_search_empty">Aucun groupe trouvé.</string>
+    <string name="group_search_type_public">Public</string>
+    <string name="group_search_type_protected">Protégé</string>
+    <string name="group_search_type_private">Privé</string>
+    <plurals name="group_search_members">
+        <item quantity="one">%d membre</item>
+        <item quantity="other">%d membres</item>
+    </plurals>
+    <string name="group_search_followed">Vous suivez ce groupe.</string>
+    <string name="group_search_open">Ouvrir</string>
+    <string name="group_search_request">Demander l\'accès</string>
+    <string name="group_search_pending">Demande d\'accès en attente.</string>
+    <string name="group_search_sheet_unavailable">La fiche du groupe n\'est pas encore arrivée : réessayez dans un instant.</string>
     <string name="survey_list_empty">Aucune enquête dans ce groupe pour l\'instant.</string>
     <string name="survey_state_open">Ouverte jusqu\'au %1$s</string>
     <string name="survey_state_closed">Close</string>

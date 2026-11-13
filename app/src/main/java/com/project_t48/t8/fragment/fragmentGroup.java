@@ -153,6 +153,8 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
             if (tab.getIcon() != null) tab.getIcon().setColorFilter(green, PorterDuff.Mode.SRC_IN);
         });
         tabMediator.attach();
+        rootView.findViewById(R.id.buttonSearchGroup).setOnClickListener(view ->
+                startActivity(com.project_t48.t8.groupsearch.activityGroupSearch.intent(requireContext())));
         return rootView;
     }
 

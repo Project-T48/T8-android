@@ -18,21 +18,21 @@ import java.text.DateFormat;
 import java.util.Date;
 
 /**
- * The few views the survey screens are built of, in code: plain on purpose, the new design of T8 will restyle them
- * (as the master-server screen).
+ * The few views the survey screens (and the group search) are built of, in code: plain on purpose, the new design of
+ * T8 will restyle them (as the master-server screen).
  */
-final class SurveyViews {
+public final class SurveyViews {
 
     private SurveyViews() {
     }
 
-    static int dp(@NonNull Context context, int value) {
+    public static int dp(@NonNull Context context, int value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
 
     /** A scrolling page and the column it holds. */
     @NonNull
-    static LinearLayout page(@NonNull android.app.Activity activity) {
+    public static LinearLayout page(@NonNull android.app.Activity activity) {
         final ScrollView scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
         final LinearLayout column = column(activity);
@@ -45,14 +45,14 @@ final class SurveyViews {
     }
 
     @NonNull
-    static LinearLayout column(@NonNull Context context) {
+    public static LinearLayout column(@NonNull Context context) {
         final LinearLayout column = new LinearLayout(context);
         column.setOrientation(LinearLayout.VERTICAL);
         return column;
     }
 
     @NonNull
-    static TextView title(@NonNull Context context, @NonNull CharSequence text) {
+    public static TextView title(@NonNull Context context, @NonNull CharSequence text) {
         final TextView view = text(context, text);
         view.setTextSize(22);
         view.setTypeface(Typeface.DEFAULT_BOLD);
@@ -60,7 +60,7 @@ final class SurveyViews {
     }
 
     @NonNull
-    static TextView heading(@NonNull Context context, @NonNull CharSequence text) {
+    public static TextView heading(@NonNull Context context, @NonNull CharSequence text) {
         final TextView view = text(context, text);
         view.setTextSize(16);
         view.setTypeface(Typeface.DEFAULT_BOLD);
@@ -69,7 +69,7 @@ final class SurveyViews {
     }
 
     @NonNull
-    static TextView text(@NonNull Context context, @NonNull CharSequence text) {
+    public static TextView text(@NonNull Context context, @NonNull CharSequence text) {
         final TextView view = new TextView(context);
         view.setText(text);
         view.setTextSize(14);
@@ -79,7 +79,7 @@ final class SurveyViews {
 
     /** A pink button, as the other screens of T8. */
     @NonNull
-    static Button button(@NonNull Context context, @StringRes int text) {
+    public static Button button(@NonNull Context context, @StringRes int text) {
         final Button button = new Button(new ContextThemeWrapper(context, R.style.ThemeOverlay_T8_Button_Pink));
         button.setText(text);
         button.setAllCaps(false);
@@ -89,7 +89,7 @@ final class SurveyViews {
 
     /** A quiet button, for the secondary actions. */
     @NonNull
-    static Button quietButton(@NonNull Context context, @StringRes int text) {
+    public static Button quietButton(@NonNull Context context, @StringRes int text) {
         final Button button = new Button(context, null, android.R.attr.borderlessButtonStyle);
         button.setText(text);
         button.setAllCaps(false);
@@ -98,7 +98,7 @@ final class SurveyViews {
     }
 
     @NonNull
-    static LinearLayout.LayoutParams wide(@NonNull Context context, int topDp) {
+    public static LinearLayout.LayoutParams wide(@NonNull Context context, int topDp) {
         final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(context, topDp);
@@ -106,7 +106,7 @@ final class SurveyViews {
     }
 
     @NonNull
-    static String date(long millis) {
+    public static String date(long millis) {
         return DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(millis));
     }
 }

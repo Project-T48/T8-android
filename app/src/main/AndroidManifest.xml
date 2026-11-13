@@ -73,6 +73,10 @@
         <activity
             android:name=".survey.activitySurvey"
             android:exported="false" />
+        <!-- search of groups -->
+        <activity
+            android:name=".groupsearch.activityGroupSearch"
+            android:exported="false" />
 
         <!-- remoteMessaging : depuis Android 14, un service au premier plan doit dire ce qu'il
              fait, et startForeground() lève une exception sans cette déclaration. Ces deux

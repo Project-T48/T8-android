@@ -35,12 +35,17 @@ import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fonction.Motion;
 import com.project_t48.t8.fragment.fragmentUploadImage;
 import com.project_t48.t8.session.ChatSession;
+import com.project_t48.t8.chat.GroupContentRules;
+import com.projectt48.T6.enums.enumGroupContent;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumTypeGroup;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T7.api.resources;
 
 import java.time.Clock;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -213,12 +218,20 @@ public class NewGroupFragment extends Fragment {
             if (missing.contains(NewGroupForm.Field.DESCRIPTION)) markMissing(screen.editDescriptif);
             if (missing.contains(NewGroupForm.Field.TAGS)) markMissing(screen.editTag);
             if (!missing.isEmpty()) return;
+            // the content restriction, fixed now for the life of the group (HiF APRES-TESTS.md §3)
+            final EnumSet<enumGroupContent> forbidden = GroupContentRules.forbiddenFrom(contentChoices(screen));
+            if (GroupContentRules.forbidsEverything(forbidden)) {
+                fonctionSnackBarService.make(requireContext(), getString(R.string.new_group_content_none),
+                        Snackbar.LENGTH_LONG).show();
+                return;
+            }
 
             disposeProgressButton.left();
             final String userId = fonctionUserPreferences.getIdUserCurrent();
             String id_group = fonctionIdUtil.generate(enumLength.idMedium);
             // le groupe est daté à la validation, non à l'affichage de l'écran
             modelGroup group = form.toGroup(id_group, userId, Clock.systemDefaultZone());
+            group.setForbiddenContent(forbidden);
 
             // le fond est déposé sur le serveur de ressources : le groupe porte son adresse, pas le chemin
             // local, que les autres appareils ne peuvent pas lire
@@ -240,6 +253,21 @@ public class NewGroupFragment extends Fragment {
                     message -> fonctionSnackBarService.make(getContext(), message, Snackbar.LENGTH_LONG).show())
                     .send();
         });
+    }
+
+    /** The boxes of the form, one per kind of content: ticked means allowed. */
+    @NonNull
+    private static Map<enumGroupContent, Boolean> contentChoices(@NonNull FragmentNewGroupBinding screen) {
+        final Map<enumGroupContent, Boolean> allowed = new EnumMap<>(enumGroupContent.class);
+        allowed.put(enumGroupContent.text, screen.contentText.isChecked());
+        allowed.put(enumGroupContent.image, screen.contentImage.isChecked());
+        allowed.put(enumGroupContent.video, screen.contentVideo.isChecked());
+        allowed.put(enumGroupContent.sound, screen.contentSound.isChecked());
+        allowed.put(enumGroupContent.location, screen.contentLocation.isChecked());
+        allowed.put(enumGroupContent.event, screen.contentEvent.isChecked());
+        allowed.put(enumGroupContent.survey, screen.contentSurvey.isChecked());
+        allowed.put(enumGroupContent.link, screen.contentLink.isChecked());
+        return allowed;
     }
 
     /**

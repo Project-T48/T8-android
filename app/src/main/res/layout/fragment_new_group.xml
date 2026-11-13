@@ -189,7 +189,6 @@
                     android:layout_marginEnd="8dp"
                     android:minHeight="50dp"
                     android:text="@string/new_group_background"
-                    app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toStartOf="@+id/include_media"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@+id/edit_tag" />
@@ -203,6 +202,114 @@
                     app:layout_constraintBottom_toBottomOf="@+id/text_backround"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toTopOf="@+id/text_backround" />
+
+                <!-- content restriction (HiF APRES-TESTS.md §3): every box ticked by default, fixed at creation -->
+                <TextView
+                    android:id="@+id/text_content"
+                    style="@style/label_new_compte"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/new_group_content"
+                    android:textStyle="bold"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@+id/text_backround" />
+
+                <TextView
+                    android:id="@+id/text_content_hint"
+                    style="@style/info_message_chat"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/new_group_content_hint"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@+id/text_content" />
+
+                <LinearLayout
+                    android:id="@+id/content_choices"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="vertical"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@+id/text_content_hint">
+
+                    <CheckBox
+                        android:id="@+id/content_text"
+                        style="@style/label_new_compte"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:minHeight="48dp"
+                        android:text="@string/group_content_text" />
+
+                    <CheckBox
+                        android:id="@+id/content_image"
+                        style="@style/label_new_compte"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:minHeight="48dp"
+                        android:text="@string/group_content_image" />
+
+                    <CheckBox
+                        android:id="@+id/content_video"
+                        style="@style/label_new_compte"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:minHeight="48dp"
+                        android:text="@string/group_content_video" />
+
+                    <CheckBox
+                        android:id="@+id/content_sound"
+                        style="@style/label_new_compte"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:minHeight="48dp"
+                        android:text="@string/group_content_sound" />
+
+                    <CheckBox
+                        android:id="@+id/content_location"
+                        style="@style/label_new_compte"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:minHeight="48dp"
+                        android:text="@string/group_content_location" />
+
+                    <CheckBox
+                        android:id="@+id/content_event"
+                        style="@style/label_new_compte"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:minHeight="48dp"
+                        android:text="@string/group_content_event" />
+
+                    <CheckBox
+                        android:id="@+id/content_survey"
+                        style="@style/label_new_compte"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:minHeight="48dp"
+                        android:text="@string/group_content_survey" />
+
+                    <CheckBox
+                        android:id="@+id/content_link"
+                        style="@style/label_new_compte"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:minHeight="48dp"
+                        android:text="@string/group_content_link" />
+                </LinearLayout>
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 

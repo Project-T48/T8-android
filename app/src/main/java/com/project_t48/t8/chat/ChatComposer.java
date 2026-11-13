@@ -17,6 +17,7 @@ import com.project_t48.t8.adapter.MessageListAdapter;
 import com.project_t48.t8.fonction.fonctionIdUtil;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.webSocket.webSocketHiF;
+import com.projectt48.T6.enums.enumGroupContent;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelKeyGroupUser;
@@ -69,6 +70,13 @@ public final class ChatComposer {
      */
     private boolean restoringDraft = false;
 
+    /** The hint of the field as the layout gives it, put back when a group allows text again. */
+    @Nullable
+    private final CharSequence defaultHint;
+
+    /** The group shown forbids text (HiF APRES-TESTS.md §3): the field stays closed, only media can be sent. */
+    private boolean textForbidden = false;
+
     /**
      * L'écouteur du champ : un seul pour toute la vie de la zone de saisie. Recréé à chaque groupe ouvert,
      * il en laissait deux actifs, donc deux annonces de saisie par frappe.
@@ -104,6 +112,7 @@ public final class ChatComposer {
         final View rootInclude = chatPanel.findViewById(R.id.include);
         this.sendButton = rootInclude.findViewById(R.id.send_message);
         this.input = rootInclude.findViewById(R.id.message_user);
+        this.defaultHint = input.getHint();
         input.addTextChangedListener(textWatcher);
         sendButton.setOnClickListener(v -> onSend());
     }
@@ -115,6 +124,18 @@ public final class ChatComposer {
     public void onGroupOpened() {
         final modelGroup group = currentGroup.get();
         setSilently(drafts.draftOf(group != null ? group.getIdGroup() : null));
+        applyRestriction(group);
+    }
+
+    /**
+     * The content restriction of the group opened (HiF APRES-TESTS.md §3): where its creator forbade text, the field
+     * is closed and says so; media can still be sent.
+     */
+    private void applyRestriction(@Nullable modelGroup group) {
+        textForbidden = !GroupContentRules.allows(group, enumGroupContent.text);
+        input.setEnabled(!textForbidden);
+        final Context ctx = context;
+        input.setHint(textForbidden && ctx != null ? ctx.getString(R.string.group_content_text_hint) : defaultHint);
     }
 
     /**
@@ -187,14 +208,29 @@ public final class ChatComposer {
         drafts.discard(idGroup);
 
         final String text = input.getText().toString();
+        // the content restriction of the group (HiF APRES-TESTS.md §3): a text it forbids does not leave
+        final enumGroupContent refused = GroupContentRules.refusedText(group, text);
         if (listener.hasAttachments()) {
             sendAttachments(presence.idMessage());
             // le texte tapé avec des pièces jointes était effacé sans partir : il suit maintenant les pièces
             // jointes, dans un message à lui (sendAttachments a déjà changé d'identifiant)
-            if (!TextUtils.isEmpty(text)) sendText(idGroup, presence.idMessage(), text);
+            if (refused != null) keepRefused(idGroup, text, refused);
+            else if (!TextUtils.isEmpty(text)) sendText(idGroup, presence.idMessage(), text);
+        } else if (refused != null) {
+            keepRefused(idGroup, text, refused);
         } else if (!TextUtils.isEmpty(text)) {
             sendText(idGroup, presence.idMessage(), text);
         }
+    }
+
+    /** A text the group forbids stays in the field and in the draft, and the banner says why. */
+    private void keepRefused(@NonNull String idGroup, @NonNull String text, @NonNull enumGroupContent refused) {
+        drafts.keep(idGroup, text);
+        if (input.getText().length() == 0) setSilently(text);
+        final Context ctx = context;
+        if (ctx == null) return;
+        com.project_t48.t8.fonction.fonctionSnackBarService.make(ctx, ctx.getString(GroupContentRules.refusal(refused)),
+                com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
     }
 
     private void sendText(@NonNull String idGroup, @NonNull String idMessage, @NonNull String text) {
@@ -234,7 +270,7 @@ public final class ChatComposer {
         listener.sendAttachments(idMessage);
         presence.reset();
 
-        input.setEnabled(true); // on debloque les control
+        input.setEnabled(!textForbidden); // on debloque les control, sauf un champ que le groupe ferme
         sendButton.setEnabled(true);
         clearInput();
     }

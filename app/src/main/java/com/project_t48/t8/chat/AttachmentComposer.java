@@ -27,6 +27,7 @@ import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.model.PickerItem;
 import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.webSocket.webSocketHiF;
+import com.projectt48.T6.enums.enumGroupContent;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumRefMedia;
 import com.projectt48.T6.model.modelGroup;
@@ -159,6 +160,12 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         final fonctionCompilCircleRule current = rule;
         if (ctx == null || current == null) return;
 
+        // the content restriction of the group (HiF APRES-TESTS.md §3): the gallery holds images and videos
+        final modelGroup group = currentGroup.get();
+        if (!GroupContentRules.allows(group, enumGroupContent.image) && !GroupContentRules.allows(group, enumGroupContent.video)) {
+            showError(R.string.group_content_forbidden_media, Snackbar.LENGTH_LONG);
+            return;
+        }
         if (current.infoCircleWs(R.integer.IMAGE, false) && current.getSizeRule() > 0) {
             activityPermission.ensure(ctx, activityPermission.Kind.MEDIA, () ->
                     new fonctionModificationInterface(ctx, null)
@@ -252,10 +259,19 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     private void applyPickerResult(@Nullable ConcurrentHashMap<String, PickerItem> multipleSelect) {
         if (multipleSelect == null || multipleSelect.isEmpty()) return;
 
+        final modelGroup group = currentGroup.get();
         final Map<String, modelMedia> table = new LinkedHashMap<>();
+        enumGroupContent refused = null;
         for (Map.Entry<String, PickerItem> entry : multipleSelect.entrySet()) {
-            table.put(entry.getKey(), entry.getValue().getMedia());
+            final modelMedia media = entry.getValue().getMedia();
+            // the content restriction of the group (HiF APRES-TESTS.md §3): a kind it forbids is not attached
+            if (media != null && !GroupContentRules.allowsMedia(group, media.getMediaType())) {
+                refused = GroupContentRules.of(media.getMediaType());
+                continue;
+            }
+            table.put(entry.getKey(), media);
         }
+        if (refused != null) showError(GroupContentRules.refusal(refused), Snackbar.LENGTH_LONG);
         for (modelMediaSend added : fromPicker.added(table)) {
             tiles.add(added);
         }
@@ -318,6 +334,12 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     public void CameraAction(boolean sendImmediately, enumRefMedia mediaType, @Nullable File media) {
         final Context ctx = context;
         if (ctx == null) return;
+        // the content restriction of the group (HiF APRES-TESTS.md §3): a photo or a video it forbids is dropped
+        if (!GroupContentRules.allowsMedia(currentGroup.get(), mediaType)) {
+            final enumGroupContent kind = GroupContentRules.of(mediaType);
+            if (kind != null) showError(GroupContentRules.refusal(kind), Snackbar.LENGTH_LONG);
+            return;
+        }
 
         new Thread(() -> {
             try {

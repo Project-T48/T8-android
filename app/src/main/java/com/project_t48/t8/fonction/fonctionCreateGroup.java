@@ -91,7 +91,7 @@ public final class fonctionCreateGroup {
                 ? group.getBackground() : DEFAULT_BACKGROUND;
         t8Call.run(() -> t8Client.get(context).groups().create(group.getIdGroup(), group.getIdUser(),
                         group.getName(), group.getDescriptif(), group.getTypeGroup(),
-                        background, tags, group.getDate()),
+                        background, tags, group.getDate(), group.getForbiddenContent()),
                 new t8Call.onResult<String>() {
 
                     @Override

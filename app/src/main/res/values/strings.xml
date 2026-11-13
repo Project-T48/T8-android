@@ -680,6 +680,27 @@
     <string name="call_failure_sql">Erreur de base de données côté serveur (donnée absente ou requête refusée).</string>
     <string name="call_failure_connexion">Le serveur n\'arrive pas à joindre sa base de données.</string>
     <string name="call_failure_var">Paramètre manquant dans la requête.</string>
+    <!-- Content restriction of a group (2026-11-13, HiF APRES-TESTS.md §3) -->
+    <string name="new_group_content">Contenus permis dans le groupe</string>
+    <string name="new_group_content_hint">Choisi une fois pour toutes : ce choix ne pourra plus changer. Le cercle de chaque membre s\'applique en plus.</string>
+    <string name="new_group_content_none">Laissez au moins un type de contenu permis.</string>
+    <string name="group_content_text">Texte</string>
+    <string name="group_content_image">Images</string>
+    <string name="group_content_video">Vidéos</string>
+    <string name="group_content_sound">Sons</string>
+    <string name="group_content_location">Lieux</string>
+    <string name="group_content_event">Événements</string>
+    <string name="group_content_survey">Enquêtes</string>
+    <string name="group_content_link">Liens</string>
+    <string name="group_content_text_hint">Ce groupe n\'accepte que des médias</string>
+    <string name="group_content_forbidden_text">Ce groupe n\'accepte pas de texte, seulement des médias.</string>
+    <string name="group_content_forbidden_link">Ce groupe n\'accepte pas les liens.</string>
+    <string name="group_content_forbidden_image">Ce groupe n\'accepte pas les images.</string>
+    <string name="group_content_forbidden_video">Ce groupe n\'accepte pas les vidéos.</string>
+    <string name="group_content_forbidden_sound">Ce groupe n\'accepte pas les sons.</string>
+    <string name="group_content_forbidden_media">Ce groupe n\'accepte ni images ni vidéos.</string>
+    <string name="group_content_forbidden_other">Ce groupe n\'accepte pas ce type de contenu.</string>
+
     <!-- First start: the master server (2026-11-13, APRES-TESTS.md §7) -->
     <string name="master_server_title">Votre serveur</string>
     <string name="master_server_explain">T8 n\'a pas de serveur par défaut : tapez l\'adresse HTTPS du serveur HiF qui gardera votre compte, votre serveur maître. Vous ne pourrez en changer ensuite que par une migration de compte.</string>

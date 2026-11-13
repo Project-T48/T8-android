@@ -15,6 +15,7 @@ import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.model.modelPublicInfo;
 import com.project_t48.t8.webSocket.webSocketHiF;
+import com.projectt48.T6.enums.enumGroupContent;
 import com.projectt48.T6.enums.enumWs;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelKeyGroupUser;
@@ -139,6 +140,13 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
                 showError(R.string.error_chat_other, Snackbar.LENGTH_SHORT);
                 return;
             }
+            // the content restriction of the group (HiF APRES-TESTS.md §3): an edit cannot add what it forbids
+            final enumGroupContent refused = GroupContentRules.refusedText(currentGroup.get(), edit.getNewMessage());
+            if (refused != null) {
+                target.getUpdates().remove(edit);
+                showError(GroupContentRules.refusal(refused), Snackbar.LENGTH_LONG);
+                return;
+            }
             target.setKeyMessage(key.getUpdateMessageKey());
             // Le texte et la date envoyés sont ceux de la modification. C'étaient ceux du message d'origine : le
             // serveur enregistrait l'ancien texte comme modification, et elle disparaissait au rechargement du groupe.
@@ -156,7 +164,8 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
                         public void onFailure(@Nullable String raison) {
                             // refusée, la modification ne reste pas affichée comme si elle avait été enregistrée
                             target.getUpdates().remove(edit);
-                            showError(R.string.error_chat_other, Snackbar.LENGTH_SHORT);
+                            final int groupRefusal = GroupContentRules.refusalOf(raison);
+                            showError(groupRefusal != 0 ? groupRefusal : R.string.error_chat_other, Snackbar.LENGTH_SHORT);
                         }
                     });
         }
@@ -184,7 +193,8 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
 
                     @Override
                     public void onFailure(@Nullable String raison) {
-                        showError(R.string.error_text_insert_message, duration);
+                        final int groupRefusal = GroupContentRules.refusalOf(raison);
+                        showError(groupRefusal != 0 ? groupRefusal : R.string.error_text_insert_message, duration);
                     }
                 });
     }

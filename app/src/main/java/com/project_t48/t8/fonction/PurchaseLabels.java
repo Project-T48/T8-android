@@ -77,6 +77,7 @@ public final class PurchaseLabels {
         if (reward.equals(enumParamCircle.videoMedia.name())) return R.string.purchase_reward_video;
         if (reward.equals(enumParamCircle.createProtectedGroup.name())) return R.string.purchase_reward_protected_group;
         if (reward.equals(enumParamCircle.createPrivateGroup.name())) return R.string.purchase_reward_private_group;
+        if (reward.equals(enumParamCircle.createSurvey.name())) return R.string.purchase_reward_survey;
         return 0;
     }
     /**

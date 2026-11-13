@@ -165,6 +165,15 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         views.favgroup.setOnClickListener(null);
         views.buttonInvitGroup.setOnClickListener(null);
         views.buttonRequestGroup.setOnClickListener(null);
+        views.buttonSurveysGroup.setOnClickListener(null);
+
+        // the surveys (HiF APRES-TESTS.md §2): of a group of the visitor's, or of a public group, which anyone reads
+        final boolean surveys = access.isKnown() || group.getTypeGroup() == enumTypeGroup.Public;
+        Views.setVisible(views.buttonSurveysGroup, surveys);
+        if (surveys) {
+            views.buttonSurveysGroup.setOnClickListener(view ->
+                    context.startActivity(com.project_t48.t8.survey.activitySurveys.intent(context, group)));
+        }
 
         Views.setVisible(views.buttonRequestGroup, access.canRequest());
         Views.setVisible(views.buttonInvitGroup, access.canInvite());

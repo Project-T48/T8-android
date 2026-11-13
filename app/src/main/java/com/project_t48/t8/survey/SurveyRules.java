@@ -1,0 +1,189 @@
+package com.project_t48.t8.survey;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
+
+import com.project_t48.t8.R;
+import com.projectt48.T6.enums.enumSurveyQuestionType;
+import com.projectt48.T6.model.modelCircleRights;
+import com.projectt48.T6.model.modelSurveyAnswer;
+import com.projectt48.T6.model.modelSurveyQuestion;
+import com.projectt48.T7.api.surveys;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * What T8 checks of a survey before sending it, and of an answer before sending it (HiF APRES-TESTS.md §2). HiF checks
+ * the same things and decides; checking here first says what is missing without a round trip. The limits are those of
+ * HiF {@code SurveyRules}.
+ *
+ * <p>Pure: tested alone.
+ */
+public final class SurveyRules {
+
+    public static final int MAX_TITLE = 200;
+    public static final int MAX_QUESTIONS = 20;
+    public static final int MAX_LABEL = 500;
+    public static final int MIN_OPTIONS = 2;
+    public static final int MAX_OPTIONS = 10;
+    public static final int MAX_OPTION = 200;
+    public static final int MAX_SCALE_STEPS = 11;
+    public static final int MAX_TEXT_ANSWER = 2000;
+
+    /** The circle reward that lets a member create a survey (HiF Flyway V2). */
+    public static final String CREATE_REWARD = "createSurvey";
+
+    private SurveyRules() {
+    }
+
+    // ------------------------------------------------------------------ who, how long
+
+    /**
+     * May this account create a survey in this group? Its creator always may; a member when their circle gives
+     * {@link #CREATE_REWARD}. Never where the group forbids surveys.
+     */
+    public static boolean canCreate(@Nullable modelCircleRights rights, @NonNull String idUser, @Nullable String idCreator,
+                                    boolean groupAllowsSurveys) {
+        if (!groupAllowsSurveys) return false;
+        if (idUser.equals(idCreator)) return true;
+        return rights != null && rights.grants(CREATE_REWARD);
+    }
+
+    /** The longest a survey may stay open, in days: the display hours of the circle, read as days. */
+    public static int maxDays(@Nullable modelCircleRights rights) {
+        if (rights == null) return 0;
+        return (int) Math.min(Integer.MAX_VALUE, Math.max(0, rights.timeDisplay() / 3_600_000L));
+    }
+
+    // ------------------------------------------------------------------ the survey
+
+    /** The options typed one per line: blank lines dropped, each trimmed, repeats kept (to be refused). */
+    @NonNull
+    public static List<String> optionsOf(@Nullable CharSequence lines) {
+        final List<String> options = new ArrayList<>();
+        if (lines == null) return options;
+        for (String line : lines.toString().split("\n")) {
+            final String option = line.strip();
+            if (!option.isEmpty()) options.add(option);
+        }
+        return options;
+    }
+
+    /** What is wrong with a question, as a sentence; 0 when it is complete. */
+    @StringRes
+    public static int problemOf(@NonNull modelSurveyQuestion question) {
+        final String label = question.getLabel() == null ? "" : question.getLabel().strip();
+        if (label.isEmpty() || label.length() > MAX_LABEL) return R.string.survey_problem_label;
+        if (question.getType().hasOptions()) {
+            final List<String> options = question.getOptions();
+            if (options.size() < MIN_OPTIONS || options.size() > MAX_OPTIONS) return R.string.survey_problem_options;
+            final Set<String> distinct = new LinkedHashSet<>();
+            for (String option : options) {
+                if (option.isEmpty() || option.length() > MAX_OPTION || !distinct.add(option)) {
+                    return R.string.survey_problem_options;
+                }
+            }
+        }
+        if (question.getType() == enumSurveyQuestionType.scale) {
+            final int steps = question.getScaleMax() - question.getScaleMin() + 1;
+            if (steps < 2 || steps > MAX_SCALE_STEPS) return R.string.survey_problem_scale;
+        }
+        return 0;
+    }
+
+    /** What is wrong with a whole survey, as a sentence; 0 when it may be sent. */
+    @StringRes
+    public static int problemOf(@Nullable String title, @NonNull List<modelSurveyQuestion> questions, int days, int maxDays) {
+        final String trimmed = title == null ? "" : title.strip();
+        if (trimmed.isEmpty() || trimmed.length() > MAX_TITLE) return R.string.survey_problem_title;
+        if (questions.isEmpty() || questions.size() > MAX_QUESTIONS) return R.string.survey_problem_questions;
+        for (modelSurveyQuestion question : questions) {
+            final int problem = problemOf(question);
+            if (problem != 0) return problem;
+        }
+        if (days < 1 || days > maxDays) return R.string.survey_problem_closing;
+        return 0;
+    }
+
+    // ------------------------------------------------------------------ answers
+
+    /** Does this answer answer its question, as its kind wants? */
+    public static boolean complete(@NonNull modelSurveyQuestion question, @Nullable modelSurveyAnswer answer) {
+        if (answer == null) return false;
+        final int options = question.getOptions().size();
+        final List<Integer> choices = answer.getChoices();
+        return switch (question.getType()) {
+            case single -> choices.size() == 1 && inRange(choices.get(0), options);
+            case multiple -> !choices.isEmpty() && distinctInRange(choices, options);
+            case ranking -> choices.size() == options && distinctInRange(choices, options);
+            case scale -> answer.getValue() >= question.getScaleMin() && answer.getValue() <= question.getScaleMax();
+            case text -> !answer.getText().isBlank() && answer.getText().length() <= MAX_TEXT_ANSWER;
+        };
+    }
+
+    /** The first question left unanswered (0-based), or -1 when every one is answered. */
+    public static int firstIncomplete(@NonNull List<modelSurveyQuestion> questions, @NonNull List<modelSurveyAnswer> answers) {
+        for (int i = 0; i < questions.size(); i++) {
+            if (i >= answers.size() || !complete(questions.get(i), answers.get(i))) return i;
+        }
+        return -1;
+    }
+
+    /** The order of a ranking with one option moved one place up ({@code delta} -1) or down (+1). */
+    @NonNull
+    public static List<Integer> moved(@NonNull List<Integer> order, int position, int delta) {
+        final List<Integer> moved = new ArrayList<>(order);
+        final int target = position + delta;
+        if (position < 0 || position >= moved.size() || target < 0 || target >= moved.size()) return moved;
+        final Integer item = moved.remove(position);
+        moved.add(target, item);
+        return moved;
+    }
+
+    /** The first order of a ranking: the options as the author listed them. */
+    @NonNull
+    public static List<Integer> initialOrder(int options) {
+        final List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < options; i++) order.add(i);
+        return order;
+    }
+
+    private static boolean inRange(Integer choice, int options) {
+        return choice != null && choice >= 0 && choice < options;
+    }
+
+    private static boolean distinctInRange(List<Integer> choices, int options) {
+        final Set<Integer> seen = new LinkedHashSet<>();
+        for (Integer choice : choices) {
+            if (!inRange(choice, options) || !seen.add(choice)) return false;
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------------ HiF's refusals
+
+    /** The sentence for a refusal of HiF; 0 for a reason that is not a survey's (the caller shows its own). */
+    @StringRes
+    public static int refusalOf(@Nullable String reason) {
+        if (reason == null) return 0;
+        return switch (reason) {
+            case surveys.REASON_FORBIDDEN -> R.string.survey_refused_forbidden;
+            case surveys.REASON_CIRCLE -> R.string.survey_refused_circle;
+            case surveys.REASON_RIGHTS -> R.string.survey_refused_rights;
+            case surveys.REASON_TOO_MANY -> R.string.survey_refused_too_many;
+            case surveys.REASON_TITLE -> R.string.survey_problem_title;
+            case surveys.REASON_QUESTIONS -> R.string.survey_problem_questions;
+            case surveys.REASON_QUESTION -> R.string.survey_problem_options;
+            case surveys.REASON_CLOSING -> R.string.survey_problem_closing;
+            case surveys.REASON_CLOSED -> R.string.survey_refused_closed;
+            case surveys.REASON_ANSWERED -> R.string.survey_refused_answered;
+            case surveys.REASON_HIDDEN -> R.string.survey_results_hidden;
+            case surveys.REASON_REFUSED -> R.string.survey_refused_close;
+            default -> 0;
+        };
+    }
+}

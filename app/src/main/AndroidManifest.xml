@@ -63,6 +63,16 @@
         <activity
             android:name=".activity.activityMasterServer"
             android:exported="false" />
+        <!-- surveys of a group: list, creation, one survey -->
+        <activity
+            android:name=".survey.activitySurveys"
+            android:exported="false" />
+        <activity
+            android:name=".survey.activitySurveyCreate"
+            android:exported="false" />
+        <activity
+            android:name=".survey.activitySurvey"
+            android:exported="false" />
 
         <!-- remoteMessaging : depuis Android 14, un service au premier plan doit dire ce qu'il
              fait, et startForeground() lève une exception sans cette déclaration. Ces deux

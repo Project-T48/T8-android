@@ -168,6 +168,19 @@
         app:layout_constraintTop_toBottomOf="@+id/buttonInvitGroup"
         tools:text="Button" />
 
+    <!-- the surveys of the group (HiF APRES-TESTS.md §2) -->
+    <Button
+        android:id="@+id/buttonSurveysGroup"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/group_surveys"
+        android:textAllCaps="false"
+        android:theme="@style/ThemeOverlay.T8.Button.Blue"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/buttonRequestGroup" />
+
     <Button
         android:id="@+id/button_signal_group"
         android:layout_width="0dp"
@@ -178,7 +191,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/buttonRequestGroup"
+        app:layout_constraintTop_toBottomOf="@+id/buttonSurveysGroup"
         tools:text="Button" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

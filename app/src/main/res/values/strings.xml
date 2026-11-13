@@ -520,6 +520,7 @@
     <string name="purchase_reward_video">-l\'envoi de video dans les group</string>
     <string name="purchase_reward_protected_group">-la creation de group protected</string>
     <string name="purchase_reward_private_group">-la creation de group private</string>
+    <string name="purchase_reward_survey">-la création d\'enquêtes</string>
     <!-- Les articles d'un cercle acquis -->
     <string name="purchase_item_size">Taille d\'envoi lié a ce cercle</string>
     <string name="purchase_item_media_count">Nombre de médias lié par ce cercle</string>
@@ -680,6 +681,75 @@
     <string name="call_failure_sql">Erreur de base de données côté serveur (donnée absente ou requête refusée).</string>
     <string name="call_failure_connexion">Le serveur n\'arrive pas à joindre sa base de données.</string>
     <string name="call_failure_var">Paramètre manquant dans la requête.</string>
+    <!-- Surveys (2026-11-13, HiF APRES-TESTS.md §2) -->
+    <string name="survey_list_title">Enquêtes — %1$s</string>
+    <string name="survey_new">Nouvelle enquête</string>
+    <string name="survey_list_empty">Aucune enquête dans ce groupe pour l\'instant.</string>
+    <string name="survey_state_open">Ouverte jusqu\'au %1$s</string>
+    <string name="survey_state_closed">Close</string>
+    <string name="survey_state_answered">Vous avez répondu</string>
+    <string name="survey_create_explain">Une enquête est toujours anonyme : personne, pas même vous, ne peut savoir qui a répondu quoi. Chaque réponse est définitive.</string>
+    <string name="survey_create_title_label">Titre</string>
+    <string name="survey_create_results_label">Qui voit les résultats ?</string>
+    <string name="survey_results_after_answer">Chacun après avoir répondu, et tous à la clôture</string>
+    <string name="survey_results_at_close">Tous, à la clôture seulement</string>
+    <string name="survey_results_author_only">Moi seul</string>
+    <string name="survey_create_days_label">Ouverte pendant (en jours, au plus %1$d selon votre cercle)</string>
+    <string name="survey_create_no_days">Votre cercle ne permet pas encore d\'ouvrir une enquête.</string>
+    <string name="survey_create_questions_label">Questions</string>
+    <string name="survey_create_add_question">Ajouter une question</string>
+    <string name="survey_create_send">Ouvrir l\'enquête</string>
+    <string name="survey_create_question_number">Question %1$d</string>
+    <string name="survey_create_question_hint">La question</string>
+    <string name="survey_create_options_hint">Une option par ligne (de 2 à 10)</string>
+    <string name="survey_create_scale_from">De</string>
+    <string name="survey_create_scale_to">à</string>
+    <string name="survey_create_remove_question">Retirer cette question</string>
+    <string name="survey_type_single">Choix unique</string>
+    <string name="survey_type_multiple">Choix multiple</string>
+    <string name="survey_type_scale">Échelle</string>
+    <string name="survey_type_text">Texte libre</string>
+    <string name="survey_type_ranking">Classement</string>
+    <string name="survey_problem_title">Donnez un titre à l\'enquête (200 caractères au plus).</string>
+    <string name="survey_problem_questions">Une enquête a de 1 à 20 questions.</string>
+    <string name="survey_problem_label">Chaque question a besoin de son texte.</string>
+    <string name="survey_problem_options">Chaque question à options en a de 2 à 10, toutes différentes.</string>
+    <string name="survey_problem_scale">Une échelle va de 2 à 11 valeurs.</string>
+    <string name="survey_problem_closing">La durée doit rester dans ce que permet votre cercle.</string>
+    <string name="survey_refused_forbidden">Ce groupe n\'accepte pas les enquêtes.</string>
+    <string name="survey_refused_circle">Votre cercle ne permet pas encore de créer une enquête.</string>
+    <string name="survey_refused_rights">Vos droits de cercle n\'ont pas pu être lus, réessayez dans un moment.</string>
+    <string name="survey_refused_too_many">Vous avez déjà trop d\'enquêtes ouvertes dans ce groupe.</string>
+    <string name="survey_refused_closed">Cette enquête est close.</string>
+    <string name="survey_refused_answered">Vous avez déjà répondu : une réponse est définitive.</string>
+    <string name="survey_results_hidden">Les résultats ne sont pas visibles pour vous.</string>
+    <string name="survey_refused_close">Seul l\'auteur peut clore l\'enquête, tant qu\'elle est ouverte.</string>
+    <string name="survey_anonymous_note">Anonyme : personne ne peut savoir ce que vous avez répondu.</string>
+    <string name="survey_close_now">Clore maintenant</string>
+    <string name="survey_close_confirm">Clore l\'enquête maintenant ? Plus personne ne pourra répondre.</string>
+    <string name="survey_answer_cost">Répondre coûte %1$.2f points.</string>
+    <string name="survey_answer_send">Envoyer mes réponses</string>
+    <string name="survey_answer_text_hint">Votre réponse</string>
+    <string name="survey_answer_ranking_hint">Classez de la préférée à la moins aimée.</string>
+    <string name="survey_answer_move_up">Monter</string>
+    <string name="survey_answer_move_down">Descendre</string>
+    <string name="survey_answer_incomplete">La question %1$d attend votre réponse.</string>
+    <string name="survey_answer_confirm_title">Envoyer vos réponses ?</string>
+    <string name="survey_answer_confirm_message">Votre réponse est définitive : vous ne pourrez plus la changer. Elle reste anonyme.</string>
+    <string name="survey_answer_confirm_yes">Envoyer</string>
+    <string name="survey_answer_confirm_no">Annuler</string>
+    <string name="survey_results_after_answering">Les résultats seront visibles une fois que vous aurez répondu, ou à la clôture.</string>
+    <string name="survey_results_at_closing">Les résultats seront visibles à la clôture.</string>
+    <string name="survey_results_author_alone">Seul l\'auteur voit les résultats.</string>
+    <string name="survey_results_title">Résultats</string>
+    <string name="survey_results_mean_rank">Rang moyen (1 = préférée)</string>
+    <string name="group_surveys">Enquêtes du groupe</string>
+    <plurals name="survey_answers">
+        <item quantity="one">%d réponse</item>
+        <item quantity="many">%d réponses</item>
+        <item quantity="other">%d réponses</item>
+    </plurals>
+
     <!-- Content restriction of a group (2026-11-13, HiF APRES-TESTS.md §3) -->
     <string name="new_group_content">Contenus permis dans le groupe</string>
     <string name="new_group_content_hint">Choisi une fois pour toutes : ce choix ne pourra plus changer. Le cercle de chaque membre s\'applique en plus.</string>

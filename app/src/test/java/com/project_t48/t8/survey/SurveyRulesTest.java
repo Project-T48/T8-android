@@ -1,0 +1,144 @@
+package com.project_t48.t8.survey;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import com.project_t48.t8.R;
+import com.projectt48.T6.enums.enumSurveyQuestionType;
+import com.projectt48.T6.enums.enumSurveyResults;
+import com.projectt48.T6.model.modelCircleRights;
+import com.projectt48.T6.model.modelSurveyAnswer;
+import com.projectt48.T6.model.modelSurveyQuestion;
+
+import org.junit.Test;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.RecordComponent;
+import java.util.List;
+
+/** What T8 checks of a survey and of an answer before sending them (HiF APRES-TESTS.md §2). */
+public class SurveyRulesTest {
+
+    /** A rights record with these rewards and this display time, whatever the other components are. */
+    private static modelCircleRights rights(long timeDisplay, String... rewards) throws Exception {
+        final RecordComponent[] components = modelCircleRights.class.getRecordComponents();
+        final Class<?>[] types = new Class<?>[components.length];
+        final Object[] values = new Object[components.length];
+        for (int i = 0; i < components.length; i++) {
+            types[i] = components[i].getType();
+            final String name = components[i].getName();
+            if (name.equals("timeDisplay")) values[i] = timeDisplay;
+            else if (name.equals("rewards")) values[i] = List.of(rewards);
+            else if (types[i] == int.class) values[i] = 0;
+            else if (types[i] == long.class) values[i] = 0L;
+            else if (types[i] == double.class) values[i] = 0.0;
+            else if (types[i] == boolean.class) values[i] = false;
+            else if (types[i] == String.class) values[i] = "";
+            else if (types[i] == List.class) values[i] = List.of();
+            else values[i] = null;
+        }
+        final Constructor<modelCircleRights> constructor = modelCircleRights.class.getDeclaredConstructor(types);
+        return constructor.newInstance(values);
+    }
+
+    private static modelSurveyQuestion question(enumSurveyQuestionType type, String label, String... options) {
+        final modelSurveyQuestion question = new modelSurveyQuestion();
+        question.setType(type);
+        question.setLabel(label);
+        question.setOptions(List.of(options));
+        return question;
+    }
+
+    private static modelSurveyAnswer choices(Integer... chosen) {
+        final modelSurveyAnswer answer = new modelSurveyAnswer();
+        answer.setChoices(List.of(chosen));
+        return answer;
+    }
+
+    @Test
+    public void theCreatorAlwaysMayAMemberWithTheRewardNeverWhereTheGroupForbids() throws Exception {
+        final modelCircleRights without = rights(7_200_000L);
+        final modelCircleRights with = rights(7_200_000L, "imageMedia", "createSurvey");
+        assertTrue(SurveyRules.canCreate(without, "ana", "ana", true));
+        assertFalse(SurveyRules.canCreate(without, "ben", "ana", true));
+        assertTrue(SurveyRules.canCreate(with, "ben", "ana", true));
+        assertFalse(SurveyRules.canCreate(with, "ana", "ana", false));
+        assertFalse(SurveyRules.canCreate(null, "ben", "ana", true));
+    }
+
+    @Test
+    public void displayHoursGiveTheDays() throws Exception {
+        assertEquals(2, SurveyRules.maxDays(rights(7_200_000L)));
+        assertEquals(48, SurveyRules.maxDays(rights(172_800_000L)));
+        assertEquals(0, SurveyRules.maxDays(null));
+    }
+
+    @Test
+    public void optionsAreTypedOnePerLine() {
+        assertEquals(List.of("Pizza", "Sushi"), SurveyRules.optionsOf(" Pizza \n\n Sushi\n"));
+        assertTrue(SurveyRules.optionsOf(null).isEmpty());
+    }
+
+    @Test
+    public void incompleteSurveysAreCaughtBeforeSending() {
+        final modelSurveyQuestion good = question(enumSurveyQuestionType.single, "Where?", "A", "B");
+        assertEquals(0, SurveyRules.problemOf("Lunch", List.of(good), 2, 2));
+        assertEquals(R.string.survey_problem_title, SurveyRules.problemOf(" ", List.of(good), 2, 2));
+        assertEquals(R.string.survey_problem_questions, SurveyRules.problemOf("Lunch", List.of(), 2, 2));
+        assertEquals(R.string.survey_problem_closing, SurveyRules.problemOf("Lunch", List.of(good), 3, 2));
+        assertEquals(R.string.survey_problem_options,
+                SurveyRules.problemOf("Lunch", List.of(question(enumSurveyQuestionType.ranking, "?", "A", "A")), 1, 2));
+        final modelSurveyQuestion scale = question(enumSurveyQuestionType.scale, "How much?");
+        scale.setScaleMin(5);
+        scale.setScaleMax(5);
+        assertEquals(R.string.survey_problem_scale, SurveyRules.problemOf("Lunch", List.of(scale), 1, 2));
+        assertEquals(R.string.survey_problem_label,
+                SurveyRules.problemOf("Lunch", List.of(question(enumSurveyQuestionType.text, "")), 1, 2));
+    }
+
+    @Test
+    public void eachKindOfAnswerIsCompleteItsOwnWay() {
+        final modelSurveyQuestion single = question(enumSurveyQuestionType.single, "?", "A", "B");
+        final modelSurveyQuestion multiple = question(enumSurveyQuestionType.multiple, "?", "A", "B", "C");
+        final modelSurveyQuestion ranking = question(enumSurveyQuestionType.ranking, "?", "A", "B", "C");
+        final modelSurveyQuestion text = question(enumSurveyQuestionType.text, "?");
+        final modelSurveyQuestion scale = question(enumSurveyQuestionType.scale, "?");
+
+        assertTrue(SurveyRules.complete(single, choices(1)));
+        assertFalse(SurveyRules.complete(single, choices()));
+        assertTrue(SurveyRules.complete(multiple, choices(0, 2)));
+        assertFalse(SurveyRules.complete(multiple, choices(0, 0)));
+        assertTrue(SurveyRules.complete(ranking, choices(2, 0, 1)));
+        assertFalse(SurveyRules.complete(ranking, choices(2, 0)));
+        final modelSurveyAnswer written = new modelSurveyAnswer();
+        written.setText("  ");
+        assertFalse(SurveyRules.complete(text, written));
+        final modelSurveyAnswer none = new modelSurveyAnswer();
+        none.setValue(Integer.MIN_VALUE);
+        assertFalse(SurveyRules.complete(scale, none));
+        none.setValue(3);
+        assertTrue(SurveyRules.complete(scale, none));
+
+        assertEquals(1, SurveyRules.firstIncomplete(List.of(single, multiple), List.of(choices(0), choices())));
+        assertEquals(-1, SurveyRules.firstIncomplete(List.of(single), List.of(choices(0))));
+    }
+
+    @Test
+    public void aRankingMovesOnePlaceAtATime() {
+        assertEquals(List.of(0, 1, 2), SurveyRules.initialOrder(3));
+        assertEquals(List.of(1, 0, 2), SurveyRules.moved(List.of(0, 1, 2), 1, -1));
+        assertEquals(List.of(0, 2, 1), SurveyRules.moved(List.of(0, 1, 2), 1, 1));
+        assertEquals(List.of(0, 1, 2), SurveyRules.moved(List.of(0, 1, 2), 0, -1));
+    }
+
+    @Test
+    public void hifRefusalsAndHiddenResultsHaveTheirSentence() {
+        assertEquals(R.string.survey_refused_answered, SurveyRules.refusalOf("exist"));
+        assertEquals(R.string.survey_refused_forbidden, SurveyRules.refusalOf("forbidden_survey"));
+        assertEquals(0, SurveyRules.refusalOf("network"));
+        assertEquals(R.string.survey_results_at_closing, SurveyTexts.hiddenBecause(enumSurveyResults.atClose));
+        assertEquals("2 (67 %)", SurveyTexts.share(2, 3));
+        assertEquals("0 (0 %)", SurveyTexts.share(0, 0));
+    }
+}

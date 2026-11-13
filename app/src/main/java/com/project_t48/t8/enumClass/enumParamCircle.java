@@ -9,6 +9,8 @@ public enum enumParamCircle {
     videoMedia,
     modifMessage,
     createProtectedGroup,
-    createPrivateGroup
+    createPrivateGroup,
+    /** Create a survey in a group (HiF APRES-TESTS.md §2): from L'origine. */
+    createSurvey
 
 }

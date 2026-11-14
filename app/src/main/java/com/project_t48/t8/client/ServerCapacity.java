@@ -11,9 +11,10 @@ import com.project_t48.t8.T8Context;
 import com.projectt48.T7.api.capacity;
 
 /**
- * The HiF refused the stream for its capacity (HiF 2.0.0-beta-34, owner 2026-11-14): full — no room for one more
- * connected user — or overloaded right now. The user reads it in a short message, at most once every few minutes:
- * nothing is to be done, T8 tries again by itself ({@code reconnection.refusedForNow}).
+ * The HiF refused the stream for its capacity (HiF 2.0.0-beta-35, owner 2026-11-14): full — one of its limits is
+ * reached: accounts, connections or disk — or overloaded right now, or unable to measure itself. The user reads it in a
+ * short message, at most once every few minutes: nothing is to be done, T8 tries again by itself
+ * ({@code reconnection.refusedForNow}).
  */
 public final class ServerCapacity {
 

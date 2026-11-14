@@ -831,6 +831,7 @@
     <string name="server_busy">Ce HiF est très chargé : T8 réessaie dans un instant.</string>
     <string name="inscription_server_full">Ce HiF est plein et n\'accueille plus de nouveaux comptes pour l\'instant. Choisissez un autre HiF, ou réessayez plus tard.</string>
     <string name="inscription_other_server">Autre HiF</string>
+    <string name="inscription_server_busy">Ce HiF est très chargé pour l\'instant : réessayez dans un moment.</string>
     <string name="call_failure_deprecated">Fonction retirée du serveur : mettez T8 à jour.</string>
     <string name="call_failure_other">Échec : %1$s</string>
     <!-- Connexion par T10-rest (second facteur, étape de navigateur, ordres en attente) -->

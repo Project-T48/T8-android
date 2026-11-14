@@ -317,6 +317,12 @@ public class fragmentCreateCompte extends Fragment {
                             serverFull();
                             return;
                         }
+                        if (capacity.BUSY.equals(raison)) {
+                            // overloaded, or a measure HiF could not take: nothing to choose, only to wait a little
+                            disposeProgressButton.Dispose();
+                            fonctionSnackBarService.make(getActivity(), getActivity().getString(R.string.inscription_server_busy), Snackbar.LENGTH_LONG).show();
+                            return;
+                        }
                         // refused : adresse déjà prise (course avec la vérification) ou mot de passe hors politique
                         erreurCompte("refused".equals(raison) ? R.string.error_compte_refused
                                 : "registrationClosed".equals(raison) ? R.string.inscription_closed

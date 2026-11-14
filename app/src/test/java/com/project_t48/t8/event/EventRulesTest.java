@@ -36,15 +36,24 @@ public class EventRulesTest {
 
     @Test
     public void aDefinitionIsCheckedBeforeItIsSent() {
-        assertEquals(0, EventRules.problemOf("Picnic", "", true, NOW + HOUR, 2, 0, NOW));
-        assertEquals(R.string.event_problem_title, EventRules.problemOf("", "", true, NOW + HOUR, 2, 0, NOW));
-        assertEquals(R.string.event_problem_title, EventRules.problemOf("x".repeat(121), "", true, NOW + HOUR, 2, 0, NOW));
-        assertEquals(R.string.event_problem_description, EventRules.problemOf("A", "d".repeat(2001), true, NOW + HOUR, 2, 0, NOW));
-        assertEquals(R.string.event_problem_place, EventRules.problemOf("A", "", false, NOW + HOUR, 2, 0, NOW));
-        assertEquals("no start chosen", R.string.event_problem_start, EventRules.problemOf("A", "", true, -1, 2, 0, NOW));
-        assertEquals(R.string.event_problem_start, EventRules.problemOf("A", "", true, NOW + 400 * 24 * HOUR, 2, 0, NOW));
-        assertEquals(R.string.event_problem_end, EventRules.problemOf("A", "", true, NOW + HOUR, 7 * 24 + 1, 0, NOW));
-        assertEquals(R.string.event_problem_places, EventRules.problemOf("A", "", true, NOW + HOUR, 2, -1, NOW));
+        assertEquals(0, EventRules.problemOf("Picnic", "", true, NOW + HOUR, 2, 168, 0, NOW));
+        assertEquals(R.string.event_problem_title, EventRules.problemOf("", "", true, NOW + HOUR, 2, 168, 0, NOW));
+        assertEquals(R.string.event_problem_title, EventRules.problemOf("x".repeat(121), "", true, NOW + HOUR, 2, 168, 0, NOW));
+        assertEquals(R.string.event_problem_description, EventRules.problemOf("A", "d".repeat(2001), true, NOW + HOUR, 2, 168, 0, NOW));
+        assertEquals(R.string.event_problem_place, EventRules.problemOf("A", "", false, NOW + HOUR, 2, 168, 0, NOW));
+        assertEquals("no start chosen", R.string.event_problem_start, EventRules.problemOf("A", "", true, -1, 2, 168, 0, NOW));
+        assertEquals(R.string.event_problem_start, EventRules.problemOf("A", "", true, NOW + 400 * 24 * HOUR, 2, 168, 0, NOW));
+        assertEquals(R.string.event_problem_end, EventRules.problemOf("A", "", true, NOW + HOUR, 49, 48, 0, NOW));
+        assertEquals(R.string.event_problem_places, EventRules.problemOf("A", "", true, NOW + HOUR, 2, 168, -1, NOW));
+
+        assertEquals("no hour allowed", R.string.event_problem_end, EventRules.problemOf("A", "", true, NOW + HOUR, 1, 0, 0, NOW));
+        // a circle of 4 display hours allows 4 days
+        assertEquals(96, EventRules.maxHours(new modelCircleRights("c", 1, false, false, 4 * HOUR, 1, 1, 1, List.of())));
+        assertEquals(0, EventRules.maxHours(null));
+        assertTrue(EventRules.mayDelete("carl", "ana", "carl"));
+        assertTrue(EventRules.mayDelete("ana", "ana", null));
+        assertFalse(EventRules.mayDelete("bob", "ana", "carl"));
+        assertFalse(EventRules.mayDelete(null, "ana", "carl"));
 
         assertEquals(0, EventRules.placesOf(""));
         assertEquals(0, EventRules.placesOf(null));

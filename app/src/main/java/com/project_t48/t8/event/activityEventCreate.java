@@ -55,6 +55,7 @@ public class activityEventCreate extends activityBase {
     private CheckBox presence;
     private TextView placeChosen;
     private Button send;
+    private int maxHours;
 
     private final Calendar startsAt = Calendar.getInstance();
     private boolean startChosen;
@@ -104,11 +105,15 @@ public class activityEventCreate extends activityBase {
         pickStart.setOnClickListener(v -> pickDate());
         page.addView(pickStart);
 
-        page.addView(SurveyViews.heading(this, getString(R.string.event_field_duration)));
+        // the circle limits the duration: its display hours read as days (owner, 2026-11-14)
+        maxHours = EventRules.maxHours(fonctionUserPreferences.getCircleRights());
+        page.addView(SurveyViews.heading(this, getString(R.string.event_field_duration, maxHours / 24)));
+        if (maxHours < 1) page.addView(SurveyViews.text(this, getString(R.string.event_create_no_hours)));
         hours = new NumberPicker(this);
         hours.setMinValue(1);
-        hours.setMaxValue(EventRules.MAX_DURATION_HOURS);
-        hours.setValue(2);
+        hours.setMaxValue(Math.max(1, maxHours));
+        hours.setValue(Math.max(1, Math.min(2, maxHours)));
+        hours.setEnabled(maxHours >= 1);
         page.addView(hours);
 
         page.addView(SurveyViews.heading(this, getString(R.string.event_field_places)));
@@ -139,6 +144,7 @@ public class activityEventCreate extends activityBase {
 
         send = SurveyViews.button(this, R.string.event_send);
         send.setOnClickListener(v -> send());
+        send.setEnabled(maxHours >= 1);
         page.addView(send, SurveyViews.wide(this, 16));
     }
 
@@ -223,7 +229,7 @@ public class activityEventCreate extends activityBase {
         final int placeCount = EventRules.placesOf(places.getText());
         final long start = startChosen ? startsAt.getTimeInMillis() : -1;
         final int problem = EventRules.problemOf(typedTitle, typedDescription, latitude != null && longitude != null,
-                start, hours.getValue(), placeCount, System.currentTimeMillis());
+                start, hours.getValue(), maxHours, placeCount, System.currentTimeMillis());
         if (problem != 0) {
             snack(getString(problem));
             return;

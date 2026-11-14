@@ -884,7 +884,8 @@
     <string name="event_field_start">Début</string>
     <string name="event_start_none">Aucun début choisi</string>
     <string name="event_pick_start">Choisir la date et l\'heure</string>
-    <string name="event_field_duration">Durée, en heures (7 jours au plus)</string>
+    <string name="event_field_duration">Durée, en heures (%1$d jours au plus selon votre cercle)</string>
+    <string name="event_create_no_hours">Votre cercle n\'a pas encore assez d\'heures d\'affichage pour créer un événement.</string>
     <string name="event_field_places">Places (vide ou 0 : sans limite)</string>
     <string name="event_field_presence">Prouver la présence sur place : un code qui change toutes les 10 secondes, et la position à moins de 250 m, de 30 minutes avant le début jusqu\'à la fin</string>
     <string name="event_place_label">Lieu</string>
@@ -904,7 +905,7 @@
     <string name="event_problem_description">La description est trop longue (2 000 caractères au plus).</string>
     <string name="event_problem_place">Choisissez un lieu.</string>
     <string name="event_problem_start">Le début doit être à venir, dans l\'année.</string>
-    <string name="event_problem_end">Un événement dure de 1 heure à 7 jours.</string>
+    <string name="event_problem_end">La durée dépasse ce que permet votre cercle (ses heures d\'affichage, lues comme des jours).</string>
     <string name="event_problem_places">Le nombre de places va de 0 à 10 000.</string>
     <string name="event_refused_forbidden">Les événements sont interdits dans ce groupe.</string>
     <string name="event_refused_rights">Vos droits n\'ont pas pu être lus : réessayez plus tard.</string>
@@ -912,7 +913,7 @@
     <string name="event_refused_too_many">Vous avez déjà trop d\'événements à venir dans ce groupe.</string>
     <string name="event_refused_access">Cet événement n\'est pas visible pour vous.</string>
     <string name="event_refused_past">L\'événement est terminé.</string>
-    <string name="event_refused_delete">Seul son auteur supprime un événement.</string>
+    <string name="event_refused_delete">Seuls son auteur et le créateur du groupe suppriment un événement.</string>
     <string name="event_refused_proof">Cet événement ne demande pas de preuve de présence.</string>
     <string name="event_refused_time">La présence se prouve de 30 minutes avant le début jusqu\'à la fin.</string>
     <string name="event_refused_code">Code faux ou trop ancien : tapez le code affiché maintenant.</string>
@@ -952,6 +953,7 @@
     <string name="notification_channel_events">Rappels d\'événements</string>
     <string name="event_reminder_notification_title">Bientôt : %1$s</string>
     <string name="event_reminder_notification_text">Commence le %1$s</string>
+    <string name="event_place_notification_title">Une place s\'est libérée pour vous : %1$s</string>
 
     <!-- the place of a group and « autour de moi » (HiF APRES-TESTS.md §1) -->
     <string name="group_place">Lieu du groupe sur la carte</string>

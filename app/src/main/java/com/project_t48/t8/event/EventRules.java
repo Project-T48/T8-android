@@ -20,7 +20,6 @@ public final class EventRules {
     public static final int MAX_TITLE = 120;
     public static final int MAX_DESCRIPTION = 2000;
     public static final int MAX_PLACES = 10_000;
-    public static final int MAX_DURATION_HOURS = 7 * 24;
     static final long MAX_AHEAD_MS = 365L * 86_400_000L;
     /** Presence can be proven from this long before the start (owner, 2026-11-14). */
     static final long PRESENCE_BEFORE_MS = 30L * 60_000L;
@@ -34,15 +33,28 @@ public final class EventRules {
         return groupAllowsEvents && rights != null && rights.complexContent();
     }
 
+    /**
+     * The longest event this circle allows, in hours: its display hours read as days, as for the surveys (owner,
+     * 2026-11-14); 0 when it allows none.
+     */
+    public static int maxHours(@Nullable modelCircleRights rights) {
+        return (int) Math.min(Integer.MAX_VALUE / 24, com.project_t48.t8.survey.SurveyRules.maxDays(rights)) * 24;
+    }
+
+    /** May this account delete this event: its author or the creator of its group (owner, 2026-11-14)? */
+    public static boolean mayDelete(@Nullable String idUser, @Nullable String idAuthor, @Nullable String idGroupCreator) {
+        return idUser != null && (idUser.equals(idAuthor) || idUser.equals(idGroupCreator));
+    }
+
     /** What is wrong with a definition, as a sentence; 0 when HiF should accept it. */
     @StringRes
     public static int problemOf(@NonNull String title, @NonNull String description, boolean hasPlace, long startsAt,
-                                int durationHours, int places, long now) {
+                                int durationHours, int maxHours, int places, long now) {
         if (title.isEmpty() || title.length() > MAX_TITLE) return R.string.event_problem_title;
         if (description.length() > MAX_DESCRIPTION) return R.string.event_problem_description;
         if (!hasPlace) return R.string.event_problem_place;
         if (startsAt < now || startsAt > now + MAX_AHEAD_MS) return R.string.event_problem_start;
-        if (durationHours < 1 || durationHours > MAX_DURATION_HOURS) return R.string.event_problem_end;
+        if (durationHours < 1 || durationHours > maxHours) return R.string.event_problem_end;
         if (places < 0 || places > MAX_PLACES) return R.string.event_problem_places;
         return 0;
     }

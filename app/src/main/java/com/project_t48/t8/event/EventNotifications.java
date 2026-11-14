@@ -28,8 +28,17 @@ public final class EventNotifications {
     }
 
     /** Shows the reminder; nothing when notifications are off or the reminder is empty. */
-    @SuppressLint("MissingPermission")
     public static void show(@NonNull Context context, @Nullable modelEventReminder reminder) {
+        notify(context, reminder, false);
+    }
+
+    /** The account waited for a place and now has it (alert {@code eventPlace}, owner, 2026-11-14). */
+    public static void showPlace(@NonNull Context context, @Nullable modelEventReminder place) {
+        notify(context, place, true);
+    }
+
+    @SuppressLint("MissingPermission")
+    private static void notify(@NonNull Context context, @Nullable modelEventReminder reminder, boolean place) {
         if (reminder == null || reminder.idEvent() == null) return;
         final Context app = context.getApplicationContext();
         final NotificationManagerCompat manager = NotificationManagerCompat.from(app);
@@ -41,8 +50,9 @@ public final class EventNotifications {
         }
         final NotificationCompat.Builder builder = new NotificationCompat.Builder(app, CHANNEL)
                 .setSmallIcon(R.drawable.question_answer)
-                .setContentTitle(app.getString(R.string.event_reminder_notification_title,
-                        reminder.title() == null ? "" : reminder.title()))
+                .setContentTitle(place
+                        ? app.getString(R.string.event_place_notification_title, reminder.title() == null ? "" : reminder.title())
+                        : app.getString(R.string.event_reminder_notification_title, reminder.title() == null ? "" : reminder.title()))
                 .setContentText(app.getString(R.string.event_reminder_notification_text, SurveyViews.date(reminder.startsAt())))
                 .setAutoCancel(true);
         final Intent open = app.getPackageManager().getLaunchIntentForPackage(app.getPackageName());
@@ -50,6 +60,6 @@ public final class EventNotifications {
             builder.setContentIntent(PendingIntent.getActivity(app, reminder.idEvent().hashCode(), open,
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         }
-        manager.notify(CHANNEL, reminder.idEvent().hashCode(), builder.build());
+        manager.notify(place ? CHANNEL + ".place" : CHANNEL, reminder.idEvent().hashCode(), builder.build());
     }
 }

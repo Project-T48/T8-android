@@ -55,9 +55,11 @@ public class activityEvent extends activityBase {
 
     private static final String EXTRA_EVENT = "event";
     private static final String EXTRA_RECEIVED = "receivedAt";
+    private static final String EXTRA_GROUP_CREATOR = "idGroupCreator";
     private static final Gson GSON = new Gson();
 
     private modelGroupEvent event;
+    private String idGroupCreator;
     private long clockOffset;
     private LinearLayout content;
     private TextView code;
@@ -72,10 +74,15 @@ public class activityEvent extends activityBase {
                 else snack(getString(R.string.event_location_denied));
             });
 
-    /** The screen of an event just read, with the device's time it arrived (for the server's clock). */
+    /**
+     * The screen of an event just read, with the device's time it arrived (for the server's clock) and the creator of
+     * its group (who may delete it too).
+     */
     @NonNull
-    public static Intent intent(@NonNull Context context, @NonNull String eventJson, long receivedAt) {
-        return new Intent(context, activityEvent.class).putExtra(EXTRA_EVENT, eventJson).putExtra(EXTRA_RECEIVED, receivedAt);
+    public static Intent intent(@NonNull Context context, @NonNull String eventJson, long receivedAt,
+                                @Nullable String idGroupCreator) {
+        return new Intent(context, activityEvent.class).putExtra(EXTRA_EVENT, eventJson).putExtra(EXTRA_RECEIVED, receivedAt)
+                .putExtra(EXTRA_GROUP_CREATOR, idGroupCreator);
     }
 
     @Override
@@ -91,6 +98,7 @@ public class activityEvent extends activityBase {
             return;
         }
         clockOffset = events.clockOffset(event, getIntent().getLongExtra(EXTRA_RECEIVED, System.currentTimeMillis()));
+        idGroupCreator = getIntent().getStringExtra(EXTRA_GROUP_CREATOR);
         content = SurveyViews.page(this);
         show();
     }
@@ -136,7 +144,8 @@ public class activityEvent extends activityBase {
         if (!event.isPast(now)) answerSection();
         presenceSection(author, now);
 
-        if (author) {
+        // its author or the creator of its group deletes it (owner, 2026-11-14)
+        if (EventRules.mayDelete(fonctionUserPreferences.getIdUserCurrent(), event.getIdAuthor(), idGroupCreator)) {
             final Button delete = SurveyViews.quietButton(this, R.string.event_delete);
             delete.setOnClickListener(v -> confirmDelete());
             content.addView(delete, SurveyViews.wide(this, 24));

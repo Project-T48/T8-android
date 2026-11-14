@@ -36,10 +36,12 @@ public class activityEvents extends activityBase {
     private static final String EXTRA_GROUP = "idGroup";
     private static final String EXTRA_NAME = "groupName";
     private static final String EXTRA_ALLOWED = "eventsAllowed";
+    private static final String EXTRA_CREATOR = "idCreator";
 
     private static final Gson GSON = new Gson();
 
     private String idGroup;
+    private String idCreator;
     private LinearLayout list;
     private ProgressBar progress;
     private TextView empty;
@@ -50,13 +52,15 @@ public class activityEvents extends activityBase {
         return new Intent(context, activityEvents.class)
                 .putExtra(EXTRA_GROUP, group.getIdGroup())
                 .putExtra(EXTRA_NAME, group.getName())
-                .putExtra(EXTRA_ALLOWED, group.allows(enumGroupContent.event));
+                .putExtra(EXTRA_ALLOWED, group.allows(enumGroupContent.event))
+                .putExtra(EXTRA_CREATOR, group.getIdUser());
     }
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         idGroup = getIntent().getStringExtra(EXTRA_GROUP);
+        idCreator = getIntent().getStringExtra(EXTRA_CREATOR);
         if (idGroup == null) {
             finish();
             return;
@@ -127,7 +131,7 @@ public class activityEvents extends activityBase {
             card.addView(SurveyViews.text(this, EventTexts.counts(getResources(), event)));
             final String mine = mine(event);
             if (!mine.isEmpty()) card.addView(SurveyViews.text(this, mine));
-            card.setOnClickListener(v -> startActivity(activityEvent.intent(this, GSON.toJson(event), receivedAt)));
+            card.setOnClickListener(v -> startActivity(activityEvent.intent(this, GSON.toJson(event), receivedAt, idCreator)));
             list.addView(card, SurveyViews.wide(this, 8));
         }
     }

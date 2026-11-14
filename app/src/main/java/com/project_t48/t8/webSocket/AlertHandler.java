@@ -34,7 +34,8 @@ import java.util.Set;
  *       profils connus, et les durées d'affichage retenues sont oubliées ;</li>
  *   <li>{@code rightsChange} (forte) : le compte relit ses droits sur HiF, puis l'écran du profil se réécrit ;</li>
  *   <li>{@code eventReminder} (weak): an event the account answered starts soon, shown as a notification
- *       (HiF APRES-TESTS.md §1).</li>
+ *       (HiF APRES-TESTS.md §1) ;</li>
+ *   <li>{@code eventPlace} (weak): the account waited for a place in an event and now has it, likewise.</li>
  * </ul>
  */
 public final class AlertHandler {
@@ -76,6 +77,7 @@ public final class AlertHandler {
                 });
             }
             case eventReminder -> com.project_t48.t8.event.EventNotifications.show(context, alerts.eventReminder(alert, keys));
+            case eventPlace -> com.project_t48.t8.event.EventNotifications.showPlace(context, alerts.eventPlace(alert, keys));
         }
     }
 

@@ -50,6 +50,8 @@ public class activitySurveyCreate extends activityBase {
     private EditText title;
     private RadioGroup visibility;
     private NumberPicker days;
+    private EditText places;
+    private android.widget.TextView placesCost;
     private LinearLayout questions;
     private Button send;
     private int maxDays;
@@ -98,6 +100,31 @@ public class activitySurveyCreate extends activityBase {
         days.setEnabled(maxDays >= 1);
         page.addView(days);
 
+        // the places: the participants the creator pays for (HiF APRES-TESTS.md §10)
+        page.addView(SurveyViews.heading(this, getString(R.string.survey_create_places_label)));
+        places = new EditText(this);
+        places.setInputType(InputType.TYPE_CLASS_NUMBER);
+        places.setText("10");
+        places.setMinHeight(SurveyViews.dp(this, 48));
+        page.addView(places);
+        placesCost = SurveyViews.text(this, "");
+        page.addView(placesCost);
+        places.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                showPlacesCost();
+            }
+        });
+        showPlacesCost();
+
         page.addView(SurveyViews.heading(this, getString(R.string.survey_create_questions_label)));
         questions = SurveyViews.column(this);
         page.addView(questions);
@@ -111,6 +138,15 @@ public class activitySurveyCreate extends activityBase {
         page.addView(send, SurveyViews.wide(this, 16));
 
         addQuestion();
+    }
+
+    /** About what the places cost, from the cost of one that HiF gave; the rule alone when it did not. */
+    private void showPlacesCost() {
+        final double cost = com.project_t48.t8.fonction.PointCosts.places(fonctionUserPreferences.getCircleRights(),
+                SurveyRules.placesOf(places.getText()));
+        placesCost.setText(cost >= 0
+                ? getString(R.string.survey_create_places_cost, com.project_t48.t8.fonction.PointsText.number(getResources(), cost))
+                : getString(R.string.survey_create_places_rule));
     }
 
     private void addChoice(@NonNull RadioGroup group, int text, @NonNull enumSurveyResults value, boolean checked) {
@@ -153,7 +189,9 @@ public class activitySurveyCreate extends activityBase {
             newPages.add(editor.newPage.isChecked());
         }
         SurveyRules.paginate(built, newPages);
-        final int problem = SurveyRules.problemOf(title.getText().toString(), built, days.getValue(), maxDays);
+        int problem = SurveyRules.problemOf(title.getText().toString(), built, days.getValue(), maxDays);
+        final int placeCount = SurveyRules.placesOf(places.getText());
+        if (problem == 0) problem = SurveyRules.placesProblem(placeCount);
         if (problem != 0) {
             fonctionSnackBarService.make(this, getString(problem), Snackbar.LENGTH_LONG).show();
             return;
@@ -161,6 +199,7 @@ public class activitySurveyCreate extends activityBase {
         final modelSurvey survey = new modelSurvey();
         survey.setTitle(title.getText().toString().strip());
         survey.setQuestions(built);
+        survey.setPlaces(placeCount);
         final View checked = visibility.findViewById(visibility.getCheckedRadioButtonId());
         survey.setResults(checked != null && checked.getTag() instanceof enumSurveyResults chosen
                 ? chosen : enumSurveyResults.afterAnswer);

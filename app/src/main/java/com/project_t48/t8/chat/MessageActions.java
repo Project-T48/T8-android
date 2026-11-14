@@ -126,7 +126,9 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
 
                         @Override
                         public void onFailure(@Nullable String raison) {
-                            showError(R.string.error_chat_other, Snackbar.LENGTH_SHORT);
+                            // not enough spendable points (HiF APRES-TESTS.md §10): nothing was given
+                            showError("points".equals(raison) ? R.string.vote_refused_points : R.string.error_chat_other,
+                                    Snackbar.LENGTH_LONG);
                         }
                     });
 

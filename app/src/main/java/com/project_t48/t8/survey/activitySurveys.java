@@ -138,8 +138,9 @@ public class activitySurveys extends activityBase {
         final StringBuilder state = new StringBuilder(survey.isClosed(now)
                 ? getString(R.string.survey_state_closed)
                 : getString(R.string.survey_state_open, SurveyViews.date(survey.getClosesAt())));
-        state.append(" · ").append(getResources().getQuantityString(R.plurals.survey_answers,
-                survey.getAnswerCount(), survey.getAnswerCount()));
+        state.append(" · ").append(survey.getPlaces() > 0
+                ? getString(R.string.survey_places_taken, survey.getAnswerCount(), survey.getPlaces())
+                : getResources().getQuantityString(R.plurals.survey_answers, survey.getAnswerCount(), survey.getAnswerCount()));
         if (survey.isAnswered()) state.append(" · ").append(getString(R.string.survey_state_answered));
         return state.toString();
     }

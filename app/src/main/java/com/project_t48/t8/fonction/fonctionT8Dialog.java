@@ -468,6 +468,12 @@ public class fonctionT8Dialog extends AppCompatActivity {
                     circleAccept ? R.string.report_dialog_confirm_user : R.string.report_dialog_refused_user,
                     info.getUserInfo().getName(), info.getUserInfo().getIdUser()));
         }
+        // a report is a purchase (HiF APRES-TESTS.md §10): its cost for this account, when HiF gave it
+        final double reportCost = PointCosts.of(fonctionUserPreferences.getCircleRights(), PointCosts.report(nameOfModule));
+        if (reportCost >= 0) {
+            warningReport.setText(context.getString(R.string.report_dialog_warning_cost,
+                    PointsText.number(context.getResources(), reportCost)));
+        }
         if (circleAccept) {
             final AlertDialog dialog = alertDialog;
             send.setOnClickListener(v -> {
@@ -484,6 +490,10 @@ public class fonctionT8Dialog extends AppCompatActivity {
                                 // dans les deux cas de refus, avant que le message soit lu
                                 if ("reportExist".equals(reportRequest)) {
                                     warningReport.setText(R.string.report_dialog_already_content);
+                                    warningReport.startAnimation(Motion.load(context, R.anim.vibration_text));
+                                    customView.startAnimation(Motion.load(context, R.anim.vibration_ecran));
+                                } else if ("points".equals(reportRequest)) {
+                                    warningReport.setText(R.string.report_dialog_refused_points);
                                     warningReport.startAnimation(Motion.load(context, R.anim.vibration_text));
                                     customView.startAnimation(Motion.load(context, R.anim.vibration_ecran));
                                 } else if ("userDate".equals(reportRequest)) {

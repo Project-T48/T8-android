@@ -171,4 +171,15 @@ public class SurveyRulesTest {
         // a survey of an older HiF: one page
         assertEquals("[0, 0]", java.util.Arrays.toString(SurveyRules.pageIndexes(List.of(text("x"), text("y")))));
     }
+
+    @Test
+    public void placesAreANumberFromOneToTenThousand() {
+        assertEquals(12, SurveyRules.placesOf(" 12 "));
+        assertEquals(0, SurveyRules.placesOf("douze"));
+        assertEquals(R.string.survey_problem_places, SurveyRules.placesProblem(0));
+        assertEquals(R.string.survey_problem_places, SurveyRules.placesProblem(10_001));
+        assertEquals(0, SurveyRules.placesProblem(10));
+        assertEquals(R.string.survey_refused_full, SurveyRules.refusalOf("full"));
+        assertEquals(R.string.survey_refused_points, SurveyRules.refusalOf("points"));
+    }
 }

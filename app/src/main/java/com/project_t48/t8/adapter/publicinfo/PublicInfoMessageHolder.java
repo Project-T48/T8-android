@@ -14,6 +14,7 @@ import com.project_t48.t8.databinding.ItemPublicMessageBinding;
 import com.project_t48.t8.databinding.SendMessageDivBinding;
 import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.model.modelPublicInfo;
 import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.enums.enumWs;
@@ -140,7 +141,15 @@ final class PublicInfoMessageHolder extends PublicInfoHolder {
             views.voteMessage.setText(R.string.vote_disabled_friend_true_request);
             views.friendPlusForMediaContent.setEnabled(false);
         } else {
-            views.voteMessage.setText(R.string.vote_enabled);
+            // a vote costs the voter (HiF APRES-TESTS.md §10): said on the button when HiF gave the cost
+            final double cost = com.project_t48.t8.fonction.PointCosts.of(
+                    fonctionUserPreferences.getCircleRights(), com.project_t48.t8.fonction.PointCosts.VOTE);
+            if (cost >= 0) {
+                views.voteMessage.setText(itemView.getContext().getString(R.string.vote_enabled_cost,
+                        com.project_t48.t8.fonction.PointsText.number(itemView.getContext().getResources(), cost)));
+            } else {
+                views.voteMessage.setText(R.string.vote_enabled);
+            }
             views.friendPlusForMediaContent.setEnabled(true);
             views.friendPlusForMediaContent.setOnClickListener(v -> {
                 if (listener != null) listener.onActionMessage(info, enumWs.notificationPointMessageAddWs);

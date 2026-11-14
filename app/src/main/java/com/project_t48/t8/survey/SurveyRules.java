@@ -109,6 +109,24 @@ public final class SurveyRules {
         return 0;
     }
 
+    /** As HiF: the places a survey may buy, at most (the spendable points are the real limit). */
+    public static final int MAX_PLACES = 10_000;
+
+    /** What is wrong with the places asked for, or 0. */
+    @StringRes
+    public static int placesProblem(int places) {
+        return places < 1 || places > MAX_PLACES ? R.string.survey_problem_places : 0;
+    }
+
+    /** The places typed, or 0 when it is not a number. */
+    public static int placesOf(@Nullable CharSequence typed) {
+        try {
+            return typed == null ? 0 : Integer.parseInt(typed.toString().strip());
+        } catch (NumberFormatException notANumber) {
+            return 0;
+        }
+    }
+
     // ------------------------------------------------------------------ answers
 
     /** Does this answer answer its question, as its kind wants? */
@@ -224,6 +242,9 @@ public final class SurveyRules {
             case surveys.REASON_ANSWERED -> R.string.survey_refused_answered;
             case surveys.REASON_HIDDEN -> R.string.survey_results_hidden;
             case surveys.REASON_REFUSED -> R.string.survey_refused_close;
+            case surveys.REASON_POINTS -> R.string.survey_refused_points;
+            case surveys.REASON_PLACES -> R.string.survey_problem_places;
+            case surveys.REASON_FULL -> R.string.survey_refused_full;
             default -> 0;
         };
     }

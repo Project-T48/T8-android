@@ -409,6 +409,8 @@
         voter ce message</string>
 
     <string name="vote_enabled">Voter pour ce message</string>
+    <string name="vote_enabled_cost">Voter pour ce message (vous coûte %1$s points)</string>
+    <string name="vote_refused_points">Pas assez de points dépensables pour voter : un vote coûte 1 point divisé par le poids de votre cercle.</string>
 
     <string name="quite_groupe_title">Quitter le groupe </string>
     <!-- La confirmation pour quitter un groupe : %1$s est le nom du groupe -->
@@ -558,6 +560,8 @@
         signalement vous coute 10 points , de plus vous ne pouvez pas signalez un membre
         possedant un cercle superieur au votre .</string>
     <string name="report_dialog_validate">validez l\'ordre</string>
+    <string name="report_dialog_warning_cost">Attention, tout signalement est public (ici pas de délation anonyme). Ce signalement vous coûte %1$s points, pris dans vos points dépensables. Vous ne pouvez pas signaler un membre d\'un cercle supérieur au vôtre.</string>
+    <string name="report_dialog_refused_points">Pas assez de points dépensables pour ce signalement.</string>
     <string name="report_dialog_confirm_group">Vous vous aprétez a signaler le groupe %1$s possédant comme id %2$s
         appartenant a l\'utilisateur %3$s possédant comme id %4$s</string>
     <string name="report_dialog_refused_group">signalement impossible , ce group appartient a un utilisateur qui
@@ -747,6 +751,13 @@
     <string name="survey_refused_closed">Cette enquête est close.</string>
     <string name="survey_refused_answered">Vous avez déjà répondu : une réponse est définitive.</string>
     <string name="survey_results_hidden">Les résultats ne sont pas visibles pour vous.</string>
+    <string name="survey_refused_points">Pas assez de points dépensables pour ces places.</string>
+    <string name="survey_refused_full">Toutes les places de cette enquête sont prises : elle est close.</string>
+    <string name="survey_problem_places">Choisissez de 1 à 10 000 places.</string>
+    <string name="survey_create_places_label">Places (participants que vous payez, 1 point chacune divisé par le poids de votre cercle)</string>
+    <string name="survey_create_places_cost">Coût : environ %1$s points, pris dans vos points dépensables. Les places vides à la clôture sont perdues.</string>
+    <string name="survey_create_places_rule">Chaque place coûte 1 point divisé par le poids de votre cercle. Les places vides à la clôture sont perdues.</string>
+    <string name="survey_places_taken">%1$d / %2$d places prises</string>
     <string name="survey_refused_close">Seul l\'auteur peut clore l\'enquête, tant qu\'elle est ouverte.</string>
     <string name="survey_anonymous_note">Anonyme : personne ne peut savoir ce que vous avez répondu.</string>
     <string name="survey_close_now">Clore maintenant</string>

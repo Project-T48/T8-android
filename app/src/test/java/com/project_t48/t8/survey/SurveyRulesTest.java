@@ -141,4 +141,34 @@ public class SurveyRulesTest {
         assertEquals("2 (67 %)", SurveyTexts.share(2, 3));
         assertEquals("0 (0 %)", SurveyTexts.share(0, 0));
     }
+
+    private static modelSurveyQuestion text(String label) {
+        final modelSurveyQuestion question = new modelSurveyQuestion();
+        question.setType(enumSurveyQuestionType.text);
+        question.setLabel(label);
+        return question;
+    }
+
+    @Test
+    public void pagesStartWhereTheAuthorAsked() {
+        final List<modelSurveyQuestion> questions = List.of(text("a"), text("b"), text("c"), text("d"));
+        // a new page asked on the first question is ignored: it always opens page 1
+        SurveyRules.paginate(questions, List.of(true, false, true, true));
+        assertEquals(List.of(1, 1, 2, 3), questions.stream().map(modelSurveyQuestion::getPage).toList());
+        assertEquals("[0, 0, 1, 2]", java.util.Arrays.toString(SurveyRules.pageIndexes(questions)));
+    }
+
+    @Test
+    public void aPageIsCheckedBeforeTheNextOne() {
+        final List<modelSurveyQuestion> questions = List.of(text("a"), text("b"), text("c"));
+        SurveyRules.paginate(questions, List.of(false, false, true));
+        final modelSurveyAnswer done = new modelSurveyAnswer();
+        done.setText("yes");
+        final modelSurveyAnswer empty = new modelSurveyAnswer();
+        assertEquals(1, SurveyRules.firstIncompleteOn(questions, List.of(done, empty, empty), 0));
+        assertEquals(-1, SurveyRules.firstIncompleteOn(questions, List.of(done, done, empty), 0));
+        assertEquals(2, SurveyRules.firstIncompleteOn(questions, List.of(done, done, empty), 1));
+        // a survey of an older HiF: one page
+        assertEquals("[0, 0]", java.util.Arrays.toString(SurveyRules.pageIndexes(List.of(text("x"), text("y")))));
+    }
 }

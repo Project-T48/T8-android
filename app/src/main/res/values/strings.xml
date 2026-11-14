@@ -725,6 +725,10 @@
     <string name="survey_create_scale_from">De</string>
     <string name="survey_create_scale_to">à</string>
     <string name="survey_create_remove_question">Retirer cette question</string>
+    <string name="survey_create_new_page">Commencer une nouvelle page avec cette question</string>
+    <string name="survey_page_of">Page %1$d sur %2$d</string>
+    <string name="survey_page_previous">Page précédente</string>
+    <string name="survey_page_next">Page suivante</string>
     <string name="survey_type_single">Choix unique</string>
     <string name="survey_type_multiple">Choix multiple</string>
     <string name="survey_type_scale">Échelle</string>

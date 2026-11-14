@@ -140,12 +140,19 @@ public class activitySurveyCreate extends activityBase {
     private void renumber() {
         for (int i = 0; i < editors.size(); i++) {
             editors.get(i).number.setText(getString(R.string.survey_create_question_number, i + 1));
+            // the first question always opens the first page
+            editors.get(i).newPage.setVisibility(i == 0 ? View.GONE : View.VISIBLE);
         }
     }
 
     private void send() {
         final List<modelSurveyQuestion> built = new ArrayList<>();
-        for (QuestionEditor editor : editors) built.add(editor.build());
+        final List<Boolean> newPages = new ArrayList<>();
+        for (QuestionEditor editor : editors) {
+            built.add(editor.build());
+            newPages.add(editor.newPage.isChecked());
+        }
+        SurveyRules.paginate(built, newPages);
         final int problem = SurveyRules.problemOf(title.getText().toString(), built, days.getValue(), maxDays);
         if (problem != 0) {
             fonctionSnackBarService.make(this, getString(problem), Snackbar.LENGTH_LONG).show();
@@ -184,6 +191,7 @@ public class activitySurveyCreate extends activityBase {
 
         final LinearLayout root;
         final android.widget.TextView number;
+        final android.widget.CheckBox newPage;
         final Spinner type;
         final EditText label;
         final EditText options;
@@ -199,6 +207,11 @@ public class activitySurveyCreate extends activityBase {
 
             number = SurveyViews.heading(context, "");
             root.addView(number);
+
+            newPage = new android.widget.CheckBox(context);
+            newPage.setText(R.string.survey_create_new_page);
+            newPage.setMinHeight(SurveyViews.dp(context, 48));
+            root.addView(newPage);
 
             type = new Spinner(context);
             final String[] names = new String[TYPES.length];

@@ -55,6 +55,13 @@ public class activitySurvey extends activityBase {
     private LinearLayout page;
     private LinearLayout body;
     private final List<modelSurveyAnswer> answers = new ArrayList<>();
+    /** The questions of each page, all drawn once: going back and forth keeps what was chosen. */
+    private final List<LinearLayout> pages = new ArrayList<>();
+    private int shownPage;
+    private TextView pageLabel;
+    private Button previous;
+    private Button next;
+    private Button send;
 
     /** @param surveyJson the survey as the list received it (T6 {@code modelSurvey}, in JSON) */
     @NonNull
@@ -119,28 +126,68 @@ public class activitySurvey extends activityBase {
 
     private void drawQuestions() {
         answers.clear();
+        pages.clear();
         final List<modelSurveyQuestion> questions = survey.getQuestions();
+        final int[] pageOf = SurveyRules.pageIndexes(questions);
+        final int pageCount = questions.isEmpty() ? 1 : pageOf[pageOf.length - 1] + 1;
+        for (int p = 0; p < pageCount; p++) {
+            final LinearLayout column = SurveyViews.column(this);
+            pages.add(column);
+            body.addView(column);
+        }
         for (int i = 0; i < questions.size(); i++) {
             final modelSurveyQuestion question = questions.get(i);
             final modelSurveyAnswer answer = new modelSurveyAnswer();
             answers.add(answer);
-            body.addView(SurveyViews.heading(this, getString(R.string.survey_create_question_number, i + 1)
+            final LinearLayout column = pages.get(pageOf[i]);
+            column.addView(SurveyViews.heading(this, getString(R.string.survey_create_question_number, i + 1)
                     + " · " + question.getLabel()));
             switch (question.getType()) {
-                case single -> body.addView(single(question, answer));
-                case multiple -> body.addView(multiple(question, answer));
-                case scale -> body.addView(scale(question, answer));
-                case text -> body.addView(text(answer));
-                case ranking -> body.addView(ranking(question, answer));
+                case single -> column.addView(single(question, answer));
+                case multiple -> column.addView(multiple(question, answer));
+                case scale -> column.addView(scale(question, answer));
+                case text -> column.addView(text(answer));
+                case ranking -> column.addView(ranking(question, answer));
             }
         }
         if (survey.getAnswerCost() > 0) {
             body.addView(SurveyViews.text(this, getString(R.string.survey_answer_cost, survey.getAnswerCost())),
                     SurveyViews.wide(this, 12));
         }
-        final Button send = SurveyViews.button(this, R.string.survey_answer_send);
+        pageLabel = SurveyViews.text(this, "");
+        body.addView(pageLabel, SurveyViews.wide(this, 12));
+        previous = SurveyViews.quietButton(this, R.string.survey_page_previous);
+        previous.setOnClickListener(v -> showPage(shownPage - 1));
+        body.addView(previous, SurveyViews.wide(this, 8));
+        next = SurveyViews.button(this, R.string.survey_page_next);
+        next.setOnClickListener(v -> {
+            final int missing = SurveyRules.firstIncompleteOn(survey.getQuestions(), answers, shownPage);
+            if (missing >= 0) {
+                fonctionSnackBarService.make(this, getString(R.string.survey_answer_incomplete, missing + 1),
+                        Snackbar.LENGTH_LONG).show();
+                return;
+            }
+            showPage(shownPage + 1);
+        });
+        body.addView(next, SurveyViews.wide(this, 8));
+        send = SurveyViews.button(this, R.string.survey_answer_send);
         send.setOnClickListener(v -> confirmAnswer(send));
         body.addView(send, SurveyViews.wide(this, 16));
+        showPage(0);
+    }
+
+    /** Shows one page of questions, and the buttons that lead from it. */
+    private void showPage(int index) {
+        if (pages.isEmpty()) return;
+        shownPage = Math.max(0, Math.min(index, pages.size() - 1));
+        for (int p = 0; p < pages.size(); p++) pages.get(p).setVisibility(p == shownPage ? View.VISIBLE : View.GONE);
+        final boolean last = shownPage == pages.size() - 1;
+        pageLabel.setVisibility(pages.size() > 1 ? View.VISIBLE : View.GONE);
+        pageLabel.setText(getString(R.string.survey_page_of, shownPage + 1, pages.size()));
+        previous.setVisibility(shownPage > 0 ? View.VISIBLE : View.GONE);
+        next.setVisibility(last ? View.GONE : View.VISIBLE);
+        send.setVisibility(last ? View.VISIBLE : View.GONE);
+        if (page.getParent() instanceof android.widget.ScrollView scroll) scroll.scrollTo(0, 0);
     }
 
     @NonNull
@@ -273,6 +320,7 @@ public class activitySurvey extends activityBase {
     private void confirmAnswer(@NonNull Button send) {
         final int missing = SurveyRules.firstIncomplete(survey.getQuestions(), answers);
         if (missing >= 0) {
+            showPage(SurveyRules.pageIndexes(survey.getQuestions())[missing]);
             fonctionSnackBarService.make(this, getString(R.string.survey_answer_incomplete, missing + 1),
                     Snackbar.LENGTH_LONG).show();
             return;

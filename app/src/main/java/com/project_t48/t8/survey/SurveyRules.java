@@ -133,6 +133,47 @@ public final class SurveyRules {
         return -1;
     }
 
+    // ------------------------------------------------------------------ pages
+
+    /**
+     * Gives each question its page (HiF 2.0.0-beta-18): the first on page 1, and a new page wherever the author asked
+     * for one.
+     *
+     * @param newPage for each question, whether a new page starts with it (ignored for the first)
+     */
+    public static void paginate(@NonNull List<modelSurveyQuestion> questions, @NonNull List<Boolean> newPage) {
+        int page = 1;
+        for (int i = 0; i < questions.size(); i++) {
+            if (i > 0 && i < newPage.size() && Boolean.TRUE.equals(newPage.get(i))) page++;
+            questions.get(i).setPage(page);
+        }
+    }
+
+    /**
+     * The page of each question, from 0, as the screen shows them: a new page wherever the page number changes (a
+     * survey from an older HiF has one page).
+     */
+    @NonNull
+    public static int[] pageIndexes(@NonNull List<modelSurveyQuestion> questions) {
+        final int[] indexes = new int[questions.size()];
+        int current = 0;
+        for (int i = 1; i < questions.size(); i++) {
+            if (questions.get(i).getPage() != questions.get(i - 1).getPage()) current++;
+            indexes[i] = current;
+        }
+        return indexes;
+    }
+
+    /** The first question of this page (0-based) left unanswered, or -1. */
+    public static int firstIncompleteOn(@NonNull List<modelSurveyQuestion> questions,
+                                        @NonNull List<modelSurveyAnswer> answers, int page) {
+        final int[] pages = pageIndexes(questions);
+        for (int i = 0; i < questions.size(); i++) {
+            if (pages[i] == page && (i >= answers.size() || !complete(questions.get(i), answers.get(i)))) return i;
+        }
+        return -1;
+    }
+
     /** The order of a ranking with one option moved one place up ({@code delta} -1) or down (+1). */
     @NonNull
     public static List<Integer> moved(@NonNull List<Integer> order, int position, int delta) {

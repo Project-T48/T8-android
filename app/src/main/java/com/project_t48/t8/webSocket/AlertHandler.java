@@ -36,6 +36,8 @@ import java.util.Set;
  *   <li>{@code eventReminder} (weak): an event the account answered starts soon, shown as a notification
  *       (HiF APRES-TESTS.md §1) ;</li>
  *   <li>{@code eventPlace} (weak): the account waited for a place in an event and now has it, likewise.</li>
+ *   <li>{@code position} (weak): a member of a group shares their position, moves or stops; the map of the
+ *   group follows (HiF beta-33).</li>
  * </ul>
  */
 public final class AlertHandler {
@@ -78,6 +80,8 @@ public final class AlertHandler {
             }
             case eventReminder -> com.project_t48.t8.event.EventNotifications.show(context, alerts.eventReminder(alert, keys));
             case eventPlace -> com.project_t48.t8.event.EventNotifications.showPlace(context, alerts.eventPlace(alert, keys));
+            // a member of a group shares, moves or stops (HiF beta-33): the open map of the group follows
+            case position -> com.project_t48.t8.position.SharedPositionsCache.apply(alerts.position(alert, keys));
         }
     }
 

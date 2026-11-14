@@ -165,6 +165,7 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         views.buttonSurveysGroup.setOnClickListener(null);
         views.buttonEventsGroup.setOnClickListener(null);
         views.buttonPlaceGroup.setOnClickListener(null);
+        views.buttonPositionsGroup.setOnClickListener(null);
 
         // the surveys (HiF APRES-TESTS.md §2): of a group of the visitor's, or of a public group, which anyone reads
         final boolean surveys = access.isKnown() || group.getTypeGroup() == enumTypeGroup.Public;
@@ -186,6 +187,15 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         if (creator) {
             views.buttonPlaceGroup.setOnClickListener(view ->
                     com.project_t48.t8.groupsearch.GroupPlaceDialog.show(context, group.getIdGroup()));
+        }
+        // the positions shared in the group (§1): seen and shared by its members, where the group and the HiF allow it
+        final boolean positions = access.isKnown() && group.allows(com.projectt48.T6.enums.enumGroupContent.location)
+                && com.project_t48.t8.fonction.InstanceContents.mapOffered(context);
+        Views.setVisible(views.buttonPositionsGroup, positions);
+        if (positions) {
+            views.buttonPositionsGroup.setOnClickListener(view -> context.startActivity(
+                    com.project_t48.t8.map.activityMap.groupPositions(context, group.getIdGroup(),
+                            group.getName() == null ? "" : group.getName())));
         }
 
         Views.setVisible(views.buttonRequestGroup, access.canRequest());

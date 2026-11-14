@@ -5,7 +5,7 @@ plugins {
 // ==========================================
 // CENTRALISATION DES VERSIONS DES DÉPENDANCES
 // ==========================================
-def t7Version = '1.0.18'
+def t7Version = '1.0.19'
 def okhttpVersion = '5.5.1'
 def appcompatVersion = '1.8.0'
 def viewpager2Version = '1.1.0'
@@ -40,8 +40,8 @@ android {
         applicationId 'com.project_t48.t8.main_class'
         minSdk 29
         targetSdk 37
-        versionCode 54
-        versionName '0.4.2-beta38'
+        versionCode 55
+        versionName '0.4.2-beta39'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         vectorDrawables.useSupportLibrary = true
     }

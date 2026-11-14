@@ -25,7 +25,14 @@ import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.InstanceContents;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.T8Context;
+import com.project_t48.t8.position.PositionRules;
+import com.project_t48.t8.position.PositionShareDialog;
+import com.project_t48.t8.position.SharedPositionsCache;
+import com.project_t48.t8.session.UserDirectory;
 import com.project_t48.t8.survey.SurveyViews;
+import com.projectt48.T6.model.modelSharedPosition;
+import com.projectt48.T6.model.modelUserWs;
 import com.projectt48.T6.model.modelMapZone;
 import com.projectt48.T7.api.maps;
 import com.projectt48.T7.records.result;
@@ -45,7 +52,10 @@ import org.maplibre.android.style.layers.SymbolLayer;
 import org.maplibre.android.style.sources.GeoJsonSource;
 import org.maplibre.geojson.Feature;
 
+import android.text.format.DateFormat;
+
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -56,8 +66,9 @@ import okhttp3.ResponseBody;
 
 /**
  * The map (HiF APRES-TESTS.md §1): MapLibre draws the vector tiles, the style and the labels HiF serves itself — T8
- * calls no outside service — with the points it is given (the groups around the user, the events of a group). The
- * attributions HiF gives are always shown. A tap on a point says what it is.
+ * calls no outside service — with the points it is given (the groups around the user, the events of a group), or the
+ * positions shared in a group, kept up to date as the members move ({@link #groupPositions}). The attributions HiF
+ * gives are always shown. A tap on a point says what it is.
  */
 public class activityMap extends activityBase {
 
@@ -66,6 +77,7 @@ public class activityMap extends activityBase {
     private static final String EXTRA_LATITUDE = "latitude";
     private static final String EXTRA_LONGITUDE = "longitude";
     private static final String EXTRA_RADIUS = "radius";
+    private static final String EXTRA_GROUP = "idGroup";
 
     private static final String SOURCE = "t8-points";
     private static final String CIRCLES = "t8-points-circles";
@@ -80,6 +92,15 @@ public class activityMap extends activityBase {
     private TextView status;
     private TextView attribution;
     private List<MapPoint> points = new ArrayList<>();
+    /** The group whose shared positions are shown, or {@code null} for fixed points. */
+    private String idGroup;
+    private GeoJsonSource source;
+    private MapLibreMap shownMap;
+    private modelMapZone shownZone;
+    private boolean placedOnPoints;
+    private final SharedPositionsCache.Listener positionsChanged = changed -> {
+        if (changed.equals(idGroup)) runOnUiThread(this::refreshPositions);
+    };
 
     /**
      * The map with these points.
@@ -97,6 +118,15 @@ public class activityMap extends activityBase {
                 .putExtra(EXTRA_RADIUS, radiusKm);
     }
 
+    /** The positions shared in a group, kept up to date, with « share my position » (HiF APRES-TESTS.md §1). */
+    @NonNull
+    public static Intent groupPositions(@NonNull Context context, @NonNull String idGroup, @NonNull String groupName) {
+        return new Intent(context, activityMap.class)
+                .putExtra(EXTRA_TITLE, groupName)
+                .putExtra(EXTRA_POINTS, "[]")
+                .putExtra(EXTRA_GROUP, idGroup);
+    }
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -111,6 +141,8 @@ public class activityMap extends activityBase {
         }
         final String title = getIntent().getStringExtra(EXTRA_TITLE);
         setTitle(title == null ? getString(R.string.map_title) : title);
+        idGroup = getIntent().getStringExtra(EXTRA_GROUP);
+        if (idGroup != null) points = positionPoints();
 
         final FrameLayout root = new FrameLayout(this);
         mapView = new MapView(this);
@@ -130,6 +162,14 @@ public class activityMap extends activityBase {
         attribution.setPadding(padding / 2, padding / 4, padding / 2, padding / 4);
         root.addView(attribution, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END));
+        if (idGroup != null) {
+            final android.widget.Button share = SurveyViews.button(this, R.string.position_share);
+            share.setOnClickListener(v -> PositionShareDialog.show(this, idGroup, title == null ? "" : title));
+            final FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
+            corner.setMargins(padding, padding, padding, padding * 3);
+            root.addView(share, corner);
+        }
         setContentView(root);
 
         mapView.onCreate(savedInstanceState);
@@ -139,9 +179,14 @@ public class activityMap extends activityBase {
     private void ready(@NonNull MapLibreMap map) {
         final String idUser = fonctionUserPreferences.getIdUserCurrent();
         final Context app = getApplicationContext();
+        final String group = idGroup;
         worker.execute(() -> {
             final result<modelMapZone> zone = t8Client.get(app).maps().zone(idUser);
             final String style = fetchStyle(app);
+            if (group != null) {
+                final result<List<modelSharedPosition>> shared = t8Client.get(app).positions().ofGroup(idUser, group);
+                if (shared.successful() && shared.value() != null) SharedPositionsCache.replace(group, shared.value());
+            }
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (!zone.successful() && InstanceContents.REASON_DISABLED.equals(zone.reason())) {
@@ -178,15 +223,20 @@ public class activityMap extends activityBase {
         } else {
             status.setVisibility(View.GONE);
         }
+        shownMap = map;
+        shownZone = zone;
+        if (idGroup != null) points = positionPoints();
         map.setStyle(new Style.Builder().fromJson(style), loaded -> {
             addPoints(loaded);
             place(map, zone);
+            if (idGroup != null) refreshPositions();
             map.addOnMapClickListener(point -> tapped(map, point));
         });
     }
 
     private void addPoints(@NonNull Style style) {
-        style.addSource(new GeoJsonSource(SOURCE, MapRules.featureCollection(points)));
+        source = new GeoJsonSource(SOURCE, MapRules.featureCollection(points));
+        style.addSource(source);
         final int accent = ContextCompat.getColor(this, R.color.color_Blue_Light);
         style.addLayer(new CircleLayer(CIRCLES, SOURCE).withProperties(
                 PropertyFactory.circleRadius(8f),
@@ -214,6 +264,7 @@ public class activityMap extends activityBase {
         for (MapPoint point : points) {
             if (MapRules.onEarth(point.latitude, point.longitude)) placed.add(new LatLng(point.latitude, point.longitude));
         }
+        placedOnPoints = !placed.isEmpty();
         if (placed.size() >= 2) {
             map.moveCamera(CameraUpdateFactory.newLatLngBounds(new LatLngBounds.Builder().includes(placed).build(),
                     SurveyViews.dp(this, 48)));
@@ -238,6 +289,39 @@ public class activityMap extends activityBase {
         return true;
     }
 
+    // ------------------------------------------------------------------ the shared positions of a group
+
+    /** The positions of the group as points: the member's name, and until when it is shown. */
+    @NonNull
+    private List<MapPoint> positionPoints() {
+        final UserDirectory users = T8Context.session().users();
+        final List<String> unknown = new ArrayList<>();
+        final List<MapPoint> found = PositionRules.points(SharedPositionsCache.of(idGroup, System.currentTimeMillis()),
+                id -> {
+                    final modelUserWs user = users.peek(id);
+                    if (user != null && user.getName() != null && !user.getName().isEmpty()) return user.getName();
+                    unknown.add(id);
+                    return "…";
+                },
+                until -> getString(R.string.position_until, DateFormat.getTimeFormat(this).format(new Date(until))));
+        if (!unknown.isEmpty()) users.request(unknown);
+        return found;
+    }
+
+    /** Shows the positions as they are now; the camera goes to them the first time there are some. */
+    private void refreshPositions() {
+        if (idGroup == null || isFinishing() || isDestroyed()) return;
+        points = positionPoints();
+        if (source != null) source.setGeoJson(MapRules.featureCollection(points));
+        if (points.isEmpty()) {
+            status.setText(R.string.position_none);
+            status.setVisibility(View.VISIBLE);
+        } else if (getString(R.string.position_none).contentEquals(status.getText())) {
+            status.setVisibility(View.GONE);
+        }
+        if (!placedOnPoints && !points.isEmpty() && shownMap != null && source != null) place(shownMap, shownZone);
+    }
+
     // ------------------------------------------------------------------ the map view's life
 
     @Override
@@ -250,10 +334,15 @@ public class activityMap extends activityBase {
     protected void onResume() {
         super.onResume();
         mapView.onResume();
+        if (idGroup != null) {
+            SharedPositionsCache.listen(positionsChanged);
+            refreshPositions();
+        }
     }
 
     @Override
     protected void onPause() {
+        SharedPositionsCache.forget(positionsChanged);
         mapView.onPause();
         super.onPause();
     }

@@ -987,5 +987,21 @@
     <string name="event_presence_scan">Scanner le QR de l\'auteur</string>
     <string name="event_presence_or_type">Ou tapez le code qu\'il montre :</string>
     <string name="event_scan_help">Visez le QR que montre l\'auteur de l\'événement.</string>
+    <string name="position_title">Positions du groupe</string>
+    <string name="position_share">Partager ma position</string>
+    <string name="position_once">Une fois</string>
+    <string name="position_follow_15">Suivre pendant 15 min</string>
+    <string name="position_follow_60">Suivre pendant 1 h</string>
+    <string name="position_follow_480">Suivre pendant 8 h</string>
+    <string name="position_stop">Arrêter de partager</string>
+    <string name="position_shared">Position partagée avec les membres du groupe pour une heure.</string>
+    <string name="position_following">Votre position est suivie : la notification permet d\'arrêter à tout moment.</string>
+    <string name="position_until">jusqu\'à %1$s</string>
+    <string name="position_none">Personne ne partage sa position dans ce groupe pour l\'instant.</string>
+    <string name="position_refused_forbidden">Ce groupe n\'accepte pas les positions.</string>
+    <string name="position_notification_channel">Partage de position</string>
+    <string name="position_notification_title">Position partagée</string>
+    <string name="position_notification_text">Avec %1$s jusqu\'à %2$s</string>
+    <string name="position_notification_stop">Arrêter</string>
     <string name="event_scan_other">Ce QR est celui d\'un autre événement.</string>
 </resources>

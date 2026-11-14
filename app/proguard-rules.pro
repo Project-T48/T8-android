@@ -33,6 +33,8 @@
 # modèles et énumérations de T8 conservés ou transportés en JSON
 -keep class com.project_t48.t8.model.** { *; }
 -keep class com.project_t48.t8.enumClass.** { *; }
+# the points of the map travel in an intent as JSON (Gson)
+-keep class com.project_t48.t8.map.MapPoint { *; }
 
 # modèles et énumérations de T6, partagés avec le serveur
 -keep class com.projectt48.T6.** { *; }

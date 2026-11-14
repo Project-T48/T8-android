@@ -9,9 +9,11 @@ import android.os.Looper;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
@@ -34,6 +36,9 @@ import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.map.MapPoint;
+import com.project_t48.t8.map.MapRules;
+import com.project_t48.t8.map.activityMap;
 import com.project_t48.t8.session.UserDirectory;
 import com.project_t48.t8.survey.SurveyViews;
 import com.projectt48.T6.enums.enumEventAnswer;
@@ -47,9 +52,9 @@ import java.util.List;
 
 /**
  * One event (HiF APRES-TESTS.md §1): when and where, who comes, the answer and the reminder of this account, and the
- * presence. The author with a presence proof shows the code that changes every 10 seconds; a participant types it and
- * sends their precise position (within 250 m, from 30 minutes before the start until the end). The QR code will come
- * with the map library; the code typed by hand stays as a fallback.
+ * presence. The author with a presence proof shows the QR and the code that change every 10 seconds; a participant
+ * scans the QR (or types the code) and sends their precise position (within 250 m, from 30 minutes before the start
+ * until the end).
  */
 public class activityEvent extends activityBase {
 
@@ -57,21 +62,39 @@ public class activityEvent extends activityBase {
     private static final String EXTRA_RECEIVED = "receivedAt";
     private static final String EXTRA_GROUP_CREATOR = "idGroupCreator";
     private static final Gson GSON = new Gson();
+    /** The side of the QR on the screen. */
+    private static final int QR_DP = 240;
 
     private modelGroupEvent event;
     private String idGroupCreator;
     private long clockOffset;
     private LinearLayout content;
+    private ImageView qr;
+    private String qrShown = "";
     private TextView code;
     private TextView codeSeconds;
     private EditText typed;
+    /** The scanned or typed code waiting for the location permission. */
+    private String pendingPayload;
     private final Handler ticker = new Handler(Looper.getMainLooper());
     private final Runnable tick = this::showCode;
 
     private final ActivityResultLauncher<String> locationPermission = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {
-                if (granted) sendPresence();
-                else snack(getString(R.string.event_location_denied));
+                if (granted && pendingPayload != null) sendPresence(pendingPayload);
+                else if (!granted) snack(getString(R.string.event_location_denied));
+            });
+
+    private final ActivityResultLauncher<Intent> scan = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                final Intent data = result.getData();
+                if (result.getResultCode() != RESULT_OK || data == null || event == null) return;
+                final String scanned = data.getStringExtra(activityScanPresence.EXTRA_PAYLOAD);
+                if (!event.getIdEvent().equals(events.scannedEvent(scanned))) {
+                    snack(getString(R.string.event_scan_other));
+                    return;
+                }
+                prove(scanned);
             });
 
     /**
@@ -117,6 +140,8 @@ public class activityEvent extends activityBase {
 
     private void show() {
         ticker.removeCallbacks(tick);
+        qr = null;
+        qrShown = "";
         code = null;
         codeSeconds = null;
         typed = null;
@@ -130,6 +155,13 @@ public class activityEvent extends activityBase {
                 SurveyViews.date(event.getEndsAt()))));
         content.addView(SurveyViews.text(this, getString(R.string.event_where,
                 EventTexts.position(event.getLatitude(), event.getLongitude()))));
+        if (MapRules.onEarth(event.getLatitude(), event.getLongitude())) {
+            final Button onMap = SurveyViews.quietButton(this, R.string.map_show);
+            onMap.setOnClickListener(v -> startActivity(activityMap.intent(this, event.getTitle(),
+                    List.of(new MapPoint(event.getLatitude(), event.getLongitude(), event.getTitle(),
+                            SurveyViews.date(event.getStartsAt()))), 0, 0, 0)));
+            content.addView(onMap, SurveyViews.wide(this, 4));
+        }
         if (!event.getDescription().isEmpty()) {
             content.addView(SurveyViews.text(this, event.getDescription()), SurveyViews.wide(this, 8));
         }
@@ -270,7 +302,14 @@ public class activityEvent extends activityBase {
         if (!event.isPresenceProof()) return;
         content.addView(SurveyViews.heading(this, getString(R.string.event_presence_label)));
         if (author && !event.getPresenceSecret().isEmpty() && !event.isPast(now)) {
-            content.addView(SurveyViews.text(this, getString(R.string.event_presence_code_help)));
+            content.addView(SurveyViews.text(this, getString(R.string.event_presence_qr_help)));
+            qr = new ImageView(this);
+            qr.setContentDescription(getString(R.string.event_presence_label));
+            final int side = SurveyViews.dp(this, QR_DP);
+            final LinearLayout.LayoutParams square = new LinearLayout.LayoutParams(side, side);
+            square.gravity = Gravity.CENTER_HORIZONTAL;
+            square.topMargin = SurveyViews.dp(this, 8);
+            content.addView(qr, square);
             code = SurveyViews.title(this, "");
             code.setTextSize(44);
             code.setLetterSpacing(0.2f);
@@ -283,21 +322,25 @@ public class activityEvent extends activityBase {
             content.addView(SurveyViews.text(this, getString(R.string.event_presence_mine)));
         } else if (!author && EventRules.canProvePresence(event, now)) {
             content.addView(SurveyViews.text(this, getString(R.string.event_presence_help)));
+            final Button scanQr = SurveyViews.button(this, R.string.event_presence_scan);
+            scanQr.setOnClickListener(v -> scan.launch(activityScanPresence.intent(this)));
+            content.addView(scanQr, SurveyViews.wide(this, 8));
+            content.addView(SurveyViews.text(this, getString(R.string.event_presence_or_type)), SurveyViews.wide(this, 12));
             typed = new EditText(this);
             typed.setInputType(InputType.TYPE_CLASS_NUMBER);
             typed.setHint(R.string.event_presence_hint);
             typed.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
             content.addView(typed);
-            final Button here = SurveyViews.button(this, R.string.event_presence_here);
+            final Button here = SurveyViews.quietButton(this, R.string.event_presence_here);
             here.setOnClickListener(v -> {
                 if (!EventRules.isCode(typed.getText())) {
                     typed.setError(getString(R.string.event_presence_hint));
                     return;
                 }
-                if (PreciseLocation.granted(this)) sendPresence();
-                else locationPermission.launch(Manifest.permission.ACCESS_FINE_LOCATION);
+                prove(EventRules.typedPayload(event.getIdEvent(), typed.getText(), System.currentTimeMillis(),
+                        clockOffset));
             });
-            content.addView(here, SurveyViews.wide(this, 8));
+            content.addView(here, SurveyViews.wide(this, 4));
         } else if (!author && !event.isPast(now)) {
             content.addView(SurveyViews.text(this, getString(R.string.event_presence_later)));
         }
@@ -308,14 +351,27 @@ public class activityEvent extends activityBase {
         final long now = System.currentTimeMillis();
         code.setText(EventRules.codeNow(event, now, clockOffset));
         codeSeconds.setText(getString(R.string.event_presence_seconds, EventRules.secondsLeft(now, clockOffset)));
+        if (qr != null) {
+            // drawn again only when the 10-second step changes
+            final String text = events.qr(event, now, clockOffset);
+            if (!text.equals(qrShown)) {
+                qrShown = text;
+                qr.setImageBitmap(text.isEmpty() ? null : PresenceQr.bitmap(text, SurveyViews.dp(this, QR_DP)));
+            }
+        }
         ticker.removeCallbacks(tick);
         ticker.postDelayed(tick, 1000);
     }
 
-    private void sendPresence() {
-        if (typed == null) return;
-        final String payload = EventRules.typedPayload(event.getIdEvent(), typed.getText(), System.currentTimeMillis(),
-                clockOffset);
+    /** Sends this code with the precise position, once the user has allowed it. */
+    private void prove(@NonNull String payload) {
+        pendingPayload = payload;
+        if (PreciseLocation.granted(this)) sendPresence(payload);
+        else locationPermission.launch(Manifest.permission.ACCESS_FINE_LOCATION);
+    }
+
+    private void sendPresence(@NonNull String payload) {
+        pendingPayload = null;
         snack(getString(R.string.event_place_waiting));
         PreciseLocation.current(this, location -> {
             if (isFinishing() || isDestroyed()) return;

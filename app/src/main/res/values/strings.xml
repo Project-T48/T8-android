@@ -975,4 +975,16 @@
     <string name="around_centre_city">Autour de votre ville, %1$d km</string>
     <string name="around_centre_precise">Autour de votre position, %1$d km</string>
     <string name="around_distance">%1$s km</string>
+
+    <!-- the map (MapLibre, tiles served by HiF) and the presence QR (HiF APRES-TESTS.md §1) -->
+    <string name="map_title">Carte</string>
+    <string name="map_show">Voir sur la carte</string>
+    <string name="map_loading">Chargement de la carte…</string>
+    <string name="map_unavailable">La carte de ce serveur est indisponible pour l\'instant.</string>
+    <string name="map_no_tiles">Ce serveur n\'a pas encore de fond de carte : seuls les points sont montrés.</string>
+    <string name="event_presence_qr_help">Les participants scannent ce QR, ou tapent le code dessous : les deux changent toutes les 10 secondes.</string>
+    <string name="event_presence_scan">Scanner le QR de l\'auteur</string>
+    <string name="event_presence_or_type">Ou tapez le code qu\'il montre :</string>
+    <string name="event_scan_help">Visez le QR que montre l\'auteur de l\'événement.</string>
+    <string name="event_scan_other">Ce QR est celui d\'un autre événement.</string>
 </resources>

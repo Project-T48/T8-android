@@ -19,12 +19,16 @@ import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.map.MapPoint;
+import com.project_t48.t8.map.MapRules;
+import com.project_t48.t8.map.activityMap;
 import com.project_t48.t8.survey.SurveyViews;
 import com.projectt48.T6.enums.enumEventAnswer;
 import com.projectt48.T6.enums.enumGroupContent;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelGroupEvent;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -45,6 +49,8 @@ public class activityEvents extends activityBase {
     private LinearLayout list;
     private ProgressBar progress;
     private TextView empty;
+    private Button onMap;
+    private List<modelGroupEvent> shown = new ArrayList<>();
 
     /** The screen of this group's events. */
     @NonNull
@@ -79,6 +85,11 @@ public class activityEvents extends activityBase {
         } else {
             page.addView(SurveyViews.text(this, getString(R.string.event_needs_complex)), SurveyViews.wide(this, 8));
         }
+
+        onMap = SurveyViews.quietButton(this, R.string.map_show);
+        onMap.setVisibility(View.GONE);
+        onMap.setOnClickListener(v -> showMap(name == null ? getString(R.string.map_title) : name));
+        page.addView(onMap, SurveyViews.wide(this, 8));
 
         progress = new ProgressBar(this);
         page.addView(progress, SurveyViews.wide(this, 16));
@@ -117,9 +128,25 @@ public class activityEvents extends activityBase {
         });
     }
 
+    /** The places of the events read last, on the map. */
+    private void showMap(@NonNull String title) {
+        final List<MapPoint> points = new ArrayList<>();
+        for (modelGroupEvent event : shown) {
+            if (MapRules.onEarth(event.getLatitude(), event.getLongitude())) {
+                points.add(new MapPoint(event.getLatitude(), event.getLongitude(), event.getTitle(),
+                        SurveyViews.date(event.getStartsAt())));
+            }
+        }
+        if (points.isEmpty()) return;
+        startActivity(activityMap.intent(this, title, points, 0, 0, 0));
+    }
+
     private void show(@NonNull List<modelGroupEvent> events, long receivedAt) {
         progress.setVisibility(View.GONE);
         list.removeAllViews();
+        shown = events;
+        onMap.setVisibility(events.stream().anyMatch(event -> MapRules.onEarth(event.getLatitude(),
+                event.getLongitude())) ? View.VISIBLE : View.GONE);
         empty.setVisibility(events.isEmpty() ? View.VISIBLE : View.GONE);
         for (modelGroupEvent event : events) {
             final LinearLayout card = SurveyViews.column(this);

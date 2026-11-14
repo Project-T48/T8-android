@@ -30,19 +30,23 @@ import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.map.MapPoint;
+import com.project_t48.t8.map.activityMap;
 import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.survey.SurveyViews;
+import com.projectt48.T6.model.modelAroundCentre;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelGroupAround;
 import com.projectt48.T6.model.modelUserWs;
 import com.projectt48.T7.api.maps;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * « Autour de moi » (HiF APRES-TESTS.md §1): the public and protected groups placed within 5, 20, 50 or 100 km,
  * nearest first. Without the precise position, which the user chooses each time, HiF looks around the city of their
- * IP and forgets the address. The map will show them once its library is in T8; this list stays.
+ * IP and forgets the address. « Voir sur la carte » shows the same groups around the same centre.
  */
 public class activityAround extends activityBase {
 
@@ -51,6 +55,9 @@ public class activityAround extends activityBase {
     private ProgressBar progress;
     private TextView status;
     private LinearLayout results;
+    private Button onMap;
+    /** What the last search found, for the map. */
+    private maps.around found;
     private boolean searching;
 
     private final ActivityResultLauncher<String> locationPermission = registerForActivityResult(
@@ -102,6 +109,10 @@ public class activityAround extends activityBase {
         status = SurveyViews.text(this, "");
         status.setVisibility(View.GONE);
         page.addView(status, SurveyViews.wide(this, 16));
+        onMap = SurveyViews.quietButton(this, R.string.map_show);
+        onMap.setVisibility(View.GONE);
+        onMap.setOnClickListener(view -> showMap());
+        page.addView(onMap, SurveyViews.wide(this, 8));
         results = SurveyViews.column(this);
         page.addView(results, SurveyViews.wide(this, 8));
     }
@@ -141,6 +152,8 @@ public class activityAround extends activityBase {
         searching = true;
         progress.setVisibility(View.VISIBLE);
         status.setVisibility(View.GONE);
+        onMap.setVisibility(View.GONE);
+        found = null;
         results.removeAllViews();
         final int radius = radius();
         final String idUser = fonctionUserPreferences.getIdUserCurrent();
@@ -168,7 +181,22 @@ public class activityAround extends activityBase {
                 });
     }
 
+    /** The groups found last on the map, around the centre of the search. */
+    private void showMap() {
+        if (found == null) return;
+        final List<MapPoint> points = new ArrayList<>();
+        for (modelGroupAround group : found.groups()) {
+            points.add(new MapPoint(group.getLatitude(), group.getLongitude(), group.getName(),
+                    getString(R.string.around_distance, AroundRules.distance(group.getDistance()))));
+        }
+        final modelAroundCentre centre = found.centre();
+        startActivity(activityMap.intent(this, getString(R.string.around_title), points, centre.latitude(),
+                centre.longitude(), centre.radius()));
+    }
+
     private void show(@NonNull maps.around found) {
+        this.found = found;
+        onMap.setVisibility(View.VISIBLE);
         progress.setVisibility(View.GONE);
         status.setVisibility(View.VISIBLE);
         final String centre = getString(found.centre().precise() ? R.string.around_centre_precise

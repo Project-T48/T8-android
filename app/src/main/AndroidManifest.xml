@@ -93,6 +93,13 @@
         <activity
             android:name=".event.activityEvent"
             android:exported="false" />
+        <activity
+            android:name=".event.activityScanPresence"
+            android:exported="false" />
+        <!-- the map: MapLibre with the tiles, style and labels HiF serves -->
+        <activity
+            android:name=".map.activityMap"
+            android:exported="false" />
 
         <!-- remoteMessaging : depuis Android 14, un service au premier plan doit dire ce qu'il
              fait, et startForeground() lève une exception sans cette déclaration. Ces deux

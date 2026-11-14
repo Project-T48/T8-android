@@ -78,13 +78,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public class webSocketHiF {
 
-    /**
-     * Les quatre listes de groupes à parcourir quand un signalement peut toucher n'importe laquelle.
-     */
-    private static final enumRefKeyCommon[] GroupExtensions = {
-            enumRefKeyCommon.All, enumRefKeyCommon.Public,
-            enumRefKeyCommon.Protected, enumRefKeyCommon.Private};
-
     private static final String TAG = "webSocketHiF";
 
     /**
@@ -901,8 +894,8 @@ public class webSocketHiF {
         }
 
         /**
-         * Un signalement. Celui d'un groupe se répercute dans les listes conservées, pour que le
-         * groupe s'affiche comme signalé sans attendre un rechargement.
+         * Un signalement. Celui d'un groupe ne le cache plus et ne le marque plus : le 13ème cercle masque le
+         * contenu des comptes bannis, que HiF décide (HiF APRES-TESTS.md §11), pas un groupe signalé.
          */
         @Override
         public void onReport(modelReportedWsResponse report) {
@@ -911,28 +904,7 @@ public class webSocketHiF {
 
                 final interfaceNotificationWsGroup group = interfaceMessageGroup;
                 if (report.getRefReport() == enumRefReport.group) {
-                    final ArrayList<enumRefKeyCommon> found = new ArrayList<>();
-
-                    for (enumRefKeyCommon extension : GroupExtensions) {
-                        final boolean[] hit = {false};
-                        fonctionUserPreferences.modifyGroupList(extension, groups -> {
-                            for (modelGroup candidate : groups) {
-                                if (candidate.getIdGroup() != null
-                                        && candidate.getIdGroup().equals(report.getIdExtra())) {
-                                    candidate.setReported(true);
-                                    hit[0] = true;
-                                    return groups;
-                                }
-                            }
-                            return null;
-                        });
-                        if (hit[0]) found.add(extension);
-                    }
-                    if (report.getIdExtra() == null || found.isEmpty()) return;
-
-                    final interfaceActionFragmentGroup fragment = interfaceFragmentGroup;
-                    if (fragment != null) fragment.ReportedGroup(report.getIdExtra(), found);
-                    if (group != null) {
+                    if (group != null && report.getIdExtra() != null) {
                         group.notificationWsGroup(enumWs.notificationReportWs,
                                 null, null, null, null, null, null, report, null);
                     }

@@ -29,7 +29,6 @@ import com.projectt48.T6.enums.enumTypeGroup;
 import com.projectt48.T6.model.modelExtraGroupMessage;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
-import com.projectt48.T6.model.modelUserExtra;
 
 import java.util.ArrayList;
 
@@ -105,7 +104,9 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         final boolean sameLevel = type == enumTypeGroup.Protected
                 && new fonctionCompilCircleRule(session, info.getUserWs().getIdUser()).getLawnLevel()
                 == new fonctionCompilCircleRule(session, info.getUserInfo().getIdUser()).getLawnLevel();
-        return PublicInfoAccess.ofGroup(type, own, known, followed, sameLevel, group.getIdUser() != null, group.isReported());
+        // « reported » says that the creator is banished, not that this visitor reported the group: HiF answers
+        // « reportExist » to a second report of the same visitor
+        return PublicInfoAccess.ofGroup(type, own, known, followed, sameLevel, group.getIdUser() != null, false);
     }
 
     /**
@@ -137,13 +138,9 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
             views.nbMessageInfoGroup.setText(context.getResources().getQuantityString(R.plurals.info_group_messages, messages, messages));
         }
 
+        // a group of the thirteenth circle: its creator is banished (HiF APRES-TESTS.md §11)
         Views.setVisible(views.isReportedInfoGroup, group.isReported());
-        if (group.isReported()) {
-            final modelUserExtra userExtra = fonctionUserPreferences.getUsersExtra(fonctionUserPreferences.getIdUserCurrent());
-            views.isReportedInfoGroup.setText(userExtra != null && userExtra.isRead13Circle()
-                    ? context.getResources().getText(R.string.media_13_circle_read_true)
-                    : context.getResources().getText(R.string.media_13_circle_read_false_alternative_one));
-        }
+        if (group.isReported()) views.isReportedInfoGroup.setText(R.string.group_13_circle);
     }
 
     /**

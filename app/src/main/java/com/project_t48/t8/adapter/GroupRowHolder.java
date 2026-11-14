@@ -140,14 +140,15 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
             return;
         }
 
-        // un groupe signalé reste caché tant que l'utilisateur n'a pas accepté de lire ces contenus
+        // « reported » now says that the creator is banished (the thirteenth circle): HiF only gives such a group to the
+        // accounts that may see it, T8 labels it (HiF APRES-TESTS.md §11)
         final boolean reported = item.isReported();
         final boolean allowed = readAllowed.getAsBoolean();
         setRowVisible(!(reported && !allowed));
 
         final boolean reportShown = reported && allowed;
         if (reportShown) {
-            views.infoReportItemGroup.setText(R.string.media_13_circle_read_true);
+            views.infoReportItemGroup.setText(R.string.group_13_circle);
         }
         Views.setVisible(views.infoReportItemGroup, reportShown);
 

@@ -18,7 +18,6 @@ import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelRequestGroup;
-import com.projectt48.T6.model.modelUserExtra;
 import com.projectt48.T6.model.modelUserWs;
 
 import java.util.ArrayList;
@@ -103,10 +102,13 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
         this.actions = new GroupRowActions(activity, host, session);
     }
 
+    /**
+     * Always true: T8 hides no group itself any more. HiF does not give the groups of a banished account to an account
+     * the thirteenth circle keeps apart from it (HiF APRES-TESTS.md §11), and a report alone no longer hides a group.
+     * The banner of hidden groups has therefore nothing left to say.
+     */
     private static boolean readReportedAllowed() {
-        final modelUserExtra userExtra =
-                fonctionUserPreferences.getUsersExtra(fonctionUserPreferences.getIdUserCurrent());
-        return userExtra != null && userExtra.isRead13Circle();
+        return true;
     }
 
     /**

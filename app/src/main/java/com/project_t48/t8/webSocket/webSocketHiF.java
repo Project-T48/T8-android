@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat;
 
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.appelReseau.callDownloadImageUserWs;
+import com.project_t48.t8.client.ServerCapacity;
 import com.project_t48.t8.client.sessionExpiry;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
@@ -49,6 +50,7 @@ import com.projectt48.T6.model.modelRequestGroupUserWs;
 import com.projectt48.T6.model.modelUserRegistered;
 import com.projectt48.T6.model.modelUserUpdate;
 import com.projectt48.T6.model.modelUserWs;
+import com.projectt48.T7.api.capacity;
 import com.projectt48.T7.interfaces.streamListener;
 import com.projectt48.T7.part.reconnection;
 
@@ -973,6 +975,21 @@ public class webSocketHiF {
             if (active != this) return;
 
             safely("onClose", () -> {
+                // a full or overloaded HiF (capacity, HiF beta-34): said once, then tried again on the timer, even a
+                // first stream, which an ordinary loss does not retry
+                if (capacity.refusedStream(code, reason)) {
+                    ServerCapacity.refused(reason);
+                    reconnector.refusedForNow(interfaceMessageGroup != null);
+                    setConnected(false);
+                    if (!reconnector.claimAnnouncement()) {
+                        pendingSends.clear();
+                        removeAutoClosing();
+                        return;
+                    }
+                    notifyExit(enumWs.normalExitWs);
+                    disconnect();
+                    return;
+                }
                 // le serveur qui s'arrête ou redémarre dit « reviens plus tard » : le flux se rouvre
                 if (isTransient(code)) {
                     streamLost(enumWs.normalExitWs, true);

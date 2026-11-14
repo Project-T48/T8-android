@@ -26,6 +26,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterViewPagerConnectionCreationCompte;
 import com.project_t48.t8.activity.activityFirst;
+import com.project_t48.t8.activity.activityMasterServer;
 import com.project_t48.t8.activity.activityPermission;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
@@ -34,9 +35,11 @@ import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fonction.Motion;
 import com.project_t48.t8.service.serviceLinkAvatar;
 import com.projectt48.T6.model.modelUserExtra;
+import com.projectt48.T7.api.capacity;
 import com.projectt48.T7.api.resources;
 
 import java.util.Calendar;
@@ -310,6 +313,10 @@ public class fragmentCreateCompte extends Fragment {
                             fonctionSnackBarService.make(getActivity(), getActivity().getString(R.string.inscription_pending), Snackbar.LENGTH_LONG).show();
                             return;
                         }
+                        if (capacity.full(raison)) {
+                            serverFull();
+                            return;
+                        }
                         // refused : adresse déjà prise (course avec la vérification) ou mot de passe hors politique
                         erreurCompte("refused".equals(raison) ? R.string.error_compte_refused
                                 : "registrationClosed".equals(raison) ? R.string.inscription_closed
@@ -392,6 +399,23 @@ public class fragmentCreateCompte extends Fragment {
         Intent intent = new Intent(activity, activityFirst.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(intent);
+    }
+
+    /**
+     * The HiF is full (HiF capacity, owner 2026-11-14): it takes no new account. No account exists yet, so T8
+     * proposes to choose another HiF, on the screen of the first start.
+     */
+    private void serverFull() {
+        final Activity activity = getActivity();
+        if (activity == null || !isAdded()) return;
+        disposeProgressButton.Dispose();
+        fonctionSnackBarService.make(activity, activity.getString(R.string.inscription_server_full), Snackbar.LENGTH_INDEFINITE)
+                .setAction(activity.getString(R.string.inscription_other_server), v -> {
+                    fonctionUserPreferences.markMasterServerPending();
+                    startActivity(new Intent(activity, activityMasterServer.class));
+                    activity.finish();
+                })
+                .show();
     }
 
     /**

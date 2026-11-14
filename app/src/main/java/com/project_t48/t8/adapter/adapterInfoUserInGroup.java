@@ -84,7 +84,10 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
 
         // le statut s'affiche même quand le profil du membre manque encore
         final modelUserWs userRequest = session.users().await(idUser);
-        final CharSequence status = context.getText(statusLabel(refActionGroupSuivi));
+        // a banished member stays listed, with a tag (owner, 2026-11-14): HiF decided it (HiF APRES-TESTS.md §11)
+        final CharSequence status = session.reports().isSuspended(idUser)
+                ? context.getString(R.string.tag_13_circle_after, context.getText(statusLabel(refActionGroupSuivi)))
+                : context.getText(statusLabel(refActionGroupSuivi));
         if (userRequest == null) {
             // la ligne s'affiche sans nom ni avatar, et sans action
             row.clear(status);

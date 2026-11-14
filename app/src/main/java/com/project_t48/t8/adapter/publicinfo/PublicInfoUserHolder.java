@@ -51,7 +51,10 @@ final class PublicInfoUserHolder extends PublicInfoHolder {
         final modelCircle circle = new fonctionCompilCircleRule(session, target.getIdUser()).getActualCircle();
         final int messagesToday = target.getNbMessageDay();
         views.titleInfoUser.setText(target.getName());
-        views.CercleUser.setText(context.getString(R.string.info_user_circle, circle != null ? circle.getName() : "—"));
+        final String circleLine = context.getString(R.string.info_user_circle, circle != null ? circle.getName() : "—");
+        // a banished account is tagged, never hidden from its sheet (HiF APRES-TESTS.md §11)
+        views.CercleUser.setText(session.reports().isSuspended(target.getIdUser())
+                ? context.getString(R.string.tag_13_circle_after, circleLine) : circleLine);
         views.nbMessageUser.setText(context.getResources().getQuantityString(R.plurals.info_user_messages_day, messagesToday, messagesToday));
         views.SignatureUser.setText(context.getString(R.string.info_user_signature, target.getSignature()));
 

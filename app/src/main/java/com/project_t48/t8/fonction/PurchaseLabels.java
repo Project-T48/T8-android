@@ -96,7 +96,8 @@ public final class PurchaseLabels {
 
     /**
      * Le message d'un achat refusé, d'après le code du serveur (route {@code buyItem}) : {@code status} (Maître ou
-     * compte déchu), {@code circle}, {@code above}, {@code owned}, {@code points} ; tout autre code (réseau, base,
+     * compte déchu), {@code circle13} (compte banni), {@code circle}, {@code above}, {@code owned}, {@code points} ;
+     * tout autre code (réseau, base,
      * session) donne le message générique.
      */
     @StringRes
@@ -104,6 +105,8 @@ public final class PurchaseLabels {
         if (code == null) return R.string.purchase_refused_other;
         return switch (code) {
             case "status" -> R.string.purchase_refused_status;
+            // a banished account buys nothing while the banishment lasts (HiF APRES-TESTS.md §11)
+            case "circle13" -> R.string.purchase_refused_circle13;
             case "circle" -> R.string.purchase_refused_circle;
             case "above" -> R.string.purchase_refused_above;
             case "owned" -> R.string.purchase_refused_owned;

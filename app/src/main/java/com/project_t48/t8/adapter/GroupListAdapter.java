@@ -368,7 +368,10 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
             return;
         }
 
-        row.bind(userRequest, activity.getString(R.string.group_request_title, group.getName()), userRequest.getName(),
+        // a banished account keeps its request, with a tag (HiF APRES-TESTS.md §11)
+        final String name = session.reports().isSuspended(userRequest.getIdUser())
+                ? activity.getString(R.string.tag_13_circle_after, userRequest.getName()) : userRequest.getName();
+        row.bind(userRequest, activity.getString(R.string.group_request_title, group.getName()), name,
                 v -> UserRequestRowHolder.openProfile(activity, session.users(), v.getRootView(), userRequest));
 
         // les boutons sont remontrés quand la ligne recyclée redevient celle d'un propriétaire

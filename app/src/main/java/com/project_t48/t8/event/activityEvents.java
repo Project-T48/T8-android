@@ -1,0 +1,146 @@
+package com.project_t48.t8.event;
+
+import android.content.Context;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.google.gson.Gson;
+import com.project_t48.t8.R;
+import com.project_t48.t8.activity.activityBase;
+import com.project_t48.t8.client.t8Call;
+import com.project_t48.t8.client.t8Client;
+import com.project_t48.t8.fonction.CallFailureText;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.survey.SurveyViews;
+import com.projectt48.T6.enums.enumEventAnswer;
+import com.projectt48.T6.enums.enumGroupContent;
+import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T6.model.modelGroupEvent;
+
+import java.util.List;
+
+/**
+ * The events of a group (HiF APRES-TESTS.md §1): the coming and ongoing ones first, then the past ones (30 days), and
+ * « new event » for the members who bought the right to create complex contents. A tap opens one.
+ */
+public class activityEvents extends activityBase {
+
+    private static final String EXTRA_GROUP = "idGroup";
+    private static final String EXTRA_NAME = "groupName";
+    private static final String EXTRA_ALLOWED = "eventsAllowed";
+
+    private static final Gson GSON = new Gson();
+
+    private String idGroup;
+    private LinearLayout list;
+    private ProgressBar progress;
+    private TextView empty;
+
+    /** The screen of this group's events. */
+    @NonNull
+    public static Intent intent(@NonNull Context context, @NonNull modelGroup group) {
+        return new Intent(context, activityEvents.class)
+                .putExtra(EXTRA_GROUP, group.getIdGroup())
+                .putExtra(EXTRA_NAME, group.getName())
+                .putExtra(EXTRA_ALLOWED, group.allows(enumGroupContent.event));
+    }
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        idGroup = getIntent().getStringExtra(EXTRA_GROUP);
+        if (idGroup == null) {
+            finish();
+            return;
+        }
+        final String name = getIntent().getStringExtra(EXTRA_NAME);
+        final boolean allowed = getIntent().getBooleanExtra(EXTRA_ALLOWED, true);
+
+        final LinearLayout page = SurveyViews.page(this);
+        page.addView(SurveyViews.title(this, getString(R.string.event_list_title, name == null ? "" : name)));
+        if (!allowed) {
+            page.addView(SurveyViews.text(this, getString(R.string.event_refused_forbidden)), SurveyViews.wide(this, 8));
+        } else if (EventRules.canCreate(fonctionUserPreferences.getCircleRights(), true)) {
+            final Button create = SurveyViews.button(this, R.string.event_new);
+            create.setOnClickListener(v -> startActivity(activityEventCreate.intent(this, idGroup)));
+            page.addView(create, SurveyViews.wide(this, 12));
+        } else {
+            page.addView(SurveyViews.text(this, getString(R.string.event_needs_complex)), SurveyViews.wide(this, 8));
+        }
+
+        progress = new ProgressBar(this);
+        page.addView(progress, SurveyViews.wide(this, 16));
+        empty = SurveyViews.text(this, getString(R.string.event_list_empty));
+        empty.setVisibility(View.GONE);
+        page.addView(empty, SurveyViews.wide(this, 16));
+        list = SurveyViews.column(this);
+        page.addView(list, SurveyViews.wide(this, 8));
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (idGroup != null) load();
+    }
+
+    private void load() {
+        progress.setVisibility(View.VISIBLE);
+        final String idUser = fonctionUserPreferences.getIdUserCurrent();
+        t8Call.run(() -> t8Client.get(this).events().ofGroup(idUser, idGroup), new t8Call.onResult<>() {
+            @Override
+            public void onSuccess(List<modelGroupEvent> events) {
+                if (isFinishing() || isDestroyed()) return;
+                show(events, System.currentTimeMillis());
+            }
+
+            @Override
+            public void onFailure(@Nullable String reason) {
+                if (isFinishing() || isDestroyed()) return;
+                progress.setVisibility(View.GONE);
+                list.removeAllViews();
+                final int refusal = EventRules.refusalOf(reason);
+                list.addView(SurveyViews.text(activityEvents.this, refusal != 0 ? getString(refusal)
+                        : CallFailureText.of(getResources(), reason, null)));
+            }
+        });
+    }
+
+    private void show(@NonNull List<modelGroupEvent> events, long receivedAt) {
+        progress.setVisibility(View.GONE);
+        list.removeAllViews();
+        empty.setVisibility(events.isEmpty() ? View.VISIBLE : View.GONE);
+        for (modelGroupEvent event : events) {
+            final LinearLayout card = SurveyViews.column(this);
+            final int padding = SurveyViews.dp(this, 12);
+            card.setPadding(padding, padding, padding, padding);
+            card.setBackgroundResource(R.drawable.bg_survey_card);
+            card.addView(SurveyViews.heading(this, event.getTitle()));
+            card.addView(SurveyViews.text(this, EventTexts.state(getResources(), event, receivedAt)));
+            card.addView(SurveyViews.text(this, EventTexts.counts(getResources(), event)));
+            final String mine = mine(event);
+            if (!mine.isEmpty()) card.addView(SurveyViews.text(this, mine));
+            card.setOnClickListener(v -> startActivity(activityEvent.intent(this, GSON.toJson(event), receivedAt)));
+            list.addView(card, SurveyViews.wide(this, 8));
+        }
+    }
+
+    /** « You are coming », « waiting list »… */
+    @NonNull
+    private String mine(@NonNull modelGroupEvent event) {
+        final enumEventAnswer answer = event.getMyAnswer();
+        if (answer == null) return "";
+        return switch (answer) {
+            case yes -> getString(event.isMyWaiting() ? R.string.event_my_waiting : R.string.event_my_yes);
+            case maybe -> getString(R.string.event_my_maybe);
+            case no -> getString(R.string.event_my_no);
+        };
+    }
+}

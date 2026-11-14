@@ -21,6 +21,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- the precise position, only when the user chooses it, each time (HiF APRES-TESTS.md §1) -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- TYPE_APPLICATION_OVERLAY est un type de fenêtre, pas une permission : celle qui l'autorise est
@@ -73,9 +76,22 @@
         <activity
             android:name=".survey.activitySurvey"
             android:exported="false" />
-        <!-- search of groups -->
+        <!-- search of groups, and the groups around the user -->
         <activity
             android:name=".groupsearch.activityGroupSearch"
+            android:exported="false" />
+        <activity
+            android:name=".groupsearch.activityAround"
+            android:exported="false" />
+        <!-- events of a group: list, creation, one event -->
+        <activity
+            android:name=".event.activityEvents"
+            android:exported="false" />
+        <activity
+            android:name=".event.activityEventCreate"
+            android:exported="false" />
+        <activity
+            android:name=".event.activityEvent"
             android:exported="false" />
 
         <!-- remoteMessaging : depuis Android 14, un service au premier plan doit dire ce qu'il

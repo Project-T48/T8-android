@@ -32,7 +32,9 @@ import java.util.Set;
  * <ul>
  *   <li>{@code circleChange} (faible) : le cercle tenu et la durée d'affichage des comptes cités remplacent ceux des
  *       profils connus, et les durées d'affichage retenues sont oubliées ;</li>
- *   <li>{@code rightsChange} (forte) : le compte relit ses droits sur HiF, puis l'écran du profil se réécrit.</li>
+ *   <li>{@code rightsChange} (forte) : le compte relit ses droits sur HiF, puis l'écran du profil se réécrit ;</li>
+ *   <li>{@code eventReminder} (weak): an event the account answered starts soon, shown as a notification
+ *       (HiF APRES-TESTS.md §1).</li>
  * </ul>
  */
 public final class AlertHandler {
@@ -73,6 +75,7 @@ public final class AlertHandler {
                     if (screen != null) screen.notifyCircleChange();
                 });
             }
+            case eventReminder -> com.project_t48.t8.event.EventNotifications.show(context, alerts.eventReminder(alert, keys));
         }
     }
 

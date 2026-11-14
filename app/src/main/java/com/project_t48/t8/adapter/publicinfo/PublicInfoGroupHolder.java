@@ -163,6 +163,8 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         views.buttonInvitGroup.setOnClickListener(null);
         views.buttonRequestGroup.setOnClickListener(null);
         views.buttonSurveysGroup.setOnClickListener(null);
+        views.buttonEventsGroup.setOnClickListener(null);
+        views.buttonPlaceGroup.setOnClickListener(null);
 
         // the surveys (HiF APRES-TESTS.md §2): of a group of the visitor's, or of a public group, which anyone reads
         final boolean surveys = access.isKnown() || group.getTypeGroup() == enumTypeGroup.Public;
@@ -170,6 +172,19 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         if (surveys) {
             views.buttonSurveysGroup.setOnClickListener(view ->
                     context.startActivity(com.project_t48.t8.survey.activitySurveys.intent(context, group)));
+        }
+        // the events (HiF APRES-TESTS.md §1): read by the members of the group
+        Views.setVisible(views.buttonEventsGroup, access.isKnown());
+        if (access.isKnown()) {
+            views.buttonEventsGroup.setOnClickListener(view ->
+                    context.startActivity(com.project_t48.t8.event.activityEvents.intent(context, group)));
+        }
+        // its place on the map: the creator's only (§1)
+        final boolean creator = group.getIdUser() != null && group.getIdUser().equals(fonctionUserPreferences.getIdUserCurrent());
+        Views.setVisible(views.buttonPlaceGroup, creator);
+        if (creator) {
+            views.buttonPlaceGroup.setOnClickListener(view ->
+                    com.project_t48.t8.groupsearch.GroupPlaceDialog.show(context, group.getIdGroup()));
         }
 
         Views.setVisible(views.buttonRequestGroup, access.canRequest());

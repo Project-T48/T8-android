@@ -181,6 +181,31 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/buttonRequestGroup" />
 
+    <!-- the events of the group, and its place on the map for its creator (HiF APRES-TESTS.md §1) -->
+    <Button
+        android:id="@+id/buttonEventsGroup"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/group_events"
+        android:textAllCaps="false"
+        android:theme="@style/ThemeOverlay.T8.Button.Blue"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/buttonSurveysGroup" />
+
+    <Button
+        android:id="@+id/buttonPlaceGroup"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/group_place"
+        android:textAllCaps="false"
+        android:theme="@style/ThemeOverlay.T8.Button.Blue"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/buttonEventsGroup" />
+
     <Button
         android:id="@+id/button_signal_group"
         android:layout_width="0dp"
@@ -191,7 +216,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/buttonSurveysGroup"
+        app:layout_constraintTop_toBottomOf="@+id/buttonPlaceGroup"
         tools:text="Button" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

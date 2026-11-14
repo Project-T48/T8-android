@@ -517,7 +517,6 @@
     <string name="purchase_reward_video">-l\'envoi de video dans les group</string>
     <string name="purchase_reward_protected_group">-la creation de group protected</string>
     <string name="purchase_reward_private_group">-la creation de group private</string>
-    <string name="purchase_reward_survey">-la création d\'enquêtes</string>
     <!-- Les articles d'un cercle acquis -->
     <string name="purchase_item_size">Taille d\'envoi lié a ce cercle</string>
     <string name="purchase_item_media_count">Nombre de médias lié par ce cercle</string>
@@ -734,6 +733,17 @@
     <string name="survey_problem_scale">Une échelle va de 2 à 11 valeurs.</string>
     <string name="survey_problem_closing">La durée doit rester dans ce que permet votre cercle.</string>
     <string name="survey_refused_forbidden">Ce groupe n\'accepte pas les enquêtes.</string>
+    <!-- the complex contents: events and surveys, one purchase (HiF APRES-TESTS.md §1) -->
+    <string name="survey_refused_complex">Créer une enquête demande l\'achat « contenus complexes » (onglet Achats de votre profil).</string>
+    <string name="survey_needs_complex">Pour créer une enquête, achetez d\'abord le droit « contenus complexes » dans l\'onglet Achats de votre profil.</string>
+    <string name="complex_content_buy">Acheter le droit « contenus complexes »</string>
+    <string name="complex_content_owned">Contenus complexes : vous pouvez créer des événements et des enquêtes.</string>
+    <string name="complex_content_unknown">Contenus complexes : le prix n\'est pas encore connu, réessayez plus tard.</string>
+    <!-- %1$s est le prix en points, déjà divisé par le poids du cercle -->
+    <string name="complex_content_offer">Contenus complexes : créer des événements et des enquêtes demande un achat unique de %1$s points.</string>
+    <string name="complex_content_confirm">Acheter le droit de créer des événements et des enquêtes pour %1$s points ? Il vous restera %2$s points à dépenser.</string>
+    <string name="complex_content_confirm_short">Acheter le droit de créer des événements et des enquêtes pour %1$s points ?</string>
+    <string name="complex_content_done">Vous pouvez maintenant créer des événements et des enquêtes.</string>
     <string name="survey_refused_circle">Votre cercle ne permet pas encore de créer une enquête.</string>
     <string name="survey_refused_rights">Vos droits de cercle n\'ont pas pu être lus, réessayez dans un moment.</string>
     <string name="survey_refused_too_many">Vous avez déjà trop d\'enquêtes ouvertes dans ce groupe.</string>

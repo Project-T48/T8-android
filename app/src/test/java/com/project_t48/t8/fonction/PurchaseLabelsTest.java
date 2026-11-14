@@ -83,7 +83,8 @@ public class PurchaseLabelsTest {
         assertEquals("-l'envoi de video dans les group", texts.string(PurchaseLabels.reward("videoMedia")));
         assertEquals("-la creation de group protected", texts.string(PurchaseLabels.reward("createProtectedGroup")));
         assertEquals("-la creation de group private", texts.string(PurchaseLabels.reward("createPrivateGroup")));
-        assertEquals("-la création d'enquêtes", texts.string(PurchaseLabels.reward("createSurvey")));
+        // the reward went away with HiF beta-24 (the complex-content purchase): no label any more
+        assertEquals(0, PurchaseLabels.reward("createSurvey"));
     }
 
     @Test

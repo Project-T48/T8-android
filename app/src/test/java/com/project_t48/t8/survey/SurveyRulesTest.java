@@ -22,6 +22,11 @@ public class SurveyRulesTest {
 
     /** A rights record with these rewards and this display time, whatever the other components are. */
     private static modelCircleRights rights(long timeDisplay, String... rewards) throws Exception {
+        return rights(timeDisplay, false, rewards);
+    }
+
+    /** The same, with or without the right to create complex contents (HiF beta-24). */
+    private static modelCircleRights rights(long timeDisplay, boolean complexContent, String... rewards) throws Exception {
         final RecordComponent[] components = modelCircleRights.class.getRecordComponents();
         final Class<?>[] types = new Class<?>[components.length];
         final Object[] values = new Object[components.length];
@@ -29,6 +34,7 @@ public class SurveyRulesTest {
             types[i] = components[i].getType();
             final String name = components[i].getName();
             if (name.equals("timeDisplay")) values[i] = timeDisplay;
+            else if (name.equals("complexContent")) values[i] = complexContent;
             else if (name.equals("rewards")) values[i] = List.of(rewards);
             else if (types[i] == int.class) values[i] = 0;
             else if (types[i] == long.class) values[i] = 0L;
@@ -57,14 +63,15 @@ public class SurveyRulesTest {
     }
 
     @Test
-    public void theCreatorAlwaysMayAMemberWithTheRewardNeverWhereTheGroupForbids() throws Exception {
-        final modelCircleRights without = rights(7_200_000L);
-        final modelCircleRights with = rights(7_200_000L, "imageMedia", "createSurvey");
-        assertTrue(SurveyRules.canCreate(without, "ana", "ana", true));
-        assertFalse(SurveyRules.canCreate(without, "ben", "ana", true));
-        assertTrue(SurveyRules.canCreate(with, "ben", "ana", true));
-        assertFalse(SurveyRules.canCreate(with, "ana", "ana", false));
-        assertFalse(SurveyRules.canCreate(null, "ben", "ana", true));
+    public void onlyTheComplexContentPurchaseCreatesNeverWhereTheGroupForbids() throws Exception {
+        // the old reward gives nothing any more, the group's creator buys too (HiF APRES-TESTS.md §1)
+        final modelCircleRights without = rights(7_200_000L, "imageMedia", "createSurvey");
+        final modelCircleRights with = rights(7_200_000L, true);
+        assertFalse(SurveyRules.canCreate(without, true));
+        assertTrue(SurveyRules.canCreate(with, true));
+        assertFalse(SurveyRules.canCreate(with, false));
+        assertFalse(SurveyRules.canCreate(null, true));
+        assertEquals(R.string.survey_refused_complex, SurveyRules.refusalOf("complex"));
     }
 
     @Test

@@ -34,23 +34,18 @@ public final class SurveyRules {
     public static final int MAX_SCALE_STEPS = 11;
     public static final int MAX_TEXT_ANSWER = 2000;
 
-    /** The circle reward that lets a member create a survey (HiF Flyway V2). */
-    public static final String CREATE_REWARD = "createSurvey";
-
     private SurveyRules() {
     }
 
     // ------------------------------------------------------------------ who, how long
 
     /**
-     * May this account create a survey in this group? Its creator always may; a member when their circle gives
-     * {@link #CREATE_REWARD}. Never where the group forbids surveys.
+     * May this account create a survey in this group? Only with the right to create complex contents, bought once in the
+     * purchases tab, the group's creator included (HiF APRES-TESTS.md §1, owner's answers of 2026-11-14). Never where
+     * the group forbids surveys.
      */
-    public static boolean canCreate(@Nullable modelCircleRights rights, @NonNull String idUser, @Nullable String idCreator,
-                                    boolean groupAllowsSurveys) {
-        if (!groupAllowsSurveys) return false;
-        if (idUser.equals(idCreator)) return true;
-        return rights != null && rights.grants(CREATE_REWARD);
+    public static boolean canCreate(@Nullable modelCircleRights rights, boolean groupAllowsSurveys) {
+        return groupAllowsSurveys && rights != null && rights.complexContent();
     }
 
     /** The longest a survey may stay open, in days: the display hours of the circle, read as days. */
@@ -232,6 +227,7 @@ public final class SurveyRules {
         return switch (reason) {
             case surveys.REASON_FORBIDDEN -> R.string.survey_refused_forbidden;
             case surveys.REASON_CIRCLE -> R.string.survey_refused_circle;
+            case surveys.REASON_COMPLEX -> R.string.survey_refused_complex;
             case surveys.REASON_RIGHTS -> R.string.survey_refused_rights;
             case surveys.REASON_TOO_MANY -> R.string.survey_refused_too_many;
             case surveys.REASON_TITLE -> R.string.survey_problem_title;

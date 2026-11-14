@@ -9,8 +9,7 @@ public enum enumParamCircle {
     videoMedia,
     modifMessage,
     createProtectedGroup,
-    createPrivateGroup,
-    /** Create a survey in a group (HiF APRES-TESTS.md §2): from L'origine. */
-    createSurvey
+    createPrivateGroup
+    // createSurvey went away (HiF beta-24): surveys and events need the complex-content purchase (APRES-TESTS.md §1)
 
 }

@@ -71,11 +71,13 @@ public class activitySurveys extends activityBase {
 
         if (!allowed) {
             page.addView(SurveyViews.text(this, getString(R.string.survey_refused_forbidden)), SurveyViews.wide(this, 8));
-        } else if (SurveyRules.canCreate(fonctionUserPreferences.getCircleRights(),
-                fonctionUserPreferences.getIdUserCurrent(), idCreator, true)) {
+        } else if (SurveyRules.canCreate(fonctionUserPreferences.getCircleRights(), true)) {
             final Button create = SurveyViews.button(this, R.string.survey_new);
             create.setOnClickListener(v -> startActivity(activitySurveyCreate.intent(this, idGroup)));
             page.addView(create, SurveyViews.wide(this, 12));
+        } else {
+            // creating needs the complex-content purchase (HiF APRES-TESTS.md §1): say where it is
+            page.addView(SurveyViews.text(this, getString(R.string.survey_needs_complex)), SurveyViews.wide(this, 8));
         }
 
         progress = new ProgressBar(this);

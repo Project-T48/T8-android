@@ -28,6 +28,7 @@ import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T6.enums.enumRefCircleCommon;
 import com.projectt48.T6.model.modelCircle;
+import com.projectt48.T6.model.modelCircleRights;
 import com.projectt48.T6.model.modelCirclePurchase;
 import com.projectt48.T6.model.modelItemWallet;
 import com.projectt48.T6.model.modelUserWs;
@@ -181,6 +182,65 @@ public class PurchasesFragment extends Fragment {
         wallet = state.wallet();
         views.purchaseAndItem.setAdapter(new adapterPurchaseCircleUser(requireContext(), state.circles(), state.wallet(),
                 this::onItem));
+        complexContent();
+    }
+
+    /**
+     * The right to create complex contents (events, surveys; HiF APRES-TESTS.md §1): bought once, here, at the price HiF
+     * gives with the rights (already divided by the weight of the circle). HiF decides who may buy it.
+     */
+    private void complexContent() {
+        if (views == null) return;
+        final modelCircleRights rights = fonctionUserPreferences.getCircleRights();
+        final boolean owned = rights != null && rights.complexContent();
+        final double cost = rights == null ? -1 : rights.cost("complex_content");
+        if (owned) {
+            views.complexContentLabel.setText(R.string.complex_content_owned);
+        } else if (cost < 0) {
+            views.complexContentLabel.setText(R.string.complex_content_unknown);
+        } else {
+            views.complexContentLabel.setText(getString(R.string.complex_content_offer, PointsText.number(getResources(), cost)));
+        }
+        views.complexContentBuy.setVisibility(owned || cost < 0 ? View.GONE : View.VISIBLE);
+        views.complexContentBuy.setOnClickListener(v -> confirmComplexContent(cost));
+    }
+
+    private void confirmComplexContent(double cost) {
+        if (getContext() == null) return;
+        if (wallet != null && wallet.spendable() < cost) {
+            toast(PurchaseLabels.refusal("points"));
+            return;
+        }
+        final String message = wallet == null
+                ? getString(R.string.complex_content_confirm_short, PointsText.number(getResources(), cost))
+                : getString(R.string.complex_content_confirm, PointsText.number(getResources(), cost),
+                PointsText.number(getResources(), ItemOffer.leftAfter(wallet, cost)));
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.purchase_confirm_title)
+                .setMessage(message)
+                .setNegativeButton(R.string.purchase_confirm_cancel, null)
+                .setPositiveButton(R.string.purchase_confirm_buy, (dialog, which) -> buyComplexContent())
+                .show();
+    }
+
+    private void buyComplexContent() {
+        final String idUser = fonctionUserPreferences.getIdUserCurrent();
+        if (idUser == null || getContext() == null) return;
+        final Context app = requireContext().getApplicationContext();
+        t8Call.run(() -> t8Client.get(app).server().buyComplexContent(idUser),
+                new t8Call.onResult<modelItemWallet>() {
+                    @Override
+                    public void onSuccess(modelItemWallet left) {
+                        toast(R.string.complex_content_done);
+                        afterPurchase();
+                    }
+
+                    @Override
+                    public void onFailure(@Nullable String reason) {
+                        toast(PurchaseLabels.refusal(reason));
+                        afterPurchase();
+                    }
+                });
     }
 
     private void onItem(@NonNull modelCircle circle, @NonNull enumRefCircleCommon item, @NonNull ItemOffer offer) {

@@ -140,8 +140,8 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
             return;
         }
 
-        // « reported » now says that the creator is banished (the thirteenth circle): HiF only gives such a group to the
-        // accounts that may see it, T8 labels it (HiF APRES-TESTS.md §11)
+        // « reported » now says that the group is in the thirteenth circle (reported, or its creator is banished): HiF
+        // only gives such a group to the accounts that may see it, T8 labels it (HiF APRES-TESTS.md §11)
         final boolean reported = item.isReported();
         final boolean allowed = readAllowed.getAsBoolean();
         setRowVisible(!(reported && !allowed));

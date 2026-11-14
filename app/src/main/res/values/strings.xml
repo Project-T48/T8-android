@@ -591,7 +591,7 @@
     <string name="reported_permanent">Niveau 4 : vous appartenez désormais au 13ème cercle, définitivement.</string>
     <string name="reported_scope">Vous gardez votre connexion, mais vous ne lisez et n\'écrivez plus qu\'avec les membres du 13ème cercle et ceux qui ont choisi de le voir.</string>
     <string name="reported_banned_short">Vous êtes placé au 13ème cercle (niveau %1$d sur 4) : les détails sont dans votre profil.</string>
-    <string name="group_13_circle">Groupe du 13ème cercle : son créateur est banni. Vous le voyez parce que vous êtes vous-même au 13ème cercle ou que vous avez choisi de le voir.</string>
+    <string name="group_13_circle">Groupe du 13ème cercle : il a été signalé ou son créateur est banni. Seuls son créateur, les membres du 13ème cercle et ceux qui ont choisi de le voir le voient.</string>
     <!-- %1$s est le texte de la ligne, que suit le tag d'un compte banni (13ème cercle, décidé par HiF) -->
     <string name="tag_13_circle_after">%1$s · 13ème cercle</string>
     <string name="purchase_refused_circle13">Pas d\'achat pendant un bannissement au 13ème cercle</string>

@@ -104,7 +104,7 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         final boolean sameLevel = type == enumTypeGroup.Protected
                 && new fonctionCompilCircleRule(session, info.getUserWs().getIdUser()).getLawnLevel()
                 == new fonctionCompilCircleRule(session, info.getUserInfo().getIdUser()).getLawnLevel();
-        // « reported » says that the creator is banished, not that this visitor reported the group: HiF answers
+        // « reported » says that the group is in the thirteenth circle, not that this visitor reported it: HiF answers
         // « reportExist » to a second report of the same visitor
         return PublicInfoAccess.ofGroup(type, own, known, followed, sameLevel, group.getIdUser() != null, false);
     }
@@ -138,7 +138,7 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
             views.nbMessageInfoGroup.setText(context.getResources().getQuantityString(R.plurals.info_group_messages, messages, messages));
         }
 
-        // a group of the thirteenth circle: its creator is banished (HiF APRES-TESTS.md §11)
+        // a group of the thirteenth circle: reported, or its creator is banished; HiF decided it (HiF APRES-TESTS.md §11)
         Views.setVisible(views.isReportedInfoGroup, group.isReported());
         if (group.isReported()) views.isReportedInfoGroup.setText(R.string.group_13_circle);
     }

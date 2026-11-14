@@ -216,6 +216,7 @@ public final class fonctionActionGroupSuivi {
             case numberConversRulesMax -> R.string.group_action_refused_max_users;
             case countNo -> R.string.group_action_refused_count;
             case requestNo -> R.string.group_action_refused_not_allowed;
+            case circle13 -> R.string.circle13_refused;
             default -> R.string.group_action_refused_unknown;
         };
         // le message se créait sans être montré : le refus du serveur ne disait rien

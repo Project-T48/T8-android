@@ -21,8 +21,7 @@ import org.junit.Test;
  */
 public class CircleRulesFormatterTest {
 
-    private static final String WARNING = "attention vous avez 2 signalements pour cela vous avez été placé dans le 13ème cercle , "
-            + "vos droits son restrain\n";
+    private static final String WARNING = "Attention : vous êtes au 13ème cercle (niveau 2 sur 4). Vous gardez votre connexion, mais vous ne lisez et n'écrivez plus qu'avec ses membres et ceux qui ont choisi de le voir.\n";
     private static final String IMAGES_5 = "intégrer des images de 5 mb dans les messages\n";
     private static final Rule NONE = new Rule(0, 0, 0, 0);
 

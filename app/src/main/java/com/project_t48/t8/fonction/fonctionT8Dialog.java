@@ -492,6 +492,10 @@ public class fonctionT8Dialog extends AppCompatActivity {
                                     warningReport.setText(R.string.report_dialog_already_content);
                                     warningReport.startAnimation(Motion.load(context, R.anim.vibration_text));
                                     customView.startAnimation(Motion.load(context, R.anim.vibration_ecran));
+                                } else if ("circle13".equals(reportRequest)) {
+                                    // the thirteenth circle keeps the reporter and the reported apart
+                                    warningReport.setText(R.string.circle13_refused);
+                                    warningReport.startAnimation(Motion.load(context, R.anim.vibration_text));
                                 } else if ("points".equals(reportRequest)) {
                                     warningReport.setText(R.string.report_dialog_refused_points);
                                     warningReport.startAnimation(Motion.load(context, R.anim.vibration_text));

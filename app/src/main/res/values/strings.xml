@@ -349,12 +349,7 @@
 
     <!-- L'écran Cercle du profil (voir CircleRulesText) : %1$d est le nombre de signalements, puis la valeur
          de l'avantage, dans l'unité du texte -->
-    <plurals name="circle_warning_13th">
-        <item quantity="one">attention vous avez %1$d signalement pour cela vous avez été placé
-            dans le 13ème cercle , vos droits son restrain</item>
-        <item quantity="other">attention vous avez %1$d signalements pour cela vous avez été placé
-            dans le 13ème cercle , vos droits son restrain</item>
-    </plurals>
+    <string name="circle_warning_13th">Attention : vous êtes au 13ème cercle (niveau %1$d sur 4). Vous gardez votre connexion, mais vous ne lisez et n\'écrivez plus qu\'avec ses membres et ceux qui ont choisi de le voir.</string>
     <string name="circle_advantage_image">intégrer des images de %1$d mb dans les messages</string>
     <plurals name="circle_advantage_video">
         <item quantity="one">intégrer des vidéos de %1$d minute dans les messages</item>
@@ -589,29 +584,19 @@
     <string name="public_info_tab_message">info message</string>
     <!-- Ce que voit un utilisateur signalé (voir ReportedText) : la raison, puis la sanction -->
     <string name="reported_title">Ho no</string>
-    <string name="reported_reason">En raison d\'un possible manquemant au régles de bonne conduite un membre de T8
-        vous a signalez .</string>
-    <!-- %1$d est un rang (« votre 2e signalement »), pas une quantité : pas de <plurals> -->
-    <string name="reported_short_ban" tools:ignore="PluralsCandidate">Ceci est votre %1$d Signalement\nPas de souci une erreur peut arriver vous
-        retrouverai tous vos droits dans %2$s</string>
-    <string name="reported_long_ban" tools:ignore="PluralsCandidate">Ceci est votre %1$d Signalement\nAttention nous vous rappelons que 4 signalement
-        conduis a une inscription definitive dans le 13ème cercle ,vous retrouverai tous vos droits dans %2$s</string>
-    <string name="reported_permanent">Trop tard vous avez obtenue 4 avertissement , vous appartenai desormés au 13ème
-        cercle .</string>
+    <string name="reported_reason">Des membres de T8 vous ont signalé pour un possible manquement aux règles de bonne conduite.</string>
+    <!-- %1$d est le niveau du 13ème cercle (1 à 4) que HiF a donné, %2$s le temps qui reste -->
+    <string name="reported_short_ban">Vous êtes au 13ème cercle, niveau %1$d sur 4.\nPas de souci, une erreur peut arriver : vous retrouverez tous vos échanges dans %2$s.</string>
+    <string name="reported_long_ban">Vous êtes au 13ème cercle, niveau %1$d sur 4.\nAttention : le niveau 4 est définitif. Vous retrouverez tous vos échanges dans %2$s.</string>
+    <string name="reported_permanent">Niveau 4 : vous appartenez désormais au 13ème cercle, définitivement.</string>
+    <string name="reported_scope">Vous gardez votre connexion, mais vous ne lisez et n\'écrivez plus qu\'avec les membres du 13ème cercle et ceux qui ont choisi de le voir.</string>
+    <string name="reported_banned_short">Vous êtes placé au 13ème cercle (niveau %1$d sur 4) : les détails sont dans votre profil.</string>
+    <string name="circle13_refused">Hors de portée : le 13ème cercle vous sépare de ce compte.</string>
     <plurals name="reported_hours">
         <item quantity="one">%1$d heure</item>
         <item quantity="other">%1$d heures</item>
     </plurals>
     <string name="reported_hours_under_one">moins d\'une heure</string>
-    <!-- Le décompte avant le redémarrage de T8, quand c'est l'utilisateur lui-même qui est signalé -->
-    <plurals name="reported_exit_days">
-        <item quantity="one">Dans 10 secondes l\'application redémarrera dans le mode 13ème cercles pour une
-            durée de %1$d jour .</item>
-        <item quantity="other">Dans 10 secondes l\'application redémarrera dans le mode 13ème cercles pour une
-            durée de %1$d jours .</item>
-    </plurals>
-    <string name="reported_exit_forever">Dans 10 secondes l\'application redémarrera dans le mode 13ème cercles pour une
-        durée de à vie .</string>
     <!-- L'annonce, à tout le monde, qu'un autre utilisateur a été signalé ; l'auteur du signalement n'est
          jamais nommé -->
     <string name="reported_other_user">l\'utilisateur %1$s a été signalé.</string>

@@ -102,6 +102,9 @@ public class ChatSessionTest {
         final modelReportedUser report = new modelReportedUser();
         report.setIdUserReported("alice");
         report.setNumberReport(4);
+        // banished for good, as HiF decided it
+        report.setBanLevel(4);
+        report.setBannedUntil(modelReportedUser.FOREVER);
         reports.put(report);
         assertTrue(reports.isSuspended("alice"));
 

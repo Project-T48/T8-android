@@ -74,7 +74,8 @@ public final class PreferencesProfileSource implements ProfileSource {
         if (!rule.isResolved() || actual == null) return null;
 
         final modelReportedUser report = session.reports().find(idCurrent);
-        final int reports = fonctionUser.checkReportUserActual(context, report, false) ? Math.round(report.getNumberReport()) : 0;
+        // the level HiF gave in the thirteenth circle, while the banishment lasts
+        final int reports = fonctionUser.checkReportUserActual(context, report, false) ? report.getBanLevel() : 0;
 
         // les droits de HiF : cercle tenu et meilleur article acheté jusqu'à lui, ou la valeur de départ
         return new CircleRulesFormatter.Input(actual.getName(), reports,

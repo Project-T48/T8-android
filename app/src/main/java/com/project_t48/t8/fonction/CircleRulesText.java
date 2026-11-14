@@ -38,13 +38,11 @@ public final class CircleRulesText {
     }
 
     /**
-     * « attention vous avez 4 signalements pour cela vous avez été placé dans le 13ème cercle… ».
-     * Le nombre de signalements est un flottant côté serveur : il s'écrit arrondi, sans « .0 ».
+     * L'avertissement du 13ème cercle, avec le niveau que HiF a donné (HiF APRES-TESTS.md §11).
      */
     @NonNull
-    public static String warning(@NonNull StringSource texts, float reports) {
-        final int count = Math.round(reports);
-        return texts.quantity(R.plurals.circle_warning_13th, count, count) + "\n";
+    public static String warning(@NonNull StringSource texts, int level) {
+        return texts.string(R.string.circle_warning_13th, level) + "\n";
     }
 
     /**

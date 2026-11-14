@@ -13,7 +13,6 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.media.MediaPlayer;
 import android.os.IBinder;
-import android.provider.Settings;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -22,7 +21,6 @@ import androidx.core.content.ContextCompat;
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
-import com.project_t48.t8.activity.activityFirst;
 import com.project_t48.t8.client.t8Call;
 import com.projectt48.T6.enums.enumRefReport;
 import com.projectt48.T6.enums.enumWs;
@@ -30,9 +28,9 @@ import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.NightMode;
 import com.project_t48.t8.fonction.ReportedText;
+import com.projectt48.T6.model.modelReportedUser;
 import com.project_t48.t8.fonction.StringSource;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
-import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfaceNotificationWs;
 import com.project_t48.t8.session.ChatSession;
@@ -44,7 +42,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * The type Service start web socket.
@@ -272,35 +269,15 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
                                     fonctionSnackBarService.make(context, text, Snackbar.LENGTH_SHORT).show());
                         });
                     } else {
-                        // on regarde combient de signalement possede  l'user en ajoutant son signalement a la liste
-                        final int banHours = fonctionUser.timeReported(session.reports().find(fonctionUserPreferences.getIdUserCurrent()));
-
-                        // sans le nom du signaleur ; la durée suit désormais la phrase qui l'annonce
-                        textMessage = ReportedText.exit(StringSource.of(context), banHours);
-                        // deux chemins peuvent y mener (le décompte, ou le repli ci-dessous) : une fois suffit
-                        final AtomicBoolean exited = new AtomicBoolean(false);
-                        Runnable exitApp = () -> {
-                            if (!exited.compareAndSet(false, true)) return;
-                            Intent intent = new Intent(context, activityFirst.class);
-                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                            stopService();
-                            context.startActivity(intent);
-                        };
-                        fonctionCallHandlerSecure.runOnUiThread(() -> {
-                            // un service n'a pas de fenêtre : le dialogue se pose en superposition
-                            // (voir dialogTimerCount), ce qui exige la permission de l'utilisateur. Sans
-                            // elle show() lève BadTokenException et fait tomber le service : on quitte
-                            // alors sans décompte.
-                            try {
-                                if (!Settings.canDrawOverlays(context)) {
-                                    exitApp.run();
-                                    return;
-                                }
-                                new fonctionT8Dialog(context).dialogTimerCount(10, context.getString(R.string.reported_title), textMessage, true, exitApp);
-                            } catch (RuntimeException e) {
-                                exitApp.run();
-                            }
-                        });
+                        // HiF decided where the account stands (the thirteenth circle, HiF APRES-TESTS.md §11): T8 only
+                        // says it. The connection stays: the application no longer closes and restarts
+                        final modelReportedUser own = report.getReportedUser();
+                        final StringSource texts = StringSource.of(context);
+                        textMessage = own.isBannedAt(System.currentTimeMillis())
+                                ? ReportedText.bannedShort(texts, own.getBanLevel())
+                                : texts.string(R.string.reported_reason);
+                        fonctionCallHandlerSecure.runOnUiThread(() ->
+                                fonctionSnackBarService.make(context, textMessage, Snackbar.LENGTH_LONG).show());
                     }
                 }
             }

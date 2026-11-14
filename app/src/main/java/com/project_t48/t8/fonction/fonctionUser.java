@@ -149,89 +149,22 @@ public class fonctionUser {
     }
 
     /**
-     * Time reported int.
+     * Is the account in the thirteenth circle now? HiF decides it (HiF APRES-TESTS.md §11: account reports weighted by
+     * their author's circle, 24 h, 72 h, a week, then for good) and T8 only says it, with the time left. T8 computed it
+     * from a rounded count, which since the weighted scores banished for 72 h after a single report.
      *
-     * @return the int
+     * @param displayAlert show the explanation in a dialog
      */
-    public static int timeReported(@Nullable modelReportedUser reportedUser) {
-        int nbReport = 0;
-        if (reportedUser != null) nbReport = Math.round(reportedUser.getNumberReport());
-
-        switch (nbReport) {
-            case 0:
-                return 0;
-            case 1:
-                return 24;
-            case 2:
-                return 72;
-            case 3:
-                return 168;
-            default:
-                return -1;
+    public static boolean checkReportUserActual(@NonNull Context context, @Nullable modelReportedUser report, boolean displayAlert) {
+        final long now = System.currentTimeMillis();
+        if (report == null || !report.isBannedAt(now)) return false;
+        if (displayAlert) {
+            final String message = ReportedText.banned(StringSource.of(context), report.getBanLevel(),
+                    report.getBannedUntil(), now);
+            fonctionCallHandlerSecure.runOnUiThread(() -> SafeDialog.show(new fonctionT8Dialog(context)
+                    .popupInfo(context.getString(R.string.reported_title), message, false)));
         }
-
-    }
-
-    /**
-     * Check report user actual boolean.
-     *
-     * @param context      the context
-     * @param displayAlert the display alert
-     * @return the boolean
-     */
-    public static boolean checkReportUserActual(@NonNull Context context, @Nullable modelReportedUser modelReportedUser, boolean displayAlert) {
-        boolean verif = false;
-        // on verifie que l'user n'est pas éte signaler d'apres le schema suivant
-        // 1 signalement = 24 heure  d'expulsion  : 86400000 milliseconds
-        // 2 signalement = 72 heure  d'expulsion : 259200000 milliseconds
-        // 3 signalement = 168 heures (1 semaine)  d'expulsion :604800000 milliseconds
-        // 4 signalement = expulsion definitive
-        String messageValue = null;
-        int nbReport = 0;
-        if (modelReportedUser != null) nbReport = Math.round(modelReportedUser.getNumberReport());
-        long currentDate = System.currentTimeMillis();
-        final StringSource texts = StringSource.of(context);
-        if (nbReport > 0) {
-            long lastDateReport = modelReportedUser.getLastDateReport();
-
-            if (nbReport == 1 && currentDate < lastDateReport + 86400000 || (nbReport == 2 && currentDate < lastDateReport + 259200000)) {
-
-                final long hoursLeft = ((lastDateReport + (nbReport == 1 ? 86400000L : 259200000L)) - currentDate) / 3600000;
-                messageValue = ReportedText.ban(texts, nbReport, hoursLeft);
-                if (displayAlert) {
-                    String finalMessageValue = messageValue;
-                    fonctionCallHandlerSecure.runOnUiThread(() -> {
-                        SafeDialog.show(new fonctionT8Dialog(context).popupInfo(context.getString(R.string.reported_title), finalMessageValue, false));
-
-                    });
-                }
-                verif = true;
-
-            } else if (nbReport == 3 && currentDate < lastDateReport + 604800000) {
-                final long hoursLeft = ((lastDateReport + 604800000L) - currentDate) / 3600000;
-                messageValue = ReportedText.ban(texts, nbReport, hoursLeft);
-                if (displayAlert) {
-                    String finalMessageValue1 = messageValue;
-                    fonctionCallHandlerSecure.runOnUiThread(() -> {
-                        SafeDialog.show(new fonctionT8Dialog(context).popupInfo(context.getString(R.string.reported_title), finalMessageValue1, false));
-
-                    });
-                }
-                verif = true;
-
-            } else if (nbReport >= 4) {
-                messageValue = ReportedText.ban(texts, nbReport, 0);
-                if (displayAlert) {
-                    String finalMessageValue2 = messageValue;
-                    fonctionCallHandlerSecure.runOnUiThread(() -> {
-                        SafeDialog.show(new fonctionT8Dialog(context).popupInfo(context.getString(R.string.reported_title), finalMessageValue2, false));
-
-                    });
-                }
-                verif = true;
-            }
-        }
-        return verif;
+        return true;
     }
 
     /**

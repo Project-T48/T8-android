@@ -82,14 +82,9 @@ public class CircleRulesTextTest {
     }
 
     @Test
-    public void lAvertissementEcritLeNombreArrondiEtLAccorde() {
-        assertEquals("attention vous avez 4 signalements pour cela vous avez été placé dans le 13ème cercle , "
-                + "vos droits son restrain\n", CircleRulesText.warning(texts, 4f));
-        assertEquals("attention vous avez 1 signalement pour cela vous avez été placé dans le 13ème cercle , "
-                + "vos droits son restrain\n", CircleRulesText.warning(texts, 1f));
-        // le serveur compte en flottant : « 4.0 » ne s'affiche plus, et 3,6 s'arrondit à 4
-        assertEquals("attention vous avez 4 signalements pour cela vous avez été placé dans le 13ème cercle , "
-                + "vos droits son restrain\n", CircleRulesText.warning(texts, 3.6f));
+    public void lAvertissementDitLeNiveauQueHiFADonne() {
+        assertEquals("Attention : vous êtes au 13ème cercle (niveau 4 sur 4). Vous gardez votre connexion, mais vous ne lisez et n'écrivez plus qu'avec ses membres et ceux qui ont choisi de le voir.\n", CircleRulesText.warning(texts, 4));
+        assertEquals("Attention : vous êtes au 13ème cercle (niveau 1 sur 4). Vous gardez votre connexion, mais vous ne lisez et n'écrivez plus qu'avec ses membres et ceux qui ont choisi de le voir.\n", CircleRulesText.warning(texts, 1));
     }
 
     @Test

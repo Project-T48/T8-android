@@ -72,20 +72,12 @@ public final class ReportRegistry {
     }
 
     /**
-     * Vrai si l'utilisateur est actuellement expulsé.
-     *
-     * <p>L'expulsion dure 24 h, 72 h puis 168 h selon le nombre de signalements, et reste définitive au
-     * quatrième, comme dans {@link fonctionUser#checkReportUserActual}. Le premier nom de cette
-     * méthode, « signalé depuis 24 h », datait du premier signalement.
+     * Is this account in the thirteenth circle now, as HiF decided (HiF APRES-TESTS.md §11)? T8 no longer computes the
+     * banishment from the number of reports.
      */
     public boolean isSuspended(@Nullable String idUser) {
         final modelReportedUser report = find(idUser);
-        if (report == null) return false;
-
-        final int hours = fonctionUser.timeReported(report);
-        // expulsion définitive
-        if (hours < 0) return true;
-        return report.getLastDateReport() + hours * 3600000L > clockMs.getAsLong();
+        return report != null && report.isBannedAt(clockMs.getAsLong());
     }
 
     /**

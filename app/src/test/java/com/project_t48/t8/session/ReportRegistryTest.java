@@ -13,7 +13,8 @@ import org.junit.Test;
 import java.util.Arrays;
 
 /**
- * Les expulsions : qui est signalé, et pour combien de temps. L'horloge est celle du test.
+ * Les bannissements du 13ème cercle tels que HiF les a décidés : qui est banni, et jusqu'à quand. L'horloge est celle
+ * du test.
  */
 public class ReportRegistryTest {
 
@@ -22,11 +23,15 @@ public class ReportRegistryTest {
     private long now = 1_000_000 * HOUR;
     private final ReportRegistry registry = new ReportRegistry(() -> now);
 
-    private static modelReportedUser report(String idUser, float count, long lastDate) {
+    /** A report as HiF gives it: the level it reached at {@code since}, and the end it decided (24 h, 72 h, a week, for good). */
+    private static modelReportedUser report(String idUser, int level, long since) {
         final modelReportedUser report = new modelReportedUser();
         report.setIdUserReported(idUser);
-        report.setNumberReport(count);
-        report.setLastDateReport(lastDate);
+        report.setNumberReport(level);
+        report.setLastDateReport(since);
+        report.setBanLevel(level);
+        report.setBannedSince(since);
+        report.setBannedUntil(level >= 4 ? modelReportedUser.FOREVER : since + new long[]{0, 24, 72, 168}[level] * HOUR);
         return report;
     }
 

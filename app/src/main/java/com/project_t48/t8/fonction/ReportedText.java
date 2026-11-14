@@ -3,54 +3,62 @@ package com.project_t48.t8.fonction;
 import androidx.annotation.NonNull;
 
 import com.project_t48.t8.R;
+import com.projectt48.T6.model.modelReportedUser;
 
 /**
- * Les phrases que voit un utilisateur signalé : ce qui lui arrive, et pour combien de temps.
+ * Les phrases que voit un utilisateur placé au 13ème cercle : ce qui lui arrive, et pour combien de temps.
  *
  * <h2>Pourquoi</h2>
  * Ces textes étaient des éléments des tableaux {@code value_reported} et
  * {@code value_reported_finish}, lus par index et collés les uns aux autres dans
- * {@code fonctionUser} et {@code serviceStartWebSocket} (RS-40). L'ordre du tableau était un
- * contrat invisible, « heure(s) » ne s'accordait pas et « moins d'une » était écrit en français dans le
- * code. Chaque message est maintenant une ressource, et le choix de la phrase est ici, hors des
- * classes qui parlent au serveur, donc vérifiable.
+ * {@code fonctionUser} et {@code serviceStartWebSocket} (RS-40). Chaque message est maintenant une ressource, et le
+ * choix de la phrase est ici, hors des classes qui parlent au serveur, donc vérifiable.
  *
- * <p>Le barème des blocages est celui de {@code fonctionUser.timeReported} : un signalement bloque
- * 24 h, deux 72 h, trois 168 h (une semaine), quatre définitivement.
+ * <p>HiF décide du bannissement (HiF APRES-TESTS.md §11) : signalements du compte pondérés par le cercle de leur auteur,
+ * niveau 1 pour 24 h, 2 pour 72 h, 3 pour une semaine, 4 pour toujours. Le compte garde sa connexion ; il ne lit et
+ * n'écrit plus qu'avec les bannis et ceux qui ont choisi de voir le 13ème cercle. T8 ne fait que le dire.
  */
 public final class ReportedText {
 
     /**
-     * À partir de combien de signalements l'inscription au 13ème cercle est définitive.
+     * Le niveau à partir duquel le 13ème cercle est définitif.
      */
     static final int PERMANENT_FROM = 4;
 
     /**
-     * Au troisième signalement le blocage dure encore une semaine, mais le texte rappelle que le
-     * quatrième sera définitif.
+     * Au niveau 3 le bannissement dure encore une semaine, mais le texte rappelle que le niveau 4 sera définitif.
      */
     static final int LAST_WARNING = 3;
+
+    private static final long HOUR_MS = 3_600_000L;
 
     private ReportedText() {
     }
 
     /**
-     * Ce qu'on dit à quelqu'un qui vient d'être signalé : la raison, puis son nombre de signalements et le
-     * temps qu'il lui reste à attendre, ou l'inscription définitive à partir du quatrième.
+     * Ce qu'on dit à un compte banni : la raison, son niveau et le temps qui lui reste, ou l'inscription définitive,
+     * puis ce que le 13ème cercle change.
      *
-     * @param reports   le nombre de signalements de l'utilisateur
-     * @param hoursLeft les heures entières qui restent avant qu'il retrouve ses droits ; 0 vaut « moins
-     *                  d'une heure »
+     * @param level le niveau que HiF a donné (1 à 4)
+     * @param until la fin du bannissement, {@link modelReportedUser#FOREVER} pour toujours
+     * @param now   l'heure de l'affichage
      */
     @NonNull
-    public static String ban(@NonNull StringSource texts, int reports, long hoursLeft) {
+    public static String banned(@NonNull StringSource texts, int level, long until, long now) {
         final String reason = texts.string(R.string.reported_reason) + "\n";
-        if (reports >= PERMANENT_FROM) {
-            return reason + texts.string(R.string.reported_permanent);
+        final String scope = "\n" + texts.string(R.string.reported_scope);
+        if (until == modelReportedUser.FOREVER || level >= PERMANENT_FROM) {
+            return reason + texts.string(R.string.reported_permanent) + scope;
         }
-        final String left = hoursLeft(texts, hoursLeft);
-        return reason + texts.string(reports >= LAST_WARNING ? R.string.reported_long_ban : R.string.reported_short_ban,
-                reports, left);
+        final String left = hoursLeft(texts, (until - now) / HOUR_MS);
+        return reason + texts.string(level >= LAST_WARNING ? R.string.reported_long_ban : R.string.reported_short_ban,
+                level, left) + scope;
+    }
+
+    /** La ligne courte dite pendant que l'application tourne : le niveau, et où sont les détails. */
+    @NonNull
+    public static String bannedShort(@NonNull StringSource texts, int level) {
+        return texts.string(R.string.reported_banned_short, level);
     }
 
     /**
@@ -63,17 +71,4 @@ public final class ReportedText {
         return texts.quantity(R.plurals.reported_hours, count, count);
     }
 
-    /**
-     * Le message du décompte avant la fermeture de l'application, quand c'est l'utilisateur lui-même qui est
-     * signalé : la raison, puis la durée du mode 13ème cercle.
-     *
-     * @param banHours la durée du blocage en heures, ou -1 pour une inscription définitive
-     */
-    @NonNull
-    public static String exit(@NonNull StringSource texts, int banHours) {
-        final String reason = texts.string(R.string.reported_reason) + "\n";
-        if (banHours == -1) return reason + texts.string(R.string.reported_exit_forever);
-        final int days = banHours / 24;
-        return reason + texts.quantity(R.plurals.reported_exit_days, days, days);
-    }
 }

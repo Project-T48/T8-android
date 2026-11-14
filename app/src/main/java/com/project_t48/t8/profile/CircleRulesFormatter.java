@@ -21,8 +21,8 @@ public final class CircleRulesFormatter {
      * Les données d'un cercle, telles que la source les a relevées.
      *
      * @param circleName le nom du cercle courant, ou {@code null} s'il n'en a pas
-     * @param reports    le nombre de signalements (arrondi) dont l'avertissement du 13ème cercle doit
-     *                   parler ; 0 quand l'utilisateur n'est pas sanctionné en ce moment
+     * @param reports    le niveau du 13ème cercle que HiF a donné (1 à 4), dont l'avertissement parle ; 0 quand
+     *                   l'utilisateur n'est pas banni en ce moment
      * @param images     le cercle courant permet d'envoyer des images
      * @param videos     le cercle courant permet d'envoyer des vidéos
      * @param sounds     le cercle courant permet d'envoyer des sons

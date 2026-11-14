@@ -103,6 +103,8 @@ public final class GroupPlaceDialog {
             @Override
             public void onFailure(@Nullable String reason) {
                 snack(context, maps.REASON_CREATOR.equals(reason) ? context.getString(R.string.group_place_refused_creator)
+                        : com.project_t48.t8.fonction.InstanceContents.REASON_DISABLED.equals(reason)
+                        ? context.getString(R.string.map_disabled)
                         : CallFailureText.of(context.getResources(), reason, null));
             }
         });

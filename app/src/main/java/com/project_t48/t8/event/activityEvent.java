@@ -35,6 +35,7 @@ import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
+import com.project_t48.t8.fonction.InstanceContents;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.map.MapPoint;
 import com.project_t48.t8.map.MapRules;
@@ -155,7 +156,7 @@ public class activityEvent extends activityBase {
                 SurveyViews.date(event.getEndsAt()))));
         content.addView(SurveyViews.text(this, getString(R.string.event_where,
                 EventTexts.position(event.getLatitude(), event.getLongitude()))));
-        if (MapRules.onEarth(event.getLatitude(), event.getLongitude())) {
+        if (MapRules.onEarth(event.getLatitude(), event.getLongitude()) && InstanceContents.mapOffered(this)) {
             final Button onMap = SurveyViews.quietButton(this, R.string.map_show);
             onMap.setOnClickListener(v -> startActivity(activityMap.intent(this, event.getTitle(),
                     List.of(new MapPoint(event.getLatitude(), event.getLongitude(), event.getTitle(),

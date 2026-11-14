@@ -29,6 +29,7 @@ import com.project_t48.t8.event.PreciseLocation;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
+import com.project_t48.t8.fonction.InstanceContents;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.map.MapPoint;
 import com.project_t48.t8.map.activityMap;
@@ -176,6 +177,7 @@ public class activityAround extends activityBase {
                         progress.setVisibility(View.GONE);
                         status.setVisibility(View.VISIBLE);
                         status.setText(maps.REASON_LOCATED.equals(reason) ? getString(R.string.around_located)
+                                : InstanceContents.REASON_DISABLED.equals(reason) ? getString(R.string.map_disabled)
                                 : CallFailureText.of(getResources(), reason, null));
                     }
                 });
@@ -196,7 +198,7 @@ public class activityAround extends activityBase {
 
     private void show(@NonNull maps.around found) {
         this.found = found;
-        onMap.setVisibility(View.VISIBLE);
+        onMap.setVisibility(InstanceContents.mapOffered(this) ? View.VISIBLE : View.GONE);
         progress.setVisibility(View.GONE);
         status.setVisibility(View.VISIBLE);
         final String centre = getString(found.centre().precise() ? R.string.around_centre_precise

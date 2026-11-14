@@ -23,6 +23,7 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
+import com.project_t48.t8.fonction.InstanceContents;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.survey.SurveyViews;
 import com.projectt48.T6.model.modelMapZone;
@@ -143,6 +144,10 @@ public class activityMap extends activityBase {
             final String style = fetchStyle(app);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
+                if (!zone.successful() && InstanceContents.REASON_DISABLED.equals(zone.reason())) {
+                    status.setText(R.string.map_disabled);
+                    return;
+                }
                 show(map, zone.successful() ? zone.value() : null, style);
             });
         });

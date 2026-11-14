@@ -113,6 +113,10 @@ public class fonctionFirstActivityCallNetwork {
             return;
         }
         fonctionUserPreferences.setNewVersionModule(versions);
+        // the contents the HiF switched off for everyone (HiF beta-32): the map first; unknown keeps the last known
+        final com.projectt48.T7.records.result<java.util.Set<com.projectt48.T6.enums.enumGroupContent>> off =
+                client.server().disabledContents();
+        if (off.successful() && off.value() != null) InstanceContents.remember(T8Context.getAppContext(), off.value());
 
         // une application dépassée n'a pas à charger le reste : le serveur refuserait ses appels
         if (fonctionUserPreferences.getActualVersionModule().getVersionT8() < versions.getVersionT8()) {

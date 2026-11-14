@@ -179,8 +179,9 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
             views.buttonEventsGroup.setOnClickListener(view ->
                     context.startActivity(com.project_t48.t8.event.activityEvents.intent(context, group)));
         }
-        // its place on the map: the creator's only (§1)
-        final boolean creator = group.getIdUser() != null && group.getIdUser().equals(fonctionUserPreferences.getIdUserCurrent());
+        // its place on the map: the creator's only (§1), where the HiF offers the map (beta-32)
+        final boolean creator = group.getIdUser() != null && group.getIdUser().equals(fonctionUserPreferences.getIdUserCurrent())
+                && com.project_t48.t8.fonction.InstanceContents.mapOffered(context);
         Views.setVisible(views.buttonPlaceGroup, creator);
         if (creator) {
             views.buttonPlaceGroup.setOnClickListener(view ->

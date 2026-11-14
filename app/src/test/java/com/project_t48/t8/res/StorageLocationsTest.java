@@ -36,8 +36,10 @@ public class StorageLocationsTest {
             // serviceUploadFile : les commandes de dépôt, que la déconnexion supprime
             "getNoBackupFilesDir()", Set.of("serviceUploadFile.java"),
             // sessionStorageAndroid : les jetons de T7 (chiffrés) ; activityPermission : « notifications
-            // demandées », un état d'appareil
-            "getSharedPreferences(", Set.of("sessionStorageAndroid.java", "activityPermission.java"),
+            // demandées », un état d'appareil ; InstanceContents : les contenus que le HiF a coupés pour tous,
+            // un état du serveur, pas d'un compte (relu à chaque démarrage)
+            "getSharedPreferences(", Set.of("sessionStorageAndroid.java", "activityPermission.java",
+                    "InstanceContents.java"),
             // l'ancien dossier public des médias de groupes, nettoyé par purgeGroup
             "getExternalStoragePublicDirectory(", Set.of("fonctionUserPreferences.java"),
             "getExternalFilesDir(", Set.of(),

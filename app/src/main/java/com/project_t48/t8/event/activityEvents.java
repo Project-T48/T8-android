@@ -18,6 +18,7 @@ import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.CallFailureText;
+import com.project_t48.t8.fonction.InstanceContents;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.map.MapPoint;
 import com.project_t48.t8.map.MapRules;
@@ -145,8 +146,8 @@ public class activityEvents extends activityBase {
         progress.setVisibility(View.GONE);
         list.removeAllViews();
         shown = events;
-        onMap.setVisibility(events.stream().anyMatch(event -> MapRules.onEarth(event.getLatitude(),
-                event.getLongitude())) ? View.VISIBLE : View.GONE);
+        onMap.setVisibility(InstanceContents.mapOffered(this) && events.stream().anyMatch(event ->
+                MapRules.onEarth(event.getLatitude(), event.getLongitude())) ? View.VISIBLE : View.GONE);
         empty.setVisibility(events.isEmpty() ? View.VISIBLE : View.GONE);
         for (modelGroupEvent event : events) {
             final LinearLayout card = SurveyViews.column(this);

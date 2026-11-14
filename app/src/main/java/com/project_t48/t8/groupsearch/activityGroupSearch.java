@@ -90,10 +90,12 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
         final Button go = SurveyViews.button(this, R.string.group_search_button);
         go.setOnClickListener(view -> search());
         page.addView(go, SurveyViews.wide(this, 8));
-        // the groups placed near the user (HiF APRES-TESTS.md §1)
-        final Button around = SurveyViews.quietButton(this, R.string.around_title);
-        around.setOnClickListener(view -> startActivity(activityAround.intent(this)));
-        page.addView(around, SurveyViews.wide(this, 4));
+        // the groups placed near the user (HiF APRES-TESTS.md §1), where the HiF offers the map (beta-32)
+        if (com.project_t48.t8.fonction.InstanceContents.mapOffered(this)) {
+            final Button around = SurveyViews.quietButton(this, R.string.around_title);
+            around.setOnClickListener(view -> startActivity(activityAround.intent(this)));
+            page.addView(around, SurveyViews.wide(this, 4));
+        }
 
         progress = new ProgressBar(this);
         progress.setVisibility(View.GONE);

@@ -33,7 +33,8 @@ import java.util.function.Function;
 
 /**
  * The discussion of a serverless group: the messages go from phone to phone (relayed by HiF's TURN by default, which
- * sees only encrypted bytes). The creator invites, takes out, names and deletes; a member leaves.
+ * sees only encrypted bytes). The creator invites, takes out, names and deletes; a member leaves. « Fermer la
+ * connexion », next to the title, is both (owner, 2026-11-15): the page is the account's only group.
  */
 public class MeshChatFragment extends Fragment implements MeshHost.Observer {
 
@@ -105,11 +106,15 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         final MeshHost host = MeshHost.get();
         final modelMeshCharter charter = host == null ? null : host.group(group);
         if (host == null || charter == null) {
-            // the group is gone (taken out, closed, silent): back to the list
+            // the group is gone (closed, taken out, deleted): the page becomes the creation of an ephemeral group
             final String problem = host == null ? null : host.takeProblem();
             if (problem != null) Toast.makeText(requireContext(), MeshTexts.problem(requireContext(), problem),
                     Toast.LENGTH_LONG).show();
-            if (!getParentFragmentManager().isStateSaved()) getParentFragmentManager().popBackStack();
+            if (!getParentFragmentManager().isStateSaved()) {
+                getParentFragmentManager().beginTransaction()
+                        .replace(R.id.content_frame, new MeshFragment())
+                        .commit();
+            }
             return;
         }
         final String name = host.name(group);
@@ -125,7 +130,6 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         invite.setVisibility(creator ? View.VISIBLE : View.GONE);
         rename.setVisibility(creator ? View.VISIBLE : View.GONE);
         remove.setVisibility(creator ? View.VISIBLE : View.GONE);
-        leave.setText(creator ? R.string.mesh_delete : R.string.mesh_leave);
         messages.clear();
         messages.addAll(host.texts(group));
         adapter.notifyDataSetChanged();

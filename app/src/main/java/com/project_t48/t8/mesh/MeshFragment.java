@@ -1,10 +1,13 @@
 package com.project_t48.t8.mesh;
 
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -17,6 +20,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T6.model.mesh.modelMeshCharter;
 import com.projectt48.T7.part.meshNetwork;
 import com.projectt48.T7.records.result;
@@ -25,18 +29,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The serverless groups of the account (HiF SANS-SERVEUR.md): the invitations to answer, the groups held, the creation
- * of a group and the setting « direct ». A group opens its discussion ({@link MeshChatFragment}).
+ * The serverless group of the account (HiF SANS-SERVEUR.md; owner, 2026-11-15): one group per account, created or
+ * joined. An account that holds one opens its discussion at once ({@link MeshChatFragment}); otherwise this view
+ * creates an ephemeral group (history, the optional law-level rule, the server it lives on) or joins one it is invited
+ * to.
  */
 public class MeshFragment extends Fragment implements MeshHost.Observer {
 
-    private final List<row> rows = new ArrayList<>();
+    private final List<modelMeshCharter> invitations = new ArrayList<>();
     private adapter adapter;
     private TextView state;
-
-    /** A line: an invitation, or a group held. */
-    private record row(modelMeshCharter charter, boolean invitation) {
-    }
+    private TextView invitationsTitle;
+    private RadioGroup history;
+    private CheckBox level;
 
     @Nullable
     @Override
@@ -44,6 +49,11 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
                              @Nullable Bundle savedInstanceState) {
         final View view = inflater.inflate(R.layout.fragment_mesh, container, false);
         state = view.findViewById(R.id.mesh_state);
+        invitationsTitle = view.findViewById(R.id.mesh_invitations_title);
+        history = view.findViewById(R.id.mesh_history);
+        level = view.findViewById(R.id.mesh_level);
+        final TextView server = view.findViewById(R.id.mesh_server);
+        server.setText(getString(R.string.mesh_server, serverName()));
         final SwitchCompat direct = view.findViewById(R.id.mesh_direct);
         direct.setChecked(MeshHost.allowDirect(requireContext()));
         direct.setOnCheckedChangeListener((button, checked) -> MeshHost.allowDirect(requireContext(), checked));
@@ -72,21 +82,34 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
     public void meshChanged() {
         if (!isAdded()) return;
         final MeshHost host = MeshHost.get();
-        rows.clear();
+        invitations.clear();
         if (host == null) {
             show(getString(R.string.mesh_not_started));
         } else {
-            for (modelMeshCharter charter : host.invitations()) rows.add(new row(charter, true));
-            for (modelMeshCharter charter : host.groups()) rows.add(new row(charter, false));
+            final List<modelMeshCharter> groups = host.groups();
+            if (!groups.isEmpty()) {
+                // the account holds its group: the page is that group
+                open(groups.get(0).group());
+                return;
+            }
+            invitations.addAll(host.invitations());
             final String problem = host.takeProblem();
             show(problem == null ? null : MeshTexts.problem(requireContext(), problem));
         }
+        invitationsTitle.setVisibility(invitations.isEmpty() ? View.GONE : View.VISIBLE);
         adapter.notifyDataSetChanged();
     }
 
     private void show(@Nullable String text) {
         state.setVisibility(text == null ? View.GONE : View.VISIBLE);
         if (text != null) state.setText(text);
+    }
+
+    /** The server the group will live on: the one this application is connected to (one server per group). */
+    private static String serverName() {
+        final String url = fonctionUserPreferences.getBaseUrl();
+        final String host = Uri.parse(url).getHost();
+        return host != null ? host : url;
     }
 
     // ------------------------------------------------------------------ creating
@@ -97,69 +120,23 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
             Toast.makeText(requireContext(), R.string.mesh_not_started, Toast.LENGTH_LONG).show();
             return;
         }
-        boolean mine = false;
-        for (modelMeshCharter charter : host.groups()) mine |= charter.creator().equals(host.me());
-        if (mine) {
-            // one group at a time (owner, 2026-11-15): the user's group is deleted first
-            new AlertDialog.Builder(requireContext())
-                    .setTitle(R.string.mesh_create)
-                    .setMessage(R.string.mesh_create_delete_first)
-                    .setPositiveButton(R.string.mesh_delete, (dialog, which) -> deleteThen(host, () -> askCost(host)))
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
-            return;
-        }
-        askCost(host);
-    }
-
-    private void askCost(MeshHost host) {
-        if (!isAdded()) return;
-        // a message would hide the choices of the same dialog: what it costs first, then the history
+        final String chosen = history.getCheckedRadioButtonId() == R.id.mesh_history_direct
+                ? modelMeshCharter.DIRECT : modelMeshCharter.CATCH_UP;
+        final boolean levelRule = level.isChecked();
+        // creating spends points: said once more before it is done
         new AlertDialog.Builder(requireContext())
-                .setTitle(R.string.mesh_create)
+                .setTitle(R.string.mesh_create_ephemeral)
                 .setMessage(R.string.mesh_create_cost)
-                .setPositiveButton(R.string.mesh_continue, (dialog, which) -> askHistory(host))
+                .setPositiveButton(R.string.mesh_create_confirm, (dialog, which) -> create(host, chosen, levelRule))
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
-    /** Deletes the user's group (at HiF too, even when this phone lost it), then runs {@code then}. */
-    private void deleteThen(MeshHost host, Runnable then) {
+    private void create(MeshHost host, String history, boolean levelRule) {
         final meshNetwork network = host.network();
         if (network == null) return;
         MeshHost.background(() -> {
-            final result<Boolean> deleted = network.delete();
-            MeshHost.main(() -> {
-                if (!isAdded()) return;
-                meshChanged();
-                if (deleted.successful()) {
-                    then.run();
-                } else {
-                    Toast.makeText(requireContext(), MeshTexts.problem(requireContext(), deleted.reason()),
-                            Toast.LENGTH_LONG).show();
-                }
-            });
-        });
-    }
-
-    private void askHistory(MeshHost host) {
-        if (!isAdded()) return;
-        final String[] choices = {getString(R.string.mesh_history_catch_up), getString(R.string.mesh_history_direct)};
-        final int[] chosen = {0};
-        new AlertDialog.Builder(requireContext())
-                .setTitle(R.string.mesh_history_title)
-                .setSingleChoiceItems(choices, 0, (dialog, which) -> chosen[0] = which)
-                .setPositiveButton(R.string.mesh_create_confirm, (dialog, which) -> create(host,
-                        chosen[0] == 0 ? modelMeshCharter.CATCH_UP : modelMeshCharter.DIRECT))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
-    }
-
-    private void create(MeshHost host, String history) {
-        final meshNetwork network = host.network();
-        if (network == null) return;
-        MeshHost.background(() -> {
-            final result<modelMeshCharter> created = network.create(history);
+            final result<modelMeshCharter> created = network.create(history, levelRule);
             MeshHost.main(() -> {
                 if (!isAdded()) return;
                 if (created.successful() && created.value() != null) {
@@ -167,10 +144,10 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
                 } else if ("exists".equals(created.reason())) {
                     // HiF still holds a group this phone lost: deleting it is offered
                     new AlertDialog.Builder(requireContext())
-                            .setTitle(R.string.mesh_create)
+                            .setTitle(R.string.mesh_create_ephemeral)
                             .setMessage(R.string.mesh_create_exists)
                             .setPositiveButton(R.string.mesh_delete_confirm,
-                                    (dialog, which) -> deleteThen(host, () -> create(host, history)))
+                                    (dialog, which) -> deleteThen(host, () -> create(host, history, levelRule)))
                             .setNegativeButton(android.R.string.cancel, null)
                             .show();
                 } else {
@@ -181,11 +158,29 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
         });
     }
 
+    /** Deletes the user's group (at HiF too, even when this phone lost it), then runs {@code then}. */
+    private void deleteThen(MeshHost host, Runnable then) {
+        final meshNetwork network = host.network();
+        if (network == null) return;
+        MeshHost.background(() -> {
+            final result<Boolean> deleted = network.delete();
+            MeshHost.main(() -> {
+                if (!isAdded()) return;
+                if (deleted.successful()) {
+                    then.run();
+                } else {
+                    Toast.makeText(requireContext(), MeshTexts.problem(requireContext(), deleted.reason()),
+                            Toast.LENGTH_LONG).show();
+                }
+            });
+        });
+    }
+
+    /** Shows the group in place of this view: no way back to the creation while the group stands. */
     private void open(String group) {
         if (!isAdded() || getParentFragmentManager().isStateSaved()) return;
         getParentFragmentManager().beginTransaction()
                 .replace(R.id.content_frame, MeshChatFragment.of(group))
-                .addToBackStack("mesh")
                 .commit();
     }
 
@@ -208,7 +203,7 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
         });
     }
 
-    // ------------------------------------------------------------------ the list
+    // ------------------------------------------------------------------ the invitations
 
     private final class adapter extends RecyclerView.Adapter<holder> {
 
@@ -220,24 +215,19 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
 
         @Override
         public void onBindViewHolder(@NonNull holder holder, int position) {
-            final row row = rows.get(position);
-            final MeshHost host = MeshHost.get();
-            final String name = host == null || row.invitation() ? null : host.name(row.charter().group());
-            holder.title.setText(row.invitation()
-                    ? getString(R.string.mesh_invitation_from, MeshTexts.user(row.charter().creator()))
-                    : name != null ? name : getString(R.string.mesh_group_of, MeshTexts.user(row.charter().creator())));
-            holder.detail.setText(getString(R.string.mesh_members_count, row.charter().members().size(),
-                    getString(modelMeshCharter.CATCH_UP.equals(row.charter().history())
+            final modelMeshCharter charter = invitations.get(position);
+            holder.title.setText(getString(R.string.mesh_invitation_from, MeshTexts.user(charter.creator())));
+            holder.detail.setText(getString(R.string.mesh_members_count, charter.members().size(),
+                    getString(modelMeshCharter.CATCH_UP.equals(charter.history())
                             ? R.string.mesh_history_catch_up : R.string.mesh_history_direct)));
-            holder.answers.setVisibility(row.invitation() ? View.VISIBLE : View.GONE);
-            holder.accept.setOnClickListener(v -> answer(row.charter(), true));
-            holder.decline.setOnClickListener(v -> answer(row.charter(), false));
-            holder.itemView.setOnClickListener(row.invitation() ? null : v -> open(row.charter().group()));
+            holder.answers.setVisibility(View.VISIBLE);
+            holder.accept.setOnClickListener(v -> answer(charter, true));
+            holder.decline.setOnClickListener(v -> answer(charter, false));
         }
 
         @Override
         public int getItemCount() {
-            return rows.size();
+            return invitations.size();
         }
     }
 

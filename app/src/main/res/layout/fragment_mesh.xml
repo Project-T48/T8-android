@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Les groupes sans serveur (HiF SANS-SERVEUR.md) : invitations, groupes tenus, création, réglage du direct. -->
+<!-- Le groupe sans serveur quand le compte n'en a pas (HiF SANS-SERVEUR.md) : créer un groupe éphémère, ou
+     rejoindre un groupe où il est invité. Le compte qui a un groupe ouvre directement sa discussion. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/Widget.T8.Panel"
     android:layout_width="match_parent"
@@ -12,7 +13,7 @@
         style="@style/Main_label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/mesh_title" />
+        android:text="@string/mesh_create_ephemeral" />
 
     <TextView
         android:id="@+id/mesh_intro"
@@ -22,13 +23,57 @@
         android:layout_marginTop="4dp"
         android:text="@string/mesh_intro" />
 
+    <TextView
+        android:id="@+id/mesh_server"
+        style="@style/label_new_compte"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" />
+
+    <RadioGroup
+        android:id="@+id/mesh_history"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:checkedButton="@+id/mesh_history_catch_up"
+        android:orientation="vertical">
+
+        <RadioButton
+            android:id="@+id/mesh_history_catch_up"
+            style="@style/label_new_compte"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/mesh_history_catch_up" />
+
+        <RadioButton
+            android:id="@+id/mesh_history_direct"
+            style="@style/label_new_compte"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/mesh_history_direct" />
+    </RadioGroup>
+
+    <CheckBox
+        android:id="@+id/mesh_level"
+        style="@style/label_new_compte"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/mesh_level" />
+
     <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/mesh_direct"
         style="@style/label_new_compte"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="4dp"
         android:text="@string/mesh_allow_direct" />
+
+    <TextView
+        style="@style/label_new_compte"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/mesh_create_cost" />
 
     <Button
         android:id="@+id/mesh_create"
@@ -46,11 +91,20 @@
         android:layout_marginTop="4dp"
         android:visibility="gone" />
 
+    <TextView
+        android:id="@+id/mesh_invitations_title"
+        style="@style/Main_label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="@string/mesh_invitations"
+        android:visibility="gone" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/mesh_list"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="4dp"
         android:layout_weight="1" />
 
 </LinearLayout>

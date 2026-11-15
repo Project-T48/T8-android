@@ -8,11 +8,28 @@
     android:orientation="vertical"
     android:padding="8dp">
 
-    <TextView
-        android:id="@+id/mesh_chat_title"
-        style="@style/Main_label"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/mesh_chat_title"
+            style="@style/Main_label"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1" />
+
+        <!-- fermer la connexion : quitter le groupe, ou le supprimer pour son créateur -->
+        <Button
+            android:id="@+id/mesh_chat_leave"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:text="@string/mesh_close"
+            android:theme="@style/ThemeOverlay.T8.Button.Red" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/mesh_chat_members"
@@ -52,13 +69,6 @@
                 android:text="@string/mesh_remove"
                 android:theme="@style/ThemeOverlay.T8.Button.Pink" />
 
-            <Button
-                android:id="@+id/mesh_chat_leave"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:text="@string/mesh_leave"
-                android:theme="@style/ThemeOverlay.T8.Button.Red" />
         </LinearLayout>
     </HorizontalScrollView>
 

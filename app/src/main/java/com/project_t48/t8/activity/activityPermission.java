@@ -46,7 +46,11 @@ public class activityPermission extends Activity {
         /**
          * La galerie : les photos et les vidéos.
          */
-        MEDIA
+        MEDIA,
+        /**
+         * The precise position of the phone, for a location sent in a group (HiF CARTE.md §4.1), asked each time.
+         */
+        LOCATION
     }
 
     private static final String EXTRA_KIND = "EXTRA_KIND";
@@ -74,6 +78,7 @@ public class activityPermission extends Activity {
     @NonNull
     private static String[] required(@NonNull Kind kind) {
         if (kind == Kind.CAMERA) return new String[]{Manifest.permission.CAMERA};
+        if (kind == Kind.LOCATION) return new String[]{Manifest.permission.ACCESS_FINE_LOCATION};
         // les trois READ_MEDIA_* n'existent qu'à partir d'Android 13 ; avant, c'est READ_EXTERNAL_STORAGE
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 ? new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO}
@@ -95,6 +100,7 @@ public class activityPermission extends Activity {
      * Le message qui dit pourquoi la fonction ne s'ouvre pas, et où revenir sur le refus.
      */
     private static int refusal(@NonNull Kind kind) {
+        if (kind == Kind.LOCATION) return R.string.event_location_denied;
         return kind == Kind.CAMERA ? R.string.permission_camera_denied : R.string.permission_media_denied;
     }
 

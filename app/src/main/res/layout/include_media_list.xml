@@ -29,8 +29,25 @@
         android:contentDescription="@string/attach_from_camera"
         android:src="@drawable/camera_alt"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintEnd_toStartOf="@+id/add_media_content_by_location"
         app:layout_constraintStart_toEndOf="@+id/add_media_content_by_gallery"
+        app:layout_constraintTop_toTopOf="parent"
+        app:tint="@color/color_Red_Light" />
+
+    <!-- the location sent in a group (HiF CARTE.md §4.1): shown where HiF offers it -->
+    <ImageButton
+        android:id="@+id/add_media_content_by_location"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_margin="8dp"
+        android:background="@drawable/bg_bar"
+        android:backgroundTintMode="src_over"
+        android:contentDescription="@string/location_send_title"
+        android:src="@drawable/location_on"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@+id/add_media_content_by_camera"
         app:layout_constraintTop_toTopOf="parent"
         app:tint="@color/color_Red_Light" />
 

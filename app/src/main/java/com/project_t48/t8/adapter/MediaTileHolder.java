@@ -158,6 +158,16 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     @NonNull
+    public ImageView thumb() {
+        return thumb;
+    }
+
+    @NonNull
+    public TextView title() {
+        return title;
+    }
+
+    @NonNull
     public TextView badge() {
         return badge;
     }

@@ -40,6 +40,11 @@ public final class modelMediaContentRead {
      * Un média vidéo.
      */
     public static final int TYPE_VIDEO = 5;
+    /**
+     * A location sent in the group (HiF CARTE.md §4.1): no file; {@link #getUrl()} is the id of the message, whose
+     * location HiF hands over.
+     */
+    public static final int TYPE_LOCATION = 6;
 
     /**
      * Les médias à afficher dans la ligne d'un message, dans l'ordre du message.
@@ -68,6 +73,11 @@ public final class modelMediaContentRead {
         for (modelMediaSend send : message.getMediaSends()) {
             final modelMedia media = send != null ? send.getMediaSelectedBrut() : null;
             if (media == null) continue;
+            // a location has no file to read: its tile asks HiF with the id of the message
+            if (media.getMediaType() == enumRefMedia.complexMap) {
+                if (!isEmpty(message.getIdMessage())) reads.add(new modelMediaContentRead(message.getIdMessage(), TYPE_LOCATION));
+                continue;
+            }
 
             final String name = fileName(media);
             final String remote = remotePathOf(message, media, name);
@@ -157,7 +167,7 @@ public final class modelMediaContentRead {
     }
 
     /**
-     * {@link #TYPE_IMAGE}, {@link #TYPE_SOUND} ou {@link #TYPE_VIDEO}.
+     * {@link #TYPE_IMAGE}, {@link #TYPE_SOUND}, {@link #TYPE_VIDEO} ou {@link #TYPE_LOCATION}.
      */
     public int getType() {
         return type;

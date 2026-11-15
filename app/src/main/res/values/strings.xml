@@ -804,6 +804,18 @@
     <string name="group_content_forbidden_sound">Ce groupe n\'accepte pas les sons.</string>
     <string name="group_content_forbidden_media">Ce groupe n\'accepte ni images ni vidéos.</string>
     <string name="group_content_forbidden_other">Ce groupe n\'accepte pas ce type de contenu.</string>
+    <!-- the location sent in a group (HiF CARTE.md §4.1) -->
+    <string name="group_content_forbidden_location">Ce groupe n\'accepte pas les localisations.</string>
+    <string name="location_send_title">Envoyer ma localisation</string>
+    <string name="location_send_message">Le groupe verra la ville que le serveur lit d\'après votre adresse IP, sur une petite carte.</string>
+    <string name="location_send_fine">Ajouter ma position précise (GPS), pour ce message seulement</string>
+    <string name="location_send">Envoyer</string>
+    <string name="location_send_located">Le serveur ne trouve pas votre ville : ajoutez la position précise.</string>
+    <string name="location_send_complex">Pour envoyer une localisation, achetez d\'abord le droit « contenus complexes » dans l\'onglet Achats de votre profil.</string>
+    <string name="location_loading">Localisation…</string>
+    <string name="location_unavailable">Localisation indisponible.</string>
+    <string name="location_fine">position précise</string>
+    <string name="location_tile_description">Petite carte de la localisation envoyée</string>
 
     <!-- First start: the master server (2026-11-13, APRES-TESTS.md §7) -->
     <string name="master_server_title">Votre serveur</string>

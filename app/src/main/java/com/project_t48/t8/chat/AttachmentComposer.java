@@ -4,6 +4,7 @@ import android.content.Context;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.view.View;
+import android.widget.CheckBox;
 import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
@@ -11,10 +12,16 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityPermission;
 import com.project_t48.t8.adapter.adapterSendMediaContent;
+import com.project_t48.t8.client.t8Call;
+import com.project_t48.t8.client.t8Client;
+import com.project_t48.t8.event.PreciseLocation;
+import com.project_t48.t8.fonction.CallFailureText;
+import com.project_t48.t8.fonction.InstanceContents;
 import com.project_t48.t8.fonction.fonctionAttachMedia;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
@@ -24,6 +31,7 @@ import com.project_t48.t8.fonction.fonctionPickerSelect;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.map.LocationMessages;
 import com.project_t48.t8.model.PickerItem;
 import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.webSocket.webSocketHiF;
@@ -35,6 +43,8 @@ import com.projectt48.T6.model.modelKeyGroupUser;
 import com.projectt48.T6.model.modelMedia;
 import com.projectt48.T6.model.modelMediaSend;
 import com.projectt48.T6.model.modelMessageGroup;
+import com.projectt48.T6.model.modelMessageLocation;
+import com.projectt48.T7.api.maps;
 
 import java.io.File;
 import java.io.IOException;
@@ -79,7 +89,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
      */
     private final View parent;
     private final RecyclerView strip;
-    private final ImageView addMedia, addCamera;
+    private final ImageView addMedia, addCamera, addLocation;
     private final adapterSendMediaContent tiles;
     /**
      * La règle du cercle relevée à l'ouverture du groupe : le bouton des photos la consulte au clic.
@@ -113,10 +123,12 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         final View mediaInclude = parent.findViewById(R.id.include_media);
         this.addMedia = mediaInclude.findViewById(R.id.add_media_content_by_gallery);
         this.addCamera = mediaInclude.findViewById(R.id.add_media_content_by_camera);
+        this.addLocation = mediaInclude.findViewById(R.id.add_media_content_by_location);
         this.tiles = new adapterSendMediaContent(context);
         strip.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
         strip.setAdapter(tiles);
         addMedia.setOnClickListener(view -> openPicker());
+        addLocation.setOnClickListener(view -> askLocation());
     }
 
     /**
@@ -136,6 +148,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         if (ctx == null) return;
 
         clear();
+        addLocation.setVisibility(offersLocation(ctx, currentGroup.get()) ? View.VISIBLE : View.GONE);
 
         final fonctionCompilCircleRule current = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent());
         rule = current;
@@ -181,6 +194,131 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     public void setEnabled(boolean enabled) {
         addMedia.setEnabled(enabled);
         addCamera.setEnabled(enabled);
+        addLocation.setEnabled(enabled);
+    }
+
+    // ------------------------------------------------------------------ the location (HiF CARTE.md §4.1)
+
+    /**
+     * The location button shows where it can work: HiF offers the map, the account holds the right « contenus
+     * complexes », the group allows locations. HiF checks all of it again.
+     */
+    private static boolean offersLocation(@NonNull Context context, @Nullable modelGroup group) {
+        final com.projectt48.T6.model.modelCircleRights rights = fonctionUserPreferences.getCircleRights();
+        return group != null && InstanceContents.mapOffered(context) && rights != null && rights.complexContent()
+                && GroupContentRules.allows(group, enumGroupContent.location);
+    }
+
+    /**
+     * Asks what to send: always the city HiF reads from the address of the phone, and, when the user ticks it, the
+     * precise position, asked for this message only.
+     */
+    private void askLocation() {
+        final Context ctx = context;
+        final modelGroup group = currentGroup.get();
+        if (ctx == null || group == null) return;
+        if (!GroupContentRules.allows(group, enumGroupContent.location)) {
+            showError(GroupContentRules.refusal(enumGroupContent.location), Snackbar.LENGTH_LONG);
+            return;
+        }
+        final CheckBox fine = new CheckBox(ctx);
+        fine.setText(R.string.location_send_fine);
+        final int padding = fonctionModificationInterface.convertDpToPx(ctx, 20);
+        fine.setPadding(fine.getPaddingLeft(), padding / 2, fine.getPaddingRight(), 0);
+        final android.widget.FrameLayout holder = new android.widget.FrameLayout(ctx);
+        holder.setPadding(padding, 0, padding, 0);
+        holder.addView(fine);
+        new MaterialAlertDialogBuilder(ctx)
+                .setTitle(R.string.location_send_title)
+                .setMessage(R.string.location_send_message)
+                .setView(holder)
+                .setPositiveButton(R.string.location_send, (dialog, which) -> {
+                    if (fine.isChecked()) sendFineLocation(ctx);
+                    else sendLocation(null, null);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void sendFineLocation(@NonNull Context ctx) {
+        activityPermission.ensure(ctx, activityPermission.Kind.LOCATION, () -> PreciseLocation.current(ctx, location -> {
+            if (location == null) {
+                showError(R.string.event_place_failed, Snackbar.LENGTH_LONG);
+                return;
+            }
+            sendLocation(location.getLatitude(), location.getLongitude());
+        }));
+    }
+
+    /**
+     * Announces a message whose only media is a location ({@code complexMap}, no file), has it recorded, then has HiF
+     * keep its location: HiF reads the city from the address of this call itself.
+     */
+    private void sendLocation(@Nullable Double latitude, @Nullable Double longitude) {
+        final Context ctx = context;
+        final modelGroup group = currentGroup.get();
+        if (ctx == null || group == null) return;
+        final String idGroup = group.getIdGroup();
+        final String userId = fonctionUserPreferences.getIdUserCurrent();
+        final modelKeyGroupUser key = fonctionUserPreferences.getCommonKey(idGroup);
+        if (key == null) {
+            showError(R.string.error_text_insert_message, Snackbar.LENGTH_SHORT);
+            return;
+        }
+        final String idMessage = fonctionIdUtil.generate(enumLength.idMedium);
+        final String idMedia = fonctionIdUtil.generate(enumLength.idMedium);
+
+        final modelMedia media = new modelMedia();
+        media.setName("location");
+        media.setExtension(com.project_t48.t8.map.MessageLocationRules.EXTENSION);
+        media.setPath("");
+        media.setSize(0L);
+        media.setMediaType(enumRefMedia.complexMap);
+        final modelMediaSend send = new modelMediaSend();
+        send.setIdSend(idMedia);
+        send.setPosition(0);
+        send.setPourcent(0);
+        send.setDate(System.currentTimeMillis());
+        send.setMediaSelectedBrut(media);
+        final ArrayList<modelMediaSend> medias = new ArrayList<>();
+        medias.add(send);
+
+        final modelMessageGroup message = new modelMessageGroup();
+        message.setIdGroup(idGroup);
+        message.setIdMessage(idMessage);
+        message.setMediaSends(medias);
+        message.setIdUser(userId);
+        message.setDate(System.currentTimeMillis());
+        message.setMessage(null);
+        message.setKeyMessage(key.getPresCall());
+        webSocketHiF.sendMsgMessage(message);
+        listener.onMediaMessageSent(idGroup, userId, idMessage);
+
+        t8Call.run(() -> t8Client.get(ctx).maps().sendLocation(userId, idGroup, idMessage, idMedia, latitude, longitude),
+                new t8Call.onResult<>() {
+                    @Override
+                    public void onSuccess(modelMessageLocation location) {
+                        LocationMessages.keep(location);
+                    }
+
+                    @Override
+                    public void onFailure(@Nullable String reason) {
+                        final Context current = context;
+                        if (current == null) return;
+                        fonctionSnackBarService.make(current, locationRefusal(current, reason), Snackbar.LENGTH_LONG).show();
+                    }
+                });
+    }
+
+    @NonNull
+    private static String locationRefusal(@NonNull Context context, @Nullable String reason) {
+        if (maps.REASON_LOCATED.equals(reason)) return context.getString(R.string.location_send_located);
+        if (maps.REASON_COMPLEX.equals(reason)) return context.getString(R.string.location_send_complex);
+        if (maps.REASON_DISABLED.equals(reason)) return context.getString(R.string.map_disabled);
+        if (maps.REASON_FORBIDDEN_LOCATION.equals(reason)) {
+            return context.getString(GroupContentRules.refusal(enumGroupContent.location));
+        }
+        return CallFailureText.of(context.getResources(), reason, null);
     }
 
     /**

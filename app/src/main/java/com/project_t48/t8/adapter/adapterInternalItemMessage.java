@@ -101,6 +101,7 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
         final mediaHolder holder;
         if (viewType == modelMediaContentRead.TYPE_VIDEO) holder = new itemPlayer(parent, false);
         else if (viewType == modelMediaContentRead.TYPE_SOUND) holder = new itemPlayer(parent, true);
+        else if (viewType == modelMediaContentRead.TYPE_LOCATION) holder = new itemLocation(parent);
         else holder = new itemImage(parent);
         // seul le premier média remplit la liste : plusieurs, et le bord du suivant laisse deviner qu'on peut défiler
         if (itemsList.size() > 1) {
@@ -190,6 +191,47 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
 
         void recycle() {
             current = null;
+        }
+    }
+
+    /**
+     * A location sent in the group (HiF CARTE.md §4.1): the mini-map of HiF's map, centred on the precise position
+     * when the sender added it (closer, with a pin), on the city read from the IP otherwise, and the words under it.
+     * Read from HiF; a message announced before its location is recorded waits a few seconds for it.
+     */
+    private final class itemLocation extends mediaHolder {
+        itemLocation(@NonNull ViewGroup parent) {
+            super(parent);
+            titled(40);
+            describeThumb(R.string.location_tile_description);
+        }
+
+        @Override
+        void bind(@NonNull modelMediaContentRead item) {
+            super.bind(item);
+            final String idMessage = item.getUrl();
+            setTitle(context.getString(R.string.location_loading));
+            thumb().setImageDrawable(null);
+            com.project_t48.t8.map.LocationMessages.load(context, idMessage, (location, reason) -> {
+                // the line may show another message by now
+                if (current == null || !idMessage.equals(current.getUrl())) return;
+                if (!com.project_t48.t8.map.MessageLocationRules.shows(location)) {
+                    setTitle(context.getString(com.projectt48.T7.api.maps.REASON_DISABLED.equals(reason)
+                            ? R.string.map_disabled : R.string.location_unavailable));
+                    return;
+                }
+                final String fine = context.getString(R.string.location_fine);
+                com.project_t48.t8.map.MiniMap.show(thumb(), title(),
+                        com.project_t48.t8.map.MessageLocationRules.asCity(location, fine), null,
+                        com.project_t48.t8.map.MessageLocationRules.zoomOf(location), location.isFine());
+            });
+        }
+
+        @Override
+        void recycle() {
+            super.recycle();
+            thumb().setImageDrawable(null);
+            thumb().setTag(null);
         }
     }
 

@@ -51,6 +51,15 @@ public final class MiniMap {
      */
     public static void show(@NonNull ImageView image, @NonNull TextView label, @Nullable modelCity city,
                             @Nullable String prefix) {
+        show(image, label, city, prefix, CityRules.MINI_MAP_ZOOM, false);
+    }
+
+    /**
+     * The same at this zoom, with a pin at the centre when {@code pin} (a precise position sent in a group, CARTE.md
+     * §4.1).
+     */
+    public static void show(@NonNull ImageView image, @NonNull TextView label, @Nullable modelCity city,
+                            @Nullable String prefix, double zoom, boolean pin) {
         if (!CityRules.shows(city)) {
             label.setVisibility(View.GONE);
             image.setVisibility(View.GONE);
@@ -78,13 +87,13 @@ public final class MiniMap {
                     if (style == null) image.setVisibility(View.GONE);
                     return;
                 }
-                draw(image, style, city.getLatitude(), city.getLongitude(), wanted);
+                draw(image, style, city.getLatitude(), city.getLongitude(), wanted, zoom, pin);
             });
         });
     }
 
     private static void draw(@NonNull ImageView image, @NonNull String style, double latitude, double longitude,
-                             @NonNull String wanted) {
+                             @NonNull String wanted, double zoom, boolean pin) {
         final Context context = image.getContext();
         MapLibre.getInstance(context.getApplicationContext());
         HttpRequestUtil.setOkHttpClient(MapHttp.client(context));
@@ -93,17 +102,34 @@ public final class MiniMap {
         final MapSnapshotter.Options options = new MapSnapshotter.Options(width, height)
                 .withStyleBuilder(new Style.Builder().fromJson(style))
                 .withCameraPosition(new CameraPosition.Builder().target(new LatLng(latitude, longitude))
-                        .zoom(CityRules.MINI_MAP_ZOOM).build())
+                        .zoom(zoom).build())
                 .withLogo(false)
                 .withAttribution(true);
         final MapSnapshotter snapshotter = new MapSnapshotter(context.getApplicationContext(), options);
         RUNNING.add(snapshotter);
         snapshotter.start(snapshot -> {
             RUNNING.remove(snapshotter);
-            if (wanted.equals(image.getTag())) image.setImageBitmap(snapshot.getBitmap());
+            if (wanted.equals(image.getTag())) image.setImageBitmap(pin ? pinned(snapshot.getBitmap(), context) : snapshot.getBitmap());
         }, error -> {
             RUNNING.remove(snapshotter);
             if (wanted.equals(image.getTag())) image.setVisibility(View.GONE);
         });
+    }
+
+    /** A copy of the snapshot with a pin at its centre: the precise position. */
+    @NonNull
+    private static android.graphics.Bitmap pinned(@NonNull android.graphics.Bitmap snapshot, @NonNull Context context) {
+        final android.graphics.Bitmap copy = snapshot.copy(android.graphics.Bitmap.Config.ARGB_8888, true);
+        if (copy == null) return snapshot;
+        final float density = context.getResources().getDisplayMetrics().density;
+        final android.graphics.Canvas canvas = new android.graphics.Canvas(copy);
+        final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        final float x = copy.getWidth() / 2f;
+        final float y = copy.getHeight() / 2f;
+        paint.setColor(android.graphics.Color.WHITE);
+        canvas.drawCircle(x, y, 9 * density, paint);
+        paint.setColor(androidx.core.content.ContextCompat.getColor(context, com.project_t48.t8.R.color.color_Red_Light));
+        canvas.drawCircle(x, y, 6 * density, paint);
+        return copy;
     }
 }

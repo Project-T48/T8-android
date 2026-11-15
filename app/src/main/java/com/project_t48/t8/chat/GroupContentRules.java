@@ -52,6 +52,7 @@ public final class GroupContentRules {
             case simpleImage -> enumGroupContent.image;
             case simpleVideo -> enumGroupContent.video;
             case simpleSound -> enumGroupContent.sound;
+            case complexMap -> enumGroupContent.location;
         };
     }
 
@@ -85,7 +86,8 @@ public final class GroupContentRules {
             case image -> R.string.group_content_forbidden_image;
             case video -> R.string.group_content_forbidden_video;
             case sound -> R.string.group_content_forbidden_sound;
-            case location, event, survey -> R.string.group_content_forbidden_other;
+            case location -> R.string.group_content_forbidden_location;
+            case event, survey -> R.string.group_content_forbidden_other;
         };
     }
 

@@ -151,6 +151,12 @@ public class NewGroupFragment extends Fragment {
      */
     private void bindFields(@NonNull NewGroupPreview preview) {
         GroupTypeSpinner.install(views.spinnerStatus, type -> value_spinner = type);
+        // the city of the creation: offered to whoever holds « contenus complexes » where the HiF offers the map
+        final com.projectt48.T6.model.modelCircleRights rights = fonctionUserPreferences.getCircleRights();
+        final boolean cityOffered = rights != null && rights.complexContent()
+                && com.project_t48.t8.fonction.InstanceContents.mapOffered(requireContext());
+        views.shareCity.setVisibility(cityOffered ? View.VISIBLE : View.GONE);
+        views.shareCityHelp.setVisibility(cityOffered ? View.VISIBLE : View.GONE);
         fonctionUserPreferences.tintAccent(views.editNameGroupe);
 
         views.editNameGroupe.addTextChangedListener(new SimpleTextWatcher() {
@@ -250,7 +256,8 @@ public class NewGroupFragment extends Fragment {
 
             new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(screen.includeMediaPicker.getRoot(), null, false, false, background, R.color.color_Indigo_Light, false);
             new fonctionCreateGroup(getContext(), group, disposeProgressButton,
-                    message -> fonctionSnackBarService.make(getContext(), message, Snackbar.LENGTH_LONG).show())
+                    message -> fonctionSnackBarService.make(getContext(), message, Snackbar.LENGTH_LONG).show(),
+                    screen.shareCity.getVisibility() == View.VISIBLE && screen.shareCity.isChecked())
                     .send();
         });
     }

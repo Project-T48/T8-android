@@ -48,6 +48,8 @@ public class PreferencesXmlTest {
         for (int i = 0; i < all.getLength(); i++) {
             final Element element = (Element) all.item(i);
             final String key = element.getAttributeNS(APP, "key");
+            // kept elsewhere than in the store (the city, kept by HiF: CARTE.md §3.1)
+            if ("false".equals(element.getAttributeNS(ANDROID, "persistent"))) continue;
             if (!key.isEmpty()) tags.put(key, element.getTagName());
         }
         return tags;

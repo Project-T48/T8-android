@@ -164,8 +164,7 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         views.buttonRequestGroup.setOnClickListener(null);
         views.buttonSurveysGroup.setOnClickListener(null);
         views.buttonEventsGroup.setOnClickListener(null);
-        views.buttonPlaceGroup.setOnClickListener(null);
-        views.buttonPositionsGroup.setOnClickListener(null);
+        views.buttonRemoveGroupCity.setOnClickListener(null);
 
         // the surveys (HiF APRES-TESTS.md §2): of a group of the visitor's, or of a public group, which anyone reads
         final boolean surveys = access.isKnown() || group.getTypeGroup() == enumTypeGroup.Public;
@@ -180,23 +179,7 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
             views.buttonEventsGroup.setOnClickListener(view ->
                     context.startActivity(com.project_t48.t8.event.activityEvents.intent(context, group)));
         }
-        // its place on the map: the creator's only (§1), where the HiF offers the map (beta-32)
-        final boolean creator = group.getIdUser() != null && group.getIdUser().equals(fonctionUserPreferences.getIdUserCurrent())
-                && com.project_t48.t8.fonction.InstanceContents.mapOffered(context);
-        Views.setVisible(views.buttonPlaceGroup, creator);
-        if (creator) {
-            views.buttonPlaceGroup.setOnClickListener(view ->
-                    com.project_t48.t8.groupsearch.GroupPlaceDialog.show(context, group.getIdGroup()));
-        }
-        // the positions shared in the group (§1): seen and shared by its members, where the group and the HiF allow it
-        final boolean positions = access.isKnown() && group.allows(com.projectt48.T6.enums.enumGroupContent.location)
-                && com.project_t48.t8.fonction.InstanceContents.mapOffered(context);
-        Views.setVisible(views.buttonPositionsGroup, positions);
-        if (positions) {
-            views.buttonPositionsGroup.setOnClickListener(view -> context.startActivity(
-                    com.project_t48.t8.map.activityMap.groupPositions(context, group.getIdGroup(),
-                            group.getName() == null ? "" : group.getName())));
-        }
+        bindCity(context, group);
 
         Views.setVisible(views.buttonRequestGroup, access.canRequest());
         Views.setVisible(views.buttonInvitGroup, access.canInvite());
@@ -223,6 +206,55 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
             views.buttonInvitGroup.setText(R.string.invite_group);
             views.buttonInvitGroup.setOnClickListener(view -> invite(context, group));
         }
+    }
+
+    /**
+     * The city where the group was created and its mini-map (HiF CARTE.md §3.2), where the HiF offers the map: HiF
+     * says whether this account may see it (the type of the group decides). Its creator may remove it, for good.
+     */
+    private void bindCity(@NonNull Context context, @NonNull modelGroup group) {
+        final String idGroup = group.getIdGroup();
+        views.textGroupCity.setTag(idGroup);
+        com.project_t48.t8.map.MiniMap.show(views.imageGroupCity, views.textGroupCity, null, null);
+        Views.setVisible(views.buttonRemoveGroupCity, false);
+        if (idGroup == null || !com.project_t48.t8.fonction.InstanceContents.mapOffered(context)) return;
+        com.project_t48.t8.map.CityLoader.group(context, idGroup, city -> {
+            if (!idGroup.equals(views.textGroupCity.getTag())) return;
+            com.project_t48.t8.map.MiniMap.show(views.imageGroupCity, views.textGroupCity, city,
+                    context.getString(R.string.group_city_created_in));
+            final boolean creator = com.project_t48.t8.map.CityRules.shows(city) && group.getIdUser() != null
+                    && group.getIdUser().equals(fonctionUserPreferences.getIdUserCurrent());
+            Views.setVisible(views.buttonRemoveGroupCity, creator);
+            if (creator) views.buttonRemoveGroupCity.setOnClickListener(view -> removeCity(context, group));
+        });
+    }
+
+    /** The creator removes the city of the group, after a confirmation: it never comes back. */
+    private void removeCity(@NonNull Context context, @NonNull modelGroup group) {
+        new androidx.appcompat.app.AlertDialog.Builder(context)
+                .setMessage(R.string.group_city_remove_confirm)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.group_city_remove, (dialog, which) -> {
+                    final Context app = context.getApplicationContext();
+                    final String idGroup = group.getIdGroup();
+                    java.util.concurrent.Executors.newSingleThreadExecutor().execute(() -> {
+                        final com.projectt48.T7.records.result<Boolean> done = com.project_t48.t8.client.t8Client.get(app)
+                                .maps().removeGroupCity(fonctionUserPreferences.getIdUserCurrent(), idGroup);
+                        itemView.post(() -> {
+                            if (!done.successful()) {
+                                android.widget.Toast.makeText(context, R.string.group_city_remove_failed,
+                                        android.widget.Toast.LENGTH_SHORT).show();
+                                return;
+                            }
+                            com.project_t48.t8.map.CityLoader.forgetGroup(idGroup);
+                            if (idGroup.equals(views.textGroupCity.getTag())) {
+                                com.project_t48.t8.map.MiniMap.show(views.imageGroupCity, views.textGroupCity, null, null);
+                                Views.setVisible(views.buttonRemoveGroupCity, false);
+                            }
+                        });
+                    });
+                })
+                .show();
     }
 
     /**

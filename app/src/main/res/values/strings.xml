@@ -961,25 +961,6 @@
     <string name="event_place_notification_title">Une place s\'est libérée pour vous : %1$s</string>
 
     <!-- the place of a group and « autour de moi » (HiF APRES-TESTS.md §1) -->
-    <string name="group_place">Lieu du groupe sur la carte</string>
-    <string name="group_place_precise">Ma position précise</string>
-    <string name="group_place_city">Ma ville (d\'après mon adresse IP)</string>
-    <string name="group_place_remove">Retirer le groupe de la carte</string>
-    <string name="group_place_done">Le groupe est placé.</string>
-    <string name="group_place_removed">Le groupe n\'est plus sur la carte.</string>
-    <string name="group_place_refused_creator">Seul le créateur du groupe le place.</string>
-    <string name="group_place_allow_then_retry">Autorisez la localisation, puis choisissez à nouveau.</string>
-    <string name="around_title">Autour de moi</string>
-    <string name="around_help">Les groupes publics et protégés placés près de vous. Sans position précise, HiF vous situe par la ville de votre adresse IP, qu\'il oublie aussitôt.</string>
-    <string name="around_radius">Rayon</string>
-    <string name="around_km">%1$d km</string>
-    <string name="around_precise">Utiliser ma position précise (cette fois)</string>
-    <string name="around_search">Chercher</string>
-    <string name="around_empty">Aucun groupe placé dans ce rayon.</string>
-    <string name="around_located">Votre ville est inconnue : cochez la position précise.</string>
-    <string name="around_centre_city">Autour de votre ville, %1$d km</string>
-    <string name="around_centre_precise">Autour de votre position, %1$d km</string>
-    <string name="around_distance">%1$s km</string>
 
     <!-- the map (MapLibre, tiles served by HiF) and the presence QR (HiF APRES-TESTS.md §1) -->
     <string name="map_title">Carte</string>
@@ -992,22 +973,6 @@
     <string name="event_presence_scan">Scanner le QR de l\'auteur</string>
     <string name="event_presence_or_type">Ou tapez le code qu\'il montre :</string>
     <string name="event_scan_help">Visez le QR que montre l\'auteur de l\'événement.</string>
-    <string name="position_title">Positions du groupe</string>
-    <string name="position_share">Partager ma position</string>
-    <string name="position_once">Une fois</string>
-    <string name="position_follow_15">Suivre pendant 15 min</string>
-    <string name="position_follow_60">Suivre pendant 1 h</string>
-    <string name="position_follow_480">Suivre pendant 8 h</string>
-    <string name="position_stop">Arrêter de partager</string>
-    <string name="position_shared">Position partagée avec les membres du groupe pour une heure.</string>
-    <string name="position_following">Votre position est suivie : la notification permet d\'arrêter à tout moment.</string>
-    <string name="position_until">jusqu\'à %1$s</string>
-    <string name="position_none">Personne ne partage sa position dans ce groupe pour l\'instant.</string>
-    <string name="position_refused_forbidden">Ce groupe n\'accepte pas les positions.</string>
-    <string name="position_notification_channel">Partage de position</string>
-    <string name="position_notification_title">Position partagée</string>
-    <string name="position_notification_text">Avec %1$s jusqu\'à %2$s</string>
-    <string name="position_notification_stop">Arrêter</string>
     <string name="event_scan_other">Ce QR est celui d\'un autre événement.</string>
     <string name="item_menu_mesh">Groupe sans serveur</string>
     <string name="mesh_create_ephemeral">Créer un groupe éphémère</string>
@@ -1058,4 +1023,30 @@
     <string name="mesh_problem_webrtc">La liaison entre téléphones ne peut pas démarrer sur cet appareil.</string>
     <string name="mesh_problem_network">Pas de connexion au serveur pour le moment.</string>
     <string name="mesh_problem_other">Impossible pour le moment (%1$s).</string>
+    <!-- the localisation (HiF CARTE.md §3) -->
+    <string name="city_map_description">Mini-carte de la ville</string>
+    <string name="group_city_created_in">Créé à</string>
+    <string name="group_city_remove">Retirer la ville du groupe</string>
+    <string name="group_city_remove_confirm">La ville de création ne pourra plus être rajoutée. Retirer la ville du groupe ?</string>
+    <string name="group_city_remove_failed">La ville n\'a pas pu être retirée.</string>
+    <string name="group_city_share">Indiquer la ville de création du groupe</string>
+    <string name="group_city_share_help">HiF lit la ville d\'après votre adresse IP, maintenant, et ne garde que la ville. Vous pourrez la retirer, jamais la rajouter.</string>
+    <string name="user_city_last">Dernière ville :</string>
+    <string name="setting_title_location">Localisation</string>
+    <string name="setting_share_city">Partager ma ville</string>
+    <string name="setting_share_city_summary_off">Désactivé. La ville de votre dernière connexion, lue d\'après votre adresse IP, est montrée à ceux qui voient votre fiche.</string>
+    <string name="setting_share_city_summary_on">Partagée : %1$s</string>
+    <string name="setting_share_city_summary_unknown">Partagée : ville encore inconnue</string>
+    <string name="setting_share_city_complex">Demande l\'achat « contenus complexes ».</string>
+    <string name="setting_share_city_disabled">Ce HiF ne propose pas la carte.</string>
+    <string name="setting_share_city_failed">Le partage de la ville n\'a pas pu changer.</string>
+    <string name="setting_my_city">Ma ville</string>
+    <string name="search_city">Par ville</string>
+    <string name="search_city_mine">Dans ma ville</string>
+    <string name="search_city_chosen">Ville : %1$s</string>
+    <string name="search_city_clear">Toutes les villes</string>
+    <string name="search_city_none">Aucune ville connue pour l\'instant.</string>
+    <string name="search_city_complex">La recherche par ville demande l\'achat « contenus complexes ».</string>
+    <string name="search_city_located">Votre ville est inconnue d\'après votre adresse IP.</string>
+    <string name="search_city_groups">%1$s · %2$d groupe(s)</string>
 </resources>

@@ -67,6 +67,24 @@
 
     </PreferenceCategory>
 
+    <!-- the localisation (HiF CARTE.md §3.1): kept by HiF, not on the phone; off by default -->
+    <PreferenceCategory app:title="@string/setting_title_location">
+
+        <SwitchPreferenceCompat
+            android:persistent="false"
+            app:defaultValue="false"
+            app:key="setting_share_city"
+            app:summary="@string/setting_share_city_summary_off"
+            app:title="@string/setting_share_city" />
+
+        <Preference
+            android:persistent="false"
+            app:isPreferenceVisible="false"
+            app:key="setting_my_city"
+            app:title="@string/setting_my_city" />
+
+    </PreferenceCategory>
+
     <PreferenceCategory app:title="@string/setting_title_server">
 
         <ListPreference

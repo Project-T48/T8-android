@@ -55,6 +55,17 @@ public final class GroupSearchRules {
     }
 
     /**
+     * Why the search cannot leave, or 0, with a city chosen or not (HiF CARTE.md §3.2): with a city the query is
+     * optional, but one typed must still fit.
+     */
+    @StringRes
+    public static int problemOf(@Nullable CharSequence typed, boolean byCity) {
+        final int length = typed == null ? 0 : typed.toString().strip().length();
+        if (byCity && length == 0) return 0;
+        return problemOf(typed);
+    }
+
+    /**
      * @param followed the user follows the group
      * @param known    the group is among the user's (followed or asked for)
      */

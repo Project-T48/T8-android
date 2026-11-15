@@ -5,6 +5,7 @@ import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.databinding.ItemPublicUserBinding;
@@ -57,6 +58,7 @@ final class PublicInfoUserHolder extends PublicInfoHolder {
                 ? context.getString(R.string.tag_13_circle_after, circleLine) : circleLine);
         views.nbMessageUser.setText(context.getResources().getQuantityString(R.plurals.info_user_messages_day, messagesToday, messagesToday));
         views.SignatureUser.setText(context.getString(R.string.info_user_signature, target.getSignature()));
+        bindCity(context, target.getIdUser());
 
         // on ne se signale pas soi-même : la cible de la fiche est comparée au visiteur, et non à elle-même
         final PublicInfoAccess.Report report = PublicInfoAccess.report(
@@ -77,5 +79,21 @@ final class PublicInfoUserHolder extends PublicInfoHolder {
                 disable(views.buttonSignalUser, R.string.report_user_disabled_true_request);
             });
         }
+    }
+
+    /**
+     * The city the account shares, if it shares one and HiF lets the visitor see it (the same rule as this card), with
+     * its mini-map where the HiF serves the zone (HiF CARTE.md §3.1).
+     */
+    private void bindCity(@NonNull Context context, @Nullable String idTarget) {
+        views.textUserCity.setTag(idTarget);
+        com.project_t48.t8.map.MiniMap.show(views.imageUserCity, views.textUserCity, null, null);
+        if (idTarget == null || !com.project_t48.t8.fonction.InstanceContents.mapOffered(context)) return;
+        com.project_t48.t8.map.CityLoader.user(context, idTarget, city -> {
+            if (idTarget.equals(views.textUserCity.getTag())) {
+                com.project_t48.t8.map.MiniMap.show(views.imageUserCity, views.textUserCity, city,
+                        context.getString(R.string.user_city_last));
+            }
+        });
     }
 }

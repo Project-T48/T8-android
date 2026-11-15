@@ -309,6 +309,27 @@
                         android:checked="true"
                         android:minHeight="48dp"
                         android:text="@string/group_content_link" />
+
+                    <!-- the city of the creation (HiF CARTE.md §3.2): off by default, shown to whoever holds the right
+                         « contenus complexes » where the HiF offers the map -->
+                    <CheckBox
+                        android:id="@+id/share_city"
+                        style="@style/label_new_compte"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:checked="false"
+                        android:minHeight="48dp"
+                        android:text="@string/group_city_share"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/share_city_help"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/group_city_share_help"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
                 </LinearLayout>
 
             </androidx.constraintlayout.widget.ConstraintLayout>

@@ -60,6 +60,31 @@
         app:layout_constraintTop_toBottomOf="@+id/SignatureUser"
         tools:text="TextView" />
 
+    <!-- the city the account shares and its mini-map (HiF CARTE.md §3.1): no action, a tap does nothing -->
+    <TextView
+        android:id="@+id/textUserCity"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:textAlignment="center"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/nbMessageUser"
+        tools:text="Dernière ville : Lyon (FR)" />
+
+    <ImageView
+        android:id="@+id/imageUserCity"
+        android:layout_width="0dp"
+        android:layout_height="140dp"
+        android:layout_marginTop="4dp"
+        android:contentDescription="@string/city_map_description"
+        android:scaleType="centerCrop"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/textUserCity" />
+
     <View
         android:id="@+id/divider2"
         android:layout_width="0dp"
@@ -69,7 +94,7 @@
         android:elevation="30dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/nbMessageUser" />
+        app:layout_constraintTop_toBottomOf="@+id/imageUserCity" />
 
     <Button
         android:id="@+id/button_signal_user"

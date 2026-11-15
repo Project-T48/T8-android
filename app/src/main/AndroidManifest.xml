@@ -21,7 +21,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.CAMERA" />
-    <!-- the precise position, only when the user chooses it, each time (HiF APRES-TESTS.md §1) -->
+    <!-- the precise position, only when the user chooses it, each time (HiF CARTE.md §4: arrival at an event) -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -31,8 +31,6 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING" />
-    <!-- following one's position for a group, 15 min to 8 h, only while the user chose it (HiF APRES-TESTS.md §1) -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
 
     <application
         android:name=".T8Context"
@@ -78,12 +76,9 @@
         <activity
             android:name=".survey.activitySurvey"
             android:exported="false" />
-        <!-- search of groups, and the groups around the user -->
+        <!-- search of groups, by city too (HiF CARTE.md §3.2) -->
         <activity
             android:name=".groupsearch.activityGroupSearch"
-            android:exported="false" />
-        <activity
-            android:name=".groupsearch.activityAround"
             android:exported="false" />
         <!-- events of a group: list, creation, one event -->
         <activity
@@ -102,11 +97,6 @@
         <activity
             android:name=".map.activityMap"
             android:exported="false" />
-        <!-- location : the position followed for a group, its notification always shown with « Arrêter » -->
-        <service
-            android:name=".position.PositionShareService"
-            android:exported="false"
-            android:foregroundServiceType="location" />
 
         <!-- remoteMessaging : depuis Android 14, un service au premier plan doit dire ce qu'il
              fait, et startForeground() lève une exception sans cette déclaration. Ces deux

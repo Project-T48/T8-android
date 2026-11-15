@@ -42,13 +42,23 @@ public final class fonctionCreateGroup {
     @Nullable
     private final errorListener errorListener;
 
+    /** The creator ticked « Indiquer la ville de création du groupe » (HiF CARTE.md §3.2). */
+    private final boolean shareCity;
+
     public fonctionCreateGroup(Context context, modelGroup group,
                                @Nullable fonctionDisposeProgressButton disposeProgressButton,
                                @Nullable errorListener errorListener) {
+        this(context, group, disposeProgressButton, errorListener, false);
+    }
+
+    public fonctionCreateGroup(Context context, modelGroup group,
+                               @Nullable fonctionDisposeProgressButton disposeProgressButton,
+                               @Nullable errorListener errorListener, boolean shareCity) {
         this.context = context;
         this.group = group;
         this.disposeProgressButton = disposeProgressButton;
         this.errorListener = errorListener;
+        this.shareCity = shareCity;
     }
 
     /**
@@ -91,7 +101,7 @@ public final class fonctionCreateGroup {
                 ? group.getBackground() : DEFAULT_BACKGROUND;
         t8Call.run(() -> t8Client.get(context).groups().create(group.getIdGroup(), group.getIdUser(),
                         group.getName(), group.getDescriptif(), group.getTypeGroup(),
-                        background, tags, group.getDate(), group.getForbiddenContent()),
+                        background, tags, group.getDate(), group.getForbiddenContent(), shareCity),
                 new t8Call.onResult<String>() {
 
                     @Override

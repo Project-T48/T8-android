@@ -194,30 +194,43 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/buttonSurveysGroup" />
 
-    <Button
-        android:id="@+id/buttonPlaceGroup"
+    <!-- the city where the group was created and its mini-map (HiF CARTE.md §3.2): no action, a tap does nothing -->
+    <TextView
+        android:id="@+id/textGroupCity"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="@string/group_place"
-        android:textAllCaps="false"
-        android:theme="@style/ThemeOverlay.T8.Button.Blue"
+        android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/buttonEventsGroup" />
+        app:layout_constraintTop_toBottomOf="@+id/buttonEventsGroup"
+        tools:text="Créé à Lyon (FR)" />
 
-    <!-- the positions shared in the group by its members (HiF APRES-TESTS.md §1) -->
+    <ImageView
+        android:id="@+id/imageGroupCity"
+        android:layout_width="0dp"
+        android:layout_height="140dp"
+        android:layout_marginTop="4dp"
+        android:contentDescription="@string/city_map_description"
+        android:scaleType="centerCrop"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/textGroupCity" />
+
+    <!-- the creator removes the city, for good -->
     <Button
-        android:id="@+id/buttonPositionsGroup"
+        android:id="@+id/buttonRemoveGroupCity"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="@string/position_title"
+        android:text="@string/group_city_remove"
         android:textAllCaps="false"
         android:theme="@style/ThemeOverlay.T8.Button.Blue"
+        android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/buttonPlaceGroup" />
+        app:layout_constraintTop_toBottomOf="@+id/imageGroupCity" />
 
     <Button
         android:id="@+id/button_signal_group"
@@ -229,7 +242,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/buttonPositionsGroup"
+        app:layout_constraintTop_toBottomOf="@+id/buttonRemoveGroupCity"
         tools:text="Button" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

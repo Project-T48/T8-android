@@ -55,6 +55,88 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         bindSizeImport();
         bindServer();
         bindWeakAlerts();
+        bindCity();
+    }
+
+    // ------------------------------------------------------------------ the city (HiF CARTE.md §3.1)
+
+    private static final String SHARE_CITY = "setting_share_city";
+    private static final String MY_CITY = "setting_my_city";
+    private final java.util.concurrent.ExecutorService cityWorker = java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    /**
+     * « Partager ma ville »: kept by HiF, read from it at each opening. It needs the map offered by the HiF and the
+     * right « contenus complexes »; otherwise the switch stays off and says why.
+     */
+    private void bindCity() {
+        final androidx.preference.SwitchPreferenceCompat share = findPreference(SHARE_CITY);
+        final Preference mine = findPreference(MY_CITY);
+        if (share == null || mine == null) return;
+        final android.content.Context app = requireContext().getApplicationContext();
+        if (!com.project_t48.t8.fonction.InstanceContents.mapOffered(app)) {
+            share.setEnabled(false);
+            share.setSummary(R.string.setting_share_city_disabled);
+            return;
+        }
+        final com.projectt48.T6.model.modelCircleRights rights = com.project_t48.t8.fonction.fonctionUserPreferences.getCircleRights();
+        if (rights == null || !rights.complexContent()) {
+            share.setEnabled(false);
+            share.setSummary(R.string.setting_share_city_complex);
+            return;
+        }
+        share.setOnPreferenceChangeListener((changed, value) -> {
+            final boolean wanted = Boolean.TRUE.equals(value);
+            share.setEnabled(false);
+            cityWorker.execute(() -> {
+                final com.projectt48.T7.records.result<com.projectt48.T6.model.modelCity> done = com.project_t48.t8.client.t8Client
+                        .get(app).maps().shareMyCity(com.project_t48.t8.fonction.fonctionUserPreferences.getIdUserCurrent(), wanted);
+                showCity(share, mine, done.successful() ? done.value() : null, !done.successful());
+            });
+            // written once HiF answered
+            return false;
+        });
+        share.setEnabled(false);
+        cityWorker.execute(() -> {
+            final com.projectt48.T7.records.result<com.projectt48.T6.model.modelCity> read = com.project_t48.t8.client.t8Client
+                    .get(app).maps().myCity(com.project_t48.t8.fonction.fonctionUserPreferences.getIdUserCurrent());
+            showCity(share, mine, read.successful() ? read.value() : null, false);
+        });
+    }
+
+    private void showCity(@NonNull androidx.preference.SwitchPreferenceCompat share, @NonNull Preference mine,
+                          @Nullable com.projectt48.T6.model.modelCity city, boolean failed) {
+        if (!isAdded()) return;
+        requireActivity().runOnUiThread(() -> {
+            if (!isAdded()) return;
+            share.setEnabled(true);
+            if (failed) {
+                android.widget.Toast.makeText(requireContext(), R.string.setting_share_city_failed,
+                        android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+            final boolean shared = city != null && city.isShared();
+            share.setChecked(shared);
+            if (!shared) {
+                share.setSummary(R.string.setting_share_city_summary_off);
+            } else if (city.isLocated()) {
+                share.setSummary(getString(R.string.setting_share_city_summary_on,
+                        com.project_t48.t8.map.CityRules.label(city)));
+            } else {
+                share.setSummary(R.string.setting_share_city_summary_unknown);
+            }
+            mine.setVisible(com.project_t48.t8.map.CityRules.shows(city));
+            mine.setSummary(com.project_t48.t8.map.CityRules.label(city));
+            mine.setOnPreferenceClickListener(clicked -> {
+                com.project_t48.t8.map.CityDialog.show(requireContext(), getString(R.string.setting_my_city), city, null);
+                return true;
+            });
+        });
+    }
+
+    @Override
+    public void onDestroy() {
+        cityWorker.shutdownNow();
+        super.onDestroy();
     }
 
     /** Le serveur apprend tout de suite si cette session veut encore les alertes faibles. */

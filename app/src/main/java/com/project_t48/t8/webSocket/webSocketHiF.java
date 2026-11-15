@@ -633,6 +633,19 @@ public class webSocketHiF {
         }
 
         /**
+         * HiF greeted a numbered connection (the resume, HiF 2.0.0-beta-36, T7 1.0.22). T7 already sent again what HiF
+         * had not received, and the frames missed during the cut follow. T8 still rebuilds its groups after a loss
+         * (re-registration, then the displayed group read again): the resume adds what that misses — alerts,
+         * invitations, reports, profiles — and spares the other members a presence that blinks. Keeping the local state
+         * on a resumed stream is left for later (WEBSOCKET.md « La reprise »).
+         */
+        @Override
+        public void onResume(boolean resumed) {
+            if (active != this) return;
+            Log.i(TAG, resumed ? "flux repris là où il s'était arrêté" : "flux neuf : tout est relu");
+        }
+
+        /**
          * La clé privée de session. Son arrivée lève la fermeture automatique : le flux est utile.
          * C'est aussi le moment où le service peut annoncer « connecté », et où partent les demandes
          * qui n'attendaient que la clé.

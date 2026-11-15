@@ -37,6 +37,8 @@ import java.util.TreeMap;
  * of them. The device seed is sealed by the Keystore ({@link fonctionSecretCipher}); the charters and the messages are
  * signed documents, kept as they came.
  *
+ * <p>Everything here is erased at logout ({@link #eraseAll}, owner 2026-11-15): the groups are lost with it.
+ *
  * <p>A group keeps its messages {@link #KEEP_MILLIS} at most (the creator's circle display time is not known on the
  * phone): what is dropped raises a floor per author, so a member does not get it again at the next catching up.
  */
@@ -45,6 +47,8 @@ final class MeshFiles implements meshStore {
     private static final String TAG = "MeshFiles";
     static final long KEEP_MILLIS = 30L * 24 * 3600 * 1000;
     private static final String SEED_LABEL = "mesh.device";
+    /** The folders of the accounts start with it. */
+    static final String PREFIX = "mesh-";
 
     private final File dir;
     private JSONObject state;
@@ -57,9 +61,24 @@ final class MeshFiles implements meshStore {
     }
 
     MeshFiles(@NonNull File root, @NonNull String idUser) {
-        this.dir = new File(root, "mesh-" + Integer.toHexString(idUser.hashCode()) + "-" + safe(idUser));
+        this.dir = new File(root, PREFIX + Integer.toHexString(idUser.hashCode()) + "-" + safe(idUser));
         if (!dir.isDirectory() && !dir.mkdirs()) Log.w(TAG, "cannot create " + dir);
         this.state = readJson(new File(dir, "state.json"));
+    }
+
+    /** Erases the serverless groups of every account of this phone (logout, owner 2026-11-15). */
+    static void eraseAll(@NonNull File root) {
+        final File[] folders = root.listFiles((folder, name) -> name.startsWith(PREFIX));
+        if (folders == null) return;
+        for (File folder : folders) {
+            final File[] files = folder.listFiles();
+            if (files != null) {
+                for (File file : files) {
+                    if (!file.delete()) Log.w(TAG, "cannot delete " + file.getName());
+                }
+            }
+            if (!folder.delete()) Log.w(TAG, "cannot delete " + folder.getName());
+        }
     }
 
     // ------------------------------------------------------------------ the device

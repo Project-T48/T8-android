@@ -67,7 +67,7 @@ public final class sessionLogout {
         final String renewalToken = storage.renewalToken();
 
         webSocketHiF.stop();
-        // the links of the serverless groups close; their files stay for this account's next sign in
+        // the links of the serverless groups close, and their files are erased (owner, 2026-11-15)
         com.project_t48.t8.mesh.MeshHost.stop(context);
         client.accounts().logout();
         // sans cela, une copie du jeton de renouvellement resterait valable jusqu'à son échéance. Un échec (réseau

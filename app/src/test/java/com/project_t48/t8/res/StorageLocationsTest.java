@@ -30,8 +30,8 @@ public class StorageLocationsTest {
     private static final Map<String, Set<String>> KNOWN = new TreeMap<>(Map.of(
             // fonctionUserPreferences : les fichiers JSON de AccountData ; AccountDataPurge : l'effacement ;
             // AccountData : la liste, qui le nomme dans sa documentation
-            // MeshHost : the serverless groups of each account in a folder of its own (MeshFiles), kept at logout
-            // on purpose: HiF keeps nothing of them, erasing would lose the groups (SANS-SERVEUR.md §9)
+            // MeshHost : the serverless groups of each account in a folder of its own (MeshFiles), erased at
+            // logout by MeshHost.stop and AccountDataPurge (owner, 2026-11-15)
             "getFilesDir()", Set.of("fonctionUserPreferences.java", "AccountDataPurge.java", "AccountData.java",
                     "MeshHost.java"),
             // fonctionUser.ResizeImage : images réduites avant le dépôt ; AccountDataPurge : l'effacement

@@ -96,6 +96,8 @@ public final class AccountDataPurge {
         for (String folder : AccountData.CACHE_FOLDERS) {
             fonctionUserPreferences.deleteDirectory(new File(app.getCacheDir(), folder));
         }
+        // the serverless groups (their charters, messages and device key): lost with the account
+        com.project_t48.t8.mesh.MeshHost.erase(app);
         // l'ancien dossier public de chaque groupe (DCIM) et le fichier interne qui porte son identifiant
         for (String idGroup : groups) {
             fonctionUserPreferences.purgeGroup(app, idGroup);

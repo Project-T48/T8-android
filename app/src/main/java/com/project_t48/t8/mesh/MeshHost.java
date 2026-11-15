@@ -89,7 +89,10 @@ public final class MeshHost implements meshListener {
         });
     }
 
-    /** Stops the groups (sign out): the links close, the files stay for the next sign in of this account. */
+    /**
+     * Stops the groups (sign out): the links close and every serverless group of the phone is erased (owner,
+     * 2026-11-15: they are lost; HiF keeps nothing of them).
+     */
     public static void stop(@NonNull Context context) {
         final Context app = context.getApplicationContext();
         BACKGROUND.execute(() -> {
@@ -102,9 +105,15 @@ public final class MeshHost implements meshListener {
                 } catch (RuntimeException failed) {
                     Log.w(TAG, "stop : " + failed);
                 }
+                erase(app);
             }
             notifyObservers();
         });
+    }
+
+    /** Erases the serverless groups of every account of this phone: the logout purge calls it too. */
+    public static void erase(@NonNull Context context) {
+        MeshFiles.eraseAll(context.getApplicationContext().getFilesDir());
     }
 
     private void close() {

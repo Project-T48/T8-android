@@ -1,0 +1,326 @@
+package com.project_t48.t8.mesh;
+
+import android.content.Context;
+import android.util.Log;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.projectt48.T7.interfaces.rtcEngine;
+import com.projectt48.T7.records.iceServers;
+
+import org.webrtc.DataChannel;
+import org.webrtc.IceCandidate;
+import org.webrtc.MediaConstraints;
+import org.webrtc.MediaStream;
+import org.webrtc.PeerConnection;
+import org.webrtc.PeerConnectionFactory;
+import org.webrtc.RtpReceiver;
+import org.webrtc.SdpObserver;
+import org.webrtc.SessionDescription;
+
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
+
+/**
+ * The WebRTC engine of the serverless groups (HiF SANS-SERVEUR.md §6), on libwebrtc (stream-webrtc-android): one data
+ * channel per link, no audio, no video. By default only through HiF's relay ({@code iceTransportPolicy = relay}): the
+ * other member never sees this phone's address. The descriptions are handed over once the candidates are gathered (no
+ * trickle), at most {@link #GATHERING_SECONDS} after.
+ *
+ * <p>Threads: libwebrtc calls back on its signaling thread; what goes to T7 only queues work there, so this thread
+ * never waits on T7.
+ */
+final class MeshWebRtc implements rtcEngine {
+
+    private static final String TAG = "MeshWebRtc";
+    static final int GATHERING_SECONDS = 10;
+    private static final String CHANNEL = "mesh";
+
+    private static volatile @Nullable PeerConnectionFactory factory;
+    private static final ScheduledExecutorService TIMERS = Executors.newSingleThreadScheduledExecutor(task -> {
+        final Thread thread = new Thread(task, "t8MeshRtc");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    private MeshWebRtc() {
+    }
+
+    /** The engine, or {@code null} when libwebrtc cannot start on this phone (its library missing for this ABI). */
+    static @Nullable rtcEngine create(@NonNull Context context) {
+        try {
+            factory(context.getApplicationContext());
+            return new MeshWebRtc();
+        } catch (RuntimeException | UnsatisfiedLinkError failed) {
+            Log.w(TAG, "libwebrtc unavailable : " + failed);
+            return null;
+        }
+    }
+
+    private static PeerConnectionFactory factory(Context app) {
+        PeerConnectionFactory current = factory;
+        if (current != null) return current;
+        synchronized (MeshWebRtc.class) {
+            current = factory;
+            if (current == null) {
+                PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(app)
+                        .createInitializationOptions());
+                current = PeerConnectionFactory.builder().createPeerConnectionFactory();
+                factory = current;
+            }
+        }
+        return current;
+    }
+
+    @Override
+    public peer create(@Nullable iceServers ice, boolean relayOnly, events events) {
+        final List<PeerConnection.IceServer> servers = new ArrayList<>();
+        if (ice != null) {
+            servers.add(PeerConnection.IceServer.builder(ice.urls()).setUsername(ice.username())
+                    .setPassword(ice.credential()).createIceServer());
+        }
+        final PeerConnection.RTCConfiguration configuration = new PeerConnection.RTCConfiguration(servers);
+        configuration.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN;
+        configuration.iceTransportsType = relayOnly
+                ? PeerConnection.IceTransportsType.RELAY : PeerConnection.IceTransportsType.ALL;
+        configuration.continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_ONCE;
+        return new link(configuration, events);
+    }
+
+    /** One link: a peer connection and its data channel. */
+    private static final class link implements peer {
+
+        private final events events;
+        private final @Nullable PeerConnection connection;
+        private volatile @Nullable DataChannel channel;
+        private volatile @Nullable Consumer<String> onGathered;
+        private final AtomicBoolean closed = new AtomicBoolean();
+        private final AtomicBoolean opened = new AtomicBoolean();
+
+        link(PeerConnection.RTCConfiguration configuration, events events) {
+            this.events = events;
+            final PeerConnectionFactory current = factory;
+            this.connection = current == null ? null : current.createPeerConnection(configuration, new observer());
+        }
+
+        @Override
+        public void offer(Consumer<String> done, Consumer<String> failed) {
+            final PeerConnection pc = connection;
+            if (pc == null) {
+                failed.accept("webrtc");
+                return;
+            }
+            final DataChannel created = pc.createDataChannel(CHANNEL, new DataChannel.Init());
+            watch(created);
+            pc.createOffer(new sdp(failed) {
+                @Override
+                public void onCreateSuccess(SessionDescription description) {
+                    describe(pc, description, done, failed);
+                }
+            }, new MediaConstraints());
+        }
+
+        @Override
+        public void answer(String offer, Consumer<String> done, Consumer<String> failed) {
+            final PeerConnection pc = connection;
+            if (pc == null) {
+                failed.accept("webrtc");
+                return;
+            }
+            pc.setRemoteDescription(new sdp(failed) {
+                @Override
+                public void onSetSuccess() {
+                    pc.createAnswer(new sdp(failed) {
+                        @Override
+                        public void onCreateSuccess(SessionDescription description) {
+                            describe(pc, description, done, failed);
+                        }
+                    }, new MediaConstraints());
+                }
+            }, new SessionDescription(SessionDescription.Type.OFFER, offer));
+        }
+
+        @Override
+        public void accept(String answer) {
+            final PeerConnection pc = connection;
+            if (pc == null || closed.get()) return;
+            pc.setRemoteDescription(new sdp(reason -> close()) {
+            }, new SessionDescription(SessionDescription.Type.ANSWER, answer));
+        }
+
+        @Override
+        public boolean send(String text) {
+            final DataChannel open = channel;
+            if (open == null || open.state() != DataChannel.State.OPEN) return false;
+            return open.send(new DataChannel.Buffer(ByteBuffer.wrap(text.getBytes(StandardCharsets.UTF_8)), false));
+        }
+
+        @Override
+        public void close() {
+            if (!closed.compareAndSet(false, true)) return;
+            final DataChannel open = channel;
+            channel = null;
+            try {
+                if (open != null) {
+                    open.unregisterObserver();
+                    open.close();
+                    open.dispose();
+                }
+                if (connection != null) connection.dispose();
+            } catch (RuntimeException failed) {
+                Log.w(TAG, "close : " + failed);
+            }
+            events.onClosed();
+        }
+
+        /** Sets the local description, then hands it over once gathered (or after the delay, as it is). */
+        private void describe(PeerConnection pc, SessionDescription description, Consumer<String> done,
+                              Consumer<String> failed) {
+            final AtomicBoolean given = new AtomicBoolean();
+            final Consumer<String> once = text -> {
+                if (given.compareAndSet(false, true)) done.accept(text);
+            };
+            pc.setLocalDescription(new sdp(failed) {
+                @Override
+                public void onSetSuccess() {
+                    onGathered = once;
+                    if (pc.iceGatheringState() == PeerConnection.IceGatheringState.COMPLETE) gathered(pc);
+                    TIMERS.schedule(() -> gathered(pc), GATHERING_SECONDS, TimeUnit.SECONDS);
+                }
+            }, description);
+        }
+
+        private void gathered(PeerConnection pc) {
+            final Consumer<String> waiting = onGathered;
+            if (waiting == null || closed.get()) return;
+            final SessionDescription local = pc.getLocalDescription();
+            if (local != null) waiting.accept(local.description);
+        }
+
+        private void watch(DataChannel created) {
+            channel = created;
+            created.registerObserver(new DataChannel.Observer() {
+                @Override
+                public void onBufferedAmountChange(long previousAmount) {
+                    // nothing waits on it: the texts are small
+                }
+
+                @Override
+                public void onStateChange() {
+                    final DataChannel.State state = created.state();
+                    if (state == DataChannel.State.OPEN && opened.compareAndSet(false, true)) {
+                        events.onOpen();
+                    } else if (state == DataChannel.State.CLOSED) {
+                        close();
+                    }
+                }
+
+                @Override
+                public void onMessage(DataChannel.Buffer buffer) {
+                    if (buffer.binary) return;
+                    final ByteBuffer data = buffer.data;
+                    final byte[] bytes = new byte[data.remaining()];
+                    data.get(bytes);
+                    events.onText(new String(bytes, StandardCharsets.UTF_8));
+                }
+            });
+        }
+
+        /** What the peer connection reports. */
+        private final class observer implements PeerConnection.Observer {
+
+            @Override
+            public void onIceGatheringChange(PeerConnection.IceGatheringState state) {
+                final PeerConnection pc = connection;
+                if (state == PeerConnection.IceGatheringState.COMPLETE && pc != null) gathered(pc);
+            }
+
+            @Override
+            public void onConnectionChange(PeerConnection.PeerConnectionState state) {
+                if (state == PeerConnection.PeerConnectionState.FAILED
+                        || state == PeerConnection.PeerConnectionState.CLOSED) {
+                    close();
+                }
+            }
+
+            @Override
+            public void onDataChannel(DataChannel received) {
+                // the answering side: the channel the offer made
+                if (CHANNEL.equals(received.label()) && channel == null) watch(received);
+            }
+
+            @Override
+            public void onSignalingChange(PeerConnection.SignalingState state) {
+            }
+
+            @Override
+            public void onIceConnectionChange(PeerConnection.IceConnectionState state) {
+            }
+
+            @Override
+            public void onIceConnectionReceivingChange(boolean receiving) {
+            }
+
+            @Override
+            public void onIceCandidate(IceCandidate candidate) {
+                // no trickle: the candidates travel in the description
+            }
+
+            @Override
+            public void onIceCandidatesRemoved(IceCandidate[] candidates) {
+            }
+
+            @Override
+            public void onAddStream(MediaStream stream) {
+            }
+
+            @Override
+            public void onRemoveStream(MediaStream stream) {
+            }
+
+            @Override
+            public void onRenegotiationNeeded() {
+            }
+
+            @Override
+            public void onAddTrack(RtpReceiver receiver, MediaStream[] streams) {
+            }
+        }
+    }
+
+    /** An SDP observer that reports a failure; each use overrides what it waits for. */
+    private abstract static class sdp implements SdpObserver {
+
+        private final Consumer<String> failed;
+
+        sdp(Consumer<String> failed) {
+            this.failed = failed;
+        }
+
+        @Override
+        public void onCreateSuccess(SessionDescription description) {
+        }
+
+        @Override
+        public void onSetSuccess() {
+        }
+
+        @Override
+        public void onCreateFailure(String error) {
+            failed.accept("sdp");
+        }
+
+        @Override
+        public void onSetFailure(String error) {
+            failed.accept("sdp");
+        }
+    }
+}

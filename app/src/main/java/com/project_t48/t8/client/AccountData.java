@@ -24,6 +24,8 @@ import java.util.List;
  *   <li>les dossiers {@link #FILES_FOLDERS} du stockage privé : médias de groupes d'anciennes versions et
  *       prises de vue en attente d'envoi ;</li>
  *   <li>le dossier {@link #CACHE_FOLDERS} du cache : images réduites pour l'envoi ;</li>
+ *   <li>les groupes sans serveur (dossiers {@code mesh-…} : chartes, messages, clé d'appareil) : HiF n'en
+ *       garde rien, ils sont donc perdus (titulaire, 2026-11-15) ;</li>
  *   <li>le cache disque et le cache mémoire de Glide : avatars, fonds de groupes et médias des
  *       conversations du compte quitté, gardés par adresse ;</li>
  *   <li>les envois en attente : les travaux de WorkManager sont annulés et leurs commandes

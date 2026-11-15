@@ -11,9 +11,8 @@ import com.projectt48.T7.records.iceServers;
 import java.util.function.Consumer;
 
 /**
- * The WebRTC engine of the serverless groups. libwebrtc is not in the application yet (its download waits for the
- * owner's approval, SANS-SERVEUR.md §8): until then every link fails at once with « webrtc », and the groups,
- * invitations and charters work without messages going through.
+ * The WebRTC engine of the serverless groups: libwebrtc ({@link MeshWebRtc}), or, when it cannot start on this phone,
+ * an engine whose links fail at once with « webrtc » (the groups, invitations and charters still work).
  */
 final class MeshEngines {
 
@@ -24,7 +23,8 @@ final class MeshEngines {
     }
 
     static rtcEngine engine(@NonNull Context context) {
-        return new absent();
+        final rtcEngine webrtc = MeshWebRtc.create(context);
+        return webrtc != null ? webrtc : new absent();
     }
 
     /** No WebRTC: each link fails. */

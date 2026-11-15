@@ -226,6 +226,9 @@ public class activitySecond extends activityBase implements
             case NEW_GROUP:
                 show(NewGroupFragment.newInstance(), "NewChatGroupActivity");
                 break;
+            case MESH:
+                show(new com.project_t48.t8.mesh.MeshFragment(), "MeshFragment");
+                break;
             case NEWS:
                 show(new fragmentTimeline(), "Timeline_news");
                 break;

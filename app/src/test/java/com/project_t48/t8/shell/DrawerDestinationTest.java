@@ -13,20 +13,21 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Les six entrées du tiroir et leur identifiant de menu : une entrée touchée se reconnaît par son
+ * Les sept entrées du tiroir et leur identifiant de menu : une entrée touchée se reconnaît par son
  * identifiant, jamais par sa place dans la liste.
  */
 public class DrawerDestinationTest {
 
     @Test
-    public void lesSixEntreesSontDansLOrdreDuTiroir() {
-        assertEquals(6, Destination.values().length);
+    public void lesSeptEntreesSontDansLOrdreDuTiroir() {
+        assertEquals(7, Destination.values().length);
         assertEquals(Destination.SELECT_GROUP, Destination.values()[0]);
         assertEquals(Destination.NEW_GROUP, Destination.values()[1]);
-        assertEquals(Destination.NEWS, Destination.values()[2]);
-        assertEquals(Destination.SETTINGS, Destination.values()[3]);
-        assertEquals(Destination.ACCOUNT, Destination.values()[4]);
-        assertEquals(Destination.LOGOUT, Destination.values()[5]);
+        assertEquals(Destination.MESH, Destination.values()[2]);
+        assertEquals(Destination.NEWS, Destination.values()[3]);
+        assertEquals(Destination.SETTINGS, Destination.values()[4]);
+        assertEquals(Destination.ACCOUNT, Destination.values()[5]);
+        assertEquals(Destination.LOGOUT, Destination.values()[6]);
     }
 
     @Test

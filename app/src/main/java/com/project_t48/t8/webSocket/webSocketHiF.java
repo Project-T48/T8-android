@@ -674,6 +674,8 @@ public class webSocketHiF {
                 }
                 flushPendingSends();
                 if (recovery != null && recovery.afterLoss()) restoreGroups(recovery.restore());
+                // the serverless groups start with the stream that signs their signals (once per account)
+                com.project_t48.t8.mesh.MeshHost.start(context(), fonctionUserPreferences.getIdUserCurrent());
             });
         }
 

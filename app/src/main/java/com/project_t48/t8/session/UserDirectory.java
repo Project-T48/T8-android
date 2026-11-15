@@ -6,6 +6,7 @@ import androidx.annotation.Nullable;
 import com.projectt48.T6.model.modelUserWs;
 
 import java.util.Collection;
+import java.util.Collections;
 
 /**
  * L'annuaire des profils publics que l'application a rencontrés : les membres d'un groupe, les
@@ -74,4 +75,10 @@ public interface UserDirectory {
      * Oublie tous les profils, et les demandes en cours : la session change de compte.
      */
     void clear();
+
+    /** The profiles in memory now (the people the application met): the serverless groups invite among them. */
+    @NonNull
+    default Collection<modelUserWs> known() {
+        return Collections.emptyList();
+    }
 }

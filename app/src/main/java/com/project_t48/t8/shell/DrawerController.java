@@ -31,6 +31,8 @@ public final class DrawerController {
     public enum Destination {
         SELECT_GROUP(R.id.drawer_select_group),
         NEW_GROUP(R.id.drawer_new_group),
+        /** The serverless groups (HiF SANS-SERVEUR.md). */
+        MESH(R.id.drawer_mesh),
         NEWS(R.id.drawer_news),
         SETTINGS(R.id.drawer_settings),
         ACCOUNT(R.id.drawer_account),

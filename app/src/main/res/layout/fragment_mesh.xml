@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Les groupes sans serveur (HiF SANS-SERVEUR.md) : invitations, groupes tenus, création, réglage du direct. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.T8.Panel"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:elevation="@dimen/elevation_card"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        style="@style/Main_label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/mesh_title" />
+
+    <TextView
+        android:id="@+id/mesh_intro"
+        style="@style/label_new_compte"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="@string/mesh_intro" />
+
+    <androidx.appcompat.widget.SwitchCompat
+        android:id="@+id/mesh_direct"
+        style="@style/label_new_compte"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/mesh_allow_direct" />
+
+    <Button
+        android:id="@+id/mesh_create"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/mesh_create"
+        android:theme="@style/ThemeOverlay.T8.Button.Green" />
+
+    <TextView
+        android:id="@+id/mesh_state"
+        style="@style/label_new_compte"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:visibility="gone" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/mesh_list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1" />
+
+</LinearLayout>

@@ -168,6 +168,12 @@ public final class StreamUserDirectory implements UserDirectory {
         wakeWaiters();
     }
 
+    @NonNull
+    @Override
+    public Collection<modelUserWs> known() {
+        return new java.util.ArrayList<>(users.values());
+    }
+
     @Override
     public void clear() {
         users.clear();

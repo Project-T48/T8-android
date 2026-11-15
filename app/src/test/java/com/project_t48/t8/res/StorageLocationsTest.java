@@ -30,7 +30,10 @@ public class StorageLocationsTest {
     private static final Map<String, Set<String>> KNOWN = new TreeMap<>(Map.of(
             // fonctionUserPreferences : les fichiers JSON de AccountData ; AccountDataPurge : l'effacement ;
             // AccountData : la liste, qui le nomme dans sa documentation
-            "getFilesDir()", Set.of("fonctionUserPreferences.java", "AccountDataPurge.java", "AccountData.java"),
+            // MeshHost : the serverless groups of each account in a folder of its own (MeshFiles), kept at logout
+            // on purpose: HiF keeps nothing of them, erasing would lose the groups (SANS-SERVEUR.md §9)
+            "getFilesDir()", Set.of("fonctionUserPreferences.java", "AccountDataPurge.java", "AccountData.java",
+                    "MeshHost.java"),
             // fonctionUser.ResizeImage : images réduites avant le dépôt ; AccountDataPurge : l'effacement
             "getCacheDir()", Set.of("fonctionUser.java", "AccountDataPurge.java", "AccountData.java"),
             // serviceUploadFile : les commandes de dépôt, que la déconnexion supprime
@@ -38,8 +41,9 @@ public class StorageLocationsTest {
             // sessionStorageAndroid : les jetons de T7 (chiffrés) ; activityPermission : « notifications
             // demandées », un état d'appareil ; InstanceContents : les contenus que le HiF a coupés pour tous,
             // un état du serveur, pas d'un compte (relu à chaque démarrage)
+            // MeshHost : « allow direct » for the serverless groups, a choice of the device's owner
             "getSharedPreferences(", Set.of("sessionStorageAndroid.java", "activityPermission.java",
-                    "InstanceContents.java"),
+                    "InstanceContents.java", "MeshHost.java"),
             // l'ancien dossier public des médias de groupes, nettoyé par purgeGroup
             "getExternalStoragePublicDirectory(", Set.of("fonctionUserPreferences.java"),
             "getExternalFilesDir(", Set.of(),

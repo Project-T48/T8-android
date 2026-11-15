@@ -32,7 +32,10 @@ final class MeshTexts {
             case "removed":
                 return context.getString(R.string.mesh_problem_removed);
             case "closed":
+            case "deleted":
                 return context.getString(R.string.mesh_problem_closed);
+            case "exists":
+                return context.getString(R.string.mesh_problem_exists);
             case "revoked":
                 return context.getString(R.string.mesh_problem_revoked);
             case "limit":

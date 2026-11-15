@@ -97,15 +97,49 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
             Toast.makeText(requireContext(), R.string.mesh_not_started, Toast.LENGTH_LONG).show();
             return;
         }
-        boolean replaces = false;
-        for (modelMeshCharter charter : host.groups()) replaces |= charter.creator().equals(host.me());
+        boolean mine = false;
+        for (modelMeshCharter charter : host.groups()) mine |= charter.creator().equals(host.me());
+        if (mine) {
+            // one group at a time (owner, 2026-11-15): the user's group is deleted first
+            new AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.mesh_create)
+                    .setMessage(R.string.mesh_create_delete_first)
+                    .setPositiveButton(R.string.mesh_delete, (dialog, which) -> deleteThen(host, () -> askCost(host)))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            return;
+        }
+        askCost(host);
+    }
+
+    private void askCost(MeshHost host) {
+        if (!isAdded()) return;
         // a message would hide the choices of the same dialog: what it costs first, then the history
         new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.mesh_create)
-                .setMessage(replaces ? R.string.mesh_create_replaces : R.string.mesh_create_cost)
+                .setMessage(R.string.mesh_create_cost)
                 .setPositiveButton(R.string.mesh_continue, (dialog, which) -> askHistory(host))
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    /** Deletes the user's group (at HiF too, even when this phone lost it), then runs {@code then}. */
+    private void deleteThen(MeshHost host, Runnable then) {
+        final meshNetwork network = host.network();
+        if (network == null) return;
+        MeshHost.background(() -> {
+            final result<Boolean> deleted = network.delete();
+            MeshHost.main(() -> {
+                if (!isAdded()) return;
+                meshChanged();
+                if (deleted.successful()) {
+                    then.run();
+                } else {
+                    Toast.makeText(requireContext(), MeshTexts.problem(requireContext(), deleted.reason()),
+                            Toast.LENGTH_LONG).show();
+                }
+            });
+        });
     }
 
     private void askHistory(MeshHost host) {
@@ -130,6 +164,15 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
                 if (!isAdded()) return;
                 if (created.successful() && created.value() != null) {
                     open(created.value().group());
+                } else if ("exists".equals(created.reason())) {
+                    // HiF still holds a group this phone lost: deleting it is offered
+                    new AlertDialog.Builder(requireContext())
+                            .setTitle(R.string.mesh_create)
+                            .setMessage(R.string.mesh_create_exists)
+                            .setPositiveButton(R.string.mesh_delete_confirm,
+                                    (dialog, which) -> deleteThen(host, () -> create(host, history)))
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show();
                 } else {
                     Toast.makeText(requireContext(), MeshTexts.problem(requireContext(), created.reason()),
                             Toast.LENGTH_LONG).show();

@@ -6,6 +6,7 @@ import android.text.format.DateFormat;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -32,7 +33,7 @@ import java.util.function.Function;
 
 /**
  * The discussion of a serverless group: the messages go from phone to phone (relayed by HiF's TURN by default, which
- * sees only encrypted bytes). The creator invites, takes out and names; a member leaves.
+ * sees only encrypted bytes). The creator invites, takes out, names and deletes; a member leaves.
  */
 public class MeshChatFragment extends Fragment implements MeshHost.Observer {
 
@@ -47,6 +48,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
     private View invite;
     private View rename;
     private View remove;
+    private Button leave;
     private EditText text;
 
     static MeshChatFragment of(String group) {
@@ -79,7 +81,8 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         invite.setOnClickListener(v -> askInvite());
         rename.setOnClickListener(v -> askRename());
         remove.setOnClickListener(v -> askRemove());
-        view.findViewById(R.id.mesh_chat_leave).setOnClickListener(v -> askLeave());
+        leave = view.findViewById(R.id.mesh_chat_leave);
+        leave.setOnClickListener(v -> askLeave());
         return view;
     }
 
@@ -122,6 +125,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         invite.setVisibility(creator ? View.VISIBLE : View.GONE);
         rename.setVisibility(creator ? View.VISIBLE : View.GONE);
         remove.setVisibility(creator ? View.VISIBLE : View.GONE);
+        leave.setText(creator ? R.string.mesh_delete : R.string.mesh_leave);
         messages.clear();
         messages.addAll(host.texts(group));
         adapter.notifyDataSetChanged();
@@ -224,13 +228,12 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         final modelMeshCharter charter = host == null ? null : host.group(group);
         if (charter == null) return;
         final boolean creator = host.me().equals(charter.creator());
+        // for the creator, leaving is deleting the group (one at a time: deleted before another is created)
         new AlertDialog.Builder(requireContext())
-                .setTitle(R.string.mesh_leave)
-                .setMessage(creator ? R.string.mesh_leave_creator : R.string.mesh_leave_member)
-                .setPositiveButton(R.string.mesh_leave, (dialog, which) -> {
-                    final meshNetwork network = host.network();
-                    if (network != null) MeshHost.background(() -> network.leave(group));
-                })
+                .setTitle(creator ? R.string.mesh_delete : R.string.mesh_leave)
+                .setMessage(creator ? R.string.mesh_delete_creator : R.string.mesh_leave_member)
+                .setPositiveButton(creator ? R.string.mesh_delete_confirm : R.string.mesh_leave,
+                        (dialog, which) -> run(network -> network.leave(group), null))
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }

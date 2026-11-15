@@ -1017,7 +1017,8 @@
     <string name="mesh_continue">Continuer</string>
     <string name="mesh_create_confirm">Créer</string>
     <string name="mesh_create_cost">Il faut avoir acheté le droit de créer des contenus complexes. Créer un groupe coûte le prix d\'un événement, divisé par le poids de votre cercle. Un seul groupe à la fois.</string>
-    <string name="mesh_create_replaces">Vous avez déjà un groupe : en créer un autre rend le premier muet pour tous ses membres. Créer un groupe coûte le prix d\'un événement, divisé par le poids de votre cercle.</string>
+    <string name="mesh_create_delete_first">Un seul groupe à la fois : supprimez d\'abord le vôtre. Ses membres le perdent et ses messages sont effacés.</string>
+    <string name="mesh_create_exists">HiF tient encore votre groupe, que ce téléphone n\'a plus. Le supprimer pour en créer un autre ?</string>
     <string name="mesh_history_title">L\'historique</string>
     <string name="mesh_history_catch_up">Rattrapage entre membres</string>
     <string name="mesh_history_direct">Direct seulement</string>
@@ -1034,7 +1035,9 @@
     <string name="mesh_rename">Nommer</string>
     <string name="mesh_remove">Retirer</string>
     <string name="mesh_leave">Quitter</string>
-    <string name="mesh_leave_creator">Vous êtes le créateur : quitter ferme le groupe pour tous ses membres.</string>
+    <string name="mesh_delete">Supprimer le groupe</string>
+    <string name="mesh_delete_confirm">Supprimer</string>
+    <string name="mesh_delete_creator">Le groupe est supprimé pour tous ses membres et ses messages sont effacés. Vous pourrez ensuite en créer un autre.</string>
     <string name="mesh_leave_member">Vous quittez le groupe ; ses messages sont effacés de ce téléphone.</string>
     <string name="mesh_write">Votre message</string>
     <string name="mesh_send">Envoyer</string>
@@ -1042,9 +1045,10 @@
     <string name="mesh_problem_points">Pas assez de points dépensables.</string>
     <string name="mesh_problem_status">Un compte déchu ne crée pas de groupe.</string>
     <string name="mesh_problem_circle13">Le 13ème cercle sépare ces comptes.</string>
-    <string name="mesh_problem_stale">Le créateur a créé un autre groupe : celui-ci est devenu muet.</string>
+    <string name="mesh_problem_stale">Ce groupe n\'est plus celui de son créateur : il est supprimé.</string>
+    <string name="mesh_problem_exists">Vous avez déjà un groupe : supprimez-le d\'abord.</string>
     <string name="mesh_problem_removed">Le créateur vous a retiré du groupe.</string>
-    <string name="mesh_problem_closed">Le créateur a fermé le groupe.</string>
+    <string name="mesh_problem_closed">Le créateur a supprimé le groupe.</string>
     <string name="mesh_problem_revoked">Le créateur n\'a plus le droit de tenir ce groupe : il est supprimé.</string>
     <string name="mesh_problem_limit">Le cercle du créateur ne permet pas plus de membres.</string>
     <string name="mesh_problem_level">Le niveau de loi d\'un membre est sous celui du créateur.</string>

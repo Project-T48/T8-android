@@ -94,7 +94,10 @@ public final class EventRules {
                 && !event.isPast(now);
     }
 
-    /** May this account withdraw: a request or a registration (a refusal stays), the event not over? */
+    /**
+     * May this account withdraw: a request or a registration (a refusal stays), the event not over? Withdrawing is final,
+     * like leaving a group (owner, 2026-11-15).
+     */
     public static boolean canWithdraw(@NonNull modelGroupEvent event, long now) {
         final enumEventRegistration state = event.getMyState();
         return (state == enumEventRegistration.requested || state == enumEventRegistration.accepted) && !event.isPast(now);
@@ -117,6 +120,7 @@ public final class EventRules {
             case requested -> R.string.event_my_requested;
             case accepted -> event.isMyArrived() ? R.string.event_my_arrived : R.string.event_my_accepted;
             case refused -> R.string.event_my_refused;
+            case withdrawn -> R.string.event_my_withdrawn;
         };
     }
 
@@ -146,6 +150,7 @@ public final class EventRules {
             case events.REASON_REFUSED -> R.string.event_refused_refused;
             case events.REASON_AUTHOR -> R.string.event_refused_author;
             case events.REASON_EXIST -> R.string.event_refused_exist;
+            case events.REASON_WITHDRAWN -> R.string.event_refused_withdrawn;
             case events.REASON_STATE -> R.string.event_refused_state;
             case events.REASON_REGISTERED -> R.string.event_refused_registered;
             case events.REASON_TIME -> R.string.event_refused_time;

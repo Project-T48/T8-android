@@ -89,6 +89,9 @@ public class EventRulesTest {
                 event("ana", enumEventRegistration.none, NOW + HOUR, NOW + 2 * HOUR), "ana", NOW));
         assertFalse("a refusal is final", EventRules.canRequest(
                 event("ana", enumEventRegistration.refused, NOW + HOUR, NOW + 2 * HOUR), "bob", NOW));
+        assertFalse("a withdrawal is final, like leaving a group", EventRules.canRequest(
+                event("ana", enumEventRegistration.withdrawn, NOW + HOUR, NOW + 2 * HOUR), "bob", NOW));
+        assertFalse(EventRules.canWithdraw(event("ana", enumEventRegistration.withdrawn, NOW + HOUR, NOW + 2 * HOUR), NOW));
         assertFalse("over", EventRules.canRequest(event("ana", enumEventRegistration.none, NOW - 2 * HOUR, NOW), "bob", NOW));
         assertFalse(EventRules.canRequest(event("ana", enumEventRegistration.none, NOW + HOUR, NOW + 2 * HOUR), null, NOW));
 
@@ -114,6 +117,7 @@ public class EventRulesTest {
         assertEquals(0, EventRules.stateOf(event("ana", enumEventRegistration.none, NOW, NOW + HOUR)));
         assertEquals(R.string.event_my_requested, EventRules.stateOf(event("ana", enumEventRegistration.requested, NOW, NOW + HOUR)));
         assertEquals(R.string.event_my_refused, EventRules.stateOf(event("ana", enumEventRegistration.refused, NOW, NOW + HOUR)));
+        assertEquals(R.string.event_my_withdrawn, EventRules.stateOf(event("ana", enumEventRegistration.withdrawn, NOW, NOW + HOUR)));
         final modelGroupEvent accepted = event("ana", enumEventRegistration.accepted, NOW, NOW + HOUR);
         assertEquals(R.string.event_my_accepted, EventRules.stateOf(accepted));
         accepted.setMyArrived(true);
@@ -126,7 +130,7 @@ public class EventRulesTest {
                 events.REASON_RIGHTS, events.REASON_POINTS, events.REASON_TOO_MANY, events.REASON_TITLE,
                 events.REASON_DESCRIPTION, events.REASON_PLACE, events.REASON_ZONE, events.REASON_START,
                 events.REASON_END, events.REASON_PRIVATE, events.REASON_ACCESS, events.REASON_CIRCLE13,
-                events.REASON_PAST, events.REASON_REFUSED, events.REASON_AUTHOR, events.REASON_EXIST,
+                events.REASON_PAST, events.REASON_REFUSED, events.REASON_AUTHOR, events.REASON_EXIST, events.REASON_WITHDRAWN,
                 events.REASON_STATE, events.REASON_REGISTERED, events.REASON_TIME, events.REASON_FAR)) {
             assertTrue(reason, EventRules.refusalOf(reason) != 0);
         }

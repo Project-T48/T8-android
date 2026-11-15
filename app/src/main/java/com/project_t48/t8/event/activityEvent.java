@@ -150,8 +150,13 @@ public class activityEvent extends activityBase {
             content.addView(request, SurveyViews.wide(this, 4));
         } else if (EventRules.canWithdraw(event, now)) {
             final Button withdraw = SurveyViews.quietButton(this, R.string.event_withdraw);
-            withdraw.setOnClickListener(v -> act(() -> t8Client.get(this).events().withdraw(idUser, event.getIdEvent()),
-                    R.string.event_withdrawn));
+            // final, like leaving a group (owner, 2026-11-15): said before, as for a group
+            withdraw.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
+                    .setMessage(R.string.event_withdraw_confirm)
+                    .setPositiveButton(R.string.event_withdraw, (dialog, which) -> act(() ->
+                            t8Client.get(this).events().withdraw(idUser, event.getIdEvent()), R.string.event_withdrawn))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show());
             content.addView(withdraw, SurveyViews.wide(this, 4));
         }
     }

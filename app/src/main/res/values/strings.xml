@@ -963,6 +963,9 @@
     <string name="event_request_sent">Demande envoyée à l\'organisateur.</string>
     <string name="event_withdraw">Retirer mon inscription</string>
     <string name="event_withdrawn">Inscription retirée.</string>
+    <string name="event_withdraw_confirm">Retirer votre inscription ? Tout retour en arrière sera impossible : vous ne pourrez plus vous inscrire à cet événement.</string>
+    <string name="event_my_withdrawn">Vous avez retiré votre inscription : elle ne peut plus être refaite.</string>
+    <string name="event_refused_withdrawn">Vous avez retiré votre inscription : comme quitter un groupe, c\'est définitif.</string>
     <string name="event_requests_label">Demandes en attente :</string>
     <string name="event_requests_none">Aucune demande d\'inscription en attente.</string>
     <string name="event_accepted_label">Inscrits acceptés :</string>

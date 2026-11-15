@@ -1,28 +1,24 @@
 package com.project_t48.t8.event;
 
 import android.Manifest;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
-import android.text.InputFilter;
-import android.text.InputType;
 import android.text.TextUtils;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
-import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
@@ -34,33 +30,35 @@ import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.CallFailureText;
-import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.InstanceContents;
+import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.map.MapPoint;
 import com.project_t48.t8.map.MapRules;
 import com.project_t48.t8.map.activityMap;
 import com.project_t48.t8.session.UserDirectory;
 import com.project_t48.t8.survey.SurveyViews;
-import com.projectt48.T6.enums.enumEventAnswer;
-import com.projectt48.T6.enums.enumEventReminder;
+import com.project_t48.t8.survey.activitySurvey;
+import com.projectt48.T6.enums.enumEventPrivate;
+import com.projectt48.T6.model.modelEventArrival;
 import com.projectt48.T6.model.modelGroupEvent;
+import com.projectt48.T6.model.modelSurvey;
 import com.projectt48.T6.model.modelUserWs;
 import com.projectt48.T7.api.events;
+import com.projectt48.T7.records.result;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
- * One event (HiF APRES-TESTS.md §1): when and where, who comes, the answer and the reminder of this account, and the
- * presence. The author with a presence proof shows the QR and the code that change every 10 seconds; a participant
- * scans the QR (or types the code) and sends their precise position (within 250 m, from 30 minutes before the start
- * until the end).
+ * One event (HiF CARTE.md §4): when, where (the place, or its zone when it is hidden from this reader), the
+ * registration of this account, and on the spot the private content of the organiser. The organiser answers the
+ * requests here: accept, refuse, take back.
  */
 public class activityEvent extends activityBase {
 
     private static final String EXTRA_EVENT = "event";
-    private static final String EXTRA_RECEIVED = "receivedAt";
     private static final String EXTRA_GROUP_CREATOR = "idGroupCreator";
     private static final Gson GSON = new Gson();
     /** The side of the QR on the screen. */
@@ -68,44 +66,20 @@ public class activityEvent extends activityBase {
 
     private modelGroupEvent event;
     private String idGroupCreator;
-    private long clockOffset;
     private LinearLayout content;
-    private ImageView qr;
-    private String qrShown = "";
-    private TextView code;
-    private TextView codeSeconds;
-    private EditText typed;
-    /** The scanned or typed code waiting for the location permission. */
-    private String pendingPayload;
-    private final Handler ticker = new Handler(Looper.getMainLooper());
-    private final Runnable tick = this::showCode;
+    /** The private content received on the spot, shown until the screen closes. */
+    private modelEventArrival arrival;
 
     private final ActivityResultLauncher<String> locationPermission = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {
-                if (granted && pendingPayload != null) sendPresence(pendingPayload);
-                else if (!granted) snack(getString(R.string.event_location_denied));
+                if (granted) sendArrival();
+                else snack(getString(R.string.event_location_denied));
             });
 
-    private final ActivityResultLauncher<Intent> scan = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(), result -> {
-                final Intent data = result.getData();
-                if (result.getResultCode() != RESULT_OK || data == null || event == null) return;
-                final String scanned = data.getStringExtra(activityScanPresence.EXTRA_PAYLOAD);
-                if (!event.getIdEvent().equals(events.scannedEvent(scanned))) {
-                    snack(getString(R.string.event_scan_other));
-                    return;
-                }
-                prove(scanned);
-            });
-
-    /**
-     * The screen of an event just read, with the device's time it arrived (for the server's clock) and the creator of
-     * its group (who may delete it too).
-     */
+    /** The screen of an event just read, with the creator of its group (who may delete it too). */
     @NonNull
-    public static Intent intent(@NonNull Context context, @NonNull String eventJson, long receivedAt,
-                                @Nullable String idGroupCreator) {
-        return new Intent(context, activityEvent.class).putExtra(EXTRA_EVENT, eventJson).putExtra(EXTRA_RECEIVED, receivedAt)
+    public static Intent intent(@NonNull Context context, @NonNull String eventJson, @Nullable String idGroupCreator) {
+        return new Intent(context, activityEvent.class).putExtra(EXTRA_EVENT, eventJson)
                 .putExtra(EXTRA_GROUP_CREATOR, idGroupCreator);
     }
 
@@ -121,42 +95,24 @@ public class activityEvent extends activityBase {
             finish();
             return;
         }
-        clockOffset = events.clockOffset(event, getIntent().getLongExtra(EXTRA_RECEIVED, System.currentTimeMillis()));
         idGroupCreator = getIntent().getStringExtra(EXTRA_GROUP_CREATOR);
         content = SurveyViews.page(this);
         show();
     }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (code != null) ticker.post(tick);
-    }
-
-    @Override
-    protected void onPause() {
-        super.onPause();
-        ticker.removeCallbacks(tick);
-    }
-
     private void show() {
-        ticker.removeCallbacks(tick);
-        qr = null;
-        qrShown = "";
-        code = null;
-        codeSeconds = null;
-        typed = null;
         content.removeAllViews();
         final long now = System.currentTimeMillis();
-        final boolean author = event.getIdAuthor().equals(fonctionUserPreferences.getIdUserCurrent());
+        final String idUser = fonctionUserPreferences.getIdUserCurrent();
+        final boolean organiser = event.getIdAuthor().equals(idUser);
 
         content.addView(SurveyViews.title(this, event.getTitle()));
         content.addView(SurveyViews.text(this, EventTexts.state(getResources(), event, now)), SurveyViews.wide(this, 4));
         content.addView(SurveyViews.text(this, getString(R.string.event_when, SurveyViews.date(event.getStartsAt()),
                 SurveyViews.date(event.getEndsAt()))));
-        content.addView(SurveyViews.text(this, getString(R.string.event_where,
-                EventTexts.position(event.getLatitude(), event.getLongitude()))));
-        if (MapRules.onEarth(event.getLatitude(), event.getLongitude()) && InstanceContents.mapOffered(this)) {
+        content.addView(SurveyViews.text(this, EventTexts.place(getResources(), event)));
+        if (event.isPlaceShown() && MapRules.onEarth(event.getLatitude(), event.getLongitude())
+                && InstanceContents.mapOffered(this)) {
             final Button onMap = SurveyViews.quietButton(this, R.string.map_show);
             onMap.setOnClickListener(v -> startActivity(activityMap.intent(this, event.getTitle(),
                     List.of(new MapPoint(event.getLatitude(), event.getLongitude(), event.getTitle(),
@@ -167,27 +123,89 @@ public class activityEvent extends activityBase {
             content.addView(SurveyViews.text(this, event.getDescription()), SurveyViews.wide(this, 8));
         }
 
-        content.addView(SurveyViews.heading(this, getString(R.string.event_answers_label)));
+        content.addView(SurveyViews.heading(this, getString(R.string.event_registrations_label)));
         content.addView(SurveyViews.text(this, EventTexts.counts(getResources(), event)));
-        names(event.getComing(), line -> getString(R.string.event_list_coming, line));
-        names(event.getWaiting(), line -> getString(R.string.event_list_waiting, line));
-        names(event.getMaybe(), line -> getString(R.string.event_list_maybe, line));
-        names(event.getPresent(), line -> getString(R.string.event_list_present, line));
+        if (organiser) organiserSection(now);
+        else registrationSection(idUser, now);
+        arrivalSection(now);
 
-        if (!event.isPast(now)) answerSection();
-        presenceSection(author, now);
-
-        // its author or the creator of its group deletes it (owner, 2026-11-14)
-        if (EventRules.mayDelete(fonctionUserPreferences.getIdUserCurrent(), event.getIdAuthor(), idGroupCreator)) {
+        // its organiser or the creator of its group deletes it (owner, 2026-11-14)
+        if (EventRules.mayDelete(idUser, event.getIdAuthor(), idGroupCreator)) {
             final Button delete = SurveyViews.quietButton(this, R.string.event_delete);
             delete.setOnClickListener(v -> confirmDelete());
             content.addView(delete, SurveyViews.wide(this, 24));
         }
     }
 
-    /** « Coming: Ana, Bob » with the names already known; the others are asked for the next display. */
-    private void names(@NonNull List<String> idUsers, @NonNull java.util.function.Function<String, String> sentence) {
-        if (idUsers.isEmpty()) return;
+    // ------------------------------------------------------------------ the member's registration
+
+    private void registrationSection(@Nullable String idUser, long now) {
+        final int state = EventRules.stateOf(event);
+        if (state != 0) content.addView(SurveyViews.text(this, getString(state)), SurveyViews.wide(this, 4));
+        if (EventRules.canRequest(event, idUser, now)) {
+            content.addView(SurveyViews.text(this, getString(R.string.event_request_help)), SurveyViews.wide(this, 8));
+            final Button request = SurveyViews.button(this, R.string.event_request);
+            request.setOnClickListener(v -> act(() -> t8Client.get(this).events().request(idUser, event.getIdEvent()),
+                    R.string.event_request_sent));
+            content.addView(request, SurveyViews.wide(this, 4));
+        } else if (EventRules.canWithdraw(event, now)) {
+            final Button withdraw = SurveyViews.quietButton(this, R.string.event_withdraw);
+            withdraw.setOnClickListener(v -> act(() -> t8Client.get(this).events().withdraw(idUser, event.getIdEvent()),
+                    R.string.event_withdrawn));
+            content.addView(withdraw, SurveyViews.wide(this, 4));
+        }
+    }
+
+    // ------------------------------------------------------------------ the organiser's answers
+
+    private void organiserSection(long now) {
+        final boolean open = !event.isPast(now);
+        if (!event.getRequested().isEmpty()) {
+            content.addView(SurveyViews.text(this, getString(R.string.event_requests_label)), SurveyViews.wide(this, 8));
+            for (String idMember : event.getRequested()) {
+                memberRow(idMember, open ? R.string.event_accept : 0, events.decision.accept,
+                        open ? R.string.event_refuse : 0, events.decision.refuse);
+            }
+        } else if (open) {
+            content.addView(SurveyViews.text(this, getString(R.string.event_requests_none)), SurveyViews.wide(this, 8));
+        }
+        if (!event.getAccepted().isEmpty()) {
+            content.addView(SurveyViews.text(this, getString(R.string.event_accepted_label)), SurveyViews.wide(this, 8));
+            for (String idMember : event.getAccepted()) {
+                memberRow(idMember, open ? R.string.event_remove : 0, events.decision.remove, 0, null);
+            }
+        }
+        if (!event.getArrived().isEmpty()) {
+            content.addView(SurveyViews.text(this, getString(R.string.event_list_arrived, names(event.getArrived()))),
+                    SurveyViews.wide(this, 8));
+        }
+    }
+
+    /** A member's name with up to two answers. */
+    private void memberRow(@NonNull String idMember, @StringRes int first, @NonNull events.decision firstDecision,
+                           @StringRes int second, @Nullable events.decision secondDecision) {
+        final LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(SurveyViews.text(this, names(List.of(idMember))),
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        if (first != 0) row.addView(decisionButton(idMember, first, firstDecision));
+        if (second != 0 && secondDecision != null) row.addView(decisionButton(idMember, second, secondDecision));
+        content.addView(row, SurveyViews.wide(this, 4));
+    }
+
+    @NonNull
+    private Button decisionButton(@NonNull String idMember, @StringRes int label, @NonNull events.decision decision) {
+        final Button button = SurveyViews.quietButton(this, label);
+        final String idUser = fonctionUserPreferences.getIdUserCurrent();
+        button.setOnClickListener(v -> act(() -> t8Client.get(this).events().decide(idUser, event.getIdEvent(), idMember,
+                decision), 0));
+        return button;
+    }
+
+    /** « Ana, Bob » with the names already known; the others are asked for the next display. */
+    @NonNull
+    private String names(@NonNull List<String> idUsers) {
         final UserDirectory users = T8Context.session().users();
         final List<String> known = new ArrayList<>();
         final List<String> unknown = new ArrayList<>();
@@ -199,180 +217,35 @@ public class activityEvent extends activityBase {
         if (!unknown.isEmpty()) users.request(unknown);
         final String others = unknown.isEmpty() ? "" : getResources().getQuantityString(R.plurals.event_others,
                 unknown.size(), unknown.size());
-        final String line = known.isEmpty() ? others : TextUtils.join(", ", known) + (others.isEmpty() ? "" : ", " + others);
-        content.addView(SurveyViews.text(this, sentence.apply(line)));
+        return known.isEmpty() ? others : TextUtils.join(", ", known) + (others.isEmpty() ? "" : ", " + others);
     }
 
-    // ------------------------------------------------------------------ the answer
+    // ------------------------------------------------------------------ the arrival
 
-    private void answerSection() {
-        content.addView(SurveyViews.heading(this, getString(R.string.event_answer_label)));
-        if (event.getMyAnswer() == enumEventAnswer.yes) {
-            content.addView(SurveyViews.text(this, getString(event.isMyWaiting() ? R.string.event_waiting_now
-                    : R.string.event_coming_now)));
+    private void arrivalSection(long now) {
+        if (arrival != null) {
+            showArrival();
+            return;
         }
-        final RadioGroup reminders = new RadioGroup(this);
-        addReminder(reminders, R.string.event_reminder_none, enumEventReminder.none);
-        addReminder(reminders, R.string.event_reminder_hour, enumEventReminder.hour);
-        addReminder(reminders, R.string.event_reminder_day, enumEventReminder.day);
-
-        final LinearLayout buttons = new LinearLayout(this);
-        buttons.setOrientation(LinearLayout.HORIZONTAL);
-        for (enumEventAnswer answer : enumEventAnswer.values()) {
-            final Button button = answer == event.getMyAnswer()
-                    ? SurveyViews.button(this, labelOf(answer)) : SurveyViews.quietButton(this, labelOf(answer));
-            button.setOnClickListener(v -> answer(answer, chosenReminder(reminders)));
-            buttons.addView(button, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        }
-        content.addView(buttons, SurveyViews.wide(this, 4));
-        content.addView(SurveyViews.text(this, getString(R.string.event_reminder_label)), SurveyViews.wide(this, 8));
-        content.addView(reminders);
-    }
-
-    private void addReminder(@NonNull RadioGroup group, int label, @NonNull enumEventReminder reminder) {
-        final RadioButton button = new RadioButton(this);
-        button.setId(View.generateViewId());
-        button.setText(label);
-        button.setTag(reminder);
-        group.addView(button);
-        if (reminder == event.getMyReminder()) group.check(button.getId());
-    }
-
-    @NonNull
-    private static enumEventReminder chosenReminder(@NonNull RadioGroup group) {
-        final View checked = group.findViewById(group.getCheckedRadioButtonId());
-        return checked != null && checked.getTag() instanceof enumEventReminder reminder ? reminder : enumEventReminder.none;
-    }
-
-    private static int labelOf(@NonNull enumEventAnswer answer) {
-        return switch (answer) {
-            case yes -> R.string.event_answer_yes;
-            case maybe -> R.string.event_answer_maybe;
-            case no -> R.string.event_answer_no;
-        };
-    }
-
-    private void answer(@NonNull enumEventAnswer answer, @NonNull enumEventReminder reminder) {
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
-        t8Call.run(() -> t8Client.get(this).events().answer(idUser, event.getIdEvent(), answer, reminder),
-                new t8Call.onResult<>() {
-                    @Override
-                    public void onSuccess(Boolean waiting) {
-                        if (isFinishing() || isDestroyed()) return;
-                        reload();
-                    }
-
-                    @Override
-                    public void onFailure(@Nullable String reason) {
-                        refused(reason);
-                    }
-                });
-    }
-
-    /** Reads the event again (from its group's list) and shows it. */
-    private void reload() {
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
-        final String idGroup = event.getIdGroup();
-        t8Call.run(() -> t8Client.get(this).events().ofGroup(idUser, idGroup), new t8Call.onResult<>() {
-            @Override
-            public void onSuccess(List<modelGroupEvent> found) {
-                if (isFinishing() || isDestroyed()) return;
-                final long receivedAt = System.currentTimeMillis();
-                for (modelGroupEvent candidate : found) {
-                    if (candidate.getIdEvent().equals(event.getIdEvent())) {
-                        event = candidate;
-                        clockOffset = events.clockOffset(candidate, receivedAt);
-                        show();
-                        if (code != null) ticker.post(tick);
-                        return;
-                    }
-                }
-                finish();
-            }
-
-            @Override
-            public void onFailure(@Nullable String reason) {
-                refused(reason);
-            }
-        });
-    }
-
-    // ------------------------------------------------------------------ the presence
-
-    private void presenceSection(boolean author, long now) {
-        if (!event.isPresenceProof()) return;
-        content.addView(SurveyViews.heading(this, getString(R.string.event_presence_label)));
-        if (author && !event.getPresenceSecret().isEmpty() && !event.isPast(now)) {
-            content.addView(SurveyViews.text(this, getString(R.string.event_presence_qr_help)));
-            qr = new ImageView(this);
-            qr.setContentDescription(getString(R.string.event_presence_label));
-            final int side = SurveyViews.dp(this, QR_DP);
-            final LinearLayout.LayoutParams square = new LinearLayout.LayoutParams(side, side);
-            square.gravity = Gravity.CENTER_HORIZONTAL;
-            square.topMargin = SurveyViews.dp(this, 8);
-            content.addView(qr, square);
-            code = SurveyViews.title(this, "");
-            code.setTextSize(44);
-            code.setLetterSpacing(0.2f);
-            content.addView(code, SurveyViews.wide(this, 8));
-            codeSeconds = SurveyViews.text(this, "");
-            content.addView(codeSeconds);
-            showCode();
-        }
-        if (event.isMyPresent()) {
-            content.addView(SurveyViews.text(this, getString(R.string.event_presence_mine)));
-        } else if (!author && EventRules.canProvePresence(event, now)) {
-            content.addView(SurveyViews.text(this, getString(R.string.event_presence_help)));
-            final Button scanQr = SurveyViews.button(this, R.string.event_presence_scan);
-            scanQr.setOnClickListener(v -> scan.launch(activityScanPresence.intent(this)));
-            content.addView(scanQr, SurveyViews.wide(this, 8));
-            content.addView(SurveyViews.text(this, getString(R.string.event_presence_or_type)), SurveyViews.wide(this, 12));
-            typed = new EditText(this);
-            typed.setInputType(InputType.TYPE_CLASS_NUMBER);
-            typed.setHint(R.string.event_presence_hint);
-            typed.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
-            content.addView(typed);
-            final Button here = SurveyViews.quietButton(this, R.string.event_presence_here);
-            here.setOnClickListener(v -> {
-                if (!EventRules.isCode(typed.getText())) {
-                    typed.setError(getString(R.string.event_presence_hint));
-                    return;
-                }
-                prove(EventRules.typedPayload(event.getIdEvent(), typed.getText(), System.currentTimeMillis(),
-                        clockOffset));
-            });
-            content.addView(here, SurveyViews.wide(this, 4));
-        } else if (!author && !event.isPast(now)) {
-            content.addView(SurveyViews.text(this, getString(R.string.event_presence_later)));
+        if (EventRules.canArrive(event, now)) {
+            content.addView(SurveyViews.heading(this, getString(R.string.event_arrival_label)));
+            content.addView(SurveyViews.text(this, getString(event.getPrivateKind() == enumEventPrivate.none
+                    ? R.string.event_arrival_help : R.string.event_arrival_help_private)));
+            final Button here = SurveyViews.button(this, R.string.event_arrival_here);
+            here.setOnClickListener(v -> arrive());
+            content.addView(here, SurveyViews.wide(this, 8));
+        } else if (event.getMyState() == com.projectt48.T6.enums.enumEventRegistration.accepted && !event.isPast(now)) {
+            content.addView(SurveyViews.text(this, getString(R.string.event_arrival_later)), SurveyViews.wide(this, 8));
         }
     }
 
-    private void showCode() {
-        if (code == null || codeSeconds == null) return;
-        final long now = System.currentTimeMillis();
-        code.setText(EventRules.codeNow(event, now, clockOffset));
-        codeSeconds.setText(getString(R.string.event_presence_seconds, EventRules.secondsLeft(now, clockOffset)));
-        if (qr != null) {
-            // drawn again only when the 10-second step changes
-            final String text = events.qr(event, now, clockOffset);
-            if (!text.equals(qrShown)) {
-                qrShown = text;
-                qr.setImageBitmap(text.isEmpty() ? null : PresenceQr.bitmap(text, SurveyViews.dp(this, QR_DP)));
-            }
-        }
-        ticker.removeCallbacks(tick);
-        ticker.postDelayed(tick, 1000);
-    }
-
-    /** Sends this code with the precise position, once the user has allowed it. */
-    private void prove(@NonNull String payload) {
-        pendingPayload = payload;
-        if (PreciseLocation.granted(this)) sendPresence(payload);
+    private void arrive() {
+        if (PreciseLocation.granted(this)) sendArrival();
         else locationPermission.launch(Manifest.permission.ACCESS_FINE_LOCATION);
     }
 
-    private void sendPresence(@NonNull String payload) {
-        pendingPayload = null;
+    /** Sends the precise position, used by HiF for this check only. */
+    private void sendArrival() {
         snack(getString(R.string.event_place_waiting));
         PreciseLocation.current(this, location -> {
             if (isFinishing() || isDestroyed()) return;
@@ -383,12 +256,13 @@ public class activityEvent extends activityBase {
             final double latitude = location.getLatitude();
             final double longitude = location.getLongitude();
             final String idUser = fonctionUserPreferences.getIdUserCurrent();
-            t8Call.run(() -> t8Client.get(this).events().presence(idUser, event.getIdEvent(), payload, latitude, longitude),
+            t8Call.run(() -> t8Client.get(this).events().arrive(idUser, event.getIdEvent(), latitude, longitude),
                     new t8Call.onResult<>() {
                         @Override
-                        public void onSuccess(Boolean done) {
+                        public void onSuccess(modelEventArrival received) {
                             if (isFinishing() || isDestroyed()) return;
-                            snack(getString(R.string.event_presence_done));
+                            arrival = received;
+                            snack(getString(R.string.event_arrival_done));
                             reload();
                         }
 
@@ -397,6 +271,124 @@ public class activityEvent extends activityBase {
                             refused(reason);
                         }
                     });
+        });
+    }
+
+    /** The private content: its QR, the content itself, and a button to open it. */
+    private void showArrival() {
+        content.addView(SurveyViews.heading(this, getString(R.string.event_arrival_label)));
+        content.addView(SurveyViews.text(this, getString(R.string.event_my_arrived)));
+        final String text = ArrivalQr.text(arrival);
+        if (text.isEmpty()) return;
+        content.addView(SurveyViews.text(this, getString(R.string.event_private_received)), SurveyViews.wide(this, 8));
+        final ImageView qr = new ImageView(this);
+        qr.setContentDescription(getString(R.string.event_private_label));
+        final int side = SurveyViews.dp(this, QR_DP);
+        qr.setImageBitmap(ArrivalQr.bitmap(text, side));
+        final LinearLayout.LayoutParams square = new LinearLayout.LayoutParams(side, side);
+        square.gravity = Gravity.CENTER_HORIZONTAL;
+        square.topMargin = SurveyViews.dp(this, 8);
+        content.addView(qr, square);
+        if (arrival.kind() != enumEventPrivate.survey) {
+            content.addView(SurveyViews.text(this, arrival.value()), SurveyViews.wide(this, 8));
+        }
+        final Button open = SurveyViews.button(this, switch (arrival.kind()) {
+            case text -> R.string.event_private_copy;
+            case url -> R.string.event_private_open_url;
+            default -> R.string.event_private_open_survey;
+        });
+        open.setOnClickListener(v -> openPrivate());
+        content.addView(open, SurveyViews.wide(this, 8));
+    }
+
+    private void openPrivate() {
+        switch (arrival.kind()) {
+            case text -> {
+                final ClipboardManager clipboard = getSystemService(ClipboardManager.class);
+                if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText(event.getTitle(), arrival.value()));
+                snack(getString(R.string.event_private_copied));
+            }
+            case url -> {
+                // HiF accepts only https addresses (CARTE.md §4.4); checked again before leaving the application
+                if (!EventRules.httpsAddress(arrival.value())) return;
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(arrival.value())));
+                } catch (ActivityNotFoundException noBrowser) {
+                    snack(getString(R.string.event_private_no_browser));
+                }
+            }
+            case survey -> openSurvey(arrival.value());
+            default -> {
+            }
+        }
+    }
+
+    /** The survey of the group handed on the spot, read from the group's surveys. */
+    private void openSurvey(@NonNull String idSurvey) {
+        final String idUser = fonctionUserPreferences.getIdUserCurrent();
+        final String idGroup = event.getIdGroup();
+        t8Call.run(() -> t8Client.get(this).surveys().ofGroup(idUser, idGroup), new t8Call.onResult<>() {
+            @Override
+            public void onSuccess(List<modelSurvey> found) {
+                if (isFinishing() || isDestroyed()) return;
+                for (modelSurvey survey : found) {
+                    if (survey.getIdSurvey().equals(idSurvey)) {
+                        startActivity(activitySurvey.intent(activityEvent.this, GSON.toJson(survey)));
+                        return;
+                    }
+                }
+                snack(getString(R.string.event_private_survey_gone));
+            }
+
+            @Override
+            public void onFailure(@Nullable String reason) {
+                if (isFinishing() || isDestroyed()) return;
+                snack(CallFailureText.of(getResources(), reason, null));
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ calls
+
+    /** A call that changes the event; on success, the event is read again. */
+    private void act(@NonNull Supplier<result<Boolean>> call, @StringRes int done) {
+        t8Call.run(call, new t8Call.onResult<>() {
+            @Override
+            public void onSuccess(Boolean ok) {
+                if (isFinishing() || isDestroyed()) return;
+                if (done != 0) snack(getString(done));
+                reload();
+            }
+
+            @Override
+            public void onFailure(@Nullable String reason) {
+                refused(reason);
+            }
+        });
+    }
+
+    /** Reads the event again (from its group's list) and shows it. */
+    private void reload() {
+        final String idUser = fonctionUserPreferences.getIdUserCurrent();
+        final String idGroup = event.getIdGroup();
+        t8Call.run(() -> t8Client.get(this).events().ofGroup(idUser, idGroup), new t8Call.onResult<>() {
+            @Override
+            public void onSuccess(List<modelGroupEvent> found) {
+                if (isFinishing() || isDestroyed()) return;
+                for (modelGroupEvent candidate : found) {
+                    if (candidate.getIdEvent().equals(event.getIdEvent())) {
+                        event = candidate;
+                        show();
+                        return;
+                    }
+                }
+                finish();
+            }
+
+            @Override
+            public void onFailure(@Nullable String reason) {
+                refused(reason);
+            }
         });
     }
 

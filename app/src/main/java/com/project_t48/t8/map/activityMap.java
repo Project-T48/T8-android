@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -55,6 +56,9 @@ import java.util.concurrent.Executors;
  * The map (HiF APRES-TESTS.md §1): MapLibre draws the vector tiles, the style and the labels HiF serves itself — T8
  * calls no outside service — with the points it is given (the events of a group, a rendezvous). The attributions HiF
  * gives are always shown. A tap on a point says what it is.
+ *
+ * <p>Opened with {@link #pick}, it places one point instead (the rendezvous place of an event, CARTE.md §4.2): a tap
+ * puts it there, « choose this place » gives it back.
  */
 public class activityMap extends activityBase {
 
@@ -63,6 +67,10 @@ public class activityMap extends activityBase {
     private static final String EXTRA_LATITUDE = "latitude";
     private static final String EXTRA_LONGITUDE = "longitude";
     private static final String EXTRA_RADIUS = "radius";
+    private static final String EXTRA_PICK = "pick";
+    /** The place chosen in the {@link #pick} mode, as doubles in the result. */
+    public static final String RESULT_LATITUDE = "pickedLatitude";
+    public static final String RESULT_LONGITUDE = "pickedLongitude";
 
     private static final String SOURCE = "t8-points";
     private static final String CIRCLES = "t8-points-circles";
@@ -78,6 +86,9 @@ public class activityMap extends activityBase {
     private TextView attribution;
     private List<MapPoint> points = new ArrayList<>();
     private GeoJsonSource source;
+    private boolean picking;
+    private Button choose;
+    private modelMapZone zone;
 
     /**
      * The map with these points.
@@ -95,9 +106,24 @@ public class activityMap extends activityBase {
                 .putExtra(EXTRA_RADIUS, radiusKm);
     }
 
+    /**
+     * The map to place one point on, starting from this one when there is one; the result carries
+     * {@link #RESULT_LATITUDE} and {@link #RESULT_LONGITUDE}.
+     */
+    @NonNull
+    public static Intent pick(@NonNull Context context, @NonNull String title, @Nullable Double latitude,
+                              @Nullable Double longitude) {
+        final List<MapPoint> start = new ArrayList<>();
+        if (latitude != null && longitude != null && MapRules.onEarth(latitude, longitude)) {
+            start.add(new MapPoint(latitude, longitude, title, ""));
+        }
+        return intent(context, title, start, 0, 0, 0).putExtra(EXTRA_PICK, true);
+    }
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        picking = getIntent().getBooleanExtra(EXTRA_PICK, false);
         MapLibre.getInstance(getApplicationContext());
         HttpRequestUtil.setOkHttpClient(MapHttp.client(this));
         try {
@@ -128,6 +154,15 @@ public class activityMap extends activityBase {
         attribution.setPadding(padding / 2, padding / 4, padding / 2, padding / 4);
         root.addView(attribution, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END));
+        if (picking) {
+            choose = SurveyViews.button(this, R.string.map_pick_choose);
+            choose.setEnabled(!points.isEmpty());
+            choose.setOnClickListener(v -> chosen());
+            final FrameLayout.LayoutParams bottom = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            bottom.bottomMargin = SurveyViews.dp(this, 40);
+            root.addView(choose, bottom);
+        }
         setContentView(root);
 
         mapView.onCreate(savedInstanceState);
@@ -152,6 +187,7 @@ public class activityMap extends activityBase {
     }
 
     private void show(@NonNull MapLibreMap map, @Nullable modelMapZone zone, @Nullable String style) {
+        this.zone = zone;
         if (zone != null) attribution.setText(zone.getAttribution());
         if (style == null) {
             status.setText(R.string.map_unavailable);
@@ -159,14 +195,37 @@ public class activityMap extends activityBase {
         }
         if (zone != null && !zone.isTiles()) {
             status.setText(R.string.map_no_tiles);
+        } else if (picking) {
+            status.setText(R.string.map_pick_help);
         } else {
             status.setVisibility(View.GONE);
         }
         map.setStyle(new Style.Builder().fromJson(style), loaded -> {
             addPoints(loaded);
             place(map, zone);
-            map.addOnMapClickListener(point -> tapped(map, point));
+            map.addOnMapClickListener(point -> picking ? picked(point) : tapped(map, point));
         });
+    }
+
+    /** The pick mode: the tap places the point (one at a time). */
+    private boolean picked(@NonNull LatLng where) {
+        if (!MapRules.onEarth(where.getLatitude(), where.getLongitude())) return false;
+        if (zone != null && !MapRules.inside(zone, where.getLatitude(), where.getLongitude())) {
+            fonctionSnackBarService.make(this, getString(R.string.event_refused_zone), Snackbar.LENGTH_LONG).show();
+            return true;
+        }
+        final String title = getTitle() == null ? "" : getTitle().toString();
+        points = new ArrayList<>(List.of(new MapPoint(where.getLatitude(), where.getLongitude(), title, "")));
+        if (source != null) source.setGeoJson(MapRules.featureCollection(points));
+        if (choose != null) choose.setEnabled(true);
+        return true;
+    }
+
+    private void chosen() {
+        if (points.isEmpty()) return;
+        setResult(RESULT_OK, new Intent().putExtra(RESULT_LATITUDE, points.get(0).latitude)
+                .putExtra(RESULT_LONGITUDE, points.get(0).longitude));
+        finish();
     }
 
     private void addPoints(@NonNull Style style) {

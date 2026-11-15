@@ -90,9 +90,6 @@
         <activity
             android:name=".event.activityEvent"
             android:exported="false" />
-        <activity
-            android:name=".event.activityScanPresence"
-            android:exported="false" />
         <!-- the map: MapLibre with the tiles, style and labels HiF serves -->
         <activity
             android:name=".map.activityMap"

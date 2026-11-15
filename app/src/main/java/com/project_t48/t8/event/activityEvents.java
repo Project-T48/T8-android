@@ -24,7 +24,6 @@ import com.project_t48.t8.map.MapPoint;
 import com.project_t48.t8.map.MapRules;
 import com.project_t48.t8.map.activityMap;
 import com.project_t48.t8.survey.SurveyViews;
-import com.projectt48.T6.enums.enumEventAnswer;
 import com.projectt48.T6.enums.enumGroupContent;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelGroupEvent;
@@ -33,8 +32,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The events of a group (HiF APRES-TESTS.md §1): the coming and ongoing ones first, then the past ones (30 days), and
- * « new event » for the members who bought the right to create complex contents. A tap opens one.
+ * The events of a group (HiF CARTE.md §4): the coming and ongoing ones first, then the past ones (30 days), and « new
+ * event » for the members who bought the right to create complex contents. A tap opens one. The map shows only the
+ * places this account receives (hidden by default).
  */
 public class activityEvents extends activityBase {
 
@@ -133,7 +133,7 @@ public class activityEvents extends activityBase {
     private void showMap(@NonNull String title) {
         final List<MapPoint> points = new ArrayList<>();
         for (modelGroupEvent event : shown) {
-            if (MapRules.onEarth(event.getLatitude(), event.getLongitude())) {
+            if (event.isPlaceShown() && MapRules.onEarth(event.getLatitude(), event.getLongitude())) {
                 points.add(new MapPoint(event.getLatitude(), event.getLongitude(), event.getTitle(),
                         SurveyViews.date(event.getStartsAt())));
             }
@@ -146,8 +146,8 @@ public class activityEvents extends activityBase {
         progress.setVisibility(View.GONE);
         list.removeAllViews();
         shown = events;
-        onMap.setVisibility(InstanceContents.mapOffered(this) && events.stream().anyMatch(event ->
-                MapRules.onEarth(event.getLatitude(), event.getLongitude())) ? View.VISIBLE : View.GONE);
+        onMap.setVisibility(InstanceContents.mapOffered(this) && events.stream().anyMatch(event -> event.isPlaceShown()
+                && MapRules.onEarth(event.getLatitude(), event.getLongitude())) ? View.VISIBLE : View.GONE);
         empty.setVisibility(events.isEmpty() ? View.VISIBLE : View.GONE);
         for (modelGroupEvent event : events) {
             final LinearLayout card = SurveyViews.column(this);
@@ -156,23 +156,17 @@ public class activityEvents extends activityBase {
             card.setBackgroundResource(R.drawable.bg_survey_card);
             card.addView(SurveyViews.heading(this, event.getTitle()));
             card.addView(SurveyViews.text(this, EventTexts.state(getResources(), event, receivedAt)));
+            card.addView(SurveyViews.text(this, EventTexts.place(getResources(), event)));
             card.addView(SurveyViews.text(this, EventTexts.counts(getResources(), event)));
-            final String mine = mine(event);
-            if (!mine.isEmpty()) card.addView(SurveyViews.text(this, mine));
-            card.setOnClickListener(v -> startActivity(activityEvent.intent(this, GSON.toJson(event), receivedAt, idCreator)));
+            final int mine = EventRules.stateOf(event);
+            if (mine != 0) card.addView(SurveyViews.text(this, getString(mine)));
+            if (event.getIdAuthor().equals(fonctionUserPreferences.getIdUserCurrent()) && !event.getRequested().isEmpty()) {
+                card.addView(SurveyViews.text(this, getResources().getQuantityString(R.plurals.event_requests_waiting,
+                        event.getRequested().size(), event.getRequested().size())));
+            }
+            card.setOnClickListener(v -> startActivity(activityEvent.intent(this, GSON.toJson(event), idCreator)));
             list.addView(card, SurveyViews.wide(this, 8));
         }
     }
 
-    /** « You are coming », « waiting list »… */
-    @NonNull
-    private String mine(@NonNull modelGroupEvent event) {
-        final enumEventAnswer answer = event.getMyAnswer();
-        if (answer == null) return "";
-        return switch (answer) {
-            case yes -> getString(event.isMyWaiting() ? R.string.event_my_waiting : R.string.event_my_yes);
-            case maybe -> getString(R.string.event_my_maybe);
-            case no -> getString(R.string.event_my_no);
-        };
-    }
 }

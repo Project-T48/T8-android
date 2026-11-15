@@ -9,17 +9,21 @@ import android.os.Bundle;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.format.DateFormat;
+import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.NumberPicker;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
@@ -30,17 +34,21 @@ import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.PointsText;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.map.activityMap;
 import com.project_t48.t8.survey.SurveyViews;
+import com.projectt48.T6.enums.enumEventPrivate;
 import com.projectt48.T6.model.modelCircleRights;
 import com.projectt48.T6.model.modelGroupEvent;
-import com.projectt48.T6.model.modelMapZone;
+import com.projectt48.T6.model.modelSurvey;
 
 import java.util.Calendar;
+import java.util.List;
 
 /**
- * Creates an event in a group (HiF APRES-TESTS.md §1): a title, a description, a start and a duration, a place (the
- * precise position, on the user's choice, or their city found by HiF from the IP), the places and the presence proof.
- * It costs 5 points divided by the weight of the circle; the price shown is HiF's.
+ * Creates an event in a group (HiF CARTE.md §4.2): a title, a description, a start and a duration, a rendezvous place
+ * placed on the map (or the precise position of the phone), hidden by default, and optionally a private content handed
+ * on the spot to the accepted registrants (a text, an https address, a survey of the group). It costs 5 points divided
+ * by the weight of the circle; the price shown is HiF's.
  */
 public class activityEventCreate extends activityBase {
 
@@ -51,9 +59,12 @@ public class activityEventCreate extends activityBase {
     private EditText description;
     private TextView start;
     private NumberPicker hours;
-    private EditText places;
-    private CheckBox presence;
     private TextView placeChosen;
+    private CheckBox placeVisible;
+    private RadioGroup privateKinds;
+    private EditText privateText;
+    private RadioGroup surveys;
+    private TextView surveysState;
     private Button send;
     private int maxHours;
 
@@ -66,6 +77,15 @@ public class activityEventCreate extends activityBase {
             new ActivityResultContracts.RequestPermission(), granted -> {
                 if (granted) locate();
                 else snack(getString(R.string.event_location_denied));
+            });
+
+    private final ActivityResultLauncher<Intent> pickOnMap = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                final Intent data = result.getData();
+                if (result.getResultCode() != RESULT_OK || data == null) return;
+                latitude = data.getDoubleExtra(activityMap.RESULT_LATITUDE, 0);
+                longitude = data.getDoubleExtra(activityMap.RESULT_LONGITUDE, 0);
+                showPlace();
             });
 
     @NonNull
@@ -116,26 +136,23 @@ public class activityEventCreate extends activityBase {
         hours.setEnabled(maxHours >= 1);
         page.addView(hours);
 
-        page.addView(SurveyViews.heading(this, getString(R.string.event_field_places)));
-        places = new EditText(this);
-        places.setInputType(InputType.TYPE_CLASS_NUMBER);
-        places.setHint("0");
-        places.setMinHeight(SurveyViews.dp(this, 48));
-        page.addView(places);
-
+        // the rendezvous place, on the map, hidden by default (CARTE.md §4.2)
         page.addView(SurveyViews.heading(this, getString(R.string.event_place_label)));
         placeChosen = SurveyViews.text(this, getString(R.string.event_place_none));
         page.addView(placeChosen);
+        final Button onMap = SurveyViews.quietButton(this, R.string.event_place_on_map);
+        onMap.setOnClickListener(v -> pickOnMap.launch(activityMap.pick(this, getString(R.string.event_place_label),
+                latitude, longitude)));
+        page.addView(onMap);
         final Button precise = SurveyViews.quietButton(this, R.string.event_place_precise);
         precise.setOnClickListener(v -> askPrecise());
         page.addView(precise);
-        final Button city = SurveyViews.quietButton(this, R.string.event_place_city);
-        city.setOnClickListener(v -> askCity());
-        page.addView(city);
+        placeVisible = new CheckBox(this);
+        placeVisible.setText(R.string.event_field_place_visible);
+        page.addView(placeVisible, SurveyViews.wide(this, 4));
+        page.addView(SurveyViews.text(this, getString(R.string.event_place_hidden_help)));
 
-        presence = new CheckBox(this);
-        presence.setText(R.string.event_field_presence);
-        page.addView(presence, SurveyViews.wide(this, 12));
+        privateSection(page);
 
         final modelCircleRights rights = fonctionUserPreferences.getCircleRights();
         final double cost = rights == null ? -1 : rights.cost("event");
@@ -185,34 +202,7 @@ public class activityEventCreate extends activityBase {
             }
             latitude = location.getLatitude();
             longitude = location.getLongitude();
-            placeChosen.setText(getString(R.string.event_place_chosen_precise,
-                    EventTexts.position(latitude, longitude)));
-        });
-    }
-
-    private void askCity() {
-        placeChosen.setText(R.string.event_place_waiting);
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
-        t8Call.run(() -> t8Client.get(this).maps().zone(idUser), new t8Call.onResult<>() {
-            @Override
-            public void onSuccess(modelMapZone zone) {
-                if (isFinishing() || isDestroyed()) return;
-                if (!zone.isLocated()) {
-                    showPlace();
-                    snack(getString(R.string.event_place_city_unknown));
-                    return;
-                }
-                latitude = zone.getLatitude();
-                longitude = zone.getLongitude();
-                placeChosen.setText(getString(R.string.event_place_chosen_city, zone.getCity()));
-            }
-
-            @Override
-            public void onFailure(@Nullable String reason) {
-                if (isFinishing() || isDestroyed()) return;
-                showPlace();
-                snack(CallFailureText.of(getResources(), reason, null));
-            }
+            showPlace();
         });
     }
 
@@ -221,15 +211,115 @@ public class activityEventCreate extends activityBase {
                 : getString(R.string.event_place_chosen_precise, EventTexts.position(latitude, longitude)));
     }
 
+    // ------------------------------------------------------------------ the private content
+
+    private void privateSection(@NonNull LinearLayout page) {
+        page.addView(SurveyViews.heading(this, getString(R.string.event_private_label)));
+        page.addView(SurveyViews.text(this, getString(R.string.event_private_help)));
+        privateKinds = new RadioGroup(this);
+        addKind(R.string.event_private_none, enumEventPrivate.none);
+        addKind(R.string.event_private_text, enumEventPrivate.text);
+        addKind(R.string.event_private_url, enumEventPrivate.url);
+        addKind(R.string.event_private_survey, enumEventPrivate.survey);
+        page.addView(privateKinds);
+
+        privateText = new EditText(this);
+        privateText.setVisibility(View.GONE);
+        page.addView(privateText);
+        surveysState = SurveyViews.text(this, "");
+        surveysState.setVisibility(View.GONE);
+        page.addView(surveysState);
+        surveys = new RadioGroup(this);
+        surveys.setVisibility(View.GONE);
+        page.addView(surveys);
+        privateKinds.setOnCheckedChangeListener((group, checkedId) -> kindChosen(chosenKind()));
+    }
+
+    private void addKind(@StringRes int label, @NonNull enumEventPrivate kind) {
+        final RadioButton button = new RadioButton(this);
+        button.setId(View.generateViewId());
+        button.setText(label);
+        button.setTag(kind);
+        privateKinds.addView(button);
+        if (kind == enumEventPrivate.none) privateKinds.check(button.getId());
+    }
+
+    @NonNull
+    private enumEventPrivate chosenKind() {
+        final View checked = privateKinds.findViewById(privateKinds.getCheckedRadioButtonId());
+        return checked != null && checked.getTag() instanceof enumEventPrivate kind ? kind : enumEventPrivate.none;
+    }
+
+    private void kindChosen(@NonNull enumEventPrivate kind) {
+        privateText.setVisibility(kind == enumEventPrivate.text || kind == enumEventPrivate.url ? View.VISIBLE : View.GONE);
+        if (kind == enumEventPrivate.text) {
+            privateText.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                    | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+            privateText.setFilters(new InputFilter[]{new InputFilter.LengthFilter(EventRules.MAX_PRIVATE_TEXT)});
+            privateText.setHint(R.string.event_private_text_hint);
+        } else if (kind == enumEventPrivate.url) {
+            privateText.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+            privateText.setFilters(new InputFilter[]{new InputFilter.LengthFilter(EventRules.MAX_URL)});
+            privateText.setHint(R.string.event_private_url_hint);
+        }
+        final boolean survey = kind == enumEventPrivate.survey;
+        surveys.setVisibility(survey ? View.VISIBLE : View.GONE);
+        surveysState.setVisibility(survey ? View.VISIBLE : View.GONE);
+        if (survey && surveys.getChildCount() == 0) loadSurveys();
+    }
+
+    /** The open surveys of the group, one to choose. */
+    private void loadSurveys() {
+        surveysState.setText(R.string.event_private_survey_loading);
+        final String idUser = fonctionUserPreferences.getIdUserCurrent();
+        t8Call.run(() -> t8Client.get(this).surveys().ofGroup(idUser, idGroup), new t8Call.onResult<>() {
+            @Override
+            public void onSuccess(List<modelSurvey> found) {
+                if (isFinishing() || isDestroyed()) return;
+                surveys.removeAllViews();
+                final long now = System.currentTimeMillis();
+                for (modelSurvey survey : found) {
+                    if (survey.isClosed(now)) continue;
+                    final RadioButton button = new RadioButton(activityEventCreate.this);
+                    button.setId(View.generateViewId());
+                    button.setText(survey.getTitle());
+                    button.setTag(survey.getIdSurvey());
+                    surveys.addView(button);
+                }
+                surveysState.setText(surveys.getChildCount() == 0 ? R.string.event_private_survey_none
+                        : R.string.event_private_survey_choose);
+            }
+
+            @Override
+            public void onFailure(@Nullable String reason) {
+                if (isFinishing() || isDestroyed()) return;
+                surveysState.setText(CallFailureText.of(getResources(), reason, null));
+            }
+        });
+    }
+
+    @NonNull
+    private String privateValue(@NonNull enumEventPrivate kind) {
+        return switch (kind) {
+            case none -> "";
+            case text, url -> privateText.getText().toString().strip();
+            case survey -> {
+                final View checked = surveys.findViewById(surveys.getCheckedRadioButtonId());
+                yield checked != null && checked.getTag() instanceof String id ? id : "";
+            }
+        };
+    }
+
     // ------------------------------------------------------------------ sending
 
     private void send() {
         final String typedTitle = title.getText().toString().strip();
         final String typedDescription = description.getText().toString().strip();
-        final int placeCount = EventRules.placesOf(places.getText());
         final long start = startChosen ? startsAt.getTimeInMillis() : -1;
+        final enumEventPrivate kind = chosenKind();
+        final String value = privateValue(kind);
         final int problem = EventRules.problemOf(typedTitle, typedDescription, latitude != null && longitude != null,
-                start, hours.getValue(), maxHours, placeCount, System.currentTimeMillis());
+                start, hours.getValue(), maxHours, kind, value, System.currentTimeMillis());
         if (problem != 0) {
             snack(getString(problem));
             return;
@@ -241,12 +331,11 @@ public class activityEventCreate extends activityBase {
         event.setLongitude(longitude);
         event.setStartsAt(start);
         event.setEndsAt(start + hours.getValue() * 3_600_000L);
-        event.setPlaces(placeCount);
-        event.setPresenceProof(presence.isChecked());
+        event.setPlaceVisible(placeVisible.isChecked());
 
         send.setEnabled(false);
         final String idUser = fonctionUserPreferences.getIdUserCurrent();
-        t8Call.run(() -> t8Client.get(this).events().create(idUser, idGroup, event), new t8Call.onResult<>() {
+        t8Call.run(() -> t8Client.get(this).events().create(idUser, idGroup, event, kind, value), new t8Call.onResult<>() {
             @Override
             public void onSuccess(String idEvent) {
                 if (isFinishing() || isDestroyed()) return;

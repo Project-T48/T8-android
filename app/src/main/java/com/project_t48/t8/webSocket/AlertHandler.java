@@ -33,9 +33,10 @@ import java.util.Set;
  *   <li>{@code circleChange} (faible) : le cercle tenu et la durée d'affichage des comptes cités remplacent ceux des
  *       profils connus, et les durées d'affichage retenues sont oubliées ;</li>
  *   <li>{@code rightsChange} (forte) : le compte relit ses droits sur HiF, puis l'écran du profil se réécrit ;</li>
- *   <li>{@code eventReminder} (weak): an event the account answered starts soon, shown as a notification
- *       (HiF APRES-TESTS.md §1) ;</li>
- *   <li>{@code eventPlace} (weak): the account waited for a place in an event and now has it, likewise.</li>
+ *   <li>{@code eventReminder} (weak): an event the account is an accepted registrant of starts within the hour, shown
+ *       as a notification (HiF CARTE.md §4) ;</li>
+ *   <li>{@code eventRequest} (weak): a member asks to register to an event of the account, likewise ;</li>
+ *   <li>{@code eventDecision} (weak): the organiser accepted or refused the account's registration, likewise.</li>
  * </ul>
  */
 public final class AlertHandler {
@@ -77,7 +78,8 @@ public final class AlertHandler {
                 });
             }
             case eventReminder -> com.project_t48.t8.event.EventNotifications.show(context, alerts.eventReminder(alert, keys));
-            case eventPlace -> com.project_t48.t8.event.EventNotifications.showPlace(context, alerts.eventPlace(alert, keys));
+            case eventRequest -> com.project_t48.t8.event.EventNotifications.showRequest(context, alerts.eventRequest(alert, keys));
+            case eventDecision -> com.project_t48.t8.event.EventNotifications.showDecision(context, alerts.eventDecision(alert, keys));
         }
     }
 

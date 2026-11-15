@@ -5,6 +5,7 @@ import androidx.annotation.Nullable;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.projectt48.T6.model.modelMapZone;
 
 import java.util.List;
 
@@ -59,5 +60,15 @@ public final class MapRules {
     public static boolean onEarth(double latitude, double longitude) {
         return latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180
                 && !(latitude == 0 && longitude == 0);
+    }
+
+    /**
+     * Is this position inside the rectangle of the zones HiF serves (a first check before HiF's own, which knows each
+     * zone)? A zone without a rectangle lets everything through: HiF decides.
+     */
+    public static boolean inside(@NonNull modelMapZone zone, double latitude, double longitude) {
+        if (zone.getWest() == 0 && zone.getSouth() == 0 && zone.getEast() == 0 && zone.getNorth() == 0) return true;
+        return latitude >= zone.getSouth() && latitude <= zone.getNorth() && longitude >= zone.getWest()
+                && longitude <= zone.getEast();
     }
 }

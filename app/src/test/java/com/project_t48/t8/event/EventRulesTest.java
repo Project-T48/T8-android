@@ -1,8 +1,9 @@
 package com.project_t48.t8.event;
 
 import com.project_t48.t8.R;
+import com.projectt48.T6.enums.enumEventPrivate;
+import com.projectt48.T6.enums.enumEventRegistration;
 import com.projectt48.T6.model.modelCircleRights;
-import com.projectt48.T6.model.modelEventPresence;
 import com.projectt48.T6.model.modelGroupEvent;
 import com.projectt48.T7.api.events;
 
@@ -15,15 +16,28 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-/** The event screens' decisions (HiF APRES-TESTS.md §1). */
+/** The event screens' decisions (HiF CARTE.md §4). */
 public class EventRulesTest {
 
     private static final long NOW = 1_800_000_000_000L;
     private static final long HOUR = 3_600_000L;
-    private static final String SECRET = "00112233445566778899aabbccddeeff00112233";
 
     private static modelCircleRights rights(boolean complexContent) {
         return new modelCircleRights("c", 1, false, false, 1, 1, 1, 1, List.of(), Map.of("event", 2.5), complexContent);
+    }
+
+    private static modelGroupEvent event(String author, enumEventRegistration mine, long startsAt, long endsAt) {
+        final modelGroupEvent event = new modelGroupEvent();
+        event.setIdEvent("e1");
+        event.setIdAuthor(author);
+        event.setMyState(mine);
+        event.setStartsAt(startsAt);
+        event.setEndsAt(endsAt);
+        return event;
+    }
+
+    private static int problem(enumEventPrivate kind, String value) {
+        return EventRules.problemOf("Picnic", "", true, NOW + HOUR, 2, 168, kind, value, NOW);
     }
 
     @Test
@@ -36,81 +50,99 @@ public class EventRulesTest {
 
     @Test
     public void aDefinitionIsCheckedBeforeItIsSent() {
-        assertEquals(0, EventRules.problemOf("Picnic", "", true, NOW + HOUR, 2, 168, 0, NOW));
-        assertEquals(R.string.event_problem_title, EventRules.problemOf("", "", true, NOW + HOUR, 2, 168, 0, NOW));
-        assertEquals(R.string.event_problem_title, EventRules.problemOf("x".repeat(121), "", true, NOW + HOUR, 2, 168, 0, NOW));
-        assertEquals(R.string.event_problem_description, EventRules.problemOf("A", "d".repeat(2001), true, NOW + HOUR, 2, 168, 0, NOW));
-        assertEquals(R.string.event_problem_place, EventRules.problemOf("A", "", false, NOW + HOUR, 2, 168, 0, NOW));
-        assertEquals("no start chosen", R.string.event_problem_start, EventRules.problemOf("A", "", true, -1, 2, 168, 0, NOW));
-        assertEquals(R.string.event_problem_start, EventRules.problemOf("A", "", true, NOW + 400 * 24 * HOUR, 2, 168, 0, NOW));
-        assertEquals(R.string.event_problem_end, EventRules.problemOf("A", "", true, NOW + HOUR, 49, 48, 0, NOW));
-        assertEquals(R.string.event_problem_places, EventRules.problemOf("A", "", true, NOW + HOUR, 2, 168, -1, NOW));
-
-        assertEquals("no hour allowed", R.string.event_problem_end, EventRules.problemOf("A", "", true, NOW + HOUR, 1, 0, 0, NOW));
-        // a circle of 4 display hours allows 4 days
-        assertEquals(96, EventRules.maxHours(new modelCircleRights("c", 1, false, false, 4 * HOUR, 1, 1, 1, List.of())));
-        assertEquals(0, EventRules.maxHours(null));
-        assertTrue(EventRules.mayDelete("carl", "ana", "carl"));
-        assertTrue(EventRules.mayDelete("ana", "ana", null));
-        assertFalse(EventRules.mayDelete("bob", "ana", "carl"));
-        assertFalse(EventRules.mayDelete(null, "ana", "carl"));
-
-        assertEquals(0, EventRules.placesOf(""));
-        assertEquals(0, EventRules.placesOf(null));
-        assertEquals(12, EventRules.placesOf(" 12 "));
-        assertEquals(-1, EventRules.placesOf("douze"));
+        assertEquals(0, problem(enumEventPrivate.none, ""));
+        assertEquals(R.string.event_problem_title, EventRules.problemOf("", "", true, NOW + HOUR, 2, 168,
+                enumEventPrivate.none, "", NOW));
+        assertEquals(R.string.event_problem_description, EventRules.problemOf("A", "x".repeat(2001), true, NOW + HOUR,
+                2, 168, enumEventPrivate.none, "", NOW));
+        assertEquals(R.string.event_problem_place, EventRules.problemOf("A", "", false, NOW + HOUR, 2, 168,
+                enumEventPrivate.none, "", NOW));
+        assertEquals(R.string.event_problem_start, EventRules.problemOf("A", "", true, NOW - 1, 2, 168,
+                enumEventPrivate.none, "", NOW));
+        assertEquals(R.string.event_problem_start, EventRules.problemOf("A", "", true, -1, 2, 168,
+                enumEventPrivate.none, "", NOW));
+        assertEquals(R.string.event_problem_end, EventRules.problemOf("A", "", true, NOW + HOUR, 169, 168,
+                enumEventPrivate.none, "", NOW));
+        assertEquals(R.string.event_problem_end, EventRules.problemOf("A", "", true, NOW + HOUR, 1, 0,
+                enumEventPrivate.none, "", NOW));
     }
 
     @Test
-    public void theAuthorShowsTheCodeOfTheServersClockAndTheParticipantTypesIt() {
-        final modelGroupEvent event = new modelGroupEvent();
-        event.setIdEvent("e1");
-        event.setPresenceSecret(SECRET);
-        // this device is 25 s late on the server
-        final long offset = 25_000L;
-        final String code = EventRules.codeNow(event, NOW - offset, offset);
-        assertEquals(modelEventPresence.code(SECRET, modelEventPresence.step(NOW)), code);
-        assertEquals(10, EventRules.secondsLeft(NOW - offset, offset));
-        assertEquals(1, EventRules.secondsLeft(NOW + 9_500L, 0));
-
-        assertTrue(EventRules.isCode(" 012345 "));
-        assertFalse(EventRules.isCode("12345"));
-        assertFalse(EventRules.isCode("12345a"));
-        final String payload = EventRules.typedPayload("e1", "012345", NOW - offset, offset);
-        assertEquals("hifevent:e1:" + modelEventPresence.step(NOW) + ":012345", payload);
-        assertEquals("e1", events.scannedEvent(payload));
-
-        final modelGroupEvent notAuthor = new modelGroupEvent();
-        assertEquals("", EventRules.codeNow(notAuthor, NOW, 0));
+    public void thePrivateContentIsATextAnHttpsAddressOrASurvey() {
+        assertEquals(0, problem(enumEventPrivate.text, "Door code 1234"));
+        assertEquals(R.string.event_problem_private_text, problem(enumEventPrivate.text, "  "));
+        assertEquals(R.string.event_problem_private_text, problem(enumEventPrivate.text, "x".repeat(1001)));
+        assertEquals(0, problem(enumEventPrivate.url, "https://example.org/a"));
+        assertEquals(R.string.event_problem_private_url, problem(enumEventPrivate.url, "http://example.org"));
+        assertEquals(R.string.event_problem_private_url, problem(enumEventPrivate.url, "example.org"));
+        assertEquals(R.string.event_problem_private_url, problem(enumEventPrivate.url, null));
+        assertEquals(0, problem(enumEventPrivate.survey, "s1"));
+        assertEquals(R.string.event_problem_private_survey, problem(enumEventPrivate.survey, ""));
+        assertFalse(EventRules.httpsAddress("https://"));
+        assertTrue(EventRules.httpsAddress("HTTPS://Example.org"));
     }
 
     @Test
-    public void presenceIsOfferedAtTheRightTimeOnceOnly() {
-        final modelGroupEvent event = new modelGroupEvent();
-        event.setPresenceProof(true);
-        event.setStartsAt(NOW + HOUR);
-        event.setEndsAt(NOW + 3 * HOUR);
-        assertFalse("too early", EventRules.canProvePresence(event, NOW));
-        assertTrue("30 minutes before", EventRules.canProvePresence(event, NOW + HOUR / 2));
-        assertTrue(EventRules.canProvePresence(event, NOW + 2 * HOUR));
-        assertFalse("over", EventRules.canProvePresence(event, NOW + 3 * HOUR));
-        event.setMyPresent(true);
-        assertFalse("already proven", EventRules.canProvePresence(event, NOW + 2 * HOUR));
-        event.setMyPresent(false);
-        event.setPresenceProof(false);
-        assertFalse("no proof asked", EventRules.canProvePresence(event, NOW + 2 * HOUR));
+    public void aMemberAsksOnceAndWithdrawsARequestOrARegistration() {
+        assertTrue(EventRules.canRequest(event("ana", enumEventRegistration.none, NOW + HOUR, NOW + 2 * HOUR), "bob", NOW));
+        assertFalse("not to their own event", EventRules.canRequest(
+                event("ana", enumEventRegistration.none, NOW + HOUR, NOW + 2 * HOUR), "ana", NOW));
+        assertFalse("a refusal is final", EventRules.canRequest(
+                event("ana", enumEventRegistration.refused, NOW + HOUR, NOW + 2 * HOUR), "bob", NOW));
+        assertFalse("over", EventRules.canRequest(event("ana", enumEventRegistration.none, NOW - 2 * HOUR, NOW), "bob", NOW));
+        assertFalse(EventRules.canRequest(event("ana", enumEventRegistration.none, NOW + HOUR, NOW + 2 * HOUR), null, NOW));
+
+        assertTrue(EventRules.canWithdraw(event("ana", enumEventRegistration.requested, NOW + HOUR, NOW + 2 * HOUR), NOW));
+        assertTrue(EventRules.canWithdraw(event("ana", enumEventRegistration.accepted, NOW + HOUR, NOW + 2 * HOUR), NOW));
+        assertFalse(EventRules.canWithdraw(event("ana", enumEventRegistration.refused, NOW + HOUR, NOW + 2 * HOUR), NOW));
+        assertFalse(EventRules.canWithdraw(event("ana", enumEventRegistration.accepted, NOW - 2 * HOUR, NOW), NOW));
     }
 
     @Test
-    public void everyRefusalOfHifHasItsSentence() {
-        for (String reason : List.of(events.REASON_FORBIDDEN, events.REASON_COMPLEX, events.REASON_RIGHTS,
-                events.REASON_POINTS, events.REASON_TOO_MANY, events.REASON_TITLE, events.REASON_DESCRIPTION,
-                events.REASON_PLACE, events.REASON_START, events.REASON_END, events.REASON_PLACES, events.REASON_ACCESS,
-                events.REASON_CIRCLE13, events.REASON_PAST, events.REASON_REFUSED, events.REASON_PROOF, events.REASON_TIME,
-                events.REASON_CODE, events.REASON_FAR, events.REASON_PRESENT)) {
+    public void anAcceptedRegistrantArrivesFromHalfAnHourBeforeTheStartUntilTheEnd() {
+        final long start = NOW + HOUR;
+        final long end = NOW + 3 * HOUR;
+        assertTrue(EventRules.canArrive(event("ana", enumEventRegistration.accepted, start, end), start - 30 * 60_000L));
+        assertTrue(EventRules.canArrive(event("ana", enumEventRegistration.accepted, start, end), end - 1));
+        assertFalse(EventRules.canArrive(event("ana", enumEventRegistration.accepted, start, end), start - 31 * 60_000L));
+        assertFalse(EventRules.canArrive(event("ana", enumEventRegistration.accepted, start, end), end));
+        assertFalse(EventRules.canArrive(event("ana", enumEventRegistration.requested, start, end), start));
+    }
+
+    @Test
+    public void eachStateHasItsSentence() {
+        assertEquals(0, EventRules.stateOf(event("ana", enumEventRegistration.none, NOW, NOW + HOUR)));
+        assertEquals(R.string.event_my_requested, EventRules.stateOf(event("ana", enumEventRegistration.requested, NOW, NOW + HOUR)));
+        assertEquals(R.string.event_my_refused, EventRules.stateOf(event("ana", enumEventRegistration.refused, NOW, NOW + HOUR)));
+        final modelGroupEvent accepted = event("ana", enumEventRegistration.accepted, NOW, NOW + HOUR);
+        assertEquals(R.string.event_my_accepted, EventRules.stateOf(accepted));
+        accepted.setMyArrived(true);
+        assertEquals(R.string.event_my_arrived, EventRules.stateOf(accepted));
+    }
+
+    @Test
+    public void everyRefusalOfHiFHasASentence() {
+        for (String reason : List.of(events.REASON_DISABLED, events.REASON_FORBIDDEN, events.REASON_COMPLEX,
+                events.REASON_RIGHTS, events.REASON_POINTS, events.REASON_TOO_MANY, events.REASON_TITLE,
+                events.REASON_DESCRIPTION, events.REASON_PLACE, events.REASON_ZONE, events.REASON_START,
+                events.REASON_END, events.REASON_PRIVATE, events.REASON_ACCESS, events.REASON_CIRCLE13,
+                events.REASON_PAST, events.REASON_REFUSED, events.REASON_AUTHOR, events.REASON_EXIST,
+                events.REASON_STATE, events.REASON_REGISTERED, events.REASON_TIME, events.REASON_FAR)) {
             assertTrue(reason, EventRules.refusalOf(reason) != 0);
         }
-        assertEquals(0, EventRules.refusalOf("sql"));
+        assertEquals(0, EventRules.refusalOf("something else"));
         assertEquals(0, EventRules.refusalOf(null));
+    }
+
+    @Test
+    public void thePlaceShownIsFittedToTheZonesServed() {
+        final com.projectt48.T6.model.modelMapZone zone = new com.projectt48.T6.model.modelMapZone();
+        assertTrue("no rectangle: HiF decides", com.project_t48.t8.map.MapRules.inside(zone, 40, -74));
+        zone.setWest(-5.2);
+        zone.setSouth(41.3);
+        zone.setEast(9.6);
+        zone.setNorth(51.1);
+        assertTrue(com.project_t48.t8.map.MapRules.inside(zone, 45.76, 4.84));
+        assertFalse(com.project_t48.t8.map.MapRules.inside(zone, 40, -74));
     }
 }

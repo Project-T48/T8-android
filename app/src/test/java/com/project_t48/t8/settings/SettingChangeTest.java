@@ -171,6 +171,29 @@ public class SettingChangeTest {
     }
 
     @Test
+    public void aPageDeclinesItsKindAndTakesItBackAndTheListLeavesTheFileOnceEmpty() {
+        final ModelSetting setting = new ModelSetting();
+        assertFalse(json(setting).contains("declinedAlerts"));
+
+        SettingChange.apply(setting, enumSetting.declinedAlert,
+                new com.project_t48.t8.alerts.AlertChoice("eventReminder", true));
+        SettingChange.apply(setting, enumSetting.declinedAlert,
+                new com.project_t48.t8.alerts.AlertChoice("eventReminder", true));
+        SettingChange.apply(setting, enumSetting.declinedAlert,
+                new com.project_t48.t8.alerts.AlertChoice("eventRequest", true));
+        assertEquals(java.util.Set.of("eventReminder", "eventRequest"), setting.getDeclinedAlerts());
+        // the global setting is another thing
+        assertTrue(setting.isWeakAlerts());
+
+        SettingChange.apply(setting, enumSetting.declinedAlert,
+                new com.project_t48.t8.alerts.AlertChoice("eventReminder", false));
+        SettingChange.apply(setting, enumSetting.declinedAlert,
+                new com.project_t48.t8.alerts.AlertChoice("eventRequest", false));
+        assertTrue(setting.getDeclinedAlerts().isEmpty());
+        assertFalse(json(setting).contains("declinedAlerts"));
+    }
+
+    @Test
     public void lAdresseDuServeurPersonnaliseAbsenteDuFichierNEstPasEcrite() {
         // Gson n'écrit pas un champ nul : un fichier d'avant ce réglage garde exactement ses clés
         assertFalse(json(new ModelSetting()).contains("customServer"));

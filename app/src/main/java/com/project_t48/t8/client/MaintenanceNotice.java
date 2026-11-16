@@ -59,16 +59,26 @@ public final class MaintenanceNotice {
 
     @NonNull
     static String text(@NonNull Context app, @NonNull modelMaintenance notice, long now) {
+        return text(com.project_t48.t8.fonction.StringSource.of(app), notice, now, now);
+    }
+
+    /**
+     * The sentence of a maintenance alert as it was announced at {@code announcedAt} (later, now, called off), its
+     * times written for a reader at {@code now}: the Alerts section shows an old alert with what it said then.
+     */
+    @NonNull
+    public static String text(@NonNull com.project_t48.t8.fonction.StringSource texts, @NonNull modelMaintenance notice,
+                              long announcedAt, long now) {
         final boolean end = notice.endsAt() > 0;
-        return switch (kind(notice, now)) {
-            case calledOff -> app.getString(R.string.server_maintenance_notice_off);
+        return switch (kind(notice, announcedAt)) {
+            case calledOff -> texts.string(R.string.server_maintenance_notice_off);
             case later -> end
-                    ? app.getString(R.string.server_maintenance_notice_at_until, when(notice.startsAt(), now),
+                    ? texts.string(R.string.server_maintenance_notice_at_until, when(notice.startsAt(), now),
                     when(notice.endsAt(), now))
-                    : app.getString(R.string.server_maintenance_notice_at, when(notice.startsAt(), now));
+                    : texts.string(R.string.server_maintenance_notice_at, when(notice.startsAt(), now));
             case now -> end
-                    ? app.getString(R.string.server_maintenance_notice_now_until, when(notice.endsAt(), now))
-                    : app.getString(R.string.server_maintenance_notice_now);
+                    ? texts.string(R.string.server_maintenance_notice_now_until, when(notice.endsAt(), now))
+                    : texts.string(R.string.server_maintenance_notice_now);
         };
     }
 

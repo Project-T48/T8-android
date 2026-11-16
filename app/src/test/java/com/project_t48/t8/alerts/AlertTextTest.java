@@ -1,0 +1,89 @@
+package com.project_t48.t8.alerts;
+
+import com.google.gson.Gson;
+import com.project_t48.t8.res.TestStrings;
+import com.projectt48.T6.enums.enumAlertType;
+import com.projectt48.T6.enums.enumEventRegistration;
+import com.projectt48.T6.model.modelEventReminder;
+import com.projectt48.T6.model.modelEventRequest;
+import com.projectt48.T6.model.modelMaintenance;
+
+import org.junit.Test;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+/** The words of the Alerts section, read from strings.xml. */
+public class AlertTextTest {
+
+    private static final long NOW = 1_800_000_000_000L;
+    private static final long HOUR = 3_600_000L;
+    private static final TestStrings TEXTS = TestStrings.french();
+    private static final Gson GSON = new Gson();
+
+    private static InboxAlert alert(enumAlertType type, Object body, long at) {
+        return new InboxAlert("a", type.name(), at, GSON.toJson(body), false);
+    }
+
+    @Test
+    public void everyShownKindHasItsOwnPageName() {
+        assertEquals("Demandes d’inscription", AlertText.page(TEXTS, enumAlertType.eventRequest));
+        assertEquals("Réponses d’inscription", AlertText.page(TEXTS, enumAlertType.eventDecision));
+        assertEquals("Rappels d’événements", AlertText.page(TEXTS, enumAlertType.eventReminder));
+        assertEquals("Maintenance", AlertText.page(TEXTS, enumAlertType.maintenance));
+        assertEquals("Maintenance (3)", AlertText.tab(TEXTS, enumAlertType.maintenance, 3));
+        assertEquals("Maintenance", AlertText.tab(TEXTS, enumAlertType.maintenance, 0));
+    }
+
+    @Test
+    public void aRequestNamesTheMemberWhenKnown() {
+        final InboxAlert request = alert(enumAlertType.eventRequest,
+                new modelEventRequest("e", "g", "Pique-nique", NOW, "u1", enumEventRegistration.requested), NOW);
+        final AlertText.Line known = AlertText.line(TEXTS, request, NOW, id -> "Alice");
+        assertEquals("Demande d'inscription : Pique-nique", known.title());
+        assertEquals("Alice demande à s'inscrire.", known.detail());
+        assertEquals("Un membre demande à s'inscrire.", AlertText.line(TEXTS, request, NOW, id -> "").detail());
+    }
+
+    @Test
+    public void aDecisionSaysAcceptedOrRefused() {
+        final AlertText.Line accepted = AlertText.line(TEXTS, alert(enumAlertType.eventDecision,
+                new modelEventRequest("e", "g", "Concert", NOW, "me", enumEventRegistration.accepted), NOW), NOW, id -> "");
+        assertEquals("Inscription acceptée : Concert", accepted.title());
+        assertTrue(accepted.detail().startsWith("Commence le "));
+        final AlertText.Line refused = AlertText.line(TEXTS, alert(enumAlertType.eventDecision,
+                new modelEventRequest("e", "g", "Concert", NOW, "me", enumEventRegistration.refused), NOW), NOW, id -> "");
+        assertEquals("Inscription refusée : Concert", refused.title());
+    }
+
+    @Test
+    public void aReminderGivesTheEventAndItsStart() {
+        final AlertText.Line line = AlertText.line(TEXTS, alert(enumAlertType.eventReminder,
+                new modelEventReminder("e", "g", "Atelier", NOW + HOUR), NOW), NOW, id -> "");
+        assertEquals("Bientôt : Atelier", line.title());
+        assertEquals("Commence le " + AlertText.date(NOW + HOUR), line.detail());
+    }
+
+    @Test
+    public void aMaintenanceSaysWhatWasAnnouncedWhenItCame() {
+        // announced for later; read once it started: the page still says what it announced
+        final InboxAlert later = alert(enumAlertType.maintenance, new modelMaintenance(NOW + HOUR, 0), NOW);
+        final AlertText.Line line = AlertText.line(TEXTS, later, NOW + 2 * HOUR, id -> "");
+        assertEquals("Maintenance du serveur", line.title());
+        assertTrue(line.detail(), line.detail().startsWith("Le serveur sera en maintenance à partir de "));
+        final InboxAlert off = alert(enumAlertType.maintenance, new modelMaintenance(0, 0), NOW);
+        assertEquals("La maintenance annoncée est annulée.", AlertText.line(TEXTS, off, NOW, id -> "").detail());
+    }
+
+    @Test
+    public void aBodyThisVersionCannotReadStillNamesItsKind() {
+        final InboxAlert broken = new InboxAlert("a", "eventReminder", NOW, "not json {", false);
+        assertEquals(new AlertText.Line("Rappels d’événements", ""), AlertText.line(TEXTS, broken, NOW, id -> ""));
+    }
+
+    @Test
+    public void theTimeOfReceptionIsWritten() {
+        assertEquals("Reçue le " + AlertText.date(NOW), AlertText.received(TEXTS, alert(enumAlertType.maintenance,
+                new modelMaintenance(0, 0), NOW)));
+    }
+}

@@ -1171,4 +1171,25 @@
     <string name="migration_refused_identity">Un des serveurs n’est pas prêt pour les changements de serveur (adresse publique ou base injoignable).</string>
     <string name="migration_refused_document">Un document du changement a été refusé (%1$s) : recommencez.</string>
     <string name="migration_refused_other">Le changement de serveur a échoué (%1$s).</string>
+    <!-- the Alerts section (owner, 2026-11-16): one page per kind of alert received -->
+    <string name="item_menu_alerts">Alertes</string>
+    <string name="item_menu_alerts_count">Alertes (%1$d)</string>
+    <string name="alerts_page_event_request">Demandes d’inscription</string>
+    <string name="alerts_page_event_decision">Réponses d’inscription</string>
+    <string name="alerts_page_event_reminder">Rappels d’événements</string>
+    <string name="alerts_page_maintenance">Maintenance</string>
+    <string name="alerts_page_unread">%1$s (%2$d)</string>
+    <string name="alerts_empty">Aucune alerte pour l’instant. Chaque nouvelle sorte d’alerte reçue ouvre sa page ici.</string>
+    <string name="alerts_receive">Recevoir ces alertes</string>
+    <string name="alerts_receive_weak_off">Les alertes faibles sont coupées dans les réglages : cette page ne reçoit rien de neuf.</string>
+    <string name="alerts_always">Alertes importantes : toujours reçues.</string>
+    <string name="alerts_clear">Vider la page</string>
+    <string name="alerts_clear_confirm">Vider cette page ? Ses alertes ne reviendront pas.</string>
+    <string name="alerts_clear_yes">Vider</string>
+    <string name="alerts_new">Nouveau</string>
+    <string name="alerts_received_at">Reçue le %1$s</string>
+    <plurals name="alerts_kept">
+        <item quantity="one">Le serveur garde les alertes %d jour.</item>
+        <item quantity="other">Le serveur garde les alertes %d jours.</item>
+    </plurals>
 </resources>

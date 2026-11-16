@@ -1,0 +1,105 @@
+package com.project_t48.t8.alerts;
+
+import android.content.Context;
+import android.util.Log;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.project_t48.t8.T8Context;
+import com.project_t48.t8.client.t8Call;
+import com.project_t48.t8.client.t8Client;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.projectt48.T6.enums.enumAlertType;
+import com.projectt48.T6.model.modelAlert;
+import com.projectt48.T6.model.modelKeyPrivateUser;
+import com.projectt48.T7.api.alerts;
+import com.projectt48.T7.records.missedAlerts;
+import com.projectt48.T7.records.result;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * The application's {@link AlertInbox}: the account's encrypted file ({@code enumRefKeyCommon.alertInbox}, erased at
+ * logout), one thread of its own, the listeners on the main thread. Also what the stream does with it: file a live
+ * alert, and ask HiF for the ones kept while no session was open.
+ */
+public final class AppAlertInbox {
+
+    private static final String TAG = "AlertInbox";
+    private static volatile AlertInbox instance;
+
+    private AppAlertInbox() {
+    }
+
+    @NonNull
+    public static AlertInbox get() {
+        AlertInbox inbox = instance;
+        if (inbox != null) return inbox;
+        synchronized (AppAlertInbox.class) {
+            if (instance == null) instance = build();
+            return instance;
+        }
+    }
+
+    @NonNull
+    private static AlertInbox build() {
+        final ExecutorService worker = Executors.newSingleThreadExecutor(runnable -> {
+            final Thread thread = new Thread(runnable, "t8-alerts");
+            thread.setDaemon(true);
+            return thread;
+        });
+        return new AlertInbox(new AlertInbox.Store() {
+            @Nullable
+            @Override
+            public AlertInbox.Content load() {
+                return fonctionUserPreferences.getAlertInbox();
+            }
+
+            @Override
+            public void save(@NonNull AlertInbox.Content content) {
+                fonctionUserPreferences.setAlertInbox(content);
+            }
+        }, worker, command -> T8Context.getHandler().post(command));
+    }
+
+    /** Files a verified alert of the stream, when its kind has a page and this session receives it. */
+    public static void file(@NonNull modelAlert alert) {
+        if (!AlertCatalogue.shown(alert.type()) || !received(alert.type())) return;
+        get().add(InboxAlert.of(alert), System.currentTimeMillis());
+    }
+
+    /**
+     * Asks HiF for the alerts kept since the last one filed (the stream just opened), and files those this session
+     * receives, silently: they are history, not news. A failure leaves the section as it is; the next opening asks
+     * again from the same time.
+     */
+    public static void catchUp(@NonNull Context context) {
+        final Context app = context.getApplicationContext();
+        get().since(after -> t8Call.run(() -> {
+            final result<missedAlerts> missed = t8Client.get(app).alertHistory().missed(after);
+            if (!missed.successful() || missed.value() == null) {
+                Log.w(TAG, "historique des alertes : " + missed.reason());
+                return;
+            }
+            final modelKeyPrivateUser keys = fonctionUserPreferences.getPrivateKeyUser();
+            final List<InboxAlert> filed = new ArrayList<>();
+            for (modelAlert alert : missed.value().alerts()) {
+                // signed with the key of its kind for this account, like a live alert
+                if (!alerts.verified(alert, keys)) continue;
+                if (!AlertCatalogue.shown(alert.type()) || !received(alert.type())) continue;
+                filed.add(InboxAlert.of(alert));
+            }
+            get().merge(filed, missed.value().keepDays(), System.currentTimeMillis());
+        }));
+    }
+
+    private static boolean received(@NonNull enumAlertType type) {
+        final Set<String> declined = fonctionUserPreferences.getDeclinedAlerts();
+        return AlertCatalogue.receives(type, fonctionUserPreferences.isWeakAlerts(), declined);
+    }
+}

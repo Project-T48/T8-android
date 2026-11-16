@@ -40,6 +40,9 @@ import java.util.Set;
  *   <li>{@code maintenance} (strong): the administration of HiF announces a maintenance, moves it or calls it off,
  *       shown as one notification the next replaces (HiF APRES-TESTS.md §13).</li>
  * </ul>
+ *
+ * <p>The events and maintenance alerts are also filed in the Alerts section ({@code alerts.AppAlertInbox}), one page
+ * per kind (owner, 2026-11-16).
  */
 public final class AlertHandler {
 
@@ -84,6 +87,7 @@ public final class AlertHandler {
             case eventDecision -> com.project_t48.t8.event.EventNotifications.showDecision(context, alerts.eventDecision(alert, keys));
             case maintenance -> com.project_t48.t8.client.MaintenanceNotice.show(context, alerts.maintenance(alert, keys));
         }
+        com.project_t48.t8.alerts.AppAlertInbox.file(alert);
     }
 
     /** Vrai la première fois qu'on voit cet identifiant (une alerte sans identifiant passe toujours). */

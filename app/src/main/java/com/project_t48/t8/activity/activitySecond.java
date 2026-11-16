@@ -130,6 +130,28 @@ public class activitySecond extends activityBase implements
         return true;
     }
 
+    /** The drawer's Alerts entry follows the alerts not seen yet while the screen is shown. */
+    private final com.project_t48.t8.alerts.AlertInbox.Listener alertCount = this::showUnreadAlerts;
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        final com.project_t48.t8.alerts.AlertInbox inbox = com.project_t48.t8.alerts.AppAlertInbox.get();
+        inbox.addListener(alertCount);
+        // the file may hold what the stream filed while the screen was away, or belong to the account now open
+        inbox.refresh();
+    }
+
+    @Override
+    protected void onStop() {
+        com.project_t48.t8.alerts.AppAlertInbox.get().removeListener(alertCount);
+        super.onStop();
+    }
+
+    private void showUnreadAlerts() {
+        if (drawer != null) drawer.showUnreadAlerts(com.project_t48.t8.alerts.AppAlertInbox.get().unread());
+    }
+
     @Override
     protected void onPause() {
         super.onPause();
@@ -231,6 +253,9 @@ public class activitySecond extends activityBase implements
                 break;
             case NEWS:
                 show(new fragmentTimeline(), "Timeline_news");
+                break;
+            case ALERTS:
+                show(new com.project_t48.t8.alerts.AlertsFragment(), "AlertsFragment");
                 break;
             case SETTINGS:
                 show(new SettingsFragment(), "SettingsFragment");

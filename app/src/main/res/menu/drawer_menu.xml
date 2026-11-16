@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Les sept entrées du tiroir de l'écran principal, dans l'ordre où elles s'affichent. Les identifiants
+<!-- Les huit entrées du tiroir de l'écran principal, dans l'ordre où elles s'affichent. Les identifiants
      sont ceux que lit DrawerController.Destination. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
 
@@ -26,6 +26,12 @@
             android:id="@+id/drawer_news"
             android:icon="@drawable/news"
             android:title="@string/item_menu_new" />
+
+        <!-- the Alerts section; its title carries the unread count (DrawerController.showUnreadAlerts) -->
+        <item
+            android:id="@+id/drawer_alerts"
+            android:icon="@drawable/alerts"
+            android:title="@string/item_menu_alerts" />
 
         <item
             android:id="@+id/drawer_settings"

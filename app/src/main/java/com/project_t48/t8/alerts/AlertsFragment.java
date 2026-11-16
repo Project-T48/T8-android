@@ -1,0 +1,276 @@
+package com.project_t48.t8.alerts;
+
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.widget.SwitchCompat;
+import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.DiffUtil;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.ListAdapter;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.tabs.TabLayout;
+import com.project_t48.t8.R;
+import com.project_t48.t8.T8Context;
+import com.project_t48.t8.enumClass.enumSetting;
+import com.project_t48.t8.fonction.StringSource;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.webSocket.webSocketHiF;
+import com.projectt48.T6.enums.enumAlertType;
+import com.projectt48.T6.model.modelUserWs;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * The Alerts section (owner, 2026-11-16): one page per kind of alert received, which appears with the first alert of
+ * its kind; each page lists its alerts, newest first, says whether the kind still comes (a switch for a weak kind;
+ * the global setting « Recevoir les alertes faibles » stays above it) and can be emptied. Opening a page marks its
+ * alerts read; those that were new keep their « Nouveau » while the page stays open.
+ */
+public class AlertsFragment extends Fragment implements AlertInbox.Listener {
+
+    private final AlertInbox inbox = AppAlertInbox.get();
+    /** The pages the tabs show, in their order. */
+    private final List<enumAlertType> pages = new ArrayList<>();
+    /** The alerts that were not read when their page opened. */
+    private final Set<String> newOnOpen = new HashSet<>();
+    @Nullable
+    private enumAlertType selected;
+    private boolean buildingTabs;
+
+    private TabLayout tabs;
+    private SwitchCompat receive;
+    private TextView receiveNote;
+    private TextView empty;
+    private TextView kept;
+    private Button clear;
+    private RecyclerView list;
+    private adapter adapter;
+    private StringSource texts;
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        final View view = inflater.inflate(R.layout.fragment_alerts, container, false);
+        texts = StringSource.of(requireContext());
+        tabs = view.findViewById(R.id.alerts_tabs);
+        receive = view.findViewById(R.id.alerts_receive);
+        receiveNote = view.findViewById(R.id.alerts_receive_note);
+        empty = view.findViewById(R.id.alerts_empty);
+        kept = view.findViewById(R.id.alerts_kept);
+        clear = view.findViewById(R.id.alerts_clear);
+        list = view.findViewById(R.id.alerts_list);
+        list.setLayoutManager(new LinearLayoutManager(requireContext()));
+        adapter = new adapter();
+        list.setAdapter(adapter);
+        tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override
+            public void onTabSelected(TabLayout.Tab tab) {
+                if (buildingTabs) return;
+                selected = (enumAlertType) tab.getTag();
+                newOnOpen.clear();
+                render();
+            }
+
+            @Override
+            public void onTabUnselected(TabLayout.Tab tab) {
+            }
+
+            @Override
+            public void onTabReselected(TabLayout.Tab tab) {
+            }
+        });
+        clear.setOnClickListener(v -> askClear());
+        return view;
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        inbox.addListener(this);
+        // the file may hold what the stream filed while the screen was away
+        inbox.refresh();
+        render();
+    }
+
+    @Override
+    public void onStop() {
+        inbox.removeListener(this);
+        super.onStop();
+    }
+
+    @Override
+    public void onAlertsChanged() {
+        if (isAdded()) render();
+    }
+
+    private void render() {
+        final List<enumAlertType> present = inbox.pages();
+        kept.setText(getResources().getQuantityString(R.plurals.alerts_kept, inbox.keepDays(), inbox.keepDays()));
+        final boolean none = present.isEmpty();
+        empty.setVisibility(none ? View.VISIBLE : View.GONE);
+        tabs.setVisibility(none ? View.GONE : View.VISIBLE);
+        list.setVisibility(none ? View.GONE : View.VISIBLE);
+        clear.setVisibility(none ? View.GONE : View.VISIBLE);
+        if (none) {
+            pages.clear();
+            selected = null;
+            receive.setVisibility(View.GONE);
+            receiveNote.setVisibility(View.GONE);
+            adapter.submitList(List.of());
+            return;
+        }
+        if (selected == null || !present.contains(selected)) {
+            selected = present.get(0);
+            newOnOpen.clear();
+        }
+        // a new kind of alert gets its page: the tabs are built again, the page shown stays
+        if (!present.equals(pages)) buildTabs(present);
+        for (int i = 0; i < tabs.getTabCount(); i++) {
+            final TabLayout.Tab tab = tabs.getTabAt(i);
+            if (tab != null) tab.setText(AlertText.tab(texts, pages.get(i), inbox.unread(pages.get(i))));
+        }
+        final enumAlertType type = selected;
+        final List<InboxAlert> alerts = inbox.alerts(type);
+        boolean unread = false;
+        for (InboxAlert alert : alerts) {
+            if (!alert.read()) {
+                newOnOpen.add(alert.id());
+                unread = true;
+            }
+        }
+        adapter.submitList(alerts);
+        renderReceive(type);
+        // seen now: the inbox calls back with the counts lowered, and nothing is left unread to mark again
+        if (unread) inbox.markRead(type.name());
+    }
+
+    private void buildTabs(@NonNull List<enumAlertType> present) {
+        buildingTabs = true;
+        try {
+            tabs.removeAllTabs();
+            pages.clear();
+            pages.addAll(present);
+            for (enumAlertType type : present) {
+                final TabLayout.Tab tab = tabs.newTab().setTag(type).setText(AlertText.page(texts, type));
+                tabs.addTab(tab, type == selected);
+            }
+        } finally {
+            buildingTabs = false;
+        }
+    }
+
+    /** The switch of a weak kind; a strong kind always comes and says so. */
+    private void renderReceive(@NonNull enumAlertType type) {
+        receive.setOnCheckedChangeListener(null);
+        if (!AlertCatalogue.declinable(type)) {
+            receive.setVisibility(View.GONE);
+            receiveNote.setVisibility(View.VISIBLE);
+            receiveNote.setText(R.string.alerts_always);
+            return;
+        }
+        final boolean weak = fonctionUserPreferences.isWeakAlerts();
+        receive.setVisibility(View.VISIBLE);
+        receive.setEnabled(weak);
+        receive.setChecked(AlertCatalogue.receives(type, weak, fonctionUserPreferences.getDeclinedAlerts()));
+        receiveNote.setVisibility(weak ? View.GONE : View.VISIBLE);
+        if (!weak) receiveNote.setText(R.string.alerts_receive_weak_off);
+        receive.setOnCheckedChangeListener((button, checked) -> {
+            fonctionUserPreferences.enregistrement(requireContext(), enumSetting.declinedAlert,
+                    new AlertChoice(type.name(), !checked));
+            // HiF learns at once which weak kinds this session wants
+            webSocketHiF.sendAlertSubscriptions(fonctionUserPreferences.isWeakAlerts());
+        });
+    }
+
+    private void askClear() {
+        final enumAlertType type = selected;
+        if (type == null) return;
+        new AlertDialog.Builder(requireContext())
+                .setTitle(AlertText.page(texts, type))
+                .setMessage(R.string.alerts_clear_confirm)
+                .setPositiveButton(R.string.alerts_clear_yes, (dialog, which) -> inbox.clear(type.name()))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /** A member's name when the application knows it already; asked for so the next reading has it. */
+    @NonNull
+    private static String name(@NonNull String idUser) {
+        try {
+            final modelUserWs user = T8Context.session().users().peek(idUser);
+            if (user != null && user.getName() != null && !user.getName().isEmpty()) return user.getName();
+            T8Context.session().users().request(List.of(idUser));
+        } catch (RuntimeException noSession) {
+            // no session open: the generic sentence
+        }
+        return "";
+    }
+
+    // ------------------------------------------------------------------ list
+
+    private static final DiffUtil.ItemCallback<InboxAlert> SAME = new DiffUtil.ItemCallback<>() {
+        @Override
+        public boolean areItemsTheSame(@NonNull InboxAlert a, @NonNull InboxAlert b) {
+            return a.id().equals(b.id());
+        }
+
+        @Override
+        public boolean areContentsTheSame(@NonNull InboxAlert a, @NonNull InboxAlert b) {
+            return a.read() == b.read() && a.at() == b.at() && Objects.equals(a.body(), b.body());
+        }
+    };
+
+    private final class adapter extends ListAdapter<InboxAlert, holder> {
+
+        adapter() {
+            super(SAME);
+        }
+
+        @NonNull
+        @Override
+        public holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            return new holder(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_alert, parent, false));
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull holder holder, int position) {
+            final InboxAlert alert = getItem(position);
+            final AlertText.Line line = AlertText.line(texts, alert, System.currentTimeMillis(),
+                    AlertsFragment::name);
+            holder.title.setText(line.title());
+            holder.detail.setText(line.detail());
+            holder.detail.setVisibility(line.detail().isEmpty() ? View.GONE : View.VISIBLE);
+            holder.received.setText(AlertText.received(texts, alert));
+            holder.fresh.setVisibility(newOnOpen.contains(alert.id()) ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private static final class holder extends RecyclerView.ViewHolder {
+        final TextView title;
+        final TextView detail;
+        final TextView received;
+        final TextView fresh;
+
+        holder(@NonNull View view) {
+            super(view);
+            title = view.findViewById(R.id.alert_title);
+            detail = view.findViewById(R.id.alert_detail);
+            received = view.findViewById(R.id.alert_received);
+            fresh = view.findViewById(R.id.alert_new);
+        }
+    }
+}

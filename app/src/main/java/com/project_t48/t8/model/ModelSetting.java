@@ -27,6 +27,11 @@ public class ModelSetting {
     /** Recevoir les alertes faibles (changements de cercle des autres...) ; les fortes arrivent toujours. */
     private boolean weakAlerts = true;
     /**
+     * The weak kinds a page of the Alerts section declined (names of {@code enumAlertType}); {@code null}, absent from
+     * the JSON, while none is.
+     */
+    private java.util.ArrayList<String> declinedAlerts;
+    /**
      * Shake to report a problem; {@code null} until the person chooses (absent from the JSON then): the default of
      * the build, {@link #SHAKE_REPORT_BY_DEFAULT}.
      */
@@ -208,6 +213,21 @@ public class ModelSetting {
 
     public void setWeakAlerts(boolean weakAlerts) {
         this.weakAlerts = weakAlerts;
+    }
+
+    /** The kinds declined page by page; empty when none is. */
+    @androidx.annotation.NonNull
+    public java.util.Set<String> getDeclinedAlerts() {
+        return declinedAlerts == null ? java.util.Set.of() : java.util.Set.copyOf(declinedAlerts);
+    }
+
+    /** Declines a kind, or takes it back; the list goes from the file once empty. */
+    public void setDeclinedAlert(@androidx.annotation.NonNull String type, boolean declined) {
+        final java.util.ArrayList<String> list = declinedAlerts == null ? new java.util.ArrayList<>()
+                : new java.util.ArrayList<>(declinedAlerts);
+        list.remove(type);
+        if (declined) list.add(type);
+        declinedAlerts = list.isEmpty() ? null : list;
     }
 
     public boolean isStartWebSocket() {

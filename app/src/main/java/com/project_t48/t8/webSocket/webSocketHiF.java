@@ -464,17 +464,20 @@ public class webSocketHiF {
     }
 
     /**
-     * Dit au serveur si cette session reçoit les alertes faibles ; chaque demande est signée avec la clé de son type.
-     * Les alertes fortes arrivent toujours.
+     * Dit au serveur quelles alertes faibles cette session reçoit : toutes si {@code receiveWeak}, sauf celles qu'une page
+     * de la section Alertes a refusées ; aucune sinon. Chaque demande est signée avec la clé de son type. Les alertes
+     * fortes arrivent toujours.
      */
     public static void sendAlertSubscriptions(boolean receiveWeak) {
         final modelKeyPrivateUser keys = fonctionUserPreferences.getPrivateKeyUser();
         if (!isReady() || keys == null) return;
+        final java.util.Set<String> declined = fonctionUserPreferences.getDeclinedAlerts();
         writer.execute(() -> {
             for (enumAlertType type : enumAlertType.values()) {
                 if (type.level() != enumAlertType.Level.weak) continue;
+                final boolean receive = com.project_t48.t8.alerts.AlertCatalogue.receives(type, receiveWeak, declined);
                 try {
-                    t8Client.get(context()).stream().alertSubscription(type, receiveWeak, keys);
+                    t8Client.get(context()).stream().alertSubscription(type, receive, keys);
                 } catch (Exception e) {
                     Log.w(TAG, "abonnement " + type + " : " + e);
                 }
@@ -678,6 +681,8 @@ public class webSocketHiF {
                 if (!renewal) {
                     final interfaceNotificationWs service = interfaceMessageService;
                     if (service != null) service.notificationWs(enumWs.registeredPrivateKeyWs, null, null);
+                    // the alerts HiF kept while no session of this account was open (the Alerts section)
+                    com.project_t48.t8.alerts.AppAlertInbox.catchUp(context());
                 }
                 flushPendingSends();
                 if (recovery != null && recovery.afterLoss()) restoreGroups(recovery.restore());

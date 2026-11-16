@@ -69,6 +69,12 @@ public final class SettingChange {
             case weakAlerts:
                 if (!value.equals(setting.isWeakAlerts())) setting.setWeakAlerts((Boolean) value);
                 return false;
+            case declinedAlert:
+                final com.project_t48.t8.alerts.AlertChoice alertChoice = (com.project_t48.t8.alerts.AlertChoice) value;
+                if (setting.getDeclinedAlerts().contains(alertChoice.type()) != alertChoice.declined()) {
+                    setting.setDeclinedAlert(alertChoice.type(), alertChoice.declined());
+                }
+                return false;
             case shakeReport:
                 if (!value.equals(setting.isShakeReport())) setting.setShakeReport((Boolean) value);
                 return false;

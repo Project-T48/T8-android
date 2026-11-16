@@ -533,6 +533,18 @@ public class fonctionUserPreferences {
         writeObjectFormatJSON(enumRefKeyCommon.outbox, texts.isEmpty() ? null : new ArrayList<>(texts), true);
     }
 
+    /** The Alerts section's file; {@code null} without one. */
+    @androidx.annotation.Nullable
+    public static com.project_t48.t8.alerts.AlertInbox.Content getAlertInbox() {
+        return (com.project_t48.t8.alerts.AlertInbox.Content) readObjectFromModel(enumRefKeyCommon.alertInbox,
+                com.project_t48.t8.alerts.AlertInbox.Content.class);
+    }
+
+    /** Writes the Alerts section, encrypted. */
+    public static void setAlertInbox(@NonNull com.project_t48.t8.alerts.AlertInbox.Content content) {
+        writeObjectFormatJSON(enumRefKeyCommon.alertInbox, content, true);
+    }
+
     @androidx.annotation.Nullable
     public static modelKeyGroupUser getCommonKey(String idGroup) {
         ArrayList<modelKeyGroupUser> oldValue = (ArrayList<modelKeyGroupUser>) readObjectFromModel(enumRefKeyCommon.wsCommon, new TypeToken<ArrayList<modelKeyGroupUser>>() {
@@ -1074,6 +1086,13 @@ public class fonctionUserPreferences {
     public static boolean isWeakAlerts() {
         final ModelSetting setting = readSettingCached();
         return setting == null || setting.isWeakAlerts();
+    }
+
+    /** The weak kinds a page of the Alerts section declined; none without a readable setting. */
+    @NonNull
+    public static java.util.Set<String> getDeclinedAlerts() {
+        final ModelSetting setting = readSettingCached();
+        return setting == null ? java.util.Set.of() : setting.getDeclinedAlerts();
     }
 
     public static boolean isStartWebSocket() {

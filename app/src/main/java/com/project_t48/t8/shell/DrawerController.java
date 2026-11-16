@@ -16,7 +16,7 @@ import com.project_t48.t8.R;
 
 /**
  * Le tiroir de l'écran principal : un {@code NavigationView} dont l'en-tête est {@code header_menu} et
- * les six entrées {@code res/menu/drawer_menu.xml}, et l'icône « hamburger » de la barre d'outils qui
+ * les huit entrées {@code res/menu/drawer_menu.xml}, et l'icône « hamburger » de la barre d'outils qui
  * l'ouvre.
  *
  * <p>Le tiroir ne sait pas ce que chaque entrée fait : il dit laquelle a été touchée, et l'écran agit.
@@ -34,6 +34,8 @@ public final class DrawerController {
         /** The serverless groups (HiF SANS-SERVEUR.md). */
         MESH(R.id.drawer_mesh),
         NEWS(R.id.drawer_news),
+        /** The Alerts section, one page per kind of alert (owner, 2026-11-16). */
+        ALERTS(R.id.drawer_alerts),
         SETTINGS(R.id.drawer_settings),
         ACCOUNT(R.id.drawer_account),
         LOGOUT(R.id.drawer_logout);
@@ -99,6 +101,15 @@ public final class DrawerController {
     @NonNull
     public View getHeader() {
         return navigation.getHeaderView(0);
+    }
+
+    /** The title of the Alerts entry, with the alerts not seen yet: « Alertes (3) », « Alertes » for none. */
+    public void showUnreadAlerts(int unread) {
+        final MenuItem item = navigation.getMenu().findItem(R.id.drawer_alerts);
+        if (item == null) return;
+        final android.content.Context context = navigation.getContext();
+        item.setTitle(unread > 0 ? context.getString(R.string.item_menu_alerts_count, unread)
+                : context.getString(R.string.item_menu_alerts));
     }
 
     /**

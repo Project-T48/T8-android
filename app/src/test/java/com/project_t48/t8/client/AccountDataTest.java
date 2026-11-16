@@ -89,7 +89,7 @@ public class AccountDataTest {
                 enumRefKeyCommon.All, enumRefKeyCommon.Public, enumRefKeyCommon.Protected,
                 enumRefKeyCommon.Private, enumRefKeyCommon.groupSuivi, enumRefKeyCommon.groupMessage,
                 enumRefKeyCommon.idUserCurrent, enumRefKeyCommon.requestGroupPrivate,
-                enumRefKeyCommon.RequestPrivateGroup, enumRefKeyCommon.outbox), erased);
+                enumRefKeyCommon.RequestPrivateGroup, enumRefKeyCommon.outbox, enumRefKeyCommon.alertInbox), erased);
         assertEquals(set(enumRefKeyCommon.news, enumRefKeyCommon.Circle, enumRefKeyCommon.setting,
                 enumRefKeyCommon.idUniqueGenerate, enumRefKeyCommon.versionNewModule,
                 enumRefKeyCommon.idUniqueGenerateToFile, enumRefKeyCommon.versionActualModule,
@@ -101,8 +101,9 @@ public class AccountDataTest {
     public void theSecretsAreTheKeysOfTheSecretScope() {
         // fonctionUserPreferences chiffre exactement ces fichiers : la liste ne se tient plus à part
         // the offline send queue holds messages of the account (T8 beta55)
-        assertEquals(Arrays.asList(enumRefKeyCommon.wsCommon, enumRefKeyCommon.wsPrivate, enumRefKeyCommon.outbox),
-                enumRefKeyCommon.keysOf(Scope.SECRET));
+        // the Alerts section holds the account's alerts (T8 beta57)
+        assertEquals(Arrays.asList(enumRefKeyCommon.wsCommon, enumRefKeyCommon.wsPrivate, enumRefKeyCommon.outbox,
+                enumRefKeyCommon.alertInbox), enumRefKeyCommon.keysOf(Scope.SECRET));
     }
 
     @Test

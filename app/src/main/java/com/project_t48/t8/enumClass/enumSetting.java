@@ -49,6 +49,11 @@ public enum enumSetting {
      */
     weakAlerts,
     /**
+     * A page of the Alerts section declines its weak kind, or takes it back: {@code ModelSetting.declinedAlerts}; the
+     * value is an {@code alerts.AlertChoice}.
+     */
+    declinedAlert,
+    /**
      * « Secouer pour signaler un problème » : {@code ModelSetting.shakeReport}; on by default in debug builds only.
      */
     shakeReport,

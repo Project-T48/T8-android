@@ -116,6 +116,11 @@ public enum enumRefKeyCommon {
      */
     outbox(Scope.SECRET),
     /**
+     * La section Alertes ({@code alerts.AlertInbox}) : les alertes reçues par le compte (événements, maintenance) et
+     * les jours que HiF les garde ; chiffrées et effacées à la déconnexion.
+     */
+    alertInbox(Scope.SECRET),
+    /**
      * Le maillon signé par l'ancien serveur principal pendant un changement de serveur ({@code identity.PendingMove}),
      * gardé jusqu'à ce que le nouveau l'accepte. L'ancien a fermé les sessions du compte : le maillon doit survivre à
      * la déconnexion qui suit. C'est un document public de la chaîne de l'identité, pas un secret.

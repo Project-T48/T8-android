@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Alerts section (owner, 2026-11-16): one tab per kind of alert received, its switch, its list. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.T8.Panel"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:elevation="@dimen/elevation_card"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        style="@style/Main_label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/item_menu_alerts" />
+
+    <com.google.android.material.tabs.TabLayout
+        android:id="@+id/alerts_tabs"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/bg_bar"
+        app:tabIndicatorColor="@color/t8_tab_accent"
+        app:tabMode="scrollable"
+        app:tabSelectedTextColor="@color/t8_tab_accent"
+        app:tabTextAppearance="@style/other_label" />
+
+    <androidx.appcompat.widget.SwitchCompat
+        android:id="@+id/alerts_receive"
+        style="@style/label_new_compte"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/alerts_receive" />
+
+    <TextView
+        android:id="@+id/alerts_receive_note"
+        style="@style/label_new_compte"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/alerts_empty"
+        style="@style/label_new_compte"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="@string/alerts_empty"
+        android:visibility="gone" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/alerts_list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="4dp"
+        android:layout_weight="1" />
+
+    <TextView
+        android:id="@+id/alerts_kept"
+        style="@style/label_new_compte"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" />
+
+    <Button
+        android:id="@+id/alerts_clear"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="@string/alerts_clear"
+        android:theme="@style/ThemeOverlay.T8.Button.Red" />
+
+</LinearLayout>

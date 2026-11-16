@@ -78,6 +78,8 @@ public class T8Context extends Application {
         handler = new Handler(getMainLooper());
         // « Secouer pour signaler un problème »: listens only while a screen of T8 is in front
         com.project_t48.t8.report.ShakeToReport.install(this);
+        // a change of server stopped after the old server let the account go: its last step is carried again
+        com.project_t48.t8.identity.AppMigration.resumeAtStart();
         // les clés du flux écrites en clair par une version précédente sont chiffrées dès le lancement
         fonctionUserPreferences.migrateSecrets();
     }

@@ -57,6 +57,17 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         bindWeakAlerts();
         bindCity();
         bindReport();
+        bindMoveAccount();
+    }
+
+    /** « Changer de serveur » (owner, 2026-11-16): the account moves to another HiF, which becomes its main server. */
+    private void bindMoveAccount() {
+        final Preference move = findPreference("setting_move_account");
+        if (move == null) return;
+        move.setOnPreferenceClickListener(clicked -> {
+            startActivity(com.project_t48.t8.identity.activityChangeServer.intent(requireContext()));
+            return true;
+        });
     }
 
     /** « Signaler un problème » (owner, 2026-11-16): the report without a screenshot; a shake joins one. */

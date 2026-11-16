@@ -506,6 +506,19 @@ public class fonctionUserPreferences {
             writeObjectFormatJSON(enumRefKeyCommon.wsCommon, keyGroupUsers, true);
     }
 
+    /** The move kept during a change of server, {@code null} for none (identity.MigrationFlow). */
+    @androidx.annotation.Nullable
+    public static com.project_t48.t8.identity.PendingMove getIdentityMove() {
+        return (com.project_t48.t8.identity.PendingMove) readObjectFromModel(enumRefKeyCommon.identityMove,
+                new TypeToken<com.project_t48.t8.identity.PendingMove>() {
+                }.getType());
+    }
+
+    /** Keeps the move, or forgets it ({@code null}: the file then reads as no move). */
+    public static void setIdentityMove(@androidx.annotation.Nullable com.project_t48.t8.identity.PendingMove move) {
+        writeObjectFormatJSON(enumRefKeyCommon.identityMove, move, true);
+    }
+
     /** The texts waiting to be recorded by HiF (offline send queue), oldest first; {@code null} without a file. */
     @androidx.annotation.Nullable
     @SuppressWarnings("unchecked")

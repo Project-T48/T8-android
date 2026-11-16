@@ -1128,4 +1128,47 @@
     <string name="outbox_discard">Abandonner</string>
     <string name="outbox_close">Fermer</string>
     <string name="outbox_refused">Un message en attente a été refusé par le serveur et n’a pas été envoyé.</string>
+
+    <!-- change of server (owner, 2026-11-16; HiF IDENTITY.md §5.4) -->
+    <string name="setting_move_account">Changer de serveur</string>
+    <string name="setting_move_account_summary">Déplacer votre compte vers un autre serveur HiF, qui devient son serveur principal</string>
+    <string name="migration_title">Changer de serveur</string>
+    <string name="migration_help">Votre compte part sur le serveur choisi, qui devient son serveur principal : votre identité, vos points et votre cercle le suivent. T8 porte lui-même les documents d’un serveur à l’autre. Le nouveau serveur vous demande un mot de passe à lui. À la fin, ce serveur-ci ferme vos sessions et T8 vous connecte au nouveau.</string>
+    <string name="migration_address_hint">Adresse du nouveau serveur (https://…)</string>
+    <string name="migration_password_hint">Votre mot de passe sur ce serveur</string>
+    <string name="migration_new_password_hint">Mot de passe choisi pour le nouveau serveur</string>
+    <string name="migration_confirmation_hint">Le même, une seconde fois</string>
+    <string name="migration_start">Changer de serveur</string>
+    <string name="migration_finish">Terminer le changement</string>
+    <string name="migration_login">Se connecter au nouveau serveur</string>
+    <string name="migration_missing_password">Tapez votre mot de passe sur ce serveur.</string>
+    <string name="migration_short_password">Le nouveau mot de passe doit faire au moins %1$d caractères.</string>
+    <string name="migration_passwords_differ">Les deux nouveaux mots de passe ne sont pas les mêmes.</string>
+    <string name="migration_kept">Un changement vers %1$s attend sa dernière étape : l’ancien serveur a déjà laissé partir le compte.</string>
+    <string name="migration_done">C’est fait : %1$s est le serveur principal de votre compte. Connectez-vous-y avec le mot de passe choisi.</string>
+    <string name="migration_step_identity">1/6 · Ce serveur remet votre identité…</string>
+    <string name="migration_step_token">2/6 · Le nouveau serveur la vérifie…</string>
+    <string name="migration_step_export">3/6 · Ce serveur vérifie votre mot de passe et prépare l’export…</string>
+    <string name="migration_step_receipt">4/6 · Le nouveau serveur crée votre compte…</string>
+    <string name="migration_step_move">5/6 · Ce serveur signe votre départ…</string>
+    <string name="migration_step_complete">6/6 · Le nouveau serveur devient votre serveur principal…</string>
+    <string name="migration_refused_network">Un des serveurs n’a pas pu être joint. Vérifiez la connexion et l’adresse du nouveau serveur.</string>
+    <string name="migration_refused_maintenance">Un des serveurs est en maintenance : réessayez plus tard.</string>
+    <string name="migration_refused_obsolete">Cette version de T8 est trop ancienne pour un des serveurs : mettez T8 à jour.</string>
+    <string name="migration_refused_session">Votre session sur ce serveur n’est plus ouverte : reconnectez-vous, puis recommencez.</string>
+    <string name="migration_refused_password">Mot de passe incorrect pour ce serveur.</string>
+    <string name="migration_refused_new_password">Le nouveau serveur refuse ce mot de passe : choisissez-en un autre.</string>
+    <string name="migration_refused_self">Votre compte a déjà ce serveur pour serveur principal.</string>
+    <string name="migration_refused_address">L’adresse du nouveau serveur ne convient pas à un changement de serveur.</string>
+    <string name="migration_refused_full">Le nouveau serveur n’accepte plus de comptes : choisissez-en un autre.</string>
+    <string name="migration_refused_busy">Le nouveau serveur est surchargé : réessayez dans quelques minutes.</string>
+    <string name="migration_refused_email">Votre adresse e-mail a déjà un compte sur le nouveau serveur : supprimez-le d’abord, ou partez avec une autre adresse.</string>
+    <string name="migration_refused_registration">Le nouveau serveur n’accepte pas d’inscription pour l’instant.</string>
+    <string name="migration_refused_not_master">Ce serveur n’est pas le serveur principal de votre compte : le changement part de celui-là.</string>
+    <string name="migration_refused_expired">Le changement a pris trop de temps : recommencez.</string>
+    <string name="migration_refused_restart">Le changement en cours n’a pas été reconnu : recommencez.</string>
+    <string name="migration_refused_not_awaited">Le nouveau serveur n’attend plus ce compte. Si le changement a déjà abouti, connectez-vous sur le nouveau serveur.</string>
+    <string name="migration_refused_identity">Un des serveurs n’est pas prêt pour les changements de serveur (adresse publique ou base injoignable).</string>
+    <string name="migration_refused_document">Un document du changement a été refusé (%1$s) : recommencez.</string>
+    <string name="migration_refused_other">Le changement de serveur a échoué (%1$s).</string>
 </resources>

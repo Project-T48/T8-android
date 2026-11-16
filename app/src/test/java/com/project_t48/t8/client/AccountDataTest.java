@@ -92,7 +92,9 @@ public class AccountDataTest {
                 enumRefKeyCommon.RequestPrivateGroup, enumRefKeyCommon.outbox), erased);
         assertEquals(set(enumRefKeyCommon.news, enumRefKeyCommon.Circle, enumRefKeyCommon.setting,
                 enumRefKeyCommon.idUniqueGenerate, enumRefKeyCommon.versionNewModule,
-                enumRefKeyCommon.idUniqueGenerateToFile, enumRefKeyCommon.versionActualModule), kept);
+                enumRefKeyCommon.idUniqueGenerateToFile, enumRefKeyCommon.versionActualModule,
+                // the move of a change of server must outlive the logout that follows it (T8 beta56)
+                enumRefKeyCommon.identityMove), kept);
     }
 
     @Test

@@ -1,0 +1,86 @@
+package com.project_t48.t8.identity;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.project_t48.t8.R;
+import com.project_t48.t8.fonction.StringSource;
+import com.projectt48.T7.api.identity;
+
+/** The sentences of the change-of-server screen: what each step does, and why one failed. */
+public final class MigrationText {
+
+    private MigrationText() {
+    }
+
+    @NonNull
+    public static String step(@NonNull StringSource texts, @NonNull MigrationFlow.Step step) {
+        switch (step) {
+            case IDENTITY:
+                return texts.string(R.string.migration_step_identity);
+            case TOKEN:
+                return texts.string(R.string.migration_step_token);
+            case EXPORT:
+                return texts.string(R.string.migration_step_export);
+            case RECEIPT:
+                return texts.string(R.string.migration_step_receipt);
+            case MOVE:
+                return texts.string(R.string.migration_step_move);
+            default:
+                return texts.string(R.string.migration_step_complete);
+        }
+    }
+
+    /**
+     * Why a step failed. The same reason can mean another thing on each server: a refused password at step 3 is the
+     * current one, at step 4 the new one.
+     */
+    @NonNull
+    public static String refusal(@NonNull StringSource texts, @NonNull MigrationFlow.Step step, @Nullable String reason) {
+        if (reason == null) return texts.string(R.string.migration_refused_other, "?");
+        if (reason.startsWith(identity.DOCUMENT_REFUSED)) {
+            return texts.string(R.string.migration_refused_document, reason.substring(identity.DOCUMENT_REFUSED.length()));
+        }
+        switch (reason) {
+            case "network":
+                return texts.string(R.string.migration_refused_network);
+            case "maintenance":
+                return texts.string(R.string.migration_refused_maintenance);
+            case "obsolete":
+                return texts.string(R.string.migration_refused_obsolete);
+            case "session":
+            case "renewalRefused":
+                return texts.string(R.string.migration_refused_session);
+            case "password":
+                return step == MigrationFlow.Step.EXPORT ? texts.string(R.string.migration_refused_password)
+                        : texts.string(R.string.migration_refused_new_password);
+            case "self":
+            case "selfMaster":
+                return texts.string(R.string.migration_refused_self);
+            case "aud":
+                return texts.string(R.string.migration_refused_address);
+            case "server_full":
+                return texts.string(R.string.migration_refused_full);
+            case "server_busy":
+                return texts.string(R.string.migration_refused_busy);
+            case "emailTaken":
+                return texts.string(R.string.migration_refused_email);
+            case "registrationClosed":
+            case "pending":
+            case "refused":
+                return texts.string(R.string.migration_refused_registration);
+            case "unknown":
+                return texts.string(R.string.migration_refused_not_master);
+            case "expired":
+                return texts.string(R.string.migration_refused_expired);
+            case "none":
+            case "code":
+                return step == MigrationFlow.Step.COMPLETE ? texts.string(R.string.migration_refused_not_awaited)
+                        : texts.string(R.string.migration_refused_restart);
+            case "identity":
+                return texts.string(R.string.migration_refused_identity);
+            default:
+                return texts.string(R.string.migration_refused_other, reason);
+        }
+    }
+}

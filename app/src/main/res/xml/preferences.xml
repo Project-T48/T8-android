@@ -101,6 +101,13 @@
             app:dialogTitle="@string/setting_label_server_custom"
             app:dialogMessage="@string/setting_server_custom_help" />
 
+        <!-- moving the account to another HiF (owner, 2026-11-16; HiF IDENTITY.md §5.4) -->
+        <Preference
+            android:persistent="false"
+            app:key="setting_move_account"
+            app:summary="@string/setting_move_account_summary"
+            app:title="@string/setting_move_account" />
+
     </PreferenceCategory>
 
     <!-- problem reports (owner, 2026-11-16): shared by hand through Android's share sheet, nothing sent by T8 -->

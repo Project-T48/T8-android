@@ -13,11 +13,15 @@ import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.client.wsConnectionOkHttp;
 import com.project_t48.t8.enumClass.enumUrlBase;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.settings.ServerAddress;
 import com.project_t48.t8.settings.SettingsDataStore;
 import com.projectt48.T7.api.clientT7;
 import com.projectt48.T7.api.identity;
+import com.projectt48.T7.records.identityEntry;
+import com.projectt48.T7.records.identityHeld;
 import com.projectt48.T7.records.migrationExport;
 import com.projectt48.T7.records.result;
+import com.projectt48.T7.records.serverCard;
 
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -28,6 +32,9 @@ import java.util.concurrent.Executors;
  * client of its own (empty session in memory), the signed move in a device file, one thread of its own. When the new
  * server becomes the master, this phone leaves the old one (logout: it closed its sessions anyway) and the new
  * server becomes the one T8 calls (the self-hosted server setting).
+ *
+ * <p>Also the application's {@link EntryFlow} (a visit to a secondary). Every identity operation runs on the same
+ * thread: one at a time, one server at a time, in order (owner, 2026-11-16).
  */
 public final class AppMigration {
 
@@ -44,6 +51,12 @@ public final class AppMigration {
     public static void start(@NonNull String server, @NonNull String password, @NonNull String newPassword,
                              @NonNull MigrationFlow.Progress progress) {
         WORKER.execute(() -> flow().run(server, password, newPassword, onMain(progress)));
+    }
+
+    /** Visits the secondary {@code server}; {@code progress} is called on the main thread. */
+    public static void enter(@NonNull String server, @NonNull EntryFlow.Progress progress) {
+        WORKER.execute(() -> new EntryFlow(new EntryMaster(), AppMigration::secondary, ServerAddress::authority)
+                .run(server, onMain(progress)));
     }
 
     /** Finishes a move kept from an earlier attempt, if any; {@code progress} is called on the main thread. */
@@ -138,6 +151,84 @@ public final class AppMigration {
         final SettingsDataStore settings = SettingsDataStore.create(context);
         settings.putString(SettingsDataStore.SERVER_CUSTOM, server);
         settings.putString(SettingsDataStore.SERVER, enumUrlBase.custom.name());
+    }
+
+    @NonNull
+    private static EntryFlow.Progress onMain(@NonNull EntryFlow.Progress progress) {
+        return new EntryFlow.Progress() {
+            @Override
+            public void step(@NonNull EntryFlow.Step step) {
+                T8Context.getHandler().post(() -> progress.step(step));
+            }
+
+            @Override
+            public void failed(@NonNull EntryFlow.Step step, @Nullable String reason) {
+                T8Context.getHandler().post(() -> progress.failed(step, reason));
+            }
+
+            @Override
+            public void done(@NonNull EntryFlow.Visit visit) {
+                T8Context.getHandler().post(() -> progress.done(visit));
+            }
+        };
+    }
+
+    /**
+     * The secondary of a visit: a client of its own whose session lives in memory and goes with the visit. Nothing of
+     * this phone's session on its master is ever sent to it.
+     */
+    @NonNull
+    private static EntryFlow.Secondary secondary(@NonNull String url) {
+        final MemorySession memory = new MemorySession();
+        final clientT7 client = new clientT7(url, memory, new httpCallOkHttp(), new wsConnectionOkHttp());
+        client.obsolete().clientVersion(BuildConfig.VERSION_CODE);
+        return new EntryFlow.Secondary() {
+            @Override
+            public result<serverCard> card() {
+                return client.server().card();
+            }
+
+            @Override
+            public result<identityEntry> enter(List<String> bundle) {
+                return client.identity().enter(bundle);
+            }
+
+            @Override
+            public result<Double> points(String idUser) {
+                return client.users().points(idUser);
+            }
+
+            @Override
+            public result<Boolean> close() {
+                final String token = memory.sessionToken();
+                memory.sessionToken(null);
+                return client.accounts().revoke(token, null);
+            }
+        };
+    }
+
+    /** The account's master for a visit: this phone's session on the server it is on. */
+    private static final class EntryMaster implements EntryFlow.Master {
+
+        private identity calls() {
+            return t8Client.get(T8Context.getAppContext()).identity();
+        }
+
+        @Override
+        public result<identityHeld> held() {
+            return calls().held();
+        }
+
+        @Override
+        public result<List<String>> ticket(String aud) {
+            return calls().ticket(aud);
+        }
+
+        @NonNull
+        @Override
+        public String address() {
+            return fonctionUserPreferences.getBaseUrl();
+        }
     }
 
     /** The new server, without session; it still learns T8's version (a server with a minimum refuses without it). */

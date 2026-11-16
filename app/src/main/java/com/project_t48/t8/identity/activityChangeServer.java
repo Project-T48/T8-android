@@ -25,8 +25,10 @@ import com.project_t48.t8.survey.SurveyViews;
 
 /**
  * « Changer de serveur » (owner, 2026-11-16; HiF IDENTITY.md §5.4): the account moves to another HiF, which becomes
- * its main server, in one go — T8 carries the documents and the code between the two servers. Built in code, apart
- * from the flow ({@link MigrationFlow}): the screens change with the new design, the flow does not.
+ * its main server, in one go — T8 carries the documents and the code between the two servers. Below it, « Entrer sur
+ * un autre serveur » ({@link EntryFlow}, IDENTITY.md §5.2): a visit to a secondary, nothing left open. The one screen
+ * of the operations between servers (owner, 2026-11-16), run one at a time. Built in code, apart from the flows: the
+ * screens change with the new design, the flows do not.
  */
 public class activityChangeServer extends activityBase {
 
@@ -44,6 +46,11 @@ public class activityChangeServer extends activityBase {
     private Button login;
     private boolean running = false;
     private boolean arrived = false;
+    /** The visit to another server. */
+    private LinearLayout entry;
+    private EditText entryAddress;
+    private Button entryStart;
+    private TextView entryStatus;
 
     @NonNull
     public static Intent intent(@NonNull Context context) {
@@ -85,6 +92,19 @@ public class activityChangeServer extends activityBase {
         login.setOnClickListener(view -> sessionLogout.returnToLogin(this));
         page.addView(login, SurveyViews.wide(this, 8));
 
+        entry = SurveyViews.column(this);
+        entry.addView(SurveyViews.title(this, getString(R.string.entry_title)), SurveyViews.wide(this, 16));
+        entry.addView(SurveyViews.text(this, getString(R.string.entry_help)), SurveyViews.wide(this, 4));
+        entryAddress = field(R.string.entry_address_hint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        entry.addView(entryAddress, SurveyViews.wide(this, 12));
+        entryStart = SurveyViews.button(this, R.string.entry_start);
+        entryStart.setOnClickListener(view -> visit());
+        entry.addView(entryStart, SurveyViews.wide(this, 8));
+        entryStatus = SurveyViews.text(this, "");
+        entryStatus.setVisibility(View.GONE);
+        entry.addView(entryStatus, SurveyViews.wide(this, 8));
+        page.addView(entry, SurveyViews.wide(this, 8));
+
         // once arrived, this phone is signed out of the old server: going back leads to the login, nowhere else
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -101,6 +121,8 @@ public class activityChangeServer extends activityBase {
         AppMigration.pending(move -> {
             if (move == null || isFinishing() || isDestroyed()) return;
             form.setVisibility(View.GONE);
+            // the account is leaving this server: no visit from it until the move is taken
+            entry.setVisibility(View.GONE);
             show(getString(R.string.migration_kept, ServerAddress.authority(move.server())));
             retry.setVisibility(View.VISIBLE);
         });
@@ -142,11 +164,52 @@ public class activityChangeServer extends activityBase {
         }
         running = true;
         form.setVisibility(View.GONE);
+        entry.setVisibility(View.GONE);
         AppMigration.start(target.url(), current, chosen, progress());
         // the passwords leave the screen: they are in the flow's hands only
         password.setText("");
         newPassword.setText("");
         confirmation.setText("");
+    }
+
+    /** Checks the address, then visits the other server. */
+    private void visit() {
+        final ServerAddress.Result target = ServerAddress.check(entryAddress.getText().toString());
+        if (!target.valid()) {
+            showEntry(getString(ServerProblemText.of(target.problem())));
+            return;
+        }
+        if (target.url().equals(fonctionUserPreferences.getBaseUrl())) {
+            showEntry(getString(R.string.entry_refused_self));
+            return;
+        }
+        entryStart.setEnabled(false);
+        AppMigration.enter(target.url(), new EntryFlow.Progress() {
+            @Override
+            public void step(@NonNull EntryFlow.Step step) {
+                if (gone()) return;
+                showEntry(EntryText.step(StringSource.of(getResources()), step));
+            }
+
+            @Override
+            public void failed(@NonNull EntryFlow.Step step, @Nullable String reason) {
+                if (gone()) return;
+                entryStart.setEnabled(true);
+                showEntry(EntryText.refusal(StringSource.of(getResources()), step, reason));
+            }
+
+            @Override
+            public void done(@NonNull EntryFlow.Visit visit) {
+                if (gone()) return;
+                entryStart.setEnabled(true);
+                showEntry(EntryText.visit(StringSource.of(getResources()), visit));
+            }
+        });
+    }
+
+    private void showEntry(@NonNull String text) {
+        entryStatus.setText(text);
+        entryStatus.setVisibility(View.VISIBLE);
     }
 
     private void finishKept() {
@@ -174,6 +237,7 @@ public class activityChangeServer extends activityBase {
                     retry.setVisibility(View.VISIBLE);
                 } else {
                     form.setVisibility(View.VISIBLE);
+                    entry.setVisibility(View.VISIBLE);
                 }
             }
 

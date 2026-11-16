@@ -6,6 +6,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -18,13 +19,22 @@ import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.tabs.TabLayout;
+import com.google.gson.Gson;
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
+import com.project_t48.t8.client.t8Call;
+import com.project_t48.t8.client.t8Client;
+import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.enumClass.enumSetting;
+import com.project_t48.t8.event.EventRules;
+import com.project_t48.t8.event.activityEvent;
+import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.StringSource;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T6.enums.enumAlertType;
+import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T6.model.modelGroupEvent;
 import com.projectt48.T6.model.modelUserWs;
 
 import java.util.ArrayList;
@@ -36,11 +46,13 @@ import java.util.Set;
 /**
  * The Alerts section (owner, 2026-11-16): one page per kind of alert received, which appears with the first alert of
  * its kind; each page lists its alerts, newest first, says whether the kind still comes (a switch for a weak kind;
- * the global setting « Recevoir les alertes faibles » stays above it) and can be emptied. Opening a page marks its
- * alerts read; those that were new keep their « Nouveau » while the page stays open.
+ * the global setting « Recevoir les alertes faibles » stays above it; switched back on, the page takes back what HiF
+ * kept meanwhile) and can be emptied. Opening a page marks its alerts read; those that were new keep their « Nouveau »
+ * while the page stays open. Touching an event alert opens the event.
  */
 public class AlertsFragment extends Fragment implements AlertInbox.Listener {
 
+    private static final Gson GSON = new Gson();
     private final AlertInbox inbox = AppAlertInbox.get();
     /** The pages the tabs show, in their order. */
     private final List<enumAlertType> pages = new ArrayList<>();
@@ -193,6 +205,8 @@ public class AlertsFragment extends Fragment implements AlertInbox.Listener {
                     new AlertChoice(type.name(), !checked));
             // HiF learns at once which weak kinds this session wants
             webSocketHiF.sendAlertSubscriptions(fonctionUserPreferences.isWeakAlerts());
+            // back on: what HiF kept while the page was off comes back (owner, 2026-11-16)
+            if (checked) AppAlertInbox.recover(requireContext(), type);
         });
     }
 
@@ -205,6 +219,48 @@ public class AlertsFragment extends Fragment implements AlertInbox.Listener {
                 .setPositiveButton(R.string.alerts_clear_yes, (dialog, which) -> inbox.clear(type.name()))
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    /**
+     * Opens the event an alert speaks of (owner, 2026-11-16): HiF gives the events of its group (coming ones and those
+     * of the last 30 days); one no longer there is said so.
+     */
+    private void open(@NonNull InboxAlert alert) {
+        final AlertText.EventRef ref = AlertText.event(alert);
+        if (ref == null) return;
+        final String idUser = fonctionUserPreferences.getIdUserCurrent();
+        final android.content.Context app = requireContext().getApplicationContext();
+        t8Call.run(() -> t8Client.get(app).events().ofGroup(idUser, ref.idGroup()), new t8Call.onResult<>() {
+            @Override
+            public void onSuccess(List<modelGroupEvent> events) {
+                if (!isAdded()) return;
+                for (modelGroupEvent event : events) {
+                    if (ref.idEvent().equals(event.getIdEvent())) {
+                        startActivity(activityEvent.intent(requireContext(), GSON.toJson(event),
+                                creatorOf(ref.idGroup())));
+                        return;
+                    }
+                }
+                Toast.makeText(requireContext(), R.string.alerts_event_gone, Toast.LENGTH_LONG).show();
+            }
+
+            @Override
+            public void onFailure(@Nullable String reason) {
+                if (!isAdded()) return;
+                final int refusal = EventRules.refusalOf(reason);
+                Toast.makeText(requireContext(), refusal != 0 ? getString(refusal)
+                        : CallFailureText.of(getResources(), reason, null), Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    /** The creator of a group this phone knows (who may delete its events too); {@code null} otherwise. */
+    @Nullable
+    private static String creatorOf(@NonNull String idGroup) {
+        for (modelGroup group : fonctionUserPreferences.getGroupByType(enumRefKeyCommon.All)) {
+            if (idGroup.equals(group.getIdGroup())) return group.getIdUser();
+        }
+        return null;
     }
 
     /** A member's name when the application knows it already; asked for so the next reading has it. */
@@ -256,6 +312,10 @@ public class AlertsFragment extends Fragment implements AlertInbox.Listener {
             holder.detail.setVisibility(line.detail().isEmpty() ? View.GONE : View.VISIBLE);
             holder.received.setText(AlertText.received(texts, alert));
             holder.fresh.setVisibility(newOnOpen.contains(alert.id()) ? View.VISIBLE : View.GONE);
+            // an event alert opens its event
+            final boolean opens = AlertText.event(alert) != null;
+            holder.itemView.setClickable(opens);
+            holder.itemView.setOnClickListener(opens ? v -> open(alert) : null);
         }
     }
 

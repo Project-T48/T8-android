@@ -98,6 +98,28 @@ public final class AppAlertInbox {
         }));
     }
 
+    /**
+     * A page's switch came back on (owner, 2026-11-16): the alerts of its kind HiF kept meanwhile are taken back, the
+     * whole time HiF keeps them; those the page already holds, or held before it was cleared, are not filed twice.
+     */
+    public static void recover(@NonNull Context context, @NonNull enumAlertType type) {
+        final Context app = context.getApplicationContext();
+        t8Call.run(() -> {
+            final result<missedAlerts> missed = t8Client.get(app).alertHistory().missed(0, type);
+            if (!missed.successful() || missed.value() == null) {
+                Log.w(TAG, "historique de " + type + " : " + missed.reason());
+                return;
+            }
+            final modelKeyPrivateUser keys = fonctionUserPreferences.getPrivateKeyUser();
+            final List<InboxAlert> filed = new ArrayList<>();
+            for (modelAlert alert : missed.value().alerts()) {
+                if (!alerts.verified(alert, keys) || alert.type() != type) continue;
+                filed.add(InboxAlert.of(alert));
+            }
+            get().merge(filed, missed.value().keepDays(), System.currentTimeMillis());
+        });
+    }
+
     private static boolean received(@NonNull enumAlertType type) {
         final Set<String> declined = fonctionUserPreferences.getDeclinedAlerts();
         return AlertCatalogue.receives(type, fonctionUserPreferences.isWeakAlerts(), declined);

@@ -158,6 +158,43 @@ public class AlertInboxTest {
     }
 
     @Test
+    public void aPageTakingBackItsHistoryFilesOlderAlertsInTheirPlace() {
+        inbox.add(alert("recent", enumAlertType.eventReminder, NOW - 1000), NOW);
+        // the page was off: HiF kept two more, older ones
+        inbox.merge(List.of(alert("older", enumAlertType.eventReminder, NOW - 5000),
+                alert("recent", enumAlertType.eventReminder, NOW - 1000),
+                alert("middle", enumAlertType.eventReminder, NOW - 3000)), 30, NOW);
+
+        final List<InboxAlert> reminders = inbox.alerts(enumAlertType.eventReminder);
+        assertEquals(List.of("recent", "middle", "older"), reminders.stream().map(InboxAlert::id).toList());
+        final long[] after = {-1};
+        inbox.since(from -> after[0] = from);
+        assertEquals(NOW - 1001, after[0]);
+    }
+
+    @Test
+    public void whatAClearedPageHeldNeverComesBackButItsNextAlertsDo() {
+        inbox.add(alert("r1", enumAlertType.eventReminder, NOW - 2000), NOW);
+        inbox.add(alert("m", enumAlertType.maintenance, NOW - 2500), NOW);
+        inbox.clear(enumAlertType.eventReminder.name());
+
+        // the page comes back on and takes back the whole history HiF keeps
+        inbox.merge(List.of(alert("r0", enumAlertType.eventReminder, NOW - 3000),
+                alert("r1", enumAlertType.eventReminder, NOW - 2000),
+                alert("r2", enumAlertType.eventReminder, NOW - 500)), 30, NOW);
+        inbox.add(alert("r3", enumAlertType.eventReminder, NOW - 100), NOW);
+
+        assertEquals(List.of("r3", "r2"), inbox.alerts(enumAlertType.eventReminder).stream()
+                .map(InboxAlert::id).toList());
+        // another page is not touched by it
+        assertEquals(1, inbox.alerts(enumAlertType.maintenance).size());
+        // and the mark outlives the file being read again
+        inbox.refresh();
+        inbox.merge(List.of(alert("r1", enumAlertType.eventReminder, NOW - 2000)), 30, NOW);
+        assertEquals(2, inbox.alerts(enumAlertType.eventReminder).size());
+    }
+
+    @Test
     public void anEmptySectionAsksForEverythingKept() {
         final long[] after = {-1};
         inbox.since(from -> after[0] = from);

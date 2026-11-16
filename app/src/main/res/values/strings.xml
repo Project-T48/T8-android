@@ -1188,6 +1188,7 @@
     <string name="alerts_clear_yes">Vider</string>
     <string name="alerts_new">Nouveau</string>
     <string name="alerts_received_at">Reçue le %1$s</string>
+    <string name="alerts_event_gone">Cet événement n’est plus disponible.</string>
     <plurals name="alerts_kept">
         <item quantity="one">Le serveur garde les alertes %d jour.</item>
         <item quantity="other">Le serveur garde les alertes %d jours.</item>

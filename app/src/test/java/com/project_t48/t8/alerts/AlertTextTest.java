@@ -11,6 +11,7 @@ import com.projectt48.T6.model.modelMaintenance;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /** The words of the Alerts section, read from strings.xml. */
@@ -79,6 +80,21 @@ public class AlertTextTest {
     public void aBodyThisVersionCannotReadStillNamesItsKind() {
         final InboxAlert broken = new InboxAlert("a", "eventReminder", NOW, "not json {", false);
         assertEquals(new AlertText.Line("Rappels d’événements", ""), AlertText.line(TEXTS, broken, NOW, id -> ""));
+    }
+
+    @Test
+    public void anEventAlertKnowsItsEventAndGroupOtherKindsNone() {
+        assertEquals(new AlertText.EventRef("e1", "g1"), AlertText.event(alert(enumAlertType.eventReminder,
+                new modelEventReminder("e1", "g1", "Atelier", NOW), NOW)));
+        assertEquals(new AlertText.EventRef("e2", "g2"), AlertText.event(alert(enumAlertType.eventRequest,
+                new modelEventRequest("e2", "g2", "Atelier", NOW, "u", enumEventRegistration.requested), NOW)));
+        assertEquals(new AlertText.EventRef("e3", "g3"), AlertText.event(alert(enumAlertType.eventDecision,
+                new modelEventRequest("e3", "g3", "Atelier", NOW, "me", enumEventRegistration.accepted), NOW)));
+        assertNull(AlertText.event(alert(enumAlertType.maintenance, new modelMaintenance(NOW, 0), NOW)));
+        // a body without its group cannot be found at HiF: nothing to open
+        assertNull(AlertText.event(alert(enumAlertType.eventReminder,
+                new modelEventReminder("e1", null, "Atelier", NOW), NOW)));
+        assertNull(AlertText.event(new InboxAlert("a", "eventReminder", NOW, "not json {", false)));
     }
 
     @Test

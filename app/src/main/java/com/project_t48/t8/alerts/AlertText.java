@@ -30,6 +30,10 @@ public final class AlertText {
     public record Line(@NonNull String title, @NonNull String detail) {
     }
 
+    /** The event an alert speaks of, and its group (where HiF lists it). */
+    public record EventRef(@NonNull String idEvent, @NonNull String idGroup) {
+    }
+
     private AlertText() {
     }
 
@@ -97,6 +101,34 @@ public final class AlertText {
         }
         // a body this version cannot read: the page still says what kind of alert came
         return new Line(page(texts, type), "");
+    }
+
+    /** The event of an event alert (request, decision, reminder); {@code null} for another kind or a body without it. */
+    @Nullable
+    public static EventRef event(@NonNull InboxAlert alert) {
+        final enumAlertType type = AlertCatalogue.kind(alert.type());
+        if (type == null) return null;
+        final String idEvent;
+        final String idGroup;
+        switch (type) {
+            case eventReminder: {
+                final modelEventReminder reminder = body(alert, modelEventReminder.class);
+                idEvent = reminder == null ? null : reminder.idEvent();
+                idGroup = reminder == null ? null : reminder.idGroup();
+                break;
+            }
+            case eventRequest:
+            case eventDecision: {
+                final modelEventRequest request = body(alert, modelEventRequest.class);
+                idEvent = request == null ? null : request.idEvent();
+                idGroup = request == null ? null : request.idGroup();
+                break;
+            }
+            default:
+                return null;
+        }
+        if (idEvent == null || idEvent.isEmpty() || idGroup == null || idGroup.isEmpty()) return null;
+        return new EventRef(idEvent, idGroup);
     }
 
     /** When the alert came, « Reçue le 16 nov. 2026 14:30 ». */

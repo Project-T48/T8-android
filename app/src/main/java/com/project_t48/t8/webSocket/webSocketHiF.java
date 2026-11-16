@@ -51,6 +51,9 @@ import com.projectt48.T6.model.modelUserRegistered;
 import com.projectt48.T6.model.modelUserUpdate;
 import com.projectt48.T6.model.modelUserWs;
 import com.projectt48.T7.api.capacity;
+import com.projectt48.T7.api.maintenance;
+import com.projectt48.T7.api.obsolete;
+import com.project_t48.t8.client.ServerVersion;
 import com.projectt48.T7.interfaces.streamListener;
 import com.projectt48.T7.part.reconnection;
 
@@ -263,8 +266,8 @@ public class webSocketHiF {
 
     private static void openStream(String id_user, String idMachine) {
         scheduleAutoClosing();
-        final String version = fonctionUserPreferences.versionCodeT8()
-                + "-" + fonctionUserPreferences.getActualVersionModule().getVersionT8();
+        // the versionCode first: HiF reads it to refuse a T8 older than its minimum (HiF APRES-TESTS.md §13)
+        final String version = com.project_t48.t8.BuildConfig.VERSION_CODE + "-" + fonctionUserPreferences.versionCodeT8();
 
         final listener current = new listener();
         active = current;
@@ -1005,6 +1008,29 @@ public class webSocketHiF {
                     disconnect();
                     return;
                 }
+                // HiF refuses this version (HiF APRES-TESTS.md §13): final, the update screen takes over
+                if (obsolete.refusedStream(code, reason)) {
+                    reconnector.stop();
+                    setConnected(false);
+                    notifyExit(enumWs.normalExitWs);
+                    disconnect();
+                    ServerVersion.obsolete();
+                    return;
+                }
+                // HiF under maintenance (emergency mode or its administration): tried again every minute at most
+                // for as long as it lasts, said once like the capacity
+                if (code == 1013 && maintenance.REASON.equals(reason)) {
+                    reconnector.serverAway(maintenanceRetryMillis(), interfaceMessageGroup != null);
+                    setConnected(false);
+                    if (!reconnector.claimAnnouncement()) {
+                        pendingSends.clear();
+                        removeAutoClosing();
+                        return;
+                    }
+                    notifyExit(enumWs.normalExitWs);
+                    disconnect();
+                    return;
+                }
                 // le serveur qui s'arrête ou redémarre dit « reviens plus tard » : le flux se rouvre
                 if (isTransient(code)) {
                     streamLost(enumWs.normalExitWs, true);
@@ -1083,6 +1109,15 @@ public class webSocketHiF {
      */
     private static boolean isTransient(int code) {
         return code == 1001 || code == 1011 || code == 1012 || code == 1013;
+    }
+
+    /** When the server said to call again, from its last answer; 0 when it did not say. */
+    private static long maintenanceRetryMillis() {
+        try {
+            return t8Client.get(context()).maintenance().retryAfterSeconds() * 1000L;
+        } catch (RuntimeException e) {
+            return 0;
+        }
     }
 
     private static boolean isStreamOpen() {

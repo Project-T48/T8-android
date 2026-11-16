@@ -839,6 +839,15 @@
     <string name="server_maintenance">Serveur en maintenance : T8 réessaie seul.</string>
     <string name="server_maintenance_retry">Serveur en maintenance : T8 réessaie seul (prochain essai du serveur dans %1$d s).</string>
     <string name="server_maintenance_over">Le serveur est de nouveau disponible.</string>
+    <string name="server_maintenance_until">Serveur en maintenance jusqu\'à %1$s : T8 réessaie seul.</string>
+    <string name="server_maintenance_longer">La maintenance du serveur se prolonge : T8 réessaie seul.</string>
+    <string name="notification_channel_maintenance">Maintenance du serveur</string>
+    <string name="server_maintenance_notice_title">Maintenance du serveur</string>
+    <string name="server_maintenance_notice_at">Le serveur sera en maintenance à partir de %1$s.</string>
+    <string name="server_maintenance_notice_at_until">Le serveur sera en maintenance de %1$s à %2$s.</string>
+    <string name="server_maintenance_notice_now">Le serveur passe en maintenance maintenant.</string>
+    <string name="server_maintenance_notice_now_until">Le serveur passe en maintenance maintenant, jusqu\'à %1$s.</string>
+    <string name="server_maintenance_notice_off">La maintenance annoncée est annulée.</string>
     <string name="server_full_stream">Ce HiF est plein pour l\'instant : T8 réessaie seul dans un moment.</string>
     <string name="server_busy">Ce HiF est très chargé : T8 réessaie dans un instant.</string>
     <string name="inscription_server_full">Ce HiF est plein et n\'accueille plus de nouveaux comptes pour l\'instant. Choisissez un autre HiF, ou réessayez plus tard.</string>

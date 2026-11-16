@@ -75,11 +75,18 @@ public final class t8Client {
                     final clientT7 client = new clientT7(base, storage, http, new wsConnectionOkHttp());
                     // les incidents techniques (réseau, HTTP, déchiffrement) : journal et écran d'erreur
                     client.incidents(com.project_t48.t8.fonction.CallFailureText::incident);
-                    // HiF en mode d'urgence : « serveur en maintenance », vu sur chaque réponse et sur le flux
-                    client.maintenance().listener(ServerMaintenance::changed);
+                    // HiF en mode d'urgence ou en maintenance : « serveur en maintenance », vu sur chaque réponse et
+                    // sur le flux, avec la fin annoncée par l'administration
+                    client.maintenance().listener((active, retryAfter) ->
+                            ServerMaintenance.changed(active, retryAfter, client.maintenance().until()));
+                    // the minimum version of T8 (HiF APRES-TESTS.md §13): sent on every call, a refusal shows the
+                    // update screen
+                    client.obsolete().clientVersion(com.project_t48.t8.BuildConfig.VERSION_CODE);
+                    client.obsolete().listener(ServerVersion::refused);
                     // la connexion par T10-rest, et la rouverture de ses sessions (jeton t10r_) branchée dès le
                     // premier appel : après un redémarrage de l'application, le premier 401 doit déjà la trouver
-                    final restAccounts rest = new restAccounts(base, REALM, storage, client.maintenance().watch(http));
+                    final restAccounts rest = new restAccounts(base, REALM, storage,
+                            client.maintenance().watch(client.obsolete().watch(http)));
                     client.restRenewal(rest);
                     current = new Holder(base, client, rest);
                     holder = current;

@@ -91,8 +91,10 @@ public class activityFirst extends activityBase implements fonctionFirstActivity
      * @return vrai si l'introduction du premier lancement a pris la suite : cet écran se ferme alors
      */
     private boolean lancemen() {
+        // the version installed now: kept only at the first launch before, it stayed the code of the first
+        // installation after an update, and an updated T8 still thought itself older than the minimum of HiF
         int versionActual = (fonctionUserPreferences.getActualVersionModule().getVersionT8());
-        if (versionActual == 0) {
+        if (versionActual != BuildConfig.VERSION_CODE) {
             modelActualVersionModule actualVersion = fonctionUserPreferences.getActualVersionModule();
             actualVersion.setVersionT8(BuildConfig.VERSION_CODE);
             fonctionUserPreferences.setActualVersionModule(actualVersion);

@@ -36,7 +36,9 @@ import java.util.Set;
  *   <li>{@code eventReminder} (weak): an event the account is an accepted registrant of starts within the hour, shown
  *       as a notification (HiF CARTE.md §4) ;</li>
  *   <li>{@code eventRequest} (weak): a member asks to register to an event of the account, likewise ;</li>
- *   <li>{@code eventDecision} (weak): the organiser accepted or refused the account's registration, likewise.</li>
+ *   <li>{@code eventDecision} (weak): the organiser accepted or refused the account's registration, likewise ;</li>
+ *   <li>{@code maintenance} (strong): the administration of HiF announces a maintenance, moves it or calls it off,
+ *       shown as one notification the next replaces (HiF APRES-TESTS.md §13).</li>
  * </ul>
  */
 public final class AlertHandler {
@@ -80,6 +82,7 @@ public final class AlertHandler {
             case eventReminder -> com.project_t48.t8.event.EventNotifications.show(context, alerts.eventReminder(alert, keys));
             case eventRequest -> com.project_t48.t8.event.EventNotifications.showRequest(context, alerts.eventRequest(alert, keys));
             case eventDecision -> com.project_t48.t8.event.EventNotifications.showDecision(context, alerts.eventDecision(alert, keys));
+            case maintenance -> com.project_t48.t8.client.MaintenanceNotice.show(context, alerts.maintenance(alert, keys));
         }
     }
 

@@ -516,6 +516,7 @@ public class serviceUploadFile extends Worker {
                 .url(t8Client.resources(context).uploadUrl())
                 .header("Accept", "application/json")
                 .header(resources.TOKEN_HEADER, token)
+                .header(com.project_t48.t8.client.ClientVersion.HEADER, com.project_t48.t8.client.ClientVersion.value())
                 .post(new fonctionProgressOkhttp(body, progress))
                 .build();
 

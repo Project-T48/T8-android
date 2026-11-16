@@ -4,6 +4,7 @@ import android.content.Context;
 
 import androidx.annotation.NonNull;
 
+import com.project_t48.t8.client.ClientVersion;
 import com.project_t48.t8.client.sessionStorageAndroid;
 import com.project_t48.t8.client.t8Client;
 import com.projectt48.T7.api.maps;
@@ -37,9 +38,12 @@ public final class MapHttp {
                     final Request request = chain.request();
                     final maps map = t8Client.get(app).maps();
                     if (!map.needsToken(request.url().toString())) return chain.proceed(request);
+                    // the version of T8 to HiF's map, which refuses a request without it once it has a minimum
+                    final Request.Builder toHif = request.newBuilder()
+                            .header(ClientVersion.HEADER, ClientVersion.value());
                     final String token = new sessionStorageAndroid(app).sessionToken();
-                    if (token == null || token.isBlank()) return chain.proceed(request);
-                    return chain.proceed(request.newBuilder().header(maps.TOKEN_HEADER, token).build());
+                    if (token != null && !token.isBlank()) toHif.header(maps.TOKEN_HEADER, token);
+                    return chain.proceed(toHif.build());
                 })
                 .build();
         return client;

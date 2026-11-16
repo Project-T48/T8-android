@@ -5,6 +5,7 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.project_t48.t8.client.ClientVersion;
 import com.project_t48.t8.client.sessionStorageAndroid;
 import com.project_t48.t8.client.t8Client;
 import com.projectt48.T7.api.resources;
@@ -21,6 +22,8 @@ import java.util.Map;
  * {@link t8Client}: user files ({@code RessourceUser/...}) and default images
  * ({@code RessourceDefaultT8/...}) are both served by HiF. The session token goes with the request for
  * a user file only. A default image is public, and the token must not be sent where it is not needed.
+ * The version of the application goes with both: HiF refuses a request without it once it has a minimum
+ * version (APRES-TESTS.md §13).
  * The address is always built on the HiF base, whatever the recorded path says, so the token cannot
  * leave HiF.
  */
@@ -43,8 +46,8 @@ public final class ResourceAccess {
      */
     @NonNull
     public static Map<String, String> headersFor(@NonNull Context context, @NonNull resourceLocation location) {
-        if (!location.needsToken()) return Collections.emptyMap();
-        return headers(location, new sessionStorageAndroid(context).sessionToken());
+        if (!location.needsToken()) return ClientVersion.with(null);
+        return ClientVersion.with(headers(location, new sessionStorageAndroid(context).sessionToken()));
     }
 
     /**

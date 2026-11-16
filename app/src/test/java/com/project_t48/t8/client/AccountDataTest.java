@@ -89,7 +89,7 @@ public class AccountDataTest {
                 enumRefKeyCommon.All, enumRefKeyCommon.Public, enumRefKeyCommon.Protected,
                 enumRefKeyCommon.Private, enumRefKeyCommon.groupSuivi, enumRefKeyCommon.groupMessage,
                 enumRefKeyCommon.idUserCurrent, enumRefKeyCommon.requestGroupPrivate,
-                enumRefKeyCommon.RequestPrivateGroup), erased);
+                enumRefKeyCommon.RequestPrivateGroup, enumRefKeyCommon.outbox), erased);
         assertEquals(set(enumRefKeyCommon.news, enumRefKeyCommon.Circle, enumRefKeyCommon.setting,
                 enumRefKeyCommon.idUniqueGenerate, enumRefKeyCommon.versionNewModule,
                 enumRefKeyCommon.idUniqueGenerateToFile, enumRefKeyCommon.versionActualModule), kept);
@@ -98,7 +98,8 @@ public class AccountDataTest {
     @Test
     public void theSecretsAreTheKeysOfTheSecretScope() {
         // fonctionUserPreferences chiffre exactement ces fichiers : la liste ne se tient plus à part
-        assertEquals(Arrays.asList(enumRefKeyCommon.wsCommon, enumRefKeyCommon.wsPrivate),
+        // the offline send queue holds messages of the account (T8 beta55)
+        assertEquals(Arrays.asList(enumRefKeyCommon.wsCommon, enumRefKeyCommon.wsPrivate, enumRefKeyCommon.outbox),
                 enumRefKeyCommon.keysOf(Scope.SECRET));
     }
 

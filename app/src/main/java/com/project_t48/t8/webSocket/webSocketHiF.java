@@ -521,12 +521,16 @@ public class webSocketHiF {
      *
      * <p>La clé qui autorise l'envoi voyage ici dans le modèle, et non à côté : c'est une clé de
      * groupe, pas une clé de compte.
+     *
+     * @return {@code false} when it cannot leave now (stream closed, group not connected, key missing): the
+     * offline send queue then relays the text once HiF has recorded it
      */
-    public static void sendMsgMessage(@Nullable modelMessageGroup message) {
+    public static boolean sendMsgMessage(@Nullable modelMessageGroup message) {
         if (!isReady() || message == null || message.getIdGroup() == null
-                || message.getKeyMessage() == null || !session().isGroupReady(message.getIdGroup())) return;
+                || message.getKeyMessage() == null || !session().isGroupReady(message.getIdGroup())) return false;
 
         send(enumWs.notificationMessageWs, message, null);
+        return true;
     }
 
     /**
@@ -737,6 +741,8 @@ public class webSocketHiF {
                     group.notificationWsGroup(enumWs.registeredGroupsAndKeysWs, current, null, null,
                             null, null, null, null, groups);
                 }
+                // the groups and their keys are back: the texts written meanwhile are recorded, then relayed
+                com.project_t48.t8.outbox.AppOutbox.get().flushAll();
             });
         }
 

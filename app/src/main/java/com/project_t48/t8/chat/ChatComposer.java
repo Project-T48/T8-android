@@ -8,6 +8,7 @@ import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -16,12 +17,14 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.MessageListAdapter;
 import com.project_t48.t8.fonction.fonctionIdUtil;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.outbox.AppOutbox;
+import com.project_t48.t8.outbox.Outbox;
+import com.project_t48.t8.outbox.PendingText;
 import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T6.enums.enumGroupContent;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelKeyGroupUser;
-import com.projectt48.T6.model.modelMessageGroup;
 
 import java.util.function.Supplier;
 
@@ -48,15 +51,29 @@ public final class ChatComposer {
          * Envoie les pièces jointes dans le message {@code idMessage}.
          */
         void sendAttachments(@NonNull String idMessage);
-
-        /**
-         * Enregistre sur le serveur le texte qui vient d'être envoyé.
-         */
-        void recordText(@NonNull String idGroup, @NonNull String idUser, @NonNull String idMessage, @NonNull String text);
     }
 
     private final EditText input;
     private final ImageButton sendButton;
+    /** « N messages en attente d'envoi » above the field: the texts the offline send queue still holds. */
+    private final TextView pendingStrip;
+    private final Outbox outbox = AppOutbox.get();
+    private final Outbox.Listener outboxListener = new Outbox.Listener() {
+        @Override
+        public void onOutboxChanged() {
+            showPending();
+        }
+
+        @Override
+        public void onRefused(@NonNull String idGroup, @Nullable String reason) {
+            final Context ctx = context;
+            if (ctx == null) return;
+            final int groupRefusal = GroupContentRules.refusalOf(reason);
+            com.project_t48.t8.fonction.fonctionSnackBarService.make(ctx,
+                    ctx.getString(groupRefusal != 0 ? groupRefusal : R.string.outbox_refused),
+                    com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
+        }
+    };
     private final Supplier<modelGroup> currentGroup;
     private final Supplier<MessageListAdapter> adapterSource;
     private final Listener listener;
@@ -112,9 +129,13 @@ public final class ChatComposer {
         final View rootInclude = chatPanel.findViewById(R.id.include);
         this.sendButton = rootInclude.findViewById(R.id.send_message);
         this.input = rootInclude.findViewById(R.id.message_user);
+        this.pendingStrip = rootInclude.findViewById(R.id.pending_messages);
         this.defaultHint = input.getHint();
         input.addTextChangedListener(textWatcher);
         sendButton.setOnClickListener(v -> onSend());
+        pendingStrip.setOnClickListener(v -> askAboutPending());
+        outbox.addListener(outboxListener);
+        outbox.refresh();
     }
 
     /**
@@ -125,6 +146,42 @@ public final class ChatComposer {
         final modelGroup group = currentGroup.get();
         setSilently(drafts.draftOf(group != null ? group.getIdGroup() : null));
         applyRestriction(group);
+        showPending();
+    }
+
+    /** Shows how many texts of the group shown still wait to be recorded; hidden when none. */
+    private void showPending() {
+        final Context ctx = context;
+        final modelGroup group = currentGroup.get();
+        final int count = ctx != null && group != null ? outbox.pending(group.getIdGroup()) : 0;
+        if (count == 0) {
+            pendingStrip.setVisibility(View.GONE);
+            return;
+        }
+        pendingStrip.setText(ctx.getResources().getQuantityString(R.plurals.outbox_pending, count, count));
+        pendingStrip.setVisibility(View.VISIBLE);
+    }
+
+    /** The texts waiting in the group shown, to send again now or to give up. */
+    private void askAboutPending() {
+        final Context ctx = context;
+        final modelGroup group = currentGroup.get();
+        if (ctx == null || group == null || group.getIdGroup() == null) return;
+        final String idGroup = group.getIdGroup();
+        final java.util.List<String> words = outbox.pendingWords(idGroup);
+        if (words.isEmpty()) return;
+        final StringBuilder list = new StringBuilder();
+        for (String text : words) {
+            if (list.length() > 0) list.append("\n\n");
+            list.append("« ").append(text.length() > 120 ? text.substring(0, 120) + "…" : text).append(" »");
+        }
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
+                .setTitle(ctx.getResources().getQuantityString(R.plurals.outbox_pending, words.size(), words.size()))
+                .setMessage(ctx.getString(R.string.outbox_dialog_help) + "\n\n" + list)
+                .setPositiveButton(R.string.outbox_retry, (dialog, which) -> outbox.retry(idGroup))
+                .setNegativeButton(R.string.outbox_discard, (dialog, which) -> outbox.discard(idGroup))
+                .setNeutralButton(R.string.outbox_close, null)
+                .show();
     }
 
     /**
@@ -166,6 +223,8 @@ public final class ChatComposer {
     public void release() {
         input.removeTextChangedListener(textWatcher);
         sendButton.setOnClickListener(null);
+        pendingStrip.setOnClickListener(null);
+        outbox.removeListener(outboxListener);
         context = null;
     }
 
@@ -250,17 +309,15 @@ public final class ChatComposer {
             return;
         }
         final String idUser = fonctionUserPreferences.getIdUserCurrent();
-        listener.recordText(idGroup, idUser, idMessage, text);
-
-        final modelMessageGroup message = new modelMessageGroup();
-        message.setIdGroup(idGroup);
-        message.setIdMessage(idMessage);
-        message.setIdUser(idUser);
-        message.setDate(System.currentTimeMillis());
-        message.setMessage(text);
-        message.setKeyMessage(key.getMessageKey());
+        if (idUser == null) return;
+        final long date = System.currentTimeMillis();
         clearInput();
-        webSocketHiF.sendMsgMessage(message);
+        // Relayed now to the members connected, unless an older text of the group still waits: then it is relayed
+        // after that one, once recorded, and the members see the texts in the order they were written.
+        final boolean relayed = outbox.pending(idGroup) == 0 && key.getMessageKey() != null
+                && webSocketHiF.sendMsgMessage(AppOutbox.message(idGroup, idUser, idMessage, text, date, key.getMessageKey()));
+        // the offline send queue records it, now or as soon as HiF can (T8 beta55): a cut no longer loses it
+        outbox.send(new PendingText(idGroup, idUser, idMessage, text, date, relayed));
         presence.reset();
     }
 

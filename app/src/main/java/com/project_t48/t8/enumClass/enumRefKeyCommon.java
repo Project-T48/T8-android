@@ -109,7 +109,12 @@ public enum enumRefKeyCommon {
      * Les versions des catalogues (cercles, nouveautés) et de l'application déjà chargées sur cet
      * appareil : elles vont avec les catalogues conservés.
      */
-    versionActualModule(Scope.DEVICE);
+    versionActualModule(Scope.DEVICE),
+    /**
+     * Les textes que HiF n'a pas encore enregistrés (file d'envoi hors ligne, {@code outbox.Outbox}) : des messages
+     * du compte, donc chiffrés et effacés à la déconnexion.
+     */
+    outbox(Scope.SECRET);
 
     /**
      * À quoi appartient ce qu'un fichier contient : c'est ce qui décide s'il survit à une déconnexion.

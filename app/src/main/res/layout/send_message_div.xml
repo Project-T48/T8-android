@@ -6,6 +6,24 @@
     android:layout_height="wrap_content"
     android:padding="4dp">
 
+    <!-- the texts the offline send queue still holds for this group (T8 beta55): tap to send again or give up -->
+    <TextView
+        android:id="@+id/pending_messages"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="4dp"
+        android:background="?attr/selectableItemBackground"
+        android:drawablePadding="6dp"
+        android:gravity="center_vertical"
+        android:minHeight="32dp"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
     <EditText
         android:id="@+id/message_user"
         android:layout_width="0dp"
@@ -21,7 +39,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@+id/send_message"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@+id/pending_messages" />
 
     <ImageButton
         android:id="@+id/send_message"
@@ -30,9 +48,9 @@
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/send_message"
         android:src="@drawable/send"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toBottomOf="@+id/message_user"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/message_user"
         app:tint="@color/tint_send_button" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

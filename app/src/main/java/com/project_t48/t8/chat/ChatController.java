@@ -144,11 +144,6 @@ public class ChatController {
             public void sendAttachments(@NonNull String idMessage) {
                 attachments.send(idMessage);
             }
-
-            @Override
-            public void recordText(@NonNull String idGroup, @NonNull String idUser, @NonNull String idMessage, @NonNull String text) {
-                actions.record(idGroup, idUser, idMessage, text, false, Snackbar.LENGTH_LONG);
-            }
         });
         history = new ChatHistoryLoader(context, session, messagesContainer, this::getCurrentGroup, () -> adapter);
         preview = new MediaPreviewPopup(context);

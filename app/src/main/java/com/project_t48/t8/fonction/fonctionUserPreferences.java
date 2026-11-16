@@ -506,6 +506,20 @@ public class fonctionUserPreferences {
             writeObjectFormatJSON(enumRefKeyCommon.wsCommon, keyGroupUsers, true);
     }
 
+    /** The texts waiting to be recorded by HiF (offline send queue), oldest first; {@code null} without a file. */
+    @androidx.annotation.Nullable
+    @SuppressWarnings("unchecked")
+    public static ArrayList<com.project_t48.t8.outbox.PendingText> getOutbox() {
+        return (ArrayList<com.project_t48.t8.outbox.PendingText>) readObjectFromModel(enumRefKeyCommon.outbox,
+                new TypeToken<ArrayList<com.project_t48.t8.outbox.PendingText>>() {
+                }.getType());
+    }
+
+    /** Writes the waiting texts, encrypted; an empty list removes the file. */
+    public static void setOutbox(@NonNull java.util.List<com.project_t48.t8.outbox.PendingText> texts) {
+        writeObjectFormatJSON(enumRefKeyCommon.outbox, texts.isEmpty() ? null : new ArrayList<>(texts), true);
+    }
+
     @androidx.annotation.Nullable
     public static modelKeyGroupUser getCommonKey(String idGroup) {
         ArrayList<modelKeyGroupUser> oldValue = (ArrayList<modelKeyGroupUser>) readObjectFromModel(enumRefKeyCommon.wsCommon, new TypeToken<ArrayList<modelKeyGroupUser>>() {

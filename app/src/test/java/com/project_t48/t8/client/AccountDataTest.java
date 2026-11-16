@@ -89,7 +89,9 @@ public class AccountDataTest {
                 enumRefKeyCommon.All, enumRefKeyCommon.Public, enumRefKeyCommon.Protected,
                 enumRefKeyCommon.Private, enumRefKeyCommon.groupSuivi, enumRefKeyCommon.groupMessage,
                 enumRefKeyCommon.idUserCurrent, enumRefKeyCommon.requestGroupPrivate,
-                enumRefKeyCommon.RequestPrivateGroup, enumRefKeyCommon.outbox, enumRefKeyCommon.alertInbox), erased);
+                enumRefKeyCommon.RequestPrivateGroup, enumRefKeyCommon.outbox, enumRefKeyCommon.alertInbox,
+                // the instances visited, with the account's points there (T8 beta60)
+                enumRefKeyCommon.instances), erased);
         assertEquals(set(enumRefKeyCommon.news, enumRefKeyCommon.Circle, enumRefKeyCommon.setting,
                 enumRefKeyCommon.idUniqueGenerate, enumRefKeyCommon.versionNewModule,
                 enumRefKeyCommon.idUniqueGenerateToFile, enumRefKeyCommon.versionActualModule,

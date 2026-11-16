@@ -533,6 +533,20 @@ public class fonctionUserPreferences {
         writeObjectFormatJSON(enumRefKeyCommon.outbox, texts.isEmpty() ? null : new ArrayList<>(texts), true);
     }
 
+    /** The instances the account visited; {@code null} without a file. */
+    @androidx.annotation.Nullable
+    @SuppressWarnings("unchecked")
+    public static ArrayList<com.project_t48.t8.identity.KnownInstance> getInstances() {
+        return (ArrayList<com.project_t48.t8.identity.KnownInstance>) readObjectFromModel(enumRefKeyCommon.instances,
+                new TypeToken<ArrayList<com.project_t48.t8.identity.KnownInstance>>() {
+                }.getType());
+    }
+
+    /** Writes the instances visited; an empty list removes the file. */
+    public static void setInstances(@NonNull java.util.List<com.project_t48.t8.identity.KnownInstance> instances) {
+        writeObjectFormatJSON(enumRefKeyCommon.instances, instances.isEmpty() ? null : new ArrayList<>(instances), false);
+    }
+
     /** The Alerts section's file; {@code null} without one. */
     @androidx.annotation.Nullable
     public static com.project_t48.t8.alerts.AlertInbox.Content getAlertInbox() {

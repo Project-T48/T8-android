@@ -46,6 +46,12 @@ public class activityChangeServer extends activityBase {
     private Button login;
     private boolean running = false;
     private boolean arrived = false;
+    /** The instances visited, with the account's points on each. */
+    private LinearLayout instanceRows;
+    private Button refreshAll;
+    /** Why the last visit of a server failed, shown under its row until the next one. */
+    private final java.util.Map<String, String> instanceProblems = new java.util.HashMap<>();
+    private java.util.List<KnownInstance> instances = java.util.List.of();
     /** The visit to another server. */
     private LinearLayout entry;
     private EditText entryAddress;
@@ -61,7 +67,15 @@ public class activityChangeServer extends activityBase {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         final LinearLayout page = SurveyViews.page(this);
-        page.addView(SurveyViews.title(this, getString(R.string.migration_title)));
+        page.addView(SurveyViews.title(this, getString(R.string.instances_title)));
+        page.addView(SurveyViews.text(this, getString(R.string.instances_help)), SurveyViews.wide(this, 4));
+        instanceRows = SurveyViews.column(this);
+        page.addView(instanceRows, SurveyViews.wide(this, 8));
+        refreshAll = SurveyViews.quietButton(this, R.string.instances_refresh_all);
+        refreshAll.setOnClickListener(view -> refreshAll());
+        page.addView(refreshAll, SurveyViews.wide(this, 4));
+
+        page.addView(SurveyViews.title(this, getString(R.string.migration_title)), SurveyViews.wide(this, 20));
         page.addView(SurveyViews.text(this, getString(R.string.migration_help)), SurveyViews.wide(this, 4));
 
         form = SurveyViews.column(this);
@@ -116,6 +130,10 @@ public class activityChangeServer extends activityBase {
                 }
             }
         });
+
+        showInstances();
+        AppMigration.instances(this::showInstances);
+        AppMigration.masterPoints(points -> showInstances());
 
         // a move kept from an earlier attempt: only the last step is left, to that server
         AppMigration.pending(move -> {
@@ -203,8 +221,81 @@ public class activityChangeServer extends activityBase {
                 if (gone()) return;
                 entryStart.setEnabled(true);
                 showEntry(EntryText.visit(StringSource.of(getResources()), visit));
+                AppMigration.instances(activityChangeServer.this::showInstances);
             }
         });
+    }
+
+    // ------------------------------------------------------------------ the instances visited
+
+    private void showInstances(@NonNull java.util.List<KnownInstance> known) {
+        instances = known;
+        showInstances();
+    }
+
+    /** The server this phone is on first, with the points it knows, then each instance visited. */
+    private void showInstances() {
+        if (gone()) return;
+        instanceRows.removeAllViews();
+        final String here = ServerAddress.authority(fonctionUserPreferences.getBaseUrl());
+        instanceRows.addView(SurveyViews.heading(this, getString(R.string.instances_master, here)));
+        instanceRows.addView(SurveyViews.text(this,
+                com.project_t48.t8.fonction.PointsText.format(getResources(), fonctionUserPreferences.getPoints())));
+        if (instances.isEmpty()) {
+            instanceRows.addView(SurveyViews.text(this, getString(R.string.instances_none)), SurveyViews.wide(this, 8));
+        }
+        for (KnownInstance instance : instances) {
+            final String server = instance.server();
+            instanceRows.addView(SurveyViews.heading(this, ServerAddress.authority(server)), SurveyViews.wide(this, 12));
+            final StringBuilder text = new StringBuilder(instance.points() == null
+                    ? getString(R.string.instances_points_unknown)
+                    : com.project_t48.t8.fonction.PointsText.format(getResources(), instance.points().floatValue()));
+            if (instance.circle() != null && !instance.circle().isEmpty()) {
+                text.append('\n').append(getString(R.string.entry_circle, instance.circle()));
+            }
+            text.append('\n').append(getString(R.string.instances_seen, SurveyViews.date(instance.seenAt())));
+            final String problem = instanceProblems.get(server);
+            if (problem != null) text.append('\n').append(problem);
+            instanceRows.addView(SurveyViews.text(this, text.toString()));
+            final LinearLayout actions = new LinearLayout(this);
+            actions.setOrientation(LinearLayout.HORIZONTAL);
+            final Button refresh = SurveyViews.quietButton(this, R.string.instances_refresh);
+            refresh.setOnClickListener(view -> refresh(server));
+            final Button remove = SurveyViews.quietButton(this, R.string.instances_remove);
+            remove.setOnClickListener(view -> AppMigration.forget(server, this::showInstances));
+            actions.addView(refresh);
+            actions.addView(remove);
+            instanceRows.addView(actions);
+        }
+    }
+
+    /** Visits one instance again: its points there are read anew. */
+    private void refresh(@NonNull String server) {
+        AppMigration.enter(server, new EntryFlow.Progress() {
+            @Override
+            public void step(@NonNull EntryFlow.Step step) {
+            }
+
+            @Override
+            public void failed(@NonNull EntryFlow.Step step, @Nullable String reason) {
+                if (gone()) return;
+                instanceProblems.put(server, EntryText.refusal(StringSource.of(getResources()), step, reason));
+                showInstances();
+            }
+
+            @Override
+            public void done(@NonNull EntryFlow.Visit visit) {
+                if (gone()) return;
+                instanceProblems.remove(server);
+                AppMigration.instances(activityChangeServer.this::showInstances);
+            }
+        });
+    }
+
+    /** The points here, then each instance in turn: one server at a time, in order. */
+    private void refreshAll() {
+        AppMigration.masterPoints(points -> showInstances());
+        for (KnownInstance instance : instances) refresh(instance.server());
     }
 
     private void showEntry(@NonNull String text) {

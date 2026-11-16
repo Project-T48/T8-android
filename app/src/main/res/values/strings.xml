@@ -1130,10 +1130,10 @@
     <string name="outbox_refused">Un message en attente a été refusé par le serveur et n’a pas été envoyé.</string>
 
     <!-- change of server (owner, 2026-11-16; HiF IDENTITY.md §5.4) -->
-    <string name="setting_move_account">Changer de serveur</string>
-    <string name="setting_move_account_summary">Déplacer votre compte vers un autre serveur HiF, qui devient son serveur principal</string>
+    <string name="setting_move_account">Instances et changement de serveur</string>
+    <string name="setting_move_account_summary">Vos points sur chaque instance, entrer sur une autre instance, ou déplacer votre compte vers un autre serveur HiF</string>
     <string name="migration_title">Changer de serveur</string>
-    <string name="migration_help">Votre compte part sur le serveur choisi, qui devient son serveur principal : votre identité, vos points et votre cercle le suivent. T8 porte lui-même les documents d’un serveur à l’autre. Le nouveau serveur vous demande un mot de passe à lui. À la fin, ce serveur-ci ferme vos sessions et T8 vous connecte au nouveau.</string>
+    <string name="migration_help">Votre compte part sur le serveur choisi, qui devient son serveur principal : votre identité et votre cercle le suivent ; les points restent propres à chaque serveur. T8 porte lui-même les documents d’un serveur à l’autre. Le nouveau serveur vous demande un mot de passe à lui. À la fin, ce serveur-ci ferme vos sessions et T8 vous connecte au nouveau.</string>
     <string name="migration_address_hint">Adresse du nouveau serveur (https://…)</string>
     <string name="migration_password_hint">Votre mot de passe sur ce serveur</string>
     <string name="migration_new_password_hint">Mot de passe choisi pour le nouveau serveur</string>
@@ -1171,6 +1171,16 @@
     <string name="migration_refused_identity">Un des serveurs n’est pas prêt pour les changements de serveur (adresse publique ou base injoignable).</string>
     <string name="migration_refused_document">Un document du changement a été refusé (%1$s) : recommencez.</string>
     <string name="migration_refused_other">Le changement de serveur a échoué (%1$s).</string>
+    <!-- the instances visited, with the account's points on each (owner, 2026-11-16) -->
+    <string name="instances_title">Mes instances</string>
+    <string name="instances_help">Votre compte est le même partout, mais chaque instance garde ses propres points, ses groupes et ses règles. Les points d’une autre instance sont ceux lus à la dernière visite.</string>
+    <string name="instances_master">%1$s — serveur principal</string>
+    <string name="instances_points_unknown">Points illisibles à la dernière visite.</string>
+    <string name="instances_seen">Dernière visite : %1$s</string>
+    <string name="instances_refresh">Actualiser</string>
+    <string name="instances_remove">Retirer</string>
+    <string name="instances_refresh_all">Tout actualiser</string>
+    <string name="instances_none">Aucune autre instance visitée : entrez sur un autre serveur plus bas.</string>
     <!-- entering another server from T8 (HiF IDENTITY.md §5.2; owner, 2026-11-16): a visit, nothing left open -->
     <string name="entry_title">Entrer sur un autre serveur</string>
     <string name="entry_help">Votre compte reste sur ce serveur. T8 demande un ticket à votre serveur principal, entre sur l’autre serveur, lit ce qu’il sait de vous (vos points là-bas, le cercle reçu, votre serveur principal), puis referme : rien ne reste ouvert.</string>

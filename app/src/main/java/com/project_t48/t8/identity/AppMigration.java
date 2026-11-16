@@ -53,10 +53,81 @@ public final class AppMigration {
         WORKER.execute(() -> flow().run(server, password, newPassword, onMain(progress)));
     }
 
-    /** Visits the secondary {@code server}; {@code progress} is called on the main thread. */
+    /**
+     * Visits the secondary {@code server}; {@code progress} is called on the main thread. What the visit read is kept
+     * in the list of instances first. Several visits asked at once run one after the other, in order.
+     */
     public static void enter(@NonNull String server, @NonNull EntryFlow.Progress progress) {
+        final EntryFlow.Progress shown = onMain(progress);
         WORKER.execute(() -> new EntryFlow(new EntryMaster(), AppMigration::secondary, ServerAddress::authority)
-                .run(server, onMain(progress)));
+                .run(server, new EntryFlow.Progress() {
+                    @Override
+                    public void step(@NonNull EntryFlow.Step step) {
+                        shown.step(step);
+                    }
+
+                    @Override
+                    public void failed(@NonNull EntryFlow.Step step, @Nullable String reason) {
+                        shown.failed(step, reason);
+                    }
+
+                    @Override
+                    public void done(@NonNull EntryFlow.Visit visit) {
+                        book().record(KnownInstance.of(visit, System.currentTimeMillis()));
+                        shown.done(visit);
+                    }
+                }));
+    }
+
+    /** The instances visited, read off the main thread, given on the main thread. */
+    public static void instances(@NonNull java.util.function.Consumer<List<KnownInstance>> answer) {
+        WORKER.execute(() -> {
+            final List<KnownInstance> instances = book().list();
+            T8Context.getHandler().post(() -> answer.accept(instances));
+        });
+    }
+
+    /** Forgets an instance of the list, then gives the list left. */
+    public static void forget(@NonNull String server, @NonNull java.util.function.Consumer<List<KnownInstance>> answer) {
+        WORKER.execute(() -> {
+            book().remove(server);
+            final List<KnownInstance> instances = book().list();
+            T8Context.getHandler().post(() -> answer.accept(instances));
+        });
+    }
+
+    /**
+     * The account's points on the server this phone is on, read again ({@code null} when HiF does not answer: the
+     * screen keeps those it knows); given on the main thread.
+     */
+    public static void masterPoints(@NonNull java.util.function.Consumer<Double> answer) {
+        WORKER.execute(() -> {
+            final String idUser = fonctionUserPreferences.getIdUserCurrent();
+            Double read = null;
+            if (idUser != null && !idUser.isEmpty()) {
+                final result<Double> points = t8Client.get(T8Context.getAppContext()).users().points(idUser);
+                read = points.successful() ? points.value() : null;
+            }
+            final Double shown = read;
+            if (shown != null) fonctionUserPreferences.setPoints(shown.floatValue());
+            T8Context.getHandler().post(() -> answer.accept(shown));
+        });
+    }
+
+    @NonNull
+    private static InstanceBook book() {
+        return new InstanceBook(new InstanceBook.Store() {
+            @Nullable
+            @Override
+            public List<KnownInstance> load() {
+                return fonctionUserPreferences.getInstances();
+            }
+
+            @Override
+            public void save(@NonNull List<KnownInstance> instances) {
+                fonctionUserPreferences.setInstances(instances);
+            }
+        }, ServerAddress::authority);
     }
 
     /** Finishes a move kept from an earlier attempt, if any; {@code progress} is called on the main thread. */

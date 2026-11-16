@@ -35,6 +35,13 @@
 -keep class com.project_t48.t8.enumClass.** { *; }
 # the points of the map travel in an intent as JSON (Gson)
 -keep class com.project_t48.t8.map.MapPoint { *; }
+# files kept on the device as JSON (Gson) outside the model package: the move left to finish, the offline
+# queue, the Alerts section and the instances visited (T8 beta55..60)
+-keep class com.project_t48.t8.identity.PendingMove { *; }
+-keep class com.project_t48.t8.identity.KnownInstance { *; }
+-keep class com.project_t48.t8.outbox.PendingText { *; }
+-keep class com.project_t48.t8.alerts.AlertInbox$Content { *; }
+-keep class com.project_t48.t8.alerts.InboxAlert { *; }
 
 # modèles et énumérations de T6, partagés avec le serveur
 -keep class com.projectt48.T6.** { *; }

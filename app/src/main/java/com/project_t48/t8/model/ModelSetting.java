@@ -26,6 +26,11 @@ public class ModelSetting {
     private boolean startWebSocket = true;
     /** Recevoir les alertes faibles (changements de cercle des autres...) ; les fortes arrivent toujours. */
     private boolean weakAlerts = true;
+    /**
+     * Shake to report a problem; {@code null} until the person chooses (absent from the JSON then): the default of
+     * the build, {@link #SHAKE_REPORT_BY_DEFAULT}.
+     */
+    private Boolean shakeReport;
     @SerializedName("Son")
     private boolean son = true;
     private boolean notificationExterne = false;
@@ -188,6 +193,17 @@ public class ModelSetting {
 
     public boolean isWeakAlerts() {
         return weakAlerts;
+    }
+
+    /** On in debug builds (the test devices), off in release builds, until the person chooses. */
+    public static final boolean SHAKE_REPORT_BY_DEFAULT = com.project_t48.t8.BuildConfig.DEBUG;
+
+    public boolean isShakeReport() {
+        return shakeReport == null ? SHAKE_REPORT_BY_DEFAULT : shakeReport;
+    }
+
+    public void setShakeReport(boolean shakeReport) {
+        this.shakeReport = shakeReport;
     }
 
     public void setWeakAlerts(boolean weakAlerts) {

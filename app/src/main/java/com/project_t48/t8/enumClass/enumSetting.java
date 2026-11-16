@@ -48,6 +48,10 @@ public enum enumSetting {
      * Recevoir les alertes faibles du canal des alertes : {@code ModelSetting.weakAlerts}. Les fortes arrivent toujours.
      */
     weakAlerts,
+    /**
+     * « Secouer pour signaler un problème » : {@code ModelSetting.shakeReport}; on by default in debug builds only.
+     */
+    shakeReport,
 
     /**
      * Le serveur appelé : {@code ModelSetting.urlBase}.

@@ -1037,6 +1037,12 @@ public class fonctionUserPreferences {
         return ModelSetting.themeChoiceOf(setting);
     }
 
+    /** Shake to report a problem; the build's default without a readable setting. */
+    public static boolean isShakeReport() {
+        final ModelSetting setting = readSettingCached();
+        return setting == null ? ModelSetting.SHAKE_REPORT_BY_DEFAULT : setting.isShakeReport();
+    }
+
     /** Recevoir les alertes faibles ; oui sans réglage lisible. */
     public static boolean isWeakAlerts() {
         final ModelSetting setting = readSettingCached();

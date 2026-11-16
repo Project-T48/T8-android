@@ -52,6 +52,8 @@ public final class SettingsDataStore extends PreferenceDataStore {
     public static final String AUTO_START_WEB_SOCKET = "setting_auto_start_web_socket";
     /** Recevoir les alertes faibles (booléen, {@link enumSetting#weakAlerts}). */
     public static final String WEAK_ALERTS = "setting_weak_alerts";
+    /** Secouer pour signaler un problème (booléen, {@link enumSetting#shakeReport}). */
+    public static final String SHAKE_REPORT = "setting_shake_report";
     /** Le temps dynamique (booléen, {@link enumSetting#autoTime}). */
     public static final String AUTO_TIME = "setting_auto_time";
     /** La taille d'importation (entier, {@link enumSetting#sizeImport}). */
@@ -77,6 +79,7 @@ public final class SettingsDataStore extends PreferenceDataStore {
         BOOLEANS.put(COMPRESS_IMAGE, enumSetting.compressImage);
         BOOLEANS.put(AUTO_START_WEB_SOCKET, enumSetting.startAutoWebSocket);
         BOOLEANS.put(WEAK_ALERTS, enumSetting.weakAlerts);
+        BOOLEANS.put(SHAKE_REPORT, enumSetting.shakeReport);
         BOOLEANS.put(AUTO_TIME, enumSetting.autoTime);
         BOOLEANS.put(RESELECT, enumSetting.reselect);
         INTS.put(ACCENT_COLOR, enumSetting.colorTheme);
@@ -253,6 +256,8 @@ public final class SettingsDataStore extends PreferenceDataStore {
                     return fonctionUserPreferences.isStartWebSocket();
                 case weakAlerts:
                     return fonctionUserPreferences.isWeakAlerts();
+                case shakeReport:
+                    return fonctionUserPreferences.isShakeReport();
                 case autoTime:
                     return fonctionUserPreferences.getAutoTime();
                 case reselect:

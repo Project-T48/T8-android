@@ -80,6 +80,19 @@
         <activity
             android:name=".groupsearch.activityGroupSearch"
             android:exported="false" />
+        <!-- « Signaler un problème » and the files it shares (owner, 2026-11-16) -->
+        <activity
+            android:name=".report.activityBugReport"
+            android:exported="false" />
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.reports"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/report_paths" />
+        </provider>
         <!-- events of a group: list, creation, one event -->
         <activity
             android:name=".event.activityEvents"

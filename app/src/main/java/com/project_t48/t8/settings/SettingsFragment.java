@@ -56,6 +56,17 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         bindServer();
         bindWeakAlerts();
         bindCity();
+        bindReport();
+    }
+
+    /** « Signaler un problème » (owner, 2026-11-16): the report without a screenshot; a shake joins one. */
+    private void bindReport() {
+        final Preference report = findPreference("setting_report_problem");
+        if (report == null) return;
+        report.setOnPreferenceClickListener(clicked -> {
+            startActivity(com.project_t48.t8.report.activityBugReport.intent(requireContext(), null));
+            return true;
+        });
     }
 
     // ------------------------------------------------------------------ the city (HiF CARTE.md §3.1)

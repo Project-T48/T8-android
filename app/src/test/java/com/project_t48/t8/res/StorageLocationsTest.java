@@ -34,8 +34,10 @@ public class StorageLocationsTest {
             // logout by MeshHost.stop and AccountDataPurge (owner, 2026-11-15)
             "getFilesDir()", Set.of("fonctionUserPreferences.java", "AccountDataPurge.java", "AccountData.java",
                     "MeshHost.java"),
-            // fonctionUser.ResizeImage : images réduites avant le dépôt ; AccountDataPurge : l'effacement
-            "getCacheDir()", Set.of("fonctionUser.java", "AccountDataPurge.java", "AccountData.java"),
+            // fonctionUser.ResizeImage : images réduites avant le dépôt ; AccountDataPurge : l'effacement ;
+            // ReportFiles : the problem reports (screenshots, logs), erased at logout (AccountData.CACHE_FOLDERS)
+            "getCacheDir()", Set.of("fonctionUser.java", "AccountDataPurge.java", "AccountData.java",
+                    "ReportFiles.java"),
             // serviceUploadFile : les commandes de dépôt, que la déconnexion supprime
             "getNoBackupFilesDir()", Set.of("serviceUploadFile.java"),
             // sessionStorageAndroid : les jetons de T7 (chiffrés) ; activityPermission : « notifications

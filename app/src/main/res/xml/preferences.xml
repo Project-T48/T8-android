@@ -103,4 +103,20 @@
 
     </PreferenceCategory>
 
+    <!-- problem reports (owner, 2026-11-16): shared by hand through Android's share sheet, nothing sent by T8 -->
+    <PreferenceCategory app:title="@string/setting_title_help">
+
+        <Preference
+            android:persistent="false"
+            app:key="setting_report_problem"
+            app:summary="@string/setting_report_problem_summary"
+            app:title="@string/setting_report_problem" />
+
+        <SwitchPreferenceCompat
+            app:key="setting_shake_report"
+            app:summary="@string/setting_shake_report_summary"
+            app:title="@string/setting_shake_report" />
+
+    </PreferenceCategory>
+
 </PreferenceScreen>

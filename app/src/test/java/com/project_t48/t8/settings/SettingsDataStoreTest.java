@@ -51,6 +51,7 @@ public class SettingsDataStoreTest {
                 {SettingsDataStore.COMPRESS_IMAGE, "CompressImage"},
                 {SettingsDataStore.AUTO_START_WEB_SOCKET, "startWebSocket"},
                 {SettingsDataStore.WEAK_ALERTS, "weakAlerts"},
+                {SettingsDataStore.SHAKE_REPORT, "shakeReport"},
                 {SettingsDataStore.AUTO_TIME, "autoTime"},
                 {SettingsDataStore.RESELECT, "Reselect"},
         };
@@ -172,8 +173,8 @@ public class SettingsDataStoreTest {
     }
 
     @Test
-    public void lesOnzeReglagesDeLEcranOntChacunUneCleDifferente() {
-        assertEquals(12, SettingsDataStore.keys().size());
+    public void lesReglagesDeLEcranOntChacunUneCleDifferente() {
+        assertEquals(13, SettingsDataStore.keys().size());
     }
 
     @Test
@@ -241,12 +242,15 @@ public class SettingsDataStoreTest {
      * Le fichier a changé à la seule clé donnée.
      */
     private static void assertChangedOnly(JsonObject before, JsonObject after, String fileKey) {
-        assertEquals(before.keySet(), after.keySet());
-        for (String key : before.keySet()) {
+        // a setting kept null until chosen (shakeReport) is absent before its first change
+        final java.util.Set<String> expected = new java.util.TreeSet<>(before.keySet());
+        expected.add(fileKey);
+        assertEquals(expected, new java.util.TreeSet<>(after.keySet()));
+        for (String key : after.keySet()) {
             final JsonElement was = before.get(key);
             final JsonElement is = after.get(key);
             if (key.equals(fileKey)) {
-                assertFalse(key + " aurait dû changer", was.equals(is));
+                assertFalse(key + " aurait dû changer", is.equals(was));
             } else {
                 assertEquals(key + " ne devait pas changer", was, is);
             }

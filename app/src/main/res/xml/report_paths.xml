@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the files a problem report shares (report/ReportFiles: the "reports" folder of the cache) -->
+<paths>
+    <cache-path
+        name="reports"
+        path="reports/" />
+</paths>

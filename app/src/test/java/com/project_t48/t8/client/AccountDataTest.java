@@ -113,7 +113,7 @@ public class AccountDataTest {
     @Test
     public void theFoldersOfTheAccountAreTheKnownOnes() {
         assertEquals(Arrays.asList("T8", "T8_capture"), AccountData.FILES_FOLDERS);
-        assertEquals(Arrays.asList("T8_Resize"), AccountData.CACHE_FOLDERS);
+        assertEquals(Arrays.asList("T8_Resize", "reports"), AccountData.CACHE_FOLDERS);
     }
 
     @Test

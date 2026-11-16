@@ -23,7 +23,8 @@ import java.util.List;
  *       des données d'un compte) ;</li>
  *   <li>les dossiers {@link #FILES_FOLDERS} du stockage privé : médias de groupes d'anciennes versions et
  *       prises de vue en attente d'envoi ;</li>
- *   <li>le dossier {@link #CACHE_FOLDERS} du cache : images réduites pour l'envoi ;</li>
+ *   <li>les dossiers {@link #CACHE_FOLDERS} du cache : images réduites pour l'envoi, rapports de problème
+ *       (captures d'écran et journaux, qui peuvent montrer les messages du compte) ;</li>
  *   <li>les groupes sans serveur (dossiers {@code mesh-…} : chartes, messages, clé d'appareil) : HiF n'en
  *       garde rien, ils sont donc perdus (titulaire, 2026-11-15) ;</li>
  *   <li>le cache disque et le cache mémoire de Glide : avatars, fonds de groupes et médias des
@@ -62,7 +63,8 @@ public final class AccountData {
      * Les dossiers du cache ({@code getCacheDir()}) qui ne servent qu'au compte courant : les images
      * réduites avant leur dépôt.
      */
-    public static final List<String> CACHE_FOLDERS = List.of(fonctionUserPreferences.RESIZE_DIR);
+    public static final List<String> CACHE_FOLDERS = List.of(fonctionUserPreferences.RESIZE_DIR,
+            com.project_t48.t8.report.ReportFiles.FOLDER);
 
     private AccountData() {
     }

@@ -29,6 +29,13 @@ public class EntryTextTest {
     }
 
     @Test
+    public void anotherMajorVersionIsSaidInWordsOnBothServers() {
+        final String text = EntryText.refusal(texts, EntryFlow.Step.TICKET, "incompatible");
+        assertTrue(text, text.contains("version majeure"));
+        assertEquals(text, EntryText.refusal(texts, EntryFlow.Step.ENTER, "entryRefused:INCOMPATIBLE"));
+    }
+
+    @Test
     public void theRefusalsOfTheEntryAreSaidInWords() {
         assertTrue(EntryText.refusal(texts, EntryFlow.Step.ENTER, "entryRefused:EXPIRED").startsWith("Le ticket a expiré"));
         assertEquals("Ce ticket a déjà servi : recommencez.",

@@ -1170,6 +1170,8 @@
     <string name="migration_refused_not_awaited">Le nouveau serveur n’attend plus ce compte. Si le changement a déjà abouti, connectez-vous sur le nouveau serveur.</string>
     <string name="migration_refused_identity">Un des serveurs n’est pas prêt pour les changements de serveur (adresse publique ou base injoignable).</string>
     <string name="migration_refused_document">Un document du changement a été refusé (%1$s) : recommencez.</string>
+    <!-- HiF major versions (owner, 2026-11-16): an identity never moves between two of them -->
+    <string name="migration_refused_incompatible">Ce serveur n’a pas la même version majeure de HiF que le vôtre : votre compte ne peut pas y aller.</string>
     <string name="migration_refused_other">Le changement de serveur a échoué (%1$s).</string>
     <!-- the instances visited, with the account's points on each (owner, 2026-11-16) -->
     <string name="instances_title">Mes instances</string>
@@ -1209,6 +1211,7 @@
     <string name="entry_refused_no_key">Cet autre serveur ne signe pas encore : il ne peut pas recevoir une identité venue d’ailleurs.</string>
     <string name="entry_refused_address">L’adresse publique de l’autre serveur n’est pas valide.</string>
     <string name="entry_refused_identity">Un des serveurs n’est pas prêt pour les identités venues d’ailleurs (adresse publique ou base injoignable).</string>
+    <string name="entry_refused_incompatible">Ce serveur n’a pas la même version majeure de HiF que le vôtre : votre identité n’y est pas partagée.</string>
     <string name="entry_refused_expired">Le ticket a expiré en route (plus d’une minute, ou horloges des serveurs décalées) : recommencez.</string>
     <string name="entry_refused_replayed">Ce ticket a déjà servi : recommencez.</string>
     <string name="entry_refused_audience">Le ticket n’était pas pour ce serveur (son adresse publique a changé) : recommencez.</string>

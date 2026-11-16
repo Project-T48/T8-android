@@ -39,9 +39,13 @@ public final class MigrationText {
     public static String refusal(@NonNull StringSource texts, @NonNull MigrationFlow.Step step, @Nullable String reason) {
         if (reason == null) return texts.string(R.string.migration_refused_other, "?");
         if (reason.startsWith(identity.DOCUMENT_REFUSED)) {
-            return texts.string(R.string.migration_refused_document, reason.substring(identity.DOCUMENT_REFUSED.length()));
+            final String why = reason.substring(identity.DOCUMENT_REFUSED.length());
+            if ("INCOMPATIBLE".equals(why)) return texts.string(R.string.migration_refused_incompatible);
+            return texts.string(R.string.migration_refused_document, why);
         }
         switch (reason) {
+            case "incompatible":
+                return texts.string(R.string.migration_refused_incompatible);
             case "network":
                 return texts.string(R.string.migration_refused_network);
             case "maintenance":

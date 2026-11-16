@@ -47,6 +47,8 @@ public final class EntryText {
                     return texts.string(R.string.entry_refused_replayed);
                 case "AUDIENCE":
                     return texts.string(R.string.entry_refused_audience);
+                case "INCOMPATIBLE":
+                    return texts.string(R.string.entry_refused_incompatible);
                 default:
                     return texts.string(R.string.entry_refused_document, why);
             }
@@ -72,6 +74,8 @@ public final class EntryText {
                 return texts.string(R.string.entry_refused_no_key);
             case "aud":
                 return texts.string(R.string.entry_refused_address);
+            case "incompatible":
+                return texts.string(R.string.entry_refused_incompatible);
             case "identity":
                 return texts.string(R.string.entry_refused_identity);
             default:

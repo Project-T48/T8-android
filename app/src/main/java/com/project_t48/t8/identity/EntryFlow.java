@@ -43,7 +43,11 @@ public final class EntryFlow {
     public interface Master {
         result<identityHeld> held();
 
-        result<List<String>> ticket(String aud);
+        /**
+         * @param major the major version of the other server, read on its card: the master never shares the identity
+         *              with another major version (owner, 2026-11-16)
+         */
+        result<List<String>> ticket(String aud, int major);
 
         /** The address of this server, to refuse a visit to itself. */
         @NonNull
@@ -128,7 +132,7 @@ public final class EntryFlow {
         }
 
         progress.step(Step.TICKET);
-        final result<List<String>> bundle = master.ticket(origin);
+        final result<List<String>> bundle = master.ticket(origin, card.value().major());
         if (!succeeded(bundle)) {
             progress.failed(Step.TICKET, bundle.reason());
             return;

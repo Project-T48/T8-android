@@ -34,6 +34,7 @@ public class EntryFlowTest {
     private String failReason;
     private serverCard card;
     private String ticketAud;
+    private int ticketMajor = -1;
     private String secondaryAsked;
     private EntryFlow.Step failedStep;
     private String failedReason;
@@ -43,7 +44,7 @@ public class EntryFlowTest {
     @Before
     public void build() {
         failAt = null;
-        card = new serverCard("hif-b", "https://b.exemple.org", "ABCDEFGH12345678");
+        card = new serverCard("hif-b", "https://b.exemple.org", "ABCDEFGH12345678", 2);
         final EntryFlow.Master master = new EntryFlow.Master() {
             @Override
             public result<identityHeld> held() {
@@ -51,8 +52,9 @@ public class EntryFlowTest {
             }
 
             @Override
-            public result<List<String>> ticket(String aud) {
+            public result<List<String>> ticket(String aud, int major) {
                 ticketAud = aud;
+                ticketMajor = major;
                 return answer("A:ticket", List.of("chain", "card", "ticket"));
             }
 
@@ -124,6 +126,7 @@ public class EntryFlowTest {
         assertEquals(SECONDARY, secondaryAsked);
         // the ticket names the address the other server gives itself
         assertEquals("https://b.exemple.org", ticketAud);
+        assertEquals("the master is told the other server's major version", 2, ticketMajor);
         assertNotNull(visit);
         assertEquals("https://b.exemple.org", visit.server());
         assertEquals("ABCD EFGH 1234 5678", visit.fingerprint());

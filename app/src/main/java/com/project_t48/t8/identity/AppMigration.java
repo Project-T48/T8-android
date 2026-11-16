@@ -291,8 +291,8 @@ public final class AppMigration {
         }
 
         @Override
-        public result<List<String>> ticket(String aud) {
-            return calls().ticket(aud);
+        public result<List<String>> ticket(String aud, int major) {
+            return calls().ticket(aud, major);
         }
 
         @NonNull

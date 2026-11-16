@@ -27,6 +27,14 @@ public class MigrationTextTest {
     }
 
     @Test
+    public void anotherMajorVersionIsSaidInWordsOnBothServers() {
+        final String text = MigrationText.refusal(texts, MigrationFlow.Step.EXPORT, "incompatible");
+        assertTrue(text, text.contains("version majeure"));
+        assertEquals(text, MigrationText.refusal(texts, MigrationFlow.Step.RECEIPT,
+                com.projectt48.T7.api.identity.DOCUMENT_REFUSED + "INCOMPATIBLE"));
+    }
+
+    @Test
     public void anArrivalNoLongerAwaitedSaysTheChangeMayHaveSucceeded() {
         assertTrue(MigrationText.refusal(texts, MigrationFlow.Step.COMPLETE, "none").contains("déjà abouti"));
         assertTrue(MigrationText.refusal(texts, MigrationFlow.Step.MOVE, "none").contains("recommencez"));

@@ -67,6 +67,11 @@ public final class ServerContext extends ContextWrapper {
         Context current = context;
         while (current instanceof ContextWrapper) {
             if (current instanceof ServerContext pane) return pane;
+            // a screen opened for a favourite (a survey, an event, a search result of that server)
+            if (current instanceof ServerScreen screen) {
+                final ServerContext held = screen.serverContext();
+                if (held != null) return held;
+            }
             final Context base = ((ContextWrapper) current).getBaseContext();
             if (base == current) break;
             current = base;

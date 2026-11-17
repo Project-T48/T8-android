@@ -29,7 +29,6 @@ import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.client.t8Call;
-import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.PointsText;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
@@ -90,7 +89,7 @@ public class activityEventCreate extends activityBase {
 
     @NonNull
     public static Intent intent(@NonNull Context context, @NonNull String idGroup) {
-        return new Intent(context, activityEventCreate.class).putExtra(EXTRA_GROUP, idGroup);
+        return com.project_t48.t8.chat.ChatServers.tag(new Intent(context, activityEventCreate.class).putExtra(EXTRA_GROUP, idGroup), context);
     }
 
     @Override
@@ -271,8 +270,7 @@ public class activityEventCreate extends activityBase {
     /** The open surveys of the group, one to choose. */
     private void loadSurveys() {
         surveysState.setText(R.string.event_private_survey_loading);
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
-        t8Call.run(() -> t8Client.get(this).surveys().ofGroup(idUser, idGroup), new t8Call.onResult<>() {
+        server().callAs((client, me) -> client.surveys().ofGroup(me, idGroup), new t8Call.onResult<>() {
             @Override
             public void onSuccess(List<modelSurvey> found) {
                 if (isFinishing() || isDestroyed()) return;
@@ -334,8 +332,7 @@ public class activityEventCreate extends activityBase {
         event.setPlaceVisible(placeVisible.isChecked());
 
         send.setEnabled(false);
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
-        t8Call.run(() -> t8Client.get(this).events().create(idUser, idGroup, event, kind, value), new t8Call.onResult<>() {
+        server().callAs((client, me) -> client.events().create(me, idGroup, event, kind, value), new t8Call.onResult<>() {
             @Override
             public void onSuccess(String idEvent) {
                 if (isFinishing() || isDestroyed()) return;

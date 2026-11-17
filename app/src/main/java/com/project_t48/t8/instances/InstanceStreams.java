@@ -234,6 +234,15 @@ public final class InstanceStreams {
         return entry.client().stream().send(enumWs.notificationMessageWs, message, null);
     }
 
+    /** Announces groups on that favourite's stream, as « inviter » does on the main server's; {@code false} without it. */
+    public static boolean announce(@NonNull String server, @NonNull List<modelGroup> groups) {
+        final Live live = WANTED.get(InstanceKey.server(server));
+        final AppInstances.Entry entry = AppInstances.existing(server);
+        final modelKeyPrivateUser keys = live == null ? null : live.keys;
+        if (entry == null || keys == null || keys.getKeyGroup() == null) return false;
+        return entry.client().stream().send(enumWs.registeredGroupsAndKeysWs, new ArrayList<>(groups), keys.getKeyGroup());
+    }
+
     /** Does the account follow {@code idGroup} on that favourite (connected by its stream)? */
     public static boolean follows(@NonNull String server, @Nullable String idGroup) {
         final Live live = WANTED.get(InstanceKey.server(server));
@@ -524,8 +533,28 @@ public final class InstanceStreams {
         if (keys == null || entry == null || keys.getKeyGroup() == null) return;
         final result<followedGroups> followed = entry.link().call(idUser -> entry.client().groups().followedBy(idUser));
         if (!followed.successful() || followed.value() == null) return;
+        send(live, followed.value().groups());
+    }
+
+    /**
+     * Connects on {@code server}'s stream the followed groups it has not connected yet: one accepted since the stream
+     * opened (HiF DISCUSSION.md, one path for every server: the main server connects them at startup).
+     */
+    static void connectFollowed(@NonNull String server, @NonNull List<modelGroup> followed) {
+        final List<modelGroup> copy = new ArrayList<>(followed);
+        AppInstances.worker().execute(() -> {
+            final Live live = WANTED.get(InstanceKey.server(server));
+            if (live != null) send(live, copy);
+        });
+    }
+
+    /** Sends the groups of {@code followed} the stream has not connected yet, with the keys of the account there. */
+    private static void send(@NonNull Live live, @Nullable List<modelGroup> followed) {
+        final modelKeyPrivateUser keys = live.keys;
+        final AppInstances.Entry entry = AppInstances.existing(live.server);
+        if (keys == null || entry == null || keys.getKeyGroup() == null || followed == null) return;
         final ArrayList<modelGroup> toRegister = new ArrayList<>();
-        for (modelGroup group : followed.value().groups()) {
+        for (modelGroup group : followed) {
             if (group == null || group.getIdGroup() == null) continue;
             if (group.getName() != null) live.groupNames.put(group.getIdGroup(), group.getName());
             if (!live.connected.contains(group.getIdGroup())) toRegister.add(group);

@@ -13,6 +13,7 @@ import com.projectt48.T7.records.result;
 
 import java.io.File;
 import java.util.List;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -41,6 +42,16 @@ public interface ChatServer {
 
     /** Runs a call to that server off the main thread; {@code answer} is called on the main thread. */
     <T> void call(@NonNull Function<clientT7, result<T>> call, @NonNull t8Call.onResult<T> answer);
+
+    /**
+     * Runs a call that names the account, off the main thread: {@code call} gets that server's client and the
+     * account's id there (each server knows the account by an id of its own); {@code answer} is called on the main
+     * thread. Every screen asks every server this way (HiF DISCUSSION.md, one path for every server).
+     */
+    <T> void callAs(@NonNull BiFunction<clientT7, String, result<T>> call, @NonNull t8Call.onResult<T> answer);
+
+    /** Announces groups on its stream (« inviter » on a group's card); {@code false} when no stream is open there. */
+    boolean announceGroups(@NonNull List<com.projectt48.T6.model.modelGroup> groups);
 
     /** Its offline send queue: a text waits there until that server records it. */
     @NonNull

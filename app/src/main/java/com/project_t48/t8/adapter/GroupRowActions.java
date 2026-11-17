@@ -140,7 +140,7 @@ public final class GroupRowActions {
     /** The context of a group's dialogs: the activity, wrapped for a favourite's group so that they act on it. */
     @NonNull
     private android.content.Context contextFor(@NonNull String server) {
-        return server.isEmpty() ? activity : com.project_t48.t8.instances.InstanceSessions.context(activity, server);
+        return com.project_t48.t8.chat.ChatServers.context(activity, com.project_t48.t8.chat.ChatServers.of(server));
     }
 
     /**
@@ -183,8 +183,16 @@ public final class GroupRowActions {
                        @NonNull enumRefActionGroupSuivi action,
                        @NonNull fonctionDisposeProgressButton progress, int position,
                        @NonNull Consumer<modelRequestGroup> onAnswered) {
+        answer(group, requester, action, progress, position, onAnswered, "");
+    }
+
+    /** The same for a request to a group of {@code server}: answered there, with the account's id there. */
+    public void answer(@NonNull modelGroup group, @NonNull modelUserWs requester,
+                       @NonNull enumRefActionGroupSuivi action,
+                       @NonNull fonctionDisposeProgressButton progress, int position,
+                       @NonNull Consumer<modelRequestGroup> onAnswered, @NonNull String server) {
         progress.right();
-        new fonctionActionGroupSuivi(activity, requester.getIdUser(), System.currentTimeMillis(), group,
+        new fonctionActionGroupSuivi(contextFor(server), requester.getIdUser(), System.currentTimeMillis(), group,
                 action, null, progress, position, onAnswered).send();
     }
 }

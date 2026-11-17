@@ -5,11 +5,20 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 
 import com.project_t48.t8.R;
+import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.enums.enumTypeGroup;
+import com.projectt48.T6.model.modelCity;
 import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T6.model.modelRequestGroup;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -104,5 +113,64 @@ public final class GroupSearchRules {
             if (group.getIdUser() != null && !group.getIdUser().isEmpty()) creators.add(group.getIdUser());
         }
         return creators;
+    }
+
+    /** What one server answered a search: the groups found, and which of them the account follows or asked for there. */
+    public record Found(@NonNull List<modelGroup> groups, @NonNull Set<String> followed, @NonNull Set<String> known) {
+    }
+
+    /**
+     * One server's answer (HiF DISCUSSION.md, one path for every server): the groups found, and the account's own ties
+     * there ({@code followedBy}, whose ties of other accounts are the requests to the account's groups): followed when
+     * its tie says « suivi », known when it has any tie (a request, a refusal, a ban).
+     */
+    @NonNull
+    public static Found found(@Nullable List<modelGroup> groups, @Nullable String idUser,
+                              @Nullable List<modelRequestGroup> ties) {
+        final List<modelGroup> shown = new ArrayList<>();
+        if (groups != null) for (modelGroup group : groups) if (group != null) shown.add(group);
+        final Set<String> followed = new LinkedHashSet<>();
+        final Set<String> known = new LinkedHashSet<>();
+        if (ties != null && idUser != null) {
+            for (modelRequestGroup tie : ties) {
+                if (tie == null || tie.getIdGroup() == null || !idUser.equals(tie.getIdUserRequest())) continue;
+                known.add(tie.getIdGroup());
+                if (tie.getRefActionGroupSuivi() == enumRefActionGroupSuivi.suivi) followed.add(tie.getIdGroup());
+            }
+        }
+        return new Found(Collections.unmodifiableList(shown), Collections.unmodifiableSet(followed),
+                Collections.unmodifiableSet(known));
+    }
+
+    /**
+     * The cities of every server searched, one line per city (its groups added up, the same city written in another
+     * case is the same), the most groups first.
+     */
+    @NonNull
+    public static List<modelCity> mergeCities(@NonNull List<List<modelCity>> perServer) {
+        final Map<String, modelCity> merged = new LinkedHashMap<>();
+        for (List<modelCity> cities : perServer) {
+            if (cities == null) continue;
+            for (modelCity city : cities) {
+                if (city == null || city.getCity() == null || city.getCity().isBlank()) continue;
+                final String key = city.getCity().strip().toLowerCase(Locale.ROOT) + '\n'
+                        + (city.getCountry() == null ? "" : city.getCountry().strip().toLowerCase(Locale.ROOT));
+                final modelCity known = merged.get(key);
+                if (known == null) {
+                    final modelCity copy = new modelCity();
+                    copy.setCity(city.getCity());
+                    copy.setCountry(city.getCountry());
+                    copy.setLatitude(city.getLatitude());
+                    copy.setLongitude(city.getLongitude());
+                    copy.setGroups(city.getGroups());
+                    merged.put(key, copy);
+                } else {
+                    known.setGroups(known.getGroups() + city.getGroups());
+                }
+            }
+        }
+        final List<modelCity> sorted = new ArrayList<>(merged.values());
+        sorted.sort(Comparator.comparingInt(modelCity::getGroups).reversed());
+        return sorted;
     }
 }

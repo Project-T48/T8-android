@@ -16,7 +16,6 @@ import com.google.gson.Gson;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.client.t8Call;
-import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.InstanceContents;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
@@ -56,11 +55,12 @@ public class activityEvents extends activityBase {
     /** The screen of this group's events. */
     @NonNull
     public static Intent intent(@NonNull Context context, @NonNull modelGroup group) {
-        return new Intent(context, activityEvents.class)
+        // the server of the screen that opens it (HiF DISCUSSION.md, one path for every server)
+        return com.project_t48.t8.chat.ChatServers.tag(new Intent(context, activityEvents.class)
                 .putExtra(EXTRA_GROUP, group.getIdGroup())
                 .putExtra(EXTRA_NAME, group.getName())
                 .putExtra(EXTRA_ALLOWED, group.allows(enumGroupContent.event))
-                .putExtra(EXTRA_CREATOR, group.getIdUser());
+                .putExtra(EXTRA_CREATOR, group.getIdUser()), context);
     }
 
     @Override
@@ -109,8 +109,7 @@ public class activityEvents extends activityBase {
 
     private void load() {
         progress.setVisibility(View.VISIBLE);
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
-        t8Call.run(() -> t8Client.get(this).events().ofGroup(idUser, idGroup), new t8Call.onResult<>() {
+        server().callAs((client, me) -> client.events().ofGroup(me, idGroup), new t8Call.onResult<>() {
             @Override
             public void onSuccess(List<modelGroupEvent> events) {
                 if (isFinishing() || isDestroyed()) return;
@@ -160,7 +159,7 @@ public class activityEvents extends activityBase {
             card.addView(SurveyViews.text(this, EventTexts.counts(getResources(), event)));
             final int mine = EventRules.stateOf(event);
             if (mine != 0) card.addView(SurveyViews.text(this, getString(mine)));
-            if (event.getIdAuthor().equals(fonctionUserPreferences.getIdUserCurrent()) && !event.getRequested().isEmpty()) {
+            if (event.getIdAuthor().equals(server().idUser()) && !event.getRequested().isEmpty()) {
                 card.addView(SurveyViews.text(this, getResources().getQuantityString(R.plurals.event_requests_waiting,
                         event.getRequested().size(), event.getRequested().size())));
             }

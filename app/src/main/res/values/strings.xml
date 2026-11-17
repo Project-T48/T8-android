@@ -696,6 +696,8 @@
     <string name="group_search_open">Ouvrir</string>
     <string name="group_search_request">Demander l\'accès</string>
     <string name="group_search_pending">Demande d\'accès en attente.</string>
+    <string name="group_search_main_server">Serveur principal</string>
+    <string name="group_search_server_failed">%1$s : %2$s</string>
     <string name="group_search_sheet_unavailable">La fiche du groupe n\'est pas encore arrivée : réessayez dans un instant.</string>
     <string name="survey_list_empty">Aucune enquête dans ce groupe pour l\'instant.</string>
     <string name="survey_state_open">Ouverte jusqu\'au %1$s</string>

@@ -114,15 +114,18 @@ public final class fonctionActionGroupSuivi {
             return;
         }
 
-        // a favourite's group: its stream connects it and the « Suivi » tab shows it; nothing of the main server's
-        // stream or of the groups kept for it changes
+        // a favourite's group: nothing of the main server's stream or of the groups kept for it changes
         if (!server.address().isEmpty()) {
-            if (refActionGroupSuivi == enumRefActionGroupSuivi.suivi) {
+            // the account itself joined there: its stream connects the group and the « Suivi » tab shows it (an
+            // accepted request is the requester's to connect, on their own stream)
+            if (refActionGroupSuivi == enumRefActionGroupSuivi.suivi && idUserInserted != null
+                    && idUserInserted.equals(idUserRequestOrder)) {
                 fonctionSnackBarService.make(context, context.getString(R.string.group_connect_invit),
                         Snackbar.LENGTH_SHORT).show();
                 com.project_t48.t8.instances.FavouriteGroups.joined(server.address(), group);
             }
-            if (disposeProgressButton != null) disposeProgressButton.GoneAndDisable();
+            // the member sheet and the request row change as for the main server
+            refreshDisplay();
             return;
         }
 
@@ -214,15 +217,27 @@ public final class fonctionActionGroupSuivi {
             }
             adapterInfoUserInGroup.notifyItemChanged(positionItem);
         } else if (onRequestUpdated != null) {
-            final modelRequestGroup requestGroup =
-                    fonctionUserPreferences.getModelRequest(group.getIdGroup(), idUserInserted);
+            // the main server keeps its requests; a favourite's are only in the tab
+            final boolean main = server.address().isEmpty();
+            final modelRequestGroup requestGroup = main
+                    ? fonctionUserPreferences.getModelRequest(group.getIdGroup(), idUserInserted) : answered();
             if (requestGroup != null) {
                 requestGroup.setRefActionGroupSuivi(refActionGroupSuivi);
-                fonctionUserPreferences.updateRequestGroup(requestGroup);
+                if (main) fonctionUserPreferences.updateRequestGroup(requestGroup);
                 onRequestUpdated.accept(requestGroup);
             }
         }
         if (disposeProgressButton != null) disposeProgressButton.GoneAndDisable();
+    }
+
+    /** The request this action answered, as the tab of a favourite's requests knows it (its group and requester). */
+    @NonNull
+    private modelRequestGroup answered() {
+        final modelRequestGroup request = new modelRequestGroup();
+        request.setIdGroup(group.getIdGroup());
+        request.setIdUserRequest(idUserInserted);
+        request.setDateRequest(date);
+        return request;
     }
 
     /**

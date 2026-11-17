@@ -16,7 +16,6 @@ import com.google.gson.Gson;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.client.t8Call;
-import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T6.enums.enumGroupContent;
@@ -47,11 +46,12 @@ public class activitySurveys extends activityBase {
     /** The screen of this group's surveys. */
     @NonNull
     public static Intent intent(@NonNull Context context, @NonNull modelGroup group) {
-        return new Intent(context, activitySurveys.class)
+        // the server of the screen that opens it (HiF DISCUSSION.md, one path for every server)
+        return com.project_t48.t8.chat.ChatServers.tag(new Intent(context, activitySurveys.class)
                 .putExtra(EXTRA_GROUP, group.getIdGroup())
                 .putExtra(EXTRA_NAME, group.getName())
                 .putExtra(EXTRA_CREATOR, group.getIdUser())
-                .putExtra(EXTRA_ALLOWED, group.allows(enumGroupContent.survey));
+                .putExtra(EXTRA_ALLOWED, group.allows(enumGroupContent.survey)), context);
     }
 
     @Override
@@ -97,8 +97,7 @@ public class activitySurveys extends activityBase {
 
     private void load() {
         progress.setVisibility(View.VISIBLE);
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
-        t8Call.run(() -> t8Client.get(this).surveys().ofGroup(idUser, idGroup), new t8Call.onResult<>() {
+        server().callAs((client, me) -> client.surveys().ofGroup(me, idGroup), new t8Call.onResult<>() {
             @Override
             public void onSuccess(List<modelSurvey> surveys) {
                 if (isFinishing() || isDestroyed()) return;

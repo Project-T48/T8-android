@@ -23,7 +23,6 @@ import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.model.modelPublicInfo;
 import com.project_t48.t8.session.ChatSession;
-import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.enums.enumTypeGroup;
 import com.projectt48.T6.model.modelExtraGroupMessage;
@@ -171,33 +170,26 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         views.buttonEventsGroup.setOnClickListener(null);
         views.buttonRemoveGroupCity.setOnClickListener(null);
 
-        // a group of a favourite (its pane, or its row in the tabs): following it or asking to enter it happens on that
-        // server (fonctionActionGroupSuivi); its surveys, events, map and invitation are the main server's, masked
-        final boolean pane = inPane();
-        if (pane) {
-            Views.setVisible(views.buttonSurveysGroup, false);
-            Views.setVisible(views.buttonEventsGroup, false);
-            Views.setVisible(views.buttonRemoveGroupCity, false);
-            com.project_t48.t8.map.MiniMap.show(views.imageGroupCity, views.textGroupCity, null, null);
-        } else {
-            // the surveys (HiF APRES-TESTS.md §2): of a group of the visitor's, or of a public group, which anyone reads
-            final boolean surveys = access.isKnown() || group.getTypeGroup() == enumTypeGroup.Public;
-            Views.setVisible(views.buttonSurveysGroup, surveys);
-            if (surveys) {
-                views.buttonSurveysGroup.setOnClickListener(view ->
-                        context.startActivity(com.project_t48.t8.survey.activitySurveys.intent(context, group)));
-            }
-            // the events (HiF APRES-TESTS.md §1): read by the members of the group
-            Views.setVisible(views.buttonEventsGroup, access.isKnown());
-            if (access.isKnown()) {
-                views.buttonEventsGroup.setOnClickListener(view ->
-                        context.startActivity(com.project_t48.t8.event.activityEvents.intent(context, group)));
-            }
-            bindCity(context, group);
+        // the same card on every server (owner, 2026-11-17: « tous les serveurs utilisent le fonctionnement du
+        // master »): a favourite's group (its pane, its row in the tabs, a search result) is followed, asked for,
+        // surveyed, given events, located and announced on that server, with the account's id there
+        // the surveys (HiF APRES-TESTS.md §2): of a group of the visitor's, or of a public group, which anyone reads
+        final boolean surveys = access.isKnown() || group.getTypeGroup() == enumTypeGroup.Public;
+        Views.setVisible(views.buttonSurveysGroup, surveys);
+        if (surveys) {
+            views.buttonSurveysGroup.setOnClickListener(view ->
+                    context.startActivity(com.project_t48.t8.survey.activitySurveys.intent(context, group)));
         }
+        // the events (HiF APRES-TESTS.md §1): read by the members of the group
+        Views.setVisible(views.buttonEventsGroup, access.isKnown());
+        if (access.isKnown()) {
+            views.buttonEventsGroup.setOnClickListener(view ->
+                    context.startActivity(com.project_t48.t8.event.activityEvents.intent(context, group)));
+        }
+        bindCity(context, group);
 
         Views.setVisible(views.buttonRequestGroup, access.canRequest());
-        Views.setVisible(views.buttonInvitGroup, access.canInvite() && !pane);
+        Views.setVisible(views.buttonInvitGroup, access.canInvite());
         Views.setVisible(views.favgroup, access.showsFavorite());
         // vert tant que le groupe n'est pas suivi ; la couleur est celle du sélecteur du layout (AD-115)
         views.favgroup.setActivated(access.isMarked());
@@ -217,7 +209,7 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
                 actionOf(context, group, enumRefActionGroupSuivi.suivi, animated ? requestProgress : null).send();
             });
         }
-        if (access.canInvite() && !pane) {
+        if (access.canInvite()) {
             views.buttonInvitGroup.setText(R.string.invite_group);
             views.buttonInvitGroup.setOnClickListener(view -> invite(context, group));
         }
@@ -244,13 +236,16 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         views.textGroupCity.setTag(idGroup);
         com.project_t48.t8.map.MiniMap.show(views.imageGroupCity, views.textGroupCity, null, null);
         Views.setVisible(views.buttonRemoveGroupCity, false);
-        if (idGroup == null || !com.project_t48.t8.fonction.InstanceContents.mapOffered(context)) return;
+        final com.project_t48.t8.chat.ChatServer server = com.project_t48.t8.chat.ChatServers.of(context);
+        // what the main server offers is known here; a favourite says it by its answer (no city where it has no map)
+        if (idGroup == null || (server.address().isEmpty()
+                && !com.project_t48.t8.fonction.InstanceContents.mapOffered(context))) return;
         com.project_t48.t8.map.CityLoader.group(context, idGroup, city -> {
             if (!idGroup.equals(views.textGroupCity.getTag())) return;
             com.project_t48.t8.map.MiniMap.show(views.imageGroupCity, views.textGroupCity, city,
                     context.getString(R.string.group_city_created_in));
             final boolean creator = com.project_t48.t8.map.CityRules.shows(city) && group.getIdUser() != null
-                    && group.getIdUser().equals(fonctionUserPreferences.getIdUserCurrent());
+                    && group.getIdUser().equals(server.idUser());
             Views.setVisible(views.buttonRemoveGroupCity, creator);
             if (creator) views.buttonRemoveGroupCity.setOnClickListener(view -> removeCity(context, group));
         });
@@ -262,24 +257,27 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
                 .setMessage(R.string.group_city_remove_confirm)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.group_city_remove, (dialog, which) -> {
-                    final Context app = context.getApplicationContext();
                     final String idGroup = group.getIdGroup();
-                    java.util.concurrent.Executors.newSingleThreadExecutor().execute(() -> {
-                        final com.projectt48.T7.records.result<Boolean> done = com.project_t48.t8.client.t8Client.get(app)
-                                .maps().removeGroupCity(fonctionUserPreferences.getIdUserCurrent(), idGroup);
-                        itemView.post(() -> {
-                            if (!done.successful()) {
-                                android.widget.Toast.makeText(context, R.string.group_city_remove_failed,
-                                        android.widget.Toast.LENGTH_SHORT).show();
-                                return;
-                            }
-                            com.project_t48.t8.map.CityLoader.forgetGroup(idGroup);
-                            if (idGroup.equals(views.textGroupCity.getTag())) {
-                                com.project_t48.t8.map.MiniMap.show(views.imageGroupCity, views.textGroupCity, null, null);
-                                Views.setVisible(views.buttonRemoveGroupCity, false);
-                            }
-                        });
-                    });
+                    // removed on the server of the group, by the account's id there
+                    final com.project_t48.t8.chat.ChatServer server = com.project_t48.t8.chat.ChatServers.of(context);
+                    server.callAs((client, idUser) -> client.maps().removeGroupCity(idUser, idGroup),
+                            new com.project_t48.t8.client.t8Call.onResult<>() {
+                                @Override
+                                public void onSuccess(Boolean done) {
+                                    com.project_t48.t8.map.CityLoader.forgetGroup(server.address(), idGroup);
+                                    if (idGroup.equals(views.textGroupCity.getTag())) {
+                                        com.project_t48.t8.map.MiniMap.show(views.imageGroupCity, views.textGroupCity,
+                                                null, null);
+                                        Views.setVisible(views.buttonRemoveGroupCity, false);
+                                    }
+                                }
+
+                                @Override
+                                public void onFailure(@Nullable String reason) {
+                                    android.widget.Toast.makeText(context, R.string.group_city_remove_failed,
+                                            android.widget.Toast.LENGTH_SHORT).show();
+                                }
+                            });
                 })
                 .show();
     }
@@ -302,11 +300,11 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
      */
     private void invite(@NonNull Context context, @NonNull modelGroup group) {
         inviteProgress.right();
-        if (session.isStreamOpen()) {
+        // on the stream of the group's server (a favourite's own stream for its groups)
+        final ArrayList<modelGroup> groups = new ArrayList<>();
+        groups.add(group);
+        if (com.project_t48.t8.chat.ChatServers.of(context).announceGroups(groups)) {
             fonctionSnackBarService.make(context, context.getString(R.string.group_connect_invit), Snackbar.LENGTH_SHORT).show();
-            final ArrayList<modelGroup> groups = new ArrayList<>();
-            groups.add(group);
-            webSocketHiF.sendMsgRegisteredGroup(groups);
             inviteProgress.GoneAndDisable();
         } else {
             fonctionSnackBarService.make(context, context.getString(R.string.error_text_url_server), Snackbar.LENGTH_SHORT).show();

@@ -302,7 +302,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
                 new t8Call.onResult<>() {
                     @Override
                     public void onSuccess(modelMessageLocation location) {
-                        LocationMessages.keep(location);
+                        LocationMessages.keep(here.address(), location);
                     }
 
                     @Override

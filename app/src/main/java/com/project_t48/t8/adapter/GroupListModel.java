@@ -269,7 +269,12 @@ final class GroupListModel {
      * qu'une autre quand elles visent le même groupe et viennent du même utilisateur.
      */
     int indexOfRequest(@NonNull modelRequestGroup request) {
-        final Integer position = requestPositions.get(keyOf(request));
+        return indexOfRequest("", request);
+    }
+
+    /** The position of the request of that server ({@code ""}: the main server), or -1. */
+    int indexOfRequest(@NonNull String server, @NonNull modelRequestGroup request) {
+        final Integer position = requestPositions.get(keyOf(server, request));
         return position != null ? position : -1;
     }
 
@@ -281,10 +286,19 @@ final class GroupListModel {
      */
     @Nullable
     Range insertRequests(@NonNull List<modelRequestGroup> toAdd, boolean atStart) {
+        return insertRequests("", toAdd, atStart);
+    }
+
+    /**
+     * The same for the requests of one server ({@code ""}: the main server): a favourite's requests share the tab
+     * (owner, 2026-11-17: one path for every server).
+     */
+    @Nullable
+    Range insertRequests(@NonNull String server, @NonNull List<modelRequestGroup> toAdd, boolean atStart) {
         final Set<String> present = new HashSet<>(requestPositions.keySet());
         final ArrayList<Row> fresh = new ArrayList<>();
         for (modelRequestGroup request : toAdd) {
-            if (request != null && present.add(keyOf(request))) fresh.add(new Row(request, 0));
+            if (request != null && present.add(keyOf(server, request))) fresh.add(new Row(request, 0, server));
         }
         if (fresh.isEmpty()) return null;
 
@@ -301,7 +315,12 @@ final class GroupListModel {
      * @return sa position, ou -1 quand la liste ne la contient pas
      */
     int replaceRequest(@NonNull modelRequestGroup request) {
-        final int index = indexOfRequest(request);
+        return replaceRequest("", request);
+    }
+
+    /** The same for a request of that server. */
+    int replaceRequest(@NonNull String server, @NonNull modelRequestGroup request) {
+        final int index = indexOfRequest(server, request);
         if (index >= 0) requests.set(index, requests.get(index).revised(request));
         return index;
     }
@@ -314,7 +333,8 @@ final class GroupListModel {
     int removeRequestsOfGroup(@Nullable String idGroup) {
         if (idGroup == null) return 0;
         final int before = requests.size();
-        requests.removeIf(row -> idGroup.equals(((modelRequestGroup) row.item).getIdGroup()));
+        // the main server's events touch only its own rows
+        requests.removeIf(row -> row.server.isEmpty() && idGroup.equals(((modelRequestGroup) row.item).getIdGroup()));
         final int removed = before - requests.size();
         if (removed > 0) reindexRequests();
         return removed;
@@ -323,7 +343,7 @@ final class GroupListModel {
     private void reindexRequests() {
         requestPositions.clear();
         for (int i = 0; i < requests.size(); i++) {
-            requestPositions.put(keyOf((modelRequestGroup) requests.get(i).item), i);
+            requestPositions.put(keyOf(requests.get(i).server, (modelRequestGroup) requests.get(i).item), i);
         }
     }
 
@@ -331,7 +351,7 @@ final class GroupListModel {
      * Vrai quand les deux demandes visent le même groupe et viennent du même utilisateur.
      */
     static boolean sameRequest(@NonNull modelRequestGroup a, @NonNull modelRequestGroup b) {
-        return a == b || keyOf(a).equals(keyOf(b));
+        return a == b || keyOf("", a).equals(keyOf("", b));
     }
 
     /**
@@ -339,9 +359,9 @@ final class GroupListModel {
      * pour un modèle neuf.
      */
     @NonNull
-    private static String keyOf(@NonNull modelRequestGroup request) {
+    private static String keyOf(@NonNull String server, @NonNull modelRequestGroup request) {
         final String idGroup = request.getIdGroup() != null ? request.getIdGroup() : "";
         final String idUser = request.getIdUserRequest() != null ? request.getIdUserRequest() : "";
-        return idGroup + '\n' + idUser;
+        return InstanceKey.of(server, idGroup + '\n' + idUser);
     }
 }

@@ -18,6 +18,7 @@ import com.projectt48.T7.records.result;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -69,6 +70,19 @@ final class FavouriteChatServer implements ChatServer {
             if (outcome.successful()) answer.onSuccess(outcome.value());
             else answer.onFailure(outcome.reason());
         });
+    }
+
+    @Override
+    public <T> void callAs(@NonNull BiFunction<clientT7, String, result<T>> call, @NonNull t8Call.onResult<T> answer) {
+        AppInstances.call(server, call::apply, outcome -> {
+            if (outcome.successful()) answer.onSuccess(outcome.value());
+            else answer.onFailure(outcome.reason());
+        });
+    }
+
+    @Override
+    public boolean announceGroups(@NonNull List<com.projectt48.T6.model.modelGroup> groups) {
+        return InstanceStreams.announce(server, groups);
     }
 
     @NonNull

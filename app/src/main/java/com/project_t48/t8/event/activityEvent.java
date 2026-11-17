@@ -25,14 +25,11 @@ import com.google.android.material.snackbar.Snackbar;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 import com.project_t48.t8.R;
-import com.project_t48.t8.T8Context;
 import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.client.t8Call;
-import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.InstanceContents;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.map.MapPoint;
 import com.project_t48.t8.map.MapRules;
 import com.project_t48.t8.map.activityMap;
@@ -49,7 +46,6 @@ import com.projectt48.T7.records.result;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Supplier;
 
 /**
  * One event (HiF CARTE.md §4): when, where (the place, or its zone when it is hidden from this reader), the
@@ -79,8 +75,8 @@ public class activityEvent extends activityBase {
     /** The screen of an event just read, with the creator of its group (who may delete it too). */
     @NonNull
     public static Intent intent(@NonNull Context context, @NonNull String eventJson, @Nullable String idGroupCreator) {
-        return new Intent(context, activityEvent.class).putExtra(EXTRA_EVENT, eventJson)
-                .putExtra(EXTRA_GROUP_CREATOR, idGroupCreator);
+        return com.project_t48.t8.chat.ChatServers.tag(new Intent(context, activityEvent.class).putExtra(EXTRA_EVENT, eventJson)
+                .putExtra(EXTRA_GROUP_CREATOR, idGroupCreator), context);
     }
 
     @Override
@@ -103,7 +99,7 @@ public class activityEvent extends activityBase {
     private void show() {
         content.removeAllViews();
         final long now = System.currentTimeMillis();
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
+        final String idUser = server().idUser();
         final boolean organiser = event.getIdAuthor().equals(idUser);
 
         content.addView(SurveyViews.title(this, event.getTitle()));
@@ -145,7 +141,7 @@ public class activityEvent extends activityBase {
         if (EventRules.canRequest(event, idUser, now)) {
             content.addView(SurveyViews.text(this, getString(R.string.event_request_help)), SurveyViews.wide(this, 8));
             final Button request = SurveyViews.button(this, R.string.event_request);
-            request.setOnClickListener(v -> act(() -> t8Client.get(this).events().request(idUser, event.getIdEvent()),
+            request.setOnClickListener(v -> act((client, me) -> client.events().request(me, event.getIdEvent()),
                     R.string.event_request_sent));
             content.addView(request, SurveyViews.wide(this, 4));
         } else if (EventRules.canWithdraw(event, now)) {
@@ -153,8 +149,8 @@ public class activityEvent extends activityBase {
             // final, like leaving a group (owner, 2026-11-15): said before, as for a group
             withdraw.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
                     .setMessage(R.string.event_withdraw_confirm)
-                    .setPositiveButton(R.string.event_withdraw, (dialog, which) -> act(() ->
-                            t8Client.get(this).events().withdraw(idUser, event.getIdEvent()), R.string.event_withdrawn))
+                    .setPositiveButton(R.string.event_withdraw, (dialog, which) -> act((client, me) ->
+                            client.events().withdraw(me, event.getIdEvent()), R.string.event_withdrawn))
                     .setNegativeButton(android.R.string.cancel, null)
                     .show());
             content.addView(withdraw, SurveyViews.wide(this, 4));
@@ -202,8 +198,7 @@ public class activityEvent extends activityBase {
     @NonNull
     private Button decisionButton(@NonNull String idMember, @StringRes int label, @NonNull events.decision decision) {
         final Button button = SurveyViews.quietButton(this, label);
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
-        button.setOnClickListener(v -> act(() -> t8Client.get(this).events().decide(idUser, event.getIdEvent(), idMember,
+        button.setOnClickListener(v -> act((client, me) -> client.events().decide(me, event.getIdEvent(), idMember,
                 decision), 0));
         return button;
     }
@@ -211,7 +206,7 @@ public class activityEvent extends activityBase {
     /** « Ana, Bob » with the names already known; the others are asked for the next display. */
     @NonNull
     private String names(@NonNull List<String> idUsers) {
-        final UserDirectory users = T8Context.session().users();
+        final UserDirectory users = com.project_t48.t8.chat.ChatServers.session(server()).users();
         final List<String> known = new ArrayList<>();
         final List<String> unknown = new ArrayList<>();
         for (String idUser : idUsers) {
@@ -260,8 +255,7 @@ public class activityEvent extends activityBase {
             }
             final double latitude = location.getLatitude();
             final double longitude = location.getLongitude();
-            final String idUser = fonctionUserPreferences.getIdUserCurrent();
-            t8Call.run(() -> t8Client.get(this).events().arrive(idUser, event.getIdEvent(), latitude, longitude),
+            server().callAs((client, me) -> client.events().arrive(me, event.getIdEvent(), latitude, longitude),
                     new t8Call.onResult<>() {
                         @Override
                         public void onSuccess(modelEventArrival received) {
@@ -330,9 +324,8 @@ public class activityEvent extends activityBase {
 
     /** The survey of the group handed on the spot, read from the group's surveys. */
     private void openSurvey(@NonNull String idSurvey) {
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
         final String idGroup = event.getIdGroup();
-        t8Call.run(() -> t8Client.get(this).surveys().ofGroup(idUser, idGroup), new t8Call.onResult<>() {
+        server().callAs((client, me) -> client.surveys().ofGroup(me, idGroup), new t8Call.onResult<>() {
             @Override
             public void onSuccess(List<modelSurvey> found) {
                 if (isFinishing() || isDestroyed()) return;
@@ -356,8 +349,10 @@ public class activityEvent extends activityBase {
     // ------------------------------------------------------------------ calls
 
     /** A call that changes the event; on success, the event is read again. */
-    private void act(@NonNull Supplier<result<Boolean>> call, @StringRes int done) {
-        t8Call.run(call, new t8Call.onResult<>() {
+    private void act(@NonNull java.util.function.BiFunction<com.projectt48.T7.api.clientT7, String, result<Boolean>> call,
+                     @StringRes int done) {
+        // the account's id on the server of the screen, as that server knows it when the call leaves
+        server().callAs(call, new t8Call.onResult<>() {
             @Override
             public void onSuccess(Boolean ok) {
                 if (isFinishing() || isDestroyed()) return;
@@ -374,9 +369,8 @@ public class activityEvent extends activityBase {
 
     /** Reads the event again (from its group's list) and shows it. */
     private void reload() {
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
         final String idGroup = event.getIdGroup();
-        t8Call.run(() -> t8Client.get(this).events().ofGroup(idUser, idGroup), new t8Call.onResult<>() {
+        server().callAs((client, me) -> client.events().ofGroup(me, idGroup), new t8Call.onResult<>() {
             @Override
             public void onSuccess(List<modelGroupEvent> found) {
                 if (isFinishing() || isDestroyed()) return;
@@ -408,8 +402,7 @@ public class activityEvent extends activityBase {
     }
 
     private void delete() {
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
-        t8Call.run(() -> t8Client.get(this).events().delete(idUser, event.getIdEvent()), new t8Call.onResult<>() {
+        server().callAs((client, me) -> client.events().delete(me, event.getIdEvent()), new t8Call.onResult<>() {
             @Override
             public void onSuccess(Boolean deleted) {
                 if (isFinishing() || isDestroyed()) return;

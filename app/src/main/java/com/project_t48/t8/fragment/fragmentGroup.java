@@ -169,7 +169,7 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
         return rootView;
     }
 
-    /** One favourite's groups, in « Suivi », « Public », « Protected » and « Private ». */
+    /** One favourite's groups, in « Suivi », « Public », « Protected » and « Private », and its requests in « Demandes ». */
     private void showFavourite(@NonNull com.project_t48.t8.instances.FavouriteGroups.Lists lists) {
         final adapterViewPagerGroupSelect pages = adapter;
         if (pages == null) return;
@@ -177,6 +177,8 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
         add(pages, enumRefKeyCommon.Public, lists.server(), lists.publics());
         add(pages, enumRefKeyCommon.Protected, lists.server(), lists.protecteds());
         add(pages, enumRefKeyCommon.Private, lists.server(), lists.privates());
+        final GroupListAdapter requests = pages.forTag(enumRefKeyCommon.RequestPrivateGroup);
+        if (requests != null) requests.addInstanceRequests(lists.server(), lists.requests(), lists.tied());
     }
 
     private static void add(@NonNull adapterViewPagerGroupSelect pages, @NonNull enumRefKeyCommon tag,

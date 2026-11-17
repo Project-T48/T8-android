@@ -93,7 +93,8 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
      */
     public static void openProfile(@NonNull Context context, @NonNull UserDirectory users, @NonNull View anchor,
                                    @NonNull modelUserWs target) {
-        final modelUserWs me = users.peek(fonctionUserPreferences.getIdUserCurrent());
+        // the visitor as the server of the request knows them (a favourite gives the account an id of its own)
+        final modelUserWs me = users.peek(com.project_t48.t8.chat.ChatServers.of(context).idUser());
         if (me != null) new fonctionT8Dialog(context).dialogInfoPublic(anchor, me, target, null, null, null);
     }
 
@@ -105,9 +106,20 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
      */
     public void bind(@NonNull modelUserWs user, @NonNull CharSequence titleText,
                      @Nullable CharSequence subtitleText, @NonNull View.OnClickListener onAvatarClick) {
+        bind(user, titleText, subtitleText, onAvatarClick, null, avatars);
+    }
+
+    /**
+     * The same for a request of a favourite: its avatar is read on that server ({@code avatarContext}, a
+     * {@code chat.ServerContext}), into that server's cache.
+     */
+    public void bind(@NonNull modelUserWs user, @NonNull CharSequence titleText,
+                     @Nullable CharSequence subtitleText, @NonNull View.OnClickListener onAvatarClick,
+                     @Nullable Context avatarContext, @NonNull AvatarCache rowAvatars) {
         views.Title.setText(titleText);
         views.Connected.setText(subtitleText);
-        UserAvatarLoader.load(avatars, views.PhotoUser, user, AVATAR_DP);
+        if (avatarContext != null) UserAvatarLoader.load(avatarContext, rowAvatars, views.PhotoUser, user, AVATAR_DP);
+        else UserAvatarLoader.load(rowAvatars, views.PhotoUser, user, AVATAR_DP);
         views.PhotoUser.setOnClickListener(onAvatarClick);
     }
 

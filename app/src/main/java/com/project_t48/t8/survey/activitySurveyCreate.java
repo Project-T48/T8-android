@@ -22,7 +22,6 @@ import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.client.t8Call;
-import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
@@ -59,7 +58,7 @@ public class activitySurveyCreate extends activityBase {
 
     @NonNull
     public static Intent intent(@NonNull Context context, @NonNull String idGroup) {
-        return new Intent(context, activitySurveyCreate.class).putExtra(EXTRA_GROUP, idGroup);
+        return com.project_t48.t8.chat.ChatServers.tag(new Intent(context, activitySurveyCreate.class).putExtra(EXTRA_GROUP, idGroup), context);
     }
 
     @Override
@@ -206,8 +205,7 @@ public class activitySurveyCreate extends activityBase {
         survey.setClosesAt(System.currentTimeMillis() + days.getValue() * 86_400_000L);
 
         send.setEnabled(false);
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
-        t8Call.run(() -> t8Client.get(this).surveys().create(idUser, idGroup, survey), new t8Call.onResult<>() {
+        server().callAs((client, me) -> client.surveys().create(me, idGroup, survey), new t8Call.onResult<>() {
             @Override
             public void onSuccess(String idSurvey) {
                 if (isFinishing() || isDestroyed()) return;

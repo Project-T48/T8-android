@@ -21,7 +21,9 @@ import com.projectt48.T6.model.modelRequestGroup;
 import com.projectt48.T6.model.modelUserWs;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * La liste des groupes d'un onglet : les groupes publics, protégés ou privés, les groupes suivis, ou
@@ -68,6 +70,8 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
     }
 
     private final GroupRowActions actions;
+    /** The groups a favourite's requests name, by {@code InstanceKey.of(server, idGroup)}. */
+    private final Map<String, modelGroup> instanceGroups = new HashMap<>();
     private final Activity activity;
     /**
      * La session de chat : les profils des auteurs, leurs avatars, l'état du flux.
@@ -206,7 +210,8 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
         if (holder instanceof GroupRowHolder row) {
             row.bind(item instanceof modelGroup group ? group : null, shown.server);
         } else {
-            bindRequest((UserRequestRowHolder) holder, item instanceof modelRequestGroup request ? request : null);
+            bindRequest((UserRequestRowHolder) holder, item instanceof modelRequestGroup request ? request : null,
+                    shown.server);
         }
     }
 
@@ -285,6 +290,34 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
             if (model.insertGroups(server, copy, false) == null) return;
             publish();
             refreshReportBanner();
+        });
+    }
+
+    /**
+     * Adds the requests of a favourite (owner, 2026-11-17: « tous les serveurs utilisent le fonctionnement du
+     * master »): the requests to enter the account's private groups there, answered there. {@code groups} are the
+     * groups they name; the requesters' profiles are already in that favourite's session
+     * ({@code instances.FavouriteGroups}).
+     */
+    public void addInstanceRequests(@NonNull String server, @Nullable List<modelRequestGroup> requests,
+                                    @Nullable List<modelGroup> groups) {
+        if (requests == null || requests.isEmpty() || mode != Mode.REQUESTS || server.isEmpty()) return;
+        final List<modelRequestGroup> copy = new ArrayList<>(requests);
+        final List<modelGroup> named = groups == null ? List.of() : new ArrayList<>(groups);
+        activity.runOnUiThread(() -> {
+            for (modelGroup group : named) {
+                if (group != null && group.getIdGroup() != null) {
+                    instanceGroups.put(com.project_t48.t8.instances.InstanceKey.of(server, group.getIdGroup()), group);
+                }
+            }
+            if (model.insertRequests(server, copy, false) != null) publish();
+        });
+    }
+
+    /** The same as {@link #replaceRequest} for a request of a favourite. */
+    private void replaceRequest(@NonNull String server, @NonNull modelRequestGroup request) {
+        activity.runOnUiThread(() -> {
+            if (model.replaceRequest(server, request) >= 0) publish();
         });
     }
 
@@ -378,30 +411,46 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
     /**
      * Lie la ligne d'une demande d'adhésion à un groupe privé.
      */
-    private void bindRequest(@NonNull UserRequestRowHolder row, @Nullable modelRequestGroup requestGroup) {
+    private void bindRequest(@NonNull UserRequestRowHolder row, @Nullable modelRequestGroup requestGroup,
+                             @NonNull String server) {
+        // a favourite's request: its requester, its group, its avatar and its answer are that server's
+        final boolean instance = !server.isEmpty();
+        final ChatSession rowSession = instance ? com.project_t48.t8.instances.InstanceSessions.session(server) : session;
         // le profil du demandeur ou le groupe peuvent manquer : la ligne est alors vide, et non plantée
-        final modelUserWs userRequest = requestGroup != null ? session.users().await(requestGroup.getIdUserRequest()) : null;
-        final modelGroup group = requestGroup != null
-                ? fonctionUserPreferences.getModelGroupByRequest(requestGroup.getIdGroup(), null) : null;
+        final modelUserWs userRequest = requestGroup == null ? null : instance
+                ? rowSession.users().peek(requestGroup.getIdUserRequest())
+                : session.users().await(requestGroup.getIdUserRequest());
+        final modelGroup group = requestGroup == null || requestGroup.getIdGroup() == null ? null : instance
+                ? instanceGroups.get(com.project_t48.t8.instances.InstanceKey.of(server, requestGroup.getIdGroup()))
+                : fonctionUserPreferences.getModelGroupByRequest(requestGroup.getIdGroup(), null);
         if (requestGroup == null || userRequest == null || group == null) {
             row.clear(null);
             return;
         }
 
         // a banished account keeps its request, with a tag (HiF APRES-TESTS.md §11)
-        final String name = session.reports().isSuspended(userRequest.getIdUser())
+        final String name = rowSession.reports().isSuspended(userRequest.getIdUser())
                 ? activity.getString(R.string.tag_13_circle_after, userRequest.getName()) : userRequest.getName();
-        row.bind(userRequest, activity.getString(R.string.group_request_title, group.getName()), name,
-                v -> UserRequestRowHolder.openProfile(activity, session.users(), v.getRootView(), userRequest));
+        final android.content.Context rowContext = instance
+                ? com.project_t48.t8.instances.InstanceSessions.context(activity, server) : activity;
+        final String title = activity.getString(R.string.group_request_title, group.getName());
+        row.bind(userRequest, instance ? title + " · " + com.project_t48.t8.instances.InstanceIdentityView.title(server)
+                        : title, name,
+                v -> UserRequestRowHolder.openProfile(rowContext, rowSession.users(), v.getRootView(), userRequest),
+                instance ? rowContext : null, rowSession.avatars());
 
         // les boutons sont remontrés quand la ligne recyclée redevient celle d'un propriétaire
-        final boolean owner = fonctionUserPreferences.getIdUserCurrent().equals(group.getIdUser())
+        final String me = instance ? com.project_t48.t8.instances.InstanceSessions.chatServer(server).idUser()
+                : fonctionUserPreferences.getIdUserCurrent();
+        final boolean owner = me != null && me.equals(group.getIdUser())
                 && requestGroup.getRefActionGroupSuivi() == enumRefActionGroupSuivi.request;
+        final java.util.function.Consumer<modelRequestGroup> answered = instance
+                ? request -> replaceRequest(server, request) : this::replaceRequest;
         row.setActions(owner, owner,
                 (progress, position) -> actions.answer(group, userRequest, enumRefActionGroupSuivi.banned,
-                        progress, position, this::replaceRequest),
+                        progress, position, answered, server),
                 (progress, position) -> actions.answer(group, userRequest, enumRefActionGroupSuivi.suivi,
-                        progress, position, this::replaceRequest));
+                        progress, position, answered, server));
     }
 
 }

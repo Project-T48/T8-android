@@ -17,6 +17,51 @@ import static org.junit.Assert.assertNull;
 /** The group search screen's decisions (HiF APRES-TESTS.md §8). */
 public class GroupSearchRulesTest {
 
+    private static com.projectt48.T6.model.modelRequestGroup tie(String idGroup, String idUser,
+                                                                 com.projectt48.T6.enums.enumRefActionGroupSuivi status) {
+        final com.projectt48.T6.model.modelRequestGroup tie = new com.projectt48.T6.model.modelRequestGroup();
+        tie.setIdGroup(idGroup);
+        tie.setIdUserRequest(idUser);
+        tie.setRefActionGroupSuivi(status);
+        return tie;
+    }
+
+    private static com.projectt48.T6.model.modelCity city(String name, String country, int groups) {
+        final com.projectt48.T6.model.modelCity city = new com.projectt48.T6.model.modelCity();
+        city.setCity(name);
+        city.setCountry(country);
+        city.setGroups(groups);
+        return city;
+    }
+
+    @org.junit.Test
+    public void onlyTheAccountsOwnTiesSayFollowedOrKnown() {
+        final GroupSearchRules.Found found = GroupSearchRules.found(java.util.Arrays.asList(null, new com.projectt48.T6.model.modelGroup()),
+                "me", java.util.Arrays.asList(
+                        tie("g1", "me", com.projectt48.T6.enums.enumRefActionGroupSuivi.suivi),
+                        tie("g2", "me", com.projectt48.T6.enums.enumRefActionGroupSuivi.request),
+                        // another account's request to one of my groups is not my tie to it
+                        tie("g3", "other", com.projectt48.T6.enums.enumRefActionGroupSuivi.suivi),
+                        tie(null, "me", com.projectt48.T6.enums.enumRefActionGroupSuivi.suivi),
+                        null));
+        org.junit.Assert.assertEquals(1, found.groups().size());
+        org.junit.Assert.assertEquals(java.util.Set.of("g1"), found.followed());
+        org.junit.Assert.assertEquals(java.util.Set.of("g1", "g2"), found.known());
+
+        final GroupSearchRules.Found unread = GroupSearchRules.found(null, "me", null);
+        org.junit.Assert.assertTrue(unread.groups().isEmpty() && unread.followed().isEmpty() && unread.known().isEmpty());
+    }
+
+    @org.junit.Test
+    public void theCitiesOfEveryServerAreOneLineEach() {
+        final java.util.List<com.projectt48.T6.model.modelCity> merged = GroupSearchRules.mergeCities(java.util.Arrays.asList(
+                java.util.List.of(city("Lyon", "FR", 2), city("Paris", "FR", 1)),
+                null,
+                java.util.Arrays.asList(city("paris ", "fr", 4), city(" ", "FR", 9), null, city("Lyon", "BE", 1))));
+        org.junit.Assert.assertEquals(java.util.List.of("Paris/FR/5", "Lyon/FR/2", "Lyon/BE/1"),
+                merged.stream().map(c -> c.getCity() + "/" + c.getCountry() + "/" + c.getGroups()).toList());
+    }
+
     @Test
     public void aQueryLeavesStrippedBetweenTwoAndAHundredCharacters() {
         assertEquals("paris", GroupSearchRules.queryOf("  paris "));

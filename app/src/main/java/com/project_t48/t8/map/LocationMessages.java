@@ -5,16 +5,12 @@ import android.os.Handler;
 import android.os.Looper;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
-import com.project_t48.t8.client.t8Client;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T6.model.modelMessageLocation;
-import com.projectt48.T7.records.result;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.function.BiConsumer;
 
 /**
@@ -24,7 +20,6 @@ import java.util.function.BiConsumer;
  */
 public final class LocationMessages {
 
-    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Map<String, modelMessageLocation> KEPT = new HashMap<>();
 
@@ -33,45 +28,53 @@ public final class LocationMessages {
 
     /** Remembers the location the sender just recorded: its own line shows it at once. */
     public static void keep(@NonNull modelMessageLocation location) {
+        keep("", location);
+    }
+
+    /** The same for a message of {@code server} ({@code ""}: the main server; two servers may share a message id). */
+    public static void keep(@NonNull String server, @NonNull modelMessageLocation location) {
         synchronized (KEPT) {
-            KEPT.put(location.getIdMessage(), location);
+            KEPT.put(com.project_t48.t8.instances.InstanceKey.of(server, location.getIdMessage()), location);
         }
     }
 
-    /** The location of this message, or {@code null} with the reason HiF gave. */
+    /**
+     * The location of this message, or {@code null} with the reason HiF gave; read on the server of the line's pane
+     * ({@code chat.ChatServers.of(context)}: a favourite's message on that favourite, HiF DISCUSSION.md).
+     */
     public static void load(@NonNull Context context, @NonNull String idMessage,
                             @NonNull BiConsumer<modelMessageLocation, String> then) {
+        final com.project_t48.t8.chat.ChatServer server = com.project_t48.t8.chat.ChatServers.of(context);
+        final String key = com.project_t48.t8.instances.InstanceKey.of(server.address(), idMessage);
         synchronized (KEPT) {
-            final modelMessageLocation kept = KEPT.get(idMessage);
+            final modelMessageLocation kept = KEPT.get(key);
             if (kept != null) {
                 then.accept(kept, null);
                 return;
             }
         }
-        final Context app = context.getApplicationContext();
-        WORKER.execute(() -> ask(app, idMessage, then, 0));
+        ask(server, idMessage, then, 0);
     }
 
-    private static void ask(@NonNull Context app, @NonNull String idMessage,
+    private static void ask(@NonNull com.project_t48.t8.chat.ChatServer server, @NonNull String idMessage,
                             @NonNull BiConsumer<modelMessageLocation, String> then, int attempt) {
-        result<modelMessageLocation> answer;
-        try {
-            answer = t8Client.get(app).maps().messageLocation(fonctionUserPreferences.getIdUserCurrent(), idMessage);
-        } catch (RuntimeException unreachable) {
-            answer = result.failure(null);
-        }
-        if (answer.successful()) {
-            final modelMessageLocation location = answer.value();
-            keep(location);
-            MAIN.post(() -> then.accept(location, null));
-            return;
-        }
-        final String reason = answer.reason();
-        if (MessageLocationRules.retries(reason, attempt)) {
-            MAIN.postDelayed(() -> WORKER.execute(() -> ask(app, idMessage, then, attempt + 1)),
-                    MessageLocationRules.RETRIES_MS[attempt]);
-            return;
-        }
-        MAIN.post(() -> then.accept(null, reason));
+        server.callAs((client, idUser) -> client.maps().messageLocation(idUser, idMessage),
+                new com.project_t48.t8.client.t8Call.onResult<>() {
+                    @Override
+                    public void onSuccess(modelMessageLocation location) {
+                        if (location != null) keep(server.address(), location);
+                        then.accept(location, null);
+                    }
+
+                    @Override
+                    public void onFailure(@Nullable String reason) {
+                        if (MessageLocationRules.retries(reason, attempt)) {
+                            MAIN.postDelayed(() -> ask(server, idMessage, then, attempt + 1),
+                                    MessageLocationRules.RETRIES_MS[attempt]);
+                            return;
+                        }
+                        then.accept(null, reason);
+                    }
+                });
     }
 }

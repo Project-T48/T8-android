@@ -24,8 +24,9 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.adapter.GroupRowActions;
+import com.project_t48.t8.chat.ChatServer;
+import com.project_t48.t8.chat.ChatServers;
 import com.project_t48.t8.client.t8Call;
-import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.fonctionActionGroupSuivi;
 import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
@@ -40,7 +41,11 @@ import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.enums.enumTypeGroup;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelUserWs;
+import com.projectt48.T7.api.clientT7;
+import com.projectt48.T7.records.followedGroups;
+import com.projectt48.T7.records.result;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -49,8 +54,10 @@ import java.util.List;
  * for whoever holds « contenus complexes » where the HiF offers the map. A tap on a public or protected group opens its sheet (follow, ask to enter, surveys, report); a private group,
  * found by its exact name only, offers « ask to enter ».
  *
- * <p>Only the current server is searched: the merge of every server where the user has an account waits for the
- * multi-account T8.
+ * <p>Every server the account uses is searched, the main one first, then each favourite that has its stream (owner,
+ * 2026-11-17: « tous les serveurs utilisent le fonctionnement du master, parcours unique et unifié »): each answers
+ * under its name, and what a card does (open, ask to enter, its sheet) happens on that server, with the account's id
+ * there.
  */
 public class activityGroupSearch extends activityBase implements GroupRowActions.Host {
 
@@ -118,21 +125,33 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
         page.addView(results, SurveyViews.wide(this, 8));
     }
 
-    /** « Dans ma ville », the cities HiF knows, or « Toutes les villes »; the search starts once one is chosen. */
+    /**
+     * « Dans ma ville », the cities known on every server the account uses (one line per city), or « Toutes les
+     * villes »; the search starts once one is chosen.
+     */
     private void chooseCity() {
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
-        final Context context = getApplicationContext();
-        t8Call.run(() -> t8Client.get(context).groups().cities(idUser), new t8Call.onResult<>() {
-            @Override
-            public void onSuccess(List<com.projectt48.T6.model.modelCity> cities) {
-                if (isFinishing() || isDestroyed()) return;
-                showCities(cities == null ? List.of() : cities);
-            }
+        ChatServers.all(servers -> {
+            if (isFinishing() || isDestroyed()) return;
+            final List<List<com.projectt48.T6.model.modelCity>> answers = new ArrayList<>();
+            final int[] pending = {servers.size()};
+            for (ChatServer server : servers) {
+                server.callAs((client, idUser) -> client.groups().cities(idUser), new t8Call.onResult<>() {
+                    @Override
+                    public void onSuccess(List<com.projectt48.T6.model.modelCity> cities) {
+                        answered(cities);
+                    }
 
-            @Override
-            public void onFailure(@Nullable String reason) {
-                if (isFinishing() || isDestroyed()) return;
-                showCities(List.of());
+                    @Override
+                    public void onFailure(@Nullable String reason) {
+                        answered(null);
+                    }
+
+                    private void answered(@Nullable List<com.projectt48.T6.model.modelCity> cities) {
+                        if (cities != null) answers.add(cities);
+                        if (--pending[0] > 0 || isFinishing() || isDestroyed()) return;
+                        showCities(GroupSearchRules.mergeCities(answers));
+                    }
+                });
             }
         });
     }
@@ -185,47 +204,100 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
         status.setVisibility(View.GONE);
         results.removeAllViews();
 
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
-        final ChatSession session = T8Context.session();
-        final Context context = getApplicationContext();
-        t8Call.run(() -> t8Client.get(context).groups().search(idUser, text, wantedCity, wantedCountry), new t8Call.onResult<>() {
-            @Override
-            public void onSuccess(List<modelGroup> groups) {
-                // the creators' profiles open the group sheet: asked now (from the display thread the directory
-                // sends without waiting), so that a tap finds them
-                session.users().request(GroupSearchRules.creatorsOf(groups));
-                if (isFinishing() || isDestroyed()) return;
-                searching = false;
-                show(groups);
-            }
-
-            @Override
-            public void onFailure(@Nullable String reason) {
-                if (isFinishing() || isDestroyed()) return;
-                searching = false;
-                progress.setVisibility(View.GONE);
-                status.setText("var".equals(reason) ? getString(R.string.group_search_too_long)
-                        : "complex".equals(reason) ? getString(R.string.search_city_complex)
-                        : "located".equals(reason) ? getString(R.string.search_city_located)
-                        : CallFailureText.of(getResources(), reason, null));
-                status.setVisibility(View.VISIBLE);
-            }
+        // every server the account uses, the main one first (owner, 2026-11-17: one path for every server)
+        ChatServers.all(servers -> {
+            if (isFinishing() || isDestroyed()) return;
+            searchOn(servers, text, wantedCity, wantedCountry);
         });
     }
 
-    private void show(@NonNull List<modelGroup> groups) {
-        progress.setVisibility(View.GONE);
-        results.removeAllViews();
-        if (groups.isEmpty()) {
-            status.setText(R.string.group_search_empty);
-            status.setVisibility(View.VISIBLE);
-            return;
+    /** The same search on each server: its answer under its name, each of its cards acting on it. */
+    private void searchOn(@NonNull List<ChatServer> servers, @NonNull String text, @Nullable String wantedCity,
+                          @Nullable String wantedCountry) {
+        final boolean several = servers.size() > 1;
+        final int[] pending = {servers.size()};
+        final int[] found = {0};
+        final String[] alone = {null};
+        for (ChatServer server : servers) {
+            // one section per server, in their order, whichever answers first
+            final LinearLayout section = SurveyViews.column(this);
+            results.addView(section, SurveyViews.wide(this, 8));
+            server.callAs((client, idUser) -> read(client, idUser, text, wantedCity, wantedCountry),
+                    new t8Call.onResult<>() {
+                        @Override
+                        public void onSuccess(GroupSearchRules.Found answer) {
+                            // the creators' profiles open the group sheet: asked now, on that server (from the
+                            // display thread the directory sends without waiting), so that a tap finds them
+                            ChatServers.session(server).users().request(GroupSearchRules.creatorsOf(answer.groups()));
+                            if (isFinishing() || isDestroyed()) return;
+                            found[0] += answer.groups().size();
+                            showFound(section, server, several, answer);
+                            finished();
+                        }
+
+                        @Override
+                        public void onFailure(@Nullable String reason) {
+                            if (isFinishing() || isDestroyed()) return;
+                            final String why = failureText(reason);
+                            if (several) {
+                                section.addView(SurveyViews.text(activityGroupSearch.this,
+                                        getString(R.string.group_search_server_failed, titleOf(server), why)));
+                            } else {
+                                alone[0] = why;
+                            }
+                            finished();
+                        }
+
+                        private void finished() {
+                            if (--pending[0] > 0) return;
+                            searching = false;
+                            progress.setVisibility(View.GONE);
+                            if (found[0] > 0) return;
+                            status.setText(alone[0] != null ? alone[0] : getString(R.string.group_search_empty));
+                            status.setVisibility(View.VISIBLE);
+                        }
+                    });
         }
-        for (modelGroup group : groups) results.addView(card(group), SurveyViews.wide(this, 8));
+    }
+
+    /** On that server's thread: the groups found, and the account's ties to groups there. */
+    @NonNull
+    private static result<GroupSearchRules.Found> read(@NonNull clientT7 client, @Nullable String idUser,
+                                                       @NonNull String text, @Nullable String wantedCity,
+                                                       @Nullable String wantedCountry) {
+        final result<List<modelGroup>> groups = client.groups().search(idUser, text, wantedCity, wantedCountry);
+        if (!groups.successful()) return result.failure(groups.reason());
+        final result<followedGroups> ties = client.groups().followedBy(idUser);
+        return result.success(GroupSearchRules.found(groups.value(), idUser,
+                ties.successful() && ties.value() != null ? ties.value().requests() : null));
     }
 
     @NonNull
-    private View card(@NonNull modelGroup group) {
+    private String failureText(@Nullable String reason) {
+        return "var".equals(reason) ? getString(R.string.group_search_too_long)
+                : "complex".equals(reason) ? getString(R.string.search_city_complex)
+                : "located".equals(reason) ? getString(R.string.search_city_located)
+                : CallFailureText.of(getResources(), reason, null);
+    }
+
+    /** The name a section shows: « Serveur principal », or the name the instance gave itself (its host otherwise). */
+    @NonNull
+    private String titleOf(@NonNull ChatServer server) {
+        return server.address().isEmpty() ? getString(R.string.group_search_main_server)
+                : com.project_t48.t8.instances.InstanceIdentityView.title(server.address());
+    }
+
+    private void showFound(@NonNull LinearLayout section, @NonNull ChatServer server, boolean several,
+                           @NonNull GroupSearchRules.Found answer) {
+        if (answer.groups().isEmpty()) return;
+        if (several) section.addView(SurveyViews.heading(this, titleOf(server)));
+        for (modelGroup group : answer.groups()) {
+            section.addView(card(group, server, answer), SurveyViews.wide(this, 8));
+        }
+    }
+
+    @NonNull
+    private View card(@NonNull modelGroup group, @NonNull ChatServer server, @NonNull GroupSearchRules.Found answer) {
         final LinearLayout card = SurveyViews.column(this);
         final int padding = SurveyViews.dp(this, 12);
         card.setPadding(padding, padding, padding, padding);
@@ -245,13 +317,17 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
         if (!tags.isEmpty()) card.addView(SurveyViews.text(this, tags));
 
         final String idGroup = group.getIdGroup();
-        final boolean followed = fonctionUserPreferences.getModelGroupByRequest(idGroup, enumRefActionGroupSuivi.suivi) != null;
-        final boolean known = fonctionUserPreferences.getModelGroupByRequest(idGroup, null) != null;
+        // the main server also knows the ties its stream told since the start
+        final boolean main = server.address().isEmpty();
+        final boolean followed = answer.followed().contains(idGroup) || (main && idGroup != null
+                && fonctionUserPreferences.getModelGroupByRequest(idGroup, enumRefActionGroupSuivi.suivi) != null);
+        final boolean known = followed || answer.known().contains(idGroup) || (main && idGroup != null
+                && fonctionUserPreferences.getModelGroupByRequest(idGroup, null) != null);
         switch (GroupSearchRules.actionOf(group.getTypeGroup(), followed, known)) {
             case OPEN -> {
                 card.addView(SurveyViews.text(this, getString(R.string.group_search_followed)));
                 final Button open = SurveyViews.quietButton(this, R.string.group_search_open);
-                open.setOnClickListener(view -> actions.open(group));
+                open.setOnClickListener(view -> actions.open(group, server.address()));
                 card.addView(open);
             }
             case REQUEST -> {
@@ -259,10 +335,16 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
                 final fonctionDisposeProgressButton waiting = new fonctionDisposeProgressButton(this, request,
                         ContextCompat.getColor(this, R.color.color_Green), 10, 8, true);
                 request.setOnClickListener(view -> {
+                    final String me = server.idUser();
+                    if (me == null) {
+                        fonctionSnackBarService.make(this, getString(R.string.group_search_sheet_unavailable),
+                                Snackbar.LENGTH_LONG).show();
+                        return;
+                    }
                     waiting.left();
-                    new fonctionActionGroupSuivi(this, fonctionUserPreferences.getIdUserCurrent(),
-                            System.currentTimeMillis(), group, enumRefActionGroupSuivi.request, null, waiting, -1,
-                            null).send();
+                    // asked on that server, with the account's id there
+                    new fonctionActionGroupSuivi(ChatServers.context(this, server), me, System.currentTimeMillis(),
+                            group, enumRefActionGroupSuivi.request, null, waiting, -1, null).send();
                 });
                 card.addView(request, SurveyViews.wide(this, 8));
             }
@@ -272,7 +354,7 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
             }
         }
         // a private group comes without its description: its sheet would be empty
-        if (group.getTypeGroup() != enumTypeGroup.Private) card.setOnClickListener(view -> openSheet(view, group));
+        if (group.getTypeGroup() != enumTypeGroup.Private) card.setOnClickListener(view -> openSheet(view, group, server));
         return card;
     }
 
@@ -288,18 +370,26 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
         return created.isEmpty() ? line : line + " · " + created;
     }
 
-    /** The public sheet of the group, once the two profiles (the visitor's and the creator's) are known. */
-    private void openSheet(@NonNull View clicked, @NonNull modelGroup group) {
-        final ChatSession session = T8Context.session();
-        final modelUserWs me = session.users().peek(fonctionUserPreferences.getIdUserCurrent());
+    /**
+     * The public sheet of the group, once the two profiles (the visitor's and the creator's, both of the group's
+     * server) are known; what it does happens on that server.
+     */
+    private void openSheet(@NonNull View clicked, @NonNull modelGroup group, @NonNull ChatServer server) {
+        final ChatSession session = ChatServers.session(server);
+        final String idMe = server.idUser();
+        final modelUserWs me = idMe == null ? null : session.users().peek(idMe);
         final modelUserWs creator = session.users().peek(group.getIdUser());
         if (me == null || creator == null) {
             // asked again without waiting (display thread): the next tap may find them
-            session.users().request(List.of(fonctionUserPreferences.getIdUserCurrent(), group.getIdUser()));
+            final List<String> ask = new ArrayList<>();
+            if (idMe != null) ask.add(idMe);
+            if (group.getIdUser() != null) ask.add(group.getIdUser());
+            session.users().request(ask);
             fonctionSnackBarService.make(this, getString(R.string.group_search_sheet_unavailable), Snackbar.LENGTH_LONG).show();
             return;
         }
-        new fonctionT8Dialog(this).dialogInfoPublic(clicked.getRootView(), me, creator, group, null, null);
+        new fonctionT8Dialog(ChatServers.context(this, server)).dialogInfoPublic(clicked.getRootView(), me, creator,
+                group, null, null);
     }
 
     private void hideKeyboard() {

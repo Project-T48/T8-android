@@ -28,10 +28,8 @@ import com.google.gson.JsonParseException;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.client.t8Call;
-import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T6.enums.enumSurveyResults;
 import com.projectt48.T6.model.modelSurvey;
 import com.projectt48.T6.model.modelSurveyAnswer;
@@ -66,7 +64,8 @@ public class activitySurvey extends activityBase {
     /** @param surveyJson the survey as the list received it (T6 {@code modelSurvey}, in JSON) */
     @NonNull
     public static Intent intent(@NonNull Context context, @NonNull String surveyJson) {
-        return new Intent(context, activitySurvey.class).putExtra(EXTRA_SURVEY, surveyJson);
+        // the server of the screen that opens it (HiF DISCUSSION.md, one path for every server)
+        return com.project_t48.t8.chat.ChatServers.tag(new Intent(context, activitySurvey.class).putExtra(EXTRA_SURVEY, surveyJson), context);
     }
 
     @Override
@@ -81,7 +80,7 @@ public class activitySurvey extends activityBase {
             finish();
             return;
         }
-        idUser = fonctionUserPreferences.getIdUserCurrent();
+        idUser = server().idUser();
         page = SurveyViews.page(this);
         page.addView(SurveyViews.title(this, survey.getTitle()));
         body = SurveyViews.column(this);
@@ -336,7 +335,7 @@ public class activitySurvey extends activityBase {
     private void sendAnswer(@NonNull Button send) {
         send.setEnabled(false);
         final List<modelSurveyAnswer> sent = new ArrayList<>(answers);
-        t8Call.run(() -> t8Client.get(this).surveys().answer(idUser, survey.getIdSurvey(), sent), new t8Call.onResult<>() {
+        server().callAs((client, me) -> client.surveys().answer(me, survey.getIdSurvey(), sent), new t8Call.onResult<>() {
             @Override
             public void onSuccess(String code) {
                 if (isFinishing() || isDestroyed()) return;
@@ -370,7 +369,7 @@ public class activitySurvey extends activityBase {
     }
 
     private void close() {
-        t8Call.run(() -> t8Client.get(this).surveys().close(idUser, survey.getIdSurvey()), new t8Call.onResult<>() {
+        server().callAs((client, me) -> client.surveys().close(me, survey.getIdSurvey()), new t8Call.onResult<>() {
             @Override
             public void onSuccess(String code) {
                 if (isFinishing() || isDestroyed()) return;
@@ -392,7 +391,7 @@ public class activitySurvey extends activityBase {
     private void loadResults() {
         final ProgressBar progress = new ProgressBar(this);
         body.addView(progress, SurveyViews.wide(this, 12));
-        t8Call.run(() -> t8Client.get(this).surveys().results(idUser, survey.getIdSurvey()), new t8Call.onResult<>() {
+        server().callAs((client, me) -> client.surveys().results(me, survey.getIdSurvey()), new t8Call.onResult<>() {
             @Override
             public void onSuccess(modelSurveyResults results) {
                 if (isFinishing() || isDestroyed()) return;

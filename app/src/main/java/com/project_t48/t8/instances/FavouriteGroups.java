@@ -10,6 +10,7 @@ import com.project_t48.t8.T8Context;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.enums.enumTypeGroup;
 import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T6.model.modelRequestGroup;
 import com.projectt48.T7.api.clientT7;
 import com.projectt48.T7.records.followedGroups;
 import com.projectt48.T7.records.result;
@@ -26,8 +27,10 @@ import java.util.function.Consumer;
 /**
  * The groups of the favourites in the group tabs (owner, 2026-11-17: « réunir dans la vue Suivi, Public, Protected et
  * Private les groupes des serveurs master et slave (favoris) »). Each favourite that has its stream is read as the main
- * server is at startup: the groups the account follows there, and its most followed groups sorted by type. Each row
- * stays tied to its server: following, opening or leaving such a group happens on that server.
+ * server is at startup: the groups the account follows there, its most followed groups sorted by type, and the
+ * requests to enter its private groups there (owner, 2026-11-17: « tous les serveurs utilisent le fonctionnement du
+ * master »). Each row stays tied to its server: following, opening, leaving such a group or answering such a request
+ * happens on that server.
  */
 public final class FavouriteGroups {
 
@@ -35,9 +38,13 @@ public final class FavouriteGroups {
     /** As many most followed groups as the main server gives at startup. */
     private static final int MOST_FOLLOWED = 10;
 
-    /** What one favourite gives the tabs. */
+    /**
+     * What one favourite gives the tabs; {@code requests} are its requests waiting for an answer (as the main server's
+     * « Demandes »), {@code tied} every group the account is tied to there (the groups those requests name).
+     */
     public record Lists(@NonNull String server, @NonNull List<modelGroup> followed, @NonNull List<modelGroup> publics,
-                        @NonNull List<modelGroup> protecteds, @NonNull List<modelGroup> privates) {
+                        @NonNull List<modelGroup> protecteds, @NonNull List<modelGroup> privates,
+                        @NonNull List<modelRequestGroup> requests, @NonNull List<modelGroup> tied) {
     }
 
     private static final Set<BiConsumer<String, modelGroup>> JOINED = new CopyOnWriteArraySet<>();
@@ -66,16 +73,22 @@ public final class FavouriteGroups {
         final result<List<modelGroup>> most = client.groups().mostFollowed(MOST_FOLLOWED);
         final result<followedGroups> followed = client.groups().followedBy(idUser);
         if (!most.successful() && !followed.successful()) return result.failure(most.reason());
-        final Lists lists = split(server, idUser,
-                followed.successful() && followed.value() != null ? followed.value().groups() : null,
-                most.successful() ? most.value() : null);
-        // the creators' profiles and the account's own there, before the rows show
+        final boolean tiesRead = followed.successful() && followed.value() != null;
+        final Lists lists = split(server, idUser, tiesRead ? followed.value().groups() : null,
+                tiesRead ? followed.value().requests() : null, most.successful() ? most.value() : null);
+        // the creators' profiles, the requesters' and the account's own there, before the rows show
         final Set<String> people = new LinkedHashSet<>();
         people.add(idUser);
-        for (List<modelGroup> list : List.of(lists.followed(), lists.publics(), lists.protecteds(), lists.privates())) {
+        for (List<modelGroup> list : List.of(lists.followed(), lists.publics(), lists.protecteds(), lists.privates(),
+                lists.tied())) {
             for (modelGroup group : list) if (group.getIdUser() != null) people.add(group.getIdUser());
         }
+        for (modelRequestGroup request : lists.requests()) {
+            if (request.getIdUserRequest() != null) people.add(request.getIdUserRequest());
+        }
         InstanceSessions.learn(server, client, people);
+        // a group accepted since the stream opened is connected now, as the main server's are at startup
+        if (tiesRead) InstanceStreams.connectFollowed(server, lists.followed());
         return result.success(lists);
     }
 
@@ -85,7 +98,7 @@ public final class FavouriteGroups {
      */
     @NonNull
     static Lists split(@NonNull String server, @NonNull String idUser, @Nullable List<modelGroup> followed,
-                       @Nullable List<modelGroup> most) {
+                       @Nullable List<modelRequestGroup> ties, @Nullable List<modelGroup> most) {
         final List<modelGroup> follows = new ArrayList<>();
         if (followed != null) {
             for (modelGroup group : followed) {
@@ -111,9 +124,22 @@ public final class FavouriteGroups {
                 else publics.add(group);
             }
         }
+        // the requests waiting for an answer, as the main server's « Demandes » shows them (an answer is the creator's)
+        final List<modelRequestGroup> requests = new ArrayList<>();
+        if (ties != null) {
+            for (modelRequestGroup tie : ties) {
+                if (tie != null && tie.getIdGroup() != null && tie.getIdUserRequest() != null
+                        && tie.getRefActionGroupSuivi() == enumRefActionGroupSuivi.request) {
+                    requests.add(tie);
+                }
+            }
+        }
+        final List<modelGroup> tied = new ArrayList<>();
+        if (followed != null) for (modelGroup group : followed) if (group != null && group.getIdGroup() != null) tied.add(group);
         return new Lists(InstanceKey.server(server), Collections.unmodifiableList(follows),
                 Collections.unmodifiableList(publics), Collections.unmodifiableList(protecteds),
-                Collections.unmodifiableList(privates));
+                Collections.unmodifiableList(privates), Collections.unmodifiableList(requests),
+                Collections.unmodifiableList(tied));
     }
 
     /** Told on the main thread when the account joined a group of a favourite (the « Suivi » tab adds it). */

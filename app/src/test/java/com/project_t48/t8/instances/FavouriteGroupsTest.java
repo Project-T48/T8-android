@@ -4,6 +4,7 @@ import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.enums.enumTypeGroup;
 import com.projectt48.T6.model.modelExtraGroupUser;
 import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T6.model.modelRequestGroup;
 
 import org.junit.Test;
 
@@ -27,6 +28,14 @@ public class FavouriteGroupsTest {
         return group;
     }
 
+    private static modelRequestGroup tie(String idGroup, String idUser, enumRefActionGroupSuivi status) {
+        final modelRequestGroup tie = new modelRequestGroup();
+        tie.setIdGroup(idGroup);
+        tie.setIdUserRequest(idUser);
+        tie.setRefActionGroupSuivi(status);
+        return tie;
+    }
+
     private static List<String> ids(List<modelGroup> groups) {
         return groups.stream().map(modelGroup::getIdGroup).toList();
     }
@@ -45,7 +54,8 @@ public class FavouriteGroupsTest {
                 group("s1", enumTypeGroup.Private, "u-b", null),
                 group(null, enumTypeGroup.Public, "u-b", null));
 
-        final FavouriteGroups.Lists lists = FavouriteGroups.split("https://B.exemple.org:443/", "u-b", followed, most);
+        final FavouriteGroups.Lists lists = FavouriteGroups.split("https://B.exemple.org:443/", "u-b", followed, null,
+                most);
 
         assertEquals("https://b.exemple.org", lists.server());
         assertEquals("a request is not a group followed", List.of("f1", "f3"), ids(lists.followed()));
@@ -56,8 +66,30 @@ public class FavouriteGroupsTest {
 
     @Test
     public void nothingReadGivesEmptyLists() {
-        final FavouriteGroups.Lists lists = FavouriteGroups.split("https://b.exemple.org", "u-b", null, null);
+        final FavouriteGroups.Lists lists = FavouriteGroups.split("https://b.exemple.org", "u-b", null, null, null);
         assertEquals(0, lists.followed().size() + lists.publics().size() + lists.protecteds().size()
-                + lists.privates().size());
+                + lists.privates().size() + lists.requests().size() + lists.tied().size());
+    }
+
+    @Test
+    public void theRequestsWaitingForAnAnswerGoToDemandes() {
+        // the account (u-b) created s1 there; another account asked to enter it, a third one was already accepted
+        final List<modelGroup> followed = Arrays.asList(
+                group("s1", enumTypeGroup.Private, "u-b", enumRefActionGroupSuivi.suivi),
+                group("x1", enumTypeGroup.Private, "u-b", enumRefActionGroupSuivi.request));
+        final List<modelRequestGroup> ties = Arrays.asList(
+                tie("s1", "u-b", enumRefActionGroupSuivi.suivi),
+                tie("s1", "u-c", enumRefActionGroupSuivi.request),
+                tie("s1", "u-d", enumRefActionGroupSuivi.suivi),
+                tie("x1", "u-b", enumRefActionGroupSuivi.request),
+                tie(null, "u-e", enumRefActionGroupSuivi.request),
+                null);
+
+        final FavouriteGroups.Lists lists = FavouriteGroups.split("https://b.exemple.org", "u-b", followed, ties, null);
+
+        assertEquals("every request waiting, as the main server's « Demandes »", List.of("s1\nu-c", "x1\nu-b"),
+                lists.requests().stream().map(r -> r.getIdGroup() + "\n" + r.getIdUserRequest()).toList());
+        assertEquals("the groups they name", List.of("s1", "x1"), ids(lists.tied()));
+        assertEquals("a request is not a group followed", List.of("s1"), ids(lists.followed()));
     }
 }

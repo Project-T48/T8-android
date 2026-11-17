@@ -8,6 +8,10 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.project_t48.t8.chat.ChatServer;
+import com.project_t48.t8.chat.ChatServers;
+import com.project_t48.t8.chat.ServerContext;
+import com.project_t48.t8.chat.ServerScreen;
 import com.project_t48.t8.fonction.NightMode;
 import com.project_t48.t8.shell.SystemBars;
 
@@ -33,11 +37,20 @@ import com.project_t48.t8.shell.SystemBars;
  * et le ferme à sa destruction ; un dialogue qui survivrait à son écran le ferait fuir. Les dialogues
  * se posent par {@link #showDialog}, de l'extérieur comme de l'intérieur (voir
  * {@code fonctionModificationInterface.DisplayDialog}).
+ *
+ * <h2>Le serveur</h2>
+ * Un écran est ouvert pour un serveur : le serveur principal, ou une instance favorite (HiF DISCUSSION.md, titulaire,
+ * 2026-11-17 : un parcours unique pour tous les serveurs). Il le lit dans {@link ChatServers#EXTRA_SERVER} ; ses appels,
+ * ses dialogues et ses images vont à ce serveur ({@link #server()}, {@link ServerScreen}).
  */
-public abstract class activityBase extends AppCompatActivity {
+public abstract class activityBase extends AppCompatActivity implements ServerScreen {
 
     @Nullable
     private AlertDialog alert;
+    @Nullable
+    private ChatServer server;
+    @Nullable
+    private ServerContext serverContext;
 
     @Override
     protected void attachBaseContext(@NonNull Context newBase) {
@@ -50,6 +63,26 @@ public abstract class activityBase extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         if (drawsBehindSystemBars()) SystemBars.enable(this);
         super.onCreate(savedInstanceState);
+    }
+
+    /** The server this screen was opened for (the main server when its intent names none). */
+    @NonNull
+    public final ChatServer server() {
+        if (server == null) {
+            server = ChatServers.of(getIntent() == null ? null : getIntent().getStringExtra(ChatServers.EXTRA_SERVER));
+        }
+        return server;
+    }
+
+    @Nullable
+    @Override
+    public final ServerContext serverContext() {
+        final ChatServer here = server();
+        if (here.address().isEmpty()) return null;
+        if (serverContext == null) {
+            serverContext = com.project_t48.t8.instances.InstanceSessions.context(this, here.address());
+        }
+        return serverContext;
     }
 
     /**

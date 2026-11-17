@@ -118,6 +118,8 @@ public final class MainOrigin {
                 : InstanceKey.server(card.value().origin());
         final String fingerprint = card.value().fingerprint();
         fonctionUserPreferences.setMainOrigin(new Read(base, origin, fingerprint, System.currentTimeMillis()));
+        // its identity (name, logo, description), under its public address when it has one
+        com.project_t48.t8.instances.InstanceProfiles.remember(origin.isEmpty() ? base : origin, reader, card.value());
         shared.origin().expect(origin.isEmpty() ? null : origin);
     }
 }

@@ -33,7 +33,7 @@ public final class InstanceNotice {
     /** The title of the notification: the instance, then what the alert says. */
     @NonNull
     static String title(@NonNull String server, @NonNull AlertText.Line line) {
-        return InstanceChoices.label(server) + " · " + line.title();
+        return InstanceIdentityView.title(server) + " · " + line.title();
     }
 
     public static void show(@NonNull Context context, @NonNull String server, @NonNull modelAlert alert) {
@@ -48,8 +48,8 @@ public final class InstanceNotice {
     /** The title of a message notification: the instance, then the group. */
     @NonNull
     static String messageTitle(@NonNull String server, @Nullable String groupName) {
-        return groupName == null || groupName.isEmpty() ? InstanceChoices.label(server)
-                : InstanceChoices.label(server) + " · " + groupName;
+        final String instance = InstanceIdentityView.title(server);
+        return groupName == null || groupName.isEmpty() ? instance : instance + " · " + groupName;
     }
 
     /** A new message of a group of a favourite: one notification per group, the next replacing it. */

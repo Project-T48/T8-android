@@ -125,7 +125,10 @@ public final class AppInstances {
                 new InstanceLink.Remote() {
                     @Override
                     public result<serverCard> card() {
-                        return client.server().card();
+                        final result<serverCard> card = client.server().card();
+                        // its identity, learned again at each opening (a new name or logo shows at once)
+                        if (card.successful()) InstanceProfiles.remember(instance.server(), client, card.value());
+                        return card;
                     }
 
                     @Override

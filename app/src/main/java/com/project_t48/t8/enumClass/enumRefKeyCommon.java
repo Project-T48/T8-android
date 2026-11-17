@@ -145,7 +145,12 @@ public enum enumRefKeyCommon {
      * The texts other instances have not recorded yet, by canonical address ({@code instances.InstanceOutboxes},
      * HiF DISCUSSION.md phase 2): encrypted, erased at logout, like {@link #outbox}.
      */
-    instanceOutbox(Scope.SECRET);
+    instanceOutbox(Scope.SECRET),
+    /**
+     * The identity each HiF gives itself on its card, by canonical address ({@code instances.InstanceProfiles}, HiF
+     * beta-61): public data, kept through a logout.
+     */
+    instanceProfiles(Scope.DEVICE);
 
     /**
      * À quoi appartient ce qu'un fichier contient : c'est ce qui décide s'il survit à une déconnexion.

@@ -242,7 +242,11 @@ public class activityChangeServer extends activityBase {
         if (gone()) return;
         instanceRows.removeAllViews();
         final String here = ServerAddress.authority(fonctionUserPreferences.getBaseUrl());
-        instanceRows.addView(SurveyViews.heading(this, getString(R.string.instances_master, here)));
+        // the main server's identity as its card gave it (HiF beta-61): logo, name, description
+        final String mainAddress = com.project_t48.t8.client.MainOrigin.address();
+        final String mainName = com.project_t48.t8.instances.InstanceProfiles.name(mainAddress);
+        instanceRows.addView(com.project_t48.t8.instances.InstanceIdentityView.of(this, mainAddress,
+                getString(R.string.instances_master, mainName.isEmpty() ? here : mainName + " (" + here + ")")));
         // the public address its administration set, when the address typed is another way to reach it
         final com.project_t48.t8.client.MainOrigin.Read origin = com.project_t48.t8.client.MainOrigin.known();
         if (com.project_t48.t8.client.MainOrigin.differs(origin, fonctionUserPreferences.getBaseUrl())) {
@@ -260,7 +264,10 @@ public class activityChangeServer extends activityBase {
         }
         for (KnownInstance instance : instances) {
             final String server = instance.server();
-            instanceRows.addView(SurveyViews.heading(this, ServerAddress.authority(server)), SurveyViews.wide(this, 12));
+            final String name = com.project_t48.t8.instances.InstanceProfiles.name(server);
+            final String host = ServerAddress.authority(server);
+            instanceRows.addView(com.project_t48.t8.instances.InstanceIdentityView.of(this, server,
+                    name.isEmpty() ? host : name + " (" + host + ")"), SurveyViews.wide(this, 12));
             final StringBuilder text = new StringBuilder(instance.points() == null
                     ? getString(R.string.instances_points_unknown)
                     : com.project_t48.t8.fonction.PointsText.format(getResources(), instance.points().floatValue()));

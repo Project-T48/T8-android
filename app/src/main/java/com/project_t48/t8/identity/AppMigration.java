@@ -276,7 +276,10 @@ public final class AppMigration {
         return new EntryFlow.Secondary() {
             @Override
             public result<serverCard> card() {
-                return client.server().card();
+                final result<serverCard> card = client.server().card();
+                // the identity of the instance visited (HiF beta-61), shown in « Mes instances »
+                if (card.successful()) com.project_t48.t8.instances.InstanceProfiles.remember(url, client, card.value());
+                return card;
             }
 
             @Override

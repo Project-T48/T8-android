@@ -125,8 +125,25 @@ public class activityMasterServer extends activityBase {
         } else {
             cardWarning.setVisibility(View.GONE);
         }
+        // the identity the server gives itself (HiF beta-61): its logo, its name, its description, above the rest
+        final android.view.ViewGroup block = (android.view.ViewGroup) cardBlock;
+        final View previous = block.findViewWithTag(IDENTITY_TAG);
+        if (previous != null) block.removeView(previous);
+        final com.projectt48.T7.records.instanceProfile profile = card.profile();
+        if (!profile.isEmpty()) {
+            final String logoUrl = profile.hasLogo()
+                    ? new com.projectt48.T7.api.resources(url).instanceLogoUrl(profile.logo()) : null;
+            final View identity = com.project_t48.t8.instances.InstanceIdentityView.of(this,
+                    new com.project_t48.t8.instances.InstanceProfiles.Known(profile.name(), profile.description(), logoUrl),
+                    profile.name().isEmpty() ? shown.name() : profile.name());
+            identity.setTag(IDENTITY_TAG);
+            block.addView(identity, 0);
+        }
         cardBlock.setVisibility(View.VISIBLE);
     }
+
+    /** The tag of the identity row in the card, replaced when another address is checked. */
+    private static final String IDENTITY_TAG = "instanceIdentity";
 
     private void confirm() {
         final String url = checkedUrl;

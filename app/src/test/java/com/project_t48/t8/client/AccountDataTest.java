@@ -102,7 +102,9 @@ public class AccountDataTest {
                 // the move of a change of server must outlive the logout that follows it (T8 beta56)
                 enumRefKeyCommon.identityMove,
                 // the public address of the main server, read on its card: device data (T8 beta65)
-                enumRefKeyCommon.mainOrigin), kept);
+                enumRefKeyCommon.mainOrigin,
+                // the identities the HiF gave on their cards: public, device data (T8 beta68)
+                enumRefKeyCommon.instanceProfiles), kept);
     }
 
     @Test

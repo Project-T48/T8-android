@@ -163,8 +163,11 @@ public class activityInstanceContent extends activityBase implements InstanceStr
                 choices = InstanceChoices.of(com.project_t48.t8.client.MainOrigin.address(), known, live);
                 final List<String> labels = new ArrayList<>();
                 for (InstanceChoices.Choice choice : choices) {
-                    labels.add(choice.main() ? getString(R.string.instance_view_main, choice.label())
-                            : choice.favourite() ? getString(R.string.instance_view_favourite, choice.label()) : choice.label());
+                    // the name an instance gave itself (HiF beta-61), its host otherwise
+                    final String title = InstanceIdentityView.title(choice.main()
+                            ? com.project_t48.t8.client.MainOrigin.address() : choice.server());
+                    labels.add(choice.main() ? getString(R.string.instance_view_main, title)
+                            : choice.favourite() ? getString(R.string.instance_view_favourite, title) : title);
                 }
                 final ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, labels);
                 adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
@@ -267,7 +270,9 @@ public class activityInstanceContent extends activityBase implements InstanceStr
 
     private void showGroups(@NonNull Groups groups) {
         body.removeAllViews();
-        body.addView(SurveyViews.heading(this, getString(R.string.instance_view_followed)));
+        // who this instance is: its logo, its name, its description (HiF beta-61)
+        if (server != null) body.addView(InstanceIdentityView.of(this, server, InstanceIdentityView.title(server)));
+        body.addView(SurveyViews.heading(this, getString(R.string.instance_view_followed)), SurveyViews.wide(this, 12));
         final Set<String> followed = new HashSet<>();
         if (groups.followed().isEmpty()) body.addView(SurveyViews.text(this, getString(R.string.instance_view_followed_none)));
         for (modelGroup followedGroup : groups.followed()) {

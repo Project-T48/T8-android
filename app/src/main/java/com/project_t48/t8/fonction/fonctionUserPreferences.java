@@ -545,6 +545,22 @@ public class fonctionUserPreferences {
         writeObjectFormatJSON(enumRefKeyCommon.outbox, texts.isEmpty() ? null : new ArrayList<>(texts), true);
     }
 
+    /** The identities the HiF gave on their cards, by address; {@code null} without a file. */
+    @androidx.annotation.Nullable
+    @SuppressWarnings("unchecked")
+    public static java.util.Map<String, com.project_t48.t8.instances.InstanceProfiles.Known> getInstanceProfiles() {
+        return (java.util.Map<String, com.project_t48.t8.instances.InstanceProfiles.Known>) readObjectFromModel(
+                enumRefKeyCommon.instanceProfiles,
+                new TypeToken<java.util.HashMap<String, com.project_t48.t8.instances.InstanceProfiles.Known>>() {
+                }.getType());
+    }
+
+    public static void setInstanceProfiles(
+            @NonNull java.util.Map<String, com.project_t48.t8.instances.InstanceProfiles.Known> profiles) {
+        writeObjectFormatJSON(enumRefKeyCommon.instanceProfiles, profiles.isEmpty() ? null
+                : new java.util.HashMap<>(profiles), false);
+    }
+
     /** The texts other instances have not recorded yet, by address; {@code null} without a file. */
     @androidx.annotation.Nullable
     @SuppressWarnings("unchecked")

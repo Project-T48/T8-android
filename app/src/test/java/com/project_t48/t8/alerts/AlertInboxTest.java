@@ -209,4 +209,29 @@ public class AlertInboxTest {
         assertEquals(1, inbox.alerts(enumAlertType.maintenance).size());
         assertEquals(AlertInbox.DEFAULT_KEEP_DAYS, inbox.keepDays());
     }
+
+    @Test
+    public void theAlertsOfAnInstanceAreKeptApartAndNeverMoveTheMainServersHistory() {
+        final String b = "https://B.exemple.org/";
+        inbox.add(alert("a1", enumAlertType.eventReminder, NOW - 5000), NOW);
+        // the same id from another instance is another alert
+        inbox.add(new InboxAlert(com.project_t48.t8.instances.InstanceKey.of(b, "a1"), "eventReminder", NOW - 1000, "{}",
+                false, b), NOW);
+        assertEquals(2, inbox.alerts(enumAlertType.eventReminder).size());
+        assertEquals("https://b.exemple.org", inbox.alerts(enumAlertType.eventReminder).get(0).server());
+
+        final long[] after = {-1};
+        inbox.since(from -> after[0] = from);
+        assertEquals("the main server asks from its own last alert", NOW - 5000 - 1, after[0]);
+        inbox.since("https://b.exemple.org", from -> after[0] = from);
+        assertEquals(NOW - 1000 - 1, after[0]);
+        inbox.since("https://c.exemple.org", from -> after[0] = from);
+        assertEquals("an instance without alert asks for everything HiF keeps", 0, after[0]);
+
+        // read and filed again, the instance's alert keeps where it came from
+        inbox.markRead(enumAlertType.eventReminder.name());
+        inbox.refresh();
+        assertEquals("https://b.exemple.org", inbox.alerts(enumAlertType.eventReminder).get(0).server());
+        assertTrue(inbox.alerts(enumAlertType.eventReminder).get(0).read());
+    }
 }

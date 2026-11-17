@@ -90,8 +90,11 @@ public final class AlertHandler {
         com.project_t48.t8.alerts.AppAlertInbox.file(alert);
     }
 
-    /** Vrai la première fois qu'on voit cet identifiant (une alerte sans identifiant passe toujours). */
-    static boolean firstTime(@Nullable String id) {
+    /**
+     * Vrai la première fois qu'on voit cet identifiant (une alerte sans identifiant passe toujours). An alert of a
+     * favourite instance is seen by (address, id).
+     */
+    public static boolean firstTime(@Nullable String id) {
         return id == null || id.isEmpty() || SEEN.add(id);
     }
 

@@ -843,6 +843,7 @@
     <string name="server_maintenance_until">Serveur en maintenance jusqu\'à %1$s : T8 réessaie seul.</string>
     <string name="server_maintenance_longer">La maintenance du serveur se prolonge : T8 réessaie seul.</string>
     <string name="notification_channel_maintenance">Maintenance du serveur</string>
+    <string name="notification_channel_instances">Autres instances</string>
     <string name="server_maintenance_notice_title">Maintenance du serveur</string>
     <string name="server_maintenance_notice_at">Le serveur sera en maintenance à partir de %1$s.</string>
     <string name="server_maintenance_notice_at_until">Le serveur sera en maintenance de %1$s à %2$s.</string>

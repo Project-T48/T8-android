@@ -89,6 +89,23 @@ public final class AppMigration {
         });
     }
 
+    /**
+     * The account's points on an instance, read again after that instance said its rights changed (a strong alert on a
+     * favourite's stream); the rest of what the last visit read stays.
+     */
+    public static void instancePoints(@NonNull String server, @Nullable Double points) {
+        if (points == null) return;
+        WORKER.execute(() -> {
+            final String id = com.project_t48.t8.instances.InstanceKey.server(server);
+            for (KnownInstance instance : book().list()) {
+                if (!com.project_t48.t8.instances.InstanceKey.server(instance.server()).equals(id)) continue;
+                book().record(new KnownInstance(instance.server(), instance.fingerprint(), points, instance.circle(),
+                        System.currentTimeMillis()));
+                return;
+            }
+        });
+    }
+
     /** Forgets an instance of the list, then gives the list left. */
     public static void forget(@NonNull String server, @NonNull java.util.function.Consumer<List<KnownInstance>> answer) {
         WORKER.execute(() -> {

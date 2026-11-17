@@ -206,7 +206,10 @@ public class AlertsFragment extends Fragment implements AlertInbox.Listener {
             // HiF learns at once which weak kinds this session wants
             webSocketHiF.sendAlertSubscriptions(fonctionUserPreferences.isWeakAlerts());
             // back on: what HiF kept while the page was off comes back (owner, 2026-11-16)
-            if (checked) AppAlertInbox.recover(requireContext(), type);
+            if (checked) {
+                AppAlertInbox.recover(requireContext(), type);
+                com.project_t48.t8.instances.InstanceStreams.recover(type);
+            }
         });
     }
 
@@ -305,17 +308,22 @@ public class AlertsFragment extends Fragment implements AlertInbox.Listener {
         @Override
         public void onBindViewHolder(@NonNull holder holder, int position) {
             final InboxAlert alert = getItem(position);
+            final String server = alert.server();
+            // the members of another instance are not in this phone's directory (another id space): no name looked up
             final AlertText.Line line = AlertText.line(texts, alert, System.currentTimeMillis(),
-                    AlertsFragment::name);
-            holder.title.setText(line.title());
+                    server == null ? AlertsFragment::name : idUser -> "");
+            holder.title.setText(server == null ? line.title()
+                    : com.project_t48.t8.instances.InstanceChoices.label(server) + " · " + line.title());
             holder.detail.setText(line.detail());
             holder.detail.setVisibility(line.detail().isEmpty() ? View.GONE : View.VISIBLE);
             holder.received.setText(AlertText.received(texts, alert));
             holder.fresh.setVisibility(newOnOpen.contains(alert.id()) ? View.VISIBLE : View.GONE);
-            // an event alert opens its event
-            final boolean opens = AlertText.event(alert) != null;
+            // an event alert opens its event; an alert of another instance opens that instance
+            final boolean opens = server != null || AlertText.event(alert) != null;
             holder.itemView.setClickable(opens);
-            holder.itemView.setOnClickListener(opens ? v -> open(alert) : null);
+            holder.itemView.setOnClickListener(!opens ? null : server != null
+                    ? v -> startActivity(com.project_t48.t8.instances.activityInstanceContent.intent(requireContext(), server))
+                    : v -> open(alert));
         }
     }
 

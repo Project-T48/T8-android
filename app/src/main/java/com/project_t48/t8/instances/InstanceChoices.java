@@ -76,7 +76,7 @@ public final class InstanceChoices {
 
     /** The host of an address, with its port when it is not 443. */
     @NonNull
-    static String label(@NonNull String address) {
+    public static String label(@NonNull String address) {
         String host = InstanceKey.server(address);
         if (host.startsWith("https://")) host = host.substring("https://".length());
         return host;

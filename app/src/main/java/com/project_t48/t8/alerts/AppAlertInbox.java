@@ -69,8 +69,18 @@ public final class AppAlertInbox {
 
     /** Files a verified alert of the stream, when its kind has a page and this session receives it. */
     public static void file(@NonNull modelAlert alert) {
+        file(alert, null);
+    }
+
+    /** The same for an alert of the favourite instance {@code server} ({@code null}: the main server). */
+    public static void file(@NonNull modelAlert alert, @Nullable String server) {
         if (!AlertCatalogue.shown(alert.type()) || !received(alert.type())) return;
-        get().add(InboxAlert.of(alert), System.currentTimeMillis());
+        get().add(InboxAlert.of(alert, server), System.currentTimeMillis());
+    }
+
+    /** Does this session receive the alerts of this kind (a strong one always; a weak one unless declined)? */
+    public static boolean receives(@NonNull enumAlertType type) {
+        return received(type);
     }
 
     /**

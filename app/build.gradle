@@ -40,8 +40,8 @@ android {
         applicationId 'com.project_t48.t8.main_class'
         minSdk 29
         targetSdk 37
-        versionCode 79
-        versionName '0.4.2-beta63'
+        versionCode 80
+        versionName '0.4.2-beta64'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         vectorDrawables.useSupportLibrary = true
     }

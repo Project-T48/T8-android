@@ -29,6 +29,7 @@ import com.project_t48.t8.identity.KnownInstance;
 import com.project_t48.t8.survey.SurveyViews;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumTypeGroup;
+import com.projectt48.T6.enums.enumWs;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T7.records.followedGroups;
@@ -74,6 +75,10 @@ public class activityInstanceContent extends activityBase implements InstanceStr
     private @Nullable EditText composer;
     /** The messages of the group open, refreshed alone: the text being written stays as it is. */
     private @Nullable LinearLayout messageList;
+    /** The ids of the messages shown, so that one pushed live is not shown twice. */
+    private final Set<String> shownMessages = new HashSet<>();
+    /** The account's id on the instance shown, to tell its own messages. */
+    private @Nullable String myIdThere;
 
     /** The view, on {@code server} ({@code null}: the first instance of the list). */
     @NonNull
@@ -236,6 +241,8 @@ public class activityInstanceContent extends activityBase implements InstanceStr
                 return;
             }
             show(getString(row.getTypeGroup() == enumTypeGroup.Public ? R.string.instance_view_joined : R.string.instance_view_asked));
+            // a favourite's stream connects the new group: its messages arrive live
+            InstanceStreams.registerGroups(shown);
             loadGroups();
         });
     }
@@ -301,17 +308,25 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         final LinearLayout list = messageList;
         if (list == null) return;
         list.removeAllViews();
+        shownMessages.clear();
+        myIdThere = messages.idUser();
         final List<modelMessageGroup> sorted = new ArrayList<>(messages.list());
         sorted.sort((a, b) -> Long.compare(a.getDate(), b.getDate()));
         if (sorted.isEmpty()) list.addView(SurveyViews.text(this, getString(R.string.instance_view_no_message)));
         for (modelMessageGroup message : sorted) {
             if (message == null || message.isObsolete()) continue;
-            final boolean mine = messages.idUser().equals(message.getIdUser());
-            final String text = message.getMessage() == null || message.getMessage().isEmpty()
-                    ? getString(R.string.instance_view_media_only) : message.getMessage();
-            list.addView(SurveyViews.text(this, getString(mine ? R.string.instance_view_message_mine
-                    : R.string.instance_view_message, SurveyViews.date(message.getDate()), text)), SurveyViews.wide(this, 6));
+            addMessage(list, message);
         }
+    }
+
+    /** One message under the others; the account's own are said so. */
+    private void addMessage(@NonNull LinearLayout list, @NonNull modelMessageGroup message) {
+        if (message.getIdMessage() != null) shownMessages.add(message.getIdMessage());
+        final boolean mine = myIdThere != null && myIdThere.equals(message.getIdUser());
+        final String text = message.getMessage() == null || message.getMessage().isEmpty()
+                ? getString(R.string.instance_view_media_only) : message.getMessage();
+        list.addView(SurveyViews.text(this, getString(mine ? R.string.instance_view_message_mine
+                : R.string.instance_view_message, SurveyViews.date(message.getDate()), text)), SurveyViews.wide(this, 6));
     }
 
     /** Sends the text to that instance only; kept as a draft until it took it. */
@@ -322,8 +337,13 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         drafts.keep(key(open), text);
         button.setEnabled(false);
         final String idMessage = fonctionIdUtil.generate(enumLength.idMedium);
-        AppInstances.call(shown, (client, idUser) -> client.messages().send(open.getIdGroup(), idUser, idMessage, text,
-                false, System.currentTimeMillis()), answer -> {
+        final long date = System.currentTimeMillis();
+        AppInstances.call(shown, (client, idUser) -> {
+            // recorded by that server first, then relayed at once to its members connected, as on the main server
+            final result<String> recorded = client.messages().send(open.getIdGroup(), idUser, idMessage, text, false, date);
+            if (recorded.successful()) InstanceStreams.relay(shown, open.getIdGroup(), idUser, idMessage, text, date);
+            return recorded;
+        }, answer -> {
             if (gone()) return;
             button.setEnabled(true);
             if (!answer.successful()) {
@@ -360,6 +380,26 @@ public class activityInstanceContent extends activityBase implements InstanceStr
     @Override
     public void changed(@NonNull String changed) {
         if (server != null && InstanceKey.server(server).equals(InstanceKey.server(changed))) pollNow();
+    }
+
+    /** A message pushed by a favourite's stream: a new one in the group open shows at once, anything else is read again. */
+    @Override
+    public void message(@NonNull String from, @NonNull enumWs flag, @NonNull modelMessageGroup message) {
+        if (server == null || !InstanceKey.server(server).equals(InstanceKey.server(from))) return;
+        final modelGroup open = group;
+        final LinearLayout list = messageList;
+        if (open == null || list == null || !java.util.Objects.equals(open.getIdGroup(), message.getIdGroup())) {
+            // a group not open: the list of groups is not changed by a message
+            return;
+        }
+        if (flag == enumWs.notificationMessageWs && message.getIdMessage() != null) {
+            if (shownMessages.contains(message.getIdMessage())) return;
+            if (shownMessages.isEmpty()) list.removeAllViews();
+            addMessage(list, message);
+            return;
+        }
+        // an edit, a vote, a deletion: the messages are read again
+        pollNow();
     }
 
     private void schedulePoll() {

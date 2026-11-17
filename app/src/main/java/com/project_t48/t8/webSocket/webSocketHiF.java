@@ -469,6 +469,8 @@ public class webSocketHiF {
      * fortes arrivent toujours.
      */
     public static void sendAlertSubscriptions(boolean receiveWeak) {
+        // the favourite instances follow the same choices (HiF APRES-TESTS.md §21)
+        com.project_t48.t8.instances.InstanceStreams.resubscribe();
         final modelKeyPrivateUser keys = fonctionUserPreferences.getPrivateKeyUser();
         if (!isReady() || keys == null) return;
         final java.util.Set<String> declined = fonctionUserPreferences.getDeclinedAlerts();

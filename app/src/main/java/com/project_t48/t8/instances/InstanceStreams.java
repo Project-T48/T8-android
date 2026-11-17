@@ -1,22 +1,42 @@
 package com.project_t48.t8.instances;
 
+import android.util.Log;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 
 import com.project_t48.t8.BuildConfig;
 import com.project_t48.t8.T8Context;
+import com.project_t48.t8.alerts.AppAlertInbox;
+import com.project_t48.t8.alerts.InboxAlert;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.outbox.AppOutbox;
+import com.project_t48.t8.webSocket.AlertHandler;
+import com.projectt48.T6.enums.enumAlertType;
+import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.enums.enumWs;
+import com.projectt48.T6.model.modelAlert;
 import com.projectt48.T6.model.modelDeletedWs;
+import com.projectt48.T6.model.modelExtraGroupUser;
 import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T6.model.modelKeyGroupUser;
+import com.projectt48.T6.model.modelKeyPrivateUser;
+import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelMessageWs;
+import com.projectt48.T6.model.modelRegisteredGroupsWs;
+import com.projectt48.T6.model.modelRemovedUserForGroupWs;
+import com.projectt48.T7.api.alerts;
 import com.projectt48.T7.api.obsolete;
 import com.projectt48.T7.interfaces.streamListener;
+import com.projectt48.T7.records.followedGroups;
+import com.projectt48.T7.records.missedAlerts;
+import com.projectt48.T7.records.result;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
@@ -25,24 +45,71 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * The streams of the favourite instances (HiF APRES-TESTS.md §20, owner, 2026-11-17): one WebSocket per favourite,
+ * The streams of the favourite instances (HiF APRES-TESTS.md §20 and §21, owner, 2026-11-17: « exactement le même
+ * fonctionnement que pour le maître », weak and strong alerts and the real-time exchange). One WebSocket per favourite,
  * within what the account's circle allows (0 for every circle for now: none opens), held while the foreground service
- * runs, like the stream of the main server. A stream only tells the instances view that something changed there; the
- * view reads it again by HTTP. Every other instance has no stream at all.
+ * runs, like the stream of the main server. Each one works as the main stream does:
+ *
+ * <ul>
+ *   <li>its private keys arrive at the opening (renewed by HiF every day), kept in memory for that server only;</li>
+ *   <li>the weak alerts it receives follow the same choices as the main server (the Alerts section's pages, the
+ *       setting), each subscription signed with the key of its kind; the strong ones always arrive; the alerts HiF
+ *       kept while no session was open are taken back; each alert is checked with that server's keys, seen once by
+ *       (address, id), notified, and filed in the Alerts section under that instance; a change of rights there reads
+ *       the account's points on that instance again;</li>
+ *   <li>the groups the account follows there are registered: their messages arrive live, and their keys let a text
+ *       recorded there be relayed at once to the members connected ({@link #relay}).</li>
+ * </ul>
+ * Every other instance has no stream at all: it is read by HTTP.
  */
 public final class InstanceStreams {
 
-    /** Told on the main thread when something changed on a favourite. */
+    private static final String TAG = "InstanceStreams";
+
+    /** Told on the main thread of what happened on a favourite. */
     public interface Listener {
+        /** Something changed there (a group, a deletion, the groups connected): read again. */
         void changed(@NonNull String server);
+
+        /** A message of a group of that server arrived live (a new one, an edit, a vote). */
+        default void message(@NonNull String server, @NonNull enumWs flag, @NonNull modelMessageGroup message) {
+            changed(server);
+        }
     }
 
     /** The wait before a stream that closed is opened again. */
     private static final long RETRY_SECONDS = 60;
 
+    /** What one favourite's stream holds, in memory only. */
+    static final class Live {
+        final String server;
+        volatile @Nullable modelKeyPrivateUser keys;
+        /** The keys of the groups connected there, by group. */
+        final Map<String, modelKeyGroupUser> groupKeys = new ConcurrentHashMap<>();
+        final Set<String> connected = ConcurrentHashMap.newKeySet();
+
+        Live(@NonNull String server) {
+            this.server = server;
+        }
+
+        void reset() {
+            keys = null;
+            groupKeys.clear();
+            connected.clear();
+        }
+
+        /** Can a text of this group be relayed now? */
+        @Nullable
+        String messageKey(@NonNull String idGroup) {
+            if (keys == null || !connected.contains(idGroup)) return null;
+            final modelKeyGroupUser key = groupKeys.get(idGroup);
+            return key == null ? null : key.getMessageKey();
+        }
+    }
+
     private static final Set<Listener> LISTENERS = new CopyOnWriteArraySet<>();
     /** The streams wanted, by server; present from the opening until a wanted stop. */
-    private static final Map<String, Boolean> WANTED = new ConcurrentHashMap<>();
+    private static final Map<String, Live> WANTED = new ConcurrentHashMap<>();
     private static final ScheduledExecutorService TIMER = Executors.newSingleThreadScheduledExecutor(runnable -> {
         final Thread thread = new Thread(runnable, "t8-instance-streams");
         thread.setDaemon(true);
@@ -83,7 +150,8 @@ public final class InstanceStreams {
     /** Stops the stream of one server, for good. */
     public static void stop(@NonNull String server) {
         final String id = InstanceKey.server(server);
-        WANTED.remove(id);
+        final Live live = WANTED.remove(id);
+        if (live != null) live.reset();
         final AppInstances.Entry entry = AppInstances.existing(id);
         if (entry != null) entry.client().stream().close();
     }
@@ -93,12 +161,137 @@ public final class InstanceStreams {
         for (String server : new ArrayList<>(WANTED.keySet())) stop(server);
     }
 
+    // ------------------------------------------------------------------ the real-time exchange
+
+    /**
+     * Relays a text that server just recorded to the members connected there, as the main server does; {@code false}
+     * without its stream, its keys, or the group connected (the members read it at their next reading).
+     */
+    @WorkerThread
+    public static boolean relay(@NonNull String server, @NonNull String idGroup, @NonNull String idUser,
+                                @NonNull String idMessage, @NonNull String text, long date) {
+        final Live live = WANTED.get(InstanceKey.server(server));
+        final AppInstances.Entry entry = AppInstances.existing(server);
+        if (live == null || entry == null) return false;
+        final String key = live.messageKey(idGroup);
+        if (key == null) return false;
+        return entry.client().stream().send(enumWs.notificationMessageWs,
+                AppOutbox.message(idGroup, idUser, idMessage, text, date, key), null);
+    }
+
+    /** Registers again the groups the account follows there (after following one in the view). */
+    public static void registerGroups(@NonNull String server) {
+        AppInstances.worker().execute(() -> {
+            final Live live = WANTED.get(InstanceKey.server(server));
+            if (live != null) register(live);
+        });
+    }
+
+    // ------------------------------------------------------------------ the alerts
+
+    /** The choices of weak alerts changed: every favourite's stream tells its server. */
+    public static void resubscribe() {
+        AppInstances.worker().execute(() -> {
+            for (Live live : WANTED.values()) subscribe(live);
+        });
+    }
+
+    /** A page of the Alerts section came back on: what each favourite kept of its kind comes back too. */
+    public static void recover(@NonNull enumAlertType type) {
+        AppInstances.worker().execute(() -> {
+            for (Live live : WANTED.values()) {
+                final modelKeyPrivateUser keys = live.keys;
+                final AppInstances.Entry entry = AppInstances.existing(live.server);
+                if (keys == null || entry == null) continue;
+                final result<missedAlerts> missed = entry.client().alertHistory().missed(0, type);
+                if (missed.successful() && missed.value() != null) {
+                    merge(live.server, keys, missed.value(), alert -> alert.type() == type);
+                }
+            }
+        });
+    }
+
+    @WorkerThread
+    private static void subscribe(@NonNull Live live) {
+        final modelKeyPrivateUser keys = live.keys;
+        final AppInstances.Entry entry = AppInstances.existing(live.server);
+        if (keys == null || entry == null) return;
+        final Set<String> declined = fonctionUserPreferences.getDeclinedAlerts();
+        final boolean weak = fonctionUserPreferences.isWeakAlerts();
+        for (enumAlertType type : enumAlertType.values()) {
+            if (type.level() != enumAlertType.Level.weak) continue;
+            try {
+                entry.client().stream().alertSubscription(type,
+                        com.project_t48.t8.alerts.AlertCatalogue.receives(type, weak, declined), keys);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "abonnement " + type + " sur " + live.server + " : " + e);
+            }
+        }
+    }
+
+    /** The alerts that server kept while no session of the account was open there, filed silently. */
+    @WorkerThread
+    private static void catchUp(@NonNull Live live) {
+        AppAlertInbox.get().since(live.server, after -> AppInstances.worker().execute(() -> {
+            final modelKeyPrivateUser keys = live.keys;
+            final AppInstances.Entry entry = AppInstances.existing(live.server);
+            if (keys == null || entry == null) return;
+            final result<missedAlerts> missed = entry.client().alertHistory().missed(after);
+            if (missed.successful() && missed.value() != null) {
+                merge(live.server, keys, missed.value(), alert -> AppAlertInbox.receives(alert.type()));
+            } else {
+                Log.w(TAG, "historique des alertes de " + live.server + " : " + missed.reason());
+            }
+        }));
+    }
+
+    private static void merge(@NonNull String server, @NonNull modelKeyPrivateUser keys, @NonNull missedAlerts missed,
+                              @NonNull java.util.function.Predicate<modelAlert> wanted) {
+        final List<InboxAlert> filed = new ArrayList<>();
+        for (modelAlert alert : missed.alerts()) {
+            // signed with the key of its kind for this account on that server, like a live alert
+            if (!alerts.verified(alert, keys) || !wanted.test(alert)) continue;
+            if (!com.project_t48.t8.alerts.AlertCatalogue.shown(alert.type())) continue;
+            filed.add(InboxAlert.of(alert, server));
+        }
+        AppAlertInbox.get().merge(filed, missed.keepDays(), System.currentTimeMillis());
+    }
+
+    /**
+     * A live alert of a favourite: checked with that server's keys, seen once, notified, filed under that instance.
+     * The circles and rights it may speak of are that instance's own, never this phone's profiles of the main server
+     * (another id space): only what the Alerts section shows is told.
+     */
+    static void alert(@NonNull Live live, @Nullable modelAlert alert) {
+        final modelKeyPrivateUser keys = live.keys;
+        if (!alerts.verified(alert, keys)) {
+            Log.w(TAG, "alerte de " + live.server + " ignorée : signature absente ou fausse");
+            return;
+        }
+        if (!AlertHandler.firstTime(InstanceKey.of(live.server, alert.id() == null ? "" : alert.id()))) return;
+        if (alert.type() == enumAlertType.rightsChange) {
+            // as on the main server, what the account holds there is read again: its points on that instance
+            AppInstances.worker().execute(() -> {
+                final AppInstances.Entry entry = AppInstances.existing(live.server);
+                if (entry == null) return;
+                final result<Double> points = entry.link().call(idUser -> entry.client().users().points(idUser));
+                if (points.successful()) com.project_t48.t8.identity.AppMigration.instancePoints(live.server, points.value());
+            });
+        }
+        if (!com.project_t48.t8.alerts.AlertCatalogue.shown(alert.type()) || !AppAlertInbox.receives(alert.type())) return;
+        InstanceNotice.show(T8Context.getAppContext(), live.server, alert);
+        AppAlertInbox.file(alert, live.server);
+    }
+
+    // ------------------------------------------------------------------ the stream
+
     @WorkerThread
     private static void open(@NonNull String server) {
         final AppInstances.Entry entry = AppInstances.entry(server);
         final String machine = device;
         if (entry == null || machine == null) return;
-        WANTED.put(server, Boolean.TRUE);
+        final Live live = new Live(server);
+        WANTED.put(server, live);
         final String refused = entry.link().ensureOpen();
         final String idUser = entry.link().idUser();
         if (refused != null || idUser == null) {
@@ -110,8 +303,57 @@ public final class InstanceStreams {
         final String version = BuildConfig.VERSION_CODE + "-" + fonctionUserPreferences.versionCodeT8();
         entry.client().stream().connect(idUser, machine, version, new streamListener() {
             @Override
-            public void onMessage(enumWs flag, modelMessageWs message) {
+            public void onOpen() {
+                live.reset();
+            }
+
+            @Override
+            public void onPrivateKey(modelKeyPrivateUser keys) {
+                // a renewal (every day) replaces the keys; the groups stay connected
+                final boolean renewal = live.keys != null;
+                live.keys = keys;
+                AppInstances.worker().execute(() -> {
+                    subscribe(live);
+                    if (renewal) return;
+                    catchUp(live);
+                    register(live);
+                });
+            }
+
+            @Override
+            public void onRegisteredGroups(modelRegisteredGroupsWs registered) {
+                connected(live, entry.link().idUser(), registered);
                 changed(server);
+            }
+
+            @Override
+            public void onUserRemoved(modelRemovedUserForGroupWs removed) {
+                if (removed == null || removed.getGroupsRemoved() == null) return;
+                if (Objects.equals(removed.getIdUser(), entry.link().idUser())) {
+                    for (String idGroup : removed.getGroupsRemoved().keySet()) {
+                        if (idGroup == null) continue;
+                        live.connected.remove(idGroup);
+                        live.groupKeys.remove(idGroup);
+                    }
+                }
+                changed(server);
+            }
+
+            @Override
+            public void onMessage(enumWs flag, modelMessageWs message) {
+                if (message == null || message.getMessage() == null) return;
+                final modelMessageGroup received = message.getMessage();
+                received.setTagMessage(flag);
+                pushed(server, flag, received);
+            }
+
+            @Override
+            public void onAlert(modelAlert alert) {
+                try {
+                    alert(live, alert);
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "alerte de " + server + " : " + e);
+                }
             }
 
             @Override
@@ -126,11 +368,16 @@ public final class InstanceStreams {
 
             @Override
             public void onGroupDeleted(modelDeletedWs deleted) {
+                if (deleted != null && deleted.getIdGroup() != null) {
+                    live.connected.remove(deleted.getIdGroup());
+                    live.groupKeys.remove(deleted.getIdGroup());
+                }
                 changed(server);
             }
 
             @Override
             public void onClose(int code, String reason) {
+                live.reset();
                 if (obsolete.refusedStream(code, reason)) {
                     WANTED.remove(server);
                     return;
@@ -140,6 +387,7 @@ public final class InstanceStreams {
 
             @Override
             public void onError(Throwable cause) {
+                live.reset();
                 if (entry.client().origin().refused()) {
                     // another server answers at this address: never again from this list
                     WANTED.remove(server);
@@ -150,10 +398,47 @@ public final class InstanceStreams {
 
             @Override
             public void onSessionLost() {
+                live.reset();
                 entry.link().lost();
                 retry(server);
             }
         });
+    }
+
+    /** Registers the groups the account follows there and that are not connected yet. */
+    @WorkerThread
+    private static void register(@NonNull Live live) {
+        final modelKeyPrivateUser keys = live.keys;
+        final AppInstances.Entry entry = AppInstances.existing(live.server);
+        if (keys == null || entry == null || keys.getKeyGroup() == null) return;
+        final result<followedGroups> followed = entry.link().call(idUser -> entry.client().groups().followedBy(idUser));
+        if (!followed.successful() || followed.value() == null) return;
+        final ArrayList<modelGroup> toRegister = new ArrayList<>();
+        for (modelGroup group : followed.value().groups()) {
+            if (group != null && group.getIdGroup() != null && !live.connected.contains(group.getIdGroup())) toRegister.add(group);
+        }
+        if (!toRegister.isEmpty()) {
+            entry.client().stream().send(enumWs.registeredGroupsAndKeysWs, toRegister, keys.getKeyGroup());
+        }
+    }
+
+    /** The groups HiF connected, and their keys. */
+    static void connected(@NonNull Live live, @Nullable String idUser, @Nullable modelRegisteredGroupsWs registered) {
+        if (registered == null) return;
+        if (registered.getRegisteredGroups() != null) {
+            for (modelGroup group : registered.getRegisteredGroups()) {
+                if (group == null || group.getIdGroup() == null) continue;
+                final modelExtraGroupUser info = group.getInfoUser();
+                if (info != null && idUser != null && enumRefActionGroupSuivi.suivi.equals(info.getUserStatus(idUser))) {
+                    live.connected.add(group.getIdGroup());
+                }
+            }
+        }
+        if (registered.getModelKeyUserGroup() != null) {
+            for (modelKeyGroupUser key : registered.getModelKeyUserGroup()) {
+                if (key != null && key.getIdGroup() != null) live.groupKeys.put(key.getIdGroup(), key);
+            }
+        }
     }
 
     /** Opens the stream again after a while, if it is still wanted. */
@@ -176,6 +461,12 @@ public final class InstanceStreams {
     private static void changed(@NonNull String server) {
         T8Context.getHandler().post(() -> {
             for (Listener listener : LISTENERS) listener.changed(server);
+        });
+    }
+
+    private static void pushed(@NonNull String server, @NonNull enumWs flag, @NonNull modelMessageGroup message) {
+        T8Context.getHandler().post(() -> {
+            for (Listener listener : LISTENERS) listener.message(server, flag, message);
         });
     }
 }

@@ -57,9 +57,18 @@ public final class AlertInbox {
             return clearedUpTo == null ? new HashMap<>() : new HashMap<>(clearedUpTo);
         }
 
+        /** The most recent alert of the main server ever filed: the alerts of the instances never move it. */
         long latestFiled() {
             long latest = latestFiled;
-            for (InboxAlert alert : alerts()) latest = Math.max(latest, alert.at());
+            for (InboxAlert alert : alerts()) if (alert.server() == null) latest = Math.max(latest, alert.at());
+            return latest;
+        }
+
+        /** The most recent alert of the instance {@code server} the section holds; 0 without one. */
+        long latestFiledOf(@NonNull String server) {
+            final String id = com.project_t48.t8.instances.InstanceKey.server(server);
+            long latest = 0;
+            for (InboxAlert alert : alerts()) if (id.equals(alert.server())) latest = Math.max(latest, alert.at());
             return latest;
         }
 
@@ -134,8 +143,8 @@ public final class AlertInbox {
                 final Content content = load();
                 final List<InboxAlert> alerts = content.alerts();
                 if (!file(alerts, alert, content.clearedUpTo())) return;
-                save(new Content(content.keepDays(), Math.max(content.latestFiled(), alert.at()),
-                        content.clearedUpTo(), kept(alerts, now, content.keepDays())));
+                final long latest = alert.server() == null ? Math.max(content.latestFiled(), alert.at()) : content.latestFiled();
+                save(new Content(content.keepDays(), latest, content.clearedUpTo(), kept(alerts, now, content.keepDays())));
             }
             changed();
         });
@@ -156,6 +165,17 @@ public final class AlertInbox {
         });
     }
 
+    /** The same for the history of the instance {@code server} (its stream just opened). */
+    public void since(@NonNull String server, @NonNull Since then) {
+        worker.execute(() -> {
+            final long latest;
+            synchronized (lock) {
+                latest = load().latestFiledOf(server);
+            }
+            then.from(Math.max(0, latest - 1));
+        });
+    }
+
     /**
      * Files the alerts HiF kept ({@code selectAlerts}, every kind at the opening of the stream, or one kind when its
      * page comes back on) and takes its days. Alerts older than the newest filed are welcome: a page taking back its
@@ -168,7 +188,9 @@ public final class AlertInbox {
                 final List<InboxAlert> alerts = content.alerts();
                 final Map<String, Long> cleared = content.clearedUpTo();
                 long latest = content.latestFiled();
-                for (InboxAlert alert : missed) if (file(alerts, alert, cleared)) latest = Math.max(latest, alert.at());
+                for (InboxAlert alert : missed) {
+                    if (file(alerts, alert, cleared) && alert.server() == null) latest = Math.max(latest, alert.at());
+                }
                 final int days = keepDays > 0 ? keepDays : DEFAULT_KEEP_DAYS;
                 save(new Content(days, latest, cleared, kept(alerts, now, days)));
             }

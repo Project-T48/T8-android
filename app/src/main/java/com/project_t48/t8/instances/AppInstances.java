@@ -112,7 +112,9 @@ public final class AppInstances {
     private static Entry build(@NonNull KnownInstance instance) {
         final MemorySession memory = new MemorySession();
         final String url = instance.server().endsWith("/") ? instance.server() : instance.server() + "/";
-        final clientT7 client = new clientT7(url, memory, new httpCallOkHttp(), new wsConnectionOkHttp());
+        final clientT7 client = new clientT7(url, memory, new httpCallOkHttp(),
+                // the stream of a favourite follows the beat of HiF: no ping of its own (owner, 2026-11-17)
+                wsConnectionOkHttp.followingServerBeat());
         client.obsolete().clientVersion(BuildConfig.VERSION_CODE);
         // the guard HiF checks: the address this client means (421 « wrongServer » from any other)
         client.origin().expect(instance.server());

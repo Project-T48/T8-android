@@ -84,6 +84,15 @@ public final class UserAvatarLoader {
      */
     public static void load(@NonNull AvatarCache avatars, @NonNull ImageView target,
                             @Nullable modelUserWs user, int sizeDp) {
+        load(target.getContext(), avatars, target, user, sizeDp);
+    }
+
+    /**
+     * The same, the photo read through {@code context}: the context of a favourite's row reads it on that instance,
+     * with the account's session there (HiF DISCUSSION.md phase 3), in a list shared with the main server's rows.
+     */
+    public static void load(@NonNull Context context, @NonNull AvatarCache avatars, @NonNull ImageView target,
+                            @Nullable modelUserWs user, int sizeDp) {
         final String idUser = user == null ? null : user.getIdUser();
         // posé avant tout : même s'il n'y a rien à montrer, un résultat en retard ne doit pas s'afficher
         target.setTag(R.id.avatar_user_id, idUser);
@@ -100,7 +109,6 @@ public final class UserAvatarLoader {
 
         // la ligne recyclée ne doit pas garder l'avatar de la précédente pendant le téléchargement
         target.setImageDrawable(null);
-        final Context context = target.getContext();
         final int px = Math.max(1, fonctionModificationInterface.convertDpToPx(context, sizeDp));
         final Download download = new Download(avatars, target, idUser, px);
         // MediaBitmap redemande une photo que le réseau ou la session n'ont pas donnée (1, 2, 4 s), et

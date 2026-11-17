@@ -234,6 +234,12 @@ public final class InstanceStreams {
         return entry.client().stream().send(enumWs.notificationMessageWs, message, null);
     }
 
+    /** Does the account follow {@code idGroup} on that favourite (connected by its stream)? */
+    public static boolean follows(@NonNull String server, @Nullable String idGroup) {
+        final Live live = WANTED.get(InstanceKey.server(server));
+        return live != null && idGroup != null && live.connected.contains(idGroup);
+    }
+
     /**
      * The groups HiF connected for the account on that favourite, in their order; {@code null} before the first
      * registration of its stream (nothing known yet: the pane keeps what it shows).

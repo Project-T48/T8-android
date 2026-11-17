@@ -36,6 +36,26 @@ public class GroupListModelTest {
         return request;
     }
 
+    @Test
+    public void theSameIdOnTwoServersIsTwoRows() {
+        final GroupListModel model = new GroupListModel();
+        model.insertGroups(list(group("g1")), false);
+        assertNotNull("a favourite's group of the same id is another group",
+                model.insertGroups("https://b.exemple.org", list(group("g1")), false));
+        assertNull("the same favourite's group again: nothing new",
+                model.insertGroups("https://B.exemple.org:443/", list(group("g1")), false));
+        assertEquals(2, model.groupCount());
+        assertEquals(0, model.indexOfGroup("g1"));
+        assertEquals(1, model.indexOfGroup("https://b.exemple.org", "g1"));
+
+        // the main server's events touch only its own rows
+        assertEquals(0, model.removeGroup("g1"));
+        assertEquals(0, model.indexOfGroup("https://b.exemple.org", "g1"));
+        assertEquals("https://b.exemple.org", model.groupRows().get(0).server);
+        assertEquals(0, model.removeGroup("https://b.exemple.org", "g1"));
+        assertEquals(0, model.groupCount());
+    }
+
     private static List<modelGroup> list(modelGroup... groups) {
         return new ArrayList<>(Arrays.asList(groups));
     }

@@ -81,6 +81,13 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
      */
     private adapterViewPagerGroupSelect adapter;
 
+    /** A group of a favourite just joined: the « Suivi » tab shows it with its server. */
+    private final java.util.function.BiConsumer<String, modelGroup> joined = (server, group) -> {
+        final adapterViewPagerGroupSelect pages = adapter;
+        final GroupListAdapter suivi = pages == null ? null : pages.forTag(enumRefKeyCommon.Suivi);
+        if (suivi != null) suivi.addInstanceGroups(server, java.util.Collections.singletonList(group));
+    };
+
     /**
      * On destroy.
      */
@@ -89,6 +96,7 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
         super.onDestroy();
         // seulement si l'écouteur est encore le nôtre : le fragment qui nous remplace s'est déjà attaché
         webSocketHiF.detachListenerFragmentGroup(this);
+        com.project_t48.t8.instances.FavouriteGroups.unlisten(joined);
     }
 
     /**
@@ -119,6 +127,7 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
         // fragment affiché avant même d'être ajouté à l'écran
         webSocketHiF.attachListenerFragmentGroup(this);
         adapter = new adapterViewPagerGroupSelect(requireActivity(), this, T8Context.session());
+        com.project_t48.t8.instances.FavouriteGroups.listen(joined);
     }
 
     /**
@@ -155,7 +164,25 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
         tabMediator.attach();
         rootView.findViewById(R.id.buttonSearchGroup).setOnClickListener(view ->
                 startActivity(com.project_t48.t8.groupsearch.activityGroupSearch.intent(requireContext())));
+        // the groups of the favourites join the tabs (owner, 2026-11-17), each row tied to its server
+        com.project_t48.t8.instances.FavouriteGroups.load(this::showFavourite);
         return rootView;
+    }
+
+    /** One favourite's groups, in « Suivi », « Public », « Protected » and « Private ». */
+    private void showFavourite(@NonNull com.project_t48.t8.instances.FavouriteGroups.Lists lists) {
+        final adapterViewPagerGroupSelect pages = adapter;
+        if (pages == null) return;
+        add(pages, enumRefKeyCommon.Suivi, lists.server(), lists.followed());
+        add(pages, enumRefKeyCommon.Public, lists.server(), lists.publics());
+        add(pages, enumRefKeyCommon.Protected, lists.server(), lists.protecteds());
+        add(pages, enumRefKeyCommon.Private, lists.server(), lists.privates());
+    }
+
+    private static void add(@NonNull adapterViewPagerGroupSelect pages, @NonNull enumRefKeyCommon tag,
+                            @NonNull String server, @NonNull java.util.List<modelGroup> groups) {
+        final GroupListAdapter list = pages.forTag(tag);
+        if (list != null) list.addInstanceGroups(server, groups);
     }
 
     /**

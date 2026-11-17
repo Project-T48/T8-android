@@ -82,8 +82,25 @@ public final class GroupRowActions {
      * bulle existe dès sa création, et le groupe s'ouvre du premier coup (il fallait toucher deux fois).
      */
     public void open(@NonNull modelGroup group) {
+        open(group, "");
+    }
+
+    /**
+     * The same for a group of {@code server} ({@code ""}: the main server): a favourite's group opens in its pane of
+     * the bubble (HiF DISCUSSION.md phase 3).
+     */
+    public void open(@NonNull modelGroup group, @NonNull String server) {
         if (!Settings.canDrawOverlays(activity)) {
             activityPermission.explainOverlay(activity);
+            return;
+        }
+        if (!server.isEmpty()) {
+            if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext())
+                    && session.isStreamOpen() && group.getIdGroup() != null) {
+                T8Context.getAppContext().startService(new Intent(T8Context.getAppContext(), serviceGroup.class)
+                        .putExtra(serviceGroup.EXTRA_SERVER, server)
+                        .putExtra(fragmentGroup.EXTRA_ID_GROUP, group.getIdGroup()));
+            }
             return;
         }
         if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext()) && session.isStreamOpen()) {
@@ -112,7 +129,18 @@ public final class GroupRowActions {
      *               retire la ligne du groupe
      */
     public void leave(@NonNull modelGroup group, @NonNull Runnable onLeft) {
-        new fonctionT8Dialog(activity).PopupGroupFirstAction(group, onLeft, host::showError);
+        leave(group, "", onLeft);
+    }
+
+    /** The same for a group of {@code server}: left there, with the account's id there. */
+    public void leave(@NonNull modelGroup group, @NonNull String server, @NonNull Runnable onLeft) {
+        new fonctionT8Dialog(contextFor(server)).PopupGroupFirstAction(group, onLeft, host::showError);
+    }
+
+    /** The context of a group's dialogs: the activity, wrapped for a favourite's group so that they act on it. */
+    @NonNull
+    private android.content.Context contextFor(@NonNull String server) {
+        return server.isEmpty() ? activity : com.project_t48.t8.instances.InstanceSessions.context(activity, server);
     }
 
     /**
@@ -122,10 +150,23 @@ public final class GroupRowActions {
      * @param clicked la vue touchée, dont la racine porte la fiche
      */
     public void openAuthorSheet(@NonNull View clicked, @Nullable String idAuthor, @Nullable modelGroup group) {
-        final modelUserWs me = session.users().peek(fonctionUserPreferences.getIdUserCurrent());
-        final modelUserWs author = session.users().peek(idAuthor);
-        if (me == null || author == null) return;
-        new fonctionT8Dialog(activity).dialogInfoPublic(clicked.getRootView(), me, author, group, null, null);
+        openAuthorSheet(clicked, idAuthor, group, "");
+    }
+
+    /**
+     * The same for a group of {@code server}: both profiles are that server's, and the sheet acts on it (following
+     * or asking to enter a favourite's group happens there).
+     */
+    public void openAuthorSheet(@NonNull View clicked, @Nullable String idAuthor, @Nullable modelGroup group,
+                                @NonNull String server) {
+        final ChatSession sheetSession = server.isEmpty() ? session
+                : com.project_t48.t8.instances.InstanceSessions.session(server);
+        final String me = server.isEmpty() ? fonctionUserPreferences.getIdUserCurrent()
+                : com.project_t48.t8.instances.InstanceSessions.chatServer(server).idUser();
+        final modelUserWs mine = sheetSession.users().peek(me);
+        final modelUserWs author = sheetSession.users().peek(idAuthor);
+        if (mine == null || author == null) return;
+        new fonctionT8Dialog(contextFor(server)).dialogInfoPublic(clicked.getRootView(), mine, author, group, null, null);
     }
 
     /**

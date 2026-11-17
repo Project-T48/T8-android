@@ -101,7 +101,7 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         // a group of an instance's pane (HiF DISCUSSION.md phase 3) is one the account follows there: the groups kept on
         // this phone are the main server's
         final boolean pane = inPane();
-        final boolean known = pane ? session.groups().isConnected(group.getIdGroup())
+        final boolean known = pane ? paneFollows(group.getIdGroup())
                 : fonctionUserPreferences.getModelGroupByRequest(group.getIdGroup(), null) != null;
         final boolean followed = pane ? known
                 : fonctionUserPreferences.getModelGroupByRequest(group.getIdGroup(), enumRefActionGroupSuivi.suivi) != null;
@@ -171,36 +171,33 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         views.buttonEventsGroup.setOnClickListener(null);
         views.buttonRemoveGroupCity.setOnClickListener(null);
 
-        // a group of an instance's pane: these buttons act on the main server (its surveys, its events, its map, its
-        // follow and invite), so the card of that group only informs
-        if (inPane()) {
+        // a group of a favourite (its pane, or its row in the tabs): following it or asking to enter it happens on that
+        // server (fonctionActionGroupSuivi); its surveys, events, map and invitation are the main server's, masked
+        final boolean pane = inPane();
+        if (pane) {
             Views.setVisible(views.buttonSurveysGroup, false);
             Views.setVisible(views.buttonEventsGroup, false);
-            Views.setVisible(views.buttonRequestGroup, false);
-            Views.setVisible(views.buttonInvitGroup, false);
-            Views.setVisible(views.favgroup, false);
             Views.setVisible(views.buttonRemoveGroupCity, false);
             com.project_t48.t8.map.MiniMap.show(views.imageGroupCity, views.textGroupCity, null, null);
-            return;
+        } else {
+            // the surveys (HiF APRES-TESTS.md §2): of a group of the visitor's, or of a public group, which anyone reads
+            final boolean surveys = access.isKnown() || group.getTypeGroup() == enumTypeGroup.Public;
+            Views.setVisible(views.buttonSurveysGroup, surveys);
+            if (surveys) {
+                views.buttonSurveysGroup.setOnClickListener(view ->
+                        context.startActivity(com.project_t48.t8.survey.activitySurveys.intent(context, group)));
+            }
+            // the events (HiF APRES-TESTS.md §1): read by the members of the group
+            Views.setVisible(views.buttonEventsGroup, access.isKnown());
+            if (access.isKnown()) {
+                views.buttonEventsGroup.setOnClickListener(view ->
+                        context.startActivity(com.project_t48.t8.event.activityEvents.intent(context, group)));
+            }
+            bindCity(context, group);
         }
-
-        // the surveys (HiF APRES-TESTS.md §2): of a group of the visitor's, or of a public group, which anyone reads
-        final boolean surveys = access.isKnown() || group.getTypeGroup() == enumTypeGroup.Public;
-        Views.setVisible(views.buttonSurveysGroup, surveys);
-        if (surveys) {
-            views.buttonSurveysGroup.setOnClickListener(view ->
-                    context.startActivity(com.project_t48.t8.survey.activitySurveys.intent(context, group)));
-        }
-        // the events (HiF APRES-TESTS.md §1): read by the members of the group
-        Views.setVisible(views.buttonEventsGroup, access.isKnown());
-        if (access.isKnown()) {
-            views.buttonEventsGroup.setOnClickListener(view ->
-                    context.startActivity(com.project_t48.t8.event.activityEvents.intent(context, group)));
-        }
-        bindCity(context, group);
 
         Views.setVisible(views.buttonRequestGroup, access.canRequest());
-        Views.setVisible(views.buttonInvitGroup, access.canInvite());
+        Views.setVisible(views.buttonInvitGroup, access.canInvite() && !pane);
         Views.setVisible(views.favgroup, access.showsFavorite());
         // vert tant que le groupe n'est pas suivi ; la couleur est celle du sélecteur du layout (AD-115)
         views.favgroup.setActivated(access.isMarked());
@@ -220,15 +217,22 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
                 actionOf(context, group, enumRefActionGroupSuivi.suivi, animated ? requestProgress : null).send();
             });
         }
-        if (access.canInvite()) {
+        if (access.canInvite() && !pane) {
             views.buttonInvitGroup.setText(R.string.invite_group);
             views.buttonInvitGroup.setOnClickListener(view -> invite(context, group));
         }
     }
 
-    /** Is this card opened from an instance's pane of the bubble (not from the main server's)? */
+    /** Is this card about a favourite's group (opened from its pane or its row, not from the main server's)? */
     private boolean inPane() {
         return com.project_t48.t8.chat.ServerContext.serverOf(itemView.getContext()) != null;
+    }
+
+    /** Does the account follow this group on the favourite of the card (connected by its stream, or in its pane)? */
+    private boolean paneFollows(@Nullable String idGroup) {
+        final com.project_t48.t8.chat.ChatServer server = com.project_t48.t8.chat.ServerContext.serverOf(itemView.getContext());
+        return server != null && (com.project_t48.t8.instances.InstanceStreams.follows(server.address(), idGroup)
+                || session.groups().isConnected(idGroup));
     }
 
     /**
@@ -287,7 +291,8 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
     private fonctionActionGroupSuivi actionOf(@NonNull Context context, @NonNull modelGroup group,
                                               @NonNull enumRefActionGroupSuivi action,
                                               @Nullable fonctionDisposeProgressButton progress) {
-        return new fonctionActionGroupSuivi(context, fonctionUserPreferences.getIdUserCurrent(),
+        // the visitor's id on the server of the group (a favourite has its own id for the account)
+        return new fonctionActionGroupSuivi(context, com.project_t48.t8.chat.ChatServers.of(context).idUser(),
                 System.currentTimeMillis(), group, action, null, progress, getBindingAdapterPosition(), null);
     }
 

@@ -24,7 +24,8 @@ final class GroupListDiff extends DiffUtil.ItemCallback<GroupListModel.Row> {
     @Override
     public boolean areItemsTheSame(@NonNull GroupListModel.Row oldRow, @NonNull GroupListModel.Row newRow) {
         if (oldRow.item instanceof modelGroup oldGroup && newRow.item instanceof modelGroup newGroup) {
-            return Objects.equals(oldGroup.getIdGroup(), newGroup.getIdGroup());
+            // the same id on two servers is two groups
+            return oldRow.server.equals(newRow.server) && Objects.equals(oldGroup.getIdGroup(), newGroup.getIdGroup());
         }
         if (oldRow.item instanceof modelRequestGroup oldRequest && newRow.item instanceof modelRequestGroup newRequest) {
             return GroupListModel.sameRequest(oldRequest, newRequest);

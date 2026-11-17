@@ -64,11 +64,12 @@ public final class FavouriteChat implements InstanceStreams.Listener {
     public FavouriteChat(@NonNull String server) {
         this.server = InstanceKey.server(server);
         this.chatServer = new FavouriteChatServer(this.server, this::readShownAgain);
-        this.session = new ChatSession(new StreamState(),
-                new StreamUserDirectory(new Profiles(), () -> Looper.myLooper() == Looper.getMainLooper()),
-                new GroupRegistry(), new MemoryAvatarCache(), new ReportRegistry(),
-                idGroup -> chatServer.groupKey(idGroup) != null);
+        // one session per favourite for the whole application: the group tabs show its rows with it too
+        this.session = InstanceSessions.session(this.server);
     }
+
+    /** Told when profiles of that server arrived: the names and avatars of the pane show. */
+    private final Runnable profilesListener = this::profilesArrived;
 
     @NonNull
     public String server() {
@@ -90,12 +91,14 @@ public final class FavouriteChat implements InstanceStreams.Listener {
         this.chat = chat;
         this.tabs = tabs;
         InstanceStreams.listen(this);
+        InstanceSessions.onProfiles(server, profilesListener);
         take(InstanceStreams.groups(server));
     }
 
     /** The pane is gone: nothing is followed any more, and nothing of that server counts as shown. */
     public void detach() {
         InstanceStreams.unlisten(this);
+        InstanceSessions.offProfiles(server, profilesListener);
         if (visible) InstanceStreams.hidden(server);
         visible = false;
         chat = null;
@@ -303,28 +306,4 @@ public final class FavouriteChat implements InstanceStreams.Listener {
         if (view != null) view.refreshMessages();
     }
 
-    /** The profiles of that server's members, read on it (its ids mean nothing on the main server). */
-    private final class Profiles implements UserRequester {
-        @Override
-        public boolean canRequest() {
-            return true;
-        }
-
-        @Override
-        public void send(@NonNull List<String> idUsers) {
-            final List<String> asked = new ArrayList<>(idUsers);
-            UiExecutors.io().execute(() -> {
-                final result<List<modelUserWs>> profiles =
-                        AppInstances.callNow(server, (client, idUser) -> client.users().profiles(asked));
-                if (!profiles.successful() || profiles.value() == null) return;
-                final List<modelUserWs> known = new ArrayList<>();
-                for (modelUserWs profile : profiles.value()) {
-                    if (profile != null && profile.getIdUser() != null) known.add(profile);
-                }
-                if (known.isEmpty()) return;
-                session.users().putAll(known);
-                T8Context.getHandler().post(FavouriteChat.this::profilesArrived);
-            });
-        }
-    }
 }

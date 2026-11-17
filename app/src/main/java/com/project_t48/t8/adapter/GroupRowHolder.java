@@ -57,7 +57,7 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
     /**
      * Ce que fait la liste d'un groupe que l'utilisateur vient de quitter : elle le retire.
      */
-    private final Consumer<String> onLeft;
+    private final java.util.function.BiConsumer<String, String> onLeft;
     /**
      * Les paramètres de la ligne affichée, remis quand une ligne masquée est réutilisée.
      */
@@ -67,7 +67,7 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
 
     private GroupRowHolder(@NonNull ItemGroupBinding views, boolean followed, @NonNull GroupRowActions actions,
                            @NonNull ChatSession session, @NonNull BooleanSupplier readAllowed,
-                           @NonNull Consumer<String> onLeft) {
+                           @NonNull java.util.function.BiConsumer<String, String> onLeft) {
         super(views.getRoot());
         this.views = views;
         this.followed = followed;
@@ -100,12 +100,13 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
      * Gonfle la ligne d'un groupe dans la liste donnée.
      *
      * @param followed vrai pour la liste des groupes suivis
-     * @param onLeft   appelé avec l'identifiant d'un groupe quitté
+     * @param onLeft   appelé avec le serveur et l'identifiant d'un groupe quitté
      */
     @NonNull
     static GroupRowHolder inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent, boolean followed,
                                   @NonNull GroupRowActions actions, @NonNull ChatSession session,
-                                  @NonNull BooleanSupplier readAllowed, @NonNull Consumer<String> onLeft) {
+                                  @NonNull BooleanSupplier readAllowed,
+                                  @NonNull java.util.function.BiConsumer<String, String> onLeft) {
         return new GroupRowHolder(ItemGroupBinding.inflate(inflater, parent, false), followed, actions,
                 session, readAllowed, onLeft);
     }
@@ -134,11 +135,15 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
     /**
      * Lie la ligne à un groupe. Toute vue qu'une liaison précédente a pu masquer est remontrée.
      */
-    void bind(@Nullable modelGroup item) {
+    void bind(@Nullable modelGroup item, @NonNull String server) {
         if (item == null) {
             setRowVisible(false);
             return;
         }
+        // a favourite's group (owner, 2026-11-17: its groups share the tabs): its creator is a member of that server,
+        // read in that server's session, its avatar read on it
+        final boolean instance = !server.isEmpty();
+        final ChatSession rowSession = instance ? com.project_t48.t8.instances.InstanceSessions.session(server) : session;
 
         // « reported » now says that the group is in the thirteenth circle (reported, or its creator is banished): HiF
         // only gives such a group to the accounts that may see it, T8 labels it (HiF APRES-TESTS.md §11)
@@ -155,26 +160,34 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
         views.itemGroup.setVisibility(View.VISIBLE);
         views.getRoot().setVisibility(View.VISIBLE);
         views.Connected.setText(item.getName());
-        views.Date.setText(new fonctionDate(itemView.getContext()).convertMilisecond(item.getDate(), false));
+        final String date = new fonctionDate(itemView.getContext()).convertMilisecond(item.getDate(), false);
+        // the instance it belongs to, by the name it gave itself (its host otherwise)
+        views.Date.setText(instance ? date + " · " + com.project_t48.t8.instances.InstanceIdentityView.title(server) : date);
 
-        UserAvatarLoader.load(session.avatars(), views.PhotoUser, session.users().await(item.getIdUser()), AVATAR_DP);
-        views.PhotoUser.setOnClickListener(v -> actions.openAuthorSheet(v, item.getIdUser(), item));
+        final android.content.Context avatarContext = instance
+                ? com.project_t48.t8.instances.InstanceSessions.context(itemView.getContext(), server) : itemView.getContext();
+        UserAvatarLoader.load(avatarContext, rowSession.avatars(), views.PhotoUser,
+                rowSession.users().await(item.getIdUser()), AVATAR_DP);
+        views.PhotoUser.setOnClickListener(v -> actions.openAuthorSheet(v, item.getIdUser(), item, server));
 
         final ArrayList<String> itemTags = item.getTags();
         final boolean hasTags = itemTags != null && !itemTags.isEmpty();
         tagsAdapter.setAll(hasTags ? itemTags : null);
         Views.setVisible(views.tags, hasTags);
 
-        if (followed) bindFollowed(item);
+        if (followed) bindFollowed(item, server);
     }
 
     /**
      * Ce que seule la ligne d'un groupe suivi fait : ouvrir le groupe, le purger, le quitter.
      */
-    private void bindFollowed(@NonNull modelGroup item) {
-        views.cardViewGroup.setOnClickListener(v -> actions.open(item));
+    private void bindFollowed(@NonNull modelGroup item, @NonNull String server) {
+        views.cardViewGroup.setOnClickListener(v -> actions.open(item, server));
+        // nothing of a favourite's group is kept on the phone: nothing to purge
+        Views.setVisible(views.ButtonPurge, server.isEmpty());
         views.ButtonPurge.setOnClickListener(v -> actions.purge(item));
         // la ligne se retire par l'identifiant du groupe : sa position a pu changer depuis le clic
-        views.buttonRemove.setOnClickListener(v -> actions.leave(item, () -> onLeft.accept(item.getIdGroup())));
+        views.buttonRemove.setOnClickListener(v -> actions.leave(item, server,
+                () -> onLeft.accept(server, item.getIdGroup())));
     }
 }

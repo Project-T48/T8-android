@@ -201,9 +201,10 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
 
     @Override
     public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, int position) {
-        final Object item = getItem(position).item;
+        final GroupListModel.Row shown = getItem(position);
+        final Object item = shown.item;
         if (holder instanceof GroupRowHolder row) {
-            row.bind(item instanceof modelGroup group ? group : null);
+            row.bind(item instanceof modelGroup group ? group : null, shown.server);
         } else {
             bindRequest((UserRequestRowHolder) holder, item instanceof modelRequestGroup request ? request : null);
         }
@@ -273,6 +274,20 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
         refreshReportBanner();
     }
 
+    /**
+     * Adds groups of a favourite (owner, 2026-11-17: its groups share the tabs), after the main server's; their
+     * creators' profiles are already in that favourite's session ({@code instances.FavouriteGroups}).
+     */
+    public void addInstanceGroups(@NonNull String server, @Nullable List<modelGroup> groups) {
+        if (groups == null || groups.isEmpty() || mode == Mode.REQUESTS || server.isEmpty()) return;
+        final List<modelGroup> copy = new ArrayList<>(groups);
+        activity.runOnUiThread(() -> {
+            if (model.insertGroups(server, copy, false) == null) return;
+            publish();
+            refreshReportBanner();
+        });
+    }
+
     public void addRequest(@Nullable modelRequestGroup requestGroupUser) {
         if (requestGroupUser == null) return;
         final ArrayList<modelRequestGroup> one = new ArrayList<>();
@@ -315,8 +330,13 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
      * quand on a touché « quitter » a pu changer pendant que le serveur répondait.
      */
     public void removeById(@Nullable String idGroup) {
+        removeById("", idGroup);
+    }
+
+    /** The same for the group of one server ({@code ""}: the main server). */
+    public void removeById(@NonNull String server, @Nullable String idGroup) {
         activity.runOnUiThread(() -> {
-            if (model.removeGroup(idGroup) < 0) return;
+            if (model.removeGroup(server, idGroup) < 0) return;
             publish();
             refreshReportBanner();
         });

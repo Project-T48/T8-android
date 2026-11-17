@@ -233,6 +233,7 @@ public final class AppInstances {
     public static void clear() {
         InstanceStreams.stopAll();
         DIRECTORY.clear();
+        InstanceSessions.clear();
         InstanceOutboxes.clear();
         final List<Entry> entries = new ArrayList<>(ENTRIES.values());
         ENTRIES.clear();

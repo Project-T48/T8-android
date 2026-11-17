@@ -49,6 +49,9 @@ public final class fonctionActionGroupSuivi {
     @Nullable
     private final Consumer<modelRequestGroup> onRequestUpdated;
     private final int positionItem;
+    /** The server of the group: the main server, or a favourite (its groups share the tabs, owner, 2026-11-17). */
+    @NonNull
+    private final com.project_t48.t8.chat.ChatServer server;
 
     public fonctionActionGroupSuivi(Context context, String idUserInserted, long time,
                                     modelGroup group, enumRefActionGroupSuivi action,
@@ -56,7 +59,11 @@ public final class fonctionActionGroupSuivi {
                                     @Nullable fonctionDisposeProgressButton disposeProgressButton,
                                     int position, @Nullable Consumer<modelRequestGroup> onRequestUpdated) {
         this.context = context;
-        this.idUserRequestOrder = fonctionUserPreferences.getIdUserCurrent();
+        this.server = com.project_t48.t8.chat.ChatServers.of(context);
+        // the account's id on that server; never the main server's id for a favourite (it means nothing there)
+        final String me = server.idUser();
+        this.idUserRequestOrder = me != null ? me
+                : server.address().isEmpty() ? fonctionUserPreferences.getIdUserCurrent() : "";
         this.idUserInserted = idUserInserted;
         this.date = time;
         this.group = group;
@@ -71,7 +78,7 @@ public final class fonctionActionGroupSuivi {
      * Envoie l'action et applique sa suite. Rend la main immédiatement.
      */
     public void send() {
-        t8Call.run(() -> t8Client.get(context).groups().membershipAction(
+        server.call(client -> client.groups().membershipAction(
                         group.getIdGroup(), idUserInserted, idUserRequestOrder, refActionGroupSuivi, date),
                 new t8Call.onResult<String>() {
 
@@ -104,6 +111,18 @@ public final class fonctionActionGroupSuivi {
     private void apply(@NonNull enumRefReturnInsertUpdateGroupSuivi outcome) {
         if (outcome != enumRefReturnInsertUpdateGroupSuivi.ok) {
             refuse(outcome);
+            return;
+        }
+
+        // a favourite's group: its stream connects it and the « Suivi » tab shows it; nothing of the main server's
+        // stream or of the groups kept for it changes
+        if (!server.address().isEmpty()) {
+            if (refActionGroupSuivi == enumRefActionGroupSuivi.suivi) {
+                fonctionSnackBarService.make(context, context.getString(R.string.group_connect_invit),
+                        Snackbar.LENGTH_SHORT).show();
+                com.project_t48.t8.instances.FavouriteGroups.joined(server.address(), group);
+            }
+            if (disposeProgressButton != null) disposeProgressButton.GoneAndDisable();
             return;
         }
 

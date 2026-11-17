@@ -113,6 +113,10 @@ public class activityInstanceContent extends activityBase implements InstanceStr
     };
     /** The messages are being read: a change of the queue does not ask again. */
     private boolean locatingMessages = false;
+    /** The photo or video chosen for the group open (DISCUSSION.md phase 4). */
+    private androidx.activity.result.ActivityResultLauncher<androidx.activity.result.PickVisualMediaRequest> picker;
+    /** A file is being sent: one at a time. */
+    private boolean uploading = false;
 
     /** The view, on {@code server} ({@code null}: the first instance of the list). */
     @NonNull
@@ -132,6 +136,8 @@ public class activityInstanceContent extends activityBase implements InstanceStr
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        picker = registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+                this::upload);
         final LinearLayout page = SurveyViews.page(this);
         page.addView(SurveyViews.title(this, getString(R.string.instance_view_title)));
         select = new Spinner(this);
@@ -350,6 +356,12 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         final Button send = SurveyViews.button(this, R.string.instance_view_send);
         send.setOnClickListener(view -> send(chosen, field, send));
         body.addView(send, SurveyViews.wide(this, 8));
+        // a photo or a video, sent to that instance with the account's session there
+        final Button attach = SurveyViews.button(this, R.string.instance_view_attach);
+        attach.setOnClickListener(view -> picker.launch(new androidx.activity.result.PickVisualMediaRequest.Builder()
+                .setMediaType(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo.INSTANCE)
+                .build()));
+        body.addView(attach, SurveyViews.wide(this, 4));
         show(getString(R.string.instance_view_loading));
         followOutbox();
         showPending();
@@ -421,7 +433,12 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         final String line = mine ? getString(R.string.instance_view_message_mine, date, text)
                 : author.isEmpty() ? getString(R.string.instance_view_message, date, text)
                 : getString(R.string.instance_view_message_named, date, author, text);
-        list.addView(SurveyViews.text(this, line.trim()), SurveyViews.wide(this, 6));
+        final String points = message.getPoints() > 0
+                ? "  ▲ " + com.project_t48.t8.fonction.PointsText.number(getResources(), message.getPoints()) : "";
+        final TextView row = SurveyViews.text(this, line.trim() + points);
+        // vote or report a message of another member, on that instance and by its own rules (DISCUSSION.md phase 4)
+        if (!mine && message.getIdMessage() != null) row.setOnClickListener(view -> askAction(message));
+        list.addView(row, SurveyViews.wide(this, 6));
         // its images, read on that instance with the account's session there (HiF APRES-TESTS.md §22)
         for (String path : media.images()) {
             final ImageView image = new ImageView(this);
@@ -436,7 +453,11 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         }
         // what the view does not play yet: named
         for (com.project_t48.t8.model.modelMediaContentRead other : media.others()) {
-            list.addView(SurveyViews.text(this, otherMedia(other)), SurveyViews.wide(this, 2));
+            final TextView named = SurveyViews.text(this, otherMedia(other));
+            if (other.getType() != com.project_t48.t8.model.modelMediaContentRead.TYPE_LOCATION) {
+                named.setOnClickListener(view -> play(other));
+            }
+            list.addView(named, SurveyViews.wide(this, 2));
         }
     }
 
@@ -474,6 +495,68 @@ public class activityInstanceContent extends activityBase implements InstanceStr
             // images added while this was asked
             if (!waitingImages.isEmpty()) locateWaiting();
         });
+    }
+
+    /** Plays a video or a sound of the instance shown, with the account's session there. */
+    private void play(@NonNull com.project_t48.t8.model.modelMediaContentRead media) {
+        final String shown = server;
+        if (shown == null) return;
+        AppInstances.locate(shown, List.of(media.getUrl()), answer -> {
+            if (gone() || !same(shown)) return;
+            final InstanceMedia.Located where = answer.successful() && answer.value() != null
+                    ? answer.value().get(media.getUrl()) : null;
+            if (where == null) {
+                show(InstanceText.problem(StringSource.of(getResources()), answer.reason()));
+                return;
+            }
+            InstancePlayer.show(this, where, media.getName());
+        });
+    }
+
+    /** Vote for or report a message of another member: the instance decides (its points, its circles). */
+    private void askAction(@NonNull modelMessageGroup message) {
+        final String shown = server;
+        if (shown == null || gone()) return;
+        final CharSequence[] actions = {getString(R.string.instance_view_vote), getString(R.string.report_message_enable)};
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(InstanceChoices.label(shown))
+                .setItems(actions, (dialog, which) -> {
+                    if (which == 0) vote(shown, message);
+                    else confirmReport(shown, message);
+                })
+                .setNegativeButton(R.string.outbox_close, null)
+                .show();
+    }
+
+    private void vote(@NonNull String shown, @NonNull modelMessageGroup message) {
+        AppInstances.call(shown, (client, idUser) -> client.messages().togglePoint(message.getIdGroup(),
+                message.getIdMessage(), message.getIdUser(), idUser), answer -> {
+            if (gone() || !same(shown)) return;
+            show(InstanceActions.vote(StringSource.of(getResources()), InstanceChoices.label(shown),
+                    answer.successful(), answer.value(), answer.reason()));
+            if (answer.successful()) loadMessages();
+        });
+    }
+
+    private void confirmReport(@NonNull String shown, @NonNull modelMessageGroup message) {
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.report_message_enable)
+                .setMessage(getString(R.string.instance_view_report_confirm, InstanceChoices.label(shown)))
+                .setPositiveButton(R.string.instance_view_report_send, (dialog, which) -> report(shown, message))
+                .setNegativeButton(R.string.outbox_close, null)
+                .show();
+    }
+
+    private void report(@NonNull String shown, @NonNull modelMessageGroup message) {
+        AppInstances.call(shown, (client, idUser) -> client.reports().report(message.getIdMessage(),
+                message.getIdUser(), idUser, com.projectt48.T6.enums.enumRefReport.media, System.currentTimeMillis()),
+                answer -> {
+                    if (gone() || !same(shown)) return;
+                    final String sentence = InstanceActions.report(StringSource.of(getResources()),
+                            InstanceChoices.label(shown), answer.successful(), answer.value(), answer.reason());
+                    show(sentence == null ? InstanceText.problem(StringSource.of(getResources()), answer.reason())
+                            : sentence);
+                });
     }
 
     /** A video, a sound or a location of a message: named, not played in this view yet. */
@@ -515,6 +598,43 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         InstanceOutboxes.of(shown).send(new com.project_t48.t8.outbox.PendingText(open.getIdGroup(), idUser,
                 idMessage, text, date, false));
         button.setEnabled(true);
+    }
+
+    /** A photo or a video was chosen: copied, then sent to the group open on the instance shown. */
+    private void upload(@Nullable android.net.Uri chosen) {
+        final String shown = server;
+        final modelGroup open = group;
+        if (chosen == null || shown == null || open == null || uploading) return;
+        uploading = true;
+        show(getString(R.string.instance_view_uploading));
+        final android.content.Context app = getApplicationContext();
+        com.project_t48.t8.fonction.UiExecutors.io().execute(() -> {
+            java.io.File copy = null;
+            result<String> sent;
+            try {
+                final String name = InstanceFiles.nameOf(app, chosen);
+                copy = InstanceFiles.copy(app, chosen, name);
+                sent = copy == null ? result.failure(InstanceUpload.REFUSED)
+                        : InstanceUpload.send(shown, open.getIdGroup(), copy, name);
+            } catch (RuntimeException e) {
+                sent = result.failure(InstanceUpload.REFUSED);
+            } finally {
+                if (copy != null && !copy.delete()) copy.deleteOnExit();
+            }
+            final result<String> outcome = sent;
+            com.project_t48.t8.T8Context.getHandler().post(() -> {
+                uploading = false;
+                if (gone()) return;
+                if (outcome.successful()) {
+                    hideStatus();
+                    if (same(shown) && group == open) loadMessages();
+                    return;
+                }
+                show(InstanceUpload.TOO_LARGE.equals(outcome.reason()) ? getString(R.string.instance_view_upload_too_large)
+                        : InstanceUpload.REFUSED.equals(outcome.reason()) ? getString(R.string.instance_view_upload_refused)
+                        : InstanceText.problem(StringSource.of(getResources()), outcome.reason()));
+            });
+        });
     }
 
     /** Follows the send queue of the instance shown. */

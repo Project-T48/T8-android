@@ -27,8 +27,8 @@ import java.util.Map;
 /**
  * The media of the messages of another instance in « Autres instances » (HiF APRES-TESTS.md §22, owner,
  * 2026-11-17): its images are read on THAT instance's resource server, with the account's session there — never
- * with the main server's token, which no other server must see. What the view does not play yet (a video, a sound,
- * a location) is named instead.
+ * with the main server's token, which no other server must see. A video or a sound is named and played on a touch
+ * ({@link InstancePlayer}, DISCUSSION.md phase 4); a location is named.
  *
  * <p>The cache of the images is keyed by their address, which holds the instance's own address: two instances giving
  * the same path to two files never mix them.

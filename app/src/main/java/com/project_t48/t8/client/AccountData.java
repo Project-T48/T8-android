@@ -64,7 +64,7 @@ public final class AccountData {
      * réduites avant leur dépôt.
      */
     public static final List<String> CACHE_FOLDERS = List.of(fonctionUserPreferences.RESIZE_DIR,
-            com.project_t48.t8.report.ReportFiles.FOLDER);
+            com.project_t48.t8.report.ReportFiles.FOLDER, com.project_t48.t8.instances.InstanceFiles.DIR);
 
     private AccountData() {
     }

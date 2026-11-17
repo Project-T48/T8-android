@@ -126,7 +126,8 @@ public class AccountDataTest {
     @Test
     public void theFoldersOfTheAccountAreTheKnownOnes() {
         assertEquals(Arrays.asList("T8", "T8_capture"), AccountData.FILES_FOLDERS);
-        assertEquals(Arrays.asList("T8_Resize", "reports"), AccountData.CACHE_FOLDERS);
+        // the copies of the files sent to other instances (T8 beta67)
+        assertEquals(Arrays.asList("T8_Resize", "reports", "instance_upload"), AccountData.CACHE_FOLDERS);
     }
 
     @Test

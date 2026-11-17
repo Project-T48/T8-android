@@ -1187,6 +1187,8 @@
     <string name="instances_none">Aucune autre instance visitée : entrez sur un autre serveur plus bas.</string>
     <!-- the content of the other instances and the favourites followed in real time (owner, 2026-11-17) -->
     <string name="instances_open">Ouvrir</string>
+    <string name="call_failure_wrong_server">Un autre serveur répond à cette adresse : vérifiez l’adresse du serveur dans les réglages.</string>
+    <string name="instances_master_origin">Adresse publique de ce serveur : %1$s (c’est elle qui l’identifie).</string>
     <string name="instances_favourite">Temps réel (favori)</string>
     <string name="instances_live_count">Connexions en temps réel : %1$d sur %2$d. Les autres instances sont lues à la demande.</string>
     <string name="instances_live_none">Votre cercle ne donne aucune connexion en temps réel : chaque instance est lue à la demande. Elles s’achètent sur votre serveur principal, avec les articles des cercles.</string>
@@ -1208,8 +1210,14 @@
     <string name="instance_view_back">‹ Groupes</string>
     <string name="instance_view_no_message">Aucun message.</string>
     <string name="instance_view_media_only">(média, non affiché ici)</string>
+    <string name="instance_view_image">Image du message</string>
+    <string name="instance_view_video">▶ Vidéo : %1$s (pas encore lue dans cette vue)</string>
+    <string name="instance_view_sound">♪ Son : %1$s (pas encore lu dans cette vue)</string>
+    <string name="instance_view_location">Position partagée (pas encore affichée dans cette vue)</string>
     <string name="instance_view_message">%1$s\n%2$s</string>
     <string name="instance_view_message_mine">%1$s · vous\n%2$s</string>
+    <string name="instance_view_message_named">%1$s · %2$s\n%3$s</string>
+    <string name="instance_message_someone">un membre</string>
     <string name="instance_view_write">Écrire un message</string>
     <string name="instance_view_send">Envoyer</string>
     <string name="instance_view_wrong_server">Un autre serveur répond à cette adresse : rien ne lui est envoyé. Visitez de nouveau l’instance pour la vérifier.</string>

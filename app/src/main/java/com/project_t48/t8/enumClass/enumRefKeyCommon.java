@@ -135,7 +135,12 @@ public enum enumRefKeyCommon {
      * gardé jusqu'à ce que le nouveau l'accepte. L'ancien a fermé les sessions du compte : le maillon doit survivre à
      * la déconnexion qui suit. C'est un document public de la chaîne de l'identité, pas un secret.
      */
-    identityMove(Scope.DEVICE);
+    identityMove(Scope.DEVICE),
+    /**
+     * The public address of the main server as its card gave it ({@code client.MainOrigin}), for the address typed:
+     * sent on every call. Device data, like the choice of server.
+     */
+    mainOrigin(Scope.DEVICE);
 
     /**
      * À quoi appartient ce qu'un fichier contient : c'est ce qui décide s'il survit à une déconnexion.

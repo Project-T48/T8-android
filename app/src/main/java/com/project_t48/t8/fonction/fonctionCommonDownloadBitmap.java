@@ -70,13 +70,21 @@ public class fonctionCommonDownloadBitmap {
     @NonNull
     public RequestBuilder<Bitmap> setBackgroundGlide(@Nullable String path) {
         final resourceLocation location = ResourceAccess.locate(context, path);
-
         // the token goes with a user file only; a default image is public
+        return glide(location.url(), ResourceAccess.headersFor(context, location));
+    }
+
+    /**
+     * The one Glide request for a file of a HiF resource server, this one or another instance's
+     * ({@code instances.InstanceMedia}): the address and the headers that go with it.
+     */
+    @NonNull
+    public RequestBuilder<Bitmap> glide(@NonNull String url, @NonNull Map<String, String> headerMap) {
         final LazyHeaders.Builder headers = new LazyHeaders.Builder();
-        for (Map.Entry<String, String> header : ResourceAccess.headersFor(context, location).entrySet()) {
+        for (Map.Entry<String, String> header : headerMap.entrySet()) {
             headers.addHeader(header.getKey(), header.getValue());
         }
-        final GlideUrl glideUrl = new StableUrl(location.url(), headers.build());
+        final GlideUrl glideUrl = new StableUrl(url, headers.build());
 
         // The decoded result stays on disk: every avatar and every group background used to be downloaded
         // again at each start, which was most of the traffic of the start screen. The cache key is the

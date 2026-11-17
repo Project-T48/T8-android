@@ -514,6 +514,18 @@ public class fonctionUserPreferences {
                 }.getType());
     }
 
+    /** What the card of the main server said; {@code null} before it was read. */
+    @androidx.annotation.Nullable
+    public static com.project_t48.t8.client.MainOrigin.Read getMainOrigin() {
+        return (com.project_t48.t8.client.MainOrigin.Read) readObjectFromModel(enumRefKeyCommon.mainOrigin,
+                new TypeToken<com.project_t48.t8.client.MainOrigin.Read>() {
+                }.getType());
+    }
+
+    public static void setMainOrigin(@NonNull com.project_t48.t8.client.MainOrigin.Read read) {
+        writeObjectFormatJSON(enumRefKeyCommon.mainOrigin, read, false);
+    }
+
     /** Keeps the move, or forgets it ({@code null}: the file then reads as no move). */
     public static void setIdentityMove(@androidx.annotation.Nullable com.project_t48.t8.identity.PendingMove move) {
         writeObjectFormatJSON(enumRefKeyCommon.identityMove, move, true);

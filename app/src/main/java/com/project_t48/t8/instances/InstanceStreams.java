@@ -87,6 +87,8 @@ public final class InstanceStreams {
         /** The keys of the groups connected there, by group. */
         final Map<String, modelKeyGroupUser> groupKeys = new ConcurrentHashMap<>();
         final Set<String> connected = ConcurrentHashMap.newKeySet();
+        /** The names of the groups followed there, by group. */
+        final Map<String, String> groupNames = new ConcurrentHashMap<>();
 
         Live(@NonNull String server) {
             this.server = server;
@@ -345,6 +347,7 @@ public final class InstanceStreams {
                 final modelMessageGroup received = message.getMessage();
                 received.setTagMessage(flag);
                 pushed(server, flag, received);
+                if (flag == enumWs.notificationMessageWs) announce(live, entry, received);
             }
 
             @Override
@@ -405,6 +408,40 @@ public final class InstanceStreams {
         });
     }
 
+    // ------------------------------------------------------------------ what the person is shown
+
+    /** The group the instances view shows now, as (address, group); {@code null} when none. */
+    private static volatile @Nullable String showing;
+
+    /** The instances view shows this group of this server ({@code null}: none). */
+    public static void showing(@Nullable String server, @Nullable String idGroup) {
+        showing = server == null || idGroup == null ? null : InstanceKey.of(server, idGroup);
+    }
+
+    static boolean shown(@NonNull String server, @Nullable String idGroup) {
+        return idGroup != null && InstanceKey.of(server, idGroup).equals(showing);
+    }
+
+    /**
+     * A new message of another member on a favourite, as on the main server: the sound of a message received, and,
+     * when its group is not on screen, a notification « nouveau message de … sur le groupe … » that opens it.
+     */
+    private static void announce(@NonNull Live live, @NonNull AppInstances.Entry entry, @NonNull modelMessageGroup message) {
+        final String author = message.getIdUser();
+        if (author == null || author.equals(entry.link().idUser())) return;
+        AppInstances.worker().execute(() -> {
+            AppInstances.callNow(live.server, (client, idUser) -> {
+                AppInstances.learnNames(live.server, client, List.of(author));
+                return result.success(true);
+            });
+            final android.content.Context app = T8Context.getAppContext();
+            com.project_t48.t8.service.serviceStartWebSocket.playSound(app, com.project_t48.t8.R.raw.reception_ws);
+            if (shown(live.server, message.getIdGroup())) return;
+            InstanceNotice.message(app, live.server, message.getIdGroup(), live.groupNames.get(message.getIdGroup()),
+                    AppInstances.name(live.server, author), message.getMessage());
+        });
+    }
+
     /** Registers the groups the account follows there and that are not connected yet. */
     @WorkerThread
     private static void register(@NonNull Live live) {
@@ -415,7 +452,9 @@ public final class InstanceStreams {
         if (!followed.successful() || followed.value() == null) return;
         final ArrayList<modelGroup> toRegister = new ArrayList<>();
         for (modelGroup group : followed.value().groups()) {
-            if (group != null && group.getIdGroup() != null && !live.connected.contains(group.getIdGroup())) toRegister.add(group);
+            if (group == null || group.getIdGroup() == null) continue;
+            if (group.getName() != null) live.groupNames.put(group.getIdGroup(), group.getName());
+            if (!live.connected.contains(group.getIdGroup())) toRegister.add(group);
         }
         if (!toRegister.isEmpty()) {
             entry.client().stream().send(enumWs.registeredGroupsAndKeysWs, toRegister, keys.getKeyGroup());

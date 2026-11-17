@@ -11,6 +11,7 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -36,8 +37,10 @@ import com.projectt48.T7.records.followedGroups;
 import com.projectt48.T7.records.result;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -51,6 +54,7 @@ import java.util.Set;
 public class activityInstanceContent extends activityBase implements InstanceStreams.Listener {
 
     private static final String EXTRA_SERVER = "server";
+    private static final String EXTRA_GROUP = "group";
     /** How often the instance chosen is read again while on screen (HTTP only). */
     static final long POLL_MS = 20_000;
     /** The same for a favourite whose stream is open: the stream says when to read sooner. */
@@ -79,12 +83,29 @@ public class activityInstanceContent extends activityBase implements InstanceStr
     private final Set<String> shownMessages = new HashSet<>();
     /** The account's id on the instance shown, to tell its own messages. */
     private @Nullable String myIdThere;
+    /** The messages shown, to draw them again once names arrive. */
+    private final List<modelMessageGroup> lastMessages = new ArrayList<>();
+    /** The group a notification asked to open, once the groups are read. */
+    private @Nullable String pendingGroup;
+    /** Where the images of the instance shown are read, by path (asked once, again after a failure). */
+    private final Map<String, InstanceMedia.Located> located = new HashMap<>();
+    /** The images waiting for their address, by path. */
+    private final Map<String, List<ImageView>> waitingImages = new HashMap<>();
+    /** An address is being asked. */
+    private boolean locating = false;
 
     /** The view, on {@code server} ({@code null}: the first instance of the list). */
     @NonNull
     public static Intent intent(@NonNull Context context, @Nullable String server) {
+        return intent(context, server, null);
+    }
+
+    /** The view, on {@code server}, the group {@code idGroup} open (a message notification). */
+    @NonNull
+    public static Intent intent(@NonNull Context context, @Nullable String server, @Nullable String idGroup) {
         final Intent intent = new Intent(context, activityInstanceContent.class);
         if (server != null) intent.putExtra(EXTRA_SERVER, server);
+        if (idGroup != null) intent.putExtra(EXTRA_GROUP, idGroup);
         return intent;
     }
 
@@ -102,6 +123,7 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         page.addView(body, SurveyViews.wide(this, 8));
 
         final String asked = getIntent().getStringExtra(EXTRA_SERVER);
+        pendingGroup = getIntent().getStringExtra(EXTRA_GROUP);
         AppMigration.instances(known -> showChoices(known, asked));
     }
 
@@ -112,7 +134,7 @@ public class activityInstanceContent extends activityBase implements InstanceStr
             final List<String> live = AppInstances.live();
             handler.post(() -> {
                 if (gone()) return;
-                choices = InstanceChoices.of(fonctionUserPreferences.getBaseUrl(), known, live);
+                choices = InstanceChoices.of(com.project_t48.t8.client.MainOrigin.address(), known, live);
                 final List<String> labels = new ArrayList<>();
                 for (InstanceChoices.Choice choice : choices) {
                     labels.add(choice.main() ? getString(R.string.instance_view_main, choice.label())
@@ -158,6 +180,10 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         group = null;
         composer = null;
         messageList = null;
+        // the addresses of the images are those of the instance left
+        located.clear();
+        waitingImages.clear();
+        InstanceStreams.showing(null, null);
         loadGroups();
     }
 
@@ -184,7 +210,27 @@ public class activityInstanceContent extends activityBase implements InstanceStr
             hideStatus();
             showGroups(answer.value());
             schedulePoll();
+            openPendingGroup(answer.value());
         });
+    }
+
+    /** The group a notification asked for, if the groups of the instance hold it. */
+    private void openPendingGroup(@NonNull Groups groups) {
+        final String wanted = pendingGroup;
+        pendingGroup = null;
+        if (wanted == null) return;
+        for (modelGroup candidate : groups.followed()) {
+            if (candidate != null && wanted.equals(candidate.getIdGroup())) {
+                openGroup(candidate);
+                return;
+            }
+        }
+        for (modelGroup candidate : groups.popular()) {
+            if (candidate != null && wanted.equals(candidate.getIdGroup())) {
+                openGroup(candidate);
+                return;
+            }
+        }
     }
 
     /** What an instance shows of its groups. */
@@ -252,6 +298,7 @@ public class activityInstanceContent extends activityBase implements InstanceStr
     private void openGroup(@NonNull modelGroup chosen) {
         keepDraft();
         group = chosen;
+        InstanceStreams.showing(server, chosen.getIdGroup());
         body.removeAllViews();
         final Button back = SurveyViews.quietButton(this, R.string.instance_view_back);
         back.setOnClickListener(view -> {
@@ -259,6 +306,7 @@ public class activityInstanceContent extends activityBase implements InstanceStr
             group = null;
             composer = null;
             messageList = null;
+            InstanceStreams.showing(null, null);
             loadGroups();
         });
         body.addView(back);
@@ -285,8 +333,13 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         if (shown == null || open == null) return;
         AppInstances.call(shown, (client, idUser) -> {
             final result<List<modelMessageGroup>> read = client.messages().ofGroup(open.getIdGroup());
-            return read.successful() ? result.success(new Messages(idUser, read.value() == null ? List.of() : read.value()))
-                    : result.<Messages>failure(read.reason());
+            if (!read.successful()) return result.<Messages>failure(read.reason());
+            final List<modelMessageGroup> messages = read.value() == null ? List.of() : read.value();
+            // the names of the authors, as that instance gives them
+            final List<String> authors = new ArrayList<>();
+            for (modelMessageGroup message : messages) if (message != null) authors.add(message.getIdUser());
+            AppInstances.learnNames(shown, client, authors);
+            return result.success(new Messages(idUser, messages));
         }, answer -> {
             if (gone() || !same(shown) || group != open) return;
             if (!answer.successful() || answer.value() == null) {
@@ -310,6 +363,8 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         list.removeAllViews();
         shownMessages.clear();
         myIdThere = messages.idUser();
+        lastMessages.clear();
+        lastMessages.addAll(messages.list());
         final List<modelMessageGroup> sorted = new ArrayList<>(messages.list());
         sorted.sort((a, b) -> Long.compare(a.getDate(), b.getDate()));
         if (sorted.isEmpty()) list.addView(SurveyViews.text(this, getString(R.string.instance_view_no_message)));
@@ -319,14 +374,90 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         }
     }
 
-    /** One message under the others; the account's own are said so. */
+    /** One message under the others: its author's name there, or « vous » for the account's own. */
     private void addMessage(@NonNull LinearLayout list, @NonNull modelMessageGroup message) {
         if (message.getIdMessage() != null) shownMessages.add(message.getIdMessage());
         final boolean mine = myIdThere != null && myIdThere.equals(message.getIdUser());
-        final String text = message.getMessage() == null || message.getMessage().isEmpty()
-                ? getString(R.string.instance_view_media_only) : message.getMessage();
-        list.addView(SurveyViews.text(this, getString(mine ? R.string.instance_view_message_mine
-                : R.string.instance_view_message, SurveyViews.date(message.getDate()), text)), SurveyViews.wide(this, 6));
+        final InstanceMedia.Split media = InstanceMedia.of(message);
+        final boolean noText = message.getMessage() == null || message.getMessage().isEmpty();
+        final String text = !noText ? message.getMessage()
+                : media.isEmpty() ? getString(R.string.instance_view_media_only) : "";
+        final String date = SurveyViews.date(message.getDate());
+        final String author = server == null ? "" : AppInstances.name(server, message.getIdUser());
+        final String line = mine ? getString(R.string.instance_view_message_mine, date, text)
+                : author.isEmpty() ? getString(R.string.instance_view_message, date, text)
+                : getString(R.string.instance_view_message_named, date, author, text);
+        list.addView(SurveyViews.text(this, line.trim()), SurveyViews.wide(this, 6));
+        // its images, read on that instance with the account's session there (HiF APRES-TESTS.md §22)
+        for (String path : media.images()) {
+            final ImageView image = new ImageView(this);
+            image.setScaleType(ImageView.ScaleType.FIT_START);
+            image.setAdjustViewBounds(true);
+            image.setMaxHeight(SurveyViews.dp(this, IMAGE_MAX_DP));
+            image.setContentDescription(getString(R.string.instance_view_image));
+            final LinearLayout.LayoutParams params = SurveyViews.wide(this, 4);
+            params.height = LinearLayout.LayoutParams.WRAP_CONTENT;
+            list.addView(image, params);
+            showImage(image, path);
+        }
+        // what the view does not play yet: named
+        for (com.project_t48.t8.model.modelMediaContentRead other : media.others()) {
+            list.addView(SurveyViews.text(this, otherMedia(other)), SurveyViews.wide(this, 2));
+        }
+    }
+
+    /** The tallest an image of a message is shown, in dp. */
+    private static final int IMAGE_MAX_DP = 240;
+
+    private void showImage(@NonNull ImageView image, @NonNull String path) {
+        final InstanceMedia.Located where = located.get(path);
+        if (where != null) {
+            InstanceMedia.show(image, where, () -> located.remove(path));
+            return;
+        }
+        waitingImages.computeIfAbsent(path, key -> new ArrayList<>()).add(image);
+        handler.post(this::locateWaiting);
+    }
+
+    /** Asks the instance shown where the waiting images are, all at once. */
+    private void locateWaiting() {
+        final String shown = server;
+        if (locating || gone() || shown == null || waitingImages.isEmpty()) return;
+        locating = true;
+        final Map<String, List<ImageView>> asked = new HashMap<>(waitingImages);
+        waitingImages.clear();
+        AppInstances.locate(shown, asked.keySet(), answer -> {
+            locating = false;
+            if (gone() || !same(shown)) return;
+            if (answer.successful() && answer.value() != null) located.putAll(answer.value());
+            for (Map.Entry<String, List<ImageView>> waiting : asked.entrySet()) {
+                final InstanceMedia.Located where = located.get(waiting.getKey());
+                for (ImageView image : waiting.getValue()) {
+                    if (where == null) image.setImageResource(R.drawable.media_image_404);
+                    else InstanceMedia.show(image, where, () -> located.remove(waiting.getKey()));
+                }
+            }
+            // images added while this was asked
+            if (!waitingImages.isEmpty()) locateWaiting();
+        });
+    }
+
+    /** A video, a sound or a location of a message: named, not played in this view yet. */
+    @NonNull
+    private String otherMedia(@NonNull com.project_t48.t8.model.modelMediaContentRead other) {
+        return switch (other.getType()) {
+            case com.project_t48.t8.model.modelMediaContentRead.TYPE_VIDEO ->
+                    getString(R.string.instance_view_video, other.getName());
+            case com.project_t48.t8.model.modelMediaContentRead.TYPE_SOUND ->
+                    getString(R.string.instance_view_sound, other.getName());
+            default -> getString(R.string.instance_view_location);
+        };
+    }
+
+    /** The messages shown, drawn again (names arrived). */
+    private void redraw() {
+        if (gone() || messageList == null || myIdThere == null) return;
+        showMessages(new Messages(myIdThere, new ArrayList<>(lastMessages)));
     }
 
     /** Sends the text to that instance only; kept as a draft until it took it. */
@@ -365,6 +496,8 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         super.onResume();
         resumed = true;
         InstanceStreams.listen(this);
+        // the group on screen gets no notification of its own messages
+        if (group != null) InstanceStreams.showing(server, group.getIdGroup());
         if (ready) pollNow();
     }
 
@@ -372,6 +505,7 @@ public class activityInstanceContent extends activityBase implements InstanceStr
     protected void onPause() {
         super.onPause();
         resumed = false;
+        InstanceStreams.showing(null, null);
         InstanceStreams.unlisten(this);
         handler.removeCallbacks(poll);
         keepDraft();
@@ -395,7 +529,12 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         if (flag == enumWs.notificationMessageWs && message.getIdMessage() != null) {
             if (shownMessages.contains(message.getIdMessage())) return;
             if (shownMessages.isEmpty()) list.removeAllViews();
+            lastMessages.add(message);
             addMessage(list, message);
+            // a member whose name is not known yet: asked, then the messages drawn again
+            if (server != null && message.getIdUser() != null) {
+                AppInstances.names(server, List.of(message.getIdUser()), this::redraw);
+            }
             return;
         }
         // an edit, a vote, a deletion: the messages are read again

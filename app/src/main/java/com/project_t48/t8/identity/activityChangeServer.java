@@ -243,6 +243,12 @@ public class activityChangeServer extends activityBase {
         instanceRows.removeAllViews();
         final String here = ServerAddress.authority(fonctionUserPreferences.getBaseUrl());
         instanceRows.addView(SurveyViews.heading(this, getString(R.string.instances_master, here)));
+        // the public address its administration set, when the address typed is another way to reach it
+        final com.project_t48.t8.client.MainOrigin.Read origin = com.project_t48.t8.client.MainOrigin.known();
+        if (com.project_t48.t8.client.MainOrigin.differs(origin, fonctionUserPreferences.getBaseUrl())) {
+            instanceRows.addView(SurveyViews.text(this, getString(R.string.instances_master_origin,
+                    com.project_t48.t8.instances.InstanceChoices.label(origin.origin()))));
+        }
         instanceRows.addView(SurveyViews.text(this,
                 com.project_t48.t8.fonction.PointsText.format(getResources(), fonctionUserPreferences.getPoints())));
         if (instances.isEmpty()) {

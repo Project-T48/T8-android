@@ -18,6 +18,8 @@ public class CallFailureTextTest {
         assertEquals(R.string.call_failure_network, CallFailureText.sentenceId("network"));
         assertEquals("an HTTP code is read apart, with its number", 0, CallFailureText.sentenceId("http-502"));
         assertEquals(R.string.call_failure_sql, CallFailureText.sentenceId("sql"));
+        assertEquals("another server answers at this address (HiF OriginFilter)",
+                R.string.call_failure_wrong_server, CallFailureText.sentenceId("wrongServer"));
         assertEquals("an unknown reason is shown as it is", 0, CallFailureText.sentenceId("owned"));
         assertEquals(0, CallFailureText.sentenceId(null));
     }

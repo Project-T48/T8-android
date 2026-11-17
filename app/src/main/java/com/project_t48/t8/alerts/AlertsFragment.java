@@ -266,6 +266,18 @@ public class AlertsFragment extends Fragment implements AlertInbox.Listener {
         return null;
     }
 
+    /** The name of a member of another instance, as it gave it; asked for so the next reading has it. */
+    @NonNull
+    private String instanceName(@NonNull String server, @NonNull String idUser) {
+        final String known = com.project_t48.t8.instances.AppInstances.name(server, idUser);
+        if (known.isEmpty()) {
+            com.project_t48.t8.instances.AppInstances.names(server, List.of(idUser), () -> {
+                if (isAdded() && list != null && list.getAdapter() != null) list.getAdapter().notifyDataSetChanged();
+            });
+        }
+        return known;
+    }
+
     /** A member's name when the application knows it already; asked for so the next reading has it. */
     @NonNull
     private static String name(@NonNull String idUser) {
@@ -311,7 +323,7 @@ public class AlertsFragment extends Fragment implements AlertInbox.Listener {
             final String server = alert.server();
             // the members of another instance are not in this phone's directory (another id space): no name looked up
             final AlertText.Line line = AlertText.line(texts, alert, System.currentTimeMillis(),
-                    server == null ? AlertsFragment::name : idUser -> "");
+                    server == null ? AlertsFragment::name : idUser -> instanceName(server, idUser));
             holder.title.setText(server == null ? line.title()
                     : com.project_t48.t8.instances.InstanceChoices.label(server) + " · " + line.title());
             holder.detail.setText(line.detail());

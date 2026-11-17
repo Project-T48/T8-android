@@ -44,9 +44,11 @@ public final class AppInstances {
     });
 
     private static final Map<String, Entry> ENTRIES = new ConcurrentHashMap<>();
+    /** The names of the members of every other instance, keyed by (address, id). */
+    private static final InstanceDirectory DIRECTORY = new InstanceDirectory();
 
-    /** The link to one instance, and the client that calls it. */
-    public record Entry(@NonNull InstanceLink link, @NonNull clientT7 client) {
+    /** The link to one instance, the client that calls it, and the account's session there (its files). */
+    public record Entry(@NonNull InstanceLink link, @NonNull clientT7 client, @NonNull MemorySession session) {
     }
 
     /** A call to another instance, given its client and the account's id there. */
@@ -143,7 +145,65 @@ public final class AppInstances {
                         return client.accounts().revoke(token, null);
                     }
                 });
-        return new Entry(link, client);
+        return new Entry(link, client, memory);
+    }
+
+    // ------------------------------------------------------------------ the files there
+
+    /**
+     * Where to read {@code paths} on {@code server}, with the account's session there (opened if needed);
+     * {@code answer} is called on the main thread.
+     */
+    public static void locate(@NonNull String server, @NonNull java.util.Collection<String> paths,
+                              @NonNull Consumer<result<Map<String, InstanceMedia.Located>>> answer) {
+        final List<String> asked = new ArrayList<>(paths);
+        call(server, (client, idUser) -> {
+            final Entry entry = existing(server);
+            final String token = entry == null ? null : entry.session().sessionToken();
+            return result.success(InstanceMedia.locate(client, token, asked));
+        }, answer);
+    }
+
+    // ------------------------------------------------------------------ the names of the members there
+
+    /** The name of a member of {@code server} this phone read; {@code ""} when not known. */
+    @NonNull
+    public static String name(@NonNull String server, @Nullable String idUser) {
+        return DIRECTORY.name(server, idUser);
+    }
+
+    /** Reads, with that server's client, the names not known yet (in a call already running there). */
+    @WorkerThread
+    static void learnNames(@NonNull String server, @NonNull clientT7 client, @NonNull java.util.Collection<String> idUsers) {
+        read(server, client, DIRECTORY.toAsk(server, idUsers, System.currentTimeMillis()));
+    }
+
+    /**
+     * The same off the main thread; {@code done} on the main thread only when a name arrived (a name that cannot be
+     * read is asked again after a while, never at every display).
+     */
+    public static void names(@NonNull String server, @NonNull java.util.Collection<String> idUsers, @NonNull Runnable done) {
+        final List<String> ask = DIRECTORY.toAsk(server, idUsers, System.currentTimeMillis());
+        if (ask.isEmpty()) return;
+        WORKER.execute(() -> {
+            final result<Boolean> read = callNow(server, (client, idUser) -> result.success(read(server, client, ask)));
+            if (read.successful() && Boolean.TRUE.equals(read.value())) T8Context.getHandler().post(done);
+        });
+    }
+
+    /** Reads these names on that server; whether one arrived. */
+    @WorkerThread
+    private static boolean read(@NonNull String server, @NonNull clientT7 client, @NonNull List<String> ask) {
+        if (ask.isEmpty()) return false;
+        final result<List<com.projectt48.T6.model.modelUserWs>> read = client.users().profiles(ask);
+        if (!read.successful() || read.value() == null) return false;
+        boolean learned = false;
+        for (com.projectt48.T6.model.modelUserWs user : read.value()) {
+            if (user == null || user.getName() == null || user.getName().isBlank()) continue;
+            DIRECTORY.put(server, user.getIdUser(), user.getName());
+            learned = true;
+        }
+        return learned;
     }
 
     /** An instance left the list: its stream stops and its session there is closed. */
@@ -169,6 +229,7 @@ public final class AppInstances {
      */
     public static void clear() {
         InstanceStreams.stopAll();
+        DIRECTORY.clear();
         final List<Entry> entries = new ArrayList<>(ENTRIES.values());
         ENTRIES.clear();
         WORKER.execute(() -> {

@@ -83,6 +83,17 @@ public final class t8Client {
                     // update screen
                     client.obsolete().clientVersion(com.project_t48.t8.BuildConfig.VERSION_CODE);
                     client.obsolete().listener(ServerVersion::refused);
+                    // the public address of the server, read on its card (HiF APRES-TESTS.md §22): sent on every call,
+                    // so that another server answering at this address refuses instead of answering; read again now
+                    client.origin().expect(MainOrigin.expected(base));
+                    final Context app = context.getApplicationContext();
+                    com.project_t48.t8.fonction.UiExecutors.io().execute(() -> {
+                        try {
+                            MainOrigin.refresh(app, base, client);
+                        } catch (RuntimeException e) {
+                            android.util.Log.w("t8Client", "adresse publique du serveur : " + e);
+                        }
+                    });
                     // la connexion par T10-rest, et la rouverture de ses sessions (jeton t10r_) branchée dès le
                     // premier appel : après un redémarrage de l'application, le premier 401 doit déjà la trouver
                     final restAccounts rest = new restAccounts(base, REALM, storage,

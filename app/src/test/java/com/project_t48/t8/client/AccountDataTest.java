@@ -98,7 +98,9 @@ public class AccountDataTest {
                 enumRefKeyCommon.idUniqueGenerate, enumRefKeyCommon.versionNewModule,
                 enumRefKeyCommon.idUniqueGenerateToFile, enumRefKeyCommon.versionActualModule,
                 // the move of a change of server must outlive the logout that follows it (T8 beta56)
-                enumRefKeyCommon.identityMove), kept);
+                enumRefKeyCommon.identityMove,
+                // the public address of the main server, read on its card: device data (T8 beta65)
+                enumRefKeyCommon.mainOrigin), kept);
     }
 
     @Test

@@ -318,7 +318,8 @@ public final class AppMigration {
         @NonNull
         @Override
         public String address() {
-            return fonctionUserPreferences.getBaseUrl();
+            // its public address once read on its card: an alias typed in the settings is the same server
+            return com.project_t48.t8.client.MainOrigin.address();
         }
     }
 

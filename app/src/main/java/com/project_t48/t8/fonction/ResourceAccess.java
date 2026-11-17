@@ -55,7 +55,7 @@ public final class ResourceAccess {
      * token, an empty map otherwise.
      */
     @NonNull
-    static Map<String, String> headers(@NonNull resourceLocation location, @Nullable String token) {
+    public static Map<String, String> headers(@NonNull resourceLocation location, @Nullable String token) {
         if (!location.needsToken() || token == null || token.isBlank()) return Collections.emptyMap();
         return Collections.singletonMap(resources.TOKEN_HEADER, token);
     }

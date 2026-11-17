@@ -94,6 +94,8 @@ public final class CallFailureText {
             case "connexion" -> R.string.call_failure_connexion;
             case "var" -> R.string.call_failure_var;
             case "deprecated" -> R.string.call_failure_deprecated;
+            // HiF OriginFilter (APRES-TESTS.md §20, §22): another server answers at this address
+            case "wrongServer" -> R.string.call_failure_wrong_server;
             default -> 0;
         };
     }

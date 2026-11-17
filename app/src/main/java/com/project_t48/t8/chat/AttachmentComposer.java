@@ -153,7 +153,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         clear();
         addLocation.setVisibility(offersLocation(ctx, currentGroup.get()) ? View.VISIBLE : View.GONE);
 
-        final fonctionCompilCircleRule current = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent());
+        final fonctionCompilCircleRule current = new fonctionCompilCircleRule(session, server.get().idUser());
         rule = current;
         if (current.infoCircleWs(R.integer.IMAGE, false) && current.getSizeRule() > 0) {
             if (!cameraWired) {
@@ -449,6 +449,22 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         // Les copies remplacent la liste de l'écran de saisie pour toute la suite de l'envoi.
         final ArrayList<modelMediaSend> named = fonctionAttachMedia.withUniqueNames(medias);
 
+        // an instance takes its files on its own resource server, each in a message of its own (HiF DISCUSSION.md
+        // phase 3): no announcement on the main stream, nothing uploaded to the main server
+        final java.util.List<java.io.File> files = new ArrayList<>();
+        final java.util.List<String> names = new ArrayList<>();
+        for (modelMediaSend chosen : named) {
+            final modelMedia raw = chosen.getMediaSelectedBrut();
+            if (raw == null || raw.getPath() == null || raw.getPath().isEmpty()) continue;
+            final java.io.File file = new java.io.File(raw.getPath());
+            files.add(file);
+            names.add(raw.getName() != null && !raw.getName().isEmpty() ? raw.getName() : file.getName());
+        }
+        if (here.sendFiles(idGroup, files, names,
+                reason -> showError(R.string.error_text_insert_message, Snackbar.LENGTH_SHORT))) {
+            return;
+        }
+
         modelMessageGroup message = new modelMessageGroup();
         message.setIdGroup(idGroup);
         message.setIdMessage(idMessage);
@@ -536,7 +552,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             }
             mediaContentSend.setMediaSelectedBrut(mediaSelectedBrut);
 
-            final fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent());
+            final fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(session, server.get().idUser());
             final Long size = mediaSelectedBrut.getSize();
             final boolean video = mediaType == enumRefMedia.simpleVideo;
             // deux limites : la taille en Mo (image comme vidéo) et, pour une vidéo, la durée en minutes

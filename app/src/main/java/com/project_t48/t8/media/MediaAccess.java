@@ -51,7 +51,9 @@ public final class MediaAccess {
      * {@link #waitsForSession(resourceLocation, String)} with the token the application holds now.
      */
     public static boolean waitsForSession(@NonNull Context context, @NonNull resourceLocation location) {
-        return location.needsToken() && waitsForSession(location, new sessionStorageAndroid(context).sessionToken());
+        // the token of the server the view reads from (an instance's pane has its own: HiF DISCUSSION.md phase 3)
+        return location.needsToken()
+                && waitsForSession(location, com.project_t48.t8.fonction.ResourceAccess.tokenFor(context));
     }
 
     /**

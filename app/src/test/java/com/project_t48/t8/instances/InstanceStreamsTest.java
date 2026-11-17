@@ -63,6 +63,38 @@ public class InstanceStreamsTest {
     }
 
     @Test
+    public void theBubblePaneGetsTheGroupsFollowedThereInTheirOrder() {
+        final InstanceStreams.Live live = new InstanceStreams.Live("https://b.exemple.org");
+        assertNull("nothing registered yet: the pane keeps what it shows", live.groups);
+
+        final modelRegisteredGroupsWs registered = new modelRegisteredGroupsWs();
+        registered.setRegisteredGroups(new ArrayList<>(List.of(
+                followed("g2", "u-b", enumRefActionGroupSuivi.suivi),
+                followed("g9", "u-b", enumRefActionGroupSuivi.banned),
+                followed("g1", "u-b", enumRefActionGroupSuivi.suivi))));
+        InstanceStreams.connected(live, "u-b", registered);
+        assertEquals(List.of("g2", "g1"), new ArrayList<>(live.groups.keySet()));
+
+        // a group followed later comes after them; the same group registered again keeps its place
+        final modelRegisteredGroupsWs again = new modelRegisteredGroupsWs();
+        again.setRegisteredGroups(new ArrayList<>(List.of(
+                followed("g3", "u-b", enumRefActionGroupSuivi.suivi),
+                followed("g2", "u-b", enumRefActionGroupSuivi.suivi))));
+        InstanceStreams.connected(live, "u-b", again);
+        assertEquals(List.of("g2", "g1", "g3"), new ArrayList<>(live.groups.keySet()));
+
+        // left there: out of the pane, its keys forgotten
+        live.groupKeys.put("g1", key("g1", "k1"));
+        live.left("g1");
+        assertEquals(List.of("g2", "g3"), new ArrayList<>(live.groups.keySet()));
+        assertFalse(live.connected.contains("g1"));
+        assertNull(live.groupKeys.get("g1"));
+
+        live.reset();
+        assertNull("the stream closed: registered again at its next opening", live.groups);
+    }
+
+    @Test
     public void theIdOfAnotherInstanceIsNeverTakenForTheAccount() {
         final InstanceStreams.Live live = new InstanceStreams.Live("https://b.exemple.org");
         final modelRegisteredGroupsWs registered = new modelRegisteredGroupsWs();

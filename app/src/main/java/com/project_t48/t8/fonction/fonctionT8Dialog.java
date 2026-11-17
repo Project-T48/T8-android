@@ -93,7 +93,14 @@ public class fonctionT8Dialog extends AppCompatActivity {
      * La session de chat du processus : les fiches publiques y lisent profils, expulsions et avatars. Le
      * dialogue se crée à la demande, à tout endroit de l'application ; c'est ici que la session lui est donnée.
      */
-    private final ChatSession session = T8Context.session();
+    private final ChatSession session;
+
+    /** The session of the pane the dialog opens from (an instance's, HiF DISCUSSION.md phase 3), the process's otherwise. */
+    @NonNull
+    private static ChatSession sessionFor(@Nullable Context context) {
+        final ChatSession pane = com.project_t48.t8.chat.ServerContext.sessionOf(context);
+        return pane != null ? pane : T8Context.session();
+    }
     /**
      * The Builder.
      */
@@ -171,6 +178,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
      */
     public fonctionT8Dialog(Context context) {
         this.context = context;
+        this.session = sessionFor(context);
     }
 
     /**
@@ -181,6 +189,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
      */
     public fonctionT8Dialog(Context context, ListenerActionButtonChat listenerActionButtonChat) {
         this.context = context;
+        this.session = sessionFor(context);
         this.listenerActionButtonChat = listenerActionButtonChat;
     }
 
@@ -480,7 +489,9 @@ public class fonctionT8Dialog extends AppCompatActivity {
                 // un second appui pendant l'appel enverrait le signalement deux fois
                 send.setEnabled(false);
                 long currentTime = System.currentTimeMillis();
-                t8Call.run(() -> t8Client.get(context).reports().report(idReport,
+                // reported on the server of the content (an instance's pane: HiF DISCUSSION.md phase 3)
+                final com.project_t48.t8.chat.ChatServer reportServer = com.project_t48.t8.chat.ChatServers.of(context);
+                reportServer.call(client -> client.reports().report(idReport,
                                 info.getUserInfo().getIdUser(), info.getUserWs().getIdUser(),
                                 nameOfModule, currentTime),
                         new t8Call.onResult<String>() {
@@ -513,7 +524,8 @@ public class fonctionT8Dialog extends AppCompatActivity {
                                         reported.setIdUserExecuteRequest(info.getUserWs().getIdUser());
                                         reported.setIdUserReported(info.getUserInfo().getIdUser());
                                         reported.setKeyContentReport(nameOfModule);
-                                        webSocketHiF.sendMsgReport(reported);
+                                        // the main stream tells the members at once; an instance's members read it there
+                                        if (reportServer.address().isEmpty()) webSocketHiF.sendMsgReport(reported);
                                     }
                                     dialog.dismiss();
                                 }
@@ -809,8 +821,10 @@ public class fonctionT8Dialog extends AppCompatActivity {
         button_yes.setOnClickListener(v -> {
             button_yes.setVisibility(View.GONE);
 
-            t8Call.run(() -> t8Client.get(context).groups().leave(group.getIdGroup(),
-                            fonctionUserPreferences.getIdUserCurrent(),
+            // left on the server of the group, with the account's id there (HiF DISCUSSION.md phase 3)
+            final com.project_t48.t8.chat.ChatServer leaveServer = com.project_t48.t8.chat.ChatServers.of(context);
+            leaveServer.call(client -> client.groups().leave(group.getIdGroup(),
+                            leaveServer.idUser(),
                             System.currentTimeMillis()),
                     new t8Call.onResult<String>() {
 

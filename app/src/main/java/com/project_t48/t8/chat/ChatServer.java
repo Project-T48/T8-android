@@ -8,8 +8,12 @@ import com.project_t48.t8.outbox.Outbox;
 import com.projectt48.T6.model.modelKeyGroupUser;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T7.api.clientT7;
+import com.projectt48.T7.records.resourceLocation;
 import com.projectt48.T7.records.result;
 
+import java.io.File;
+import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -41,4 +45,22 @@ public interface ChatServer {
     /** Its offline send queue: a text waits there until that server records it. */
     @NonNull
     Outbox outbox();
+
+    /** Where a recorded path of that server is read: on its own resource server, whatever the path says. */
+    @NonNull
+    resourceLocation locate(@Nullable String path);
+
+    /** The account's session token there, sent with its user files only; {@code null} before a session is open. */
+    @Nullable
+    String fileToken();
+
+    /**
+     * Sends files as messages of their own there, when that server does not take the main server's upload (an
+     * instance: HiF DISCUSSION.md phase 3). {@code false} for the main server, whose upload stays
+     * {@code fonction.fonctionAttachMedia}. {@code failed} hears on the main thread the reason of a file not sent.
+     */
+    default boolean sendFiles(@NonNull String idGroup, @NonNull List<File> files, @NonNull List<String> names,
+                              @NonNull Consumer<String> failed) {
+        return false;
+    }
 }

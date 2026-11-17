@@ -160,7 +160,12 @@ public class activityInstanceContent extends activityBase implements InstanceStr
             final List<String> live = AppInstances.live();
             handler.post(() -> {
                 if (gone()) return;
-                choices = InstanceChoices.of(com.project_t48.t8.client.MainOrigin.address(), known, live);
+                final List<InstanceChoices.Choice> all = InstanceChoices.of(com.project_t48.t8.client.MainOrigin.address(),
+                        known, live);
+                // a favourite with its stream lives in its pane of the bubble (owner, 2026-11-17: « Oui, HTTP seul »):
+                // asked here (a notification of its messages), the bubble opens on it instead
+                if (InstanceChoices.isFavourite(all, asked) && openInBubble(asked)) return;
+                choices = InstanceChoices.httpOnly(all);
                 final List<String> labels = new ArrayList<>();
                 for (InstanceChoices.Choice choice : choices) {
                     // the name an instance gave itself (HiF beta-61), its host otherwise
@@ -173,7 +178,8 @@ public class activityInstanceContent extends activityBase implements InstanceStr
                 adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
                 select.setAdapter(adapter);
                 if (choices.size() <= 1) {
-                    show(getString(R.string.instance_view_none));
+                    show(getString(all.size() > choices.size() ? R.string.instance_view_only_favourites
+                            : R.string.instance_view_none));
                     return;
                 }
                 int index = InstanceChoices.indexOf(choices, asked);
@@ -193,6 +199,23 @@ public class activityInstanceContent extends activityBase implements InstanceStr
                 choose(index);
             });
         });
+    }
+
+    /**
+     * Opens the bubble on the pane of the favourite {@code server}, the group asked shown there; this view closes.
+     * {@code false} when the bubble cannot be asked (the view then shows what it can).
+     */
+    private boolean openInBubble(@NonNull String server) {
+        try {
+            startService(new Intent(this, com.project_t48.t8.service.serviceGroup.class)
+                    .putExtra(com.project_t48.t8.service.serviceGroup.EXTRA_SERVER, server)
+                    .putExtra(com.project_t48.t8.fragment.fragmentGroup.EXTRA_ID_GROUP, pendingGroup));
+        } catch (RuntimeException e) {
+            android.util.Log.w("activityInstanceContent", "bubble not opened: " + e);
+            return false;
+        }
+        finish();
+        return true;
     }
 
     /** The line {@code position} of the select was chosen. */

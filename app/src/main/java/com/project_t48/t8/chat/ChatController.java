@@ -118,12 +118,27 @@ public class ChatController {
      * @param session la session de chat
      */
     public static ChatController create(@NonNull Context context, @NonNull View parent, @NonNull ChatSession session) {
-        return new ChatController(context, parent, session);
+        return create(context, parent, session, ChatServers.main());
     }
 
-    private ChatController(Context context, @NonNull View parent, @NonNull ChatSession session) {
+    /**
+     * The chat of one server of the bubble (HiF DISCUSSION.md phase 3): its session, and the server it talks to (the
+     * main server, or a favourite instance).
+     */
+    public static ChatController create(@NonNull Context context, @NonNull View parent, @NonNull ChatSession session,
+                                        @NonNull ChatServer server) {
+        return new ChatController(context, parent, session, server);
+    }
+
+    /** The server this chat talks to: its account, its keys, its stream, its send queue. */
+    @NonNull
+    private final ChatServer chatServer;
+
+    private ChatController(Context context, @NonNull View parent, @NonNull ChatSession session,
+                           @NonNull ChatServer chatServer) {
         this.context = context;
         this.session = session;
+        this.chatServer = chatServer;
         this.expiry = new MessageExpiry(idUser -> {
             // durée calculée par HiF ; tant qu'il ne l'a pas dite, rien n'est caché
             final long display = fonctionCompilCircleRule.timeDisplayOf(session, idUser);
@@ -146,7 +161,8 @@ public class ChatController {
                 attachments.send(idMessage);
             }
         });
-        history = new ChatHistoryLoader(context, session, messagesContainer, this::getCurrentGroup, () -> adapter);
+        history = new ChatHistoryLoader(context, session, messagesContainer, this::getCurrentGroup, () -> adapter,
+                this::server);
         preview = new MediaPreviewPopup(context);
         setUpList();
     }
@@ -290,13 +306,10 @@ public class ChatController {
         return this.currentModelGroup;
     }
 
-    /**
-     * The server of the group shown (HiF DISCUSSION.md): the main server today; a favourite's group will name its
-     * own (phase 3).
-     */
+    /** The server of this chat (HiF DISCUSSION.md phase 3): the main server, or the favourite of its pane. */
     @NonNull
     public ChatServer server() {
-        return ChatServers.main();
+        return chatServer;
     }
 
     private void actualizeList() {
@@ -323,7 +336,7 @@ public class ChatController {
             currentModelGroup = group;
 
             actualizeList();
-            session.users().await(fonctionUserPreferences.getIdUserCurrent());
+            session.users().await(chatServer.idUser());
 
             new callDownloadImageUrl(ctx, getCurrentGroup().getBackground(), fonctionModificationInterface.convertDpToPx(ctx, 300), fonctionModificationInterface.convertDpToPx(ctx, 300), messagesContainer).executeOrder();
 
@@ -370,11 +383,32 @@ public class ChatController {
     public MessageListAdapter getAdapter(@Nullable RecyclerView messagesContainer) {
         final Context ctx = context;
         if (adapter == null && messagesContainer != null && ctx != null) {
-            final MessageListAdapter created = new MessageListAdapter(ctx, session, this::getCurrentGroup, expiry, preview, actions, messagesContainer);
+            final MessageListAdapter created = new MessageListAdapter(ctx, session, this::getCurrentGroup, expiry, preview,
+                    actions, messagesContainer, chatServer::idUser);
             created.setInterfaceOnLoadMoreListener(history);
             adapter = created;
         }
         return adapter;
+    }
+
+    /**
+     * Messages a server gave for a group over HTTP (an instance's pane reads them so, HiF DISCUSSION.md phase 3): those
+     * the group lacks are added at its end, announced to the list when the group is the one shown. On the main thread.
+     */
+    public void mergeMessages(@NonNull String idGroup, @Nullable java.util.List<modelMessageGroup> received) {
+        if (released || received == null) return;
+        final java.util.ArrayList<modelMessageGroup> current = session.groups().messages(idGroup);
+        if (current == null) return;
+        final java.util.ArrayList<modelMessageGroup> missing;
+        synchronized (current) {
+            missing = MessageMerge.missing(MessageMerge.idsOf(current), received);
+        }
+        if (missing.isEmpty()) return;
+        session.users().request(MessageMerge.authorsOf(missing));
+        final modelGroup shown = getCurrentGroup();
+        final MessageListAdapter messages = adapter;
+        if (messages != null && shown != null && idGroup.equals(shown.getIdGroup())) messages.addAll(missing, false);
+        else session.groups().addMessages(idGroup, false, missing);
     }
 
     /**

@@ -79,7 +79,8 @@ final class MessageRowRules {
     static void openInfo(@NonNull ChatSession session, @NonNull Context context, @NonNull View anchor,
                          @Nullable fonctionT8Dialog.ListenerActionButtonChat listener,
                          @Nullable modelGroup group, @NonNull modelMessageGroup item) {
-        final modelUserWs me = session.users().peek(fonctionUserPreferences.getIdUserCurrent());
+        // the account on the server of the pane (an instance has its own id for it: HiF DISCUSSION.md phase 3)
+        final modelUserWs me = session.users().peek(com.project_t48.t8.chat.ChatServers.of(context).idUser());
         final modelUserWs author = session.users().peek(item.getIdUser());
         if (me == null || author == null) return;
         new fonctionT8Dialog(context, listener).dialogInfoPublic(anchor, me, author, group, item, listener);

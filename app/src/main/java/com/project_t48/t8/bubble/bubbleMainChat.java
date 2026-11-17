@@ -22,8 +22,10 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowManager;
+import android.view.ViewGroup;
 import android.view.animation.LinearInterpolator;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -37,6 +39,14 @@ import com.project_t48.t8.T8Context;
 import com.project_t48.t8.adapter.adapterNotificationWs;
 import com.project_t48.t8.adapter.adapterViewPagerGroupMessage;
 import com.project_t48.t8.chat.ChatController;
+import com.project_t48.t8.chat.ServerContext;
+import com.project_t48.t8.client.MainOrigin;
+import com.project_t48.t8.instances.AppInstances;
+import com.project_t48.t8.instances.FavouriteChat;
+import com.project_t48.t8.instances.InstanceIdentityView;
+import com.project_t48.t8.instances.InstanceKey;
+import com.project_t48.t8.instances.InstanceProfiles;
+import com.project_t48.t8.instances.InstanceStreams;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
@@ -46,6 +56,9 @@ import com.project_t48.t8.interfaces.interfaceCircleAnimFinish;
 import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.service.serviceGroup;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.function.IntUnaryOperator;
 
 public class bubbleMainChat {
@@ -87,6 +100,48 @@ public class bubbleMainChat {
     @Nullable
     private ValueAnimator moveAnimator;
     private int x_init_cord = 0, y_init_cord = 0, x_init_margin = 0, y_init_margin = 0, remove_img_width = 0, remove_img_height = 0;
+
+    // ------------------------------------------------------------------ one pane per server (HiF DISCUSSION.md phase 3)
+
+    /** The key of the main server's pane; a favourite's is its canonical address. */
+    private static final String MAIN_KEY = "";
+
+    /**
+     * What the opened bubble shows of one server (owner, 2026-11-17: « une seule bulle lorsque c'est fermé, puis lors
+     * de l'ouverture une bulle par serveur »): its groups, its chat, its bubble in the column. Servers are never mixed:
+     * a favourite's pane has its own session, its own server, its own views.
+     */
+    private static final class Pane {
+        final String key;
+        final View view;
+        final ChatController chat;
+        final adapterViewPagerGroupMessage tabs;
+        final ImageView button;
+        @Nullable
+        final FavouriteChat feed;
+
+        Pane(@NonNull String key, @NonNull View view, @NonNull ChatController chat, @NonNull adapterViewPagerGroupMessage tabs,
+             @NonNull ImageView button, @Nullable FavouriteChat feed) {
+            this.key = key;
+            this.view = view;
+            this.chat = chat;
+            this.tabs = tabs;
+            this.button = button;
+            this.feed = feed;
+        }
+    }
+
+    /** The panes, the main server's first, then the favourites in the order chosen. */
+    private final LinkedHashMap<String, Pane> panes = new LinkedHashMap<>();
+    /** The pane the opened bubble shows (the closed bubble always holds the main server's, as before). */
+    private String shownKey = MAIN_KEY;
+    /** Vrai tant que le panneau est ouvert. */
+    private boolean expanded = false;
+    private final LayoutInflater inflater;
+    private final View serverColumnScroll;
+    private final LinearLayout serverColumn;
+    private final ViewGroup serverPanes;
+
     public bubbleMainChat(@NonNull Context context,
                           @NonNull ChatSession session,
                           @NonNull LayoutInflater inflater,
@@ -97,6 +152,10 @@ public class bubbleMainChat {
         this.context = context;
         bubbleRoot = inflater.inflate(R.layout.custom_widget, null);
         this.removeChat = removeChat;
+        this.inflater = inflater;
+        serverColumnScroll = bubbleRoot.findViewById(R.id.serverColumnScroll);
+        serverColumn = bubbleRoot.findViewById(R.id.serverColumn);
+        serverPanes = bubbleRoot.findViewById(R.id.serverPanes);
 
         notificationWs = new adapterNotificationWs(context, session);
 
@@ -154,6 +213,8 @@ public class bubbleMainChat {
         recyclerview.setAdapter(adapterViewPagerGroupMessage);
         LinearLayoutManager linearLayoutManager = new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false);
         recyclerview.setLayoutManager(linearLayoutManager);
+        panes.put(MAIN_KEY, new Pane(MAIN_KEY, bubbleRoot.findViewById(R.id.mainPane), chat, adapterViewPagerGroupMessage,
+                serverButton(MAIN_KEY), null));
         refreshWindowSize();
         implementTouchListenerToFloatingWidgetView();
         // la fenêtre est posée en dernier : une exception plus haut ne laisse pas de bulle fantôme à l'écran
@@ -223,9 +284,163 @@ public class bubbleMainChat {
         return chat;
     }
 
+    /**
+     * The main server's pane comes in front (a group of the main server is being opened: from the list of groups or a
+     * notification of the panel).
+     */
+    public void showMain() {
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            if (expanded) show(MAIN_KEY);
+            else shownKey = MAIN_KEY;
+        });
+    }
+
+    /**
+     * Opens the bubble on the pane of the favourite {@code server} (a notification of its messages was touched), the
+     * group {@code idGroup} shown as soon as that server's stream connected it.
+     */
+    public void showServer(@NonNull String server, @Nullable String idGroup) {
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            final String key = InstanceKey.server(server);
+            shownKey = key;
+            if (!expanded) {
+                ExpanseView();
+            } else {
+                syncPanes();
+                show(shownKey);
+            }
+            final Pane pane = panes.get(key);
+            if (pane != null && pane.feed != null) pane.feed.open(idGroup);
+        });
+    }
+
+    /** The bubble of a server in the column: its logo (the T8 logo for a server without one), a tap opens its pane. */
+    @NonNull
+    private ImageView serverButton(@NonNull String key) {
+        final ImageView button = new ImageView(inflater.getContext());
+        button.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        button.setBackgroundResource(R.drawable.bg_bar_overlay);
+        final int padding = (int) convertDpToPixel(5, context);
+        button.setPadding(padding, padding, padding, padding);
+        button.setOnClickListener(v -> show(key));
+        return button;
+    }
+
+    /** Its name and its logo, as its card gave them last (they may have changed since the bubble opened). */
+    private void dress(@NonNull Pane pane) {
+        final boolean main = MAIN_KEY.equals(pane.key);
+        final String address = main ? MainOrigin.address() : pane.key;
+        final String title = InstanceIdentityView.title(address);
+        pane.button.setContentDescription(main ? context.getString(R.string.instance_view_main, title) : title);
+        final String logo = InstanceProfiles.of(address).logoUrl();
+        if (logo.isEmpty()) {
+            pane.button.setVisibility(View.VISIBLE);
+            pane.button.setImageResource(main ? R.drawable.t8 : R.drawable.question_answer);
+        } else {
+            InstanceIdentityView.showLogo(pane.button, logo);
+        }
+    }
+
+    /**
+     * The panes follow the favourites that have their stream now (within what the account's circle allows), in their
+     * order: a new one gets its pane, a dropped one loses it. Then the column is laid out again.
+     */
+    private void syncPanes() {
+        final List<String> wanted = new ArrayList<>();
+        for (String favourite : AppInstances.favourites()) {
+            final String key = InstanceKey.server(favourite);
+            if (!key.isEmpty() && InstanceStreams.live(key) && !wanted.contains(key)) wanted.add(key);
+        }
+        for (String key : new ArrayList<>(panes.keySet())) {
+            if (MAIN_KEY.equals(key) || wanted.contains(key)) continue;
+            final Pane gone = panes.remove(key);
+            if (gone != null) release(gone);
+        }
+        for (String key : wanted) {
+            if (panes.containsKey(key)) continue;
+            try {
+                panes.put(key, favouritePane(key));
+            } catch (RuntimeException e) {
+                android.util.Log.w("bubbleMainChat", "pane of " + key + " not built: " + e);
+            }
+        }
+        serverColumn.removeAllViews();
+        final List<String> order = new ArrayList<>();
+        order.add(MAIN_KEY);
+        order.addAll(wanted);
+        final int side = (int) convertDpToPixel(46, context);
+        final int gap = (int) convertDpToPixel(6, context);
+        for (String key : order) {
+            final Pane pane = panes.get(key);
+            if (pane == null) continue;
+            dress(pane);
+            final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(side, side);
+            params.setMargins(0, gap, 0, gap);
+            serverColumn.addView(pane.button, params);
+        }
+        if (!panes.containsKey(shownKey)) shownKey = MAIN_KEY;
+        serverColumnScroll.setVisibility(expanded && panes.size() > 1 ? View.VISIBLE : View.GONE);
+    }
+
+    /** A favourite's pane: its own session and server, its views built in a context that reads its files there. */
+    @NonNull
+    private Pane favouritePane(@NonNull String key) {
+        final FavouriteChat feed = new FavouriteChat(key);
+        final ServerContext paneContext = new ServerContext(inflater.getContext(), feed.chatServer(), feed.session());
+        final View view = LayoutInflater.from(paneContext).inflate(R.layout.bubble_server_pane, serverPanes, false);
+        view.setVisibility(View.GONE);
+        serverPanes.addView(view);
+        final ChatController paneChat;
+        try {
+            paneChat = ChatController.create(paneContext, view.findViewById(R.id.paneChat), feed.session(),
+                    feed.chatServer());
+        } catch (RuntimeException e) {
+            serverPanes.removeView(view);
+            throw e;
+        }
+        final adapterViewPagerGroupMessage paneTabs = new adapterViewPagerGroupMessage(paneContext, feed.session(),
+                feed::display, minimalView, feed.chatServer()::idUser);
+        final RecyclerView tabsView = view.findViewById(R.id.paneTabs);
+        tabsView.setLayoutManager(new LinearLayoutManager(paneContext, LinearLayoutManager.HORIZONTAL, false));
+        tabsView.setAdapter(paneTabs);
+        feed.attach(paneChat, paneTabs);
+        return new Pane(key, view, paneChat, paneTabs, serverButton(key), feed);
+    }
+
+    /** A pane leaves: its chat closes, its stream is no longer followed, its views go. */
+    private void release(@NonNull Pane pane) {
+        if (pane.feed != null) pane.feed.detach();
+        pane.chat.release();
+        if (pane.view.getParent() == serverPanes) serverPanes.removeView(pane.view);
+        if (pane.button.getParent() == serverColumn) serverColumn.removeView(pane.button);
+    }
+
+    /** The opened bubble shows the pane of {@code key}: the others are hidden, its bubble in the column is lit. */
+    private void show(@NonNull String key) {
+        final Pane target = panes.get(key);
+        if (target == null) return;
+        shownKey = key;
+        for (Pane pane : panes.values()) {
+            final boolean shown = pane == target;
+            pane.view.setVisibility(shown ? View.VISIBLE : View.GONE);
+            pane.button.setAlpha(shown ? 1f : 0.5f);
+            pane.button.setSelected(shown);
+            if (pane.feed != null) pane.feed.visible(expanded && shown);
+        }
+    }
+
+    /** The closed bubble holds the main server's pane, as before the panes existed; the opened one comes back. */
+    private void showClosed() {
+        for (Pane pane : panes.values()) {
+            pane.view.setVisibility(MAIN_KEY.equals(pane.key) ? View.VISIBLE : View.GONE);
+            if (pane.feed != null) pane.feed.visible(false);
+        }
+    }
+
     private void ExpanseView() {
         if (recyclerview != null) {
-            if (!recyclerview.isShown() && !clearAndBlock) {
+            if (!expanded && !clearAndBlock) {
+                expanded = true;
                 cancelMoveAnimation();
                 // params garde la position de la bulle : reduceLayout() la lui rend à la fermeture
                 final WindowManager.LayoutParams layoutParams = new WindowManager.LayoutParams(
@@ -235,6 +450,9 @@ public class bubbleMainChat {
                         WindowManager.LayoutParams.FLAG_DIM_BEHIND,
                         PixelFormat.TRANSLUCENT);
                 recyclerview.setVisibility(View.VISIBLE);
+                // one bubble per server in the column, the pane opened last in front
+                syncPanes();
+                show(shownKey);
                 minimalView.getLayoutParams().height = (int) convertDpToPixel(50, context);
                 minimalView.getLayoutParams().width = (int) convertDpToPixel(50, context);
 
@@ -256,6 +474,11 @@ public class bubbleMainChat {
      */
     public void remove() {
         cancelMoveAnimation();
+        // every pane closes with the bubble: the main server's chat, and each favourite's with its stream followed
+        for (Pane pane : new ArrayList<>(panes.values())) {
+            if (pane.feed != null) pane.feed.detach();
+            pane.chat.release();
+        }
         chat.release();
         if (!added) return;
         added = false;
@@ -306,7 +529,10 @@ public class bubbleMainChat {
                 minimalView.getLayoutParams().height = (int) convertDpToPixel(65, context);
                 minimalView.getLayoutParams().width = (int) convertDpToPixel(65, context);
                 minimalView.requestLayout();
+                expanded = false;
                 recyclerview.setVisibility(View.GONE);
+                serverColumnScroll.setVisibility(View.GONE);
+                showClosed();
                 setVisibilityNotificationView(false);
                 cancelMoveAnimation();
                 updateBubble(params);
@@ -370,7 +596,7 @@ public class bubbleMainChat {
                         // reprendre la bulle arrête le rebond en cours
                         cancelMoveAnimation();
                         time_start = System.currentTimeMillis();
-                        draggable = !recyclerview.isShown();
+                        draggable = !expanded;
                         if (draggable) handler_longClick.postDelayed(runnable_longClick, 600);
                         remove_img_width = removeChat.getRemoveImg().getLayoutParams().width;
                         remove_img_height = removeChat.getRemoveImg().getLayoutParams().height;
@@ -464,7 +690,7 @@ public class bubbleMainChat {
                                     reduceLayout();
                                     shake();
                                 } else {
-                                    if (!recyclerview.isShown()) ExpanseView();
+                                    if (!expanded) ExpanseView();
                                     else reduceLayout();
                                 }
                             }

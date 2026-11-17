@@ -13,6 +13,7 @@ import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T6.model.modelKeyGroupUser;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T7.api.clientT7;
+import com.projectt48.T7.records.resourceLocation;
 import com.projectt48.T7.records.result;
 
 import java.util.function.Function;
@@ -29,6 +30,16 @@ public final class ChatServers {
     @NonNull
     public static ChatServer main() {
         return MAIN;
+    }
+
+    /**
+     * The server a context belongs to (HiF DISCUSSION.md phase 3): the instance of a pane of the bubble
+     * ({@link ServerContext}), the main server otherwise.
+     */
+    @NonNull
+    public static ChatServer of(@Nullable android.content.Context context) {
+        final ChatServer pane = ServerContext.serverOf(context);
+        return pane != null ? pane : MAIN;
     }
 
     private static final class Main implements ChatServer {
@@ -65,6 +76,18 @@ public final class ChatServers {
         @Override
         public Outbox outbox() {
             return AppOutbox.get();
+        }
+
+        @NonNull
+        @Override
+        public resourceLocation locate(@Nullable String path) {
+            return t8Client.resources(T8Context.getAppContext()).locate(path);
+        }
+
+        @Nullable
+        @Override
+        public String fileToken() {
+            return new com.project_t48.t8.client.sessionStorageAndroid(T8Context.getAppContext()).sessionToken();
         }
     }
 }

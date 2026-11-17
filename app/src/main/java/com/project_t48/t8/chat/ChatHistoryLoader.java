@@ -57,6 +57,8 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
     private final RecyclerView messagesContainer;
     private final Supplier<modelGroup> currentGroup;
     private final Supplier<MessageListAdapter> adapterSource;
+    /** The server of the chat: its messages and its authors are read there (HiF DISCUSSION.md phase 3). */
+    private final Supplier<ChatServer> server;
     /**
      * Lu par les rappels réseau, rendu sur le fil d'affichage.
      */
@@ -72,7 +74,9 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
     public ChatHistoryLoader(@NonNull Context context, @NonNull ChatSession session,
                              @NonNull RecyclerView messagesContainer,
                              @NonNull Supplier<modelGroup> currentGroup,
-                             @NonNull Supplier<MessageListAdapter> adapter) {
+                             @NonNull Supplier<MessageListAdapter> adapter,
+                             @NonNull Supplier<ChatServer> server) {
+        this.server = server;
         this.context = context;
         this.session = session;
         this.messagesContainer = messagesContainer;
@@ -106,7 +110,32 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
 
         final ArrayList<String> idGroups = new ArrayList<>();
         idGroups.add(group.getIdGroup());
-        new fonctionLoadMessages(ctx, idGroups, this::onLoaded, this::onFailed).send();
+        final ChatServer here = server.get();
+        if (here.address().isEmpty()) {
+            new fonctionLoadMessages(ctx, idGroups, this::onLoaded, this::onFailed).send();
+            return;
+        }
+        // an instance's pane: its own messages, read on it
+        final String idGroup = group.getIdGroup();
+        here.call(client -> client.messages().ofGroups(idGroups),
+                new com.project_t48.t8.client.t8Call.onResult<java.util.List<modelMessageGroup>>() {
+                    @Override
+                    public void onSuccess(java.util.List<modelMessageGroup> messages) {
+                        final HashMap<String, ArrayList<modelMessageGroup>> byGroup = new HashMap<>();
+                        byGroup.put(idGroup, new ArrayList<>());
+                        if (messages != null) {
+                            for (modelMessageGroup message : messages) {
+                                if (message != null) byGroup.computeIfAbsent(message.getIdGroup(), key -> new ArrayList<>()).add(message);
+                            }
+                        }
+                        onLoaded(byGroup);
+                    }
+
+                    @Override
+                    public void onFailure(@Nullable String reason) {
+                        onFailed(reason);
+                    }
+                });
     }
 
     private void onLoaded(@NonNull HashMap<String, ArrayList<modelMessageGroup>> messagesByGroup) {
@@ -121,7 +150,10 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
         // les profils alimentent le cache d'affichage ; l'écran n'attend rien de leur arrivée, les
         // messages sont déjà là. Les auteurs de cette page seulement, chacun une fois.
         final ArrayList<String> authors = MessageMerge.authorsOf(received);
-        if (!authors.isEmpty()) {
+        if (!authors.isEmpty() && !server.get().address().isEmpty()) {
+            // an instance's authors are asked of it, through the directory of its pane
+            session.users().request(authors);
+        } else if (!authors.isEmpty()) {
             try {
                 new fonctionLoadUsers(ctx, session, IGNORE_PROFILES, authors, idGroup).send();
             } catch (RuntimeException e) {

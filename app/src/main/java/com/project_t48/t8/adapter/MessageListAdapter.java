@@ -113,8 +113,9 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
                                @NonNull MessageExpiry expiry,
                                adapterInternalItemMessage.inflaterContentMedia inflaterContentMedia,
                                fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat,
-                               @NonNull RecyclerView messagesContainer) {
+                               @NonNull RecyclerView messagesContainer, @NonNull Supplier<String> currentUser) {
         this.session = session;
+        this.currentUser = currentUser;
         this.currentGroup = currentGroup;
         this.expiry = expiry;
         this.inflaterContentMedia = inflaterContentMedia;
@@ -202,11 +203,18 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
+     * The account on the server of this chat (HiF DISCUSSION.md phase 3): the main server's, or the account's id on a
+     * favourite instance.
+     */
+    @NonNull
+    private final Supplier<String> currentUser;
+
+    /**
      * Vrai quand le message est de l'utilisateur courant : sa ligne est à droite.
      */
-    private static boolean isMine(@NonNull modelMessageGroup message) {
+    private boolean isMine(@NonNull modelMessageGroup message) {
         // pendant une déconnexion le compte courant est déjà effacé alors que des lignes se lient encore
-        final String current = fonctionUserPreferences.getIdUserCurrent();
+        final String current = currentUser.get();
         return current != null && !current.isEmpty() && current.equals(message.getIdUser());
     }
 

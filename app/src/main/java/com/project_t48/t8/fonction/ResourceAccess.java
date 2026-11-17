@@ -38,7 +38,22 @@ public final class ResourceAccess {
      */
     @NonNull
     public static resourceLocation locate(@NonNull Context context, @Nullable String path) {
+        // a view of an instance's pane in the bubble reads that instance's files (HiF DISCUSSION.md phase 3)
+        final com.project_t48.t8.chat.ChatServer pane = com.project_t48.t8.chat.ServerContext.serverOf(context);
+        if (pane != null) return pane.locate(path);
         return t8Client.resources(context).locate(path);
+    }
+
+    /**
+     * The session token that goes with the user files a context reads: the main server's, or, for a view of an
+     * instance's pane, the account's session there. A token never goes to another server than its own: the address
+     * comes from the same server ({@link #locate}).
+     */
+    @Nullable
+    public static String tokenFor(@NonNull Context context) {
+        final com.project_t48.t8.chat.ChatServer pane = com.project_t48.t8.chat.ServerContext.serverOf(context);
+        if (pane != null) return pane.fileToken();
+        return new sessionStorageAndroid(context).sessionToken();
     }
 
     /**
@@ -47,7 +62,7 @@ public final class ResourceAccess {
     @NonNull
     public static Map<String, String> headersFor(@NonNull Context context, @NonNull resourceLocation location) {
         if (!location.needsToken()) return ClientVersion.with(null);
-        return ClientVersion.with(headers(location, new sessionStorageAndroid(context).sessionToken()));
+        return ClientVersion.with(headers(location, tokenFor(context)));
     }
 
     /**

@@ -55,6 +55,27 @@ public final class InstanceChoices {
         return choices;
     }
 
+    /**
+     * The choices of the HTTP view (owner, 2026-11-17: « Oui, HTTP seul »): a favourite with its stream lives in its
+     * pane of the bubble (HiF DISCUSSION.md phase 3), not here. The main server stays first.
+     */
+    @NonNull
+    public static List<Choice> httpOnly(@NonNull List<Choice> choices) {
+        final List<Choice> kept = new ArrayList<>();
+        for (Choice choice : choices) if (!choice.favourite()) kept.add(choice);
+        return kept;
+    }
+
+    /** Is {@code server} one of the favourites of {@code choices} (a pane of the bubble)? */
+    public static boolean isFavourite(@NonNull List<Choice> choices, @Nullable String server) {
+        if (server == null) return false;
+        final String id = InstanceKey.server(server);
+        for (Choice choice : choices) {
+            if (choice.favourite() && choice.server() != null && InstanceKey.server(choice.server()).equals(id)) return true;
+        }
+        return false;
+    }
+
     /** The index of {@code server} in {@code choices}; 0 (the main server) when absent. */
     public static int indexOf(@NonNull List<Choice> choices, @Nullable String server) {
         if (server == null) return 0;

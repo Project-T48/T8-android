@@ -85,6 +85,11 @@ import java.util.concurrent.atomic.AtomicReference;
 public class serviceGroup extends Service implements fonctionSecureDataForSQL.CancelForProtected, adapterViewPagerGroupMessage.clickListenerServiceMessageGroup, interfaceNotificationWsGroup {
 
     public static final String ACTION_Display = "ACTION_Display";
+    /**
+     * The favourite whose pane the bubble opens on (a notification of its messages, HiF DISCUSSION.md phase 3), with
+     * {@link fragmentGroup#EXTRA_ID_GROUP} naming a group of that server.
+     */
+    public static final String EXTRA_SERVER = "EXTRA_SERVER";
     private static final String Service_Running_Notification_ID = "t8_003";
     private static final String TAG = "serviceGroup";
     private final int FINAL_ID_Service = 33;
@@ -131,6 +136,13 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         }
         // un clic dans la liste des groupes arrive ici avec l'identifiant à ouvrir dans la bulle
         final String idGroup = intent != null ? intent.getStringExtra(fragmentGroup.EXTRA_ID_GROUP) : null;
+        // a group of a favourite: the bubble opens on that server's pane, never on a main group of the same id
+        final String server = intent != null ? intent.getStringExtra(EXTRA_SERVER) : null;
+        if (server != null) {
+            final bubbleMainChat bubble = bubbleMainChat;
+            if (!destroyed && bubble != null) bubble.showServer(server, idGroup);
+            return START_NOT_STICKY;
+        }
         if (idGroup != null && !destroyed && bubbleMainChat != null) displayServiceGroup(idGroup);
         return START_NOT_STICKY;
     }
@@ -151,6 +163,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                     Log.w(TAG, "redémarrage du service de groupe refusé : " + e);
                 }
             } else {
+                // a group of the main server: its pane comes in front (HiF DISCUSSION.md phase 3)
+                bubble.showMain();
                 if (!isDisplayedGroup(bubble, idGroup)) {
                     final modelGroup group = session.groups().get(idGroup);
                     if (group != null) bubble.getChat().displayGroup(group);

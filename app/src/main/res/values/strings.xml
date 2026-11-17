@@ -1197,6 +1197,7 @@
     <string name="instance_view_main">%1$s — serveur principal</string>
     <string name="instance_view_favourite">★ %1$s (temps réel)</string>
     <string name="instance_view_none">Aucune autre instance visitée : entrez sur un autre serveur depuis Réglages, Mes instances.</string>
+    <string name="instance_view_only_favourites">Vos instances favorites sont dans la bulle de discussion : ouvrez-la, puis touchez la bulle de l’instance. Les autres instances visitées s’afficheront ici.</string>
     <string name="instance_view_loading">Lecture…</string>
     <string name="instance_view_followed">Groupes suivis sur cette instance</string>
     <string name="instance_view_followed_none">Aucun groupe suivi ici.</string>

@@ -59,6 +59,15 @@ public class FavouritesTest {
         assertEquals("b.exemple.org", choices.get(3).label());
         assertFalse(choices.get(3).favourite());
         assertEquals(3, InstanceChoices.indexOf(choices, "https://B.exemple.org:443/"));
+
+        // the HTTP view keeps the main server and the instances without a stream; a favourite is in the bubble
+        final List<InstanceChoices.Choice> http = InstanceChoices.httpOnly(choices);
+        assertEquals(2, http.size());
+        assertTrue(http.get(0).main());
+        assertEquals("b.exemple.org", http.get(1).label());
+        assertTrue(InstanceChoices.isFavourite(choices, "https://D.exemple.org:443/"));
+        assertFalse(InstanceChoices.isFavourite(choices, "https://b.exemple.org"));
+        assertFalse(InstanceChoices.isFavourite(choices, null));
         assertEquals(0, InstanceChoices.indexOf(choices, "https://unknown.exemple.org"));
         assertEquals(0, InstanceChoices.indexOf(choices, null));
     }

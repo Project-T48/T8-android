@@ -98,8 +98,13 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
     private PublicInfoAccess accessOf(@NonNull modelPublicInfo info, @NonNull modelGroup group) {
         final enumTypeGroup type = group.getTypeGroup();
         final boolean own = info.getUserInfo().getIdUser().equals(info.getUserWs().getIdUser());
-        final boolean known = fonctionUserPreferences.getModelGroupByRequest(group.getIdGroup(), null) != null;
-        final boolean followed = fonctionUserPreferences.getModelGroupByRequest(group.getIdGroup(), enumRefActionGroupSuivi.suivi) != null;
+        // a group of an instance's pane (HiF DISCUSSION.md phase 3) is one the account follows there: the groups kept on
+        // this phone are the main server's
+        final boolean pane = inPane();
+        final boolean known = pane ? session.groups().isConnected(group.getIdGroup())
+                : fonctionUserPreferences.getModelGroupByRequest(group.getIdGroup(), null) != null;
+        final boolean followed = pane ? known
+                : fonctionUserPreferences.getModelGroupByRequest(group.getIdGroup(), enumRefActionGroupSuivi.suivi) != null;
         // le niveau de pelouse ne compte que pour un groupe protégé : les deux profils ne sont lus que là
         final boolean sameLevel = type == enumTypeGroup.Protected
                 && new fonctionCompilCircleRule(session, info.getUserWs().getIdUser()).getLawnLevel()
@@ -166,6 +171,19 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         views.buttonEventsGroup.setOnClickListener(null);
         views.buttonRemoveGroupCity.setOnClickListener(null);
 
+        // a group of an instance's pane: these buttons act on the main server (its surveys, its events, its map, its
+        // follow and invite), so the card of that group only informs
+        if (inPane()) {
+            Views.setVisible(views.buttonSurveysGroup, false);
+            Views.setVisible(views.buttonEventsGroup, false);
+            Views.setVisible(views.buttonRequestGroup, false);
+            Views.setVisible(views.buttonInvitGroup, false);
+            Views.setVisible(views.favgroup, false);
+            Views.setVisible(views.buttonRemoveGroupCity, false);
+            com.project_t48.t8.map.MiniMap.show(views.imageGroupCity, views.textGroupCity, null, null);
+            return;
+        }
+
         // the surveys (HiF APRES-TESTS.md §2): of a group of the visitor's, or of a public group, which anyone reads
         final boolean surveys = access.isKnown() || group.getTypeGroup() == enumTypeGroup.Public;
         Views.setVisible(views.buttonSurveysGroup, surveys);
@@ -206,6 +224,11 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
             views.buttonInvitGroup.setText(R.string.invite_group);
             views.buttonInvitGroup.setOnClickListener(view -> invite(context, group));
         }
+    }
+
+    /** Is this card opened from an instance's pane of the bubble (not from the main server's)? */
+    private boolean inPane() {
+        return com.project_t48.t8.chat.ServerContext.serverOf(itemView.getContext()) != null;
     }
 
     /**

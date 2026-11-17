@@ -68,33 +68,67 @@
         android:layout_height="0dp"
         android:layout_marginTop="16dp"
         android:background="@drawable/bg_panel_overlay"
-        android:orientation="vertical"
+        android:orientation="horizontal"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/image_view">
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/tabService"
-            android:layout_width="match_parent"
-            android:layout_height="55dp"
-            android:layout_marginStart="10dp"
-            android:layout_marginTop="5dp"
-            android:layout_marginEnd="10dp"
-            android:layout_marginBottom="5dp"
-            android:background="@drawable/bg_bar_overlay"
-            android:elevation="15dp"
-            android:padding="7dp" />
-
-        <include
-            android:id="@+id/include_activity_message"
-            layout="@layout/fragment_list_message"
-            android:layout_width="match_parent"
+        <!-- one bubble per server once the panel is open (HiF DISCUSSION.md phase 3): the main server, then the
+             favourites; shown only when there are two servers or more -->
+        <ScrollView
+            android:id="@+id/serverColumnScroll"
+            android:layout_width="60dp"
             android:layout_height="match_parent"
-            android:layout_marginStart="14dp"
-            android:layout_marginTop="4dp"
-            android:layout_marginEnd="14dp"
-            android:layout_marginBottom="8dp" />
+            android:layout_marginStart="6dp"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/serverColumn"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp" />
+        </ScrollView>
+
+        <FrameLayout
+            android:id="@+id/serverPanes"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:id="@+id/mainPane"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/tabService"
+                    android:layout_width="match_parent"
+                    android:layout_height="55dp"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginTop="5dp"
+                    android:layout_marginEnd="10dp"
+                    android:layout_marginBottom="5dp"
+                    android:background="@drawable/bg_bar_overlay"
+                    android:elevation="15dp"
+                    android:padding="7dp" />
+
+                <include
+                    android:id="@+id/include_activity_message"
+                    layout="@layout/fragment_list_message"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="14dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginEnd="14dp"
+                    android:layout_marginBottom="8dp" />
+            </LinearLayout>
+        </FrameLayout>
 
     </LinearLayout>
 

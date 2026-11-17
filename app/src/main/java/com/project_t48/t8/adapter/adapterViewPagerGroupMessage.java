@@ -75,6 +75,19 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
     public adapterViewPagerGroupMessage(Context context, @NonNull ChatSession session,
                                         clickListenerServiceMessageGroup listenerServiceMessageGroup,
                                         ImageView imgLastUserMessage) {
+        this(context, session, listenerServiceMessageGroup, imgLastUserMessage,
+                com.project_t48.t8.fonction.fonctionUserPreferences::getIdUserCurrent);
+    }
+
+    /** The account on the server of these groups (HiF DISCUSSION.md phase 3). */
+    @NonNull
+    private final java.util.function.Supplier<String> currentUser;
+
+    public adapterViewPagerGroupMessage(Context context, @NonNull ChatSession session,
+                                        clickListenerServiceMessageGroup listenerServiceMessageGroup,
+                                        ImageView imgLastUserMessage,
+                                        @NonNull java.util.function.Supplier<String> currentUser) {
+        this.currentUser = currentUser;
         this.context = context;
         this.session = session;
         this.listenerServiceMessageGroup = listenerServiceMessageGroup;
@@ -264,7 +277,7 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
 
             img_service.setOnClickListener(v -> {
                 // sans le profil du visiteur ou celui du créateur, la fiche ne peut pas s'ouvrir
-                final modelUserWs me = session.users().peek(fonctionUserPreferences.getIdUserCurrent());
+                final modelUserWs me = session.users().peek(currentUser.get());
                 final modelUserWs author = session.users().peek(group.getIdUser());
                 if (me != null && author != null)
                     new fonctionT8Dialog(context).dialogInfoPublic(itemView.getRootView(), me, author, group, null, null);

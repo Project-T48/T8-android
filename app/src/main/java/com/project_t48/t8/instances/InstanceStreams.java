@@ -75,6 +75,21 @@ public final class InstanceStreams {
         default void message(@NonNull String server, @NonNull enumWs flag, @NonNull modelMessageGroup message) {
             changed(server);
         }
+
+        /** HiF connected the groups the account follows there (the stream opened, or a group was followed). */
+        default void registered(@NonNull String server, @NonNull List<modelGroup> groups) {
+            changed(server);
+        }
+
+        /** A message of a group there was deleted by its author. */
+        default void deleted(@NonNull String server, @Nullable String idGroup, @Nullable String idMessage) {
+            changed(server);
+        }
+
+        /** A group there was deleted by its creator. */
+        default void groupDeleted(@NonNull String server, @Nullable String idGroup) {
+            changed(server);
+        }
     }
 
     /** The wait before a stream that closed is opened again. */
@@ -89,6 +104,11 @@ public final class InstanceStreams {
         final Set<String> connected = ConcurrentHashMap.newKeySet();
         /** The names of the groups followed there, by group. */
         final Map<String, String> groupNames = new ConcurrentHashMap<>();
+        /**
+         * The groups HiF connected for the account, in their order, as the stream gave them; {@code null} until the
+         * first registration of this opening (the bubble's pane of that server shows them, HiF DISCUSSION.md phase 3).
+         */
+        volatile @Nullable Map<String, modelGroup> groups;
 
         Live(@NonNull String server) {
             this.server = server;
@@ -98,6 +118,15 @@ public final class InstanceStreams {
             keys = null;
             groupKeys.clear();
             connected.clear();
+            groups = null;
+        }
+
+        /** A group the account no longer follows there. */
+        void left(@NonNull String idGroup) {
+            connected.remove(idGroup);
+            groupKeys.remove(idGroup);
+            final Map<String, modelGroup> known = groups;
+            if (known != null) known.remove(idGroup);
         }
 
         /** Can a text of this group be relayed now? */
@@ -179,6 +208,41 @@ public final class InstanceStreams {
         if (key == null) return false;
         return entry.client().stream().send(enumWs.notificationMessageWs,
                 AppOutbox.message(idGroup, idUser, idMessage, text, date, key), null);
+    }
+
+    /**
+     * The keys of a group connected on that favourite, for the chat of its pane (HiF DISCUSSION.md phase 3);
+     * {@code null} without its stream, its keys or the group connected.
+     */
+    @Nullable
+    public static modelKeyGroupUser groupKey(@NonNull String server, @NonNull String idGroup) {
+        final Live live = WANTED.get(InstanceKey.server(server));
+        if (live == null || live.keys == null || !live.connected.contains(idGroup)) return null;
+        return live.groupKeys.get(idGroup);
+    }
+
+    /**
+     * Relays a message of the chat of a favourite's pane on its stream, as the main server's chat does on the main
+     * stream (a text just written, « écrit… », a vote, an edit): HiF reads its key to know what it is.
+     * {@code false} without the stream, its keys, the group connected or the message's key.
+     */
+    public static boolean relayMessage(@NonNull String server, @NonNull modelMessageGroup message) {
+        final Live live = WANTED.get(InstanceKey.server(server));
+        final AppInstances.Entry entry = AppInstances.existing(server);
+        if (live == null || entry == null || live.keys == null || message.getIdGroup() == null
+                || message.getKeyMessage() == null || !live.connected.contains(message.getIdGroup())) return false;
+        return entry.client().stream().send(enumWs.notificationMessageWs, message, null);
+    }
+
+    /**
+     * The groups HiF connected for the account on that favourite, in their order; {@code null} before the first
+     * registration of its stream (nothing known yet: the pane keeps what it shows).
+     */
+    @Nullable
+    public static List<modelGroup> groups(@NonNull String server) {
+        final Live live = WANTED.get(InstanceKey.server(server));
+        final Map<String, modelGroup> known = live == null ? null : live.groups;
+        return known == null ? null : new ArrayList<>(known.values());
     }
 
     /** Registers again the groups the account follows there (after following one in the view). */
@@ -325,7 +389,8 @@ public final class InstanceStreams {
             @Override
             public void onRegisteredGroups(modelRegisteredGroupsWs registered) {
                 connected(live, entry.link().idUser(), registered);
-                changed(server);
+                final List<modelGroup> groups = groups(server);
+                registered(server, groups == null ? new ArrayList<>() : groups);
             }
 
             @Override
@@ -333,9 +398,7 @@ public final class InstanceStreams {
                 if (removed == null || removed.getGroupsRemoved() == null) return;
                 if (Objects.equals(removed.getIdUser(), entry.link().idUser())) {
                     for (String idGroup : removed.getGroupsRemoved().keySet()) {
-                        if (idGroup == null) continue;
-                        live.connected.remove(idGroup);
-                        live.groupKeys.remove(idGroup);
+                        if (idGroup != null) live.left(idGroup);
                     }
                 }
                 changed(server);
@@ -366,16 +429,15 @@ public final class InstanceStreams {
 
             @Override
             public void onMessageDeleted(modelDeletedWs deleted) {
-                changed(server);
+                if (deleted == null) changed(server);
+                else deleted(server, deleted.getIdGroup(), deleted.getIdMessage());
             }
 
             @Override
             public void onGroupDeleted(modelDeletedWs deleted) {
-                if (deleted != null && deleted.getIdGroup() != null) {
-                    live.connected.remove(deleted.getIdGroup());
-                    live.groupKeys.remove(deleted.getIdGroup());
-                }
-                changed(server);
+                final String idGroup = deleted == null ? null : deleted.getIdGroup();
+                if (idGroup != null) live.left(idGroup);
+                groupDeleted(server, idGroup);
             }
 
             @Override
@@ -416,6 +478,12 @@ public final class InstanceStreams {
     /** The instances view shows this group of this server ({@code null}: none). */
     public static void showing(@Nullable String server, @Nullable String idGroup) {
         showing = server == null || idGroup == null ? null : InstanceKey.of(server, idGroup);
+    }
+
+    /** Nothing of {@code server} is shown any more (its pane in the bubble closed): what the instances view shows stays. */
+    public static void hidden(@NonNull String server) {
+        final String now = showing;
+        if (now != null && now.startsWith(InstanceKey.server(server) + InstanceKey.SEPARATOR)) showing = null;
     }
 
     static boolean shown(@NonNull String server, @Nullable String idGroup) {
@@ -464,12 +532,18 @@ public final class InstanceStreams {
     /** The groups HiF connected, and their keys. */
     static void connected(@NonNull Live live, @Nullable String idUser, @Nullable modelRegisteredGroupsWs registered) {
         if (registered == null) return;
+        Map<String, modelGroup> groups = live.groups;
+        if (groups == null) {
+            groups = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>());
+            live.groups = groups;
+        }
         if (registered.getRegisteredGroups() != null) {
             for (modelGroup group : registered.getRegisteredGroups()) {
                 if (group == null || group.getIdGroup() == null) continue;
                 final modelExtraGroupUser info = group.getInfoUser();
                 if (info != null && idUser != null && enumRefActionGroupSuivi.suivi.equals(info.getUserStatus(idUser))) {
                     live.connected.add(group.getIdGroup());
+                    if (!groups.containsKey(group.getIdGroup())) groups.put(group.getIdGroup(), group);
                 }
             }
         }
@@ -506,6 +580,24 @@ public final class InstanceStreams {
     private static void pushed(@NonNull String server, @NonNull enumWs flag, @NonNull modelMessageGroup message) {
         T8Context.getHandler().post(() -> {
             for (Listener listener : LISTENERS) listener.message(server, flag, message);
+        });
+    }
+
+    private static void registered(@NonNull String server, @NonNull List<modelGroup> groups) {
+        T8Context.getHandler().post(() -> {
+            for (Listener listener : LISTENERS) listener.registered(server, groups);
+        });
+    }
+
+    private static void deleted(@NonNull String server, @Nullable String idGroup, @Nullable String idMessage) {
+        T8Context.getHandler().post(() -> {
+            for (Listener listener : LISTENERS) listener.deleted(server, idGroup, idMessage);
+        });
+    }
+
+    private static void groupDeleted(@NonNull String server, @Nullable String idGroup) {
+        T8Context.getHandler().post(() -> {
+            for (Listener listener : LISTENERS) listener.groupDeleted(server, idGroup);
         });
     }
 }

@@ -1,0 +1,84 @@
+package com.project_t48.t8.instances;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.project_t48.t8.identity.KnownInstance;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The header select of the instances view (owner, 2026-11-17: one view, a select per instance): the main server first,
+ * then the favourites in the order chosen, then the other instances visited. Pure.
+ */
+public final class InstanceChoices {
+
+    /**
+     * One line of the select.
+     *
+     * @param server    the public address; {@code null} for the main server
+     * @param label     what the select shows (the host, and its port when not the default)
+     * @param favourite followed in real time
+     */
+    public record Choice(@Nullable String server, @NonNull String label, boolean favourite) {
+        public boolean main() {
+            return server == null;
+        }
+    }
+
+    private InstanceChoices() {
+    }
+
+    /**
+     * @param live the favourites that have their WebSocket ({@link Favourites#live}), in the order chosen
+     */
+    @NonNull
+    public static List<Choice> of(@NonNull String mainAddress, @NonNull List<KnownInstance> instances,
+                                  @Nullable List<String> live) {
+        final List<Choice> choices = new ArrayList<>();
+        choices.add(new Choice(null, label(mainAddress), false));
+        final String main = InstanceKey.server(mainAddress);
+        final List<Choice> favourites = new ArrayList<>();
+        final List<Choice> others = new ArrayList<>();
+        for (KnownInstance instance : instances) {
+            final String server = InstanceKey.server(instance.server());
+            if (server.equals(main)) continue;
+            final boolean favourite = Favourites.chosen(live, server);
+            (favourite ? favourites : others).add(new Choice(instance.server(), label(instance.server()), favourite));
+        }
+        if (live != null) {
+            favourites.sort((a, b) -> Integer.compare(position(live, a.server()), position(live, b.server())));
+        }
+        choices.addAll(favourites);
+        choices.addAll(others);
+        return choices;
+    }
+
+    /** The index of {@code server} in {@code choices}; 0 (the main server) when absent. */
+    public static int indexOf(@NonNull List<Choice> choices, @Nullable String server) {
+        if (server == null) return 0;
+        final String id = InstanceKey.server(server);
+        for (int i = 1; i < choices.size(); i++) {
+            final String other = choices.get(i).server();
+            if (other != null && InstanceKey.server(other).equals(id)) return i;
+        }
+        return 0;
+    }
+
+    /** The position of {@code server} in the list of favourites. */
+    private static int position(@NonNull List<String> live, @Nullable String server) {
+        if (server == null) return -1;
+        final String id = InstanceKey.server(server);
+        for (int i = 0; i < live.size(); i++) if (InstanceKey.server(live.get(i)).equals(id)) return i;
+        return live.size();
+    }
+
+    /** The host of an address, with its port when it is not 443. */
+    @NonNull
+    static String label(@NonNull String address) {
+        String host = InstanceKey.server(address);
+        if (host.startsWith("https://")) host = host.substring("https://".length());
+        return host;
+    }
+}

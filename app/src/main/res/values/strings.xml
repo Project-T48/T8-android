@@ -522,6 +522,7 @@
     <string name="purchase_item_media_count">Nombre de médias lié par ce cercle</string>
     <string name="purchase_item_users">Nombre d\'utilisateurs par forum private lié à ce cercle</string>
     <string name="purchase_item_time">Temps de d\'affichage lié à ce cercle</string>
+    <string name="purchase_item_live">Connexions en temps réel (instances favorites) liées à ce cercle</string>
     <!-- Onglet Achats (POINTS-V2.md §6) : %1$s = nom de l'article, %2$s = prix -->
     <string name="purchase_item_with_price">%1$s · %2$s pts</string>
     <string name="purchase_spendable">Points dépensables : %1$s</string>
@@ -1183,6 +1184,37 @@
     <string name="instances_remove">Retirer</string>
     <string name="instances_refresh_all">Tout actualiser</string>
     <string name="instances_none">Aucune autre instance visitée : entrez sur un autre serveur plus bas.</string>
+    <!-- the content of the other instances and the favourites followed in real time (owner, 2026-11-17) -->
+    <string name="instances_open">Ouvrir</string>
+    <string name="instances_favourite">Temps réel (favori)</string>
+    <string name="instances_live_count">Connexions en temps réel : %1$d sur %2$d. Les autres instances sont lues à la demande.</string>
+    <string name="instances_live_none">Votre cercle ne donne aucune connexion en temps réel : chaque instance est lue à la demande. Elles s’achètent sur votre serveur principal, avec les articles des cercles.</string>
+    <string name="instances_live_full">Toutes vos connexions en temps réel sont prises : retirez d’abord un favori.</string>
+    <string name="instance_view_title">Autres instances</string>
+    <string name="instance_view_main">%1$s — serveur principal</string>
+    <string name="instance_view_favourite">★ %1$s (temps réel)</string>
+    <string name="instance_view_none">Aucune autre instance visitée : entrez sur un autre serveur depuis Réglages, Mes instances.</string>
+    <string name="instance_view_loading">Lecture…</string>
+    <string name="instance_view_followed">Groupes suivis sur cette instance</string>
+    <string name="instance_view_followed_none">Aucun groupe suivi ici.</string>
+    <string name="instance_view_public">Groupes publics les plus suivis</string>
+    <string name="instance_view_public_none">Aucun autre groupe public.</string>
+    <string name="instance_view_open_group">Ouvrir le groupe</string>
+    <string name="instance_view_join">Suivre</string>
+    <string name="instance_view_ask">Demander</string>
+    <string name="instance_view_joined">Groupe suivi sur cette instance.</string>
+    <string name="instance_view_asked">Demande envoyée.</string>
+    <string name="instance_view_back">‹ Groupes</string>
+    <string name="instance_view_no_message">Aucun message.</string>
+    <string name="instance_view_media_only">(média, non affiché ici)</string>
+    <string name="instance_view_message">%1$s\n%2$s</string>
+    <string name="instance_view_message_mine">%1$s · vous\n%2$s</string>
+    <string name="instance_view_write">Écrire un message</string>
+    <string name="instance_view_send">Envoyer</string>
+    <string name="instance_view_wrong_server">Un autre serveur répond à cette adresse : rien ne lui est envoyé. Visitez de nouveau l’instance pour la vérifier.</string>
+    <string name="instance_view_key_changed">La clé de ce serveur n’est plus celle lue à la visite : rien ne lui est envoyé. Visitez de nouveau l’instance pour la vérifier.</string>
+    <string name="instance_view_not_visited">Cette instance n’est plus dans votre liste : visitez-la d’abord.</string>
+    <string name="item_menu_instances">Autres instances</string>
     <!-- entering another server from T8 (HiF IDENTITY.md §5.2; owner, 2026-11-16): a visit, nothing left open -->
     <string name="entry_title">Entrer sur un autre serveur</string>
     <string name="entry_help">Votre compte reste sur ce serveur. T8 demande un ticket à votre serveur principal, entre sur l’autre serveur, lit ce qu’il sait de vous (vos points là-bas, le cercle reçu, votre serveur principal), puis referme : rien ne reste ouvert.</string>

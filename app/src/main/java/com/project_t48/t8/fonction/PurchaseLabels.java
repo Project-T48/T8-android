@@ -30,6 +30,8 @@ public final class PurchaseLabels {
             enumRefCircleCommon.numberExtraUser,
             enumRefCircleCommon.numberUserConvers,
             enumRefCircleCommon.timeDisplay,
+            // the favourite instances followed in real time (HiF beta-59; 0 for every circle for now)
+            enumRefCircleCommon.liveConnections,
     };
 
     private PurchaseLabels() {
@@ -58,6 +60,7 @@ public final class PurchaseLabels {
             case numberExtraUser -> R.string.purchase_item_media_count;
             case numberUserConvers -> R.string.purchase_item_users;
             case timeDisplay -> R.string.purchase_item_time;
+            case liveConnections -> R.string.purchase_item_live;
             default -> 0;
         };
     }
@@ -89,6 +92,7 @@ public final class PurchaseLabels {
             case numberExtraUser -> circle.isNumberExtraUser();
             case numberUserConvers -> circle.isNumberUserConvers();
             case timeDisplay -> circle.isTimeDisplays();
+            case liveConnections -> circle.isLiveConnections();
             default -> false;
         };
     }

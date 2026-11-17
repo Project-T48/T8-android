@@ -131,6 +131,8 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
         destroyed = true;
         // ce service ne doit plus rien recevoir du flux, ni être retenu par lui
         webSocketHiF.detachMessageService(this);
+        // the streams of the favourite instances live with this service, as the main one
+        com.project_t48.t8.instances.InstanceStreams.stopAll();
         // le service peut être détruit avant tout onStartCommand : le gestionnaire n'existe alors pas
         if (manager != null) manager.cancel(FINAL_ID_Service);
     }
@@ -165,6 +167,8 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
             return;
         }
         webSocketHiF.Connect(idUser, idMachine, this);
+        // the favourite instances, within what the circle allows (none for now: 0 everywhere)
+        com.project_t48.t8.instances.InstanceStreams.sync(idMachine);
     }
 
     /**

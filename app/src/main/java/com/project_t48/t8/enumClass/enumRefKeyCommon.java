@@ -126,6 +126,11 @@ public enum enumRefKeyCommon {
      */
     instances(Scope.ACCOUNT),
     /**
+     * The favourite instances, followed in real time ({@code instances.Favourites}; owner, 2026-11-17): their public
+     * addresses in the order chosen. Account data, erased at logout.
+     */
+    instanceFavourites(Scope.ACCOUNT),
+    /**
      * Le maillon signé par l'ancien serveur principal pendant un changement de serveur ({@code identity.PendingMove}),
      * gardé jusqu'à ce que le nouveau l'accepte. L'ancien a fermé les sessions du compte : le maillon doit survivre à
      * la déconnexion qui suit. C'est un document public de la chaîne de l'identité, pas un secret.

@@ -91,7 +91,9 @@ public class AccountDataTest {
                 enumRefKeyCommon.idUserCurrent, enumRefKeyCommon.requestGroupPrivate,
                 enumRefKeyCommon.RequestPrivateGroup, enumRefKeyCommon.outbox, enumRefKeyCommon.alertInbox,
                 // the instances visited, with the account's points there (T8 beta60)
-                enumRefKeyCommon.instances), erased);
+                enumRefKeyCommon.instances,
+                // the favourite instances, followed in real time (T8 beta62)
+                enumRefKeyCommon.instanceFavourites), erased);
         assertEquals(set(enumRefKeyCommon.news, enumRefKeyCommon.Circle, enumRefKeyCommon.setting,
                 enumRefKeyCommon.idUniqueGenerate, enumRefKeyCommon.versionNewModule,
                 enumRefKeyCommon.idUniqueGenerateToFile, enumRefKeyCommon.versionActualModule,

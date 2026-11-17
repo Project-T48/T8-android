@@ -74,6 +74,8 @@ public final class AppMigration {
                     @Override
                     public void done(@NonNull EntryFlow.Visit visit) {
                         book().record(KnownInstance.of(visit, System.currentTimeMillis()));
+                        // the link to that instance is built anew from this visit (its key as just read)
+                        com.project_t48.t8.instances.AppInstances.revisited(visit.server());
                         shown.done(visit);
                     }
                 }));
@@ -127,7 +129,8 @@ public final class AppMigration {
             public void save(@NonNull List<KnownInstance> instances) {
                 fonctionUserPreferences.setInstances(instances);
             }
-        }, ServerAddress::authority);
+            // one entry per server: its public address written the canonical way, the id of a server (owner, 2026-11-17)
+        }, com.project_t48.t8.instances.InstanceKey::server);
     }
 
     /** Finishes a move kept from an earlier attempt, if any; {@code progress} is called on the main thread. */

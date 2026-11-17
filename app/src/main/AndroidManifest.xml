@@ -88,6 +88,9 @@
         <activity
             android:name=".identity.activityChangeServer"
             android:exported="false" />
+        <activity
+            android:name=".instances.activityInstanceContent"
+            android:exported="false" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.reports"

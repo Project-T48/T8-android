@@ -34,6 +34,8 @@ public final class CircleRightsSync {
             return false;
         }
         fonctionUserPreferences.setCircleRights(rights.value());
+        // the real-time connections follow the circle: fewer leaves the last favourites on HTTP
+        com.project_t48.t8.instances.InstanceStreams.sync(null);
         return true;
     }
 }

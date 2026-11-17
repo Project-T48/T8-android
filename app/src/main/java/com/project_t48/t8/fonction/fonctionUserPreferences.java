@@ -547,6 +547,21 @@ public class fonctionUserPreferences {
         writeObjectFormatJSON(enumRefKeyCommon.instances, instances.isEmpty() ? null : new ArrayList<>(instances), false);
     }
 
+    /** The favourite instances, their addresses in the order chosen; empty without a file. */
+    @NonNull
+    @SuppressWarnings("unchecked")
+    public static java.util.List<String> getInstanceFavourites() {
+        final ArrayList<String> read = (ArrayList<String>) readObjectFromModel(enumRefKeyCommon.instanceFavourites,
+                new TypeToken<ArrayList<String>>() {
+                }.getType());
+        return read == null ? new ArrayList<>() : read;
+    }
+
+    /** Writes the favourite instances; an empty list removes the file. */
+    public static void setInstanceFavourites(@NonNull java.util.List<String> favourites) {
+        writeObjectFormatJSON(enumRefKeyCommon.instanceFavourites, favourites.isEmpty() ? null : new ArrayList<>(favourites), false);
+    }
+
     /** The Alerts section's file; {@code null} without one. */
     @androidx.annotation.Nullable
     public static com.project_t48.t8.alerts.AlertInbox.Content getAlertInbox() {

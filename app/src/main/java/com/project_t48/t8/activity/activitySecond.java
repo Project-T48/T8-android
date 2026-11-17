@@ -257,6 +257,9 @@ public class activitySecond extends activityBase implements
             case ALERTS:
                 show(new com.project_t48.t8.alerts.AlertsFragment(), "AlertsFragment");
                 break;
+            case INSTANCES:
+                startActivity(com.project_t48.t8.instances.activityInstanceContent.intent(this, null));
+                break;
             case SETTINGS:
                 show(new SettingsFragment(), "SettingsFragment");
                 break;

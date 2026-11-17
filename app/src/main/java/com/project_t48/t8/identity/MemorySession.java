@@ -8,7 +8,7 @@ import com.projectt48.T7.interfaces.sessionStorage;
  * The session storage of a client of the new server during a migration: empty and in memory. Nothing of this phone's
  * session on its current server (session, renewal or device token) is ever sent to the new server.
  */
-final class MemorySession implements sessionStorage {
+public final class MemorySession implements sessionStorage {
 
     private volatile String session;
     private volatile String device;

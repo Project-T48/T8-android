@@ -32,22 +32,25 @@ public class PurchaseLabelsTest {
     }
 
     @Test
-    public void unCercleAnnonceAuPlusLesQuatreArticlesQueLApplicationNomme() {
+    public void unCercleAnnonceAuPlusLesCinqArticlesQueLApplicationNomme() {
         assertArrayEquals(new enumRefCircleCommon[0], PurchaseLabels.items(0));
         assertArrayEquals(new enumRefCircleCommon[0], PurchaseLabels.items(-3));
         assertArrayEquals(new enumRefCircleCommon[]{enumRefCircleCommon.sizeExtraUser, enumRefCircleCommon.numberExtraUser},
                 PurchaseLabels.items(2));
         assertEquals(4, PurchaseLabels.items(4).length);
+        // the real-time connections, fifth item (HiF beta-59)
+        assertEquals(5, PurchaseLabels.items(5).length);
         // un serveur qui annonce davantage d'articles que l'application n'en connaît
-        assertEquals(4, PurchaseLabels.items(99).length);
+        assertEquals(5, PurchaseLabels.items(99).length);
     }
 
     @Test
     public void lesArticlesSontDansLOrdreDeLEcran() {
         assertArrayEquals(new enumRefCircleCommon[]{
                         enumRefCircleCommon.sizeExtraUser, enumRefCircleCommon.numberExtraUser,
-                        enumRefCircleCommon.numberUserConvers, enumRefCircleCommon.timeDisplay},
-                PurchaseLabels.items(4));
+                        enumRefCircleCommon.numberUserConvers, enumRefCircleCommon.timeDisplay,
+                        enumRefCircleCommon.liveConnections},
+                PurchaseLabels.items(5));
     }
 
     @Test
@@ -57,6 +60,8 @@ public class PurchaseLabelsTest {
         assertEquals("Nombre d'utilisateurs par forum private lié à ce cercle",
                 texts.string(PurchaseLabels.item(enumRefCircleCommon.numberUserConvers)));
         assertEquals("Temps de d'affichage lié à ce cercle", texts.string(PurchaseLabels.item(enumRefCircleCommon.timeDisplay)));
+        assertEquals("Connexions en temps réel (instances favorites) liées à ce cercle",
+                texts.string(PurchaseLabels.item(enumRefCircleCommon.liveConnections)));
     }
 
     @Test

@@ -67,6 +67,8 @@ public final class sessionLogout {
         final String renewalToken = storage.renewalToken();
 
         webSocketHiF.stop();
+        // the streams and sessions on the other instances end with the account (HiF APRES-TESTS.md §20)
+        com.project_t48.t8.instances.AppInstances.clear();
         // the links of the serverless groups close, and their files are erased (owner, 2026-11-15)
         com.project_t48.t8.mesh.MeshHost.stop(context);
         client.accounts().logout();

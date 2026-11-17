@@ -36,6 +36,8 @@ public final class DrawerController {
         NEWS(R.id.drawer_news),
         /** The Alerts section, one page per kind of alert (owner, 2026-11-16). */
         ALERTS(R.id.drawer_alerts),
+        /** The content of the other instances (HiF APRES-TESTS.md §20). */
+        INSTANCES(R.id.drawer_instances),
         SETTINGS(R.id.drawer_settings),
         ACCOUNT(R.id.drawer_account),
         LOGOUT(R.id.drawer_logout);

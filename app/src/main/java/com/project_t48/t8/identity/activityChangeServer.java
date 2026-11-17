@@ -52,6 +52,9 @@ public class activityChangeServer extends activityBase {
     /** Why the last visit of a server failed, shown under its row until the next one. */
     private final java.util.Map<String, String> instanceProblems = new java.util.HashMap<>();
     private java.util.List<KnownInstance> instances = java.util.List.of();
+    /** The favourite instances (real time), and how many the circle allows. */
+    private java.util.List<String> favourites = java.util.List.of();
+    private int allowedLive = 0;
     /** The visit to another server. */
     private LinearLayout entry;
     private EditText entryAddress;
@@ -134,6 +137,7 @@ public class activityChangeServer extends activityBase {
         showInstances();
         AppMigration.instances(this::showInstances);
         AppMigration.masterPoints(points -> showInstances());
+        readFavourites();
 
         // a move kept from an earlier attempt: only the last step is left, to that server
         AppMigration.pending(move -> {
@@ -243,6 +247,10 @@ public class activityChangeServer extends activityBase {
                 com.project_t48.t8.fonction.PointsText.format(getResources(), fonctionUserPreferences.getPoints())));
         if (instances.isEmpty()) {
             instanceRows.addView(SurveyViews.text(this, getString(R.string.instances_none)), SurveyViews.wide(this, 8));
+        } else {
+            // what the circle allows in real time; every other instance is read on demand
+            instanceRows.addView(SurveyViews.text(this, com.project_t48.t8.instances.InstanceText.allowance(
+                    StringSource.of(getResources()), favourites.size(), allowedLive)), SurveyViews.wide(this, 8));
         }
         for (KnownInstance instance : instances) {
             final String server = instance.server();
@@ -262,11 +270,54 @@ public class activityChangeServer extends activityBase {
             final Button refresh = SurveyViews.quietButton(this, R.string.instances_refresh);
             refresh.setOnClickListener(view -> refresh(server));
             final Button remove = SurveyViews.quietButton(this, R.string.instances_remove);
-            remove.setOnClickListener(view -> AppMigration.forget(server, this::showInstances));
+            remove.setOnClickListener(view -> {
+                com.project_t48.t8.instances.AppInstances.forget(server);
+                com.project_t48.t8.instances.AppInstances.dropFavourite(server);
+                AppMigration.forget(server, this::showInstances);
+                readFavourites();
+            });
+            final Button open = SurveyViews.quietButton(this, R.string.instances_open);
+            open.setOnClickListener(view -> startActivity(
+                    com.project_t48.t8.instances.activityInstanceContent.intent(this, server)));
+            actions.addView(open);
             actions.addView(refresh);
             actions.addView(remove);
             instanceRows.addView(actions);
+            instanceRows.addView(favouriteToggle(server));
         }
+    }
+
+    /** The favourites and what the circle allows, read off the main thread. */
+    private void readFavourites() {
+        new Thread(() -> {
+            final java.util.List<String> chosen = com.project_t48.t8.instances.AppInstances.favourites();
+            final int allowed = com.project_t48.t8.instances.AppInstances.allowed();
+            com.project_t48.t8.T8Context.getHandler().post(() -> {
+                favourites = chosen;
+                allowedLive = allowed;
+                showInstances();
+            });
+        }, "t8-favourites").start();
+    }
+
+    /** « Temps réel (favori) »: possible while the circle allows one more; dropping one is always possible. */
+    @NonNull
+    private android.widget.CheckBox favouriteToggle(@NonNull String server) {
+        final android.widget.CheckBox toggle = new android.widget.CheckBox(this);
+        toggle.setText(R.string.instances_favourite);
+        final boolean chosen = com.project_t48.t8.instances.Favourites.chosen(favourites, server);
+        toggle.setChecked(chosen);
+        toggle.setEnabled(chosen || com.project_t48.t8.instances.Favourites.canAdd(favourites, allowedLive));
+        toggle.setOnClickListener(view -> {
+            toggle.setEnabled(false);
+            com.project_t48.t8.instances.AppInstances.toggleFavourite(server, next -> {
+                if (gone()) return;
+                if (next.size() == favourites.size()) showEntry(getString(R.string.instances_live_full));
+                favourites = next;
+                showInstances();
+            });
+        });
+        return toggle;
     }
 
     /** Visits one instance again: its points there are read anew. */

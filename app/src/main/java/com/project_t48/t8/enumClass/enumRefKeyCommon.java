@@ -140,7 +140,12 @@ public enum enumRefKeyCommon {
      * The public address of the main server as its card gave it ({@code client.MainOrigin}), for the address typed:
      * sent on every call. Device data, like the choice of server.
      */
-    mainOrigin(Scope.DEVICE);
+    mainOrigin(Scope.DEVICE),
+    /**
+     * The texts other instances have not recorded yet, by canonical address ({@code instances.InstanceOutboxes},
+     * HiF DISCUSSION.md phase 2): encrypted, erased at logout, like {@link #outbox}.
+     */
+    instanceOutbox(Scope.SECRET);
 
     /**
      * À quoi appartient ce qu'un fichier contient : c'est ce qui décide s'il survit à une déconnexion.

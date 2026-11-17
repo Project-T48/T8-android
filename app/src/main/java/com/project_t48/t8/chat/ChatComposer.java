@@ -16,11 +16,9 @@ import androidx.annotation.Nullable;
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.MessageListAdapter;
 import com.project_t48.t8.fonction.fonctionIdUtil;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.outbox.AppOutbox;
 import com.project_t48.t8.outbox.Outbox;
 import com.project_t48.t8.outbox.PendingText;
-import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T6.enums.enumGroupContent;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.model.modelGroup;
@@ -57,7 +55,10 @@ public final class ChatComposer {
     private final ImageButton sendButton;
     /** « N messages en attente d'envoi » above the field: the texts the offline send queue still holds. */
     private final TextView pendingStrip;
-    private final Outbox outbox = AppOutbox.get();
+    /** The server of the group shown (HiF DISCUSSION.md): its account, its keys, its stream, its send queue. */
+    private final Supplier<ChatServer> server;
+    /** The send queue of that server, followed while it is the one shown. */
+    private Outbox outbox;
     private final Outbox.Listener outboxListener = new Outbox.Listener() {
         @Override
         public void onOutboxChanged() {
@@ -121,8 +122,11 @@ public final class ChatComposer {
      */
     public ChatComposer(@NonNull Context context, @NonNull View chatPanel,
                         @NonNull Supplier<modelGroup> currentGroup,
-                        @NonNull Supplier<MessageListAdapter> adapter, @NonNull Listener listener) {
+                        @NonNull Supplier<MessageListAdapter> adapter, @NonNull Supplier<ChatServer> server,
+                        @NonNull Listener listener) {
         this.context = context;
+        this.server = server;
+        this.outbox = server.get().outbox();
         this.currentGroup = currentGroup;
         this.adapterSource = adapter;
         this.listener = listener;
@@ -144,9 +148,26 @@ public final class ChatComposer {
      */
     public void onGroupOpened() {
         final modelGroup group = currentGroup.get();
-        setSilently(drafts.draftOf(group != null ? group.getIdGroup() : null));
+        followOutbox();
+        setSilently(drafts.draftOf(group != null ? draftKey(group.getIdGroup()) : null));
         applyRestriction(group);
         showPending();
+    }
+
+    /** The send queue followed is the one of the server of the group shown. */
+    private void followOutbox() {
+        final Outbox wanted = server.get().outbox();
+        if (wanted == outbox) return;
+        outbox.removeListener(outboxListener);
+        outbox = wanted;
+        outbox.addListener(outboxListener);
+        outbox.refresh();
+    }
+
+    /** The draft of a group is kept under its server's address: two servers may give the same id to two groups. */
+    @Nullable
+    private String draftKey(@Nullable String idGroup) {
+        return idGroup == null ? null : com.project_t48.t8.instances.InstanceKey.of(server.get().address(), idGroup);
     }
 
     /** Shows how many texts of the group shown still wait to be recorded; hidden when none. */
@@ -236,11 +257,12 @@ public final class ChatComposer {
 
         // le brouillon est le texte entier de la saisie : y ajouter la saisie répétait le texte à chaque frappe
         final String idGroup = group.getIdGroup();
-        drafts.keep(idGroup, text);
+        drafts.keep(draftKey(idGroup), text);
 
-        final modelKeyGroupUser key = fonctionUserPreferences.getCommonKey(idGroup);
+        final ChatServer here = server.get();
+        final modelKeyGroupUser key = here.groupKey(idGroup);
         if (key == null) return;
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
+        final String idUser = here.idUser();
         switch (TypingPresence.signalFor(text.length(), messages.getTagFutureMessage(idUser))) {
             case TYPING -> announce(idGroup, idUser, key.getPresCall());
             case STOPPED -> {
@@ -255,7 +277,7 @@ public final class ChatComposer {
     }
 
     private void announce(@NonNull String idGroup, @NonNull String idUser, @NonNull String key) {
-        webSocketHiF.sendMsgMessage(TypingPresence.announcement(
+        server.get().relay(TypingPresence.announcement(
                 idGroup, presence.idMessage(), idUser, System.currentTimeMillis(), key));
     }
 
@@ -264,7 +286,7 @@ public final class ChatComposer {
         if (group == null) return;
 
         final String idGroup = group.getIdGroup();
-        drafts.discard(idGroup);
+        drafts.discard(draftKey(idGroup));
 
         final String text = input.getText().toString();
         // the content restriction of the group (HiF APRES-TESTS.md §3): a text it forbids does not leave
@@ -284,7 +306,7 @@ public final class ChatComposer {
 
     /** A text the group forbids stays in the field and in the draft, and the banner says why. */
     private void keepRefused(@NonNull String idGroup, @NonNull String text, @NonNull enumGroupContent refused) {
-        drafts.keep(idGroup, text);
+        drafts.keep(draftKey(idGroup), text);
         if (input.getText().length() == 0) setSilently(text);
         final Context ctx = context;
         if (ctx == null) return;
@@ -295,9 +317,10 @@ public final class ChatComposer {
     private void sendText(@NonNull String idGroup, @NonNull String idMessage, @NonNull String text) {
         // sans la clé du groupe (pas encore reçue, groupe quitté), rien ne part : le message était enregistré sur le
         // serveur puis l'application tombait sur la clé absente. Le texte reste dans la saisie, prêt à repartir.
-        final modelKeyGroupUser key = fonctionUserPreferences.getCommonKey(idGroup);
+        final ChatServer here = server.get();
+        final modelKeyGroupUser key = here.groupKey(idGroup);
         if (key == null) {
-            drafts.keep(idGroup, text);
+            drafts.keep(draftKey(idGroup), text);
             // vidé par l'envoi des pièces jointes, le champ reprend le texte qui n'a pas pu partir
             if (input.getText().length() == 0) setSilently(text);
             final Context ctx = context;
@@ -308,14 +331,14 @@ public final class ChatComposer {
             }
             return;
         }
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
+        final String idUser = here.idUser();
         if (idUser == null) return;
         final long date = System.currentTimeMillis();
         clearInput();
         // Relayed now to the members connected, unless an older text of the group still waits: then it is relayed
         // after that one, once recorded, and the members see the texts in the order they were written.
         final boolean relayed = outbox.pending(idGroup) == 0 && key.getMessageKey() != null
-                && webSocketHiF.sendMsgMessage(AppOutbox.message(idGroup, idUser, idMessage, text, date, key.getMessageKey()));
+                && here.relay(AppOutbox.message(idGroup, idUser, idMessage, text, date, key.getMessageKey()));
         // the offline send queue records it, now or as soon as HiF can (T8 beta55): a cut no longer loses it
         outbox.send(new PendingText(idGroup, idUser, idMessage, text, date, relayed));
         presence.reset();

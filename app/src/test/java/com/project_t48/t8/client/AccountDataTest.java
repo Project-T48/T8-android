@@ -93,7 +93,9 @@ public class AccountDataTest {
                 // the instances visited, with the account's points there (T8 beta60)
                 enumRefKeyCommon.instances,
                 // the favourite instances, followed in real time (T8 beta62)
-                enumRefKeyCommon.instanceFavourites), erased);
+                enumRefKeyCommon.instanceFavourites,
+                // the texts other instances have not recorded yet (T8 beta66)
+                enumRefKeyCommon.instanceOutbox), erased);
         assertEquals(set(enumRefKeyCommon.news, enumRefKeyCommon.Circle, enumRefKeyCommon.setting,
                 enumRefKeyCommon.idUniqueGenerate, enumRefKeyCommon.versionNewModule,
                 enumRefKeyCommon.idUniqueGenerateToFile, enumRefKeyCommon.versionActualModule,
@@ -108,8 +110,9 @@ public class AccountDataTest {
         // fonctionUserPreferences chiffre exactement ces fichiers : la liste ne se tient plus à part
         // the offline send queue holds messages of the account (T8 beta55)
         // the Alerts section holds the account's alerts (T8 beta57)
+        // the send queues of the other instances hold messages of the account too (T8 beta66)
         assertEquals(Arrays.asList(enumRefKeyCommon.wsCommon, enumRefKeyCommon.wsPrivate, enumRefKeyCommon.outbox,
-                enumRefKeyCommon.alertInbox), enumRefKeyCommon.keysOf(Scope.SECRET));
+                enumRefKeyCommon.alertInbox, enumRefKeyCommon.instanceOutbox), enumRefKeyCommon.keysOf(Scope.SECRET));
     }
 
     @Test

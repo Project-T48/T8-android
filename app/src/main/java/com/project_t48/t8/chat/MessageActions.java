@@ -8,13 +8,10 @@ import androidx.annotation.Nullable;
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.client.t8Call;
-import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.model.modelPublicInfo;
-import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T6.enums.enumGroupContent;
 import com.projectt48.T6.enums.enumWs;
 import com.projectt48.T6.model.modelGroup;
@@ -44,10 +41,16 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
     /**
      * @param currentGroup le groupe affiché, ou {@code null}
      */
-    public MessageActions(@NonNull Context context, @NonNull Supplier<modelGroup> currentGroup) {
+    public MessageActions(@NonNull Context context, @NonNull Supplier<modelGroup> currentGroup,
+                          @NonNull Supplier<ChatServer> server) {
         this.context = context;
         this.currentGroup = currentGroup;
+        this.server = server;
     }
+
+    /** The server of the group shown (HiF DISCUSSION.md): votes, edits and records go to it. */
+    @NonNull
+    private final Supplier<ChatServer> server;
 
     /**
      * Rend le contexte : la réponse d'un appel qui se termine après ne touche plus l'écran.
@@ -104,8 +107,9 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
 
         if (action == enumWs.notificationPointMessageAddWs) {
             final modelGroup group = currentGroup.get();
+            final ChatServer here = server.get();
             final modelKeyGroupUser key = group != null && group.getIdGroup() != null
-                    ? fonctionUserPreferences.getCommonKey(group.getIdGroup()) : null;
+                    ? here.groupKey(group.getIdGroup()) : null;
             if (key == null || info.getUserInfo() == null || info.getUserWs() == null) {
                 showError(R.string.error_chat_other, Snackbar.LENGTH_SHORT);
                 return;
@@ -115,14 +119,14 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
             final String idGroup = group.getIdGroup();
             final String voter = info.getUserInfo().getIdUser();
             final String author = info.getUserWs().getIdUser();
-            t8Call.run(() -> t8Client.get(ctx).messages().togglePoint(idGroup, vote.getIdMessage(), voter, author),
+            here.call(client -> client.messages().togglePoint(idGroup, vote.getIdMessage(), voter, author),
                     new t8Call.onResult<String>() {
 
                         @Override
                         public void onSuccess(String code) {
                             // un vote est définitif : il est retenu ici quelle que soit la réponse
                             target.setUserVoted(true);
-                            if (announcesVote(code)) webSocketHiF.sendMsgMessage(vote);
+                            if (announcesVote(code)) here.relay(vote);
                         }
 
                         @Override
@@ -136,8 +140,8 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
                     });
 
         } else if (action == enumWs.notificationUpdateMessageWs) {
-            final modelKeyGroupUser key = target.getIdGroup() != null
-                    ? fonctionUserPreferences.getCommonKey(target.getIdGroup()) : null;
+            final ChatServer here = server.get();
+            final modelKeyGroupUser key = target.getIdGroup() != null ? here.groupKey(target.getIdGroup()) : null;
             // la modification est la dernière de l'historique du message, que la fiche vient d'y ajouter
             final modelUpdateMessage edit = latestEdit(target);
             if (key == null || edit == null) {
@@ -155,14 +159,14 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
             target.setKeyMessage(key.getUpdateMessageKey());
             // Le texte et la date envoyés sont ceux de la modification. C'étaient ceux du message d'origine : le
             // serveur enregistrait l'ancien texte comme modification, et elle disparaissait au rechargement du groupe.
-            t8Call.run(() -> t8Client.get(ctx).messages().update(
+            here.call(client -> client.messages().update(
                             target.getIdGroup(), target.getIdMessage(), edit.getNewMessage(), edit.getDate()),
                     new t8Call.onResult<String>() {
 
                         @Override
                         public void onSuccess(String code) {
                             // la modification n'est diffusée aux autres membres qu'une fois acceptée par le serveur
-                            webSocketHiF.sendMsgMessage(target);
+                            here.relay(target);
                         }
 
                         @Override
@@ -188,7 +192,7 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
         if (ctx == null) return;
 
         final long date = System.currentTimeMillis();
-        t8Call.run(() -> t8Client.get(ctx).messages()
+        server.get().call(client -> client.messages()
                         .send(idGroup, idUser, idMessage, message, mediaContent, date),
                 new t8Call.onResult<String>() {
 

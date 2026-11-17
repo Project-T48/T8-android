@@ -93,6 +93,26 @@ public class activityInstanceContent extends activityBase implements InstanceStr
     private final Map<String, List<ImageView>> waitingImages = new HashMap<>();
     /** An address is being asked. */
     private boolean locating = false;
+    /** « N messages en attente d'envoi » above the field: the texts the instance's send queue still holds. */
+    private @Nullable TextView pendingStrip;
+    /** The send queue followed: the one of the instance shown (HiF DISCUSSION.md phase 2). */
+    private @Nullable com.project_t48.t8.outbox.Outbox outbox;
+    private final com.project_t48.t8.outbox.Outbox.Listener outboxListener = new com.project_t48.t8.outbox.Outbox.Listener() {
+        @Override
+        public void onOutboxChanged() {
+            showPending();
+            // a text recorded since: read again, it shows among the others
+            if (group != null && !locatingMessages) loadMessages();
+        }
+
+        @Override
+        public void onRefused(@NonNull String idGroup, @Nullable String reason) {
+            if (gone()) return;
+            show(InstanceText.problem(StringSource.of(getResources()), reason));
+        }
+    };
+    /** The messages are being read: a change of the queue does not ask again. */
+    private boolean locatingMessages = false;
 
     /** The view, on {@code server} ({@code null}: the first instance of the list). */
     @NonNull
@@ -183,6 +203,8 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         // the addresses of the images are those of the instance left
         located.clear();
         waitingImages.clear();
+        pendingStrip = null;
+        followOutbox();
         InstanceStreams.showing(null, null);
         loadGroups();
     }
@@ -319,11 +341,18 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         field.setText(drafts.draftOf(key(chosen)));
         composer = field;
-        body.addView(field, SurveyViews.wide(this, 16));
+        final TextView pending = SurveyViews.text(this, "");
+        pending.setVisibility(View.GONE);
+        pending.setOnClickListener(view -> askAboutPending());
+        pendingStrip = pending;
+        body.addView(pending, SurveyViews.wide(this, 12));
+        body.addView(field, SurveyViews.wide(this, 4));
         final Button send = SurveyViews.button(this, R.string.instance_view_send);
         send.setOnClickListener(view -> send(chosen, field, send));
         body.addView(send, SurveyViews.wide(this, 8));
         show(getString(R.string.instance_view_loading));
+        followOutbox();
+        showPending();
         loadMessages();
     }
 
@@ -331,6 +360,7 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         final String shown = server;
         final modelGroup open = group;
         if (shown == null || open == null) return;
+        locatingMessages = true;
         AppInstances.call(shown, (client, idUser) -> {
             final result<List<modelMessageGroup>> read = client.messages().ofGroup(open.getIdGroup());
             if (!read.successful()) return result.<Messages>failure(read.reason());
@@ -341,6 +371,7 @@ public class activityInstanceContent extends activityBase implements InstanceStr
             AppInstances.learnNames(shown, client, authors);
             return result.success(new Messages(idUser, messages));
         }, answer -> {
+            locatingMessages = false;
             if (gone() || !same(shown) || group != open) return;
             if (!answer.successful() || answer.value() == null) {
                 show(InstanceText.problem(StringSource.of(getResources()), answer.reason()));
@@ -349,6 +380,9 @@ public class activityInstanceContent extends activityBase implements InstanceStr
             }
             hideStatus();
             showMessages(answer.value());
+            showPending();
+            // the session there is open: the texts kept since a cut or a restart leave now
+            InstanceOutboxes.of(shown).flushAll();
             schedulePoll();
         });
     }
@@ -464,29 +498,72 @@ public class activityInstanceContent extends activityBase implements InstanceStr
     private void send(@NonNull modelGroup open, @NonNull EditText field, @NonNull Button button) {
         final String shown = server;
         final String text = field.getText().toString().trim();
+        final String idUser = myIdThere;
         if (shown == null || text.isEmpty()) return;
-        drafts.keep(key(open), text);
-        button.setEnabled(false);
+        if (idUser == null) {
+            // the messages are not read yet: the account's id there is not known, the text waits in the field
+            drafts.keep(key(open), text);
+            show(getString(R.string.instance_view_loading));
+            return;
+        }
         final String idMessage = fonctionIdUtil.generate(enumLength.idMedium);
         final long date = System.currentTimeMillis();
-        AppInstances.call(shown, (client, idUser) -> {
-            // recorded by that server first, then relayed at once to its members connected, as on the main server
-            final result<String> recorded = client.messages().send(open.getIdGroup(), idUser, idMessage, text, false, date);
-            if (recorded.successful()) InstanceStreams.relay(shown, open.getIdGroup(), idUser, idMessage, text, date);
-            return recorded;
-        }, answer -> {
-            if (gone()) return;
-            button.setEnabled(true);
-            if (!answer.successful()) {
-                show(InstanceText.problem(StringSource.of(getResources()), answer.reason()));
-                return;
-            }
-            drafts.discard(key(open));
-            if (same(shown) && group == open) {
-                field.setText("");
-                loadMessages();
-            }
-        });
+        drafts.discard(key(open));
+        field.setText("");
+        // the instance's send queue records it, now or as soon as it can (DISCUSSION.md phase 2): a cut no longer
+        // leaves it in the field; once recorded it is relayed to the members connected (HiF also relays it itself)
+        InstanceOutboxes.of(shown).send(new com.project_t48.t8.outbox.PendingText(open.getIdGroup(), idUser,
+                idMessage, text, date, false));
+        button.setEnabled(true);
+    }
+
+    /** Follows the send queue of the instance shown. */
+    private void followOutbox() {
+        final String shown = server;
+        final com.project_t48.t8.outbox.Outbox wanted = shown == null || !resumed ? null : InstanceOutboxes.of(shown);
+        if (wanted == outbox) return;
+        if (outbox != null) outbox.removeListener(outboxListener);
+        outbox = wanted;
+        if (outbox != null) {
+            outbox.addListener(outboxListener);
+            outbox.refresh();
+        }
+    }
+
+    /** How many texts of the group open still wait to be recorded; hidden when none. */
+    private void showPending() {
+        final TextView strip = pendingStrip;
+        final modelGroup open = group;
+        if (strip == null) return;
+        final int count = outbox != null && open != null ? outbox.pending(open.getIdGroup()) : 0;
+        if (count == 0) {
+            strip.setVisibility(View.GONE);
+            return;
+        }
+        strip.setText(getResources().getQuantityString(R.plurals.outbox_pending, count, count));
+        strip.setVisibility(View.VISIBLE);
+    }
+
+    /** The texts waiting in the group open, to send again now or to give up. */
+    private void askAboutPending() {
+        final com.project_t48.t8.outbox.Outbox queue = outbox;
+        final modelGroup open = group;
+        if (queue == null || open == null || open.getIdGroup() == null) return;
+        final String idGroup = open.getIdGroup();
+        final List<String> words = queue.pendingWords(idGroup);
+        if (words.isEmpty()) return;
+        final StringBuilder list = new StringBuilder();
+        for (String text : words) {
+            if (list.length() > 0) list.append("\n\n");
+            list.append("« ").append(text.length() > 120 ? text.substring(0, 120) + "…" : text).append(" »");
+        }
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(getResources().getQuantityString(R.plurals.outbox_pending, words.size(), words.size()))
+                .setMessage(getString(R.string.outbox_dialog_help) + "\n\n" + list)
+                .setPositiveButton(R.string.outbox_retry, (dialog, which) -> queue.retry(idGroup))
+                .setNegativeButton(R.string.outbox_discard, (dialog, which) -> queue.discard(idGroup))
+                .setNeutralButton(R.string.outbox_close, null)
+                .show();
     }
 
     // ------------------------------------------------------------------ reading again
@@ -496,6 +573,7 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         super.onResume();
         resumed = true;
         InstanceStreams.listen(this);
+        followOutbox();
         // the group on screen gets no notification of its own messages
         if (group != null) InstanceStreams.showing(server, group.getIdGroup());
         if (ready) pollNow();
@@ -505,6 +583,7 @@ public class activityInstanceContent extends activityBase implements InstanceStr
     protected void onPause() {
         super.onPause();
         resumed = false;
+        followOutbox();
         InstanceStreams.showing(null, null);
         InstanceStreams.unlisten(this);
         handler.removeCallbacks(poll);

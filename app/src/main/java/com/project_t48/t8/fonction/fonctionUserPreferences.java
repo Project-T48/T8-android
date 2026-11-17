@@ -545,6 +545,23 @@ public class fonctionUserPreferences {
         writeObjectFormatJSON(enumRefKeyCommon.outbox, texts.isEmpty() ? null : new ArrayList<>(texts), true);
     }
 
+    /** The texts other instances have not recorded yet, by address; {@code null} without a file. */
+    @androidx.annotation.Nullable
+    @SuppressWarnings("unchecked")
+    public static java.util.Map<String, ArrayList<com.project_t48.t8.outbox.PendingText>> getInstanceOutbox() {
+        return (java.util.Map<String, ArrayList<com.project_t48.t8.outbox.PendingText>>) readObjectFromModel(
+                enumRefKeyCommon.instanceOutbox,
+                new TypeToken<java.util.HashMap<String, ArrayList<com.project_t48.t8.outbox.PendingText>>>() {
+                }.getType());
+    }
+
+    /** Writes them, encrypted; no text left removes the file. */
+    public static void setInstanceOutbox(
+            @NonNull java.util.Map<String, ArrayList<com.project_t48.t8.outbox.PendingText>> texts) {
+        writeObjectFormatJSON(enumRefKeyCommon.instanceOutbox, texts.isEmpty() ? null : new java.util.HashMap<>(texts),
+                true);
+    }
+
     /** The instances the account visited; {@code null} without a file. */
     @androidx.annotation.Nullable
     @SuppressWarnings("unchecked")

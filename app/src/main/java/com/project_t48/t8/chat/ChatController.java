@@ -131,10 +131,11 @@ public class ChatController {
         });
         this.messagesContainer = parent.findViewById(R.id.dynamic);
         this.parent = parent;
-        actions = new MessageActions(context, this::getCurrentGroup);
-        attachments = new AttachmentComposer(context, session, parent, this::getCurrentGroup,
+        actions = new MessageActions(context, this::getCurrentGroup, this::server);
+        attachments = new AttachmentComposer(context, session, parent, this::getCurrentGroup, this::server,
                 (idGroup, idUser, idMessage) -> actions.record(idGroup, idUser, idMessage, "", true, Snackbar.LENGTH_SHORT));
-        composer = new ChatComposer(context, parent, this::getCurrentGroup, () -> adapter, new ChatComposer.Listener() {
+        composer = new ChatComposer(context, parent, this::getCurrentGroup, () -> adapter, this::server,
+                new ChatComposer.Listener() {
             @Override
             public boolean hasAttachments() {
                 return attachments.hasAttachments();
@@ -287,6 +288,15 @@ public class ChatController {
 
     public modelGroup getCurrentGroup() {
         return this.currentModelGroup;
+    }
+
+    /**
+     * The server of the group shown (HiF DISCUSSION.md): the main server today; a favourite's group will name its
+     * own (phase 3).
+     */
+    @NonNull
+    public ChatServer server() {
+        return ChatServers.main();
     }
 
     private void actualizeList() {

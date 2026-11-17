@@ -18,7 +18,6 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityPermission;
 import com.project_t48.t8.adapter.adapterSendMediaContent;
 import com.project_t48.t8.client.t8Call;
-import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.event.PreciseLocation;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.InstanceContents;
@@ -34,7 +33,6 @@ import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.map.LocationMessages;
 import com.project_t48.t8.model.PickerItem;
 import com.project_t48.t8.session.ChatSession;
-import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T6.enums.enumGroupContent;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumRefMedia;
@@ -100,6 +98,9 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
      * Vrai une fois la caméra câblée : elle l'est une seule fois, au premier groupe où le cercle l'autorise.
      */
     private boolean cameraWired = false;
+    /** The server of the group shown (HiF DISCUSSION.md): announcements and locations go to it. */
+    @NonNull
+    private final Supplier<ChatServer> server;
     /**
      * Les entrées du sélecteur déjà jointes.
      */
@@ -113,8 +114,10 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
      * @param currentGroup le groupe affiché, ou {@code null}
      */
     public AttachmentComposer(@NonNull Context context, @NonNull ChatSession session, @NonNull View parent,
-                              @NonNull Supplier<modelGroup> currentGroup, @NonNull Listener listener) {
+                              @NonNull Supplier<modelGroup> currentGroup, @NonNull Supplier<ChatServer> server,
+                              @NonNull Listener listener) {
         this.context = context;
+        this.server = server;
         this.session = session;
         this.parent = parent;
         this.currentGroup = currentGroup;
@@ -259,8 +262,9 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         final modelGroup group = currentGroup.get();
         if (ctx == null || group == null) return;
         final String idGroup = group.getIdGroup();
-        final String userId = fonctionUserPreferences.getIdUserCurrent();
-        final modelKeyGroupUser key = fonctionUserPreferences.getCommonKey(idGroup);
+        final ChatServer here = server.get();
+        final String userId = here.idUser();
+        final modelKeyGroupUser key = here.groupKey(idGroup);
         if (key == null) {
             showError(R.string.error_text_insert_message, Snackbar.LENGTH_SHORT);
             return;
@@ -291,10 +295,10 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         message.setDate(System.currentTimeMillis());
         message.setMessage(null);
         message.setKeyMessage(key.getPresCall());
-        webSocketHiF.sendMsgMessage(message);
+        here.relay(message);
         listener.onMediaMessageSent(idGroup, userId, idMessage);
 
-        t8Call.run(() -> t8Client.get(ctx).maps().sendLocation(userId, idGroup, idMessage, idMedia, latitude, longitude),
+        here.call(client -> client.maps().sendLocation(userId, idGroup, idMessage, idMedia, latitude, longitude),
                 new t8Call.onResult<>() {
                     @Override
                     public void onSuccess(modelMessageLocation location) {
@@ -431,8 +435,9 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         if (ctx == null || group == null) return;
 
         final String idGroup = group.getIdGroup();
-        final String userId = fonctionUserPreferences.getIdUserCurrent();
-        final modelKeyGroupUser key = fonctionUserPreferences.getCommonKey(idGroup);
+        final ChatServer here = server.get();
+        final String userId = here.idUser();
+        final modelKeyGroupUser key = here.groupKey(idGroup);
         if (key == null) {
             showError(R.string.error_text_insert_message, Snackbar.LENGTH_SHORT);
             return;
@@ -454,8 +459,9 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         message.setDate(System.currentTimeMillis());
         message.setMessage(null);
         message.setKeyMessage(key.getPresCall());
-        webSocketHiF.sendMsgMessage(message);
+        here.relay(message);
 
+        // the upload goes to the main server's resources (an instance's own upload: DISCUSSION.md phases 3 and 4)
         new fonctionAttachMedia(ctx, session, message, subDir, named).send();
         listener.onMediaMessageSent(idGroup, userId, idMessage);
     }

@@ -154,7 +154,8 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         // the people the application met (members of the groups shown), then an identifier typed by hand
         final List<String> ids = new ArrayList<>();
         final List<String> names = new ArrayList<>();
-        for (modelUserWs user : T8Context.session().users().known()) {
+        // the members of the server the group lives on: an id of another server means nothing there
+        for (modelUserWs user : MeshTexts.session().users().known()) {
             if (user.getIdUser() == null || charter.members().contains(user.getIdUser())) continue;
             ids.add(user.getIdUser());
             names.add(MeshTexts.user(user.getIdUser()));

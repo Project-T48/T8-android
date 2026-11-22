@@ -153,6 +153,12 @@ public final class ChatServers {
             t8Call.run(() -> call.apply(t8Client.get(T8Context.getAppContext()), idUser), answer);
         }
 
+        @Nullable
+        @Override
+        public com.projectt48.T6.model.modelCircleRights rights() {
+            return fonctionUserPreferences.getCircleRights();
+        }
+
         @Override
         public boolean announceGroups(@NonNull List<com.projectt48.T6.model.modelGroup> groups) {
             if (!T8Context.session().isStreamOpen()) return false;

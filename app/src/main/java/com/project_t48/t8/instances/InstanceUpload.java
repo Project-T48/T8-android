@@ -91,6 +91,27 @@ final class InstanceUpload {
         });
     }
 
+    /**
+     * Sends {@code file} to {@code server}'s resource server under the account's folder there ({@code dir/name}); the
+     * path that instance records. For what is not a message (a group's background).
+     */
+    @WorkerThread
+    @NonNull
+    static result<String> file(@NonNull String server, @NonNull String dir, @NonNull String name, @NonNull File file) {
+        final String fileName = resources.sanitizeFileName(name);
+        if (fileName == null || fileName.isEmpty() || !file.isFile()) return result.failure(REFUSED);
+        if (resources.isTooLarge(file.length())) return result.failure(TOO_LARGE);
+        final result<String> who = AppInstances.callNow(server, (client, idUser) -> result.success(idUser));
+        final AppInstances.Entry entry = AppInstances.existing(server);
+        final String token = entry == null ? null : entry.session().sessionToken();
+        if (!who.successful() || who.value() == null) return result.failure(who.reason());
+        if (entry == null || token == null || token.isBlank()) return result.failure("session");
+        final uploadResult uploaded = upload(entry.client(), server, token, dir, fileName, file);
+        if (!uploaded.successful()) return result.failure("upload-" + uploaded.status());
+        final String path = uploaded.path() != null ? uploaded.path() : resources.userFilePath(who.value(), dir, fileName);
+        return path == null ? result.failure(REFUSED) : result.success(path);
+    }
+
     @NonNull
     private static uploadResult upload(@NonNull clientT7 client, @NonNull String server, @NonNull String token,
                                        @NonNull String dir, @NonNull String fileName, @NonNull File file) {

@@ -50,6 +50,13 @@ public interface ChatServer {
      */
     <T> void callAs(@NonNull BiFunction<clientT7, String, result<T>> call, @NonNull t8Call.onResult<T> answer);
 
+    /**
+     * The account's circle rights as that server gives them (each HiF sets its circles: limits, costs in places, what
+     * may be created); {@code null} when none are known yet.
+     */
+    @Nullable
+    com.projectt48.T6.model.modelCircleRights rights();
+
     /** Announces groups on its stream (« inviter » on a group's card); {@code false} when no stream is open there. */
     boolean announceGroups(@NonNull List<com.projectt48.T6.model.modelGroup> groups);
 

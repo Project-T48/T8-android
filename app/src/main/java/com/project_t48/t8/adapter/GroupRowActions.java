@@ -95,8 +95,8 @@ public final class GroupRowActions {
             return;
         }
         if (!server.isEmpty()) {
-            if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext())
-                    && session.isStreamOpen() && group.getIdGroup() != null) {
+            // its own stream decides, not the main server's: a favourite's group opens while the main server is away
+            if (com.project_t48.t8.instances.InstanceStreams.isOpen(server) && group.getIdGroup() != null) {
                 T8Context.getAppContext().startService(new Intent(T8Context.getAppContext(), serviceGroup.class)
                         .putExtra(serviceGroup.EXTRA_SERVER, server)
                         .putExtra(fragmentGroup.EXTRA_ID_GROUP, group.getIdGroup()));

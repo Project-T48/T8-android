@@ -260,6 +260,9 @@ public class activitySecond extends activityBase implements
             case INSTANCES:
                 startActivity(com.project_t48.t8.instances.activityInstanceContent.intent(this, null));
                 break;
+            case SERVERS:
+                startActivity(com.project_t48.t8.identity.activityServers.intent(this));
+                break;
             case SETTINGS:
                 show(new SettingsFragment(), "SettingsFragment");
                 break;

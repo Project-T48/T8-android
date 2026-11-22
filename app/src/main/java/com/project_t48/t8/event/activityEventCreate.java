@@ -125,7 +125,7 @@ public class activityEventCreate extends activityBase {
         page.addView(pickStart);
 
         // the circle limits the duration: its display hours read as days (owner, 2026-11-14)
-        maxHours = EventRules.maxHours(fonctionUserPreferences.getCircleRights());
+        maxHours = EventRules.maxHours(server().rights());
         page.addView(SurveyViews.heading(this, getString(R.string.event_field_duration, maxHours / 24)));
         if (maxHours < 1) page.addView(SurveyViews.text(this, getString(R.string.event_create_no_hours)));
         hours = new NumberPicker(this);
@@ -153,7 +153,7 @@ public class activityEventCreate extends activityBase {
 
         privateSection(page);
 
-        final modelCircleRights rights = fonctionUserPreferences.getCircleRights();
+        final modelCircleRights rights = server().rights();
         final double cost = rights == null ? -1 : rights.cost("event");
         page.addView(SurveyViews.text(this, cost < 0 ? getString(R.string.event_cost_unknown)
                 : getString(R.string.event_cost, PointsText.number(getResources(), cost))), SurveyViews.wide(this, 12));

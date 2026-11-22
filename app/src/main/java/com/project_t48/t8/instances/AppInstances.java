@@ -51,6 +51,10 @@ public final class AppInstances {
     public record Entry(@NonNull InstanceLink link, @NonNull clientT7 client, @NonNull MemorySession session) {
     }
 
+    /** The client of an instance and the account's id there, its session opened. */
+    public record Opened(@NonNull clientT7 client, @NonNull String idUser) {
+    }
+
     /** A call to another instance, given its client and the account's id there. */
     public interface Call<T> {
         result<T> run(@NonNull clientT7 client, @NonNull String idUser);
@@ -73,6 +77,19 @@ public final class AppInstances {
         final Entry entry = entry(server);
         if (entry == null) return result.failure(NOT_VISITED);
         return entry.link().call(idUser -> call.run(entry.client(), idUser));
+    }
+
+    /**
+     * The client of {@code server} and the account's id there, the session opened if needed (a quick call);
+     * {@code null} when it cannot be opened.
+     */
+    @WorkerThread
+    @Nullable
+    public static Opened opened(@NonNull String server) {
+        final result<String> who = callNow(server, (client, idUser) -> result.success(idUser));
+        final Entry entry = existing(server);
+        if (!who.successful() || who.value() == null || entry == null) return null;
+        return new Opened(entry.client(), who.value());
     }
 
     /** The thread of the calls to other instances. */
@@ -118,6 +135,9 @@ public final class AppInstances {
                 // the stream of a favourite follows the beat of HiF: no ping of its own (owner, 2026-11-17)
                 wsConnectionOkHttp.followingServerBeat());
         client.obsolete().clientVersion(BuildConfig.VERSION_CODE);
+        // that server's doors (HiF APRES-TESTS.md §26): « B : serveur en maintenance », seen on its answers and stream
+        client.maintenance().listener((active, retryAfter) -> com.project_t48.t8.client.ServerMaintenance.changed(
+                instance.server(), active, retryAfter, client.maintenance().until()));
         // the guard HiF checks: the address this client means (421 « wrongServer » from any other)
         client.origin().expect(instance.server());
         final InstanceLink link = new InstanceLink(instance.server(), instance.fingerprint(),

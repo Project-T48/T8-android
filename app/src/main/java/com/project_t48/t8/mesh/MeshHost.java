@@ -11,8 +11,10 @@ import androidx.annotation.Nullable;
 
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.instances.AppInstances;
 import com.projectt48.T6.model.mesh.modelMeshCharter;
 import com.projectt48.T6.model.mesh.modelMeshMessage;
+import com.projectt48.T7.api.clientT7;
 import com.projectt48.T7.interfaces.meshListener;
 import com.projectt48.T7.part.meshNetwork;
 
@@ -24,10 +26,16 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
 /**
  * The serverless groups of the account signed in (HiF SANS-SERVEUR.md): started when the stream gives its keys,
  * stopped at sign out. The screens read it and listen to {@link Observer}; what T7 reports comes here first.
+ *
+ * <p>One ephemeral group for the whole account, whatever server launches it (owner, 2026-11-22): it lives on the
+ * main server or on one favourite, whose stream carries its signals ({@link #moveTo}). The server chosen is kept, so
+ * that the stream of that server starts it again after a restart; a favourite that lost its stream gives the group
+ * back to the main server.
  *
  * <p>The calls that reach HiF (create, invite…) block: the screens make them through {@link #background}.
  */
@@ -36,6 +44,20 @@ public final class MeshHost implements meshListener {
     private static final String TAG = "MeshHost";
     private static final String PREFS = "t8_mesh";
     private static final String DIRECT = "allow_direct";
+    /** The server the group lives on: {@code ""} for the main server, else a favourite's address. */
+    private static final String SERVER = "server";
+    /** The account held a group there when last seen (the stream of that server may not be open yet). */
+    private static final String HELD = "held";
+
+    /** Where the account's ephemeral group goes when a screen offers to create one on a server. */
+    public enum Place {
+        /** It lives on that server already: open it there. */
+        HERE,
+        /** None is held: it now lives on that server. */
+        MOVED,
+        /** The account holds its one group on another server: it is left or deleted there first. */
+        ELSEWHERE
+    }
 
     /** What a screen does when something changed: read again. Called on the main thread. */
     public interface Observer {
@@ -52,41 +74,195 @@ public final class MeshHost implements meshListener {
     private static volatile @Nullable MeshHost shared;
 
     private final Context context;
+    /** The server whose stream carries the signals: {@code ""} for the main server. */
+    private final String server;
+    /** The client of that server: its stream and its route {@code mesh}. */
+    private final clientT7 client;
     private final String me;
     private final MeshFiles files;
     private volatile @Nullable meshNetwork network;
     private final Set<String> links = Collections.synchronizedSet(new HashSet<>());
     private volatile @Nullable String lastProblem;
 
-    private MeshHost(Context context, String me) {
+    private MeshHost(Context context, String server, clientT7 client, String me) {
         this.context = context;
+        this.server = server;
+        this.client = client;
         this.me = me;
         this.files = new MeshFiles(context.getFilesDir(), me);
     }
 
     // ------------------------------------------------------------------ life
 
-    /** Starts the groups of this account, once; the stream calls it when it has its keys. Never blocks. */
+    /**
+     * Starts the groups of this account, once; the main stream calls it when it has its keys. Never blocks. When
+     * the group lives on a favourite, that favourite's stream starts it ({@link #startFavourite}); a favourite that
+     * lost its stream gives it back to the main server.
+     */
     public static void start(@NonNull Context context, @Nullable String idUser) {
         if (idUser == null || idUser.isEmpty()) return;
         final Context app = context.getApplicationContext();
         BACKGROUND.execute(() -> {
+            final String chosen = chosen(app);
+            if (!chosen.isEmpty()) {
+                if (live(chosen)) return;
+                prefs(app).edit().putString(SERVER, "").putBoolean(HELD, false).apply();
+            }
+            launch(app, "", t8Client.get(app), idUser);
+            notifyObservers();
+        });
+    }
+
+    /** The same from a favourite's stream: starts the groups only when they live on that favourite. */
+    public static void startFavourite(@NonNull Context context, @NonNull String server, @NonNull clientT7 client,
+                                      @Nullable String idUser) {
+        if (idUser == null || idUser.isEmpty()) return;
+        final Context app = context.getApplicationContext();
+        BACKGROUND.execute(() -> {
+            if (!sameServer(chosen(app), server)) return;
+            launch(app, server, client, idUser);
+            notifyObservers();
+        });
+    }
+
+    /** Starts on {@code server} with its client, closing the network of another server or account first. */
+    private static void launch(@NonNull Context app, @NonNull String server, @NonNull clientT7 client,
+                               @NonNull String idUser) {
+        synchronized (MeshHost.class) {
+            final MeshHost current = shared;
+            if (current != null && current.me.equals(idUser) && sameServer(current.server, server)) return;
+            if (current != null) current.close();
+            shared = null;
+            final MeshHost host = new MeshHost(app, server, client, idUser);
+            try {
+                host.network = client.mesh().start(idUser, fonctionUserPreferences.getIdGenerate(),
+                        host.files, MeshEngines.engine(app), host);
+                host.network.allowDirect(allowDirect(app));
+                shared = host;
+                host.remember();
+            } catch (RuntimeException failed) {
+                Log.w(TAG, "start : " + failed);
+            }
+        }
+    }
+
+    /**
+     * The account asks for its ephemeral group on {@code target} ({@code ""} for the main server): it stays where it
+     * is when held elsewhere (one group for the whole account, owner 2026-11-22), else it moves there and starts with
+     * that server's stream. {@code answer} on the main thread.
+     */
+    public static void moveTo(@NonNull Context context, @NonNull String target, @NonNull Consumer<Place> answer) {
+        final Context app = context.getApplicationContext();
+        BACKGROUND.execute(() -> {
+            final Place place;
             synchronized (MeshHost.class) {
-                final MeshHost current = shared;
-                if (current != null && current.me.equals(idUser)) return;
-                if (current != null) current.close();
-                final MeshHost host = new MeshHost(app, idUser);
-                try {
-                    host.network = t8Client.get(app).mesh().start(idUser, fonctionUserPreferences.getIdGenerate(),
-                            host.files, MeshEngines.engine(app), host);
-                    host.network.allowDirect(allowDirect(app));
-                    shared = host;
-                } catch (RuntimeException failed) {
-                    Log.w(TAG, "start : " + failed);
+                place = place(where(app), held(app), target);
+                if (place == Place.MOVED) {
+                    prefs(app).edit().putString(SERVER, target).putBoolean(HELD, false).apply();
+                    final MeshHost current = shared;
+                    shared = null;
+                    if (current != null) current.close();
+                    startHere(app, target);
+                } else if (place == Place.HERE && shared == null) {
+                    startHere(app, target);
                 }
             }
             notifyObservers();
+            MAIN.post(() -> answer.accept(place));
         });
+    }
+
+    /**
+     * Before a server leaves the favourites or the list: {@code false} when the account holds its group there (it is
+     * left or deleted first); a group not held there goes back to the main server. {@code answer} on the main thread.
+     */
+    public static void release(@NonNull Context context, @NonNull String server, @NonNull Consumer<Boolean> answer) {
+        final Context app = context.getApplicationContext();
+        BACKGROUND.execute(() -> {
+            boolean free = true;
+            synchronized (MeshHost.class) {
+                if (!sameServer(where(app), server) || where(app).isEmpty()) {
+                    free = true;
+                } else if (held(app)) {
+                    free = false;
+                } else {
+                    prefs(app).edit().putString(SERVER, "").putBoolean(HELD, false).apply();
+                    final MeshHost current = shared;
+                    shared = null;
+                    if (current != null) current.close();
+                    startHere(app, "");
+                }
+            }
+            notifyObservers();
+            final boolean released = free;
+            MAIN.post(() -> answer.accept(released));
+        });
+    }
+
+    /** Starts on the main server, or on a favourite whose session is opened if needed (a quick call). */
+    private static void startHere(@NonNull Context app, @NonNull String server) {
+        if (server.isEmpty()) {
+            final String idUser = fonctionUserPreferences.getIdUserCurrent();
+            if (idUser != null && !idUser.isEmpty()) launch(app, "", t8Client.get(app), idUser);
+            return;
+        }
+        final AppInstances.Opened opened = AppInstances.opened(server);
+        if (opened != null) launch(app, server, opened.client(), opened.idUser());
+    }
+
+    /** Where the group goes when the account asks for it on {@code target} ({@link MeshPlace}). */
+    @NonNull
+    private static Place place(@NonNull String current, boolean held, @NonNull String target) {
+        return MeshPlace.place(current, held, target);
+    }
+
+    private static boolean sameServer(@Nullable String one, @Nullable String other) {
+        return MeshPlace.sameServer(one, other);
+    }
+
+    /** The server the group lives on, as kept: {@code ""} for the main server. */
+    @NonNull
+    public static String chosen(@NonNull Context context) {
+        final String server = prefs(context).getString(SERVER, "");
+        return server == null ? "" : server;
+    }
+
+    /** Does the account hold its ephemeral group on {@code server} ({@code ""} for the main server)? */
+    public static boolean holds(@NonNull Context context, @NonNull String server) {
+        final Context app = context.getApplicationContext();
+        return sameServer(where(app), server) && held(app);
+    }
+
+    /** Where the network runs now, else where it was kept. */
+    @NonNull
+    private static String where(@NonNull Context app) {
+        final MeshHost current = shared;
+        return current != null ? current.server : chosen(app);
+    }
+
+    /** Does the account hold its group (created or joined) where it lives? Read from the network when it runs. */
+    private static boolean held(@NonNull Context app) {
+        final MeshHost current = shared;
+        if (current != null) return !current.groups().isEmpty();
+        return prefs(app).getBoolean(HELD, false);
+    }
+
+    /** Is {@code server} still a favourite with its stream? */
+    private static boolean live(@NonNull String server) {
+        for (String favourite : AppInstances.live()) if (sameServer(favourite, server)) return true;
+        return false;
+    }
+
+    /** Keeps whether a group is held, for the time this server's stream is not open yet. */
+    private void remember() {
+        if (shared != this) return;
+        prefs(context).edit().putBoolean(HELD, !groups().isEmpty()).apply();
+    }
+
+    /** Something changed in the network: kept, then the screens read again. */
+    private void changed() {
+        remember();
+        notifyObservers();
     }
 
     /**
@@ -105,6 +281,8 @@ public final class MeshHost implements meshListener {
                 } catch (RuntimeException failed) {
                     Log.w(TAG, "stop : " + failed);
                 }
+                // the next account starts on its main server
+                prefs(app).edit().remove(SERVER).remove(HELD).apply();
                 erase(app);
             }
             notifyObservers();
@@ -116,9 +294,13 @@ public final class MeshHost implements meshListener {
         MeshFiles.eraseAll(context.getApplicationContext().getFilesDir());
     }
 
+    /** Closes the links on the client it was started on: T7 drops its network, a later start builds a new one. */
     private void close() {
-        final meshNetwork running = network;
-        if (running != null) running.stop();
+        try {
+            client.mesh().stop();
+        } catch (RuntimeException failed) {
+            Log.w(TAG, "close : " + failed);
+        }
         links.clear();
     }
 
@@ -175,6 +357,11 @@ public final class MeshHost implements meshListener {
         return me;
     }
 
+    /** The server the group lives on: {@code ""} for the main server. */
+    public @NonNull String server() {
+        return server;
+    }
+
     public @Nullable meshNetwork network() {
         return network;
     }
@@ -227,17 +414,17 @@ public final class MeshHost implements meshListener {
 
     @Override
     public void onInvite(modelMeshCharter charter) {
-        notifyObservers();
+        changed();
     }
 
     @Override
     public void onAnswer(String group, String member, boolean accepted) {
-        notifyObservers();
+        changed();
     }
 
     @Override
     public void onCharter(modelMeshCharter charter) {
-        notifyObservers();
+        changed();
     }
 
     @Override
@@ -255,7 +442,7 @@ public final class MeshHost implements meshListener {
     @Override
     public void onGone(String group, String why) {
         lastProblem = why;
-        notifyObservers();
+        changed();
     }
 
     @Override

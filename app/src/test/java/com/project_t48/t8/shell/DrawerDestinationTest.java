@@ -13,14 +13,14 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Les neuf entrées du tiroir et leur identifiant de menu : une entrée touchée se reconnaît par son
+ * Les dix entrées du tiroir et leur identifiant de menu : une entrée touchée se reconnaît par son
  * identifiant, jamais par sa place dans la liste.
  */
 public class DrawerDestinationTest {
 
     @Test
-    public void lesNeufEntreesSontDansLOrdreDuTiroir() {
-        assertEquals(9, Destination.values().length);
+    public void lesDixEntreesSontDansLOrdreDuTiroir() {
+        assertEquals(10, Destination.values().length);
         assertEquals(Destination.SELECT_GROUP, Destination.values()[0]);
         assertEquals(Destination.NEW_GROUP, Destination.values()[1]);
         assertEquals(Destination.MESH, Destination.values()[2]);
@@ -29,9 +29,11 @@ public class DrawerDestinationTest {
         assertEquals(Destination.ALERTS, Destination.values()[4]);
         // the other instances (T8 beta62)
         assertEquals(Destination.INSTANCES, Destination.values()[5]);
-        assertEquals(Destination.SETTINGS, Destination.values()[6]);
-        assertEquals(Destination.ACCOUNT, Destination.values()[7]);
-        assertEquals(Destination.LOGOUT, Destination.values()[8]);
+        // « Serveurs » (T8 beta72)
+        assertEquals(Destination.SERVERS, Destination.values()[6]);
+        assertEquals(Destination.SETTINGS, Destination.values()[7]);
+        assertEquals(Destination.ACCOUNT, Destination.values()[8]);
+        assertEquals(Destination.LOGOUT, Destination.values()[9]);
     }
 
     @Test
@@ -56,6 +58,7 @@ public class DrawerDestinationTest {
         assertEquals(R.id.drawer_news, Destination.NEWS.menuItemId);
         assertEquals(R.id.drawer_alerts, Destination.ALERTS.menuItemId);
         assertEquals(R.id.drawer_instances, Destination.INSTANCES.menuItemId);
+        assertEquals(R.id.drawer_servers, Destination.SERVERS.menuItemId);
         assertEquals(R.id.drawer_settings, Destination.SETTINGS.menuItemId);
         assertEquals(R.id.drawer_account, Destination.ACCOUNT.menuItemId);
         assertEquals(R.id.drawer_logout, Destination.LOGOUT.menuItemId);

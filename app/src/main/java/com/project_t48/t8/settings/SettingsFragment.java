@@ -60,12 +60,12 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         bindMoveAccount();
     }
 
-    /** « Changer de serveur » (owner, 2026-11-16): the account moves to another HiF, which becomes its main server. */
+    /** « Serveurs » (owner, 2026-11-22): the same screen as the drawer's, the move to another main server in it. */
     private void bindMoveAccount() {
         final Preference move = findPreference("setting_move_account");
         if (move == null) return;
         move.setOnPreferenceClickListener(clicked -> {
-            startActivity(com.project_t48.t8.identity.activityChangeServer.intent(requireContext()));
+            startActivity(com.project_t48.t8.identity.activityServers.intent(requireContext()));
             return true;
         });
     }

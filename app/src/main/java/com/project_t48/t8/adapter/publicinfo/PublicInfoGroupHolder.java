@@ -100,9 +100,14 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         // a group of an instance's pane (HiF DISCUSSION.md phase 3) is one the account follows there: the groups kept on
         // this phone are the main server's
         final boolean pane = inPane();
-        final boolean known = pane ? paneFollows(group.getIdGroup())
+        // a favourite's group: connected by its stream, or the account's tie there (asked, refused, banned) as its
+        // groups told it, as the main server keeps its own
+        final com.project_t48.t8.chat.ChatServer server = com.project_t48.t8.chat.ServerContext.serverOf(itemView.getContext());
+        final enumRefActionGroupSuivi tie = server == null ? null
+                : com.project_t48.t8.instances.InstanceSessions.tieOf(server.address(), group.getIdGroup());
+        final boolean known = pane ? paneFollows(group.getIdGroup()) || tie != null
                 : fonctionUserPreferences.getModelGroupByRequest(group.getIdGroup(), null) != null;
-        final boolean followed = pane ? known
+        final boolean followed = pane ? paneFollows(group.getIdGroup()) || tie == enumRefActionGroupSuivi.suivi
                 : fonctionUserPreferences.getModelGroupByRequest(group.getIdGroup(), enumRefActionGroupSuivi.suivi) != null;
         // le niveau de pelouse ne compte que pour un groupe protégé : les deux profils ne sont lus que là
         final boolean sameLevel = type == enumTypeGroup.Protected

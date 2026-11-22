@@ -71,7 +71,7 @@ public class activitySurveys extends activityBase {
 
         if (!allowed) {
             page.addView(SurveyViews.text(this, getString(R.string.survey_refused_forbidden)), SurveyViews.wide(this, 8));
-        } else if (SurveyRules.canCreate(fonctionUserPreferences.getCircleRights(), true)) {
+        } else if (SurveyRules.canCreate(server().rights(), true)) {
             final Button create = SurveyViews.button(this, R.string.survey_new);
             create.setOnClickListener(v -> startActivity(activitySurveyCreate.intent(this, idGroup)));
             page.addView(create, SurveyViews.wide(this, 12));

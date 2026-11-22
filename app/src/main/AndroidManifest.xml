@@ -84,10 +84,15 @@
         <activity
             android:name=".report.activityBugReport"
             android:exported="false" />
-        <!-- « Changer de serveur » (owner, 2026-11-16) -->
+        <!-- « Serveurs » (owner, 2026-11-22): every server and its actions, the move to another main server -->
         <activity
-            android:name=".identity.activityChangeServer"
+            android:name=".identity.activityServers"
             android:exported="false" />
+        <!-- one action of « Serveurs » on one server: a group or the ephemeral group -->
+        <activity
+            android:name=".identity.activityServerAction"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".instances.activityInstanceContent"
             android:exported="false" />

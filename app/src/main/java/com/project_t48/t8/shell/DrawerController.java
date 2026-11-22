@@ -38,6 +38,8 @@ public final class DrawerController {
         ALERTS(R.id.drawer_alerts),
         /** The content of the other instances (HiF APRES-TESTS.md §20). */
         INSTANCES(R.id.drawer_instances),
+        /** « Serveurs »: the main server and every instance, with their actions (owner, 2026-11-22). */
+        SERVERS(R.id.drawer_servers),
         SETTINGS(R.id.drawer_settings),
         ACCOUNT(R.id.drawer_account),
         LOGOUT(R.id.drawer_logout);

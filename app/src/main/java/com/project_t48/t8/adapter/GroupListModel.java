@@ -331,10 +331,14 @@ final class GroupListModel {
      * @return le nombre de demandes retirées
      */
     int removeRequestsOfGroup(@Nullable String idGroup) {
+        return removeRequestsOfGroup("", idGroup);
+    }
+
+    /** The same for the requests to a group of one server ({@code ""}: the main server; its events touch its rows). */
+    int removeRequestsOfGroup(@NonNull String server, @Nullable String idGroup) {
         if (idGroup == null) return 0;
         final int before = requests.size();
-        // the main server's events touch only its own rows
-        requests.removeIf(row -> row.server.isEmpty() && idGroup.equals(((modelRequestGroup) row.item).getIdGroup()));
+        requests.removeIf(row -> row.server.equals(server) && idGroup.equals(((modelRequestGroup) row.item).getIdGroup()));
         final int removed = before - requests.size();
         if (removed > 0) reindexRequests();
         return removed;

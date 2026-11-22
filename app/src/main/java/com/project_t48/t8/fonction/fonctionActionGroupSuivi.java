@@ -118,6 +118,10 @@ public final class fonctionActionGroupSuivi {
         if (!server.address().isEmpty()) {
             // the account itself joined there: its stream connects the group and the « Suivi » tab shows it (an
             // accepted request is the requester's to connect, on their own stream)
+            // the account's own tie there changes with its own action (a card shows « en attente » after a request)
+            if (idUserInserted != null && idUserInserted.equals(idUserRequestOrder)) {
+                com.project_t48.t8.instances.InstanceSessions.tie(server.address(), group.getIdGroup(), refActionGroupSuivi);
+            }
             if (refActionGroupSuivi == enumRefActionGroupSuivi.suivi && idUserInserted != null
                     && idUserInserted.equals(idUserRequestOrder)) {
                 fonctionSnackBarService.make(context, context.getString(R.string.group_connect_invit),

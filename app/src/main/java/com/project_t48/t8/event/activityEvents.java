@@ -79,7 +79,7 @@ public class activityEvents extends activityBase {
         page.addView(SurveyViews.title(this, getString(R.string.event_list_title, name == null ? "" : name)));
         if (!allowed) {
             page.addView(SurveyViews.text(this, getString(R.string.event_refused_forbidden)), SurveyViews.wide(this, 8));
-        } else if (EventRules.canCreate(fonctionUserPreferences.getCircleRights(), true)) {
+        } else if (EventRules.canCreate(server().rights(), true)) {
             final Button create = SurveyViews.button(this, R.string.event_new);
             create.setOnClickListener(v -> startActivity(activityEventCreate.intent(this, idGroup)));
             page.addView(create, SurveyViews.wide(this, 12));

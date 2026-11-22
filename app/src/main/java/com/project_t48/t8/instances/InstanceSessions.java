@@ -17,6 +17,10 @@ import com.project_t48.t8.session.ReportRegistry;
 import com.project_t48.t8.session.StreamState;
 import com.project_t48.t8.session.StreamUserDirectory;
 import com.project_t48.t8.session.UserRequester;
+import com.projectt48.T6.enums.enumRefActionGroupSuivi;
+import com.projectt48.T6.model.modelCircleRights;
+import com.projectt48.T6.model.modelReportedUser;
+import com.projectt48.T6.model.modelRequestGroup;
 import com.projectt48.T6.model.modelUserWs;
 import com.projectt48.T7.api.clientT7;
 import com.projectt48.T7.records.result;
@@ -41,6 +45,13 @@ public final class InstanceSessions {
         final ChatSession session;
         /** Told on the main thread when profiles of that server arrived. */
         final Set<Runnable> onProfiles = new CopyOnWriteArraySet<>();
+        /**
+         * The account's own ties to groups there (followed, asked, refused, banned), by group: what the main server
+         * keeps in its preferences, kept here in memory (a group's card shows « en attente » as on the main server).
+         */
+        final Map<String, enumRefActionGroupSuivi> ties = new ConcurrentHashMap<>();
+        /** The account's circle rights as that server gives them (each HiF sets its circles); null until read. */
+        volatile modelCircleRights rights;
 
         Held(@NonNull String server) {
             chatServer = new FavouriteChatServer(server, () -> {
@@ -88,6 +99,57 @@ public final class InstanceSessions {
     public static void offProfiles(@NonNull String server, @NonNull Runnable listener) {
         final Held held = HELD.get(InstanceKey.server(server));
         if (held != null) held.onProfiles.remove(listener);
+    }
+
+    /** The account's tie to {@code idGroup} on {@code server}; {@code null} when it has none known. */
+    @androidx.annotation.Nullable
+    public static enumRefActionGroupSuivi tieOf(@NonNull String server, @androidx.annotation.Nullable String idGroup) {
+        if (idGroup == null) return null;
+        final Held held = HELD.get(InstanceKey.server(server));
+        return held == null ? null : held.ties.get(idGroup);
+    }
+
+    /** The account just changed its tie to {@code idGroup} there (it followed, asked, left). */
+    public static void tie(@NonNull String server, @androidx.annotation.Nullable String idGroup,
+                           @androidx.annotation.Nullable enumRefActionGroupSuivi status) {
+        if (idGroup == null) return;
+        if (status == null) held(server).ties.remove(idGroup);
+        else held(server).ties.put(idGroup, status);
+    }
+
+    /** The account's own ties there, as {@code followedBy} gave them (the others' ties are requests to its groups). */
+    static void ties(@NonNull String server, @NonNull String idUser,
+                     @androidx.annotation.Nullable List<modelRequestGroup> requests) {
+        if (requests == null) return;
+        final Map<String, enumRefActionGroupSuivi> mine = new java.util.HashMap<>();
+        for (modelRequestGroup request : requests) {
+            if (request != null && request.getIdGroup() != null && request.getRefActionGroupSuivi() != null
+                    && idUser.equals(request.getIdUserRequest())) {
+                mine.put(request.getIdGroup(), request.getRefActionGroupSuivi());
+            }
+        }
+        final Held held = held(server);
+        held.ties.clear();
+        held.ties.putAll(mine);
+    }
+
+    /** The account's circle rights on {@code server}; {@code null} before that server told them. */
+    @androidx.annotation.Nullable
+    public static modelCircleRights rights(@NonNull String server) {
+        final Held held = HELD.get(InstanceKey.server(server));
+        return held == null ? null : held.rights;
+    }
+
+    /**
+     * Reads, with that server's client, what its rules need (in a call already running there): its reported and
+     * banished accounts (the thirteenth circle's tags) and the account's circle rights there.
+     */
+    @WorkerThread
+    static void learnRules(@NonNull String server, @NonNull clientT7 client, @NonNull String idUser) {
+        final result<List<modelReportedUser>> reported = client.reports().all();
+        if (reported.successful() && reported.value() != null) session(server).reports().replaceAll(reported.value());
+        final result<modelCircleRights> rights = client.server().rights(idUser);
+        if (rights.successful() && rights.value() != null) held(server).rights = rights.value();
     }
 
     /** At logout: nothing of another instance is kept. */

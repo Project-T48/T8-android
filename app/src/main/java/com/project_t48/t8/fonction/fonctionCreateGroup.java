@@ -45,6 +45,10 @@ public final class fonctionCreateGroup {
     /** The creator ticked « Indiquer la ville de création du groupe » (HiF CARTE.md §3.2). */
     private final boolean shareCity;
 
+    /** What the screen does once the group is created (the « Serveurs » screen's host closes). */
+    @Nullable
+    private Runnable whenCreated;
+
     public fonctionCreateGroup(Context context, modelGroup group,
                                @Nullable fonctionDisposeProgressButton disposeProgressButton,
                                @Nullable errorListener errorListener) {
@@ -66,6 +70,12 @@ public final class fonctionCreateGroup {
      */
     public interface errorListener {
         void show(String message);
+    }
+
+    /** Runs {@code then} on the main thread once the group is created. */
+    public fonctionCreateGroup whenCreated(@Nullable Runnable then) {
+        this.whenCreated = then;
+        return this;
     }
 
     /**
@@ -114,6 +124,7 @@ public final class fonctionCreateGroup {
                                 group.getDate(), group, enumRefActionGroupSuivi.suivi,
                                 null, null, 0, null).send();
                         dispose();
+                        if (whenCreated != null) whenCreated.run();
                     }
 
                     @Override

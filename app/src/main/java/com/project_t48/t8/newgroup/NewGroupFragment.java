@@ -58,9 +58,23 @@ import java.util.Set;
 public class NewGroupFragment extends Fragment {
 
     /**
-     * La session de chat du processus : l'avatar de l'aperçu et les droits du cercle du créateur s'y lisent.
+     * The server the group is created on (owner, 2026-11-22): the screen's ({@code ChatServers.EXTRA_SERVER}, set by
+     * the « Serveurs » screen), the main server from the drawer.
      */
-    private final ChatSession session = T8Context.session();
+    @NonNull
+    private com.project_t48.t8.chat.ChatServer server() {
+        return com.project_t48.t8.chat.ChatServers.of(requireContext());
+    }
+
+    /** The chat session of that server: the creator's circle rules are read there. */
+    @NonNull
+    private ChatSession session() {
+        return com.project_t48.t8.chat.ChatServers.session(server());
+    }
+
+    private boolean onMain() {
+        return server().address().isEmpty();
+    }
 
     /**
      * La taille visée, en kilo-octets, du fond déposé.
@@ -112,7 +126,13 @@ public class NewGroupFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        final NewGroupPreview preview = new NewGroupPreview(views.demoNewGroup, requireContext(), session);
+        // the preview shows the account as the main server knows it (its avatar)
+        final NewGroupPreview preview = new NewGroupPreview(views.demoNewGroup, requireContext(), T8Context.session());
+        if (!onMain()) {
+            // the server the group goes to, said above the form
+            views.editNameGroupe.setHint(getString(R.string.servers_new_group_on,
+                    com.project_t48.t8.instances.InstanceIdentityView.title(server().address())));
+        }
         bindFields(preview);
         bindMedia();
         bindValidation();
@@ -138,7 +158,15 @@ public class NewGroupFragment extends Fragment {
      * Le cercle du créateur autorise-t-il les images ? Sans cette règle, ni la galerie ni la caméra ne servent.
      */
     private boolean imageAllowed() {
-        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent());
+        if (!onMain()) {
+            // another instance: its rule is read when the account's profile there is known; otherwise that instance
+            // decides itself when the file arrives
+            final String me = server().idUser();
+            if (me == null || session().users().peek(me) == null) return true;
+            final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session(), me);
+            return rule.infoCircleWs(R.integer.IMAGE, false) && rule.getSizeRule() > 0;
+        }
+        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session(), fonctionUserPreferences.getIdUserCurrent());
         return rule.infoCircleWs(R.integer.IMAGE, false) && rule.getSizeRule() > 0;
     }
 
@@ -152,8 +180,9 @@ public class NewGroupFragment extends Fragment {
     private void bindFields(@NonNull NewGroupPreview preview) {
         GroupTypeSpinner.install(views.spinnerStatus, type -> value_spinner = type);
         // the city of the creation: offered to whoever holds « contenus complexes » where the HiF offers the map
+        // only on the main server: T8 knows whether its map is offered; another instance's is not read here
         final com.projectt48.T6.model.modelCircleRights rights = fonctionUserPreferences.getCircleRights();
-        final boolean cityOffered = rights != null && rights.complexContent()
+        final boolean cityOffered = onMain() && rights != null && rights.complexContent()
                 && com.project_t48.t8.fonction.InstanceContents.mapOffered(requireContext());
         views.shareCity.setVisibility(cityOffered ? View.VISIBLE : View.GONE);
         views.shareCityHelp.setVisibility(cityOffered ? View.VISIBLE : View.GONE);
@@ -239,6 +268,12 @@ public class NewGroupFragment extends Fragment {
             modelGroup group = form.toGroup(id_group, userId, Clock.systemDefaultZone());
             group.setForbiddenContent(forbidden);
 
+            if (!onMain()) {
+                // another instance: its own creator id, its resource server, its stream or HTTP view
+                createElsewhere(screen, group, disposeProgressButton);
+                return;
+            }
+
             // le fond est déposé sur le serveur de ressources : le groupe porte son adresse, pas le chemin
             // local, que les autres appareils ne peuvent pas lire
             final String localBackground = background.path();
@@ -258,8 +293,46 @@ public class NewGroupFragment extends Fragment {
             new fonctionCreateGroup(getContext(), group, disposeProgressButton,
                     message -> fonctionSnackBarService.make(getContext(), message, Snackbar.LENGTH_LONG).show(),
                     screen.shareCity.getVisibility() == View.VISIBLE && screen.shareCity.isChecked())
+                    // opened from the « Serveurs » screen: its host closes once the group exists
+                    .whenCreated(() -> {
+                        final android.app.Activity host = getActivity();
+                        if (host instanceof com.project_t48.t8.identity.activityServerAction) host.finish();
+                    })
                     .send();
         });
+    }
+
+    /**
+     * Creates the group on another instance ({@link com.project_t48.t8.instances.InstanceGroupCreation}); a favourite
+     * shows it in « Suivi » at once, any other instance in its HTTP view.
+     */
+    private void createElsewhere(@NonNull FragmentNewGroupBinding screen, @NonNull modelGroup group,
+                                 @NonNull fonctionDisposeProgressButton progress) {
+        final String address = server().address();
+        final String localBackground = background.path();
+        new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(screen.includeMediaPicker.getRoot(), null, false, false, background, R.color.color_Indigo_Light, false);
+        com.project_t48.t8.instances.InstanceGroupCreation.create(requireContext(), address, group, localBackground,
+                BACKGROUND_MAX_KB, created -> {
+                    progress.Dispose();
+                    if (!isAdded()) return;
+                    if (!created.successful() || created.value() == null) {
+                        final int text = com.project_t48.t8.instances.InstanceGroupCreation.NAME_TAKEN.equals(created.reason())
+                                ? R.string.error_group_exist
+                                : com.project_t48.t8.instances.InstanceGroupCreation.BACKGROUND_FAILED.equals(created.reason())
+                                ? R.string.servers_new_group_background_failed : R.string.error_text_url_server;
+                        fonctionSnackBarService.make(requireContext(), getString(text), Snackbar.LENGTH_LONG).show();
+                        return;
+                    }
+                    com.project_t48.t8.instances.InstanceSessions.tie(address, group.getIdGroup(),
+                            com.projectt48.T6.enums.enumRefActionGroupSuivi.suivi);
+                    // a favourite connects it on its stream and the « Suivi » tab shows it
+                    if (com.project_t48.t8.instances.InstanceStreams.isOpen(address)) {
+                        com.project_t48.t8.instances.FavouriteGroups.joined(address, created.value());
+                    }
+                    fonctionSnackBarService.make(requireContext(), getString(R.string.servers_new_group_done,
+                            com.project_t48.t8.instances.InstanceIdentityView.title(address)), Snackbar.LENGTH_LONG).show();
+                    requireActivity().finish();
+                });
     }
 
     /** The boxes of the form, one per kind of content: ticked means allowed. */

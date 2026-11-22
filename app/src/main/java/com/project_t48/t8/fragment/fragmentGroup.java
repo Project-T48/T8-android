@@ -88,6 +88,66 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
         if (suivi != null) suivi.addInstanceGroups(server, java.util.Collections.singletonList(group));
     };
 
+    /** A group of a favourite left (from its pane or its row): its rows go. */
+    private final java.util.function.BiConsumer<String, String> left = (server, idGroup) -> {
+        final adapterViewPagerGroupSelect pages = adapter;
+        final GroupListAdapter suivi = pages == null ? null : pages.forTag(enumRefKeyCommon.Suivi);
+        if (suivi != null) suivi.removeById(server, idGroup);
+    };
+
+    /**
+     * The favourites' streams, as the main server's stream keeps the tabs live (owner, 2026-11-17: one path for every
+     * server): a group connected there joins « Suivi », a group deleted there leaves every tab, a new group there is
+     * read with its server's lists.
+     */
+    private final com.project_t48.t8.instances.InstanceStreams.Listener favouriteStreams =
+            new com.project_t48.t8.instances.InstanceStreams.Listener() {
+                /** When each favourite's lists were last read again on a change of its stream. */
+                private final java.util.Map<String, Long> reread = new java.util.HashMap<>();
+
+                @Override
+                public void changed(@NonNull String server) {
+                    if (adapter == null) return;
+                    // a stream tells many small changes (a member leaving a group): its lists are read again at most
+                    // every 30 seconds
+                    final String key = com.project_t48.t8.instances.InstanceKey.server(server);
+                    final long now = android.os.SystemClock.elapsedRealtime();
+                    final Long last = reread.get(key);
+                    if (last != null && now - last < 30_000L) return;
+                    reread.put(key, now);
+                    com.project_t48.t8.instances.FavouriteGroups.load(server, fragmentGroup.this::showFavourite);
+                }
+
+                @Override
+                public void message(@NonNull String server, @NonNull com.projectt48.T6.enums.enumWs flag,
+                                    @NonNull com.projectt48.T6.model.modelMessageGroup message) {
+                    // a message changes no tab
+                }
+
+                @Override
+                public void deleted(@NonNull String server, @Nullable String idGroup, @Nullable String idMessage) {
+                    // a message deleted changes no tab
+                }
+
+                @Override
+                public void registered(@NonNull String server, @NonNull java.util.List<modelGroup> groups) {
+                    final adapterViewPagerGroupSelect pages = adapter;
+                    final GroupListAdapter suivi = pages == null ? null : pages.forTag(enumRefKeyCommon.Suivi);
+                    if (suivi != null) suivi.addInstanceGroups(com.project_t48.t8.instances.InstanceKey.server(server), groups);
+                }
+
+                @Override
+                public void groupDeleted(@NonNull String server, @Nullable String idGroup) {
+                    final adapterViewPagerGroupSelect pages = adapter;
+                    if (pages == null || idGroup == null) return;
+                    final String key = com.project_t48.t8.instances.InstanceKey.server(server);
+                    for (enumRefKeyCommon tag : TAB_TAGS) {
+                        final GroupListAdapter list = pages.forTag(tag);
+                        if (list != null) list.removeInstanceGroup(key, idGroup);
+                    }
+                }
+            };
+
     /**
      * On destroy.
      */
@@ -97,6 +157,8 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
         // seulement si l'écouteur est encore le nôtre : le fragment qui nous remplace s'est déjà attaché
         webSocketHiF.detachListenerFragmentGroup(this);
         com.project_t48.t8.instances.FavouriteGroups.unlisten(joined);
+        com.project_t48.t8.instances.FavouriteGroups.unlistenLeft(left);
+        com.project_t48.t8.instances.InstanceStreams.unlisten(favouriteStreams);
     }
 
     /**
@@ -128,6 +190,8 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
         webSocketHiF.attachListenerFragmentGroup(this);
         adapter = new adapterViewPagerGroupSelect(requireActivity(), this, T8Context.session());
         com.project_t48.t8.instances.FavouriteGroups.listen(joined);
+        com.project_t48.t8.instances.FavouriteGroups.listenLeft(left);
+        com.project_t48.t8.instances.InstanceStreams.listen(favouriteStreams);
     }
 
     /**

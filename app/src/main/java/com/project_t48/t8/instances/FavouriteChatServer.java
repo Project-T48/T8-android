@@ -80,6 +80,14 @@ final class FavouriteChatServer implements ChatServer {
         });
     }
 
+    /** That favourite's own rights; the main server's until it told them (read with its groups and at its stream). */
+    @Nullable
+    @Override
+    public com.projectt48.T6.model.modelCircleRights rights() {
+        final com.projectt48.T6.model.modelCircleRights own = InstanceSessions.rights(server);
+        return own != null ? own : com.project_t48.t8.fonction.fonctionUserPreferences.getCircleRights();
+    }
+
     @Override
     public boolean announceGroups(@NonNull List<com.projectt48.T6.model.modelGroup> groups) {
         return InstanceStreams.announce(server, groups);

@@ -48,6 +48,7 @@ public final class FavouriteGroups {
     }
 
     private static final Set<BiConsumer<String, modelGroup>> JOINED = new CopyOnWriteArraySet<>();
+    private static final Set<BiConsumer<String, String>> LEFT = new CopyOnWriteArraySet<>();
 
     private FavouriteGroups() {
     }
@@ -63,6 +64,17 @@ public final class FavouriteGroups {
                 } else {
                     Log.w(TAG, "groups of " + server + " not read: " + read.reason());
                 }
+            }
+        });
+    }
+
+    /** Reads the groups of one favourite again (something changed on its stream); its lists on the main thread. */
+    public static void load(@NonNull String server, @NonNull Consumer<Lists> each) {
+        AppInstances.worker().execute(() -> {
+            final result<Lists> read = AppInstances.callNow(server, (client, idUser) -> read(server, client, idUser));
+            if (read.successful() && read.value() != null) {
+                final Lists lists = read.value();
+                T8Context.getHandler().post(() -> each.accept(lists));
             }
         });
     }
@@ -87,6 +99,9 @@ public final class FavouriteGroups {
             if (request.getIdUserRequest() != null) people.add(request.getIdUserRequest());
         }
         InstanceSessions.learn(server, client, people);
+        // the account's own ties there (a card shows « en attente »), its rights and the reported accounts there
+        if (tiesRead) InstanceSessions.ties(server, idUser, followed.value().requests());
+        InstanceSessions.learnRules(server, client, idUser);
         // a group accepted since the stream opened is connected now, as the main server's are at startup
         if (tiesRead) InstanceStreams.connectFollowed(server, lists.followed());
         return result.success(lists);
@@ -151,8 +166,28 @@ public final class FavouriteGroups {
         JOINED.remove(joined);
     }
 
+    /** Told on the main thread when the account left a group of a favourite (from its pane or its row). */
+    public static void listenLeft(@NonNull BiConsumer<String, String> left) {
+        LEFT.add(left);
+    }
+
+    public static void unlistenLeft(@NonNull BiConsumer<String, String> left) {
+        LEFT.remove(left);
+    }
+
+    /** The account left {@code idGroup} on {@code server}: the tabs forget it, its tie goes. */
+    public static void left(@NonNull String server, @Nullable String idGroup) {
+        if (idGroup == null) return;
+        InstanceSessions.tie(server, idGroup, null);
+        final String key = InstanceKey.server(server);
+        T8Context.getHandler().post(() -> {
+            for (BiConsumer<String, String> listener : LEFT) listener.accept(key, idGroup);
+        });
+    }
+
     /** The account joined {@code group} on {@code server}: its stream connects it, the tabs show it as followed. */
     public static void joined(@NonNull String server, @NonNull modelGroup group) {
+        InstanceSessions.tie(server, group.getIdGroup(), enumRefActionGroupSuivi.suivi);
         InstanceStreams.registerGroups(server);
         final String key = InstanceKey.server(server);
         T8Context.getHandler().post(() -> {

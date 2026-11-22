@@ -231,16 +231,18 @@ public class AlertsFragment extends Fragment implements AlertInbox.Listener {
     private void open(@NonNull InboxAlert alert) {
         final AlertText.EventRef ref = AlertText.event(alert);
         if (ref == null) return;
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
-        final android.content.Context app = requireContext().getApplicationContext();
-        t8Call.run(() -> t8Client.get(app).events().ofGroup(idUser, ref.idGroup()), new t8Call.onResult<>() {
+        // read on the server of the alert, the event screen opened for it (owner, 2026-11-17: one path for every
+        // server), with the account's id there
+        final com.project_t48.t8.chat.ChatServer server = com.project_t48.t8.chat.ChatServers.of(alert.server());
+        server.callAs((client, me) -> client.events().ofGroup(me, ref.idGroup()), new t8Call.onResult<>() {
             @Override
             public void onSuccess(List<modelGroupEvent> events) {
                 if (!isAdded()) return;
                 for (modelGroupEvent event : events) {
                     if (ref.idEvent().equals(event.getIdEvent())) {
-                        startActivity(activityEvent.intent(requireContext(), GSON.toJson(event),
-                                creatorOf(ref.idGroup())));
+                        startActivity(activityEvent.intent(
+                                com.project_t48.t8.chat.ChatServers.context(requireContext(), server),
+                                GSON.toJson(event), creatorOf(alert.server(), ref.idGroup())));
                         return;
                     }
                 }
@@ -257,10 +259,16 @@ public class AlertsFragment extends Fragment implements AlertInbox.Listener {
         });
     }
 
-    /** The creator of a group this phone knows (who may delete its events too); {@code null} otherwise. */
+    /**
+     * The creator of a group this phone knows (who may delete its events too): the main server's kept groups, a
+     * favourite's connected ones; {@code null} otherwise.
+     */
     @Nullable
-    private static String creatorOf(@NonNull String idGroup) {
-        for (modelGroup group : fonctionUserPreferences.getGroupByType(enumRefKeyCommon.All)) {
+    private static String creatorOf(@Nullable String server, @NonNull String idGroup) {
+        final List<modelGroup> known = server == null ? fonctionUserPreferences.getGroupByType(enumRefKeyCommon.All)
+                : com.project_t48.t8.instances.InstanceStreams.groups(server);
+        if (known == null) return null;
+        for (modelGroup group : known) {
             if (idGroup.equals(group.getIdGroup())) return group.getIdUser();
         }
         return null;
@@ -324,18 +332,19 @@ public class AlertsFragment extends Fragment implements AlertInbox.Listener {
             // the members of another instance are not in this phone's directory (another id space): no name looked up
             final AlertText.Line line = AlertText.line(texts, alert, System.currentTimeMillis(),
                     server == null ? AlertsFragment::name : idUser -> instanceName(server, idUser));
+            // the instance by the name it gave itself (its host otherwise), as everywhere else
             holder.title.setText(server == null ? line.title()
-                    : com.project_t48.t8.instances.InstanceChoices.label(server) + " · " + line.title());
+                    : com.project_t48.t8.instances.InstanceIdentityView.title(server) + " · " + line.title());
             holder.detail.setText(line.detail());
             holder.detail.setVisibility(line.detail().isEmpty() ? View.GONE : View.VISIBLE);
             holder.received.setText(AlertText.received(texts, alert));
             holder.fresh.setVisibility(newOnOpen.contains(alert.id()) ? View.VISIBLE : View.GONE);
-            // an event alert opens its event; an alert of another instance opens that instance
-            final boolean opens = server != null || AlertText.event(alert) != null;
+            // an event alert opens its event, on its server; another alert of an instance opens that instance
+            final boolean event = AlertText.event(alert) != null;
+            final boolean opens = server != null || event;
             holder.itemView.setClickable(opens);
-            holder.itemView.setOnClickListener(!opens ? null : server != null
-                    ? v -> startActivity(com.project_t48.t8.instances.activityInstanceContent.intent(requireContext(), server))
-                    : v -> open(alert));
+            holder.itemView.setOnClickListener(!opens ? null : event ? v -> open(alert)
+                    : v -> startActivity(com.project_t48.t8.instances.activityInstanceContent.intent(requireContext(), server)));
         }
     }
 

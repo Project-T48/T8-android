@@ -243,6 +243,12 @@ public final class InstanceStreams {
         return entry.client().stream().send(enumWs.registeredGroupsAndKeysWs, new ArrayList<>(groups), keys.getKeyGroup());
     }
 
+    /** Is that favourite's stream open, its keys received (its groups can be opened, whatever the main server's)? */
+    public static boolean isOpen(@NonNull String server) {
+        final Live live = WANTED.get(InstanceKey.server(server));
+        return live != null && live.keys != null;
+    }
+
     /** Does the account follow {@code idGroup} on that favourite (connected by its stream)? */
     public static boolean follows(@NonNull String server, @Nullable String idGroup) {
         final Live live = WANTED.get(InstanceKey.server(server));
@@ -360,7 +366,13 @@ public final class InstanceStreams {
             });
         }
         if (!com.project_t48.t8.alerts.AlertCatalogue.shown(alert.type()) || !AppAlertInbox.receives(alert.type())) return;
-        InstanceNotice.show(T8Context.getAppContext(), live.server, alert);
+        if (alert.type() == enumAlertType.maintenance) {
+            // the same notification as the main server's, under that instance's name (owner, 2026-11-22)
+            com.project_t48.t8.client.MaintenanceNotice.show(T8Context.getAppContext(), live.server,
+                    alerts.maintenance(alert, keys));
+        } else {
+            InstanceNotice.show(T8Context.getAppContext(), live.server, alert);
+        }
         AppAlertInbox.file(alert, live.server);
     }
 
@@ -398,6 +410,9 @@ public final class InstanceStreams {
                     if (renewal) return;
                     catchUp(live);
                     register(live);
+                    // the account's ephemeral group, when it lives on this favourite (one for the whole account)
+                    com.project_t48.t8.mesh.MeshHost.startFavourite(com.project_t48.t8.T8Context.getAppContext(),
+                            server, entry.client(), entry.link().idUser());
                 });
             }
 
@@ -462,7 +477,10 @@ public final class InstanceStreams {
                     WANTED.remove(server);
                     return;
                 }
-                retry(server);
+                // closed for that server's maintenance: back when it says, within the minute
+                final com.projectt48.T7.api.maintenance doors = entry.client().maintenance();
+                retry(server, doors.active()
+                        ? Math.max(5, Math.min(RETRY_SECONDS, doors.retryAfterSeconds())) : RETRY_SECONDS);
             }
 
             @Override
@@ -531,7 +549,15 @@ public final class InstanceStreams {
         final modelKeyPrivateUser keys = live.keys;
         final AppInstances.Entry entry = AppInstances.existing(live.server);
         if (keys == null || entry == null || keys.getKeyGroup() == null) return;
-        final result<followedGroups> followed = entry.link().call(idUser -> entry.client().groups().followedBy(idUser));
+        final result<followedGroups> followed = entry.link().call(idUser -> {
+            // what that server's rules need, read at each registration: its reported accounts, the account's rights
+            InstanceSessions.learnRules(live.server, entry.client(), idUser);
+            final result<followedGroups> read = entry.client().groups().followedBy(idUser);
+            if (read.successful() && read.value() != null) {
+                InstanceSessions.ties(live.server, idUser, read.value().requests());
+            }
+            return read;
+        });
         if (!followed.successful() || followed.value() == null) return;
         send(live, followed.value().groups());
     }
@@ -591,12 +617,16 @@ public final class InstanceStreams {
 
     /** Opens the stream again after a while, if it is still wanted. */
     private static void retry(@NonNull String server) {
+        retry(server, RETRY_SECONDS);
+    }
+
+    private static void retry(@NonNull String server, long seconds) {
         TIMER.schedule(() -> {
             if (WANTED.remove(server) == null) return;
             AppInstances.worker().execute(() -> {
                 if (device != null && AppInstances.live().contains(server)) open(server);
             });
-        }, RETRY_SECONDS, TimeUnit.SECONDS);
+        }, seconds, TimeUnit.SECONDS);
     }
 
     /** A refusal that another try would not change. */

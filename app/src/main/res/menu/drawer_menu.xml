@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Les neuf entrées du tiroir de l'écran principal, dans l'ordre où elles s'affichent. Les identifiants
+<!-- Les dix entrées du tiroir de l'écran principal, dans l'ordre où elles s'affichent. Les identifiants
      sont ceux que lit DrawerController.Destination. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
 
@@ -38,6 +38,12 @@
             android:id="@+id/drawer_instances"
             android:icon="@drawable/message_friend"
             android:title="@string/item_menu_instances" />
+
+        <!-- « Serveurs »: the main server and every instance, touch one for its actions (owner, 2026-11-22) -->
+        <item
+            android:id="@+id/drawer_servers"
+            android:icon="@drawable/build"
+            android:title="@string/item_menu_servers" />
 
         <item
             android:id="@+id/drawer_settings"

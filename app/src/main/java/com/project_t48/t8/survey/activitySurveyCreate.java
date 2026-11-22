@@ -69,7 +69,7 @@ public class activitySurveyCreate extends activityBase {
             finish();
             return;
         }
-        maxDays = SurveyRules.maxDays(fonctionUserPreferences.getCircleRights());
+        maxDays = SurveyRules.maxDays(server().rights());
 
         final LinearLayout page = SurveyViews.page(this);
         page.addView(SurveyViews.title(this, getString(R.string.survey_new)));
@@ -141,7 +141,7 @@ public class activitySurveyCreate extends activityBase {
 
     /** About what the places cost, from the cost of one that HiF gave; the rule alone when it did not. */
     private void showPlacesCost() {
-        final double cost = com.project_t48.t8.fonction.PointCosts.places(fonctionUserPreferences.getCircleRights(),
+        final double cost = com.project_t48.t8.fonction.PointCosts.places(server().rights(),
                 SurveyRules.placesOf(places.getText()));
         placesCost.setText(cost >= 0
                 ? getString(R.string.survey_create_places_cost, com.project_t48.t8.fonction.PointsText.number(getResources(), cost))

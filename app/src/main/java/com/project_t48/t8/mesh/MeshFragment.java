@@ -105,8 +105,11 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
         if (text != null) state.setText(text);
     }
 
-    /** The server the group will live on: the one this application is connected to (one server per group). */
-    private static String serverName() {
+    /** The server the group lives on: the main server or the favourite it was moved to (one group per account). */
+    private String serverName() {
+        final MeshHost running = MeshHost.get();
+        final String server = running != null ? running.server() : MeshHost.chosen(requireContext());
+        if (!server.isEmpty()) return com.project_t48.t8.instances.InstanceIdentityView.title(server);
         final String url = fonctionUserPreferences.getBaseUrl();
         final String host = Uri.parse(url).getHost();
         return host != null ? host : url;

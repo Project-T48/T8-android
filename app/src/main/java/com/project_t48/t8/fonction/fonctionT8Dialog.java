@@ -830,6 +830,10 @@ public class fonctionT8Dialog extends AppCompatActivity {
 
                         @Override
                         public void onSuccess(String code) {
+                            // a favourite's group: its rows in the tabs go too, wherever it was left from
+                            if (!leaveServer.address().isEmpty()) {
+                                com.project_t48.t8.instances.FavouriteGroups.left(leaveServer.address(), group.getIdGroup());
+                            }
                             if (onLeft != null) onLeft.run();
                             alertDialog.cancel();
                         }

@@ -1029,7 +1029,7 @@
     <string name="map_no_tiles">Ce serveur n\'a pas encore de fond de carte : seuls les points sont montrés.</string>
     <string name="item_menu_mesh">Groupe sans serveur</string>
     <string name="mesh_create_ephemeral">Créer un groupe éphémère</string>
-    <string name="mesh_server">Serveur du groupe : %1$s (celui où vous êtes connecté ; un groupe vit sur un seul serveur)</string>
+    <string name="mesh_server">Serveur du groupe : %1$s (un seul groupe éphémère pour tout le compte ; il vit sur un seul serveur, choisi dans « Serveurs »)</string>
     <string name="mesh_level">Réservé aux membres de mon niveau de loi ou plus</string>
     <string name="mesh_invitations">Invitations</string>
     <string name="mesh_intro">Les membres sont reliés directement entre eux : les messages vont de téléphone à téléphone, HiF ne fait que les mettre en contact et ne garde rien. Par défaut tout passe par le relais de HiF, qui ne voit que des données chiffrées et cache votre adresse IP aux membres.</string>
@@ -1134,8 +1134,8 @@
     <string name="outbox_refused">Un message en attente a été refusé par le serveur et n’a pas été envoyé.</string>
 
     <!-- change of server (owner, 2026-11-16; HiF IDENTITY.md §5.4) -->
-    <string name="setting_move_account">Instances et changement de serveur</string>
-    <string name="setting_move_account_summary">Vos points sur chaque instance, entrer sur une autre instance, ou déplacer votre compte vers un autre serveur HiF</string>
+    <string name="setting_move_account">Serveurs</string>
+    <string name="setting_move_account_summary">Votre serveur principal et chaque instance : groupes, favoris, entrer sur un autre serveur ou en faire votre serveur principal</string>
     <string name="migration_title">Changer de serveur</string>
     <string name="migration_help">Votre compte part sur le serveur choisi, qui devient son serveur principal : votre identité et votre cercle le suivent ; les points restent propres à chaque serveur. T8 porte lui-même les documents d’un serveur à l’autre. Le nouveau serveur vous demande un mot de passe à lui. À la fin, ce serveur-ci ferme vos sessions et T8 vous connecte au nouveau.</string>
     <string name="migration_address_hint">Adresse du nouveau serveur (https://…)</string>
@@ -1178,20 +1178,14 @@
     <string name="migration_refused_incompatible">Ce serveur n’a pas la même version majeure de HiF que le vôtre : votre compte ne peut pas y aller.</string>
     <string name="migration_refused_other">Le changement de serveur a échoué (%1$s).</string>
     <!-- the instances visited, with the account's points on each (owner, 2026-11-16) -->
-    <string name="instances_title">Mes instances</string>
-    <string name="instances_help">Votre compte est le même partout, mais chaque instance garde ses propres points, ses groupes et ses règles. Les points d’une autre instance sont ceux lus à la dernière visite.</string>
     <string name="instances_master">%1$s — serveur principal</string>
     <string name="instances_points_unknown">Points illisibles à la dernière visite.</string>
     <string name="instances_seen">Dernière visite : %1$s</string>
-    <string name="instances_refresh">Actualiser</string>
-    <string name="instances_remove">Retirer</string>
     <string name="instances_refresh_all">Tout actualiser</string>
     <string name="instances_none">Aucune autre instance visitée : entrez sur un autre serveur plus bas.</string>
     <!-- the content of the other instances and the favourites followed in real time (owner, 2026-11-17) -->
-    <string name="instances_open">Ouvrir</string>
     <string name="call_failure_wrong_server">Un autre serveur répond à cette adresse : vérifiez l’adresse du serveur dans les réglages.</string>
     <string name="instances_master_origin">Adresse publique de ce serveur : %1$s (c’est elle qui l’identifie).</string>
-    <string name="instances_favourite">Temps réel (favori)</string>
     <string name="instances_live_count">Connexions en temps réel : %1$d sur %2$d. Les autres instances sont lues à la demande.</string>
     <string name="instances_live_none">Votre cercle ne donne aucune connexion en temps réel : chaque instance est lue à la demande. Elles s’achètent sur votre serveur principal, avec les articles des cercles.</string>
     <string name="instances_live_full">Toutes vos connexions en temps réel sont prises : retirez d’abord un favori.</string>
@@ -1244,6 +1238,35 @@
     <string name="instance_view_key_changed">La clé de ce serveur n’est plus celle lue à la visite : rien ne lui est envoyé. Visitez de nouveau l’instance pour la vérifier.</string>
     <string name="instance_view_not_visited">Cette instance n’est plus dans votre liste : visitez-la d’abord.</string>
     <string name="item_menu_instances">Autres instances</string>
+    <string name="item_menu_servers">Serveurs</string>
+    <string name="servers_title">Serveurs</string>
+    <string name="servers_help">Votre serveur principal et chaque instance visitée. Touchez un serveur pour ses actions. Votre compte est le même partout, mais chaque instance garde ses propres points, ses groupes et ses règles ; les points d’une autre instance sont ceux lus à la dernière visite.</string>
+    <string name="servers_main_server">votre serveur principal</string>
+    <string name="servers_favourite_mark">★ Favori : temps réel</string>
+    <string name="servers_mesh_here">Votre groupe éphémère vit ici.</string>
+    <string name="servers_in_maintenance">En maintenance : T8 réessaie seul.</string>
+    <string name="server_maintenance_of">%1$s : %2$s</string>
+    <string name="servers_action_open">Ouvrir ses contenus</string>
+    <string name="servers_action_group">Créer un groupe</string>
+    <string name="servers_action_ephemeral">Créer un groupe éphémère</string>
+    <string name="servers_action_ephemeral_open">Ouvrir mon groupe éphémère</string>
+    <string name="servers_action_favourite_add">Mettre en favori (temps réel)</string>
+    <string name="servers_action_favourite_remove">Retirer des favoris</string>
+    <string name="servers_action_refresh">Actualiser les points</string>
+    <string name="servers_action_make_main">En faire mon serveur principal</string>
+    <string name="servers_action_delete">Supprimer ce serveur</string>
+    <string name="servers_make_main_confirm">Faire de %1$s votre serveur principal ? Votre compte y part avec votre identité et votre cercle ; les points restent propres à chaque serveur. Il reste à saisir vos mots de passe plus bas.</string>
+    <string name="servers_make_main_yes">Continuer</string>
+    <string name="servers_delete_confirm">Retirer %1$s de vos serveurs ? T8 oublie sa visite et le retire des favoris ; votre compte, vos points et vos groupes restent sur cette instance, et vous pourrez y entrer de nouveau.</string>
+    <string name="servers_delete_yes">Supprimer</string>
+    <string name="servers_mesh_held_here">Votre groupe éphémère vit sur ce serveur : quittez-le ou supprimez-le d’abord.</string>
+    <string name="servers_ephemeral_needs_favourite">Le groupe éphémère passe par le flux du serveur : mettez d’abord ce serveur en favori (temps réel).</string>
+    <string name="servers_ephemeral_elsewhere">Votre groupe éphémère vit sur %1$s : un seul pour tout le compte. Quittez-le ou supprimez-le là-bas avant d’en créer un ici.</string>
+    <string name="servers_ephemeral_open_current">Ouvrir mon groupe</string>
+    <string name="servers_move_other">Vers une autre adresse…</string>
+    <string name="servers_new_group_on">Nom du groupe (sur %1$s)</string>
+    <string name="servers_new_group_done">Groupe créé sur %1$s.</string>
+    <string name="servers_new_group_background_failed">Le fond n’a pas pu être envoyé à ce serveur : le groupe n’est pas créé.</string>
     <!-- entering another server from T8 (HiF IDENTITY.md §5.2; owner, 2026-11-16): a visit, nothing left open -->
     <string name="entry_title">Entrer sur un autre serveur</string>
     <string name="entry_help">Votre compte reste sur ce serveur. T8 demande un ticket à votre serveur principal, entre sur l’autre serveur, lit ce qu’il sait de vous (vos points là-bas, le cercle reçu, votre serveur principal), puis referme : rien ne reste ouvert.</string>

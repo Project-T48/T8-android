@@ -54,7 +54,20 @@ public final class MaintenanceNotice {
         if (notice == null) return;
         final Context app = context.getApplicationContext();
         final long now = System.currentTimeMillis();
-        notify(app, app.getString(R.string.server_maintenance_notice_title), text(app, notice, now));
+        notify(app, TAG, app.getString(R.string.server_maintenance_notice_title), text(app, notice, now));
+    }
+
+    /**
+     * The same for another instance (owner, 2026-11-22: the same notification on every server): its name before the
+     * title, one notification per server.
+     */
+    public static void show(@NonNull Context context, @NonNull String server, @Nullable modelMaintenance notice) {
+        if (notice == null) return;
+        final Context app = context.getApplicationContext();
+        final long now = System.currentTimeMillis();
+        notify(app, TAG + "|" + com.project_t48.t8.instances.InstanceKey.server(server),
+                com.project_t48.t8.instances.InstanceIdentityView.title(server) + " · "
+                        + app.getString(R.string.server_maintenance_notice_title), text(app, notice, now));
     }
 
     @NonNull
@@ -101,7 +114,7 @@ public final class MaintenanceNotice {
     }
 
     @SuppressLint("MissingPermission")
-    private static void notify(@NonNull Context app, @NonNull String title, @NonNull String text) {
+    private static void notify(@NonNull Context app, @NonNull String tag, @NonNull String title, @NonNull String text) {
         final NotificationManagerCompat manager = NotificationManagerCompat.from(app);
         if (!manager.areNotificationsEnabled()) return;
         final NotificationManager system = app.getSystemService(NotificationManager.class);
@@ -117,9 +130,9 @@ public final class MaintenanceNotice {
                 .setAutoCancel(true);
         final Intent open = app.getPackageManager().getLaunchIntentForPackage(app.getPackageName());
         if (open != null) {
-            builder.setContentIntent(PendingIntent.getActivity(app, TAG.hashCode(), open,
+            builder.setContentIntent(PendingIntent.getActivity(app, tag.hashCode(), open,
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         }
-        manager.notify(TAG, ID, builder.build());
+        manager.notify(tag, ID, builder.build());
     }
 }

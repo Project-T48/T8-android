@@ -143,7 +143,9 @@ final class PublicInfoMessageHolder extends PublicInfoHolder {
         } else {
             // a vote costs the voter (HiF APRES-TESTS.md §10): said on the button when HiF gave the cost
             final double cost = com.project_t48.t8.fonction.PointCosts.of(
-                    fonctionUserPreferences.getCircleRights(), com.project_t48.t8.fonction.PointCosts.VOTE);
+                    // the cost on the server of the message (a favourite sets its own circles)
+                    com.project_t48.t8.chat.ChatServers.of(itemView.getContext()).rights(),
+                    com.project_t48.t8.fonction.PointCosts.VOTE);
             if (cost >= 0) {
                 views.voteMessage.setText(itemView.getContext().getString(R.string.vote_enabled_cost,
                         com.project_t48.t8.fonction.PointsText.number(itemView.getContext().getResources(), cost)));

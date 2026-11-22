@@ -99,7 +99,9 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
 
         // une ligne recyclée repart de l'état par défaut : les boutons sont remontrés puis masqués
         // selon le statut du membre
-        final boolean owner = fonctionUserPreferences.getIdUserCurrent().equals(info.getGroup().getIdUser());
+        // the creator as the server of the group knows the account (a favourite gives it an id of its own)
+        final String me = com.project_t48.t8.chat.ChatServers.of(context).idUser();
+        final boolean owner = me != null && me.equals(info.getGroup().getIdUser());
         final boolean canBan = owner && refActionGroupSuivi == enumRefActionGroupSuivi.suivi;
         final boolean canAccept = owner && refActionGroupSuivi == enumRefActionGroupSuivi.request;
         row.setActions(canBan, canAccept,

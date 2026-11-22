@@ -375,6 +375,17 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
         });
     }
 
+    /** The same for a group a favourite's creator deleted: its row and the requests to it, that server's only. */
+    public void removeInstanceGroup(@NonNull String server, @Nullable String idGroup) {
+        activity.runOnUiThread(() -> {
+            final boolean group = model.removeGroup(server, idGroup) >= 0;
+            final boolean requests = model.removeRequestsOfGroup(server, idGroup) > 0;
+            if (!group && !requests) return;
+            publish();
+            refreshReportBanner();
+        });
+    }
+
     /**
      * Retire le groupe qu'un créateur a supprimé : sa ligne, et les demandes d'adhésion qui le visaient.
      * Peut être appelée depuis n'importe quel fil.

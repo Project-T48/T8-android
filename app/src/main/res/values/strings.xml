@@ -131,7 +131,8 @@
 
     <string name="inscription_message">Seuls les champs marqués d\'une * sont obligatoires </string>
     <string name="inscription_identifiant">Votre identifiant (adresse mail) *</string>
-    <string name="inscription_mots_de_passe">Votre mot de passe (8 caractères min) *</string>
+    <string name="inscription_mots_de_passe">Votre mot de passe (16 caractères min., majuscule, minuscule, chiffre, caractère spécial) *</string>
+    <string name="password_rule">Le mot de passe doit faire au moins %1$d caractères, avec une majuscule, une minuscule, un chiffre et un caractère spécial parmi %2$s.</string>
     <string name="inscription_verification_mots_de_passe">La vérification de votre mot de passe *</string>
     <string name="inscription_nom">Votre nom *</string>
     <string name="inscription_photo">Votre photo de profil</string>
@@ -1145,7 +1146,6 @@
     <string name="migration_finish">Terminer le changement</string>
     <string name="migration_login">Se connecter au nouveau serveur</string>
     <string name="migration_missing_password">Tapez votre mot de passe sur ce serveur.</string>
-    <string name="migration_short_password">Le nouveau mot de passe doit faire au moins %1$d caractères.</string>
     <string name="migration_passwords_differ">Les deux nouveaux mots de passe ne sont pas les mêmes.</string>
     <string name="migration_kept">Un changement vers %1$s attend sa dernière étape : l’ancien serveur a déjà laissé partir le compte.</string>
     <string name="migration_done">C’est fait : %1$s est le serveur principal de votre compte. Connectez-vous-y avec le mot de passe choisi.</string>

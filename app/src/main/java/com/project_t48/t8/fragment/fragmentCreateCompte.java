@@ -37,6 +37,7 @@ import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fonction.Motion;
+import com.project_t48.t8.fonction.PasswordRule;
 import com.project_t48.t8.service.serviceLinkAvatar;
 import com.projectt48.T6.model.modelUserExtra;
 import com.projectt48.T7.api.capacity;
@@ -204,10 +205,7 @@ public class fragmentCreateCompte extends Fragment {
 
             if (identifiant_edit.getText().length() != 0
                     && fonctionProtectedUser.isValidEmailAddress(identifiant_edit.getText().toString())
-                    && password_edit.getText().length() != 0
-                    && password_edit.getText().length() >= 8
-                    && verification_edit.getText().length() != 0
-                    && verification_edit.getText().length() >= 8
+                    && PasswordRule.accepts(password_edit.getText())
                     && password_edit.getText().toString().equals(verification_edit.getText().toString())
                     && nom_edit.getText().length() != 0) {
                 final String email = identifiant_edit.getText().toString();
@@ -249,10 +247,13 @@ public class fragmentCreateCompte extends Fragment {
                 if (identifiant_edit.getText().length() == 0) {
                     identifiant_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
                 }
-                if (password_edit.getText().length() == 0 || password_edit.getText().length() < 8) {
+                if (!PasswordRule.accepts(password_edit.getText())) {
+                    // HiF's rule, said before sending: the server's refusal would not say why
+                    fonctionSnackBarService.make(getActivity(), getActivity().getString(R.string.password_rule,
+                            PasswordRule.MIN_LENGTH, PasswordRule.SPECIAL), Snackbar.LENGTH_LONG).show();
                     password_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
                 }
-                if (verification_edit.getText().length() == 0 || verification_edit.getText().length() < 8 || !password_edit.getText().toString().equals(verification_edit.getText().toString())) {
+                if (verification_edit.getText().length() == 0 || !password_edit.getText().toString().equals(verification_edit.getText().toString())) {
                     verification_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
                     password_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
                 }

@@ -23,6 +23,7 @@ import com.project_t48.t8.T8Context;
 import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.client.MainOrigin;
 import com.project_t48.t8.client.sessionLogout;
+import com.project_t48.t8.fonction.PasswordRule;
 import com.project_t48.t8.fonction.PointsText;
 import com.project_t48.t8.fonction.StringSource;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
@@ -53,7 +54,6 @@ import java.util.Map;
 public class activityServers extends activityBase {
 
     /** At least the length the login screen asks for. */
-    private static final int MIN_PASSWORD = 8;
 
     private ScrollView scroll;
     private LinearLayout moveSection;
@@ -529,8 +529,8 @@ public class activityServers extends activityBase {
             show(getString(R.string.migration_missing_password));
             return;
         }
-        if (chosen.length() < MIN_PASSWORD) {
-            show(getString(R.string.migration_short_password, MIN_PASSWORD));
+        if (!PasswordRule.accepts(chosen)) {
+            show(getString(R.string.password_rule, PasswordRule.MIN_LENGTH, PasswordRule.SPECIAL));
             return;
         }
         if (!chosen.equals(confirmation.getText().toString())) {

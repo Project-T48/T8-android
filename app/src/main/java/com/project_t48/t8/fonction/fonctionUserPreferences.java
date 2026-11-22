@@ -985,6 +985,22 @@ public class fonctionUserPreferences {
         return setting != null && setting.isMasterServerPending();
     }
 
+    /** Has this installation chosen a server of its own (master-server screen or settings)? See {@code ServerChoice}. */
+    public static boolean hasChosenServer() {
+        final ModelSetting setting = readSettingCached();
+        return setting != null && com.project_t48.t8.settings.ServerChoice.chosen(setting.getUrlBase(),
+                setting.getCustomServer());
+    }
+
+    /**
+     * Must the master server be asked before any call? A new installation, or nobody signed in without a server of its
+     * own (owner, 2026-11-22). See {@code ServerChoice#mustAskMaster}.
+     */
+    public static boolean mustAskMasterServer() {
+        return com.project_t48.t8.settings.ServerChoice.mustAskMaster(isMasterServerPending(), hasChosenServer(),
+                !getIdUserCurrent().isEmpty());
+    }
+
     /**
      * The user confirmed a master server: it becomes the server of this installation ({@code custom} with its
      * address), with the id of the key it showed.

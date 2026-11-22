@@ -19,6 +19,25 @@ public final class ServerChoice {
     }
 
     /**
+     * Did the installation choose a server of its own (on the master-server screen or in the settings)? A custom one
+     * counts only with an address T7 accepts: otherwise {@link #baseUrl} falls back on the default server of the build.
+     */
+    public static boolean chosen(@Nullable enumUrlBase choice, @Nullable String custom) {
+        if (choice == null) return false;
+        return choice != enumUrlBase.custom || ServerAddress.check(custom).valid();
+    }
+
+    /**
+     * Must T8 ask for the master server before any call (owner, 2026-11-22: nothing may call a server before it is
+     * chosen)? A new installation (the flag set before the introduction), or nobody signed in and no server of its own:
+     * an installation kept from an older T8, or one signed out. A signed-in account without a choice keeps the server
+     * it lives on (HiF APRES-TESTS.md §7: existing installations keep their server).
+     */
+    public static boolean mustAskMaster(boolean pending, boolean chosen, boolean signedIn) {
+        return pending || (!chosen && !signedIn);
+    }
+
+    /**
      * L'adresse de base HTTPS, terminée par une barre oblique.
      *
      * @param choice   le serveur choisi ; {@code null} pour un fichier qui n'en porte pas

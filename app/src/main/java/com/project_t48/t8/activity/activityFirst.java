@@ -114,7 +114,9 @@ public class activityFirst extends activityBase implements fonctionFirstActivity
             finish();
             return true;
         }
-        if (fonctionUserPreferences.isMasterServerPending()) {
+        // no call before a server is chosen (owner, 2026-11-22): a new installation, or nobody signed in on an
+        // installation that never chose one (kept from an older T8, or signed out) would call the default server
+        if (fonctionUserPreferences.mustAskMasterServer()) {
             startActivity(new Intent(this, activityMasterServer.class));
             finish();
             return true;

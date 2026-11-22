@@ -47,6 +47,12 @@ public class activityCreateConnectionCompte extends activityBase
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // no login or registration on a server nobody chose (owner, 2026-11-22): the master server first
+        if (com.project_t48.t8.fonction.fonctionUserPreferences.mustAskMasterServer()) {
+            startActivity(new android.content.Intent(this, activityMasterServer.class));
+            finish();
+            return;
+        }
         setContentView(R.layout.activity_new_user_panel);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
         vpPager = findViewById(R.id.view_pager_connection_create_compte);

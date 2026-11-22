@@ -1,6 +1,7 @@
 package com.project_t48.t8.settings;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import com.project_t48.t8.enumClass.enumUrlBase;
@@ -19,6 +20,27 @@ public class ServerChoiceTest {
             // une adresse saisie ne sert à rien tant que « personnalisé » n'est pas choisi
             assertEquals(server.getValue(), ServerChoice.baseUrl(server, "https://hif.exemple.org/", enumUrlBase.alpha));
         }
+    }
+
+    @Test
+    public void aServerIsChosenOnlyWithAReadableAddressForACustomOne() {
+        assertFalse("nothing chosen: the default server of the build", ServerChoice.chosen(null, null));
+        assertTrue(ServerChoice.chosen(enumUrlBase.alpha, null));
+        assertTrue(ServerChoice.chosen(enumUrlBase.custom, "https://hif.exemple.org/"));
+        assertFalse(ServerChoice.chosen(enumUrlBase.custom, ""));
+        assertFalse(ServerChoice.chosen(enumUrlBase.custom, "http://hif.exemple.org"));
+    }
+
+    @Test
+    public void theMasterServerIsAskedBeforeAnyCallWithoutAServerOfItsOwn() {
+        // a new installation, whatever it holds
+        assertTrue(ServerChoice.mustAskMaster(true, true, true));
+        // kept from an older T8 or signed out, nothing chosen: no call to the default server
+        assertTrue(ServerChoice.mustAskMaster(false, false, false));
+        // a server chosen in the settings
+        assertFalse(ServerChoice.mustAskMaster(false, true, false));
+        // a signed-in account keeps the server it lives on
+        assertFalse(ServerChoice.mustAskMaster(false, false, true));
     }
 
     @Test

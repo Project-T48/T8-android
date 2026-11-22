@@ -6,9 +6,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.InputType;
 import android.util.Log;
-import android.widget.EditText;
+import android.view.WindowManager;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -18,6 +17,7 @@ import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.project_t48.t8.R;
 import com.project_t48.t8.client.RestOrders;
+import com.project_t48.t8.otp.OtpCodeView;
 import com.projectt48.T7.api.restAccounts;
 import com.projectt48.T7.records.loginStep;
 
@@ -26,6 +26,7 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
@@ -78,6 +79,9 @@ public final class RestLoginFlow {
     private final restAccounts rest;
     private final Listener listener;
     private final Handler main = new Handler(Looper.getMainLooper());
+
+    /** The length of a T10 code (TOTP_CODE_LENGTH in T10's UserService): six digits. */
+    public static final int OTP_LENGTH = 6;
 
     private String email;
     private String password;
@@ -154,21 +158,44 @@ public final class RestLoginFlow {
 
     // ---- second facteur ----
 
+    /**
+     * The code of the authenticator app, in the owner's boxes ({@link OtpCodeView}): one digit per box, the
+     * keyboard moves on by itself, a pasted code fills every box. A whole code is sent at once; the button sends
+     * it too, and keeps the box open while the code is not whole.
+     */
     private void askOtp(@NonNull loginStep step) {
-        final EditText code = new EditText(activity);
-        code.setInputType(InputType.TYPE_CLASS_NUMBER);
-        code.setHint(R.string.rest_login_otp_hint);
-        questionDialog = new MaterialAlertDialogBuilder(activity)
+        final OtpCodeView code = new OtpCodeView(activity);
+        code.configure(OTP_LENGTH, 1, false);
+        final int side = Math.round(20 * activity.getResources().getDisplayMetrics().density);
+        code.setPadding(side, side / 2, side, 0);
+
+        final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.rest_login_otp_title)
                 .setMessage(R.string.rest_login_otp_message)
                 .setView(code)
                 .setCancelable(false)
-                .setNegativeButton(R.string.rest_login_cancel, (dialog, which) -> listener.failed("cancelled"))
-                .setPositiveButton(R.string.rest_login_otp_send, (dialog, which) -> {
-                    final String typed = code.getText().toString().trim();
-                    call(() -> rest.verifyOtp(step.pendingId(), typed));
-                })
-                .show();
+                .setNegativeButton(R.string.rest_login_cancel, (shown, which) -> listener.failed("cancelled"))
+                .setPositiveButton(R.string.rest_login_otp_send, null)
+                .create();
+        // the keyboard comes up with the box: the code is all there is to do here
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        }
+        dialog.show();
+        questionDialog = dialog;
+
+        // sent once: the last digit and the button may both ask for it
+        final AtomicBoolean sent = new AtomicBoolean();
+        final Runnable send = () -> {
+            final String typed = code.getValue();
+            if (typed.length() != OTP_LENGTH || !sent.compareAndSet(false, true)) return;
+            dialog.dismiss();
+            if (questionDialog == dialog) questionDialog = null;
+            call(() -> rest.verifyOtp(step.pendingId(), typed));
+        };
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> send.run());
+        code.onComplete(typed -> send.run());
+        code.focus();
     }
 
     // ---- étape de navigateur ----

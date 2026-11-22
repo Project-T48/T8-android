@@ -863,7 +863,6 @@
     <string name="rest_login_cancel">Annuler</string>
     <string name="rest_login_otp_title">Code de vérification</string>
     <string name="rest_login_otp_message">Saisissez le code de votre application d\'authentification.</string>
-    <string name="rest_login_otp_hint">123456</string>
     <string name="rest_login_otp_send">Valider</string>
     <string name="rest_login_browser_title">Une étape dans le navigateur</string>
     <string name="rest_login_browser_message">Votre compte demande une étape que seul un navigateur sait faire. Ouvrez la page puis saisissez ce code :\n\n%1$s\n\n%2$s\n\nLa connexion reprendra ici toute seule.</string>

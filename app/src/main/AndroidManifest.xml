@@ -88,6 +88,11 @@
         <activity
             android:name=".identity.activityServers"
             android:exported="false" />
+        <!-- the emergency migration and the old master's choices (HiF IDENTITY.md 5.7, owner 2026-11-22) -->
+        <activity
+            android:name=".identity.activityEmergency"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <!-- one action of « Serveurs » on one server: a group or the ephemeral group -->
         <activity
             android:name=".identity.activityServerAction"

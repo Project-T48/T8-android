@@ -150,7 +150,23 @@ public enum enumRefKeyCommon {
      * The identity each HiF gives itself on its card, by canonical address ({@code instances.InstanceProfiles}, HiF
      * beta-61): public data, kept through a logout.
      */
-    instanceProfiles(Scope.DEVICE);
+    instanceProfiles(Scope.DEVICE),
+    /**
+     * What the master gave of the identity at the last login by password ({@code identity.KeptIdentity}, HiF
+     * IDENTITY.md §5.7): the chain, the card and the copy of the account, for an emergency migration. Account data:
+     * encrypted, erased at logout.
+     */
+    identityKept(Scope.SECRET),
+    /**
+     * The seed of the device key this installation registers in the card ({@code identity.IdentityDevice}): it signs
+     * the consent to an emergency migration. Secret, erased at logout.
+     */
+    identityDevice(Scope.SECRET),
+    /**
+     * The old master an emergency replaced ({@code identity.FormerFlow}): its address, to offer the return, the final
+     * copy or the deletion when it answers again. Must outlive the logout that follows the emergency: device data.
+     */
+    identityFormer(Scope.DEVICE);
 
     /**
      * À quoi appartient ce qu'un fichier contient : c'est ce qui décide s'il survit à une déconnexion.

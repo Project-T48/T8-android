@@ -95,7 +95,9 @@ public class AccountDataTest {
                 // the favourite instances, followed in real time (T8 beta62)
                 enumRefKeyCommon.instanceFavourites,
                 // the texts other instances have not recorded yet (T8 beta66)
-                enumRefKeyCommon.instanceOutbox), erased);
+                enumRefKeyCommon.instanceOutbox,
+                // the identity kept for an emergency and the seed of the device key (T8 beta75)
+                enumRefKeyCommon.identityKept, enumRefKeyCommon.identityDevice), erased);
         assertEquals(set(enumRefKeyCommon.news, enumRefKeyCommon.Circle, enumRefKeyCommon.setting,
                 enumRefKeyCommon.idUniqueGenerate, enumRefKeyCommon.versionNewModule,
                 enumRefKeyCommon.idUniqueGenerateToFile, enumRefKeyCommon.versionActualModule,
@@ -104,7 +106,9 @@ public class AccountDataTest {
                 // the public address of the main server, read on its card: device data (T8 beta65)
                 enumRefKeyCommon.mainOrigin,
                 // the identities the HiF gave on their cards: public, device data (T8 beta68)
-                enumRefKeyCommon.instanceProfiles), kept);
+                enumRefKeyCommon.instanceProfiles,
+                // the old master an emergency replaced must outlive the logout that follows it (T8 beta75)
+                enumRefKeyCommon.identityFormer), kept);
     }
 
     @Test
@@ -113,8 +117,10 @@ public class AccountDataTest {
         // the offline send queue holds messages of the account (T8 beta55)
         // the Alerts section holds the account's alerts (T8 beta57)
         // the send queues of the other instances hold messages of the account too (T8 beta66)
+        // the identity kept for an emergency and the seed of the device key (T8 beta75)
         assertEquals(Arrays.asList(enumRefKeyCommon.wsCommon, enumRefKeyCommon.wsPrivate, enumRefKeyCommon.outbox,
-                enumRefKeyCommon.alertInbox, enumRefKeyCommon.instanceOutbox), enumRefKeyCommon.keysOf(Scope.SECRET));
+                enumRefKeyCommon.alertInbox, enumRefKeyCommon.instanceOutbox, enumRefKeyCommon.identityKept,
+                enumRefKeyCommon.identityDevice), enumRefKeyCommon.keysOf(Scope.SECRET));
     }
 
     @Test

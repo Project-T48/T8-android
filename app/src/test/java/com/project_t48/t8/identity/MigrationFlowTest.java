@@ -27,6 +27,7 @@ public class MigrationFlowTest {
     private String failAt;
     private String failReason;
     private String newServerAsked;
+    private String otpSent;
     private MigrationFlow flow;
 
     @Before
@@ -40,9 +41,10 @@ public class MigrationFlowTest {
             }
 
             @Override
-            public result<migrationExport> leave(List<String> token, String password) {
+            public result<migrationExport> leave(List<String> token, String password, @Nullable String otp) {
                 assertEquals(List.of("to.k.en"), token);
                 assertEquals("ancien12", password);
+                otpSent = otp;
                 return answer("A:token", new migrationExport(List.of("ex.p.ort"), "K7Q2M9XA"));
             }
 
@@ -50,6 +52,12 @@ public class MigrationFlowTest {
             public result<List<String>> depart(List<String> receipt) {
                 assertEquals(List.of("re.ce.ipt"), receipt);
                 return answer("A:receipt", List.of("mo.v.e"));
+            }
+
+            @Override
+            public result<List<String>> departed(List<String> receipt) {
+                assertEquals(List.of("re.ce.ipt"), receipt);
+                return answer("A:moved", List.of("mo.v.e"));
             }
         };
         flow = new MigrationFlow(old, url -> {
@@ -124,6 +132,22 @@ public class MigrationFlowTest {
         assertEquals(Arrays.asList("IDENTITY", "TOKEN", "EXPORT", "RECEIPT", "MOVE", "COMPLETE", "done https://b.hif.test/"), seen);
         assertEquals("https://b.hif.test/", newServerAsked);
         assertNull(kept);
+    }
+
+    @Test
+    public void theSecondFactorCodeGoesToTheOldMaster() {
+        flow.run("https://b.hif.test/", "ancien12", "123456", "nouveau12", progress);
+        assertEquals("123456", otpSent);
+        assertEquals("done https://b.hif.test/", seen.get(seen.size() - 1));
+    }
+
+    @Test
+    public void aMoveWhoseAnswerWasLostIsAskedAgainWithTheReceipt() {
+        failAt = "A:receipt";
+        failReason = "network";
+        flow.run("https://b.hif.test/", "ancien12", "nouveau12", progress);
+        assertEquals(Arrays.asList("A:identity", "B:identity", "A:token", "B:export", "A:receipt", "A:moved", "B:move"), calls);
+        assertEquals("done https://b.hif.test/", seen.get(seen.size() - 1));
     }
 
     @Test

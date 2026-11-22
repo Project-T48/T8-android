@@ -48,9 +48,9 @@ public final class AppMigration {
     }
 
     /** Runs the migration to {@code server}; {@code progress} is called on the main thread. */
-    public static void start(@NonNull String server, @NonNull String password, @NonNull String newPassword,
-                             @NonNull MigrationFlow.Progress progress) {
-        WORKER.execute(() -> flow().run(server, password, newPassword, onMain(progress)));
+    public static void start(@NonNull String server, @NonNull String password, @Nullable String otp,
+                             @NonNull String newPassword, @NonNull MigrationFlow.Progress progress) {
+        WORKER.execute(() -> flow().run(server, password, otp, newPassword, onMain(progress)));
     }
 
     /**
@@ -131,6 +131,229 @@ public final class AppMigration {
             if (shown != null) fonctionUserPreferences.setPoints(shown.floatValue());
             T8Context.getHandler().post(() -> answer.accept(shown));
         });
+    }
+
+    // ------------------------------------------------------------------ the device key and the emergency (§5.7)
+
+    /**
+     * After each login by password: what the master gives of the identity is kept (for an emergency), and the device
+     * key of this installation registered in its card with the password just typed. Off the main thread; a failure is
+     * only logged (the next login tries again). The master answering {@code frozen} opens the screen of the old
+     * master; {@code arriving} signs out (the account is not on this server yet).
+     */
+    public static void afterLogin(@NonNull String password) {
+        WORKER.execute(() -> keepAndRegister(password));
+    }
+
+    @androidx.annotation.WorkerThread
+    private static void keepAndRegister(@NonNull String password) {
+        final Context app = T8Context.getAppContext();
+        try {
+            final identity calls = t8Client.get(app).identity();
+            final com.projectt48.T7.part.meshDocument.key device = IdentityDevice.key();
+            final result<identityHeld> held = calls.held(device);
+            if (!held.successful() || held.value() == null) {
+                if (identity.FROZEN.equals(held.reason())) {
+                    T8Context.getHandler().post(() -> app.startActivity(activityEmergency.intent(app, true)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)));
+                } else if (identity.ARRIVING.equals(held.reason())) {
+                    T8Context.getHandler().post(() -> {
+                        sessionLogout.run(app);
+                        android.widget.Toast.makeText(app, com.project_t48.t8.R.string.login_error_arriving,
+                                android.widget.Toast.LENGTH_LONG).show();
+                    });
+                }
+                return;
+            }
+            final String master = com.project_t48.t8.client.MainOrigin.address();
+            fonctionUserPreferences.setIdentityKept(new KeptIdentity(held.value(), master));
+            final String origin = identity.cardOrigin(held.value().card());
+            if (origin == null) return;
+            final result<Boolean> registered = calls.registerDevice(held.value().id(), origin,
+                    fonctionUserPreferences.getIdGenerate(), device, password);
+            if (!registered.successful()) {
+                android.util.Log.w("AppMigration", "appareil non inscrit dans la fiche : " + registered.reason());
+                return;
+            }
+            // the card that lists this device, the one an emergency rests on
+            final result<identityHeld> again = calls.held(device);
+            if (again.successful() && again.value() != null) {
+                fonctionUserPreferences.setIdentityKept(new KeptIdentity(again.value(), master));
+            }
+        } catch (RuntimeException failure) {
+            android.util.Log.w("AppMigration", "documents d'identité : " + failure);
+        }
+    }
+
+    /** Is an emergency possible from this phone? Given on the main thread. */
+    public static void emergencyPossible(@NonNull java.util.function.Consumer<Boolean> answer) {
+        WORKER.execute(() -> {
+            final boolean possible = emergencyFlow().possible();
+            T8Context.getHandler().post(() -> answer.accept(possible));
+        });
+    }
+
+    /** The old master an emergency replaced, {@code null} for none; given on the main thread. */
+    public static void former(@NonNull java.util.function.Consumer<String> answer) {
+        WORKER.execute(() -> {
+            final String former = fonctionUserPreferences.getIdentityFormer();
+            T8Context.getHandler().post(() -> answer.accept(former));
+        });
+    }
+
+    /**
+     * The emergency migration to {@code server}; {@code progress} on the main thread. Done, this phone signs out and
+     * calls the new master, as after a change of server.
+     */
+    public static void emergency(@NonNull String server, @NonNull String email, @NonNull String password, @Nullable String name,
+                                 @NonNull EmergencyFlow.Progress progress) {
+        WORKER.execute(() -> emergencyFlow().run(server, email, password, name, new EmergencyFlow.Progress() {
+            @Override
+            public void step(@NonNull EmergencyFlow.Step step) {
+                T8Context.getHandler().post(() -> progress.step(step));
+            }
+
+            @Override
+            public void failed(@NonNull EmergencyFlow.Step step, @Nullable String reason) {
+                T8Context.getHandler().post(() -> progress.failed(step, reason));
+            }
+
+            @Override
+            public void done(@NonNull String server) {
+                T8Context.getHandler().post(() -> {
+                    arrived(T8Context.getAppContext(), server);
+                    progress.done(server);
+                });
+            }
+        }));
+    }
+
+    /**
+     * The choice on the old master {@code former}; {@code progress} on the main thread. A return makes it this phone's
+     * server again (sign out first); after the final copy or the deletion it is forgotten.
+     */
+    public static void former(@NonNull String former, @NonNull FormerFlow.Choice choice, @NonNull String email,
+                              @NonNull String password, @Nullable String otp, @NonNull FormerFlow.Progress progress) {
+        WORKER.execute(() -> new FormerFlow(new FormerFlow.Current() {
+            @Nullable
+            @Override
+            public KeptIdentity kept() {
+                return fonctionUserPreferences.getIdentityKept();
+            }
+
+            @Override
+            public result<List<String>> takeCopy(List<String> copy) {
+                return t8Client.get(T8Context.getAppContext()).identity().takeCopy(copy);
+            }
+        }, AppMigration::oldMaster).run(former, choice, email, password, otp, new FormerFlow.Progress() {
+            @Override
+            public void step(@NonNull FormerFlow.Step step) {
+                T8Context.getHandler().post(() -> progress.step(step));
+            }
+
+            @Override
+            public void failed(@NonNull FormerFlow.Step step, @Nullable String reason) {
+                // nothing left to choose on a former master that is no more than a secondary: forgotten
+                if (FormerFlow.SECONDARY.equals(reason)) fonctionUserPreferences.setIdentityFormer(null);
+                T8Context.getHandler().post(() -> progress.failed(step, reason));
+            }
+
+            @Override
+            public void done(@NonNull FormerFlow.Choice choice, @NonNull String server) {
+                fonctionUserPreferences.setIdentityFormer(null);
+                T8Context.getHandler().post(() -> {
+                    if (choice == FormerFlow.Choice.RETURN) arrived(T8Context.getAppContext(), server);
+                    progress.done(choice, server);
+                });
+            }
+        }));
+    }
+
+    @NonNull
+    private static EmergencyFlow emergencyFlow() {
+        return new EmergencyFlow(new EmergencyFlow.Store() {
+            @Nullable
+            @Override
+            public KeptIdentity kept() {
+                return fonctionUserPreferences.getIdentityKept();
+            }
+
+            @NonNull
+            @Override
+            public com.projectt48.T7.part.meshDocument.key device() {
+                return IdentityDevice.key();
+            }
+
+            @Override
+            public void former(@NonNull String server) {
+                fonctionUserPreferences.setIdentityFormer(server);
+            }
+        }, url -> {
+            final clientT7 client = new clientT7(url, new MemorySession(), new httpCallOkHttp(), new wsConnectionOkHttp());
+            client.obsolete().clientVersion(BuildConfig.VERSION_CODE);
+            final identity calls = client.identity();
+            return new EmergencyFlow.NewServer() {
+                @Override
+                public result<com.projectt48.T7.records.emergencyOffer> offer(List<String> kept) {
+                    return calls.emergencyOffer(kept);
+                }
+
+                @Override
+                public result<List<String>> emergency(List<String> kept, com.projectt48.T7.records.emergencyOffer offer,
+                                                      com.projectt48.T7.part.meshDocument.key device, @Nullable String copy,
+                                                      String email, String password, @Nullable String name) {
+                    return calls.emergency(kept, offer, device, copy, email, password, name);
+                }
+            };
+        });
+    }
+
+    /** The old master, through a session of its own in memory, revoked at the end. */
+    @NonNull
+    private static FormerFlow.Former oldMaster(@NonNull String url) {
+        final MemorySession memory = new MemorySession();
+        final clientT7 client = new clientT7(url, memory, new httpCallOkHttp(), new wsConnectionOkHttp());
+        client.obsolete().clientVersion(BuildConfig.VERSION_CODE);
+        final identity calls = client.identity();
+        return new FormerFlow.Former() {
+            @Override
+            public result<Boolean> login(String email, String password) {
+                final result<?> login = client.accounts().login(email, password);
+                return login.successful() ? result.success(Boolean.TRUE) : result.failure(login.reason());
+            }
+
+            @Override
+            public result<com.projectt48.T7.records.formerState> freeze(List<String> file) {
+                return calls.freeze(file);
+            }
+
+            @Override
+            public result<List<String>> returnHere(String password, @Nullable String otp) {
+                return calls.returnHere(password, otp);
+            }
+
+            @Override
+            public result<List<String>> finalCopy() {
+                return calls.finalCopy();
+            }
+
+            @Override
+            public result<Boolean> finalReceipt(List<String> receipt) {
+                return calls.finalReceipt(receipt);
+            }
+
+            @Override
+            public result<Boolean> deleteHere(String password, @Nullable String otp) {
+                return calls.deleteHere(password, otp);
+            }
+
+            @Override
+            public void close() {
+                final String token = memory.sessionToken();
+                memory.sessionToken(null);
+                if (token != null) client.accounts().revoke(token, null);
+            }
+        };
     }
 
     @NonNull
@@ -363,13 +586,18 @@ public final class AppMigration {
         }
 
         @Override
-        public result<migrationExport> leave(List<String> token, String password) {
-            return calls().leave(token, password);
+        public result<migrationExport> leave(List<String> token, String password, @Nullable String otp) {
+            return calls().leave(token, password, otp);
         }
 
         @Override
         public result<List<String>> depart(List<String> receipt) {
             return calls().depart(receipt);
+        }
+
+        @Override
+        public result<List<String>> departed(List<String> receipt) {
+            return calls().departed(receipt);
         }
     }
 }

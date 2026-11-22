@@ -337,7 +337,7 @@ public class fragmentCreateCompte extends Fragment {
      * rattacher au compte. Un échec ne bloque pas l'inscription : le compte existe, seule la photo manque.
      */
     private void deposerPhoto(Context application, String email, String motDePasse, String photo) {
-        final t8Call.onResult<modelUserExtra> afterLogin = photoAfterLogin(application, photo);
+        final t8Call.onResult<modelUserExtra> afterLogin = photoAfterLogin(application, photo, motDePasse);
         final Activity activity = getActivity();
         if (RestLoginFlow.ENABLED && activity != null) {
             // la première connexion d'un compte neuf passe par T10-rest : clés de secours et autres ordres se font
@@ -364,12 +364,14 @@ public class fragmentCreateCompte extends Fragment {
     }
 
     /** Le dépôt de la photo de profil, une fois la session ouverte ; l'application s'ouvre dans tous les cas. */
-    private t8Call.onResult<modelUserExtra> photoAfterLogin(Context application, String photo) {
+    private t8Call.onResult<modelUserExtra> photoAfterLogin(Context application, String photo, String motDePasse) {
         return
                 new t8Call.onResult<modelUserExtra>() {
 
                     @Override
                     public void onSuccess(modelUserExtra user) {
+                        // the identity kept for an emergency and this device's key registered in the card (§5.7)
+                        com.project_t48.t8.identity.AppMigration.afterLogin(motDePasse);
                         final String idUser = user.getIdUser();
                         if (idUser == null || idUser.isEmpty()) {
                             Log.w("fragmentCreateCompte", "photo de profil non déposée : compte sans identifiant");

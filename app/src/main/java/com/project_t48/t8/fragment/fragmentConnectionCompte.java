@@ -100,6 +100,8 @@ public class fragmentConnectionCompte extends Fragment {
             case "pendingExpired" -> R.string.login_error_pending_expired;
             case "keysNotNoted" -> R.string.login_error_keys_not_noted;
             case "cancelled" -> R.string.login_error_cancelled;
+            // the account is still arriving from another server (HiF IDENTITY.md §5.4): not here yet
+            case "arriving" -> R.string.login_error_arriving;
             default -> R.string.connect_error_user;
         };
     }
@@ -122,7 +124,8 @@ public class fragmentConnectionCompte extends Fragment {
             @Override
             public void opened() {
                 // la session de T10 est ouverte et rangée : le profil T8 se lit chez HiF avec son jeton
-                t8Call.run(() -> t8Client.get(T8Context.getAppContext()).accounts().profile(), afterLogin(disposeProgressButton));
+                t8Call.run(() -> t8Client.get(T8Context.getAppContext()).accounts().profile(),
+                        afterLogin(disposeProgressButton, motDePasse));
             }
 
             @Override
@@ -151,7 +154,8 @@ public class fragmentConnectionCompte extends Fragment {
     /**
      * Ce qui suit une connexion réussie, par mot de passe comme par T10-rest : le profil T8 rangé, puis l'application.
      */
-    private t8Call.onResult<modelUserExtra> afterLogin(@NonNull fonctionDisposeProgressButton disposeProgressButton) {
+    private t8Call.onResult<modelUserExtra> afterLogin(@NonNull fonctionDisposeProgressButton disposeProgressButton,
+                                                       @NonNull String motDePasse) {
         return new t8Call.onResult<modelUserExtra>() {
 
             @Override
@@ -173,6 +177,8 @@ public class fragmentConnectionCompte extends Fragment {
                 // l'ancien flux a pu y écrire après la déconnexion
                 T8Context.session().clear();
                 fonctionUserPreferences.setIdUserCurrent(user.getIdUser());
+                // the identity kept for an emergency and this device's key registered in the card (§5.7)
+                com.project_t48.t8.identity.AppMigration.afterLogin(motDePasse);
 
                 // la session est ouverte et le profil rangé même si l'écran est parti entre-temps (écran tourné,
                 // application quittée) : l'application s'ouvre alors depuis le contexte de l'application
@@ -210,7 +216,7 @@ public class fragmentConnectionCompte extends Fragment {
                 // hache, avec sel et coût. L'empreinte SHA-512 que le client calculait traversait
                 // la politique de mot de passe sans la respecter.
                 t8Call.run(() -> t8Client.get(getActivity()).accounts().login(email, motDePasse),
-                        afterLogin(disposeProgressButton));
+                        afterLogin(disposeProgressButton, motDePasse));
             } else {
                 if (identifiant_edit.getText().length() == 0) {
                     identifiant_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));

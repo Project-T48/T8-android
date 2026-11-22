@@ -36,9 +36,16 @@ public final class MigrationFlow {
     public interface OldMaster {
         result<List<String>> leaveIdentity();
 
-        result<migrationExport> leave(List<String> token, String password);
+        /** @param otp the six-digit code of an account with a second factor, {@code null} without one */
+        result<migrationExport> leave(List<String> token, String password, @Nullable String otp);
 
         result<List<String>> depart(List<String> receipt);
+
+        /**
+         * Step 5 asked again without a session (HiF IDENTITY.md §5.7): once it signed the move the old master erased
+         * the account, so when its answer was lost on the way the same receipt gives the same move.
+         */
+        result<List<String>> departed(List<String> receipt);
     }
 
     /** The new server, without session. */
@@ -95,6 +102,13 @@ public final class MigrationFlow {
     @WorkerThread
     public void run(@NonNull String newServer, @NonNull String password, @NonNull String newPassword,
                     @NonNull Progress progress) {
+        run(newServer, password, null, newPassword, progress);
+    }
+
+    /** The same, with the second-factor code of an account that has one (asked again by HiF at step 3). */
+    @WorkerThread
+    public void run(@NonNull String newServer, @NonNull String password, @Nullable String otp, @NonNull String newPassword,
+                    @NonNull Progress progress) {
         final PendingMove kept = pending();
         if (kept != null) {
             finish(kept, progress);
@@ -115,7 +129,7 @@ public final class MigrationFlow {
             return;
         }
         progress.step(Step.EXPORT);
-        final result<migrationExport> export = oldMaster.leave(token.value(), password);
+        final result<migrationExport> export = oldMaster.leave(token.value(), password, otp);
         if (!succeeded(export)) {
             progress.failed(Step.EXPORT, export.reason());
             return;
@@ -127,10 +141,16 @@ public final class MigrationFlow {
             return;
         }
         progress.step(Step.MOVE);
-        final result<List<String>> move = oldMaster.depart(receipt.value());
+        result<List<String>> move = oldMaster.depart(receipt.value());
         if (!succeeded(move)) {
-            progress.failed(Step.MOVE, move.reason());
-            return;
+            // the move may well be signed and its answer lost: the old master erased the account, the receipt asks
+            final result<List<String>> again = oldMaster.departed(receipt.value());
+            if (succeeded(again)) {
+                move = again;
+            } else {
+                progress.failed(Step.MOVE, move.reason());
+                return;
+            }
         }
         final PendingMove signed = new PendingMove(newServer, move.value());
         // the old master let go: the move is kept before the new server is asked to take it

@@ -526,6 +526,41 @@ public class fonctionUserPreferences {
         writeObjectFormatJSON(enumRefKeyCommon.mainOrigin, read, false);
     }
 
+    /** What the master gave of the identity at the last login by password; {@code null} without a file. */
+    @androidx.annotation.Nullable
+    public static com.project_t48.t8.identity.KeptIdentity getIdentityKept() {
+        return (com.project_t48.t8.identity.KeptIdentity) readObjectFromModel(enumRefKeyCommon.identityKept,
+                new TypeToken<com.project_t48.t8.identity.KeptIdentity>() {
+                }.getType());
+    }
+
+    /** Keeps it, encrypted, or forgets it ({@code null}). */
+    public static void setIdentityKept(@androidx.annotation.Nullable com.project_t48.t8.identity.KeptIdentity kept) {
+        writeObjectFormatJSON(enumRefKeyCommon.identityKept, kept, true);
+    }
+
+    /** The seed of the identity's device key, base64url; {@code null} without one. */
+    @androidx.annotation.Nullable
+    public static String getIdentityDevice() {
+        return (String) readObjectFromModel(enumRefKeyCommon.identityDevice, new TypeToken<String>() {
+        }.getType());
+    }
+
+    public static void setIdentityDevice(@androidx.annotation.Nullable String seed) {
+        writeObjectFormatJSON(enumRefKeyCommon.identityDevice, seed, true);
+    }
+
+    /** The old master an emergency replaced, its address; {@code null} without one. */
+    @androidx.annotation.Nullable
+    public static String getIdentityFormer() {
+        return (String) readObjectFromModel(enumRefKeyCommon.identityFormer, new TypeToken<String>() {
+        }.getType());
+    }
+
+    public static void setIdentityFormer(@androidx.annotation.Nullable String server) {
+        writeObjectFormatJSON(enumRefKeyCommon.identityFormer, server, true);
+    }
+
     /** Keeps the move, or forgets it ({@code null}: the file then reads as no move). */
     public static void setIdentityMove(@androidx.annotation.Nullable com.project_t48.t8.identity.PendingMove move) {
         writeObjectFormatJSON(enumRefKeyCommon.identityMove, move, true);

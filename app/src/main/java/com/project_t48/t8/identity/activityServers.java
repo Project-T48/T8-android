@@ -60,6 +60,8 @@ public class activityServers extends activityBase {
     private Button moveOther;
     private EditText address;
     private EditText password;
+    /** The six-digit code of an account with a second factor, asked by the old server at the leave step. */
+    private EditText otp;
     private EditText newPassword;
     private EditText confirmation;
     private LinearLayout form;
@@ -128,10 +130,12 @@ public class activityServers extends activityBase {
         form.setVisibility(View.GONE);
         address = field(R.string.migration_address_hint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         password = field(R.string.migration_password_hint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        otp = field(R.string.migration_otp_hint, InputType.TYPE_CLASS_NUMBER);
         newPassword = field(R.string.migration_new_password_hint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         confirmation = field(R.string.migration_confirmation_hint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         form.addView(address, SurveyViews.wide(this, 12));
         form.addView(password, SurveyViews.wide(this, 12));
+        form.addView(otp, SurveyViews.wide(this, 12));
         form.addView(newPassword, SurveyViews.wide(this, 12));
         form.addView(confirmation, SurveyViews.wide(this, 8));
         final Button start = SurveyViews.button(this, R.string.migration_start);
@@ -153,6 +157,13 @@ public class activityServers extends activityBase {
         login.setOnClickListener(view -> sessionLogout.returnToLogin(this));
         moveSection.addView(login, SurveyViews.wide(this, 8));
         page.addView(moveSection, SurveyViews.wide(this, 8));
+
+        // the main server no longer answers: the emergency migration, and the old master's choices later (§5.7)
+        final Button emergency = SurveyViews.quietButton(this, R.string.servers_emergency);
+        emergency.setOnClickListener(view -> {
+            if (!running && !arrived) startActivity(activityEmergency.intent(this, false));
+        });
+        page.addView(emergency, SurveyViews.wide(this, 20));
 
         // once arrived, this phone is signed out of the old server: going back leads to the login, nowhere else
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -540,9 +551,11 @@ public class activityServers extends activityBase {
         running = true;
         form.setVisibility(View.GONE);
         entry.setVisibility(View.GONE);
-        AppMigration.start(target.url(), current, chosen, progress());
+        final String code = otp.getText().toString().strip();
+        AppMigration.start(target.url(), current, code.isEmpty() ? null : code, chosen, progress());
         // the passwords leave the screen: they are in the flow's hands only
         password.setText("");
+        otp.setText("");
         newPassword.setText("");
         confirmation.setText("");
     }

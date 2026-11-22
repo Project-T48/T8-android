@@ -83,6 +83,14 @@ public final class MigrationText {
                         : texts.string(R.string.migration_refused_restart);
             case "identity":
                 return texts.string(R.string.migration_refused_identity);
+            case "otp":
+                return texts.string(R.string.migration_refused_otp);
+            case "otpCode":
+                return texts.string(R.string.migration_refused_otp_code);
+            case "frozen":
+                return texts.string(R.string.migration_refused_frozen);
+            case "arriving":
+                return texts.string(R.string.login_error_arriving);
             default:
                 return texts.string(R.string.migration_refused_other, reason);
         }

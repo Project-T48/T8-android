@@ -1,0 +1,315 @@
+package com.project_t48.t8.identity;
+
+import android.content.Context;
+import android.content.Intent;
+import android.os.Bundle;
+import android.text.InputType;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+
+import com.project_t48.t8.R;
+import com.project_t48.t8.activity.activityBase;
+import com.project_t48.t8.client.sessionLogout;
+import com.project_t48.t8.fonction.PasswordRule;
+import com.project_t48.t8.fonction.StringSource;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.settings.ServerAddress;
+import com.project_t48.t8.settings.ServerProblemText;
+import com.project_t48.t8.survey.SurveyViews;
+
+/**
+ * The main server no longer answers, or an emergency replaced it (HiF IDENTITY.md §5.7; owner, 2026-11-22): the
+ * emergency migration to another server, then the choices on the old master once it answers again (return, final
+ * copy, deletion).
+ */
+public class activityEmergency extends activityBase {
+
+    private static final String FROZEN = "frozen";
+
+    private EditText address;
+    private EditText email;
+    private EditText name;
+    private EditText password;
+    private EditText confirmation;
+    private LinearLayout emergencyForm;
+    private TextView emergencyStatus;
+
+    private LinearLayout formerSection;
+    private EditText formerAddress;
+    private EditText formerEmail;
+    private EditText formerPassword;
+    private EditText formerOtp;
+    private TextView formerStatus;
+    private LinearLayout formerButtons;
+    private Button formerFinal;
+    private TextView formerFinalHelp;
+
+    private Button login;
+    private boolean running = false;
+    private boolean arrived = false;
+
+    /** @param frozen the main server just said an emergency replaced it: the old master's choices come first */
+    @NonNull
+    public static Intent intent(@NonNull Context context, boolean frozen) {
+        return new Intent(context, activityEmergency.class).putExtra(FROZEN, frozen);
+    }
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        final LinearLayout page = SurveyViews.page(this);
+        page.addView(SurveyViews.title(this, getString(R.string.emergency_title)));
+
+        // ---- the emergency migration
+        emergencyForm = SurveyViews.column(this);
+        emergencyForm.addView(SurveyViews.text(this, getString(R.string.emergency_help)), SurveyViews.wide(this, 4));
+        address = field(R.string.migration_address_hint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        email = field(R.string.emergency_email_hint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        name = field(R.string.emergency_name_hint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PERSON_NAME);
+        password = field(R.string.migration_new_password_hint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        confirmation = field(R.string.migration_confirmation_hint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        emergencyForm.addView(address, SurveyViews.wide(this, 12));
+        emergencyForm.addView(email, SurveyViews.wide(this, 12));
+        emergencyForm.addView(name, SurveyViews.wide(this, 12));
+        emergencyForm.addView(password, SurveyViews.wide(this, 12));
+        emergencyForm.addView(confirmation, SurveyViews.wide(this, 8));
+        final Button start = SurveyViews.button(this, R.string.emergency_start);
+        start.setOnClickListener(view -> confirmEmergency());
+        emergencyForm.addView(start, SurveyViews.wide(this, 12));
+        emergencyForm.setVisibility(View.GONE);
+        page.addView(emergencyForm, SurveyViews.wide(this, 8));
+        emergencyStatus = SurveyViews.text(this, getString(R.string.emergency_impossible));
+        page.addView(emergencyStatus, SurveyViews.wide(this, 8));
+
+        login = SurveyViews.button(this, R.string.migration_login);
+        login.setVisibility(View.GONE);
+        login.setOnClickListener(view -> sessionLogout.returnToLogin(this));
+        page.addView(login, SurveyViews.wide(this, 8));
+
+        // ---- the old master
+        formerSection = SurveyViews.column(this);
+        formerSection.addView(SurveyViews.title(this, getString(R.string.former_title)), SurveyViews.wide(this, 24));
+        formerSection.addView(SurveyViews.text(this, getString(R.string.former_help)), SurveyViews.wide(this, 4));
+        formerAddress = field(R.string.migration_address_hint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        formerEmail = field(R.string.emergency_email_hint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        formerPassword = field(R.string.former_password_hint, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        formerOtp = field(R.string.migration_otp_hint, InputType.TYPE_CLASS_NUMBER);
+        formerSection.addView(formerAddress, SurveyViews.wide(this, 12));
+        formerSection.addView(formerEmail, SurveyViews.wide(this, 12));
+        formerSection.addView(formerPassword, SurveyViews.wide(this, 12));
+        formerSection.addView(formerOtp, SurveyViews.wide(this, 8));
+        formerButtons = SurveyViews.column(this);
+        formerButtons.addView(choice(R.string.former_return, FormerFlow.Choice.RETURN), SurveyViews.wide(this, 12));
+        formerFinal = choice(R.string.former_final, FormerFlow.Choice.FINAL);
+        formerButtons.addView(formerFinal, SurveyViews.wide(this, 8));
+        // the final copy goes to the new master through this phone's session: only from there
+        formerFinalHelp = SurveyViews.text(this, getString(R.string.former_final_from_new));
+        formerFinalHelp.setVisibility(View.GONE);
+        formerButtons.addView(formerFinalHelp, SurveyViews.wide(this, 4));
+        formerButtons.addView(choice(R.string.former_delete, FormerFlow.Choice.DELETE), SurveyViews.wide(this, 8));
+        formerSection.addView(formerButtons, SurveyViews.wide(this, 4));
+        formerStatus = SurveyViews.text(this, "");
+        formerStatus.setVisibility(View.GONE);
+        formerSection.addView(formerStatus, SurveyViews.wide(this, 12));
+        formerSection.setVisibility(View.GONE);
+        page.addView(formerSection, SurveyViews.wide(this, 8));
+
+        // once arrived, this phone is signed out: going back leads to the login, nowhere else
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (arrived) sessionLogout.returnToLogin(activityEmergency.this);
+                else if (!running) finish();
+            }
+        });
+
+        final boolean frozen = getIntent().getBooleanExtra(FROZEN, false);
+        if (frozen) {
+            // the server this phone is on was the master and an emergency replaced it
+            emergencyStatus.setText(R.string.former_frozen_here);
+            formerAddress.setText(fonctionUserPreferences.getBaseUrl());
+            formerFinal.setVisibility(View.GONE);
+            formerFinalHelp.setVisibility(View.VISIBLE);
+            formerSection.setVisibility(View.VISIBLE);
+        } else {
+            AppMigration.emergencyPossible(possible -> {
+                if (gone()) return;
+                emergencyForm.setVisibility(possible ? View.VISIBLE : View.GONE);
+                emergencyStatus.setVisibility(possible ? View.GONE : View.VISIBLE);
+            });
+        }
+        if (!frozen) {
+            AppMigration.former(former -> {
+                if (gone() || former == null) return;
+                formerAddress.setText(former);
+                formerSection.setVisibility(View.VISIBLE);
+            });
+        }
+    }
+
+    @NonNull
+    private EditText field(int hint, int type) {
+        final EditText field = new EditText(this);
+        field.setHint(hint);
+        field.setInputType(type);
+        field.setSingleLine(true);
+        return field;
+    }
+
+    @NonNull
+    private Button choice(int label, @NonNull FormerFlow.Choice choice) {
+        final Button button = choice == FormerFlow.Choice.DELETE ? SurveyViews.quietButton(this, label) : SurveyViews.button(this, label);
+        button.setOnClickListener(view -> confirmFormer(choice));
+        return button;
+    }
+
+    // ------------------------------------------------------------------ the emergency
+
+    private void confirmEmergency() {
+        final ServerAddress.Result target = ServerAddress.check(address.getText().toString());
+        if (!target.valid()) {
+            showEmergency(getString(ServerProblemText.of(target.problem())));
+            return;
+        }
+        // an empty address: the new server takes the one of the account copy (and says so when there is none)
+        final String chosen = password.getText().toString();
+        if (!PasswordRule.accepts(chosen)) {
+            showEmergency(getString(R.string.password_rule, PasswordRule.MIN_LENGTH, PasswordRule.SPECIAL));
+            return;
+        }
+        if (!chosen.equals(confirmation.getText().toString())) {
+            showEmergency(getString(R.string.migration_passwords_differ));
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.emergency_title)
+                .setMessage(getString(R.string.emergency_confirm, ServerAddress.authority(target.url())))
+                .setPositiveButton(R.string.emergency_start, (dialog, which) -> runEmergency(target.url(), chosen))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void runEmergency(@NonNull String server, @NonNull String chosen) {
+        running = true;
+        emergencyForm.setVisibility(View.GONE);
+        final String typedName = name.getText().toString().strip();
+        AppMigration.emergency(server, email.getText().toString().strip(), chosen, typedName.isEmpty() ? null : typedName,
+                new EmergencyFlow.Progress() {
+                    @Override
+                    public void step(@NonNull EmergencyFlow.Step step) {
+                        showEmergency(getString(step == EmergencyFlow.Step.OFFER ? R.string.emergency_step_offer
+                                : R.string.emergency_step_emergency));
+                    }
+
+                    @Override
+                    public void failed(@NonNull EmergencyFlow.Step step, @Nullable String reason) {
+                        running = false;
+                        if (gone()) return;
+                        emergencyForm.setVisibility(View.VISIBLE);
+                        showEmergency(EmergencyText.emergency(StringSource.of(getResources()), reason));
+                    }
+
+                    @Override
+                    public void done(@NonNull String server) {
+                        running = false;
+                        arrived = true;
+                        if (gone()) return;
+                        showEmergency(getString(R.string.emergency_done, ServerAddress.authority(server)));
+                        login.setVisibility(View.VISIBLE);
+                    }
+                });
+        password.setText("");
+        confirmation.setText("");
+    }
+
+    // ------------------------------------------------------------------ the old master
+
+    private void confirmFormer(@NonNull FormerFlow.Choice choice) {
+        final ServerAddress.Result target = ServerAddress.check(formerAddress.getText().toString());
+        if (!target.valid()) {
+            showFormer(getString(ServerProblemText.of(target.problem())));
+            return;
+        }
+        if (formerEmail.getText().toString().isBlank() || formerPassword.getText().toString().isEmpty()) {
+            showFormer(getString(R.string.former_missing));
+            return;
+        }
+        final String host = ServerAddress.authority(target.url());
+        final String message = switch (choice) {
+            case RETURN -> getString(R.string.former_confirm_return, host);
+            case FINAL -> getString(R.string.former_confirm_final, host);
+            case DELETE -> getString(R.string.former_confirm_delete, host);
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.former_title)
+                .setMessage(message)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> runFormer(target.url(), choice))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void runFormer(@NonNull String former, @NonNull FormerFlow.Choice choice) {
+        running = true;
+        formerButtons.setVisibility(View.GONE);
+        final String otp = formerOtp.getText().toString().strip();
+        AppMigration.former(former, choice, formerEmail.getText().toString().strip(), formerPassword.getText().toString(),
+                otp.isEmpty() ? null : otp, new FormerFlow.Progress() {
+                    @Override
+                    public void step(@NonNull FormerFlow.Step step) {
+                        showFormer(EmergencyText.step(StringSource.of(getResources()), step));
+                    }
+
+                    @Override
+                    public void failed(@NonNull FormerFlow.Step step, @Nullable String reason) {
+                        running = false;
+                        if (gone()) return;
+                        formerButtons.setVisibility(View.VISIBLE);
+                        showFormer(EmergencyText.former(StringSource.of(getResources()), step, reason));
+                    }
+
+                    @Override
+                    public void done(@NonNull FormerFlow.Choice choice, @NonNull String server) {
+                        running = false;
+                        if (gone()) return;
+                        final String host = ServerAddress.authority(server);
+                        showFormer(switch (choice) {
+                            case RETURN -> getString(R.string.former_done_return, host);
+                            case FINAL -> getString(R.string.former_done_final, host);
+                            case DELETE -> getString(R.string.former_done_delete, host);
+                        });
+                        if (choice == FormerFlow.Choice.RETURN) {
+                            arrived = true;
+                            login.setVisibility(View.VISIBLE);
+                        }
+                    }
+                });
+        formerPassword.setText("");
+        formerOtp.setText("");
+    }
+
+    // ------------------------------------------------------------------ underneath
+
+    private boolean gone() {
+        return isFinishing() || isDestroyed();
+    }
+
+    private void showEmergency(@NonNull String text) {
+        if (gone()) return;
+        emergencyStatus.setText(text);
+        emergencyStatus.setVisibility(View.VISIBLE);
+    }
+
+    private void showFormer(@NonNull String text) {
+        if (gone()) return;
+        formerStatus.setText(text);
+        formerStatus.setVisibility(View.VISIBLE);
+    }
+}

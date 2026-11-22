@@ -891,6 +891,8 @@
     <string name="login_error_pending_expired">La connexion a pris trop de temps. Recommencez.</string>
     <string name="login_error_keys_not_noted">La session ne s\'ouvre qu\'une fois les clés de secours notées. Les mêmes clés vous seront montrées à la prochaine connexion.</string>
     <string name="login_error_cancelled">Connexion annulée.</string>
+    <string name="login_error_session">La connexion a abouti, mais le serveur refuse la session qui vient de s’ouvrir. Réessayez ; si cela continue, la raison est dans la console et les journaux de HiF (« Appel refusé sans session valide »).</string>
+    <string name="login_error_other">Impossible de vous connecter (%1$s).</string>
     <!-- the events of a group (HiF APRES-TESTS.md §1) -->
     <string name="group_events">Événements</string>
     <string name="event_list_title">Événements de %1$s</string>

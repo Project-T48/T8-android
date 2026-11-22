@@ -100,6 +100,8 @@ public class fragmentConnectionCompte extends Fragment {
             case "pendingExpired" -> R.string.login_error_pending_expired;
             case "keysNotNoted" -> R.string.login_error_keys_not_noted;
             case "cancelled" -> R.string.login_error_cancelled;
+            // T10 opened the session, HiF refuses it: its journal and console give T10's reason (HiF beta-72)
+            case "session", "renewalRefused" -> R.string.login_error_session;
             // the account is still arriving from another server (HiF IDENTITY.md §5.4): not here yet
             case "arriving" -> R.string.login_error_arriving;
             default -> R.string.connect_error_user;
@@ -147,7 +149,11 @@ public class fragmentConnectionCompte extends Fragment {
     private void showFailure(@NonNull fonctionDisposeProgressButton disposeProgressButton, @Nullable String raison) {
         if (!isAdded() || getActivity() == null) return;
         disposeProgressButton.Dispose();
-        message.setText(messageErreur(raison));
+        // the reason in Logcat, and on the screen when no sentence says it: a refused login left no trace before
+        android.util.Log.w("fragmentConnectionCompte", "connexion refusée : " + raison);
+        final int text = messageErreur(raison);
+        message.setText(text == R.string.connect_error_user && raison != null
+                ? getString(R.string.login_error_other, raison) : getString(text));
         rootView.startAnimation(Motion.load(getActivity(), R.anim.vibration_ecran));
     }
 

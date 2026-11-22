@@ -48,8 +48,19 @@ public final class EmergencyText {
                 case "invalid":
                     return texts.string(R.string.login_error_invalid);
                 case "otp":
-                    // this screen signs in without the second factor's page: the account needs the browser
+                    // only without T10-rest: the password login has no page for the second factor
                     return texts.string(R.string.former_refused_login_otp);
+                case "erased":
+                    return texts.string(R.string.rest_login_erased);
+                case "keysNotNoted":
+                    return texts.string(R.string.login_error_keys_not_noted);
+                case "pendingExpired":
+                    return texts.string(R.string.login_error_pending_expired);
+                case "cancelled":
+                    return texts.string(R.string.login_error_cancelled);
+                case "loginDisabled":
+                case "systemDisabled":
+                    return texts.string(R.string.login_error_disabled);
                 case "locked":
                     return texts.string(R.string.login_error_locked);
                 case "blocked":

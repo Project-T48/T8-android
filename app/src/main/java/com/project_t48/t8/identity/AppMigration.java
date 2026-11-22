@@ -229,10 +229,55 @@ public final class AppMigration {
     }
 
     /**
-     * The choice on the old master {@code former}; {@code progress} on the main thread. A return makes it this phone's
-     * server again (sign out first); after the final copy or the deletion it is forgotten.
+     * A session on the old master an emergency replaced, in memory only and closed at the end of the choice (§5.7).
+     * The screen opens it first by T10-rest ({@link #rest()}: second factor, browser step, pending orders, as for the
+     * login on the main server, owner 2026-11-22); a session not opened that way signs in by password in the choice.
      */
-    public static void former(@NonNull String former, @NonNull FormerFlow.Choice choice, @NonNull String email,
+    public static final class OldMasterSession {
+        private final String url;
+        private final MemorySession memory = new MemorySession();
+        private final com.projectt48.T7.api.restAccounts rest;
+        private final clientT7 client;
+
+        private OldMasterSession(@NonNull String url) {
+            this.url = url;
+            final httpCallOkHttp http = new httpCallOkHttp();
+            client = new clientT7(url, memory, http, new wsConnectionOkHttp());
+            client.obsolete().clientVersion(BuildConfig.VERSION_CODE);
+            rest = new com.projectt48.T7.api.restAccounts(url, t8Client.REALM, memory, http);
+            // a T10 session that expires during the choice reopens by its own renewal token, as on the main server
+            client.restRenewal(rest);
+        }
+
+        @NonNull
+        public String url() {
+            return url;
+        }
+
+        /** The T10-rest login of this session, for {@code RestLoginFlow}. */
+        @NonNull
+        public com.projectt48.T7.api.restAccounts rest() {
+            return rest;
+        }
+
+        /** Was it opened (by T10-rest)? */
+        boolean opened() {
+            return memory.sessionToken() != null;
+        }
+    }
+
+    /** A new session on the old master at {@code url}, nothing opened yet. */
+    @NonNull
+    public static OldMasterSession oldMasterSession(@NonNull String url) {
+        return new OldMasterSession(url);
+    }
+
+    /**
+     * The choice on the old master of {@code session}; {@code progress} on the main thread. A return makes it this
+     * phone's server again (sign out first); after the final copy or the deletion it is forgotten. The session is
+     * closed at the end, whatever happens.
+     */
+    public static void former(@NonNull OldMasterSession session, @NonNull FormerFlow.Choice choice, @NonNull String email,
                               @NonNull String password, @Nullable String otp, @NonNull FormerFlow.Progress progress) {
         WORKER.execute(() -> new FormerFlow(new FormerFlow.Current() {
             @Nullable
@@ -245,7 +290,7 @@ public final class AppMigration {
             public result<List<String>> takeCopy(List<String> copy) {
                 return t8Client.get(T8Context.getAppContext()).identity().takeCopy(copy);
             }
-        }, AppMigration::oldMaster).run(former, choice, email, password, otp, new FormerFlow.Progress() {
+        }, url -> oldMaster(session)).run(session.url(), choice, email, password, otp, new FormerFlow.Progress() {
             @Override
             public void step(@NonNull FormerFlow.Step step) {
                 T8Context.getHandler().post(() -> progress.step(step));
@@ -308,16 +353,22 @@ public final class AppMigration {
         });
     }
 
-    /** The old master, through a session of its own in memory, revoked at the end. */
+    /** The old master, through the session of the screen (in memory), closed at the end. */
     @NonNull
-    private static FormerFlow.Former oldMaster(@NonNull String url) {
-        final MemorySession memory = new MemorySession();
-        final clientT7 client = new clientT7(url, memory, new httpCallOkHttp(), new wsConnectionOkHttp());
-        client.obsolete().clientVersion(BuildConfig.VERSION_CODE);
+    private static FormerFlow.Former oldMaster(@NonNull OldMasterSession session) {
+        final clientT7 client = session.client;
+        final MemorySession memory = session.memory;
         final identity calls = client.identity();
         return new FormerFlow.Former() {
+            /** Opened by T10-rest on the screen: closed at T10, its renewal token with it. */
+            private boolean byRest = false;
+
             @Override
             public result<Boolean> login(String email, String password) {
+                if (session.opened()) {
+                    byRest = true;
+                    return result.success(Boolean.TRUE);
+                }
                 final result<?> login = client.accounts().login(email, password);
                 return login.successful() ? result.success(Boolean.TRUE) : result.failure(login.reason());
             }
@@ -349,6 +400,10 @@ public final class AppMigration {
 
             @Override
             public void close() {
+                if (byRest) {
+                    session.rest.logout();
+                    return;
+                }
                 final String token = memory.sessionToken();
                 memory.sessionToken(null);
                 if (token != null) client.accounts().revoke(token, null);

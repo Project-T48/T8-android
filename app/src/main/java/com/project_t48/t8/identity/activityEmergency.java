@@ -53,6 +53,9 @@ public class activityEmergency extends activityBase {
     private TextView formerFinalHelp;
 
     private Button login;
+    /** The T10-rest login on the old master, stopped if the screen goes. */
+    @Nullable
+    private com.project_t48.t8.fragment.RestLoginFlow formerLogin;
     private boolean running = false;
     private boolean arrived = false;
 
@@ -256,12 +259,55 @@ public class activityEmergency extends activityBase {
                 .show();
     }
 
+    /**
+     * Signs in on the old master by T10-rest (its second factor, browser step and orders on this screen, owner
+     * 2026-11-22), then runs the choice in that session.
+     */
     private void runFormer(@NonNull String former, @NonNull FormerFlow.Choice choice) {
         running = true;
         formerButtons.setVisibility(View.GONE);
+        final String email = formerEmail.getText().toString().strip();
+        final String password = formerPassword.getText().toString();
         final String otp = formerOtp.getText().toString().strip();
-        AppMigration.former(former, choice, formerEmail.getText().toString().strip(), formerPassword.getText().toString(),
-                otp.isEmpty() ? null : otp, new FormerFlow.Progress() {
+        final AppMigration.OldMasterSession session = AppMigration.oldMasterSession(former);
+        formerPassword.setText("");
+        formerOtp.setText("");
+        if (!com.project_t48.t8.fragment.RestLoginFlow.ENABLED) {
+            choose(session, choice, email, password, otp);
+            return;
+        }
+        showFormer(EmergencyText.step(StringSource.of(getResources()), FormerFlow.Step.LOGIN));
+        if (formerLogin != null) formerLogin.stop();
+        formerLogin = new com.project_t48.t8.fragment.RestLoginFlow(this, session.rest(),
+                new com.project_t48.t8.fragment.RestLoginFlow.Listener() {
+                    @Override
+                    public void opened() {
+                        if (gone()) return;
+                        choose(session, choice, email, password, otp);
+                    }
+
+                    @Override
+                    public void erased() {
+                        running = false;
+                        if (gone()) return;
+                        // a pending erasure order confirmed on the old master: nothing is left there
+                        showFormer(getString(R.string.former_done_delete, ServerAddress.authority(session.url())));
+                    }
+
+                    @Override
+                    public void failed(@Nullable String reason) {
+                        running = false;
+                        if (gone()) return;
+                        formerButtons.setVisibility(View.VISIBLE);
+                        showFormer(EmergencyText.former(StringSource.of(getResources()), FormerFlow.Step.LOGIN, reason));
+                    }
+                });
+        formerLogin.start(email, password);
+    }
+
+    private void choose(@NonNull AppMigration.OldMasterSession session, @NonNull FormerFlow.Choice choice,
+                        @NonNull String email, @NonNull String password, @NonNull String otp) {
+        AppMigration.former(session, choice, email, password, otp.isEmpty() ? null : otp, new FormerFlow.Progress() {
                     @Override
                     public void step(@NonNull FormerFlow.Step step) {
                         showFormer(EmergencyText.step(StringSource.of(getResources()), step));
@@ -291,8 +337,13 @@ public class activityEmergency extends activityBase {
                         }
                     }
                 });
-        formerPassword.setText("");
-        formerOtp.setText("");
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (formerLogin != null) formerLogin.stop();
+        formerLogin = null;
+        super.onDestroy();
     }
 
     // ------------------------------------------------------------------ underneath

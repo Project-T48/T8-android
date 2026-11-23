@@ -23,7 +23,7 @@ public final class LogScrubber {
     private static final Pattern BEARER = Pattern.compile("(?i)(bearer\\s+)[A-Za-z0-9_\\-.=+/]+");
     /** A named value: {@code token=…}, {@code "password":"…"}, {@code secret: …} (an authorization header: above). */
     private static final Pattern NAMED = Pattern.compile(
-            "(?i)((?:token|password|passwd|secret|apikey|api_key)\"?\\s*[=:]\\s*\"?)([^\\s\",;&}]+)");
+            "(?i)((?:token|password|passwd|secret|apikey|api_key)\"?\\s*[=:]\\s*\"?)([^\\s\",;&\\}]+)");
 
     private LogScrubber() {
     }

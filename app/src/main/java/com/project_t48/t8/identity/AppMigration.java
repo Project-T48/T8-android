@@ -180,7 +180,9 @@ public final class AppMigration {
             if (again.successful() && again.value() != null) {
                 fonctionUserPreferences.setIdentityKept(new KeptIdentity(again.value(), master));
             }
-        } catch (RuntimeException failure) {
+        } catch (RuntimeException | LinkageError failure) {
+            // a class of T7 that fails its initialisation (ExceptionInInitializerError, then NoClassDefFoundError) is
+            // an Error: uncaught, it killed the whole app from this worker (beta79); the next login tries again
             android.util.Log.w("AppMigration", "documents d'identité : " + failure);
         }
     }

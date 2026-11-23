@@ -655,6 +655,15 @@ public class webSocketHiF {
         public void onResume(boolean resumed) {
             if (active != this) return;
             Log.i(TAG, resumed ? "flux repris là où il s'était arrêté" : "flux neuf : tout est relu");
+            if (resumed) return;
+            // a fresh stream may follow a restart of HiF, whose first computation announces no change of circle: the
+            // rights and points are read again, then shown (defect D1 of the tests of 2026-11-23)
+            final String idCurrent = fonctionUserPreferences.getIdUserCurrent();
+            t8Call.run(() -> {
+                CircleRightsSync.refresh(t8Client.get(context()), idCurrent);
+                final interfaceUpdateActivity screen = updateActivity;
+                if (screen != null) screen.notifyCircleChange();
+            });
         }
 
         /**

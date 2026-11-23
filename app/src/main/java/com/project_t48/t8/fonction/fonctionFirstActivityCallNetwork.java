@@ -203,7 +203,8 @@ public class fonctionFirstActivityCallNetwork {
         final Double points = value("points", client.users().points(idUser));
         if (points == null) return false;
         fonctionUserPreferences.setPoints(points.floatValue());
-        CircleRightsSync.refresh(client, idUser);
+        // the points were just read: only the rights are left
+        CircleRightsSync.refreshRights(client, idUser);
 
         final List<modelGroup> groups = value("groups", client.groups().mostFollowed(10));
         if (groups == null) return false;

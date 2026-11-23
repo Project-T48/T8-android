@@ -117,6 +117,8 @@ public class activitySecond extends activityBase implements
     public void notifyCircleChange() {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) return;
+            // the points were read with the rights: the header shows them with the new circle
+            if (userHeader != null) userHeader.refreshPoints();
             final Fragment f = getSupportFragmentManager().findFragmentById(R.id.content_frame);
             if (f instanceof fragmentUser) ((fragmentUser) f).notifyCircleChange();
         });
@@ -204,7 +206,15 @@ public class activitySecond extends activityBase implements
         getLifecycle().addObserver(new ServerStatusPoller(this, new ServerStatusPoller.Listener() {
             @Override
             public void onTick() {
-                updateUserPoints();
+                // HiF never announces a change of points without a change of circle (a vote, a reward): read them
+                // here, then show them (defect D1 of the tests of 2026-11-23)
+                final android.content.Context app = getApplicationContext();
+                final String idUser = fonctionUserPreferences.getIdUserCurrent();
+                com.project_t48.t8.client.t8Call.run(() -> {
+                    com.project_t48.t8.fonction.CircleRightsSync.refreshPoints(
+                            com.project_t48.t8.client.t8Client.get(app), idUser);
+                    updateUserPoints();
+                });
             }
 
             @Override

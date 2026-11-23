@@ -164,6 +164,11 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
         });
     }
 
+    /** A request answered elsewhere (another device of the account, defect D3): its row takes the answer. */
+    public void updateRequest(@NonNull modelRequestGroup answer) {
+        replaceRequest(answer);
+    }
+
     /**
      * Remplace le groupe de même identifiant, s'il figure dans la liste. La ligne est redessinée même si
      * l'objet est resté le même, avec un autre contenu.

@@ -139,12 +139,9 @@ public final class fonctionActionGroupSuivi {
                 && (group.getTypeGroup() == enumTypeGroup.Public
                 || group.getTypeGroup() == enumTypeGroup.Protected)) {
             announceJoin();
-        } else if (group.getTypeGroup() == enumTypeGroup.Private
-                && ((idUserInserted.equals(group.getIdUser())
-                && refActionGroupSuivi == enumRefActionGroupSuivi.banned)
-                || (idUserInserted.equals(group.getIdUser())
-                && refActionGroupSuivi == enumRefActionGroupSuivi.suivi)
-                || refActionGroupSuivi == enumRefActionGroupSuivi.request)) {
+        } else if (com.project_t48.t8.webSocket.PrivateGroupActions.announced(group.getTypeGroup(), refActionGroupSuivi,
+                idUserRequestOrder, idUserInserted)) {
+            // a request, or an acceptance, a ban or a removal of another account (defect D3)
             announcePrivateAction();
         }
 

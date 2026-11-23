@@ -314,6 +314,14 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
         if (requests != null) requests.addRequest(request);
     }
 
+    /** The account answered a request, maybe on another of its devices: the row takes the answer. */
+    @Override
+    public void requestAnswered(@NonNull com.projectt48.T6.model.modelRequestGroup answer) {
+        final adapterViewPagerGroupSelect pages = adapter;
+        final GroupListAdapter requests = pages == null ? null : pages.forTag(enumRefKeyCommon.RequestPrivateGroup);
+        if (requests != null) requests.updateRequest(answer);
+    }
+
     /** The account's request was accepted: the group joins « Suivi ». */
     @Override
     public void groupJoined(@NonNull modelGroup group) {

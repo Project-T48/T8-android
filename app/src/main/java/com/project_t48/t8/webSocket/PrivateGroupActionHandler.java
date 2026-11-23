@@ -59,6 +59,7 @@ final class PrivateGroupActionHandler {
             case REQUEST_RECEIVED -> requestReceived(app, action, fragment);
             case ACCEPTED -> com.project_t48.t8.client.t8Call.run(() -> accepted(app, me, action.getIdGroup(), fragment));
             case EXCLUDED -> excluded(app, me, action, fragment);
+            case ANSWERED -> answered(action, fragment);
             default -> {
             }
         }
@@ -118,6 +119,13 @@ final class PrivateGroupActionHandler {
         if (fragment != null) fragment.groupLeft(idGroup);
         notify(app, idGroup, app.getString(R.string.group_excluded_notification_title, name),
                 app.getString(R.string.group_excluded_notification_text));
+    }
+
+    /** The account's own answer, perhaps given on another of its devices: the request row takes it, no notification. */
+    private static void answered(@NonNull modelRequestGroupUserWs action, @Nullable interfaceActionFragmentGroup fragment) {
+        final modelRequestGroup answer = tie(action.getIdGroup(), action.getIdUserInsert(), action.getRefActionGroupSuivi());
+        fonctionUserPreferences.updateRequestGroup(answer);
+        if (fragment != null) fragment.requestAnswered(answer);
     }
 
     @NonNull

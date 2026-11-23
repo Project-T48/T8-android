@@ -40,6 +40,10 @@ public interface interfaceActionFragmentGroup {
     default void requestReceived(@NonNull modelRequestGroup request) {
     }
 
+    /** The account answered a request, maybe on another of its devices: the row in « Demandes » takes the answer. */
+    default void requestAnswered(@NonNull modelRequestGroup answer) {
+    }
+
     /** The account's request was accepted: the group joins « Suivi ». Called from any thread. */
     default void groupJoined(@NonNull modelGroup group) {
     }

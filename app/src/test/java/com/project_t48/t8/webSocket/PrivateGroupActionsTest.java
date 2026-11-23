@@ -1,15 +1,19 @@
 package com.project_t48.t8.webSocket;
 
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
+import com.projectt48.T6.enums.enumTypeGroup;
 import com.projectt48.T6.model.modelRequestGroupUserWs;
 
 import org.junit.Test;
 
 import static com.project_t48.t8.webSocket.PrivateGroupActions.Outcome.ACCEPTED;
+import static com.project_t48.t8.webSocket.PrivateGroupActions.Outcome.ANSWERED;
 import static com.project_t48.t8.webSocket.PrivateGroupActions.Outcome.EXCLUDED;
 import static com.project_t48.t8.webSocket.PrivateGroupActions.Outcome.IGNORE;
 import static com.project_t48.t8.webSocket.PrivateGroupActions.Outcome.REQUEST_RECEIVED;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 /** Defect D3 (HiF TEST-APPAREIL.md, 2026-11-23): what a private group action told by the stream means for the account. */
 public class PrivateGroupActionsTest {
@@ -34,8 +38,11 @@ public class PrivateGroupActionsTest {
     }
 
     @Test
-    public void theCreatorIgnoresItsOwnAcceptance() {
-        assertEquals(IGNORE, PrivateGroupActions.of(CLEO, action(CLEO, BEN, enumRefActionGroupSuivi.suivi)));
+    public void theCreatorsAnswerReachesHerOtherDevice() {
+        // Cleo accepts on the Pixel: the medium's row in « Demandes » takes the answer too
+        assertEquals(ANSWERED, PrivateGroupActions.of(CLEO, action(CLEO, BEN, enumRefActionGroupSuivi.suivi)));
+        assertEquals(ANSWERED, PrivateGroupActions.of(CLEO, action(CLEO, BEN, enumRefActionGroupSuivi.banned)));
+        assertEquals(IGNORE, PrivateGroupActions.of(CLEO, action(CLEO, CLEO, enumRefActionGroupSuivi.suivi)));
     }
 
     @Test
@@ -65,6 +72,25 @@ public class PrivateGroupActionsTest {
         noGroup.setIdGroup("");
         assertEquals(IGNORE, PrivateGroupActions.of(CLEO, noGroup));
         assertEquals(IGNORE, PrivateGroupActions.of(BEN, action(CLEO, BEN, enumRefActionGroupSuivi.lawnLevel)));
+    }
+
+    @Test
+    public void theCreatorsAcceptanceAndBanAreTold() {
+        // the test compared Ben with the creator: Cleo's acceptance of 16:09 never left (2026-11-23)
+        assertTrue(PrivateGroupActions.announced(enumTypeGroup.Private, enumRefActionGroupSuivi.suivi, CLEO, BEN));
+        assertTrue(PrivateGroupActions.announced(enumTypeGroup.Private, enumRefActionGroupSuivi.banned, CLEO, BEN));
+        assertTrue(PrivateGroupActions.announced(enumTypeGroup.Private, enumRefActionGroupSuivi.delete, CLEO, BEN));
+        assertTrue(PrivateGroupActions.announced(enumTypeGroup.Private, enumRefActionGroupSuivi.request, BEN, BEN));
+    }
+
+    @Test
+    public void followingOnesOwnGroupOrAnotherTypeIsNotTold() {
+        assertFalse(PrivateGroupActions.announced(enumTypeGroup.Private, enumRefActionGroupSuivi.suivi, CLEO, CLEO));
+        assertFalse(PrivateGroupActions.announced(enumTypeGroup.Public, enumRefActionGroupSuivi.suivi, CLEO, BEN));
+        assertFalse(PrivateGroupActions.announced(enumTypeGroup.Protected, enumRefActionGroupSuivi.request, BEN, BEN));
+        assertFalse(PrivateGroupActions.announced(enumTypeGroup.Private, null, CLEO, BEN));
+        assertFalse(PrivateGroupActions.announced(enumTypeGroup.Private, enumRefActionGroupSuivi.suivi, null, BEN));
+        assertFalse(PrivateGroupActions.announced(enumTypeGroup.Private, enumRefActionGroupSuivi.lawnLevel, CLEO, BEN));
     }
 
     private static modelRequestGroupUserWs action(String actor, String target, enumRefActionGroupSuivi kind) {

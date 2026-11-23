@@ -965,14 +965,15 @@ public class webSocketHiF {
         }
 
         /**
-         * Une demande d'action sur un groupe privé.
-         *
-         * <p>L'ancienne version ouvrait ici un {@code switch} dont toutes les branches étaient
-         * vides. Elle ne faisait donc rien, et c'est resté : rien à faire tant que l'écran des
-         * demandes n'est pas branché dessus.
+         * Une action sur l'appartenance à un groupe privé : une demande reçue par la créatrice, une acceptation ou un
+         * bannissement reçus par le membre visé. Elle ne faisait rien (défaut D3 des tests du 2026-11-23) : la
+         * créatrice ne voyait une demande qu'au chargement suivant.
          */
         @Override
         public void onPrivateGroupAction(modelRequestGroupUserWs request) {
+            if (active != this) return;
+            safely("onPrivateGroupAction",
+                    () -> PrivateGroupActionHandler.handle(context(), request, interfaceFragmentGroup));
         }
 
         /**

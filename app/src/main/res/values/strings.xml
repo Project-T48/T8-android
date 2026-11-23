@@ -1017,6 +1017,16 @@
         <item quantity="other">%1$d demandes d\'inscription attendent votre réponse.</item>
     </plurals>
     <string name="notification_channel_events">Événements</string>
+    <!-- Les annonces en direct sur les groupes privés (défaut D3 des tests du 2026-11-23) -->
+    <string name="notification_channel_groups">Groupes privés</string>
+    <string name="group_request_notification_title">Demande d\'entrée : %1$s</string>
+    <string name="group_request_notification_text">%1$s demande à entrer dans le groupe.</string>
+    <string name="group_request_notification_someone">Un compte demande à entrer dans le groupe.</string>
+    <string name="group_accepted_notification_title">Demande acceptée : %1$s</string>
+    <string name="group_accepted_notification_text">Vous faites maintenant partie du groupe.</string>
+    <string name="group_excluded_notification_title">Retiré du groupe : %1$s</string>
+    <string name="group_excluded_notification_text">Vous ne faites plus partie du groupe.</string>
+    <string name="group_notification_unknown_name">un groupe privé</string>
     <string name="event_reminder_notification_title">Bientôt : %1$s</string>
     <string name="event_reminder_notification_text">Commence le %1$s</string>
 

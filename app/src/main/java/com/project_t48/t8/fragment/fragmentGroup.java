@@ -306,6 +306,30 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
      * Le groupe a été supprimé par son créateur : il sort de chaque onglet, quel que soit celui où il
      * figure (le type, « Suivi », les demandes).
      */
+    /** A request to enter one of the account's private groups, told by the stream (defect D3). */
+    @Override
+    public void requestReceived(@NonNull com.projectt48.T6.model.modelRequestGroup request) {
+        final adapterViewPagerGroupSelect pages = adapter;
+        final GroupListAdapter requests = pages == null ? null : pages.forTag(enumRefKeyCommon.RequestPrivateGroup);
+        if (requests != null) requests.addRequest(request);
+    }
+
+    /** The account's request was accepted: the group joins « Suivi ». */
+    @Override
+    public void groupJoined(@NonNull modelGroup group) {
+        final adapterViewPagerGroupSelect pages = adapter;
+        final GroupListAdapter suivi = pages == null ? null : pages.forTag(enumRefKeyCommon.Suivi);
+        if (suivi != null) suivi.addGroup(group, enumRefKeyCommon.Suivi);
+    }
+
+    /** The account was banished from a private group, or taken out of it: the group leaves « Suivi ». */
+    @Override
+    public void groupLeft(@NonNull String idGroup) {
+        final adapterViewPagerGroupSelect pages = adapter;
+        final GroupListAdapter suivi = pages == null ? null : pages.forTag(enumRefKeyCommon.Suivi);
+        if (suivi != null) suivi.removeById(idGroup);
+    }
+
     @Override
     public void removeGroup(String idGroup) {
         final adapterViewPagerGroupSelect pages = adapter;

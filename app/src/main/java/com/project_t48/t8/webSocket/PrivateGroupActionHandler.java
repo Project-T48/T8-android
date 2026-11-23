@@ -1,0 +1,193 @@
+package com.project_t48.t8.webSocket;
+
+import android.annotation.SuppressLint;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.util.Log;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+
+import com.project_t48.t8.R;
+import com.project_t48.t8.T8Context;
+import com.project_t48.t8.client.t8Client;
+import com.project_t48.t8.enumClass.enumRefKeyCommon;
+import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.interfaces.interfaceActionFragmentGroup;
+import com.projectt48.T6.enums.enumRefActionGroupSuivi;
+import com.projectt48.T6.model.modelGroup;
+import com.projectt48.T6.model.modelRequestGroup;
+import com.projectt48.T6.model.modelRequestGroupUserWs;
+import com.projectt48.T6.model.modelUserWs;
+import com.projectt48.T7.records.followedGroups;
+import com.projectt48.T7.records.result;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Applies an action on the membership of a private group that the stream told (defect D3 of the tests of 2026-11-23):
+ * the creator sees a request arrive in « Demandes », the requester sees the group join « Suivi » when accepted, a member
+ * banished or taken out sees it leave. Each comes with a notification. {@link PrivateGroupActions} decides.
+ */
+final class PrivateGroupActionHandler {
+
+    private static final String TAG = "PrivateGroupAction";
+    private static final String CHANNEL = "t8.groups";
+
+    private PrivateGroupActionHandler() {
+    }
+
+    /**
+     * Called on the thread of the stream; what has to ask HiF goes to another thread.
+     *
+     * @param fragment the groups screen, {@code null} when it is not shown: the preferences keep the change for it
+     */
+    static void handle(@NonNull Context context, @Nullable modelRequestGroupUserWs action,
+                       @Nullable interfaceActionFragmentGroup fragment) {
+        final String me = fonctionUserPreferences.getIdUserCurrent();
+        final PrivateGroupActions.Outcome outcome = PrivateGroupActions.of(me, action);
+        if (outcome == PrivateGroupActions.Outcome.IGNORE) return;
+        Log.i(TAG, outcome + " pour le groupe " + action.getIdGroup());
+        final Context app = context.getApplicationContext();
+        switch (outcome) {
+            case REQUEST_RECEIVED -> requestReceived(app, action, fragment);
+            case ACCEPTED -> com.project_t48.t8.client.t8Call.run(() -> accepted(app, me, action.getIdGroup(), fragment));
+            case EXCLUDED -> excluded(app, me, action, fragment);
+            default -> {
+            }
+        }
+    }
+
+    private static void requestReceived(@NonNull Context app, @NonNull modelRequestGroupUserWs action,
+                                        @Nullable interfaceActionFragmentGroup fragment) {
+        final modelRequestGroup request = tie(action.getIdGroup(), action.getIdUserInsert(), enumRefActionGroupSuivi.request);
+        fonctionUserPreferences.updateRequestGroup(request);
+        if (fragment != null) fragment.requestReceived(request);
+        final String requester = userName(action.getIdUserInsert());
+        notify(app, action.getIdGroup() + action.getIdUserInsert(),
+                app.getString(R.string.group_request_notification_title, shown(app, groupName(action.getIdGroup()))),
+                requester.isEmpty() ? app.getString(R.string.group_request_notification_someone)
+                        : app.getString(R.string.group_request_notification_text, requester));
+    }
+
+    /** Blocking: the group is read again on HiF, with the ties, which are HiF's. */
+    private static void accepted(@NonNull Context app, @NonNull String me, @NonNull String idGroup,
+                                 @Nullable interfaceActionFragmentGroup fragment) {
+        final result<followedGroups> followed = t8Client.get(app).groups().followedBy(me);
+        modelGroup group = null;
+        if (followed.successful() && followed.value() != null) {
+            for (modelGroup candidate : followed.value().groups()) {
+                if (candidate != null && idGroup.equals(candidate.getIdGroup())) group = candidate;
+            }
+            fonctionUserPreferences.setRequestGroup(new ArrayList<>(followed.value().requests()));
+        } else {
+            Log.w(TAG, "groupe accepté non relu : " + followed.reason());
+            fonctionUserPreferences.updateRequestGroup(tie(idGroup, me, enumRefActionGroupSuivi.suivi));
+        }
+        if (group != null) {
+            final modelGroup joined = group;
+            fonctionUserPreferences.modifyGroupList(enumRefKeyCommon.All, stored -> {
+                for (modelGroup known : stored) {
+                    if (idGroup.equals(known.getIdGroup())) return null;
+                }
+                stored.add(joined);
+                return stored;
+            });
+            if (fragment != null) fragment.groupJoined(joined);
+            // the stream connects the group, as for a group followed from the list
+            webSocketHiF.sendMsgRegisteredGroup(new ArrayList<>(List.of(joined)));
+        }
+        notify(app, idGroup, app.getString(R.string.group_accepted_notification_title,
+                shown(app, group != null && group.getName() != null ? group.getName() : groupName(idGroup))),
+                app.getString(R.string.group_accepted_notification_text));
+    }
+
+    private static void excluded(@NonNull Context app, @NonNull String me, @NonNull modelRequestGroupUserWs action,
+                                 @Nullable interfaceActionFragmentGroup fragment) {
+        final String idGroup = action.getIdGroup();
+        // read before the group leaves the session
+        final String name = shown(app, groupName(idGroup));
+        fonctionUserPreferences.updateRequestGroup(tie(idGroup, me, action.getRefActionGroupSuivi()));
+        T8Context.session().groups().remove(idGroup);
+        if (fragment != null) fragment.groupLeft(idGroup);
+        notify(app, idGroup, app.getString(R.string.group_excluded_notification_title, name),
+                app.getString(R.string.group_excluded_notification_text));
+    }
+
+    @NonNull
+    private static modelRequestGroup tie(@NonNull String idGroup, @NonNull String idUser,
+                                         @NonNull enumRefActionGroupSuivi kind) {
+        final modelRequestGroup tie = new modelRequestGroup();
+        tie.setIdGroup(idGroup);
+        tie.setIdUserRequest(idUser);
+        tie.setRefActionGroupSuivi(kind);
+        tie.setDateRequest(System.currentTimeMillis());
+        return tie;
+    }
+
+    /** A name to show: the group's, or « un groupe privé » when the application does not know it. */
+    @NonNull
+    private static String shown(@NonNull Context app, @NonNull String name) {
+        return name.isEmpty() ? app.getString(R.string.group_notification_unknown_name) : name;
+    }
+
+    /** The group's name when the application knows the group, empty otherwise. */
+    @NonNull
+    private static String groupName(@Nullable String idGroup) {
+        if (idGroup == null) return "";
+        try {
+            final modelGroup connected = T8Context.session().groups().get(idGroup);
+            if (connected != null && connected.getName() != null) return connected.getName();
+        } catch (RuntimeException noSession) {
+            // no session: the lists kept
+        }
+        for (enumRefKeyCommon list : new enumRefKeyCommon[]{enumRefKeyCommon.All, enumRefKeyCommon.Private}) {
+            for (modelGroup known : fonctionUserPreferences.getGroupByType(list)) {
+                if (idGroup.equals(known.getIdGroup()) && known.getName() != null) return known.getName();
+            }
+        }
+        return "";
+    }
+
+    /** The account's name when the application knows it already; asked for the next time otherwise. */
+    @NonNull
+    private static String userName(@Nullable String idUser) {
+        if (idUser == null) return "";
+        try {
+            final modelUserWs user = T8Context.session().users().peek(idUser);
+            if (user != null && user.getName() != null && !user.getName().isEmpty()) return user.getName();
+            T8Context.session().users().request(List.of(idUser));
+        } catch (RuntimeException noSession) {
+            // no session open: the generic sentence
+        }
+        return "";
+    }
+
+    @SuppressLint("MissingPermission")
+    private static void notify(@NonNull Context app, @NonNull String id, @NonNull String title, @NonNull String text) {
+        final NotificationManagerCompat manager = NotificationManagerCompat.from(app);
+        if (!manager.areNotificationsEnabled()) return;
+        final NotificationManager system = app.getSystemService(NotificationManager.class);
+        if (system != null && system.getNotificationChannel(CHANNEL) == null) {
+            system.createNotificationChannel(new NotificationChannel(CHANNEL,
+                    app.getString(R.string.notification_channel_groups), NotificationManager.IMPORTANCE_DEFAULT));
+        }
+        final NotificationCompat.Builder builder = new NotificationCompat.Builder(app, CHANNEL)
+                .setSmallIcon(R.drawable.question_answer)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setAutoCancel(true);
+        final Intent open = app.getPackageManager().getLaunchIntentForPackage(app.getPackageName());
+        if (open != null) {
+            builder.setContentIntent(PendingIntent.getActivity(app, id.hashCode(), open,
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        }
+        manager.notify(CHANNEL, id.hashCode(), builder.build());
+    }
+}

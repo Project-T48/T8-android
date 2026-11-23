@@ -29,6 +29,7 @@ import com.project_t48.t8.activity.activityFirst;
 import com.project_t48.t8.activity.activityMasterServer;
 import com.project_t48.t8.activity.activityPermission;
 import com.project_t48.t8.client.t8Call;
+import com.project_t48.t8.fonction.LoginTrace;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.ChosenImage;
 import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
@@ -345,7 +346,8 @@ public class fragmentCreateCompte extends Fragment {
             new RestLoginFlow(activity, t8Client.rest(application), new RestLoginFlow.Listener() {
                 @Override
                 public void opened() {
-                    t8Call.run(() -> t8Client.get(application).accounts().profile(), afterLogin);
+                    t8Call.run(() -> t8Client.get(application).accounts().profile(),
+                            LoginTrace.failing(LoginTrace.STAGE_REGISTRATION_PROFILE, afterLogin));
                 }
 
                 @Override
@@ -355,12 +357,14 @@ public class fragmentCreateCompte extends Fragment {
 
                 @Override
                 public void failed(@Nullable String reason) {
+                    LoginTrace.refused(LoginTrace.STAGE_REGISTRATION_REST, reason);
                     afterLogin.onFailure(reason);
                 }
             }).start(email, motDePasse);
             return;
         }
-        t8Call.run(() -> t8Client.get(application).accounts().login(email, motDePasse), afterLogin);
+        t8Call.run(() -> t8Client.get(application).accounts().login(email, motDePasse),
+                LoginTrace.failing(LoginTrace.STAGE_PASSWORD, afterLogin));
     }
 
     /** Le dépôt de la photo de profil, une fois la session ouverte ; l'application s'ouvre dans tous les cas. */
@@ -395,7 +399,9 @@ public class fragmentCreateCompte extends Fragment {
 
                     @Override
                     public void onFailure(@Nullable String raison) {
-                        Log.w("fragmentCreateCompte", "photo de profil non déposée : " + raison);
+                        // the refusal itself is in Logcat under T8Login, with its stage
+                        Log.w("fragmentCreateCompte", "pas de session après l'inscription (" + raison
+                                + ") : photo de profil non déposée, application ouverte");
                         ouvrirApplication();
                     }
                 };

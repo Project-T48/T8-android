@@ -48,7 +48,7 @@ public final class RestLoginFlow {
      */
     public static final boolean ENABLED = true;
 
-    private static final String TAG = "RestLoginFlow";
+    private static final String TAG = com.project_t48.t8.fonction.LoginTrace.TAG;
     /** Au-delà, un partage par intention risque de dépasser la taille d'une transaction Android. */
     private static final int MAX_SHARED_EXPORT = 400_000;
 
@@ -105,6 +105,8 @@ public final class RestLoginFlow {
     public void start(@NonNull String email, @NonNull String password) {
         this.email = email;
         this.password = password;
+        com.project_t48.t8.fonction.LoginTrace.step("connexion T10-rest vers "
+                + com.project_t48.t8.fonction.fonctionUserPreferences.getBaseUrl());
         call(() -> rest.login(email, password));
     }
 
@@ -142,6 +144,9 @@ public final class RestLoginFlow {
 
     private void handle(@NonNull loginStep step) {
         if (stopped || activity.isFinishing()) return;
+        // each step in Logcat, never its pendingId, its code nor its address (HiF JOURNAL-CONNEXION.md)
+        com.project_t48.t8.fonction.LoginTrace.step(step.kind() == loginStep.Kind.FAILED
+                ? "FAILED (" + step.failure() + ")" : step.kind().name());
         switch (step.kind()) {
             case OPEN -> listener.opened();
             case OTP_REQUIRED -> askOtp(step);

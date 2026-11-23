@@ -22,6 +22,7 @@ import com.project_t48.t8.adapter.adapterViewPagerConnectionCreationCompte;
 import com.project_t48.t8.client.AccountData;
 import com.project_t48.t8.client.AccountDataPurge;
 import com.project_t48.t8.client.t8Call;
+import com.project_t48.t8.fonction.LoginTrace;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.client.t8Rest;
 import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
@@ -127,7 +128,7 @@ public class fragmentConnectionCompte extends Fragment {
             public void opened() {
                 // la session de T10 est ouverte et rangée : le profil T8 se lit chez HiF avec son jeton
                 t8Call.run(() -> t8Client.get(T8Context.getAppContext()).accounts().profile(),
-                        afterLogin(disposeProgressButton, motDePasse));
+                        afterLogin(disposeProgressButton, motDePasse, LoginTrace.STAGE_PROFILE));
             }
 
             @Override
@@ -139,18 +140,19 @@ public class fragmentConnectionCompte extends Fragment {
 
             @Override
             public void failed(@Nullable String raison) {
-                showFailure(disposeProgressButton, raison);
+                showFailure(disposeProgressButton, LoginTrace.STAGE_REST, raison);
             }
         });
         restFlow.start(email, motDePasse);
     }
 
     /** Le motif d'un échec à l'écran ; rien si l'écran est déjà parti (la réponse arrive après lui). */
-    private void showFailure(@NonNull fonctionDisposeProgressButton disposeProgressButton, @Nullable String raison) {
+    private void showFailure(@NonNull fonctionDisposeProgressButton disposeProgressButton, @NonNull String stage,
+                             @Nullable String raison) {
+        // the reason and the stage it was born at in Logcat (tag T8Login), even when the screen is gone
+        LoginTrace.refused(stage, raison);
         if (!isAdded() || getActivity() == null) return;
         disposeProgressButton.Dispose();
-        // the reason in Logcat, and on the screen when no sentence says it: a refused login left no trace before
-        android.util.Log.w("fragmentConnectionCompte", "connexion refusée : " + raison);
         final int text = messageErreur(raison);
         message.setText(text == R.string.connect_error_user && raison != null
                 ? getString(R.string.login_error_other, raison) : getString(text));
@@ -161,7 +163,7 @@ public class fragmentConnectionCompte extends Fragment {
      * Ce qui suit une connexion réussie, par mot de passe comme par T10-rest : le profil T8 rangé, puis l'application.
      */
     private t8Call.onResult<modelUserExtra> afterLogin(@NonNull fonctionDisposeProgressButton disposeProgressButton,
-                                                       @NonNull String motDePasse) {
+                                                       @NonNull String motDePasse, @NonNull String stage) {
         return new t8Call.onResult<modelUserExtra>() {
 
             @Override
@@ -183,6 +185,7 @@ public class fragmentConnectionCompte extends Fragment {
                 // l'ancien flux a pu y écrire après la déconnexion
                 T8Context.session().clear();
                 fonctionUserPreferences.setIdUserCurrent(user.getIdUser());
+                LoginTrace.step("profil rangé, application ouverte");
                 // the identity kept for an emergency and this device's key registered in the card (§5.7)
                 com.project_t48.t8.identity.AppMigration.afterLogin(motDePasse);
 
@@ -197,7 +200,7 @@ public class fragmentConnectionCompte extends Fragment {
 
             @Override
             public void onFailure(@Nullable String raison) {
-                showFailure(disposeProgressButton, raison);
+                showFailure(disposeProgressButton, stage, raison);
             }
         };
     }
@@ -222,7 +225,7 @@ public class fragmentConnectionCompte extends Fragment {
                 // hache, avec sel et coût. L'empreinte SHA-512 que le client calculait traversait
                 // la politique de mot de passe sans la respecter.
                 t8Call.run(() -> t8Client.get(getActivity()).accounts().login(email, motDePasse),
-                        afterLogin(disposeProgressButton, motDePasse));
+                        afterLogin(disposeProgressButton, motDePasse, LoginTrace.STAGE_PASSWORD));
             } else {
                 if (identifiant_edit.getText().length() == 0) {
                     identifiant_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));

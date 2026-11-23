@@ -99,6 +99,9 @@ public final class t8Client {
                     final restAccounts rest = new restAccounts(base, REALM, storage,
                             client.maintenance().watch(client.obsolete().watch(http)));
                     client.restRenewal(rest);
+                    // each refusal of T10-rest with its HTTP status and code, in Logcat (tag T7) and for the error
+                    // screen (HiF JOURNAL-CONNEXION.md, C)
+                    rest.incidents(com.project_t48.t8.fonction.CallFailureText::incident);
                     current = new Holder(base, client, rest);
                     holder = current;
                 }

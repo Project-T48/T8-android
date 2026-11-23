@@ -688,6 +688,8 @@ public class webSocketHiF {
             if (active != this) return;
             safely("onPrivateKey", () -> {
                 removeAutoClosing();
+                // the keys came: a refusal of the key lock is over
+                com.project_t48.t8.client.AccountKeys.recovered();
 
                 // le serveur renouvelle la clé en cours de session, toutes les 24 h : la clé stockée est
                 // remplacée, le flux reste ouvert, et le service n'annonce pas une seconde « connexion »
@@ -1071,6 +1073,13 @@ public class webSocketHiF {
                     }
                     notifyExit(enumWs.normalExitWs);
                     disconnect();
+                    return;
+                }
+                // the key lock (HiF beta-83): the keys of the account are unavailable or a key did not match; the
+                // stream reopens by itself and receives the stored keys, the state button says why, once
+                if (com.project_t48.t8.client.AccountKeys.refusedStream(code, reason)) {
+                    com.project_t48.t8.client.AccountKeys.refused();
+                    streamLost(enumWs.failureExitWs, true);
                     return;
                 }
                 // le serveur qui s'arrête ou redémarre dit « reviens plus tard » : le flux se rouvre

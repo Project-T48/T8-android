@@ -77,6 +77,9 @@
     <string name="service_state_connected">État du service global : fonctionnel</string>
     <string name="service_state_failed">État du service global : dysfonctionnel</string>
     <string name="service_state_stopped">État du service global : arrêté</string>
+    <string name="service_state_keys">État du service global : dysfonctionnel, clés du compte indisponibles (reconnexion en cours)</string>
+    <!-- Dit une fois quand HiF refuse le flux faute de clés du compte (verrou des clés, HiF beta-83) -->
+    <string name="account_keys_unavailable">Les clés de votre compte sont indisponibles sur ce HiF pour l\'instant : T8 se reconnecte seul.</string>
     <!-- Dits par TalkBack sur l'icône du tiroir de l'écran principal -->
     <string name="drawer_open">Ouvrir le menu</string>
     <string name="drawer_close">Fermer le menu</string>

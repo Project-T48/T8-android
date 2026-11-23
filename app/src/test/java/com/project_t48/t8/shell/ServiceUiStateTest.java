@@ -20,6 +20,15 @@ public class ServiceUiStateTest {
         assertEquals(ServiceUiState.CONNECTED, ServiceUiState.of(true, enumWs.failureExitWs));
     }
 
+    /** The key lock (HiF beta-83): its own state until the keys come back, whatever the exit announced. */
+    @Test
+    public void unRefusDesClesEstUnEtatAPart() {
+        assertEquals(ServiceUiState.KEYS_UNAVAILABLE, ServiceUiState.of(false, enumWs.failureExitWs, true));
+        assertEquals(ServiceUiState.KEYS_UNAVAILABLE, ServiceUiState.of(false, null, true));
+        assertEquals(ServiceUiState.CONNECTED, ServiceUiState.of(true, null, true));
+        assertEquals(ServiceUiState.FAILED, ServiceUiState.of(false, enumWs.failureExitWs, false));
+    }
+
     @Test
     public void unEchecAnnonceEstUnEchec() {
         assertEquals(ServiceUiState.FAILED, ServiceUiState.of(false, enumWs.failureExitWs));

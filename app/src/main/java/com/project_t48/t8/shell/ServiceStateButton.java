@@ -45,7 +45,7 @@ public final class ServiceStateButton {
         final boolean ready = session.isStreamOpen();
         // fermer le flux est la suite d'une fin annoncée, pas un effet de l'affichage du bouton
         if (ServiceUiState.mustCloseStream(ready, exit)) webSocketHiF.disconnect();
-        bind(ServiceUiState.of(ready, exit));
+        bind(ServiceUiState.of(ready, exit, com.project_t48.t8.client.AccountKeys.isRefused()));
     }
 
     /**
@@ -65,6 +65,10 @@ public final class ServiceStateButton {
                 break;
             case FAILED:
                 button.setText(R.string.service_state_failed);
+                button.setOnClickListener(v -> startService());
+                break;
+            case KEYS_UNAVAILABLE:
+                button.setText(R.string.service_state_keys);
                 button.setOnClickListener(v -> startService());
                 break;
             default:

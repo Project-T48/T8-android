@@ -32,7 +32,13 @@ public enum ServiceUiState {
     /**
      * Le flux a échoué : le bouton démarre le service.
      */
-    FAILED;
+    FAILED,
+
+    /**
+     * HiF refuses the stream because the keys of the account are unavailable (the key lock, HiF beta-83): T8 reconnects
+     * by itself; the button starts the service, like a failure.
+     */
+    KEYS_UNAVAILABLE;
 
     /**
      * L'état à afficher.
@@ -42,7 +48,15 @@ public enum ServiceUiState {
      *              contente de relire l'état
      */
     public static ServiceUiState of(boolean ready, @Nullable enumWs exit) {
+        return of(ready, exit, false);
+    }
+
+    /**
+     * @param keysRefused HiF refused the stream for the keys of the account and the keys have not come back yet
+     */
+    public static ServiceUiState of(boolean ready, @Nullable enumWs exit, boolean keysRefused) {
         if (ready) return CONNECTED;
+        if (keysRefused) return KEYS_UNAVAILABLE;
         if (exit == enumWs.failureExitWs) return FAILED;
         return STOPPED;
     }

@@ -378,6 +378,8 @@ public class webSocketHiF {
      */
     public static void disconnect() {
         if (!disconnecting.compareAndSet(false, true)) return;
+        // defect D4 (2026-11-23): which path ends the stream must be readable in Logcat
+        Log.i(TAG, "fermeture du flux demandée par " + caller());
         try {
             pendingSends.clear();
             if (fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, context())) {
@@ -405,6 +407,15 @@ public class webSocketHiF {
         } finally {
             disconnecting.set(false);
         }
+    }
+
+    /** The method that called {@link #disconnect()}, for the log; the auto-closing timer shows as its executor. */
+    private static String caller() {
+        final StackTraceElement[] stack = new Throwable().getStackTrace();
+        if (stack.length < 3) return "?";
+        final StackTraceElement frame = stack[2];
+        return frame.getClassName().substring(frame.getClassName().lastIndexOf('.') + 1) + "." + frame.getMethodName()
+                + ":" + frame.getLineNumber();
     }
 
     /**
@@ -771,10 +782,16 @@ public class webSocketHiF {
                 removeAutoClosing();
                 if (removed == null || removed.getGroupsRemoved() == null) return;
 
-                final boolean mine = java.util.Objects.equals(fonctionUserPreferences.getIdUserCurrent(), removed.getIdUser());
+                // Defect D4 (2026-11-23): this device's own departure is never announced to it, it ends with onClose.
+                // A departure of its own account comes from another device of the account (an older HiF announced
+                // it): removing the groups here emptied this device's bubble while it still showed them.
+                if (java.util.Objects.equals(fonctionUserPreferences.getIdUserCurrent(), removed.getIdUser())) {
+                    Log.i(TAG, "départ de mon compte depuis un autre appareil, ignoré : "
+                            + removed.getGroupsRemoved().keySet());
+                    return;
+                }
                 final interfaceNotificationWsGroup group = interfaceMessageGroup;
                 for (Map.Entry<String, modelExtraGroupUser> entry : removed.getGroupsRemoved().entrySet()) {
-                    if (mine && entry.getKey() != null) session().groups().remove(entry.getKey());
                     if (group != null) {
                         group.notificationWsGroup(enumWs.notificationDisconnectToGroups,
                                 removed.getIdUser(), entry.getKey(), null, entry.getValue(), null,
@@ -1012,6 +1029,8 @@ public class webSocketHiF {
          */
         @Override
         public void onClose(int code, String reason) {
+            // defect D4 (2026-11-23): every end of stream is logged with HiF's code and reason
+            Log.i(TAG, "fin du flux : code " + code + " « " + reason + " »" + (active != this ? " (flux remplacé)" : ""));
             // la fermeture tardive d'un flux déjà remplacé ne concerne pas le flux en cours
             if (active != this) return;
 
@@ -1082,6 +1101,7 @@ public class webSocketHiF {
                     Log.w(TAG, "message illisible ignoré, le flux reste ouvert : " + cause);
                     return;
                 }
+                Log.i(TAG, "flux perdu sur erreur : " + cause);
                 streamLost(enumWs.failureExitWs, false);
             });
         }

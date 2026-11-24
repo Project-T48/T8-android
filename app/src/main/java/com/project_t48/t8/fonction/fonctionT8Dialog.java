@@ -162,10 +162,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
     /**
      * The Button reload.
      */
-    private Button button_reload, /**
-     * The Button contact dev.
-     */
-    button_contactDev;
+    private Button button_reload;
     /**
      * The Listener action button chat.
      */
@@ -915,46 +912,91 @@ public class fonctionT8Dialog extends AppCompatActivity {
     }
 
     /**
-     * Popup error internet alert dialog.
+     * The error of the startup sequence: the steps that failed, then what the user can do.
      *
-     * @param activity   the activity
-     * @param text       the text
-     * @param reload     the reload
-     * @param contactDev the contact dev
-     * @return the alert dialog
+     * <p>Defect D6 (tests of 2026-11-24): the only button read « Contacter l'équipe » but closed the screen and
+     * started the sequence again, a « Réessayer » under another name; without a screen it even called
+     * {@code System.exit(0)} before the relaunch, which then never came. Nothing led to the master server either. The
+     * three actions now say what they do: try again, change the master server (an account signed in is signed out
+     * first, as in the settings: a session belongs to its server), report a problem (the real contact of the team). The
+     * title stays « Error » (owner).
+     *
+     * @param activity the screen that holds the window; without one, only « Réessayer » is offered
+     * @param map      the failed steps (key of the step, text of the failure)
+     * @param actions  false shows the steps alone, without any button
      */
     public AlertDialog PopupErrorInternet(@Nullable Activity activity, @NonNull ConcurrentHashMap<String, String> map,
-                                          boolean contactDev) {
+                                          boolean actions) {
         alertDialog = CreateDialogForPopupType(R.style.WindowAnimation_Glass, android.graphics.Color.TRANSPARENT, R.drawable.report, R.color.color_Red_Light, R.string.error_title, true, true);
         viewotherlayout = vi.inflate(R.layout.content_block_list_error, layoutContentPopup, false);
 
-        button_contactDev = viewotherlayout.findViewById(R.id.button_contactDev);
+        final Button retry = viewotherlayout.findViewById(R.id.button_retry);
+        final Button changeServer = viewotherlayout.findViewById(R.id.button_change_server);
+        final Button report = viewotherlayout.findViewById(R.id.button_report);
         RecyclerView messagelist = viewotherlayout.findViewById(R.id.text_reload);
         adapterListError listError = new adapterListError(activity);
         listError.addAll(map);
         messagelist.setAdapter(listError);
         messagelist.setLayoutManager(new LinearLayoutManager(activity));
-        Log.e("PopupErrorInternet", "PopupErrorInternet: ");
-        if (contactDev) {
-            button_contactDev.setText(R.string.item_menu_contac_dev);
-            button_contactDev.setOnClickListener(v -> {
+        Log.w("PopupErrorInternet", "démarrage en échec : " + map.keySet());
+        if (actions) {
+            retry.setOnClickListener(v -> {
                 alertDialog.cancel();
-                if (activity == null) {
-                    System.exit(0);
-                } else {
-                    activity.finish();
-                }
-                Intent intent = new Intent(context, activityFirst.class);
-                context.startActivity(intent);
+                relaunchStartup(activity);
             });
-
         } else {
-            button_contactDev.setVisibility(View.GONE);
+            retry.setVisibility(View.GONE);
+        }
+        if (actions && activity != null) {
+            changeServer.setOnClickListener(v -> changeMasterServer(activity));
+            // the window stays: back from the report, the user still has the choice
+            report.setOnClickListener(v -> activity.startActivity(
+                    com.project_t48.t8.report.activityBugReport.intent(activity, null)));
+        } else {
+            changeServer.setVisibility(View.GONE);
+            report.setVisibility(View.GONE);
         }
 
         layoutContentPopup.addView(viewotherlayout);
         alertDialog.setView(view);
         return alertDialog;
+    }
+
+    /** The startup sequence again, from the first screen. */
+    private void relaunchStartup(@Nullable Activity activity) {
+        final Intent intent = new Intent(context, activityFirst.class);
+        if (activity == null) {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return;
+        }
+        activity.startActivity(intent);
+        activity.finish();
+    }
+
+    /**
+     * The master server screen. An account signed in is signed out first, after a confirmation: its session belongs to
+     * the server it leaves (the same rule and the same texts as the server choice of the settings).
+     */
+    private void changeMasterServer(@NonNull Activity activity) {
+        if (fonctionUserPreferences.getIdUserCurrent().isEmpty()) {
+            alertDialog.cancel();
+            openMasterServer(activity);
+            return;
+        }
+        fonctionModificationInterface.DisplayDialog(activity, new fonctionT8Dialog(activity).Popup_QuitteAction(activity,
+                R.string.setting_server_switch_title, activity.getText(R.string.setting_server_switch_message),
+                R.string.setting_server_switch_yes, R.string.setting_server_switch_no, () -> {
+                    alertDialog.cancel();
+                    com.project_t48.t8.client.sessionLogout.run(activity);
+                    activity.stopService(new Intent(activity, com.project_t48.t8.service.serviceGroup.class));
+                    activity.stopService(new Intent(activity, com.project_t48.t8.service.serviceStartWebSocket.class));
+                    openMasterServer(activity);
+                }));
+    }
+
+    private static void openMasterServer(@NonNull Activity activity) {
+        activity.startActivity(new Intent(activity, com.project_t48.t8.activity.activityMasterServer.class));
+        activity.finish();
     }
 
     /**

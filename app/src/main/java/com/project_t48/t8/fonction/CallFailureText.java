@@ -61,8 +61,27 @@ public final class CallFailureText {
     /** La phrase pour ce motif, suivie du détail s'il y en a un. */
     @NonNull
     public static String of(@NonNull Resources resources, @Nullable String reason, @Nullable String detail) {
-        final String text = sentence(resources, reason);
-        return detail == null || detail.isBlank() ? text : text + "\n" + detail;
+        return join(sentence(resources, reason), detail);
+    }
+
+    /**
+     * The sentence, then the detail on its own line unless it only repeats the sentence. Defect D6 (tests of
+     * 2026-11-24): « Serveur injoignable : vérifiez la connexion internet. » was followed by T7's « serveur
+     * injoignable ». Pure: testable without Android.
+     */
+    @NonNull
+    static String join(@NonNull String sentence, @Nullable String detail) {
+        if (detail == null || detail.isBlank()) return sentence;
+        final String said = plain(sentence);
+        final String added = plain(detail);
+        // whole words only: a detail « net » is not a repeat of « internet »
+        return added.isEmpty() || (" " + said + " ").contains(" " + added + " ") ? sentence : sentence + "\n" + detail;
+    }
+
+    /** Lower case letters and digits only, one space between words: « Serveur injoignable ! » reads « serveur injoignable ». */
+    @NonNull
+    private static String plain(@NonNull String text) {
+        return text.toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
     }
 
     @NonNull

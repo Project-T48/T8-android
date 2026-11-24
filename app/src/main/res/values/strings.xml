@@ -228,7 +228,6 @@
 
     <string name="item_menu_select_group">Sélection du groupe de discution</string>
     <string name="item_menu_new_group">Créer un nouveau groupe de discution</string>
-    <string name="item_menu_contac_dev">Contacter l\'équipe</string>
     <string name="item_menu_new">News by T8</string>
     <string name="item_menu_setting">Paramètres</string>
     <string name="item_menu_compte">Mon compte</string>
@@ -1144,6 +1143,18 @@
     </plurals>
     <string name="outbox_dialog_help">Ces messages n’ont pas encore pu être enregistrés par le serveur. T8 les renvoie dans l’ordre dès que la connexion revient ; ils restent sur ce téléphone, chiffrés, jusque-là. Une déconnexion du compte les efface.</string>
     <string name="outbox_retry">Réessayer</string>
+    <!-- La fenêtre d'erreur du démarrage (défaut D6) : ses trois actions et le nom lisible de chaque étape -->
+    <string name="startup_error_retry">Réessayer</string>
+    <string name="startup_error_change_server">Changer de serveur</string>
+    <string name="startup_error_report">Signaler un problème</string>
+    <string name="startup_step_versions">Versions du serveur</string>
+    <string name="startup_step_circles">Cercles</string>
+    <string name="startup_step_news">Nouveautés</string>
+    <string name="startup_step_reported">Signalements</string>
+    <string name="startup_step_points">Points du compte</string>
+    <string name="startup_step_groups">Groupes publics</string>
+    <string name="startup_step_followed">Groupes suivis</string>
+    <string name="startup_step_sequence">Démarrage</string>
     <string name="outbox_discard">Abandonner</string>
     <string name="outbox_close">Fermer</string>
     <string name="outbox_refused">Un message en attente a été refusé par le serveur et n’a pas été envoyé.</string>

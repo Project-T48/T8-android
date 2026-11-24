@@ -24,6 +24,20 @@ public class CallFailureTextTest {
         assertEquals(0, CallFailureText.sentenceId(null));
     }
 
+    /** Defect D6 (2026-11-24): a detail that only repeats the sentence is not shown twice. */
+    @Test
+    public void aDetailThatRepeatsTheSentenceIsDropped() {
+        final String sentence = "Serveur injoignable : vérifiez la connexion internet.";
+        assertEquals(sentence, CallFailureText.join(sentence, "serveur injoignable"));
+        assertEquals(sentence, CallFailureText.join(sentence, "  Serveur  injoignable !"));
+        assertEquals(sentence, CallFailureText.join(sentence, null));
+        assertEquals(sentence, CallFailureText.join(sentence, " "));
+        assertEquals(sentence, CallFailureText.join(sentence, "…"));
+        assertEquals("whole words only", sentence + "\nnet", CallFailureText.join(sentence, "net"));
+        assertEquals(sentence + "\nfileFormatException: Paramètres absents.",
+                CallFailureText.join(sentence, "fileFormatException: Paramètres absents."));
+    }
+
     @Test
     public void theLastDetailOnlyGoesWithItsOwnReason() {
         CallFailureText.record("selectVersion", "undecryptable", "fileFormatException: Paramètres de chiffrement absents.");

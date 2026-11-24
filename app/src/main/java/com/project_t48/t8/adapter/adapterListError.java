@@ -87,7 +87,9 @@ public class adapterListError extends RecyclerView.Adapter {
             Map.Entry<String, String> entry = getItemPosition(position);
             if (entry != null) {
 
-                title.setText(entry.getKey());
+                // the readable name of the step (defect D6), the key itself when it is not one of the sequence
+                final int label = com.project_t48.t8.fonction.StartupSteps.label(entry.getKey());
+                title.setText(label != 0 ? title.getContext().getString(label) : entry.getKey());
                 message.setText(entry.getValue());
 
             }

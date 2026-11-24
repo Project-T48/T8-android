@@ -172,6 +172,9 @@ public class webSocketHiF {
      */
     private static volatile boolean automaticStart = false;
 
+    /** The immediate reopen after T7 renewed the session (defect D7), once until the stream is established. */
+    private static final RenewedReopen renewedReopen = new RenewedReopen();
+
     @Nullable
     private static ScheduledFuture<?> autoClosing;
 
@@ -259,7 +262,10 @@ public class webSocketHiF {
         automaticStart = false;
         if (isReady()) return;
 
-        if (!automatic) reconnector.manualStart();
+        if (!automatic) {
+            reconnector.manualStart();
+            renewedReopen.reset();
+        }
 
         openStream(id_user, idMachine);
     }
@@ -688,6 +694,8 @@ public class webSocketHiF {
             if (active != this) return;
             safely("onPrivateKey", () -> {
                 removeAutoClosing();
+                // the stream is established: a later renewal of its session may reopen it at once again (defect D7)
+                renewedReopen.reset();
                 // the keys came: a refusal of the key lock is over
                 com.project_t48.t8.client.AccountKeys.recovered();
 
@@ -1037,6 +1045,9 @@ public class webSocketHiF {
             if (active != this) return;
 
             safely("onClose", () -> {
+                // T7 renewed the session HiF refused, a token from before a restart of HiF (defect D7 of the tests of
+                // 2026-11-24): the stream opens again at once with the new token, nothing announced, nothing stopped
+                if (reopenAfterRenewal(code, reason)) return;
                 // a full or overloaded HiF (capacity, HiF beta-34): said once, then tried again on the timer, even a
                 // first stream, which an ordinary loss does not retry
                 if (capacity.refusedStream(code, reason)) {
@@ -1161,6 +1172,29 @@ public class webSocketHiF {
      */
     private static boolean isTransient(int code) {
         return code == 1001 || code == 1011 || code == 1012 || code == 1013;
+    }
+
+    /**
+     * Opens the stream again right away after T7 renewed its session (defect D7): no end is announced, the services,
+     * the bubble and the sends waiting for the key stay in place.
+     *
+     * @return false when the close is not T7's renewal, when the reopen was already used since the stream was last
+     * established, or when no account is open: the close then goes the ordinary way
+     */
+    private static boolean reopenAfterRenewal(int code, @Nullable String reason) {
+        if (!RenewedReopen.isRenewal(code, reason)) return false;
+        final String idUser = fonctionUserPreferences.getIdUserCurrent();
+        final String idMachine = fonctionUserPreferences.getIdGenerate();
+        if (idUser == null || idUser.isEmpty() || idMachine == null || idMachine.isEmpty()) return false;
+        if (!renewedReopen.claim(code, reason)) {
+            Log.i(TAG, "session renouvelée une seconde fois avant l'ouverture : traitée comme une perte");
+            return false;
+        }
+        Log.i(TAG, "session renouvelée par T7 : flux rouvert tout de suite, sans annonce");
+        // HiF accepted the handshake before closing it: the stream was marked open
+        setConnected(false);
+        openStream(idUser, idMachine);
+        return true;
     }
 
     /** When the server said to call again, from its last answer; 0 when it did not say. */

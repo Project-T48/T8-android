@@ -11,6 +11,7 @@ import static com.project_t48.t8.chat.MessageRows.stopped;
 import static com.project_t48.t8.chat.MessageRows.text;
 import static com.project_t48.t8.chat.MessageRows.typing;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -83,13 +84,55 @@ public class MessageListModelPresenceTest {
     }
 
     @Test
-    public void uneSecondeAnnonceDuMemeAuteurEstIgnoree() {
+    public void uneAnnonceRepeteeDuMemeMessageEstIgnoree() {
+        final List<modelMessageGroup> list = list(typing("p1", "ana"));
+
+        final List<Change> result = MessageListModel.insert(list, typing("p1", "ana"), false);
+
+        assertEquals(Collections.singletonList("p1"), ids(list));
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void deuxAppareilsDuMemeCompteOntChacunLeurLigne() {
+        // D9 (tests of 2026-11-24): one account on two devices, two messages being written
         final List<modelMessageGroup> list = list(typing("p1", "ana"));
 
         final List<Change> result = MessageListModel.insert(list, typing("p2", "ana"), false);
 
+        assertEquals(Arrays.asList("p1", "p2"), ids(list));
+        assertEquals(changes(inserted(1)), result);
+    }
+
+    @Test
+    public void leMessageDUnAppareilNeRemplaceQueSaLigne() {
+        final modelMessageGroup other = typing("p1", "ana");
+        final List<modelMessageGroup> list = list(other, typing("p2", "ana"));
+
+        final List<Change> result = MessageListModel.insert(list, text("p2", "ana"), false);
+
+        assertEquals(changes(changed(1)), result);
+        assertSame(other, list.get(0));
+        assertEquals(enumWs.notificationMessageWs, list.get(1).getTagMessage());
+    }
+
+    @Test
+    public void laFinDeSaisieDUnAppareilNeRetireQueSaLigne() {
+        final List<modelMessageGroup> list = list(typing("p1", "ana"), typing("p2", "ana"));
+
+        final List<Change> result = MessageListModel.insert(list, stopped("p1", "ana"), false);
+
+        assertEquals(Collections.singletonList("p2"), ids(list));
+        assertEquals(changes(removed(0)), result);
+    }
+
+    @Test
+    public void personneNeRetireLaLigneDUnAutreAuteur() {
+        // the same id from another author touches nothing
+        final List<modelMessageGroup> list = list(typing("p1", "ana"));
+
+        assertTrue(MessageListModel.insert(list, stopped("p1", "bob"), false).isEmpty());
         assertEquals(Collections.singletonList("p1"), ids(list));
-        assertTrue(result.isEmpty());
     }
 
     @Test
@@ -205,25 +248,14 @@ public class MessageListModelPresenceTest {
     // ---- insert : lignes en double et messages répétés ----
 
     @Test
-    public void lesIndicateursEnDoubleSontRetiresEtLePremierEstGarde() {
-        final modelMessageGroup first = typing("p1", "ana");
-        final List<modelMessageGroup> list = list(first, text("m1", "bob"), typing("p2", "ana"), typing("p3", "ana"));
+    public void unMessageDUnAutreIdentifiantNeRetireAucuneLigneDeSonAuteur() {
+        // the lines of the author's other device stay; a stale one goes with its age (expireTyping)
+        final List<modelMessageGroup> list = list(typing("p1", "ana"), text("m1", "bob"));
 
         final List<Change> result = MessageListModel.insert(list, text("m9", "ana"), false);
 
-        // retirés de la fin vers le début, puis le message prend la place du premier indicateur
-        assertEquals(changes(removed(3), removed(2), changed(0)), result);
-        assertEquals(Arrays.asList("m9", "m1"), ids(list));
-    }
-
-    @Test
-    public void lesIndicateursEnDoubleSontRetiresMemeQuandLAnnonceEstIgnoree() {
-        final List<modelMessageGroup> list = list(typing("p1", "ana"), typing("p2", "ana"));
-
-        final List<Change> result = MessageListModel.insert(list, typing("p3", "ana"), false);
-
-        assertEquals(Collections.singletonList("p1"), ids(list));
-        assertEquals(changes(removed(1)), result);
+        assertEquals(changes(inserted(2)), result);
+        assertEquals(Arrays.asList("p1", "m1", "m9"), ids(list));
     }
 
     @Test
@@ -281,42 +313,58 @@ public class MessageListModelPresenceTest {
     }
 
     @Test
-    public void lAuteurQuiPartNeRetireQueLaPremiereLigneDePresence() {
-        final List<modelMessageGroup> list = list(typing("p1", "ana"), typing("p2", "ana"));
+    public void lAuteurQuiPartPerdToutesSesLignesDePresence() {
+        // an account on two devices may have two lines (D9)
+        final List<modelMessageGroup> list = list(typing("p1", "ana"), text("m1", "bob"), typing("p2", "ana"));
 
         final List<Change> result = MessageListModel.removePresence(list, "ana");
 
-        assertEquals(Collections.singletonList("p2"), ids(list));
-        assertEquals(changes(removed(0)), result);
+        assertEquals(Collections.singletonList("m1"), ids(list));
+        assertEquals(changes(removed(2), removed(0)), result);
     }
 
-    // ---- tagFutureMessage ----
+    // ---- expireTyping (D8, owner 2026-11-24: one minute) ----
 
     @Test
-    public void unAuteurAvecUnIndicateurAfficheEnvoieraSonMessageDefinitif() {
-        final List<modelMessageGroup> list = list(typing("p1", "ana"));
+    public void uneLigneSansNouvelleDepuisUneMinuteSEnVa() {
+        final String id = "d8-expire-" + System.nanoTime();
+        final List<modelMessageGroup> list = list(text("m1", "bob"));
+        MessageListModel.insert(list, typing(id, "ana"), false, 1_000);
 
-        assertEquals(enumWs.notificationMessageWs, MessageListModel.tagFutureMessage(list, "ana"));
-    }
+        assertTrue(MessageListModel.expireTyping(list, 1_000 + MessageListModel.TYPING_MAX_AGE_MS - 1).isEmpty());
+        assertTrue(MessageListModel.hasTyping(list));
 
-    @Test
-    public void unAuteurSansIndicateurVaAnnoncerQuIlEcrit() {
-        final List<modelMessageGroup> list = list(text("m1", "ana"), typing("p1", "bob"));
-
-        assertEquals(enumWs.presCallMessageWs, MessageListModel.tagFutureMessage(list, "ana"));
-    }
-
-    @Test
-    public void sansAuteurLaProchaineEtiquetteEstLAnnonce() {
-        final List<modelMessageGroup> list = list(typing("p1", null));
-
-        assertEquals(enumWs.presCallMessageWs, MessageListModel.tagFutureMessage(list, null));
+        final List<Change> result = MessageListModel.expireTyping(list, 1_000 + MessageListModel.TYPING_MAX_AGE_MS);
+        assertEquals(changes(removed(1)), result);
+        assertEquals(Collections.singletonList("m1"), ids(list));
     }
 
     @Test
-    public void laLigneDAttenteNeFaussePasLaQuestion() {
-        final List<modelMessageGroup> list = list(null, typing("p1", "ana"));
+    public void uneAnnonceRepeteeGardeLaLigne() {
+        final String id = "d8-repeat-" + System.nanoTime();
+        final List<modelMessageGroup> list = list();
+        MessageListModel.insert(list, typing(id, "ana"), false, 1_000);
+        MessageListModel.insert(list, typing(id, "ana"), false, 40_000);
 
-        assertEquals(enumWs.notificationMessageWs, MessageListModel.tagFutureMessage(list, "ana"));
+        assertTrue(MessageListModel.expireTyping(list, 70_000).isEmpty());
+        assertEquals(changes(removed(0)), MessageListModel.expireTyping(list, 100_000));
+    }
+
+    @Test
+    public void uneLigneDontLAnnonceNAPasEteEntendueCompteDeMaintenant() {
+        final String id = "d8-unheard-" + System.nanoTime();
+        final List<modelMessageGroup> list = list(typing(id, "ana"));
+
+        assertTrue(MessageListModel.expireTyping(list, 5_000).isEmpty());
+        assertEquals(changes(removed(0)),
+                MessageListModel.expireTyping(list, 5_000 + MessageListModel.TYPING_MAX_AGE_MS));
+    }
+
+    @Test
+    public void lesVraisMessagesNExpirentPas() {
+        final List<modelMessageGroup> list = list(text("m1", "ana"));
+
+        assertTrue(MessageListModel.expireTyping(list, Long.MAX_VALUE / 2).isEmpty());
+        assertFalse(MessageListModel.hasTyping(list));
     }
 }

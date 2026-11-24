@@ -32,18 +32,19 @@ import java.util.Set;
  *
  * <h2>La présence d'appel</h2>
  * Un membre qui tape annonce « il écrit » : une ligne {@code presCallMessageWs} sans texte, qui porte
- * l'identifiant du message à venir. Ensuite, pour cet auteur :
+ * l'identifiant du message à venir. A line belongs to its message, not to its author (defect D9 of the tests of
+ * 2026-11-24: one account on two devices had one line for both, each device stepped on the other). Then, for the
+ * same author and the same id:
  * <ul>
  *   <li>son message définitif ({@code notificationMessageWs}) prend la place de la ligne — même nombre de
  *       lignes, c'est une mise à jour et non une insertion (AD-51) ;</li>
  *   <li>sa fin de saisie ({@code removePresCallMessageWs}) la retire ; sans ligne affichée, elle ne
  *       s'affiche pas ;</li>
- *   <li>une seconde annonce de saisie est ignorée : l'indicateur est déjà là ;</li>
- *   <li>tout autre message de lui s'ajoute, la ligne reste (AD-50) : l'ancien code le jetait ;</li>
- *   <li>des lignes en double pour le même auteur, venues d'avant, sont retirées en gardant la première.</li>
+ *   <li>a repeated announcement adds nothing: it only keeps the line alive (the author repeats it while typing);</li>
+ *   <li>tout autre message s'ajoute, la ligne reste (AD-50) : l'ancien code le jetait ;</li>
+ *   <li>a line not announced again for {@link #TYPING_MAX_AGE_MS} goes away by itself ({@link #expireTyping}): the
+ *       end of typing may never come (application killed, stream cut).</li>
  * </ul>
- * Les lignes de présence de chaque auteur se trouvent d'un seul parcours ({@link #presenceRows}), qui sert
- * aux trois questions qui les concernent (AD-62).
  */
 public final class MessageListModel {
 
@@ -159,16 +160,13 @@ public final class MessageListModel {
         return -1;
     }
 
-    /**
-     * L'étiquette que portera le prochain message de cet auteur : {@code notificationMessageWs} quand une
-     * ligne « il écrit » est déjà affichée pour lui (le message la remplacera), {@code presCallMessageWs}
-     * sinon (il va annoncer qu'il écrit).
-     */
-    @NonNull
-    public static enumWs tagFutureMessage(@NonNull List<modelMessageGroup> list, @Nullable String idUser) {
-        if (idUser == null) return presCallMessageWs;
+    /** True while the list shows at least one "is typing" line. */
+    public static boolean hasTyping(@NonNull List<modelMessageGroup> list) {
         synchronized (list) {
-            return presenceRows(list).containsKey(idUser) ? notificationMessageWs : presCallMessageWs;
+            for (modelMessageGroup row : list) {
+                if (row != null && row.getTagMessage() == presCallMessageWs) return true;
+            }
+            return false;
         }
     }
 
@@ -319,6 +317,13 @@ public final class MessageListModel {
     @NonNull
     public static List<Change> insert(@NonNull List<modelMessageGroup> list, @NonNull modelMessageGroup message,
                                       boolean reverseOrder) {
+        return insert(list, message, reverseOrder, System.currentTimeMillis());
+    }
+
+    /** {@link #insert(List, modelMessageGroup, boolean)} at a given time, for the age of the "is typing" lines. */
+    @NonNull
+    static List<Change> insert(@NonNull List<modelMessageGroup> list, @NonNull modelMessageGroup message,
+                               boolean reverseOrder, long now) {
         final enumWs tag = message.getTagMessage();
         final List<Change> changes = new ArrayList<>();
         synchronized (list) {
@@ -326,17 +331,7 @@ public final class MessageListModel {
             if (isShown(list, message.getIdMessage())) return changes;
 
             // sans étiquette, un message n'est ni un indicateur ni sa fin : il ne cherche aucune ligne
-            final List<Integer> rows = tag != null ? presenceRows(list).get(message.getIdUser()) : null;
-            final int presCall = rows != null ? rows.get(0) : -1;
-
-            if (rows != null) {
-                // les doublons sont retirés de la fin vers le début : dans l'autre sens, chaque
-                // suppression décale les suivantes et ce sont d'autres messages qui disparaissent
-                for (int i = rows.size() - 1; i >= 1; i--) {
-                    list.remove((int) rows.get(i));
-                    changes.add(Change.removed(rows.get(i)));
-                }
-            }
+            final int presCall = tag != null ? typingRow(list, message.getIdUser(), message.getIdMessage()) : -1;
 
             if (presCall >= 0) {
                 switch (tag) {
@@ -344,39 +339,88 @@ public final class MessageListModel {
                         // la ligne de saisie devient le message : même nombre de lignes, c'est une mise à jour
                         list.set(presCall, message);
                         changes.add(Change.changed(presCall));
+                        typingHeard.remove(typingKey(message));
                     }
                     case removePresCallMessageWs -> {
                         list.remove(presCall);
                         changes.add(Change.removed(presCall));
+                        typingHeard.remove(typingKey(message));
                     }
-                    case presCallMessageWs -> {
-                        // l'indicateur de saisie de cet auteur est déjà affiché
-                    }
+                    // the line is there: the repeat only keeps it alive
+                    case presCallMessageWs -> heard(typingKey(message), now);
                     default -> append(list, message, reverseOrder, changes);
                 }
             } else if (tag != removePresCallMessageWs) {
                 // une fin de saisie sans indicateur affiché n'a rien à retirer et ne s'affiche pas
                 append(list, message, reverseOrder, changes);
+                if (tag == presCallMessageWs) heard(typingKey(message), now);
             }
         }
         return changes;
     }
 
     /**
-     * Retire la ligne « il écrit » de cet auteur, quand il en a une : il a quitté le groupe ou le flux,
-     * sa fin de saisie ne viendra pas.
+     * Retire les lignes « il écrit » de cet auteur : il a quitté le groupe ou le flux, sa fin de saisie ne viendra
+     * pas. All of them: an account on two devices may have two (D9).
      */
     @NonNull
     public static List<Change> removePresence(@NonNull List<modelMessageGroup> list, @NonNull String idUser) {
         final List<Change> changes = new ArrayList<>();
         synchronized (list) {
-            final List<Integer> rows = presenceRows(list).get(idUser);
-            if (rows == null) return changes;
-            // l'index se prend avant la suppression : l'annonce part après, une fois la liste à jour
-            list.remove((int) rows.get(0));
-            changes.add(Change.removed(rows.get(0)));
+            // de la fin vers le début : chaque retrait décale les positions qui le suivent
+            for (int i = list.size() - 1; i >= 0; i--) {
+                final modelMessageGroup row = list.get(i);
+                if (row != null && row.getTagMessage() == presCallMessageWs && idUser.equals(row.getIdUser())) {
+                    list.remove(i);
+                    changes.add(Change.removed(i));
+                    typingHeard.remove(typingKey(row));
+                }
+            }
         }
         return changes;
+    }
+
+    /**
+     * The longest an "is typing" line stays without being announced again (owner, 2026-11-24: one minute). The author
+     * repeats the announcement every {@code TypingPresence.REFRESH_MS} while typing.
+     */
+    public static final long TYPING_MAX_AGE_MS = 60_000;
+
+    /** When each "is typing" line was last announced, by author and id; bounded by {@link #heard}. */
+    private static final Map<String, Long> typingHeard = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Removes the "is typing" lines not announced again for {@link #TYPING_MAX_AGE_MS} (defect D8: the end of typing
+     * may never come). A line whose announcement this process did not hear (shown before) counts from now.
+     */
+    @NonNull
+    public static List<Change> expireTyping(@NonNull List<modelMessageGroup> list, long now) {
+        final List<Change> changes = new ArrayList<>();
+        synchronized (list) {
+            for (int i = list.size() - 1; i >= 0; i--) {
+                final modelMessageGroup row = list.get(i);
+                if (row == null || row.getTagMessage() != presCallMessageWs) continue;
+                final String key = typingKey(row);
+                final Long last = typingHeard.putIfAbsent(key, now);
+                if (last != null && now - last >= TYPING_MAX_AGE_MS) {
+                    list.remove(i);
+                    changes.add(Change.removed(i));
+                    typingHeard.remove(key);
+                }
+            }
+        }
+        return changes;
+    }
+
+    private static void heard(@NonNull String key, long now) {
+        typingHeard.put(key, now);
+        // the lines of a list nobody shows any more are never expired there: their times go after a while
+        if (typingHeard.size() > 256) typingHeard.values().removeIf(last -> now - last > 10 * TYPING_MAX_AGE_MS);
+    }
+
+    @NonNull
+    private static String typingKey(@NonNull modelMessageGroup row) {
+        return row.getIdUser() + "\n" + row.getIdMessage();
     }
 
     /**
@@ -455,20 +499,21 @@ public final class MessageListModel {
     // ---- aides ----
 
     /**
-     * Les positions des lignes « il écrit » de chaque auteur, dans l'ordre de la liste. Un auteur qui n'en a
-     * pas n'est pas dans la table. À appeler sous le verrou de la liste : elle se refait à chaque appel,
-     * car d'autres écrivains modifient la liste entre deux appels.
+     * The position of the "is typing" line of this message by this author, or -1 (D9: a line belongs to its message;
+     * the author must match, so that nobody removes or replaces the line of someone else). À appeler sous le verrou
+     * de la liste.
      */
-    @NonNull
-    private static Map<String, List<Integer>> presenceRows(@NonNull List<modelMessageGroup> list) {
-        final Map<String, List<Integer>> rows = new HashMap<>();
+    private static int typingRow(@NonNull List<modelMessageGroup> list, @Nullable String idUser,
+                                 @Nullable String idMessage) {
+        if (idMessage == null) return -1;
         for (int i = 0; i < list.size(); i++) {
             final modelMessageGroup row = list.get(i);
-            if (row != null && row.getTagMessage() == presCallMessageWs) {
-                rows.computeIfAbsent(row.getIdUser(), user -> new ArrayList<>()).add(i);
+            if (row != null && row.getTagMessage() == presCallMessageWs && idMessage.equals(row.getIdMessage())
+                    && Objects.equals(idUser, row.getIdUser())) {
+                return i;
             }
         }
-        return rows;
+        return -1;
     }
 
     /**

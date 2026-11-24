@@ -102,7 +102,10 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
         // the creator as the server of the group knows the account (a favourite gives it an id of its own)
         final String me = com.project_t48.t8.chat.ChatServers.of(context).idUser();
         final boolean owner = me != null && me.equals(info.getGroup().getIdUser());
-        final boolean canBan = owner && refActionGroupSuivi == enumRefActionGroupSuivi.suivi;
+        // G5 (tests of 2026-11-24): nobody bans themselves, and HiF bans only in private groups (owner: hidden in the
+        // open ones)
+        final boolean canBan = owner && refActionGroupSuivi == enumRefActionGroupSuivi.suivi && !idUser.equals(me)
+                && info.getGroup().getTypeGroup() == com.projectt48.T6.enums.enumTypeGroup.Private;
         final boolean canAccept = owner && refActionGroupSuivi == enumRefActionGroupSuivi.request;
         row.setActions(canBan, canAccept,
                 (progress, pos) -> {

@@ -148,6 +148,11 @@ public final class ChatComposer {
      */
     public void onGroupOpened() {
         final modelGroup group = currentGroup.get();
+        // the typing announced in the group left ends there (D8)
+        if (group == null || !java.util.Objects.equals(group.getIdGroup(), typingIdGroup)
+                || typingServer != server.get()) {
+            endTyping();
+        }
         followOutbox();
         setSilently(drafts.draftOf(group != null ? draftKey(group.getIdGroup()) : null));
         applyRestriction(group);
@@ -234,14 +239,18 @@ public final class ChatComposer {
      */
     public void onGroupDeleted(@NonNull String idGroup, boolean wasShown) {
         drafts.forget(idGroup);
+        // nobody is left there to tell the end of typing to
+        if (idGroup.equals(typingIdGroup)) forgetTyping();
         if (!wasShown) return;
         setSilently("");
     }
 
     /**
-     * Détache le champ et le bouton et rend le contexte : plus rien ne s'annonce ni ne s'envoie.
+     * Détache le champ et le bouton et rend le contexte : plus rien ne s'annonce ni ne s'envoie. An announced typing
+     * ends first (D8).
      */
     public void release() {
+        endTyping();
         input.removeTextChangedListener(textWatcher);
         sendButton.setOnClickListener(null);
         pendingStrip.setOnClickListener(null);
@@ -263,22 +272,55 @@ public final class ChatComposer {
         final modelKeyGroupUser key = here.groupKey(idGroup);
         if (key == null) return;
         final String idUser = here.idUser();
-        switch (TypingPresence.signalFor(text.length(), messages.getTagFutureMessage(idUser))) {
-            case TYPING -> announce(idGroup, idUser, key.getPresCall());
+        switch (presence.next(text.length(), System.currentTimeMillis())) {
+            case TYPING -> {
+                announce(here, idGroup, idUser, key.getPresCall());
+                typingServer = here;
+                typingIdGroup = idGroup;
+            }
             case STOPPED -> {
                 // le texte est vide : l'indicateur de saisie se retire. Effacer un caractère d'un texte
                 // qui en garde d'autres ne le retire pas.
-                announce(idGroup, idUser, key.getDeletePresCall());
-                presence.reset();
+                announce(here, idGroup, idUser, key.getDeletePresCall());
+                forgetTyping();
             }
             case NONE -> {
             }
         }
     }
 
-    private void announce(@NonNull String idGroup, @NonNull String idUser, @NonNull String key) {
-        server.get().relay(TypingPresence.announcement(
-                idGroup, presence.idMessage(), idUser, System.currentTimeMillis(), key));
+    private void announce(@NonNull ChatServer here, @NonNull String idGroup, @Nullable String idUser,
+                          @NonNull String key) {
+        if (idUser == null) return;
+        here.relay(TypingPresence.announcement(idGroup, presence.idMessage(), idUser, System.currentTimeMillis(), key));
+    }
+
+    /** Where the typing was announced: the group and its server, which the field may have left since. */
+    @Nullable
+    private ChatServer typingServer;
+    @Nullable
+    private String typingIdGroup;
+
+    /**
+     * Ends an announced typing where it was announced (defect D8 of the tests of 2026-11-24): the field changes group
+     * with text in it, or closes. Its text stays as the draft of that group; typing there again announces anew.
+     */
+    private void endTyping() {
+        final ChatServer where = typingServer;
+        final String idGroup = typingIdGroup;
+        if (presence.announced() && where != null && idGroup != null) {
+            final modelKeyGroupUser key = where.groupKey(idGroup);
+            if (key != null && key.getDeletePresCall() != null) {
+                announce(where, idGroup, where.idUser(), key.getDeletePresCall());
+            }
+        }
+        forgetTyping();
+    }
+
+    private void forgetTyping() {
+        presence.reset();
+        typingServer = null;
+        typingIdGroup = null;
     }
 
     private void onSend() {
@@ -341,14 +383,14 @@ public final class ChatComposer {
                 && here.relay(AppOutbox.message(idGroup, idUser, idMessage, text, date, key.getMessageKey()));
         // the offline send queue records it, now or as soon as HiF can (T8 beta55): a cut no longer loses it
         outbox.send(new PendingText(idGroup, idUser, idMessage, text, date, relayed));
-        presence.reset();
+        forgetTyping();
     }
 
     private void sendAttachments(@NonNull String idMessage) {
         input.setEnabled(false); // on bloque les control
         sendButton.setEnabled(false);
         listener.sendAttachments(idMessage);
-        presence.reset();
+        forgetTyping();
 
         input.setEnabled(!textForbidden); // on debloque les control, sauf un champ que le groupe ferme
         sendButton.setEnabled(true);

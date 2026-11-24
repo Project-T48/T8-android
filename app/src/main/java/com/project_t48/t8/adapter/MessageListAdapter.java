@@ -516,10 +516,33 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         });
     }
 
-    @NonNull
-    public enumWs getTagFutureMessage(String idUser) {
-        final ArrayList<modelMessageGroup> messageGroups = messages();
-        return messageGroups != null ? MessageListModel.tagFutureMessage(messageGroups, idUser) : presCallMessageWs;
+    /** How often the "is typing" lines of the group shown are checked for their age while some are shown. */
+    private static final long TYPING_CHECK_MS = 10_000;
+
+    private final Handler typingTimer = new Handler(Looper.getMainLooper());
+    private boolean typingCheckPending = false;
+    private final Runnable typingCheck = () -> {
+        typingCheckPending = false;
+        final ArrayList<modelMessageGroup> list = messages();
+        if (list == null) return;
+        final List<MessageListModel.Change> changes = MessageListModel.expireTyping(list, System.currentTimeMillis());
+        if (!changes.isEmpty()) announce(changes);
+        followTyping();
+    };
+
+    /**
+     * Keeps checking the "is typing" lines of the group shown while it shows some (defect D8 of the tests of
+     * 2026-11-24): a line not announced again for a minute goes away, its end may never come. Called when a group is
+     * shown and when an announcement arrives.
+     */
+    public void followTyping() {
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            if (typingCheckPending) return;
+            final ArrayList<modelMessageGroup> list = messages();
+            if (list == null || !MessageListModel.hasTyping(list)) return;
+            typingCheckPending = true;
+            typingTimer.postDelayed(typingCheck, TYPING_CHECK_MS);
+        });
     }
 
     /**
@@ -578,6 +601,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         }
 
         final List<MessageListModel.Change> changes = MessageListModel.insert(list, message, reverseOrder);
+        if (message.getTagMessage() == presCallMessageWs) followTyping();
         if (changes.isEmpty()) return;
         endReload();
         announce(changes);

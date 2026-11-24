@@ -340,7 +340,10 @@ public class ChatController {
 
             new callDownloadImageUrl(ctx, getCurrentGroup().getBackground(), fonctionModificationInterface.convertDpToPx(ctx, 300), fonctionModificationInterface.convertDpToPx(ctx, 300), messagesContainer).executeOrder();
 
-            messagesContainer.setAdapter(getAdapter(messagesContainer));
+            final MessageListAdapter shownAdapter = getAdapter(messagesContainer);
+            messagesContainer.setAdapter(shownAdapter);
+            // "is typing" lines left from an earlier visit go away after a minute without news (D8)
+            if (shownAdapter != null) shownAdapter.followTyping();
             composer.onGroupOpened();
             attachments.onGroupOpened();
         });

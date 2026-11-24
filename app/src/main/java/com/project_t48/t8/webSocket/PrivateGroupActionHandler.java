@@ -146,6 +146,8 @@ final class PrivateGroupActionHandler {
         // read before the group leaves the session
         final String name = shown(app, groupName(idGroup));
         fonctionUserPreferences.updateRequestGroup(tie(idGroup, me, action.getRefActionGroupSuivi()));
+        // defect D13: the keys are no longer replaced as a whole at each registration, the key leaves with the group
+        if (fonctionUserPreferences.forgetCommonKey(idGroup)) Log.i(TAG, "exclu du groupe, sa clé est oubliée : " + idGroup);
         T8Context.session().groups().remove(idGroup);
         if (fragment != null) fragment.groupLeft(idGroup);
         notify(app, idGroup, app.getString(R.string.group_excluded_notification_title, name),

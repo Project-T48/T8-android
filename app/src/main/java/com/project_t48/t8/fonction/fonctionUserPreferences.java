@@ -198,6 +198,8 @@ public class fonctionUserPreferences {
                 file.delete();
                 new File(file.getPath() + ".tmp").delete();
             }
+            // the next account's missing keys are logged again (defect D13)
+            missingKeyLogged.clear();
         } finally {
             fileLock.writeLock().unlock();
         }
@@ -500,11 +502,65 @@ public class fonctionUserPreferences {
         writeObjectFormatJSON(enumRefKeyCommon.versionNewModule, newVersionModule, true);
     }
 
-    public static void setCommonKey(@androidx.annotation.Nullable ArrayList<modelKeyGroupUser> keyGroupUsers) {
+    /**
+     * Keeps the keys HiF sent with a registration. Defect D13 (tests of 2026-11-24): they join the keys kept instead of
+     * replacing them all; a registration names only some groups, and the others lost their key.
+     *
+     * @return what the merge did, for the log; {@code null} when nothing was received
+     */
+    @androidx.annotation.Nullable
+    public static com.project_t48.t8.session.GroupKeys.Merge setCommonKey(
+            @androidx.annotation.Nullable ArrayList<modelKeyGroupUser> keyGroupUsers) {
+        if (keyGroupUsers == null) return null;
 
-        if (keyGroupUsers != null)
-            writeObjectFormatJSON(enumRefKeyCommon.wsCommon, keyGroupUsers, true);
+        fileLock.writeLock().lock();
+        try {
+            final com.project_t48.t8.session.GroupKeys.Merge merge = com.project_t48.t8.session.GroupKeys.merged(
+                    readCommonKeys(), keyGroupUsers);
+            writeObjectFormatJSON(enumRefKeyCommon.wsCommon, merge.keys(), true);
+            for (modelKeyGroupUser key : keyGroupUsers) {
+                if (key != null && key.getIdGroup() != null) missingKeyLogged.remove(key.getIdGroup());
+            }
+            return merge;
+        } finally {
+            fileLock.writeLock().unlock();
+        }
     }
+
+    /**
+     * Drops the key of a group the account left or was removed from (defect D13: the keys are no longer replaced as a
+     * whole at each registration, so a key leaves with its group).
+     *
+     * @return whether a key was kept for it
+     */
+    public static boolean forgetCommonKey(@androidx.annotation.Nullable String idGroup) {
+        if (idGroup == null) return false;
+
+        fileLock.writeLock().lock();
+        try {
+            final ArrayList<modelKeyGroupUser> keys = GroupForgetting.withoutKey(readCommonKeys(), idGroup);
+            if (keys == null) return false;
+            writeObjectFormatJSON(enumRefKeyCommon.wsCommon, keys, true);
+            return true;
+        } finally {
+            fileLock.writeLock().unlock();
+        }
+    }
+
+    /** The keys of the groups kept on the phone, {@code null} when none. */
+    @androidx.annotation.Nullable
+    @SuppressWarnings("unchecked")
+    private static ArrayList<modelKeyGroupUser> readCommonKeys() {
+        return (ArrayList<modelKeyGroupUser>) readObjectFromModel(enumRefKeyCommon.wsCommon,
+                new TypeToken<ArrayList<modelKeyGroupUser>>() {
+                }.getType());
+    }
+
+    /**
+     * The groups whose missing key was logged (defect D13): every action of a group asks for its key, often several
+     * times a second while typing; one line per group until a key for it arrives.
+     */
+    private static final Set<String> missingKeyLogged = ConcurrentHashMap.newKeySet();
 
     /** The move kept during a change of server, {@code null} for none (identity.MigrationFlow). */
     @androidx.annotation.Nullable
@@ -656,19 +712,18 @@ public class fonctionUserPreferences {
 
     @androidx.annotation.Nullable
     public static modelKeyGroupUser getCommonKey(String idGroup) {
-        ArrayList<modelKeyGroupUser> oldValue = (ArrayList<modelKeyGroupUser>) readObjectFromModel(enumRefKeyCommon.wsCommon, new TypeToken<ArrayList<modelKeyGroupUser>>() {
-        }.getType());
-        modelKeyGroupUser value = null;
-
-        if (oldValue != null) {
-            for (modelKeyGroupUser modelKeyGroupUser : oldValue) {
-                if (modelKeyGroupUser.getIdGroup().equals(idGroup)) {
-                    value = modelKeyGroupUser;
-                    break;
-                }
+        final ArrayList<modelKeyGroupUser> kept = readCommonKeys();
+        if (kept != null && idGroup != null) {
+            for (modelKeyGroupUser key : kept) {
+                if (key != null && idGroup.equals(key.getIdGroup())) return key;
             }
         }
-        return value;
+        // defect D13: a missing key silently blocked every action of the group; said once per group
+        if (idGroup != null && missingKeyLogged.add(idGroup)) {
+            Log.w(TAG, "pas de clé gardée pour le groupe " + idGroup + " (" + (kept == null ? 0 : kept.size())
+                    + " clé(s) gardée(s)) : ses messages, « il écrit », modifications et pièces jointes ne partent pas");
+        }
+        return null;
     }
 
     @NonNull
@@ -808,11 +863,7 @@ public class fonctionUserPreferences {
                     GroupForgetting.withoutRequests(getRequestGroup(null), idGroup);
             if (requests != null) writeObjectFormatJSON(enumRefKeyCommon.requestGroupPrivate, requests, true);
 
-            final ArrayList<modelKeyGroupUser> keys = GroupForgetting.withoutKey(
-                    (ArrayList<modelKeyGroupUser>) readObjectFromModel(enumRefKeyCommon.wsCommon,
-                            new TypeToken<ArrayList<modelKeyGroupUser>>() {
-                            }.getType()), idGroup);
-            if (keys != null) writeObjectFormatJSON(enumRefKeyCommon.wsCommon, keys, true);
+            forgetCommonKey(idGroup);
         } finally {
             fileLock.writeLock().unlock();
         }

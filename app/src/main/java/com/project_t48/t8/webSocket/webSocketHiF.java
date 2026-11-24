@@ -540,8 +540,14 @@ public class webSocketHiF {
         Log.i(TAG, "groupe créé et rangé : " + group.getIdGroup() + " (" + group.getTypeGroup() + ")");
     }
 
-    /** The account left a group (G7): the groups screen shows it in its type tab again. */
+    /**
+     * The account left a group (G7): the groups screen shows it in its type tab again. Its key goes too (defect D13:
+     * the keys are no longer replaced as a whole at each registration).
+     */
     public static void groupUnfollowed(@NonNull modelGroup group) {
+        if (fonctionUserPreferences.forgetCommonKey(group.getIdGroup())) {
+            Log.i(TAG, "groupe quitté, sa clé est oubliée : " + group.getIdGroup());
+        }
         final interfaceActionFragmentGroup fragment = interfaceFragmentGroup;
         if (fragment != null) fragment.groupUnfollowed(group);
     }
@@ -864,8 +870,12 @@ public class webSocketHiF {
                     }
                 }
 
-                if (registered.getModelKeyUserGroup() != null) {
-                    fonctionUserPreferences.setCommonKey(registered.getModelKeyUserGroup());
+                // defect D13: the keys of this registration join those kept, the other groups keep theirs
+                final com.project_t48.t8.session.GroupKeys.Merge keys =
+                        fonctionUserPreferences.setCommonKey(registered.getModelKeyUserGroup());
+                if (keys != null) {
+                    Log.i(TAG, "clés de groupes : " + keys.received() + " reçue(s), " + keys.replaced()
+                            + " remplacée(s), " + keys.added() + " ajoutée(s), " + keys.keys().size() + " gardée(s)");
                 }
                 final interfaceNotificationWsGroup group = interfaceMessageGroup;
                 if (group != null) {

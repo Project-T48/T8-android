@@ -131,7 +131,8 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         strip.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
         strip.setAdapter(tiles);
         addMedia.setOnClickListener(view -> openPicker());
-        addLocation.setOnClickListener(view -> askLocation());
+        // G8 (tests of 2026-11-24): the button of the location became the one of every complex content
+        addLocation.setOnClickListener(view -> askComplex());
     }
 
     /**
@@ -151,7 +152,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         if (ctx == null) return;
 
         clear();
-        addLocation.setVisibility(offersLocation(ctx, currentGroup.get()) ? View.VISIBLE : View.GONE);
+        addLocation.setVisibility(offersComplex(ctx, currentGroup.get()) ? View.VISIBLE : View.GONE);
 
         final fonctionCompilCircleRule current = new fonctionCompilCircleRule(session, server.get().idUser());
         rule = current;
@@ -202,14 +203,76 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
 
     // ------------------------------------------------------------------ the location (HiF CARTE.md §4.1)
 
-    /**
-     * The location button shows where it can work: HiF offers the map, the account holds the right « contenus
-     * complexes », the group allows locations. HiF checks all of it again.
-     */
+    /** A location may be sent where HiF offers the map and the group allows locations. HiF checks it again. */
     private static boolean offersLocation(@NonNull Context context, @Nullable modelGroup group) {
-        final com.projectt48.T6.model.modelCircleRights rights = fonctionUserPreferences.getCircleRights();
-        return group != null && InstanceContents.mapOffered(context) && rights != null && rights.complexContent()
+        return group != null && InstanceContents.mapOffered(context)
                 && GroupContentRules.allows(group, enumGroupContent.location);
+    }
+
+    // ------------------------------------------------------------------ the complex contents (G8)
+
+    /**
+     * The button of the complex contents shows wherever the group allows one of them (a survey, an event, a location),
+     * with or without the purchase « contenus complexes » (G8, tests of 2026-11-24: no action of the chat led to them,
+     * and the location button hid itself without the purchase, without saying why).
+     */
+    private static boolean offersComplex(@NonNull Context context, @Nullable modelGroup group) {
+        return group != null && (GroupContentRules.allows(group, enumGroupContent.survey)
+                || GroupContentRules.allows(group, enumGroupContent.event) || offersLocation(context, group));
+    }
+
+    /**
+     * What may be created in the group shown: a survey, an event, a location. Without the purchase « contenus
+     * complexes » (owner's rule of 2026-11-14), its price and the way to the purchases instead.
+     */
+    private void askComplex() {
+        final Context ctx = context;
+        final modelGroup group = currentGroup.get();
+        if (ctx == null || group == null || group.getIdGroup() == null) return;
+        final com.projectt48.T6.model.modelCircleRights rights = server.get().rights();
+        if (rights == null || !rights.complexContent()) {
+            askPurchase(ctx, rights);
+            return;
+        }
+        final String idGroup = group.getIdGroup();
+        final java.util.List<CharSequence> labels = new ArrayList<>();
+        final java.util.List<Runnable> actions = new ArrayList<>();
+        if (GroupContentRules.allows(group, enumGroupContent.survey)) {
+            labels.add(ctx.getString(R.string.survey_new));
+            actions.add(() -> ctx.startActivity(com.project_t48.t8.survey.activitySurveyCreate.intent(ctx, idGroup)));
+        }
+        if (GroupContentRules.allows(group, enumGroupContent.event)) {
+            labels.add(ctx.getString(R.string.event_new));
+            actions.add(() -> ctx.startActivity(com.project_t48.t8.event.activityEventCreate.intent(ctx, idGroup)));
+        }
+        if (offersLocation(ctx, group)) {
+            labels.add(ctx.getString(R.string.location_send_title));
+            actions.add(this::askLocation);
+        }
+        if (labels.isEmpty()) {
+            showError(R.string.complex_content_none, Snackbar.LENGTH_LONG);
+            return;
+        }
+        new MaterialAlertDialogBuilder(ctx)
+                .setTitle(R.string.complex_content_title)
+                .setItems(labels.toArray(new CharSequence[0]), (dialog, which) -> actions.get(which).run())
+                .setNegativeButton(R.string.complex_content_close, null)
+                .show();
+    }
+
+    /** The purchase « contenus complexes » is missing: its price, and the purchases tab of the profile. */
+    private static void askPurchase(@NonNull Context ctx, @Nullable com.projectt48.T6.model.modelCircleRights rights) {
+        final double cost = rights == null ? -1 : rights.cost("complex_content");
+        final String text = cost < 0 ? ctx.getString(R.string.complex_content_unknown)
+                : ctx.getString(R.string.complex_content_offer,
+                com.project_t48.t8.fonction.PointsText.number(ctx.getResources(), cost));
+        new MaterialAlertDialogBuilder(ctx)
+                .setTitle(R.string.complex_content_title)
+                .setMessage(text)
+                .setPositiveButton(R.string.complex_content_open_purchases, (dialog, which) ->
+                        ctx.startActivity(com.project_t48.t8.activity.activitySecond.purchases(ctx)))
+                .setNegativeButton(R.string.complex_content_close, null)
+                .show();
     }
 
     /**

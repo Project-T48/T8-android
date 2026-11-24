@@ -34,7 +34,8 @@
         app:layout_constraintTop_toTopOf="parent"
         app:tint="@color/color_Red_Light" />
 
-    <!-- the location sent in a group (HiF CARTE.md §4.1): shown where HiF offers it -->
+    <!-- the complex contents (G8, tests of 2026-11-24): survey, event, location (HiF CARTE.md §4.1), where the group
+         allows one of them; the id stays the one of the location button it replaces -->
     <ImageButton
         android:id="@+id/add_media_content_by_location"
         android:layout_width="48dp"
@@ -42,8 +43,8 @@
         android:layout_margin="8dp"
         android:background="@drawable/bg_bar"
         android:backgroundTintMode="src_over"
-        android:contentDescription="@string/location_send_title"
-        android:src="@drawable/location_on"
+        android:contentDescription="@string/complex_content_button"
+        android:src="@drawable/add"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

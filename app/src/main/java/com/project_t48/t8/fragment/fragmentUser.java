@@ -46,6 +46,18 @@ public class fragmentUser extends Fragment {
     private static final int[] TAB_NAMES = {R.string.profile_tab_account, R.string.profile_tab_circle, R.string.profile_tab_purchase};
     private static final int[] TAB_ICONS = {R.drawable.account_box, R.drawable.circle, R.drawable.circle};
     private static final int PURCHASE_TAB = 2;
+    /** Argument: open on the purchases tab (G8, the button of the complex contents without the purchase). */
+    private static final String ARG_PURCHASES = "purchases";
+
+    /** The profile opened on its purchases tab; a reported user, who has no such tab, gets the first one. */
+    @NonNull
+    public static fragmentUser purchases() {
+        final fragmentUser fragment = new fragmentUser();
+        final Bundle args = new Bundle();
+        args.putBoolean(ARG_PURCHASES, true);
+        fragment.setArguments(args);
+        return fragment;
+    }
 
     /**
      * Les vues de l'écran, de {@link #onCreateView} à {@link #onDestroyView}.
@@ -156,6 +168,12 @@ public class fragmentUser extends Fragment {
             if (tab.getIcon() != null) tab.getIcon().setColorFilter(blue, PorterDuff.Mode.SRC_IN);
         });
         tabMediator.attach();
+        // asked once: a view rebuilt later (back from another screen) opens on the first tab again
+        final Bundle args = getArguments();
+        if (!report && args != null && args.getBoolean(ARG_PURCHASES)) {
+            args.remove(ARG_PURCHASES);
+            views.pagerUser.setCurrentItem(PURCHASE_TAB, false);
+        }
         showPurchaseTab(views.tabLayout.getSelectedTabPosition());
     }
 

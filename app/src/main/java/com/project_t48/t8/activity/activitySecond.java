@@ -191,7 +191,8 @@ public class activitySecond extends activityBase implements
         // mode sombre, le système restaure l'écran affiché (réglages, profil...), qu'elle ne doit pas remplacer
         if (savedInstanceState == null) {
             // si le service enregistre un report de l'user l'appli redemarre en mode 13eme cercle .
-            show(new fragmentGroup(), "fragmentSelectGroupDefault");
+            // the purchases tab when the bubble asked for it (G8)
+            if (!openAsked(getIntent())) show(new fragmentGroup(), "fragmentSelectGroupDefault");
         }
 
         fonctionUser.checkReportUserActual(this, session.reports().find(fonctionUserPreferences.getIdUserCurrent()), true);
@@ -283,6 +284,37 @@ public class activitySecond extends activityBase implements
                 confirmLogout();
                 break;
         }
+    }
+
+    /** What the screen opens on, when not the groups (G8: the purchases tab, from the bubble). */
+    private static final String EXTRA_OPEN = "t8.open";
+    private static final String OPEN_PURCHASES = "purchases";
+
+    /**
+     * The main screen opened on the purchases tab of the profile (G8, tests of 2026-11-24): the button of the complex
+     * contents leads there when the purchase is missing. Opened from the bubble too, hence its own task.
+     */
+    @NonNull
+    public static Intent purchases(@NonNull android.content.Context context) {
+        return new Intent(context, activitySecond.class)
+                .putExtra(EXTRA_OPEN, OPEN_PURCHASES)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    }
+
+    @Override
+    protected void onNewIntent(@NonNull Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        openAsked(intent);
+    }
+
+    /** Opens what the intent asks for; true when it asked for something. */
+    private boolean openAsked(@Nullable Intent intent) {
+        if (intent == null || !OPEN_PURCHASES.equals(intent.getStringExtra(EXTRA_OPEN))) return false;
+        intent.removeExtra(EXTRA_OPEN);
+        show(fragmentUser.purchases(), "FragmentResumeUser");
+        return true;
     }
 
     /** Shows the groups screen: a form that just created a group goes back to it (defect D11). */

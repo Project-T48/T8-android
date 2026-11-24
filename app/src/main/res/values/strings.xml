@@ -744,6 +744,12 @@
     <string name="survey_needs_complex">Pour créer une enquête, achetez d\'abord le droit « contenus complexes » dans l\'onglet Achats de votre profil.</string>
     <string name="complex_content_buy">Acheter le droit « contenus complexes »</string>
     <string name="complex_content_owned">Contenus complexes : vous pouvez créer des événements et des enquêtes.</string>
+    <!-- G8: the button of the complex contents in the chat, and its windows -->
+    <string name="complex_content_button">Créer un contenu complexe</string>
+    <string name="complex_content_title">Contenu complexe</string>
+    <string name="complex_content_close">Fermer</string>
+    <string name="complex_content_open_purchases">Ouvrir les achats</string>
+    <string name="complex_content_none">Ce groupe n\'autorise ni enquête, ni événement, ni localisation.</string>
     <string name="complex_content_unknown">Contenus complexes : le prix n\'est pas encore connu, réessayez plus tard.</string>
     <!-- %1$s est le prix en points, déjà divisé par le poids du cercle -->
     <string name="complex_content_offer">Contenus complexes : créer des événements et des enquêtes demande un achat unique de %1$s points.</string>

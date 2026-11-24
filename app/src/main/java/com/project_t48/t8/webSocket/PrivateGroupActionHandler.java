@@ -100,7 +100,11 @@ final class PrivateGroupActionHandler {
                 stored.add(joined);
                 return stored;
             });
-            if (fragment != null) fragment.groupJoined(joined);
+            if (fragment != null) {
+                fragment.groupJoined(joined);
+                // the waiting request shown in « Demandes » (D10) takes the answer
+                fragment.requestAnswered(tie(idGroup, me, enumRefActionGroupSuivi.suivi));
+            }
             // the stream connects the group, as for a group followed from the list
             webSocketHiF.sendMsgRegisteredGroup(new ArrayList<>(List.of(joined)));
         }

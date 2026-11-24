@@ -144,6 +144,11 @@ public final class fonctionActionGroupSuivi {
             // a request, or an acceptance, a ban or a removal of another account (defect D3)
             announcePrivateAction();
         }
+        // defect D10 (tests of 2026-11-24): the account's own request joins its « Demandes », waiting for the answer
+        if (refActionGroupSuivi == enumRefActionGroupSuivi.request && idUserInserted != null
+                && idUserInserted.equals(idUserRequestOrder) && group.getIdGroup() != null) {
+            webSocketHiF.requestSent(group.getIdGroup(), idUserInserted, date);
+        }
 
         refreshDisplay();
     }

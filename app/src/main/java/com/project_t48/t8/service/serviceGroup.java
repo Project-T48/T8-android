@@ -116,6 +116,12 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
      */
     private final AtomicReference<String> resumeIdGroup = new AtomicReference<>();
 
+    /**
+     * True once the bubble showed the connection of the current stream (notices, sound, first group). A later
+     * registration answer on that stream is a group joined, shown quietly (defect D10). Cleared at each loss.
+     */
+    private volatile boolean connectionShown = false;
+
     @Nullable
     private volatile bubbleMainChat bubbleMainChat;
     private boolean firstLaunch = true;
@@ -589,6 +595,22 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         }
 
         final Resources resources = T8Context.getAppContext().getResources();
+        if (connectionShown) {
+            // defect D10 (tests of 2026-11-24): a group joined on a stream the bubble already showed connected (an
+            // accepted request, a group followed from the list) replayed the whole connection: welcome and connected
+            // notices, the sound, the list redone and the first group shown again with the circle animation. Only the
+            // group joins now.
+            tellStatuses(resources, idUser, registeredGroups);
+            fonctionCallHandlerSecure.runOnUiThread(() -> {
+                if (registeredGroups != null) bubble.getAdapterViewPagerGroupMessage().refresh();
+                final ChatController view = bubble.getChat();
+                final modelGroup first = bubble.getAdapterViewPagerGroupMessage().getItemFirst();
+                // a bubble that showed no group yet shows the first one
+                if (view != null && view.getCurrentGroup() == null && first != null) view.displayGroup(first);
+            });
+            return;
+        }
+        connectionShown = true;
         final String nameUser = nameOf(idUser);
 
         displayNotification(resources.getString(R.string.notification_group_waiting));
@@ -596,28 +618,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 getString(R.string.group_event_welcome, nameUser),
                 idUser, null, null, null);
 
-        if (registeredGroups != null) {
-            for (modelGroup group : registeredGroups) {
-                if (group == null || group.getInfoUser() == null) continue;
-
-                final enumRefActionGroupSuivi status = group.getInfoUser().getUserStatus(idUser);
-                if (status == null) continue;
-
-                switch (status) {
-                    // chaque état a le texte qui le dit : le serveur répond lawnLevel quand les niveaux de droit
-                    // diffèrent et tooManyUser quand le groupe est plein
-                    case banned -> displayNotification(resources.getString(R.string.group_register_banned, group.getName()));
-                    case delete -> displayNotification(resources.getString(R.string.group_register_deleted, group.getName()));
-                    case never -> displayNotification(resources.getString(R.string.group_register_unknown, group.getName()));
-                    case lawnLevel -> displayNotification(resources.getString(R.string.group_register_law_level, group.getName()));
-                    case tooManyUser -> displayNotification(resources.getString(R.string.group_register_too_many, group.getName()));
-                    case request -> displayNotification(resources.getString(R.string.group_register_request, group.getName()));
-                    case suivi -> fonctionUserPreferences.updateGroupByType(group);
-                    default -> {
-                    }
-                }
-            }
-        }
+        tellStatuses(resources, idUser, registeredGroups);
         displayNotificationToCenterPanel(bubble,
                 getString(R.string.group_event_connected, nameUser),
                 idUser, null, null, null);
@@ -642,6 +643,34 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         final ChatController view = bubble.getChat();
         if (first != null && view != null) view.displayGroup(first);
         if (back != null) reloadDisplayedGroup(resumed);
+    }
+
+    /** What HiF said of each group registered, when it is not « suivi »: banned, deleted, unknown, level, full,
+     *  request; a followed group is kept. */
+    private void tellStatuses(@NonNull Resources resources, @NonNull String idUser,
+                              @Nullable ArrayList<modelGroup> registeredGroups) {
+        if (registeredGroups != null) {
+            for (modelGroup group : registeredGroups) {
+                if (group == null || group.getInfoUser() == null) continue;
+
+                final enumRefActionGroupSuivi status = group.getInfoUser().getUserStatus(idUser);
+                if (status == null) continue;
+
+                switch (status) {
+                    // chaque état a le texte qui le dit : le serveur répond lawnLevel quand les niveaux de droit
+                    // diffèrent et tooManyUser quand le groupe est plein
+                    case banned -> displayNotification(resources.getString(R.string.group_register_banned, group.getName()));
+                    case delete -> displayNotification(resources.getString(R.string.group_register_deleted, group.getName()));
+                    case never -> displayNotification(resources.getString(R.string.group_register_unknown, group.getName()));
+                    case lawnLevel -> displayNotification(resources.getString(R.string.group_register_law_level, group.getName()));
+                    case tooManyUser -> displayNotification(resources.getString(R.string.group_register_too_many, group.getName()));
+                    case request -> displayNotification(resources.getString(R.string.group_register_request, group.getName()));
+                    case suivi -> fonctionUserPreferences.updateGroupByType(group);
+                    default -> {
+                    }
+                }
+            }
+        }
     }
 
     private void onMessageChanged(@NonNull bubbleMainChat bubble, @NonNull String current,
@@ -776,6 +805,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     }
 
     private void onExit(@NonNull bubbleMainChat bubble, @Nullable String idUser) {
+        connectionShown = false;
         bubble.setBlocked(true);
         disconnectFromAllGroup();
 
@@ -874,6 +904,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         final ChatController view = bubble != null ? bubble.getChat() : null;
         final modelGroup shown = view != null ? view.getCurrentGroup() : null;
         resumeIdGroup.set(shown != null ? shown.getIdGroup() : null);
+        connectionShown = false;
         start();
         newGroup();
     }

@@ -433,7 +433,11 @@ public class webSocketHiF {
     private static void scheduleAutoClosing() {
         synchronized (autoClosingLock) {
             if (autoClosing != null) autoClosing.cancel(false);
-            autoClosing = closer.schedule(webSocketHiF::disconnect, 30, TimeUnit.SECONDS);
+            autoClosing = closer.schedule(() -> {
+                // defect D10 (tests of 2026-11-24): the log only named the timer's executor
+                Log.w(TAG, "fermeture automatique : la clé de session n'est pas arrivée en 30 s");
+                disconnect();
+            }, 30, TimeUnit.SECONDS);
         }
     }
 
@@ -457,14 +461,64 @@ public class webSocketHiF {
      * demande attend : fermer le flux pour cela le tuait au moment même où la clé arrivait.
      */
     public static void sendMsgRegisteredGroup(@Nullable ArrayList<modelGroup> groups) {
+        register(groups, false, caller());
+    }
+
+    /**
+     * Sends a registration of groups and watches for HiF's answer (defect D10 of the tests of 2026-11-24): it no longer
+     * arms the auto-closing, which closed a working stream 30 s after a registration HiF did not answer. Without answer
+     * the registration is sent again once, then only logged.
+     *
+     * @param retry true for the one sending again
+     * @param from  who asked, for the log
+     */
+    private static void register(@Nullable ArrayList<modelGroup> groups, boolean retry, @NonNull String from) {
         final String key = actionKey(k -> k.getKeyGroup());
         if (!isReady() || key == null) {
-            waitForKey(() -> sendMsgRegisteredGroup(groups));
+            waitForKey(() -> register(groups, retry, from));
             return;
         }
-        scheduleAutoClosing();
+        final int count = groups == null ? 0 : groups.size();
+        if (count == 0) {
+            // HiF answers nothing to an empty list: the wait for its answer would never end
+            Log.w(TAG, "inscription vide non envoyée (" + from + ")");
+            return;
+        }
+        Log.i(TAG, (retry ? "inscription renvoyée : " : "inscription : ") + count + " groupe(s), demandée par " + from);
+        final long number = registrations.sent();
+        final listener stream = active;
         send(enumWs.registeredGroupsAndKeysWs, groups, key);
+        closer.schedule(() -> {
+            // answered, or the stream changed meanwhile (the new one registers its groups itself)
+            if (!registrations.unanswered(number) || active != stream || !isReady()) return;
+            if (retry) {
+                Log.w(TAG, "inscription toujours sans réponse de HiF : le flux reste ouvert (" + from + ")");
+                return;
+            }
+            Log.w(TAG, "inscription sans réponse de HiF depuis " + RegistrationWatch.ANSWER_MS / 1000
+                    + " s : renvoyée une fois (" + from + ")");
+            register(groups, true, from);
+        }, RegistrationWatch.ANSWER_MS, TimeUnit.MILLISECONDS);
     }
+
+    /**
+     * The account's own request to enter a private group, which HiF just accepted to record (defect D10 of the tests of
+     * 2026-11-24): it joins « Demandes » until the creator answers. Only the creator was told of it, the requester's tab
+     * stayed empty.
+     */
+    public static void requestSent(@NonNull String idGroup, @NonNull String idUser, long date) {
+        final com.projectt48.T6.model.modelRequestGroup request = new com.projectt48.T6.model.modelRequestGroup();
+        request.setIdGroup(idGroup);
+        request.setIdUserRequest(idUser);
+        request.setRefActionGroupSuivi(enumRefActionGroupSuivi.request);
+        request.setDateRequest(date);
+        fonctionUserPreferences.updateRequestGroup(request);
+        final interfaceActionFragmentGroup fragment = interfaceFragmentGroup;
+        if (fragment != null) fragment.requestReceived(request);
+    }
+
+    /** The registrations of groups sent and whether HiF answered them (defect D10). */
+    private static final RegistrationWatch registrations = new RegistrationWatch();
 
     /**
      * Se retire de groupes.
@@ -751,8 +805,11 @@ public class webSocketHiF {
         public void onRegisteredGroups(modelRegisteredGroupsWs registered) {
             if (active != this) return;
             safely("onRegisteredGroups", () -> {
+                registrations.answered();
                 removeAutoClosing();
                 if (registered == null) return;
+                Log.i(TAG, "inscription : réponse de HiF, " + (registered.getRegisteredGroups() == null ? 0
+                        : registered.getRegisteredGroups().size()) + " groupe(s)");
 
                 final String current = fonctionUserPreferences.getIdUserCurrent();
                 final ArrayList<modelGroup> groups = registered.getRegisteredGroups();

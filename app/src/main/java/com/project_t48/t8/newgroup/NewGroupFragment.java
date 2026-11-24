@@ -293,10 +293,12 @@ public class NewGroupFragment extends Fragment {
             new fonctionCreateGroup(getContext(), group, disposeProgressButton,
                     message -> fonctionSnackBarService.make(getContext(), message, Snackbar.LENGTH_LONG).show(),
                     screen.shareCity.getVisibility() == View.VISIBLE && screen.shareCity.isChecked())
-                    // opened from the « Serveurs » screen: its host closes once the group exists
+                    // the form closes once the group exists: the « Serveurs » screen that opened it, or back to the
+                    // groups screen of the main screen (defect D11 of the tests of 2026-11-24: it stayed open)
                     .whenCreated(() -> {
                         final android.app.Activity host = getActivity();
                         if (host instanceof com.project_t48.t8.identity.activityServerAction) host.finish();
+                        else if (host instanceof com.project_t48.t8.activity.activitySecond second) second.showGroups();
                     })
                     .send();
         });

@@ -116,6 +116,8 @@ public final class fonctionCreateGroup {
 
                     @Override
                     public void onSuccess(String code) {
+                        // defect D11 (tests of 2026-11-24): the group is kept on the device and shown in « Suivi »
+                        webSocketHiF.groupCreated(group);
                         webSocketHiF.sendMsgInsertGroup(group);
 
                         // le créateur suit son propre groupe : sans cela il ne le verrait pas dans

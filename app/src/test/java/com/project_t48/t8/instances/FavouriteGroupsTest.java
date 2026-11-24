@@ -65,6 +65,24 @@ public class FavouriteGroupsTest {
     }
 
     @Test
+    public void aFollowedGroupLeavesItsTypeTab() {
+        // G7 (tests of 2026-11-24): a followed group shows in « Suivi » only; a request keeps the group in its tab
+        final List<modelGroup> followed = Arrays.asList(
+                group("p1", enumTypeGroup.Public, "u-b", enumRefActionGroupSuivi.suivi),
+                group("s1", enumTypeGroup.Private, "u-b", enumRefActionGroupSuivi.request));
+        final List<modelGroup> most = Arrays.asList(
+                group("p1", enumTypeGroup.Public, "u-b", null),
+                group("p2", enumTypeGroup.Public, "u-b", null),
+                group("s1", enumTypeGroup.Private, "u-b", null));
+
+        final FavouriteGroups.Lists lists = FavouriteGroups.split("https://b.exemple.org", "u-b", followed, null, most);
+
+        assertEquals(List.of("p1"), ids(lists.followed()));
+        assertEquals(List.of("p2"), ids(lists.publics()));
+        assertEquals(List.of("s1"), ids(lists.privates()));
+    }
+
+    @Test
     public void nothingReadGivesEmptyLists() {
         final FavouriteGroups.Lists lists = FavouriteGroups.split("https://b.exemple.org", "u-b", null, null, null);
         assertEquals(0, lists.followed().size() + lists.publics().size() + lists.protecteds().size()

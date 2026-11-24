@@ -149,6 +149,15 @@ public final class fonctionActionGroupSuivi {
                 && idUserInserted.equals(idUserRequestOrder) && group.getIdGroup() != null) {
             webSocketHiF.requestSent(group.getIdGroup(), idUserInserted, date);
         }
+        final boolean self = idUserInserted != null && idUserInserted.equals(idUserRequestOrder);
+        // defect D11: the creator following their own private group connects it on the stream, now that HiF has the
+        // tie (an open group is connected by announceJoin); nothing did, the group created stayed unconnected
+        if (self && refActionGroupSuivi == enumRefActionGroupSuivi.suivi
+                && group.getTypeGroup() == enumTypeGroup.Private && idUserInserted.equals(group.getIdUser())) {
+            webSocketHiF.sendMsgRegisteredGroup(new ArrayList<>(java.util.List.of(group)));
+        }
+        // G7: a group the account left comes back to its type tab
+        if (self && refActionGroupSuivi == enumRefActionGroupSuivi.delete) webSocketHiF.groupUnfollowed(group);
 
         refreshDisplay();
     }

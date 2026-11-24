@@ -150,7 +150,17 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
         } else if (refName.equals(enumRefKeyCommon.Suivi)) {
             groups.addGroup(fonctionUserPreferences.getListModelGroupByRequest(enumRefActionGroupSuivi.suivi));
         } else {
-            groups.addGroup(fonctionUserPreferences.getGroupByType(refName));
+            // G7 (tests of 2026-11-24): a followed group shows in « Suivi » only, not in its type tab as well
+            final java.util.Set<String> followed = new java.util.HashSet<>();
+            for (com.projectt48.T6.model.modelGroup group
+                    : fonctionUserPreferences.getListModelGroupByRequest(enumRefActionGroupSuivi.suivi)) {
+                followed.add(group.getIdGroup());
+            }
+            final ArrayList<com.projectt48.T6.model.modelGroup> notFollowed = new ArrayList<>();
+            for (com.projectt48.T6.model.modelGroup group : fonctionUserPreferences.getGroupByType(refName)) {
+                if (group != null && !followed.contains(group.getIdGroup())) notFollowed.add(group);
+            }
+            groups.addGroup(notFollowed);
         }
         return groups;
     }

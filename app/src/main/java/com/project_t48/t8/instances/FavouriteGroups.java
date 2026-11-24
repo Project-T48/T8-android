@@ -130,9 +130,12 @@ public final class FavouriteGroups {
         final List<modelGroup> publics = new ArrayList<>();
         final List<modelGroup> protecteds = new ArrayList<>();
         final List<modelGroup> privates = new ArrayList<>();
+        // G7 (tests of 2026-11-24): a followed group shows in « Suivi » only, not in its type tab as well
+        final java.util.Set<String> followedIds = new java.util.HashSet<>();
+        for (modelGroup group : follows) followedIds.add(group.getIdGroup());
         if (most != null) {
             for (modelGroup group : most) {
-                if (group == null || group.getIdGroup() == null) continue;
+                if (group == null || group.getIdGroup() == null || followedIds.contains(group.getIdGroup())) continue;
                 final enumTypeGroup type = group.getTypeGroup();
                 if (type == enumTypeGroup.Private) privates.add(group);
                 else if (type == enumTypeGroup.Protected) protecteds.add(group);

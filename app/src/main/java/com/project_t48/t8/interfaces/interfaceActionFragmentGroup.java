@@ -51,4 +51,15 @@ public interface interfaceActionFragmentGroup {
     /** The account was banished from a private group, or taken out of it: the group leaves « Suivi ». */
     default void groupLeft(@NonNull String idGroup) {
     }
+
+    /**
+     * The account follows this group (G7, tests of 2026-11-24): it shows in « Suivi » only, no longer in its type tab.
+     * Called from any thread.
+     */
+    default void groupFollowed(@NonNull modelGroup group) {
+    }
+
+    /** The account left this group (G7): it leaves « Suivi » and shows in its type tab again. */
+    default void groupUnfollowed(@NonNull modelGroup group) {
+    }
 }

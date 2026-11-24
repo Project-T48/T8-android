@@ -330,6 +330,29 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
         if (suivi != null) suivi.addGroup(group, enumRefKeyCommon.Suivi);
     }
 
+    /** G7 (tests of 2026-11-24): a followed group shows in « Suivi » only. */
+    @Override
+    public void groupFollowed(@NonNull modelGroup group) {
+        final adapterViewPagerGroupSelect pages = adapter;
+        if (pages == null || group.getIdGroup() == null) return;
+        final GroupListAdapter typed = pages.forTag(typeOf(group));
+        if (typed != null) typed.removeById(group.getIdGroup());
+        final GroupListAdapter suivi = pages.forTag(enumRefKeyCommon.Suivi);
+        if (suivi != null) suivi.addGroup(group, enumRefKeyCommon.Suivi);
+    }
+
+    /** G7: a group left leaves « Suivi » and comes back to its type tab. */
+    @Override
+    public void groupUnfollowed(@NonNull modelGroup group) {
+        final adapterViewPagerGroupSelect pages = adapter;
+        if (pages == null || group.getIdGroup() == null) return;
+        final GroupListAdapter suivi = pages.forTag(enumRefKeyCommon.Suivi);
+        if (suivi != null) suivi.removeById(group.getIdGroup());
+        final enumRefKeyCommon type = typeOf(group);
+        final GroupListAdapter typed = pages.forTag(type);
+        if (typed != null) typed.addGroup(group, type);
+    }
+
     /** The account was banished from a private group, or taken out of it: the group leaves « Suivi ». */
     @Override
     public void groupLeft(@NonNull String idGroup) {

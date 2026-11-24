@@ -517,6 +517,35 @@ public class webSocketHiF {
         if (fragment != null) fragment.requestReceived(request);
     }
 
+    /**
+     * A group the account created on the main server, on this device or another of its devices (defect D11 of the tests
+     * of 2026-11-24): it was kept in no list of the device and the groups screen, away behind the form, missed it; a
+     * request to it then showed an empty row, without the buttons to answer. It is kept in the general list, in its type
+     * and as followed, and the groups screen shows it in « Suivi ». Nothing changes when it is kept already.
+     */
+    public static void groupCreated(@NonNull modelGroup group) {
+        if (group.getIdGroup() == null) return;
+        addGroupIfAbsent(enumRefKeyCommon.All, group);
+        final enumRefKeyCommon type = typeOf(group);
+        if (type != null) addGroupIfAbsent(type, group);
+        final String me = fonctionUserPreferences.getIdUserCurrent();
+        final com.projectt48.T6.model.modelRequestGroup followed = new com.projectt48.T6.model.modelRequestGroup();
+        followed.setIdGroup(group.getIdGroup());
+        followed.setIdUserRequest(me);
+        followed.setRefActionGroupSuivi(enumRefActionGroupSuivi.suivi);
+        followed.setDateRequest(group.getDate());
+        fonctionUserPreferences.updateRequestGroup(followed);
+        final interfaceActionFragmentGroup fragment = interfaceFragmentGroup;
+        if (fragment != null) fragment.addGroup(group);
+        Log.i(TAG, "groupe créé et rangé : " + group.getIdGroup() + " (" + group.getTypeGroup() + ")");
+    }
+
+    /** The account left a group (G7): the groups screen shows it in its type tab again. */
+    public static void groupUnfollowed(@NonNull modelGroup group) {
+        final interfaceActionFragmentGroup fragment = interfaceFragmentGroup;
+        if (fragment != null) fragment.groupUnfollowed(group);
+    }
+
     /** The registrations of groups sent and whether HiF answered them (defect D10). */
     private static final RegistrationWatch registrations = new RegistrationWatch();
 
@@ -789,9 +818,13 @@ public class webSocketHiF {
                 final interfaceActionFragmentGroup fragment = interfaceFragmentGroup;
                 if (fragment != null) fragment.addGroup(group);
 
-                // le créateur a déjà son groupe en mémoire : seul un autre utilisateur l'ajoute
-                if (group.getIdGroup() == null
-                        || java.util.Objects.equals(fonctionUserPreferences.getIdUserCurrent(), group.getIdUser())) return;
+                if (group.getIdGroup() == null) return;
+                // the creator's device that created it keeps it already (groupCreated, D11); the creator's other devices
+                // did not, and a request to that group then showed an empty row there
+                if (java.util.Objects.equals(fonctionUserPreferences.getIdUserCurrent(), group.getIdUser())) {
+                    groupCreated(group);
+                    return;
+                }
 
                 addGroupIfAbsent(enumRefKeyCommon.All, group);
 
@@ -818,12 +851,16 @@ public class webSocketHiF {
                     for (modelGroup group : groups) {
                         if (group == null) continue;
 
-                        if (group.getIdGroup() != null && group.getInfoUser() != null
-                                && enumRefActionGroupSuivi.suivi.equals(group.getInfoUser().getUserStatus(current))
-                                && !session().groups().isConnected(group.getIdGroup())) {
+                        final boolean followed = group.getIdGroup() != null && group.getInfoUser() != null
+                                && enumRefActionGroupSuivi.suivi.equals(group.getInfoUser().getUserStatus(current));
+                        if (followed && !session().groups().isConnected(group.getIdGroup())) {
                             session().groups().put(group);
                         }
-                        if (fragment != null) fragment.updateGroup(group);
+                        if (fragment != null) {
+                            fragment.updateGroup(group);
+                            // G7 (tests of 2026-11-24): a followed group shows in « Suivi » only
+                            if (followed) fragment.groupFollowed(group);
+                        }
                     }
                 }
 

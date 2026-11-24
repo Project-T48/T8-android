@@ -56,7 +56,10 @@ final class PrivateGroupActionHandler {
         Log.i(TAG, outcome + " pour le groupe " + action.getIdGroup());
         final Context app = context.getApplicationContext();
         switch (outcome) {
-            case REQUEST_RECEIVED -> requestReceived(app, action, fragment);
+            case REQUEST_RECEIVED -> com.project_t48.t8.client.t8Call.run(() -> {
+                knowGroup(app, me, action.getIdGroup());
+                requestReceived(app, action, fragment);
+            });
             case ACCEPTED -> com.project_t48.t8.client.t8Call.run(() -> accepted(app, me, action.getIdGroup(), fragment));
             case EXCLUDED -> excluded(app, me, action, fragment);
             case ANSWERED -> answered(action, fragment);
@@ -75,6 +78,30 @@ final class PrivateGroupActionHandler {
                 app.getString(R.string.group_request_notification_title, shown(app, groupName(action.getIdGroup()))),
                 requester.isEmpty() ? app.getString(R.string.group_request_notification_someone)
                         : app.getString(R.string.group_request_notification_text, requester));
+    }
+
+    /**
+     * Blocking: a request to a group this device does not keep (created before T8 beta91, or on a device that missed its
+     * announcement) reads the account's groups again on HiF, so that the row shows the group and its buttons (defect D11
+     * of the tests of 2026-11-24: an empty row at the creator's).
+     */
+    private static void knowGroup(@NonNull Context app, @NonNull String me, @NonNull String idGroup) {
+        for (modelGroup known : fonctionUserPreferences.getGroupByType(enumRefKeyCommon.All)) {
+            if (idGroup.equals(known.getIdGroup())) return;
+        }
+        final result<followedGroups> followed = t8Client.get(app).groups().followedBy(me);
+        if (!followed.successful() || followed.value() == null) {
+            Log.w(TAG, "groupe de la demande inconnu ici et non relu : " + followed.reason());
+            return;
+        }
+        for (modelGroup candidate : followed.value().groups()) {
+            if (candidate != null && idGroup.equals(candidate.getIdGroup())) {
+                Log.i(TAG, "groupe de la demande relu sur HiF : " + idGroup);
+                webSocketHiF.groupCreated(candidate);
+                return;
+            }
+        }
+        Log.w(TAG, "groupe de la demande absent des groupes du compte : " + idGroup);
     }
 
     /** Blocking: the group is read again on HiF, with the ties, which are HiF's. */

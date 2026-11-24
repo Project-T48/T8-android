@@ -285,6 +285,11 @@ public class activitySecond extends activityBase implements
         }
     }
 
+    /** Shows the groups screen: a form that just created a group goes back to it (defect D11). */
+    public void showGroups() {
+        show(new fragmentGroup(), "fragmentSelectGroup");
+    }
+
     /**
      * Remplace le fragment affiché, avec l'animation d'écran.
      */

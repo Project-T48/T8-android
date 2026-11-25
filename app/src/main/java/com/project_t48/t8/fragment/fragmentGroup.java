@@ -149,6 +149,16 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
             };
 
     /**
+     * The groups screen is shown: its type tabs read every group of their type again, page by page (defect D14 of
+     * the tests of 2026-11-25: they only showed the 10 most followed groups read at startup).
+     */
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (adapter != null && fonctionUserPreferences.getIdUserCurrent() != null) adapter.refreshTypes();
+    }
+
+    /**
      * On destroy.
      */
     @Override

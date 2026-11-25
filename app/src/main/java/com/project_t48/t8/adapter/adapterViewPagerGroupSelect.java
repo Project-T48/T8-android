@@ -36,6 +36,14 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
      */
     @NonNull
     private final Map<enumRefKeyCommon, GroupListAdapter> pages = new ConcurrentHashMap<>();
+
+    /** Every group of the type tabs, page by page (defect D14 of the tests of 2026-11-25). */
+    private final GroupTypePages typePages = new GroupTypePages(pages::get);
+
+    /** The groups screen opened: the type tabs are read again from their first page (D14). */
+    public void refreshTypes() {
+        typePages.refresh(System.currentTimeMillis());
+    }
     /**
      * Les pages actuellement liées, pour les détacher de leur liste quand la vue disparaît. Fil
      * d'affichage seulement.
@@ -227,6 +235,17 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
             if (groups == null) return;
             groups.attachReportBanner(infoReportGroup);
             recyclerView.setAdapter(groups);
+            // D14: a type tab asks for its next page when its list is scrolled near its end
+            if (GroupTypePages.paged(refName)) {
+                recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
+                    @Override
+                    public void onScrolled(@NonNull RecyclerView view, int dx, int dy) {
+                        final int last = layoutManager.findLastVisibleItemPosition();
+                        final int count = groups.getItemCount();
+                        if (last >= 0 && last >= count - GroupTypePages.AHEAD) typePages.more(refName);
+                    }
+                });
+            }
             shown = groups;
         }
 
@@ -234,6 +253,7 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
          * Sépare la page de sa liste : la liste, qui survit à la page, ne doit pas retenir ses vues.
          */
         void detach() {
+            recyclerView.clearOnScrollListeners();
             if (shown != null) {
                 shown.detachReportBanner();
                 recyclerView.setAdapter(null);

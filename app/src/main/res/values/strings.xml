@@ -422,7 +422,12 @@
 
     <string name="quite_groupe_title">Quitter le groupe </string>
     <!-- La confirmation pour quitter un groupe : %1$s est le nom du groupe -->
-    <string name="group_leave_message">Voulez vous vraiment quitter le groupe %1$s Tout retour en arrière sera impossible</string>
+    <string name="group_leave_message">Voulez-vous vraiment quitter le groupe %1$s ? Vous pourrez y revenir plus tard (pour un groupe privé, en redemandant à y entrer).</string>
+    <string name="group_leave_creator">Vous avez créé ce groupe privé : vous ne pouvez pas le quitter, seulement le supprimer.</string>
+    <string name="group_delete">Supprimer ce groupe</string>
+    <string name="group_delete_title">Supprimer le groupe</string>
+    <string name="group_delete_message">Supprimer le groupe %1$s ? Ses messages et ses fichiers seront effacés pour tous ses membres. Ce sera définitif.</string>
+    <string name="group_delete_not_found">Ce groupe n\'existe plus, ou vous n\'en êtes pas le créateur.</string>
 
 
     <!-- Pourquoi le serveur a refusé une action sur un groupe suivi (voir fonctionActionGroupSuivi) -->

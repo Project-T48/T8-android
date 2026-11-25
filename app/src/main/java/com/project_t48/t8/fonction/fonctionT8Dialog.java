@@ -830,6 +830,11 @@ public class fonctionT8Dialog extends AppCompatActivity {
                             // a favourite's group: its rows in the tabs go too, wherever it was left from
                             if (!leaveServer.address().isEmpty()) {
                                 com.project_t48.t8.instances.FavouriteGroups.left(leaveServer.address(), group.getIdGroup());
+                            } else {
+                                // defect D17: everything the group held here goes, not only its row; HiF tells the
+                                // account's other devices
+                                final String left = group.getIdGroup();
+                                UiExecutors.io().execute(() -> com.project_t48.t8.webSocket.webSocketHiF.groupLeft(left));
                             }
                             if (onLeft != null) onLeft.run();
                             alertDialog.cancel();
@@ -838,8 +843,70 @@ public class fonctionT8Dialog extends AppCompatActivity {
                         @Override
                         public void onFailure(@Nullable String raison) {
                             if (onError != null) {
-                                onError.accept(context.getString(R.string.error_text_url_server));
+                                // defect D18: the creator of a private group deletes it, he does not leave it
+                                onError.accept(context.getString("creator".equals(raison)
+                                        ? R.string.group_leave_creator : R.string.error_text_url_server));
                             }
+                            alertDialog.cancel();
+                        }
+                    });
+        });
+        button_no.setOnClickListener(v -> alertDialog.cancel());
+        layoutContentPopup.addView(viewotherlayout);
+        alertDialog.setView(view);
+        alertDialog.show();
+    }
+
+    /**
+     * Asks for confirmation, then deletes a group the account created (defect D18 of the tests of 2026-11-25, owner's
+     * choice: the creator of a private group deletes it, he does not leave it). HiF deletes it with its messages and
+     * files and tells its members; the group goes from this device at once.
+     *
+     * @param onDeleted called on the main thread once HiF deleted it; the list removes the group's row there
+     * @param onError   called with the text to show when the deletion fails
+     */
+    public void PopupGroupDelete(@NonNull modelGroup group, @Nullable Runnable onDeleted,
+                                 @Nullable Consumer<String> onError) {
+        alertDialog = CreateDialogForPopupType(R.style.WindowAnimation_Glass,
+                android.graphics.Color.TRANSPARENT, R.drawable.info, R.color.color_Cyan_Light, R.string.group_delete_title,
+                null, true);
+        viewotherlayout = vi.inflate(R.layout.content_block_back, layoutContentPopup, false);
+
+        button_yes = viewotherlayout.findViewById(R.id.buttonExit);
+        button_yes.setText(context.getResources().getText(R.string.yes));
+        button_no = viewotherlayout.findViewById(R.id.button_no);
+        button_no.setText(context.getResources().getText(R.string.no));
+
+        message = viewotherlayout.findViewById(R.id.text_explication);
+        message.setTextColor(context.getResources().getColor(R.color.t8_text_message, context.getTheme()));
+        message.setText(context.getString(R.string.group_delete_message, group.getName()));
+        button_yes.setOnClickListener(v -> {
+            button_yes.setVisibility(View.GONE);
+            final com.project_t48.t8.chat.ChatServer deleteServer = com.project_t48.t8.chat.ChatServers.of(context);
+            deleteServer.call(client -> client.groups().delete(group.getIdGroup()),
+                    new t8Call.onResult<com.projectt48.T6.enums.enumRefReturnDelete>() {
+
+                        @Override
+                        public void onSuccess(com.projectt48.T6.enums.enumRefReturnDelete code) {
+                            if (code != com.projectt48.T6.enums.enumRefReturnDelete.ok) {
+                                if (onError != null) onError.accept(context.getString(R.string.group_delete_not_found));
+                                alertDialog.cancel();
+                                return;
+                            }
+                            if (!deleteServer.address().isEmpty()) {
+                                com.project_t48.t8.instances.FavouriteGroups.left(deleteServer.address(), group.getIdGroup());
+                            } else {
+                                final String deleted = group.getIdGroup();
+                                UiExecutors.io().execute(() ->
+                                        com.project_t48.t8.webSocket.webSocketHiF.groupDeletedHere(deleted));
+                            }
+                            if (onDeleted != null) onDeleted.run();
+                            alertDialog.cancel();
+                        }
+
+                        @Override
+                        public void onFailure(@Nullable String raison) {
+                            if (onError != null) onError.accept(context.getString(R.string.error_text_url_server));
                             alertDialog.cancel();
                         }
                     });

@@ -30,7 +30,12 @@ public final class PrivateGroupActions {
          * The account itself answered a request (accepted, banished, removed), maybe from another device of the same
          * account: its row in « Demandes » takes the answer on every device.
          */
-        ANSWERED
+        ANSWERED,
+        /**
+         * The account left the group, maybe from another of its devices (defect D17 of the tests of 2026-11-25): HiF
+         * tells every device, each takes the group out, without a notification.
+         */
+        LEFT
     }
 
     private PrivateGroupActions() {
@@ -68,6 +73,7 @@ public final class PrivateGroupActions {
         if (actor == null || target == null) return Outcome.IGNORE;
 
         final enumRefActionGroupSuivi kind = action.getRefActionGroupSuivi();
+        if (me.equals(actor) && me.equals(target) && kind == enumRefActionGroupSuivi.delete) return Outcome.LEFT;
         if (me.equals(actor)) {
             // its own request needs nothing; its answer to someone else's request reaches its other devices
             final boolean answer = !me.equals(target) && (kind == enumRefActionGroupSuivi.suivi

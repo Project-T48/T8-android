@@ -63,6 +63,7 @@ final class PrivateGroupActionHandler {
             case ACCEPTED -> com.project_t48.t8.client.t8Call.run(() -> accepted(app, me, action.getIdGroup(), fragment));
             case EXCLUDED -> excluded(app, me, action, fragment);
             case ANSWERED -> answered(action, fragment);
+            case LEFT -> webSocketHiF.groupLeft(action.getIdGroup());
             default -> {
             }
         }
@@ -148,7 +149,8 @@ final class PrivateGroupActionHandler {
         fonctionUserPreferences.updateRequestGroup(tie(idGroup, me, action.getRefActionGroupSuivi()));
         // defect D13: the keys are no longer replaced as a whole at each registration, the key leaves with the group
         if (fonctionUserPreferences.forgetCommonKey(idGroup)) Log.i(TAG, "exclu du groupe, sa clé est oubliée : " + idGroup);
-        T8Context.session().groups().remove(idGroup);
+        // out of the bubble too, as for a departure (defect D17): the pane kept showing the group
+        webSocketHiF.takeOutOfBubble(idGroup);
         if (fragment != null) fragment.groupLeft(idGroup);
         notify(app, idGroup, app.getString(R.string.group_excluded_notification_title, name),
                 app.getString(R.string.group_excluded_notification_text));

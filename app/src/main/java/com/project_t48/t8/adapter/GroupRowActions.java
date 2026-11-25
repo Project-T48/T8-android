@@ -137,6 +137,14 @@ public final class GroupRowActions {
         new fonctionT8Dialog(contextFor(server)).PopupGroupFirstAction(group, onLeft, host::showError);
     }
 
+    /**
+     * Asks for confirmation, then deletes a group the account created (defect D18: the creator of a private group
+     * deletes it, he does not leave it).
+     */
+    public void delete(@NonNull modelGroup group, @NonNull String server, @NonNull Runnable onDeleted) {
+        new fonctionT8Dialog(contextFor(server)).PopupGroupDelete(group, onDeleted, host::showError);
+    }
+
     /** The context of a group's dialogs: the activity, wrapped for a favourite's group so that they act on it. */
     @NonNull
     private android.content.Context contextFor(@NonNull String server) {

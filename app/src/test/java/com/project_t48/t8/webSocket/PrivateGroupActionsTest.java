@@ -10,6 +10,7 @@ import static com.project_t48.t8.webSocket.PrivateGroupActions.Outcome.ACCEPTED;
 import static com.project_t48.t8.webSocket.PrivateGroupActions.Outcome.ANSWERED;
 import static com.project_t48.t8.webSocket.PrivateGroupActions.Outcome.EXCLUDED;
 import static com.project_t48.t8.webSocket.PrivateGroupActions.Outcome.IGNORE;
+import static com.project_t48.t8.webSocket.PrivateGroupActions.Outcome.LEFT;
 import static com.project_t48.t8.webSocket.PrivateGroupActions.Outcome.REQUEST_RECEIVED;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -43,6 +44,17 @@ public class PrivateGroupActionsTest {
         assertEquals(ANSWERED, PrivateGroupActions.of(CLEO, action(CLEO, BEN, enumRefActionGroupSuivi.suivi)));
         assertEquals(ANSWERED, PrivateGroupActions.of(CLEO, action(CLEO, BEN, enumRefActionGroupSuivi.banned)));
         assertEquals(IGNORE, PrivateGroupActions.of(CLEO, action(CLEO, CLEO, enumRefActionGroupSuivi.suivi)));
+    }
+
+    /** Defect D17 (tests of 2026-11-25): HiF tells every device of the account that it left the group. */
+    @Test
+    public void theAccountThatLeftTakesTheGroupOutOnEveryDevice() {
+        assertEquals(LEFT, PrivateGroupActions.of(BEN, action(BEN, BEN, enumRefActionGroupSuivi.delete)));
+        // another account's departure, or its own request, is nothing to this one
+        assertEquals(IGNORE, PrivateGroupActions.of(CLEO, action(BEN, BEN, enumRefActionGroupSuivi.delete)));
+        assertEquals(IGNORE, PrivateGroupActions.of(BEN, action(BEN, BEN, enumRefActionGroupSuivi.request)));
+        // the creator taking a member out stays an answer on its devices, an exclusion on the member's
+        assertEquals(ANSWERED, PrivateGroupActions.of(CLEO, action(CLEO, BEN, enumRefActionGroupSuivi.delete)));
     }
 
     @Test

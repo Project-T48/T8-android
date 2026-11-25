@@ -187,7 +187,21 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
         Views.setVisible(views.ButtonPurge, server.isEmpty());
         views.ButtonPurge.setOnClickListener(v -> actions.purge(item));
         // la ligne se retire par l'identifiant du groupe : sa position a pu changer depuis le clic
-        views.buttonRemove.setOnClickListener(v -> actions.leave(item, server,
-                () -> onLeft.accept(server, item.getIdGroup())));
+        // defect D18: the creator of a private group deletes it, he does not leave it
+        final boolean creator = GroupRowRules.creatorOfPrivate(item, meOn(server));
+        views.buttonRemove.setBackgroundResource(creator ? R.drawable.delete : R.drawable.exit_app);
+        views.buttonRemove.setContentDescription(views.buttonRemove.getContext().getString(
+                creator ? R.string.group_delete : R.string.group_leave));
+        views.buttonRemove.setOnClickListener(v -> {
+            if (creator) actions.delete(item, server, () -> onLeft.accept(server, item.getIdGroup()));
+            else actions.leave(item, server, () -> onLeft.accept(server, item.getIdGroup()));
+        });
+    }
+
+    /** The account's id on {@code server} ({@code ""}: the main server). */
+    @Nullable
+    private static String meOn(@NonNull String server) {
+        return server.isEmpty() ? fonctionUserPreferences.getIdUserCurrent()
+                : com.project_t48.t8.instances.InstanceSessions.chatServer(server).idUser();
     }
 }

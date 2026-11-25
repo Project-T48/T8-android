@@ -156,8 +156,11 @@ public final class fonctionActionGroupSuivi {
                 && group.getTypeGroup() == enumTypeGroup.Private && idUserInserted.equals(group.getIdUser())) {
             webSocketHiF.sendMsgRegisteredGroup(new ArrayList<>(java.util.List.of(group)));
         }
-        // G7: a group the account left comes back to its type tab
-        if (self && refActionGroupSuivi == enumRefActionGroupSuivi.delete) webSocketHiF.groupUnfollowed(group);
+        // G7 and D17: a group the account left goes from the session and the bubble, and comes back to its type tab
+        if (self && refActionGroupSuivi == enumRefActionGroupSuivi.delete && group.getIdGroup() != null) {
+            final String left = group.getIdGroup();
+            com.project_t48.t8.fonction.UiExecutors.io().execute(() -> webSocketHiF.groupLeft(left));
+        }
 
         refreshDisplay();
     }

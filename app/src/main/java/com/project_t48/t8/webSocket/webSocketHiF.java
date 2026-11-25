@@ -581,6 +581,84 @@ public class webSocketHiF {
         if (fragment != null) fragment.groupUnfollowed(group);
     }
 
+    /**
+     * The account left a group (defect D17 of the tests of 2026-11-25): on the device that left, once HiF accepted, and on
+     * each of its other devices when HiF tells them. Owner's rule: a complete cleanup, but for the public profiles of the
+     * members, kept as a cache. Everything the group held here goes: its place in the stored lists, its requests, its
+     * key ({@code forgetGroup}), its media and its file ({@code purgeGroup}), its place in the session and in the bubble
+     * (its messages, its draft; another group takes the pane when it was shown), its row in « Suivi ». It comes back in
+     * its type tab (G7). Doing it twice changes nothing. Not on the main thread (the purge reads the disk; the bubble's
+     * work is posted where it belongs).
+     */
+    public static void groupLeft(@NonNull String idGroup) {
+        // read before it is forgotten: the type tab takes it back
+        modelGroup known = session().groups().get(idGroup);
+        if (known == null) {
+            for (modelGroup stored : fonctionUserPreferences.getGroupByType(enumRefKeyCommon.All)) {
+                if (idGroup.equals(stored.getIdGroup())) known = stored;
+            }
+        }
+        fonctionUserPreferences.forgetGroup(idGroup);
+        final Context app = context();
+        if (app != null) fonctionUserPreferences.purgeGroup(app, idGroup);
+        final boolean shown = takeOutOfBubble(idGroup);
+        final interfaceActionFragmentGroup fragment = interfaceFragmentGroup;
+        if (fragment != null) {
+            if (known != null) fragment.groupUnfollowed(known);
+            else fragment.groupLeft(idGroup);
+        }
+        Log.i(TAG, "groupe quitté : " + idGroup + ", effacé de l'appareil (listes, demandes, clé, médias"
+                + (shown ? ", bulle" : "") + "), fiches publiques des membres gardées"
+                + (known == null ? " ; groupe inconnu ici" : ""));
+    }
+
+    /**
+     * Takes a group the account no longer follows out of the session and of the bubble: its pane leaves the list, its
+     * draft is forgotten, another group takes the pane when it was shown. No notification: the account did it, or was
+     * told already.
+     *
+     * @return true when the session held the group
+     */
+    public static boolean takeOutOfBubble(@NonNull String idGroup) {
+        final boolean held = session().groups().get(idGroup) != null;
+        final interfaceNotificationWsGroup group = interfaceMessageGroup;
+        if (group != null && held) {
+            // the service removes it from the session and the bubble as for a deletion; the account itself is named,
+            // so no notice is shown
+            group.notificationWsGroup(enumWs.notificationDeleteGroupWs, fonctionUserPreferences.getIdUserCurrent(),
+                    idGroup, null, null, null, null, null, null);
+        } else {
+            session().groups().remove(idGroup);
+        }
+        return held;
+    }
+
+    /**
+     * A group this account deleted (defect D18: the creator of a private group deletes it, he does not leave it): it goes
+     * from the device at once, as when HiF announces it, which it does too — doing it twice changes nothing.
+     */
+    public static void groupDeletedHere(@NonNull String idGroup) {
+        forgetDeletedGroup(idGroup, fonctionUserPreferences.getIdUserCurrent());
+    }
+
+    /** What a deletion takes from the device: the group's data, its media, its rows, its pane in the bubble. */
+    private static void forgetDeletedGroup(@NonNull String idGroup, @Nullable String byWhom) {
+        fonctionUserPreferences.forgetGroup(idGroup);
+        final Context app = context();
+        if (app != null) UiExecutors.io().execute(() -> fonctionUserPreferences.purgeGroup(app, idGroup));
+
+        final interfaceActionFragmentGroup fragment = interfaceFragmentGroup;
+        if (fragment != null) fragment.removeGroup(idGroup);
+
+        final interfaceNotificationWsGroup group = interfaceMessageGroup;
+        if (group != null) {
+            group.notificationWsGroup(enumWs.notificationDeleteGroupWs, byWhom, idGroup,
+                    null, null, null, null, null, null);
+        } else {
+            session().groups().remove(idGroup);
+        }
+    }
+
     /** The registrations of groups sent and whether HiF answered them (defect D10). */
     private static final RegistrationWatch registrations = new RegistrationWatch();
 
@@ -1052,21 +1130,7 @@ public class webSocketHiF {
             safely("onGroupDeleted", () -> {
                 if (deleted == null || deleted.getIdGroup() == null) return;
 
-                final String idGroup = deleted.getIdGroup();
-                fonctionUserPreferences.forgetGroup(idGroup);
-                final Context app = context();
-                if (app != null) UiExecutors.io().execute(() -> fonctionUserPreferences.purgeGroup(app, idGroup));
-
-                final interfaceActionFragmentGroup fragment = interfaceFragmentGroup;
-                if (fragment != null) fragment.removeGroup(idGroup);
-
-                final interfaceNotificationWsGroup group = interfaceMessageGroup;
-                if (group != null) {
-                    group.notificationWsGroup(enumWs.notificationDeleteGroupWs, deleted.getIdUser(), idGroup,
-                            null, null, null, null, null, null);
-                } else {
-                    session().groups().remove(idGroup);
-                }
+                forgetDeletedGroup(deleted.getIdGroup(), deleted.getIdUser());
             });
         }
 

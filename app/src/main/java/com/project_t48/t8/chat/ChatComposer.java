@@ -207,13 +207,13 @@ public final class ChatComposer {
             if (list.length() > 0) list.append("\n\n");
             list.append("« ").append(text.length() > 120 ? text.substring(0, 120) + "…" : text).append(" »");
         }
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
+        // from the bubble, a dialog must be an overlay window or Android kills T8 (defect D20)
+        com.project_t48.t8.fonction.WindowDialogs.show(new com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
                 .setTitle(ctx.getResources().getQuantityString(R.plurals.outbox_pending, words.size(), words.size()))
                 .setMessage(ctx.getString(R.string.outbox_dialog_help) + "\n\n" + list)
                 .setPositiveButton(R.string.outbox_retry, (dialog, which) -> outbox.retry(idGroup))
                 .setNegativeButton(R.string.outbox_discard, (dialog, which) -> outbox.discard(idGroup))
-                .setNeutralButton(R.string.outbox_close, null)
-                .show();
+                .setNeutralButton(R.string.outbox_close, null), "textes en attente");
     }
 
     /**

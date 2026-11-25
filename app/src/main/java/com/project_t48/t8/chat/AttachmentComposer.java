@@ -21,6 +21,7 @@ import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.event.PreciseLocation;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.InstanceContents;
+import com.project_t48.t8.fonction.WindowDialogs;
 import com.project_t48.t8.fonction.fonctionAttachMedia;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
@@ -253,11 +254,11 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             showError(R.string.complex_content_none, Snackbar.LENGTH_LONG);
             return;
         }
-        new MaterialAlertDialogBuilder(ctx)
+        // from the bubble, a dialog must be an overlay window or Android kills T8 (defect D20)
+        WindowDialogs.show(new MaterialAlertDialogBuilder(ctx)
                 .setTitle(R.string.complex_content_title)
                 .setItems(labels.toArray(new CharSequence[0]), (dialog, which) -> actions.get(which).run())
-                .setNegativeButton(R.string.complex_content_close, null)
-                .show();
+                .setNegativeButton(R.string.complex_content_close, null), "contenu complexe : choix");
     }
 
     /** The purchase « contenus complexes » is missing: its price, and the purchases tab of the profile. */
@@ -266,13 +267,13 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         final String text = cost < 0 ? ctx.getString(R.string.complex_content_unknown)
                 : ctx.getString(R.string.complex_content_offer,
                 com.project_t48.t8.fonction.PointsText.number(ctx.getResources(), cost));
-        new MaterialAlertDialogBuilder(ctx)
+        WindowDialogs.show(new MaterialAlertDialogBuilder(ctx)
                 .setTitle(R.string.complex_content_title)
                 .setMessage(text)
                 .setPositiveButton(R.string.complex_content_open_purchases, (dialog, which) ->
                         ctx.startActivity(com.project_t48.t8.activity.activitySecond.purchases(ctx)))
-                .setNegativeButton(R.string.complex_content_close, null)
-                .show();
+                .setNegativeButton(R.string.complex_content_close, null),
+                "contenu complexe : achat manquant" + (rights == null ? " (droits pas encore lus)" : ""));
     }
 
     /**
@@ -294,7 +295,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         final android.widget.FrameLayout holder = new android.widget.FrameLayout(ctx);
         holder.setPadding(padding, 0, padding, 0);
         holder.addView(fine);
-        new MaterialAlertDialogBuilder(ctx)
+        WindowDialogs.show(new MaterialAlertDialogBuilder(ctx)
                 .setTitle(R.string.location_send_title)
                 .setMessage(R.string.location_send_message)
                 .setView(holder)
@@ -302,8 +303,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
                     if (fine.isChecked()) sendFineLocation(ctx);
                     else sendLocation(null, null);
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null), "localisation");
     }
 
     private void sendFineLocation(@NonNull Context ctx) {

@@ -258,7 +258,8 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
 
     /** The creator removes the city of the group, after a confirmation: it never comes back. */
     private void removeCity(@NonNull Context context, @NonNull modelGroup group) {
-        new androidx.appcompat.app.AlertDialog.Builder(context)
+        // the public card opens in the bubble too: there a dialog must be an overlay window (defect D20)
+        com.project_t48.t8.fonction.WindowDialogs.show(new androidx.appcompat.app.AlertDialog.Builder(context)
                 .setMessage(R.string.group_city_remove_confirm)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.group_city_remove, (dialog, which) -> {
@@ -283,8 +284,7 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
                                             android.widget.Toast.LENGTH_SHORT).show();
                                 }
                             });
-                })
-                .show();
+                }), "retirer la ville du groupe");
     }
 
     /**

@@ -310,13 +310,8 @@ public class fonctionT8Dialog extends AppCompatActivity {
      * l'écran d'accueil).
      */
     private void applyWindowType(@NonNull AlertDialog dialog) {
-        Context unwrapped = context;
-        while (unwrapped instanceof ContextWrapper) {
-            if (unwrapped instanceof Activity) return;
-            unwrapped = ((ContextWrapper) unwrapped).getBaseContext();
-        }
-        final android.view.Window window = dialog.getWindow();
-        if (window != null) window.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
+        // one rule for every dialog of T8 (defect D20 of the tests of 2026-11-25)
+        WindowDialogs.applyWindowType(dialog, context);
     }
 
     /**

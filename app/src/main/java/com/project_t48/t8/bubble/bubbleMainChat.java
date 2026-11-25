@@ -226,7 +226,12 @@ public class bubbleMainChat {
             remove();
             throw e;
         }
+        // a screen opened from the bubble folds it first, or it opens underneath (G9)
+        BubbleLaunch.attach(folding);
     }
+
+    /** How a screen opened from the bubble folds it (G9 of the tests of 2026-11-25). */
+    private final Runnable folding = this::reduceLayout;
 
     /**
      * Bloque ou débloque la bulle. Bloquée, elle se réduit : le flux est coupé, il n'y a rien à ouvrir.
@@ -473,6 +478,7 @@ public class bubbleMainChat {
      * les écouteurs de ses vues, et répondait encore aux événements du flux qui arrivent après le retrait.
      */
     public void remove() {
+        BubbleLaunch.detach(folding);
         cancelMoveAnimation();
         // every pane closes with the bubble: the main server's chat, and each favourite's with its stream followed
         for (Pane pane : new ArrayList<>(panes.values())) {

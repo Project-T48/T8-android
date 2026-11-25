@@ -20,6 +20,7 @@ import com.project_t48.t8.adapter.adapterSendMediaContent;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.event.PreciseLocation;
 import com.project_t48.t8.fonction.CallFailureText;
+import com.project_t48.t8.bubble.BubbleLaunch;
 import com.project_t48.t8.fonction.InstanceContents;
 import com.project_t48.t8.fonction.WindowDialogs;
 import com.project_t48.t8.fonction.fonctionAttachMedia;
@@ -240,11 +241,14 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         final java.util.List<Runnable> actions = new ArrayList<>();
         if (GroupContentRules.allows(group, enumGroupContent.survey)) {
             labels.add(ctx.getString(R.string.survey_new));
-            actions.add(() -> ctx.startActivity(com.project_t48.t8.survey.activitySurveyCreate.intent(ctx, idGroup)));
+            // from the bubble the screen would open underneath it: the bubble folds first (G9)
+            actions.add(() -> BubbleLaunch.open(ctx, com.project_t48.t8.survey.activitySurveyCreate.intent(ctx, idGroup),
+                    "création d'un sondage"));
         }
         if (GroupContentRules.allows(group, enumGroupContent.event)) {
             labels.add(ctx.getString(R.string.event_new));
-            actions.add(() -> ctx.startActivity(com.project_t48.t8.event.activityEventCreate.intent(ctx, idGroup)));
+            actions.add(() -> BubbleLaunch.open(ctx, com.project_t48.t8.event.activityEventCreate.intent(ctx, idGroup),
+                    "création d'un événement"));
         }
         if (offersLocation(ctx, group)) {
             labels.add(ctx.getString(R.string.location_send_title));
@@ -271,7 +275,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
                 .setTitle(R.string.complex_content_title)
                 .setMessage(text)
                 .setPositiveButton(R.string.complex_content_open_purchases, (dialog, which) ->
-                        ctx.startActivity(com.project_t48.t8.activity.activitySecond.purchases(ctx)))
+                        BubbleLaunch.open(ctx, com.project_t48.t8.activity.activitySecond.purchases(ctx), "achats"))
                 .setNegativeButton(R.string.complex_content_close, null),
                 "contenu complexe : achat manquant" + (rights == null ? " (droits pas encore lus)" : ""));
     }

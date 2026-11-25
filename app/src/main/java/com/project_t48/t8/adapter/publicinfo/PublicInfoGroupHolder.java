@@ -182,14 +182,15 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         final boolean surveys = access.isKnown() || group.getTypeGroup() == enumTypeGroup.Public;
         Views.setVisible(views.buttonSurveysGroup, surveys);
         if (surveys) {
-            views.buttonSurveysGroup.setOnClickListener(view ->
-                    context.startActivity(com.project_t48.t8.survey.activitySurveys.intent(context, group)));
+            // the card opens in the bubble too: the bubble folds first, or the screen opens underneath (G9)
+            views.buttonSurveysGroup.setOnClickListener(view -> com.project_t48.t8.bubble.BubbleLaunch.open(context,
+                    com.project_t48.t8.survey.activitySurveys.intent(context, group), "sondages du groupe"));
         }
         // the events (HiF APRES-TESTS.md §1): read by the members of the group
         Views.setVisible(views.buttonEventsGroup, access.isKnown());
         if (access.isKnown()) {
-            views.buttonEventsGroup.setOnClickListener(view ->
-                    context.startActivity(com.project_t48.t8.event.activityEvents.intent(context, group)));
+            views.buttonEventsGroup.setOnClickListener(view -> com.project_t48.t8.bubble.BubbleLaunch.open(context,
+                    com.project_t48.t8.event.activityEvents.intent(context, group), "événements du groupe"));
         }
         bindCity(context, group);
 

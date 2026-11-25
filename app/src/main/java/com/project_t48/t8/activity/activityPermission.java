@@ -126,9 +126,10 @@ public class activityPermission extends Activity {
             return;
         }
         pending = granted;
-        context.startActivity(new Intent(context, activityPermission.class)
+        // asked from the bubble (camera, photos, position of the chat), the screen would open underneath it (G9)
+        com.project_t48.t8.bubble.BubbleLaunch.open(context, new Intent(context, activityPermission.class)
                 .putExtra(EXTRA_KIND, kind.name())
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), "autorisation " + kind.name());
     }
 
     /**

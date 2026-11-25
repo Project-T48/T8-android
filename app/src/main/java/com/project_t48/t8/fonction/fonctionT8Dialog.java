@@ -1028,7 +1028,9 @@ public class fonctionT8Dialog extends AppCompatActivity {
     private void relaunchStartup(@Nullable Activity activity) {
         final Intent intent = new Intent(context, activityFirst.class);
         if (activity == null) {
-            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            // shown by the bubble: it folds first, or the first screen opens underneath it (G9)
+            com.project_t48.t8.bubble.BubbleLaunch.open(context, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    "démarrage");
             return;
         }
         activity.startActivity(intent);

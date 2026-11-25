@@ -36,6 +36,36 @@
                 android:paddingTop="10dp"
                 android:paddingBottom="20dp" />
 
+            <!-- "is typing": one line per group under the messages, naming everyone typing there (defect D15) -->
+            <LinearLayout
+                android:id="@+id/typing_bar"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|start"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="12dp"
+                android:layout_marginBottom="2dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <com.project_t48.t8.fonction.TypingIndicatorView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/chat_typing_indicator" />
+
+                <TextView
+                    android:id="@+id/typing_line"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="?android:attr/textColorSecondary"
+                    android:textSize="12sp"
+                    android:textStyle="italic" />
+            </LinearLayout>
+
             <include
                 android:id="@+id/include_media_picker"
                 layout="@layout/include_picker_media_content"

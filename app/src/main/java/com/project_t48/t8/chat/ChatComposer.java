@@ -31,6 +31,11 @@ import java.util.function.Supplier;
  * La zone de saisie du chat : le champ de texte, le bouton d'envoi, le brouillon de chaque groupe et
  * l'annonce « il écrit » faite aux autres membres.
  *
+ * <p>Defect D15 of the tests of 2026-11-25 (HiF IL-ECRIT.md §6): the announcement carries the id of its group; while
+ * the drafts are shared (the setting, on by default), it carries the text typed too, sent at most every
+ * {@link #DRAFT_EVERY_MS} with the last text winning; HiF gives that text to the account's other devices only. The
+ * draft of another device comes back through {@link DraftStore} and takes the field once the user stopped typing here.
+ *
  * <p>L'écouteur du champ est posé une fois, à la construction. Ce qui dépend du groupe affiché se lit au
  * moment du geste. L'envoi d'un texte est fait ici ; celui des pièces jointes est demandé à
  * {@link Listener}, qui sait où elles sont.
@@ -79,7 +84,6 @@ public final class ChatComposer {
     private final Supplier<modelGroup> currentGroup;
     private final Supplier<MessageListAdapter> adapterSource;
     private final Listener listener;
-    private final DraftStore drafts = new DraftStore();
     private final TypingPresence presence = new TypingPresence(() -> fonctionIdUtil.generate(enumLength.idMedium));
     @Nullable
     private Context context;
@@ -137,6 +141,7 @@ public final class ChatComposer {
         this.pendingStrip = rootInclude.findViewById(R.id.pending_messages);
         this.defaultHint = input.getHint();
         input.addTextChangedListener(textWatcher);
+        DraftStore.addListener(draftListener);
         sendButton.setOnClickListener(v -> onSend());
         pendingStrip.setOnClickListener(v -> askAboutPending());
         outbox.addListener(outboxListener);
@@ -155,7 +160,7 @@ public final class ChatComposer {
             endTyping();
         }
         followOutbox();
-        setSilently(drafts.draftOf(group != null ? draftKey(group.getIdGroup()) : null));
+        setSilently(DraftStore.draftOf(group != null ? draftKey(group.getIdGroup()) : null));
         applyRestriction(group);
         showPending();
     }
@@ -239,7 +244,7 @@ public final class ChatComposer {
      * il se vide sans annonce de frappe.
      */
     public void onGroupDeleted(@NonNull String idGroup, boolean wasShown) {
-        drafts.forget(idGroup);
+        DraftStore.forget(draftKey(idGroup));
         // nobody is left there to tell the end of typing to
         if (idGroup.equals(typingIdGroup)) forgetTyping();
         if (!wasShown) return;
@@ -252,6 +257,7 @@ public final class ChatComposer {
      */
     public void release() {
         endTyping();
+        DraftStore.removeListener(draftListener);
         input.removeTextChangedListener(textWatcher);
         sendButton.setOnClickListener(null);
         pendingStrip.setOnClickListener(null);
@@ -267,39 +273,125 @@ public final class ChatComposer {
 
         // le brouillon est le texte entier de la saisie : y ajouter la saisie répétait le texte à chaque frappe
         final String idGroup = group.getIdGroup();
-        drafts.keep(draftKey(idGroup), text);
+        final long now = System.currentTimeMillis();
+        DraftStore.keep(draftKey(idGroup), text, now);
 
         final ChatServer here = server.get();
         final modelKeyGroupUser key = here.groupKey(idGroup);
         if (key == null) return;
         final String idUser = here.idUser();
-        switch (presence.next(text.length(), System.currentTimeMillis())) {
+        final boolean share = DraftStore.sharing();
+        switch (presence.next(text.length(), now)) {
             case TYPING -> {
-                announce(here, idGroup, idUser, key.getPresCall(), "il écrit");
+                cancelDraft();
+                announce(here, idGroup, idUser, key.getPresCall(), "il écrit", share ? text.toString() : null);
                 typingServer = here;
                 typingIdGroup = idGroup;
+                draftSentAt = now;
             }
             case STOPPED -> {
-                // le texte est vide : l'indicateur de saisie se retire. Effacer un caractère d'un texte
-                // qui en garde d'autres ne le retire pas.
-                announce(here, idGroup, idUser, key.getDeletePresCall(), "fin de saisie (texte effacé)");
+                // le texte est vide : l'indicateur de saisie se retire, et le brouillon partout (D15). Effacer un
+                // caractère d'un texte qui en garde d'autres ne le retire pas.
+                cancelDraft();
+                announce(here, idGroup, idUser, key.getDeletePresCall(), "fin de saisie (texte effacé)",
+                        share ? "" : null);
                 forgetTyping();
             }
             case NONE -> {
+                // the text changed within an announcement: the account's other devices get it (D15)
+                if (share && presence.announced()) scheduleDraft(now);
             }
         }
+    }
+
+    /**
+     * The text typed goes to the account's other devices at most this often (defect D15: two a second); the last text
+     * wins, none is lost at the end of a burst.
+     */
+    static final long DRAFT_EVERY_MS = 500;
+
+    /** When the text typed was last sent with an announcement. */
+    private long draftSentAt = 0;
+    /** True while a send of the text typed is due ({@link #draftSend}). */
+    private boolean draftDue = false;
+    private final Runnable draftSend = this::sendDraft;
+
+    /** The text changed: it leaves now, or once {@link #DRAFT_EVERY_MS} after the last one left. */
+    private void scheduleDraft(long now) {
+        if (draftDue) return;
+        final long wait = draftSentAt + DRAFT_EVERY_MS - now;
+        if (wait <= 0) {
+            sendDraft();
+            return;
+        }
+        draftDue = true;
+        input.postDelayed(draftSend, wait);
+    }
+
+    private void cancelDraft() {
+        if (!draftDue) return;
+        draftDue = false;
+        input.removeCallbacks(draftSend);
+    }
+
+    /** Sends the text of the group where the typing was announced, as it is now, with a new announcement frame. */
+    private void sendDraft() {
+        draftDue = false;
+        final ChatServer where = typingServer;
+        final String idGroup = typingIdGroup;
+        if (!presence.announced() || where == null || idGroup == null || !DraftStore.sharing()) return;
+        final modelKeyGroupUser key = where.groupKey(idGroup);
+        if (key == null || key.getPresCall() == null) return;
+        draftSentAt = System.currentTimeMillis();
+        announce(where, idGroup, where.idUser(), key.getPresCall(), null,
+                DraftStore.draftOf(com.project_t48.t8.instances.InstanceKey.of(where.address(), idGroup)));
+    }
+
+    /**
+     * The draft of another device of the account, once applied to the store (on the main thread): the field takes it
+     * when it shows that group. That device is now the one typing; the announcement of this one is forgotten.
+     */
+    private final DraftStore.Listener draftListener = this::onRemoteDraft;
+
+    private void onRemoteDraft(@NonNull String changedKey, @NonNull String text) {
+        final modelGroup group = currentGroup.get();
+        if (context == null || group == null || !changedKey.equals(draftKey(group.getIdGroup()))) return;
+        if (text.contentEquals(input.getText())) return;
+        if (java.util.Objects.equals(group.getIdGroup(), typingIdGroup)) {
+            cancelDraft();
+            forgetTyping();
+        }
+        setSilently(text);
+        if (input.hasFocus()) input.setSelection(input.getText().length());
+        Log.i(TYPING_TAG, "brouillon d'un autre appareil appliqué : groupe " + group.getIdGroup()
+                + (text.isEmpty() ? " (effacé)" : ""));
+    }
+
+    /**
+     * True while this field types in that group of that server: the line « vous écrivez sur un autre appareil » is not
+     * shown for it (a HiF older than 2.0.0-beta-89 gave the frame back to the device that sent it).
+     */
+    public boolean isTypingIn(@NonNull ChatServer where, @NonNull String idGroup) {
+        return presence.announced() && typingServer == where && idGroup.equals(typingIdGroup);
     }
 
     /** The tag of the "is typing" trace in Logcat (defect D15 of the tests of 2026-11-25), sender and receiver. */
     public static final String TYPING_TAG = "T8Typing";
 
+    /**
+     * Sends an announcement frame. {@code what} names it in Logcat; {@code null} for a draft update, logged at debug
+     * level only. The text itself is never logged.
+     */
     private void announce(@NonNull ChatServer here, @NonNull String idGroup, @Nullable String idUser,
-                          @NonNull String key, @NonNull String what) {
+                          @NonNull String key, @Nullable String what, @Nullable String draft) {
         if (idUser == null) return;
         final boolean relayed = here.relay(
-                TypingPresence.announcement(idGroup, presence.idMessage(), idUser, System.currentTimeMillis(), key));
-        Log.i(TYPING_TAG, "envoi : " + what + ", groupe " + idGroup + ", message " + presence.idMessage()
-                + (relayed ? "" : " (non parti : flux fermé)"));
+                TypingPresence.announcement(idGroup, idUser, System.currentTimeMillis(), key, draft));
+        final String line = "envoi : " + (what != null ? what : "brouillon") + ", groupe " + idGroup
+                + (draft == null ? ", sans brouillon" : ", brouillon de " + draft.length() + " caractère(s)")
+                + (relayed ? "" : " (non parti : flux fermé)");
+        if (what != null) Log.i(TYPING_TAG, line);
+        else Log.d(TYPING_TAG, line);
     }
 
     /** Where the typing was announced: the group and its server, which the field may have left since. */
@@ -315,11 +407,15 @@ public final class ChatComposer {
     private void endTyping() {
         final ChatServer where = typingServer;
         final String idGroup = typingIdGroup;
+        cancelDraft();
         if (presence.announced() && where != null && idGroup != null) {
             final modelKeyGroupUser key = where.groupKey(idGroup);
             if (key != null && key.getDeletePresCall() != null) {
+                // the text stays the draft of that group, here and on the account's other devices
                 announce(where, idGroup, where.idUser(), key.getDeletePresCall(),
-                        "fin de saisie (groupe quitté ou bulle fermée)");
+                        "fin de saisie (groupe quitté ou bulle fermée)", DraftStore.sharing()
+                                ? DraftStore.draftOf(com.project_t48.t8.instances.InstanceKey.of(where.address(), idGroup))
+                                : null);
             }
         }
         forgetTyping();
@@ -336,7 +432,8 @@ public final class ChatComposer {
         if (group == null) return;
 
         final String idGroup = group.getIdGroup();
-        drafts.discard(draftKey(idGroup));
+        cancelDraft();
+        DraftStore.discard(draftKey(idGroup));
 
         final String text = input.getText().toString();
         // the content restriction of the group (HiF APRES-TESTS.md §3): a text it forbids does not leave
@@ -356,7 +453,7 @@ public final class ChatComposer {
 
     /** A text the group forbids stays in the field and in the draft, and the banner says why. */
     private void keepRefused(@NonNull String idGroup, @NonNull String text, @NonNull enumGroupContent refused) {
-        drafts.keep(draftKey(idGroup), text);
+        DraftStore.keep(draftKey(idGroup), text, System.currentTimeMillis());
         if (input.getText().length() == 0) setSilently(text);
         final Context ctx = context;
         if (ctx == null) return;
@@ -370,7 +467,7 @@ public final class ChatComposer {
         final ChatServer here = server.get();
         final modelKeyGroupUser key = here.groupKey(idGroup);
         if (key == null) {
-            drafts.keep(draftKey(idGroup), text);
+            DraftStore.keep(draftKey(idGroup), text, System.currentTimeMillis());
             // vidé par l'envoi des pièces jointes, le champ reprend le texte qui n'a pas pu partir
             if (input.getText().length() == 0) setSilently(text);
             final Context ctx = context;
@@ -384,6 +481,8 @@ public final class ChatComposer {
         final String idUser = here.idUser();
         if (idUser == null) return;
         final long date = System.currentTimeMillis();
+        // its echo from HiF must not clear what is typed here next (D15): only a message of another device does
+        DraftStore.sentHere(idMessage);
         clearInput();
         // Relayed now to the members connected, unless an older text of the group still waits: then it is relayed
         // after that one, once recorded, and the members see the texts in the order they were written.
@@ -397,6 +496,7 @@ public final class ChatComposer {
     private void sendAttachments(@NonNull String idMessage) {
         input.setEnabled(false); // on bloque les control
         sendButton.setEnabled(false);
+        DraftStore.sentHere(idMessage);
         listener.sendAttachments(idMessage);
         forgetTyping();
 

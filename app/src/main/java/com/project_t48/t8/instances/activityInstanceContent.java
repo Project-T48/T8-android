@@ -64,7 +64,6 @@ public class activityInstanceContent extends activityBase implements InstanceStr
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable poll = this::pollNow;
     /** The texts started, by (address, group): never mixed between two instances. */
-    private final DraftStore drafts = new DraftStore();
 
     private Spinner select;
     private TextView status;
@@ -373,7 +372,7 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         final EditText field = new EditText(this);
         field.setHint(R.string.instance_view_write);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        field.setText(drafts.draftOf(key(chosen)));
+        field.setText(DraftStore.draftOf(key(chosen)));
         composer = field;
         final TextView pending = SurveyViews.text(this, "");
         pending.setVisibility(View.GONE);
@@ -613,13 +612,13 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         if (shown == null || text.isEmpty()) return;
         if (idUser == null) {
             // the messages are not read yet: the account's id there is not known, the text waits in the field
-            drafts.keep(key(open), text);
+            DraftStore.keep(key(open), text, System.currentTimeMillis());
             show(getString(R.string.instance_view_loading));
             return;
         }
         final String idMessage = fonctionIdUtil.generate(enumLength.idMedium);
         final long date = System.currentTimeMillis();
-        drafts.discard(key(open));
+        DraftStore.discard(key(open));
         field.setText("");
         // the instance's send queue records it, now or as soon as it can (DISCUSSION.md phase 2): a cut no longer
         // leaves it in the field; once recorded it is relayed to the members connected (HiF also relays it itself)
@@ -786,7 +785,7 @@ public class activityInstanceContent extends activityBase implements InstanceStr
     private void keepDraft() {
         final EditText field = composer;
         final modelGroup open = group;
-        if (field != null && open != null) drafts.keep(key(open), field.getText());
+        if (field != null && open != null) DraftStore.keep(key(open), field.getText(), System.currentTimeMillis());
     }
 
     @NonNull

@@ -52,6 +52,8 @@ public final class SettingsDataStore extends PreferenceDataStore {
     public static final String AUTO_START_WEB_SOCKET = "setting_auto_start_web_socket";
     /** Recevoir les alertes faibles (booléen, {@link enumSetting#weakAlerts}). */
     public static final String WEAK_ALERTS = "setting_weak_alerts";
+    /** Partager mes brouillons entre mes appareils (booléen, {@link enumSetting#shareDrafts}). */
+    public static final String SHARE_DRAFTS = "setting_share_drafts";
     /** Secouer pour signaler un problème (booléen, {@link enumSetting#shakeReport}). */
     public static final String SHAKE_REPORT = "setting_shake_report";
     /** Le temps dynamique (booléen, {@link enumSetting#autoTime}). */
@@ -79,6 +81,7 @@ public final class SettingsDataStore extends PreferenceDataStore {
         BOOLEANS.put(COMPRESS_IMAGE, enumSetting.compressImage);
         BOOLEANS.put(AUTO_START_WEB_SOCKET, enumSetting.startAutoWebSocket);
         BOOLEANS.put(WEAK_ALERTS, enumSetting.weakAlerts);
+        BOOLEANS.put(SHARE_DRAFTS, enumSetting.shareDrafts);
         BOOLEANS.put(SHAKE_REPORT, enumSetting.shakeReport);
         BOOLEANS.put(AUTO_TIME, enumSetting.autoTime);
         BOOLEANS.put(RESELECT, enumSetting.reselect);
@@ -256,6 +259,8 @@ public final class SettingsDataStore extends PreferenceDataStore {
                     return fonctionUserPreferences.isStartWebSocket();
                 case weakAlerts:
                     return fonctionUserPreferences.isWeakAlerts();
+                case shareDrafts:
+                    return fonctionUserPreferences.isShareDrafts();
                 case shakeReport:
                     return fonctionUserPreferences.isShakeReport();
                 case autoTime:

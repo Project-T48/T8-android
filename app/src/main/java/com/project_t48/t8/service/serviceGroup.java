@@ -42,6 +42,9 @@ import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.bubble.bubbleRemoveChat;
 import com.project_t48.t8.chat.ChatController;
+import com.project_t48.t8.chat.ChatServers;
+import com.project_t48.t8.chat.TypingBoard;
+import com.project_t48.t8.chat.TypingFrames;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.projectt48.T6.enums.enumWs;
 import com.projectt48.T6.model.modelReportedUser;
@@ -508,6 +511,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             onExit(bubble, idUser);
 
         } else if (wsEnum == enumWs.notificationDisconnectToGroups) {
+            // a member who leaves the group types there no more (D15)
+            if (idUser != null && idGroup != null) TypingBoard.ended(ChatServers.main().address(), idGroup, idUser);
             if (idUser != null && idGroup != null && extraGroupUser != null && !idUser.equals(current)) {
                 final modelGroup connected = session.groups().get(idGroup);
                 if (connected != null) {
@@ -732,22 +737,25 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         });
     }
 
+    /**
+     * An announcement or an end of typing (defect D15 of the tests of 2026-11-25, HiF IL-ECRIT.md §6): the board of the
+     * typists and the draft of the account's other devices take it ({@link TypingFrames}); the notification « X écrit
+     * dans G » and the avatar come once per typing that begins, never for the account itself.
+     */
     private void onPresCall(@NonNull bubbleMainChat bubble, @NonNull String current,
                             @NonNull enumWs wsEnum, @NonNull modelMessageGroup message) {
-        final modelUserWs userGroup = session.users().await(message.getIdUser());
-        if (userGroup != null) {
+        if (TypingFrames.received(ChatServers.main().address(), current, wsEnum, message)) {
+            final modelUserWs userGroup = session.users().await(message.getIdUser());
             final Bitmap image = session.avatars().get(message.getIdUser());
             if (image != null) {
                 fonctionCallHandlerSecure.runOnUiThread(() -> new fonctionRounted(image,
                         R.color.color_Green_Avatar, T8Context.getAppContext(), bubble.getMinimalView()));
             }
-            if (wsEnum == enumWs.presCallMessageWs && !current.equals(message.getIdUser())) {
-                final String groupName = groupName(message.getIdGroup());
-                if (groupName != null) {
-                    displayNotificationToCenterPanel(bubble,
-                            getString(R.string.group_event_typing, nameOf(message.getIdUser()), groupName),
-                            message.getIdUser(), getString(R.string.group_event_action_open), v -> displayServiceGroup(message.getIdGroup()), null);
-                }
+            final String groupName = groupName(message.getIdGroup());
+            if (userGroup != null && groupName != null) {
+                displayNotificationToCenterPanel(bubble,
+                        getString(R.string.group_event_typing, nameOf(message.getIdUser()), groupName),
+                        message.getIdUser(), getString(R.string.group_event_action_open), v -> displayServiceGroup(message.getIdGroup()), null);
             }
         }
         final ChatController view = bubble.getChat();
@@ -768,6 +776,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     private void onNewMessage(@NonNull bubbleMainChat bubble, @NonNull String current,
                               @Nullable String idGroup, @Nullable modelMessageGroup message) {
         if (message == null) return;
+        // the message ends its author's typing there; the account's message from another device clears the draft (D15)
+        TypingFrames.message(ChatServers.main().address(), current, message);
 
         final Context context = T8Context.getAppContext();
         if (idGroup != null && !idGroup.isEmpty()) {
@@ -809,11 +819,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         bubble.setBlocked(true);
         disconnectFromAllGroup();
 
-        final ChatController view = bubble.getChat();
-        if (view != null) {
-            final String who = idUser != null ? idUser : fonctionUserPreferences.getIdUserCurrent();
-            fonctionCallHandlerSecure.runOnUiThread(() -> view.removeUserFromPreCallFromAllGroup(who));
-        }
+        // the stream is closed: whoever was typing is not known any more (D15)
+        TypingBoard.clearServer(ChatServers.main().address());
     }
 
     /**

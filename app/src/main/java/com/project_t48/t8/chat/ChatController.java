@@ -1,7 +1,10 @@
 package com.project_t48.t8.chat;
 
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -24,6 +27,7 @@ import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelReportedWsResponse;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -110,6 +114,27 @@ public class ChatController {
     private volatile modelGroup currentModelGroup;
 
     /**
+     * « Il écrit » : one line under the messages for the group shown, naming everyone typing there (defect D15 of the
+     * tests of 2026-11-25, HiF IL-ECRIT.md §6). It reads the {@link TypingBoard}; no row of the list any more.
+     */
+    @Nullable
+    private final View typingBar;
+    @Nullable
+    private final TextView typingLine;
+    /** While the line shows, it is read again this often: a typist not heard for a minute goes. */
+    private static final long TYPING_TICK_MS = 10_000;
+    private final Handler typingTimer = new Handler(Looper.getMainLooper());
+    private final Runnable typingTick = this::renderTyping;
+    private final TypingBoard.Listener typingListener = this::onTypingChanged;
+
+    /** The board changed for a group of a server: the line follows when it is the group shown here. Any thread. */
+    private void onTypingChanged(@NonNull String changedServer, @NonNull String idGroup) {
+        if (released || !changedServer.equals(chatServer.address())) return;
+        final modelGroup shown = currentModelGroup;
+        if (shown != null && idGroup.equals(shown.getIdGroup())) fonctionCallHandlerSecure.runOnUiThread(this::renderTyping);
+    }
+
+    /**
      * Crée le contrôleur d'un panneau de chat. Il vit jusqu'à {@link #release()}, que l'appelant doit
      * faire quand le panneau disparaît (la bulle le fait en se retirant).
      *
@@ -145,6 +170,8 @@ public class ChatController {
             return display > 0 ? new MessageExpiry.Limit(display, true) : new MessageExpiry.Limit(Long.MAX_VALUE, false);
         });
         this.messagesContainer = parent.findViewById(R.id.dynamic);
+        this.typingBar = parent.findViewById(R.id.typing_bar);
+        this.typingLine = parent.findViewById(R.id.typing_line);
         this.parent = parent;
         actions = new MessageActions(context, this::getCurrentGroup, this::server);
         attachments = new AttachmentComposer(context, session, parent, this::getCurrentGroup, this::server,
@@ -165,6 +192,7 @@ public class ChatController {
                 this::server);
         preview = new MediaPreviewPopup(context);
         setUpList();
+        TypingBoard.addListener(typingListener);
     }
 
     /**
@@ -178,10 +206,12 @@ public class ChatController {
     public void release() {
         if (released) return;
         released = true;
+        TypingBoard.removeListener(typingListener);
         adapter = null;
         currentModelGroup = null;
         context = null;
         fonctionCallHandlerSecure.runOnUiThread(() -> {
+            typingTimer.removeCallbacks(typingTick);
             composer.release();
             attachments.release();
             history.release();
@@ -191,14 +221,78 @@ public class ChatController {
         });
     }
 
-    /**
-     * Remove user from all group.
-     *
-     * @param idUser the id user
-     */
+    /** {@code idUser} left the stream of this chat's server: it types nowhere there any more (D15). */
     public void removeUserFromPreCallFromAllGroup(@NonNull String idUser) {
-        final MessageListAdapter messages = adapter;
-        if (messages != null) messages.removeUserPresCall(idUser);
+        TypingBoard.removeAuthor(chatServer.address(), idUser);
+    }
+
+    /**
+     * Shows the « il écrit » line of the group shown, or hides it; on the main thread. The account itself counts when
+     * it types there on another device, never for the typing of this field.
+     */
+    private void renderTyping() {
+        typingTimer.removeCallbacks(typingTick);
+        final View bar = typingBar;
+        final TextView line = typingLine;
+        if (bar == null || line == null) return;
+        final Context ctx = context;
+        final modelGroup shown = currentModelGroup;
+        if (released || ctx == null || shown == null || shown.getIdGroup() == null) {
+            bar.setVisibility(View.GONE);
+            return;
+        }
+        final List<String> typists = TypingBoard.typists(chatServer.address(), shown.getIdGroup(),
+                System.currentTimeMillis());
+        final String own = chatServer.idUser();
+        final boolean you = own != null && typists.remove(own) && !composer.isTypingIn(chatServer, shown.getIdGroup());
+        final List<String> names = new ArrayList<>();
+        for (String idUser : typists) {
+            final com.projectt48.T6.model.modelUserWs user = session.users().await(idUser);
+            names.add(user != null && user.getName() != null ? user.getName() : ctx.getString(R.string.user_unknown));
+        }
+        final String text = TypingLine.text(names, you, typingTexts(ctx));
+        if (text == null) {
+            bar.setVisibility(View.GONE);
+            return;
+        }
+        line.setText(text);
+        bar.setVisibility(View.VISIBLE);
+        typingTimer.postDelayed(typingTick, TYPING_TICK_MS);
+    }
+
+    @NonNull
+    private static TypingLine.Texts typingTexts(@NonNull Context ctx) {
+        return new TypingLine.Texts() {
+            @NonNull
+            @Override
+            public String one(@NonNull String name) {
+                return ctx.getString(R.string.typing_one, name);
+            }
+
+            @NonNull
+            @Override
+            public String two(@NonNull String first, @NonNull String second) {
+                return ctx.getString(R.string.typing_two, first, second);
+            }
+
+            @NonNull
+            @Override
+            public String many(@NonNull String first, @NonNull String second, int others) {
+                return ctx.getResources().getQuantityString(R.plurals.typing_many, others, first, second, others);
+            }
+
+            @NonNull
+            @Override
+            public String you() {
+                return ctx.getString(R.string.typing_you);
+            }
+
+            @NonNull
+            @Override
+            public String youToo(@NonNull String others) {
+                return ctx.getString(R.string.typing_you_too, others);
+            }
+        };
     }
 
     /**
@@ -245,6 +339,7 @@ public class ChatController {
             final boolean wasShown = shown != null && idGroup.equals(shown.getIdGroup());
             if (wasShown) currentModelGroup = null;
             composer.onGroupDeleted(idGroup, wasShown);
+            if (wasShown) renderTyping();
 
             // la liste du groupe affiché se lit vide : tout ce que RecyclerView montrait est à redessiner, et
             // le nombre de lignes d'avant n'est plus connu (la session a déjà retiré le groupe)
@@ -342,10 +437,10 @@ public class ChatController {
 
             final MessageListAdapter shownAdapter = getAdapter(messagesContainer);
             messagesContainer.setAdapter(shownAdapter);
-            // "is typing" lines left from an earlier visit go away after a minute without news (D8)
-            if (shownAdapter != null) shownAdapter.followTyping();
             composer.onGroupOpened();
             attachments.onGroupOpened();
+            // the typists of the group, heard while it was not shown (D15)
+            renderTyping();
         });
     }
 
@@ -421,6 +516,9 @@ public class ChatController {
      */
     public void includeMessageGroup(@NonNull modelMessageGroup messageGroup) {
         if (released) return;
+        // a typing frame is not a row (D15): the board heard it already (TypingFrames), and its line follows the board
+        final enumWs tag = messageGroup.getTagMessage();
+        if (tag == enumWs.presCallMessageWs || tag == enumWs.removePresCallMessageWs) return;
         // un auteur encore inconnu est demandé au passage, sans attendre sur ce fil : le message
         // s'affiche quand même, la ligne montrera un auteur provisoire
         session.users().await(messageGroup.getIdUser());

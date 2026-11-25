@@ -51,6 +51,7 @@ public class SettingsDataStoreTest {
                 {SettingsDataStore.COMPRESS_IMAGE, "CompressImage"},
                 {SettingsDataStore.AUTO_START_WEB_SOCKET, "startWebSocket"},
                 {SettingsDataStore.WEAK_ALERTS, "weakAlerts"},
+                {SettingsDataStore.SHARE_DRAFTS, "shareDrafts"},
                 {SettingsDataStore.SHAKE_REPORT, "shakeReport"},
                 {SettingsDataStore.AUTO_TIME, "autoTime"},
                 {SettingsDataStore.RESELECT, "Reselect"},
@@ -174,7 +175,7 @@ public class SettingsDataStoreTest {
 
     @Test
     public void lesReglagesDeLEcranOntChacunUneCleDifferente() {
-        assertEquals(13, SettingsDataStore.keys().size());
+        assertEquals(14, SettingsDataStore.keys().size());
     }
 
     @Test

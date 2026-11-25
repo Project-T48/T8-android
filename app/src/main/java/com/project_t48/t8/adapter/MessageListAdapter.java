@@ -20,7 +20,6 @@ import com.project_t48.t8.adapterFragment.MediaMessageHolder;
 import com.project_t48.t8.adapterFragment.MessageRowHolder;
 import com.project_t48.t8.adapterFragment.LoadingRowHolder;
 import com.project_t48.t8.adapterFragment.TextMessageHolder;
-import com.project_t48.t8.adapterFragment.TypingRowHolder;
 import com.project_t48.t8.chat.MessageExpiry;
 import com.project_t48.t8.chat.LoadMoreScrollListener;
 import com.project_t48.t8.chat.MessageListModel;
@@ -62,7 +61,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
      * même côté que ses messages). Le type d'une ligne est son rang dans cette énumération.
      */
     private enum RowType {
-        RELOAD, TEXT_OUT, TEXT_IN, MEDIA_OUT, MEDIA_IN, TYPING_OUT, TYPING_IN
+        RELOAD, TEXT_OUT, TEXT_IN, MEDIA_OUT, MEDIA_IN
     }
 
     /**
@@ -196,10 +195,6 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         final modelMessageGroup message = getItemNormal(position);
         if (message == null) return RowType.RELOAD.ordinal();
         if (message.getMediaSends() != null && !message.getMediaSends().isEmpty()) return (isMine(message) ? RowType.MEDIA_OUT : RowType.MEDIA_IN).ordinal();
-        // on verifie si le message n'est pas contenue dans presCall
-        if (message.getTagMessage() != null && message.getTagMessage().equals(presCallMessageWs)) {
-            return (isMine(message) ? RowType.TYPING_OUT : RowType.TYPING_IN).ordinal();
-        }
         return (isMine(message) ? RowType.TEXT_OUT : RowType.TEXT_IN).ordinal();
     }
 
@@ -249,10 +244,6 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
                 final View view = inflater.inflate(R.layout.item_message_group_media_content, parent, false);
                 return new MediaMessageHolder(view, context, session, type == RowType.MEDIA_OUT, listenerActionButtonChat,
                         inflaterContentMedia, currentGroup);
-            }
-            case TYPING_OUT, TYPING_IN -> {
-                final boolean mine = type == RowType.TYPING_OUT;
-                return new TypingRowHolder(inflateSide(inflater, parent, mine), context, session, mine);
             }
             case TEXT_OUT, TEXT_IN -> {
                 final boolean mine = type == RowType.TEXT_OUT;
@@ -327,8 +318,6 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             case RELOAD -> {
                 // rien à lier : la barre tourne d'elle-même
             }
-            case TYPING_OUT, TYPING_IN ->
-                    ((TypingRowHolder) holder).bind(item, getItemNormal(position - 1));
             case MEDIA_OUT, MEDIA_IN -> {
                 // la liste a pu raccourcir depuis l'annonce : une ligne sans message ne se lie pas
                 if (item == null) return;
@@ -464,28 +453,6 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
-     * Remove user pres call.
-     *
-     * @param idUser the id user
-     */
-    public void removeUserPresCall(@NonNull String idUser) {
-        final String idGroup = currentIdGroup();
-        if (idGroup == null) return;
-
-        // la liste et l'annonce du retrait vont ensemble, sur le fil d'affichage : le fil brut qui
-        // faisait ce travail modifiait la liste pendant que RecyclerView la lisait
-        fonctionCallHandlerSecure.runOnUiThread(() -> {
-            final ArrayList<modelMessageGroup> messages = session.groups().messages(idGroup);
-            if (messages == null) return;
-
-            final List<MessageListModel.Change> changes = MessageListModel.removePresence(messages, idUser);
-            if (changes.isEmpty()) return;
-            endReload();
-            announce(changes);
-        });
-    }
-
-    /**
      * Retire le message supprimé par son auteur. La liste du groupe et l'annonce à RecyclerView changent
      * d'un seul tenant, sur le fil d'affichage ; si l'écran montre un autre groupe, la liste conservée
      * change sans rien annoncer.
@@ -514,82 +481,6 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             // l'expiration d'un message ne touche pas à un rechargement en cours : l'indicateur reste tel quel
             final List<MessageListModel.Change> changes = MessageListModel.markObsolete(list, idMessage);
             if (!changes.isEmpty()) announce(changes);
-        });
-    }
-
-    /**
-     * What an "is typing" frame, or the message that ends it, did to the list shown (defect D15 of the tests of
-     * 2026-11-25: lines left empty or doubled after typing was erased and taken up again, and nothing said why).
-     */
-    private static void traceTyping(@NonNull List<modelMessageGroup> list, @NonNull modelMessageGroup message,
-                                    @NonNull List<MessageListModel.Change> changes) {
-        final enumWs tag = message.getTagMessage();
-        final String who = "auteur " + message.getIdUser() + ", message " + message.getIdMessage();
-        final String trace = com.project_t48.t8.chat.ChatComposer.TYPING_TAG;
-        if (tag == presCallMessageWs) {
-            if (changes.isEmpty()) {
-                Log.d(trace, "il écrit répété, ligne gardée : " + who);
-                return;
-            }
-            final int lines = typingLines(list, message.getIdUser());
-            if (lines > 1) Log.w(trace, "il écrit : " + lines + " lignes pour le même auteur : " + who);
-            else Log.i(trace, "il écrit : ligne ajoutée : " + who);
-        } else if (tag == enumWs.removePresCallMessageWs) {
-            if (changes.isEmpty()) {
-                Log.w(trace, "fin de saisie sans ligne affichée (arrivée avant son annonce ?) : " + who);
-            } else {
-                Log.i(trace, "fin de saisie : ligne retirée : " + who);
-            }
-        } else if (tag == notificationMessageWs && !changes.isEmpty()
-                && changes.get(0).kind == MessageListModel.Change.Kind.CHANGED) {
-            Log.i(trace, "message à la place de sa ligne « il écrit » : " + who);
-        }
-    }
-
-    private static int typingLines(@NonNull List<modelMessageGroup> list, @Nullable String idUser) {
-        int lines = 0;
-        synchronized (list) {
-            for (modelMessageGroup row : list) {
-                if (row != null && row.getTagMessage() == presCallMessageWs
-                        && java.util.Objects.equals(idUser, row.getIdUser())) {
-                    lines++;
-                }
-            }
-        }
-        return lines;
-    }
-
-    /** How often the "is typing" lines of the group shown are checked for their age while some are shown. */
-    private static final long TYPING_CHECK_MS = 10_000;
-
-    private final Handler typingTimer = new Handler(Looper.getMainLooper());
-    private boolean typingCheckPending = false;
-    private final Runnable typingCheck = () -> {
-        typingCheckPending = false;
-        final ArrayList<modelMessageGroup> list = messages();
-        if (list == null) return;
-        final List<MessageListModel.Change> changes = MessageListModel.expireTyping(list, System.currentTimeMillis());
-        if (!changes.isEmpty()) {
-            // defect D15 (tests of 2026-11-25): a line that expires never got its end, or got it first
-            Log.w(com.project_t48.t8.chat.ChatComposer.TYPING_TAG, changes.size()
-                    + " ligne(s) « il écrit » retirée(s) après une minute sans nouvelle ni fin");
-            announce(changes);
-        }
-        followTyping();
-    };
-
-    /**
-     * Keeps checking the "is typing" lines of the group shown while it shows some (defect D8 of the tests of
-     * 2026-11-24): a line not announced again for a minute goes away, its end may never come. Called when a group is
-     * shown and when an announcement arrives.
-     */
-    public void followTyping() {
-        fonctionCallHandlerSecure.runOnUiThread(() -> {
-            if (typingCheckPending) return;
-            final ArrayList<modelMessageGroup> list = messages();
-            if (list == null || !MessageListModel.hasTyping(list)) return;
-            typingCheckPending = true;
-            typingTimer.postDelayed(typingCheck, TYPING_CHECK_MS);
         });
     }
 
@@ -649,8 +540,6 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         }
 
         final List<MessageListModel.Change> changes = MessageListModel.insert(list, message, reverseOrder);
-        traceTyping(list, message, changes);
-        if (message.getTagMessage() == presCallMessageWs) followTyping();
         if (changes.isEmpty()) return;
         endReload();
         announce(changes);

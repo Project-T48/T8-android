@@ -240,6 +240,16 @@
     <string name="setting_label_color_theme">Modifier la couleur d\'accentuation  .</string>
     <string name="setting_label_switch_2">Activer les notifications sonores .</string>
     <string name="setting_label_weak_alerts">Recevoir les alertes faibles</string>
+    <string name="setting_label_share_drafts">Partager mes brouillons entre mes appareils</string>
+    <string name="setting_summary_share_drafts">Le texte que vous tapez dans un groupe apparaît aussi dans ce groupe sur vos autres appareils. Rien n\'est gardé par le serveur.</string>
+    <string name="typing_one">%1$s écrit…</string>
+    <string name="typing_two">%1$s et %2$s écrivent…</string>
+    <plurals name="typing_many">
+        <item quantity="one">%1$s, %2$s et %3$d autre écrivent…</item>
+        <item quantity="other">%1$s, %2$s et %3$d autres écrivent…</item>
+    </plurals>
+    <string name="typing_you">Vous écrivez sur un autre appareil…</string>
+    <string name="typing_you_too">%1$s · vous aussi, sur un autre appareil</string>
     <string name="setting_summary_weak_alerts">Changements de cercle des autres comptes. Les alertes fortes (vos droits) arrivent toujours.</string>
     <string name="setting_label_switch_web_socket">Activer le demarrage automatiquement du service
         de Groupe .</string>

@@ -10,6 +10,7 @@ import com.project_t48.t8.adapter.MessageListAdapter;
 import com.project_t48.t8.adapter.adapterViewPagerGroupMessage;
 import com.project_t48.t8.chat.ChatController;
 import com.project_t48.t8.chat.ChatServer;
+import com.project_t48.t8.chat.TypingFrames;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.fonction.UiExecutors;
 import com.project_t48.t8.session.ChatSession;
@@ -151,6 +152,14 @@ public final class FavouriteChat implements InstanceStreams.Listener {
     @Override
     public void message(@NonNull String other, @NonNull enumWs flag, @NonNull modelMessageGroup message) {
         if (!mine(other)) return;
+        // "is typing" and the shared draft, as for the main server (defect D15 of the tests of 2026-11-25)
+        switch (flag) {
+            case presCallMessageWs, removePresCallMessageWs ->
+                    TypingFrames.received(chatServer.address(), chatServer.idUser(), flag, message);
+            case notificationMessageWs -> TypingFrames.message(chatServer.address(), chatServer.idUser(), message);
+            default -> {
+            }
+        }
         final ChatController view = chat;
         if (view == null) return;
         switch (flag) {

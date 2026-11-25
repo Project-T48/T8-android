@@ -193,34 +193,13 @@ public class MessageListModelResumeTest {
     }
 
     @Test
-    public void uneLigneIlEcritDontLeMessageDefinitifArriveEstRetiree() {
-        final List<modelMessageGroup> list = list(dated("m1", 10), typing("m2", "bob"));
-
-        final List<Change> result = MessageListModel.resume(list, list(dated("m1", 10), dated("m2", 20)));
-
-        assertEquals("la ligne « il écrit » est remplacée par le message", Arrays.asList("m1", "m2"), ids(list));
-        assertFalse(list.get(1).getTagMessage() == typing("x", "bob").getTagMessage());
-        assertEquals(changes(removed(1), inserted(1)), result);
-    }
-
-    @Test
-    public void uneLigneIlEcritSansMessageDefinitifRestePlace() {
-        final List<modelMessageGroup> list = list(dated("m1", 10), typing("m9", "bob"));
-
-        final List<Change> result = MessageListModel.resume(list, list(dated("m1", 10), dated("m2", 20)));
-
-        assertEquals(Arrays.asList("m1", "m9", "m2"), ids(list));
-        assertEquals(changes(inserted(2)), result);
-    }
-
-    @Test
-    public void lesPositionsDesLignesRedessineesSontCellesApresLesRetraits() {
-        final List<modelMessageGroup> list = list(null, typing("m5", "bob"), withPoints("m1", 1));
+    public void lesPositionsDesLignesRedessineesSontCellesApresLeRetraitDeLAttente() {
+        final List<modelMessageGroup> list = list(null, withPoints("m1", 1));
 
         final List<Change> result = MessageListModel.resume(list, list(withPoints("m1", 4), dated("m5", 50)));
 
-        // l'attente part (0), la ligne « il écrit » part (devenue 0), m1 est alors à la position 0
-        assertEquals(changes(waitRowRemoved(0), removed(0), refreshed(0), inserted(1)), result);
+        // l'attente part (0), m1 est alors à la position 0
+        assertEquals(changes(waitRowRemoved(0), refreshed(0), inserted(1)), result);
         assertEquals(Arrays.asList("m1", "m5"), ids(list));
         assertEquals(4, list.get(0).getPoints(), 0);
     }

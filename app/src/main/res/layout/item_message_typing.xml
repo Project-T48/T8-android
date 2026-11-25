@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
-    L'indicateur « écrit » d'une ligne de présence.
--->
-<com.project_t48.t8.fonction.TypingIndicatorView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/message_typing"
-    android:layout_width="wrap_content"
-    android:layout_height="wrap_content"
-    android:contentDescription="@string/chat_typing_indicator" />

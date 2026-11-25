@@ -49,6 +49,11 @@ public enum enumSetting {
      */
     weakAlerts,
     /**
+     * Share the text typed between the account's devices (defect D15 of the tests of 2026-11-25): {@code
+     * ModelSetting.shareDrafts}, on by default.
+     */
+    shareDrafts,
+    /**
      * A page of the Alerts section declines its weak kind, or takes it back: {@code ModelSetting.declinedAlerts}; the
      * value is an {@code alerts.AlertChoice}.
      */

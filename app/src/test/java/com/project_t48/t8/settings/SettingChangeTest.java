@@ -184,6 +184,12 @@ public class SettingChangeTest {
         assertEquals(java.util.Set.of("eventReminder", "eventRequest"), setting.getDeclinedAlerts());
         // the global setting is another thing
         assertTrue(setting.isWeakAlerts());
+        // the drafts are shared by default (defect D15), until the person chooses
+        assertTrue(setting.isShareDrafts());
+        SettingChange.apply(setting, enumSetting.shareDrafts, false);
+        org.junit.Assert.assertFalse(setting.isShareDrafts());
+        SettingChange.apply(setting, enumSetting.shareDrafts, true);
+        assertTrue(setting.isShareDrafts());
 
         SettingChange.apply(setting, enumSetting.declinedAlert,
                 new com.project_t48.t8.alerts.AlertChoice("eventReminder", false));

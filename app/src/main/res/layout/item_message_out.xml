@@ -59,13 +59,6 @@
             android:layout_marginEnd="8dp"
             android:textColor="@android:color/black" />
 
-        <ViewStub
-            android:id="@+id/message_typing_stub"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_margin="8dp"
-            android:layout="@layout/item_message_typing" />
-
     </LinearLayout>
 
     <TextView

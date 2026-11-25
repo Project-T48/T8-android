@@ -30,6 +30,8 @@ final class FakeSettings implements SettingsDataStore.Source {
                 return model.isStartWebSocket();
             case weakAlerts:
                 return model.isWeakAlerts();
+            case shareDrafts:
+                return model.isShareDrafts();
             case shakeReport:
                 return model.isShakeReport();
             case autoTime:

@@ -1264,6 +1264,12 @@ public class fonctionUserPreferences {
         return setting == null || setting.isWeakAlerts();
     }
 
+    /** Share the text typed between the account's devices (defect D15); on without a readable setting. */
+    public static boolean isShareDrafts() {
+        final ModelSetting setting = readSettingCached();
+        return setting == null || setting.isShareDrafts();
+    }
+
     /** The weak kinds a page of the Alerts section declined; none without a readable setting. */
     @NonNull
     public static java.util.Set<String> getDeclinedAlerts() {

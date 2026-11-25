@@ -197,13 +197,10 @@ public class MessageListModelTest {
     }
 
     @Test
-    public void laSuppressionNeTouchePasALaLigneDAttenteNiALaLigneIlEcrit() {
-        // la ligne « il écrit » porte l'identifiant du message à venir : l'événement ne la concerne pas
-        final List<modelMessageGroup> list = list(null, text("m1", "ana"), MessageRows.typing("m2", "bob"));
+    public void laSuppressionNeTouchePasALaLigneDAttente() {
+        final List<modelMessageGroup> list = list(null, text("m1", "ana"), text("m2", "bob"));
 
-        final List<Change> result = MessageListModel.removeMessage(list, "m2");
-
-        assertTrue(result.isEmpty());
+        assertTrue(MessageListModel.removeMessage(list, "m9").isEmpty());
         assertEquals(Arrays.asList(null, "m1", "m2"), ids(list));
 
         assertEquals(changes(MessageRows.removed(1)), MessageListModel.removeMessage(list, "m1"));

@@ -27,6 +27,11 @@ public class ModelSetting {
     /** Recevoir les alertes faibles (changements de cercle des autres...) ; les fortes arrivent toujours. */
     private boolean weakAlerts = true;
     /**
+     * Share the text typed between the account's devices (defect D15 of the tests of 2026-11-25, owner: on by
+     * default); {@code null}, absent from the JSON of an older setting, means on.
+     */
+    private Boolean shareDrafts;
+    /**
      * The weak kinds a page of the Alerts section declined (names of {@code enumAlertType}); {@code null}, absent from
      * the JSON, while none is.
      */
@@ -213,6 +218,14 @@ public class ModelSetting {
 
     public void setWeakAlerts(boolean weakAlerts) {
         this.weakAlerts = weakAlerts;
+    }
+
+    public boolean isShareDrafts() {
+        return shareDrafts == null || shareDrafts;
+    }
+
+    public void setShareDrafts(boolean shareDrafts) {
+        this.shareDrafts = shareDrafts;
     }
 
     /** The kinds declined page by page; empty when none is. */

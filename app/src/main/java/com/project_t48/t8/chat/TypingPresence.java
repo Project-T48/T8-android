@@ -10,9 +10,11 @@ import java.util.function.Supplier;
 /**
  * Ce que la saisie annonce aux autres membres du groupe : « il écrit » puis « il a fini ».
  *
- * <p>L'annonce de saisie est un message sans texte qui porte l'identifiant du message à venir ; le
- * message définitif le remplace chez les destinataires, et la fin de saisie le retire. Cette classe
- * décide de l'annonce et garde cet identifiant ; l'envoi lui-même appartient à l'appelant.
+ * <p>The announcement carries the id of its group, one static id per group (defect D15 of the tests of 2026-11-25,
+ * owner's decision in HiF IL-ECRIT.md §6): the members show one line per group, naming everyone typing there
+ * ({@link TypingBoard}); it used to carry the id of the message to come, which gave a line per message and per device.
+ * The draft rides along for the account's other devices ({@link TypingFrames}). Cette classe décide de l'annonce et
+ * garde l'identifiant du message à venir ; l'envoi lui-même appartient à l'appelant.
  */
 public final class TypingPresence {
 
@@ -36,7 +38,7 @@ public final class TypingPresence {
 
     /**
      * While the user keeps typing, the announcement is repeated this often, so that the line of the members, which goes
-     * away after {@code MessageListModel.TYPING_MAX_AGE_MS} without news, stays as long as the typing.
+     * away after {@link TypingBoard#MAX_AGE_MS} without news, stays as long as the typing.
      */
     public static final long REFRESH_MS = 30_000;
 
@@ -82,10 +84,7 @@ public final class TypingPresence {
         return announced;
     }
 
-    /**
-     * L'identifiant du message en cours de rédaction : le même pour l'annonce de saisie et pour le
-     * message qui la remplace. Il est créé au premier besoin.
-     */
+    /** L'identifiant du message en cours de rédaction, créé au premier besoin. */
     @NonNull
     public String idMessage() {
         if (idMessage == null) idMessage = ids.get();
@@ -102,19 +101,23 @@ public final class TypingPresence {
     }
 
     /**
-     * L'annonce telle que le flux la relaie : un message sans texte, sous la clé de présence (ou de fin de
-     * présence) du groupe.
+     * L'annonce telle que le flux la relaie : un message sans texte, à l'identifiant du groupe, sous la clé de présence
+     * (ou de fin de présence) du groupe.
+     *
+     * @param draft the text typed, for the account's other devices (HiF never gives it to the members); {@code null}
+     *              when the drafts are not shared, {@code ""} to erase the draft everywhere
      */
     @NonNull
-    public static modelMessageGroup announcement(@NonNull String idGroup, @NonNull String idMessage,
-                                                 @NonNull String idUser, long date, @NonNull String key) {
+    public static modelMessageGroup announcement(@NonNull String idGroup, @NonNull String idUser, long date,
+                                                 @NonNull String key, @Nullable String draft) {
         final modelMessageGroup message = new modelMessageGroup();
         message.setIdGroup(idGroup);
-        message.setIdMessage(idMessage);
+        message.setIdMessage(idGroup);
         message.setIdUser(idUser);
         message.setDate(date);
         message.setMessage(null);
         message.setKeyMessage(key);
+        message.setUpdates(TypingFrames.carrying(draft, idUser, date));
         return message;
     }
 }

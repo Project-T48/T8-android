@@ -48,6 +48,11 @@
             app:title="@string/setting_label_weak_alerts"
             app:summary="@string/setting_summary_weak_alerts" />
 
+        <SwitchPreferenceCompat
+            app:key="setting_share_drafts"
+            app:title="@string/setting_label_share_drafts"
+            app:summary="@string/setting_summary_share_drafts" />
+
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/setting_title_eco_time">

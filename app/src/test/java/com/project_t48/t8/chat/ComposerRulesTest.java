@@ -12,6 +12,7 @@ import static org.junit.Assert.assertNull;
 import com.projectt48.T6.enums.enumWs;
 import com.projectt48.T6.model.modelMessageGroup;
 
+import org.junit.Before;
 import org.junit.Test;
 
 import java.util.concurrent.atomic.AtomicInteger;
@@ -23,63 +24,63 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public class ComposerRulesTest {
 
+    @Before
+    public void emptyStore() {
+        DraftStore.clear();
+    }
+
     // ------------------------------------------------------------------ brouillons
 
     @Test
     public void unGroupeSansBrouillonALeBrouillonVide() {
-        assertEquals("", new DraftStore().draftOf("g1"));
-        assertEquals("", new DraftStore().draftOf(null));
+        assertEquals("", DraftStore.draftOf("g1"));
+        assertEquals("", DraftStore.draftOf(null));
     }
 
     @Test
     public void leBrouillonEstLeTexteEntierDeLaSaisie() {
-        final DraftStore drafts = new DraftStore();
         // en tapant « abc », la saisie passe par « a », « ab » puis « abc » : le brouillon est le dernier
-        drafts.keep("g1", "a");
-        drafts.keep("g1", "ab");
-        drafts.keep("g1", "abc");
-        assertEquals("abc", drafts.draftOf("g1"));
+        DraftStore.keep("g1", "a", 1);
+        DraftStore.keep("g1", "ab", 2);
+        DraftStore.keep("g1", "abc", 3);
+        assertEquals("abc", DraftStore.draftOf("g1"));
     }
 
     @Test
     public void chaqueGroupeGardeLeSien() {
-        final DraftStore drafts = new DraftStore();
-        drafts.keep("g1", "bonjour");
-        drafts.keep("g2", "salut");
-        assertEquals("bonjour", drafts.draftOf("g1"));
-        assertEquals("salut", drafts.draftOf("g2"));
+        DraftStore.keep("g1", "bonjour", 1);
+        DraftStore.keep("g2", "salut", 1);
+        assertEquals("bonjour", DraftStore.draftOf("g1"));
+        assertEquals("salut", DraftStore.draftOf("g2"));
     }
 
     @Test
     public void unGroupeSupprimeOubliePourDeBonSonBrouillon() {
-        final DraftStore drafts = new DraftStore();
-        drafts.keep("g1", "bonjour");
-        drafts.keep("g2", "salut");
+        DraftStore.keep("g1", "bonjour", 1);
+        DraftStore.keep("g2", "salut", 1);
 
-        drafts.forget("g1");
-        drafts.forget(null);
-        drafts.forget("inconnu");
+        DraftStore.forget("g1");
+        DraftStore.forget(null);
+        DraftStore.forget("inconnu");
 
-        assertEquals("", drafts.draftOf("g1"));
-        assertEquals("salut", drafts.draftOf("g2"));
+        assertEquals("", DraftStore.draftOf("g1"));
+        assertEquals("salut", DraftStore.draftOf("g2"));
     }
 
     @Test
     public void unMessageEnvoyeVideLeBrouillonDeSonGroupeSeulement() {
-        final DraftStore drafts = new DraftStore();
-        drafts.keep("g1", "bonjour");
-        drafts.keep("g2", "salut");
-        drafts.discard("g1");
-        assertEquals("", drafts.draftOf("g1"));
-        assertEquals("salut", drafts.draftOf("g2"));
+        DraftStore.keep("g1", "bonjour", 1);
+        DraftStore.keep("g2", "salut", 1);
+        DraftStore.discard("g1");
+        assertEquals("", DraftStore.draftOf("g1"));
+        assertEquals("salut", DraftStore.draftOf("g2"));
     }
 
     @Test
     public void unTexteAbsentEstUnBrouillonVide() {
-        final DraftStore drafts = new DraftStore();
-        drafts.keep("g1", "a");
-        drafts.keep("g1", null);
-        assertEquals("", drafts.draftOf("g1"));
+        DraftStore.keep("g1", "a", 1);
+        DraftStore.keep("g1", null, 2);
+        assertEquals("", DraftStore.draftOf("g1"));
     }
 
     // ------------------------------------------------------------------ annonce de saisie
@@ -155,14 +156,28 @@ public class ComposerRulesTest {
     }
 
     @Test
-    public void l_annonceNePorteAucunTexteEtLaCleDonnee() {
-        final modelMessageGroup message = TypingPresence.announcement("g1", "m1", "alice", 99L, "cle-presence");
+    public void l_annoncePorteL_identifiantDuGroupeAucunTexteEtLaCleDonnee() {
+        // D15: one static id per group, whatever the message to come
+        final modelMessageGroup message = TypingPresence.announcement("g1", "alice", 99L, "cle-presence", null);
 
         assertEquals("g1", message.getIdGroup());
-        assertEquals("m1", message.getIdMessage());
+        assertEquals("g1", message.getIdMessage());
         assertEquals("alice", message.getIdUser());
         assertEquals(99L, message.getDate());
         assertNull(message.getMessage());
         assertEquals("cle-presence", message.getKeyMessage());
+        assertTrue("no draft: the drafts are not shared", message.getUpdates().isEmpty());
+        assertNull(TypingFrames.draftOf(message));
+    }
+
+    @Test
+    public void l_annoncePorteLeBrouillonCommeSaSeuleModification() {
+        final modelMessageGroup message = TypingPresence.announcement("g1", "alice", 99L, "cle", "bonjour");
+        assertEquals(1, message.getUpdates().size());
+        assertEquals("bonjour", TypingFrames.draftOf(message));
+        assertNull("the text field never carries it", message.getMessage());
+
+        assertEquals("an empty draft erases it everywhere", "",
+                TypingFrames.draftOf(TypingPresence.announcement("g1", "alice", 99L, "cle", "")));
     }
 }

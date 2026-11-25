@@ -114,7 +114,20 @@ public final class PurchaseLabels {
             case "above" -> R.string.purchase_refused_above;
             case "owned" -> R.string.purchase_refused_owned;
             case "points" -> R.string.purchase_refused_points;
+            // an identity entered from another master buys on that master only (defect D21 of the tests of 2026-11-25:
+            // it got the generic message)
+            case "notMaster" -> R.string.purchase_refused_not_master;
             default -> R.string.purchase_refused_other;
         };
+    }
+
+    /**
+     * The message of a refused purchase of the right « contenus complexes » (defect D21): {@code owned} is not « already
+     * bought in this circle » there (a Master has the right without buying it); every other code as for an item.
+     */
+    @StringRes
+    public static int complexRefusal(@Nullable String code) {
+        if ("owned".equals(code)) return R.string.complex_content_refused_owned;
+        return refusal(code);
     }
 }

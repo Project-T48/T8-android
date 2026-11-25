@@ -205,9 +205,17 @@ public class PurchasesFragment extends Fragment {
         views.complexContentBuy.setOnClickListener(v -> confirmComplexContent(cost));
     }
 
+    /**
+     * The tag of the purchases in Logcat (defect D21 of the tests of 2026-11-25: a purchase of the complex contents
+     * failed with the generic message, and neither T8 nor HiF had written why). One line per attempt and per answer.
+     */
+    static final String TAG = "T8Purchase";
+
     private void confirmComplexContent(double cost) {
         if (getContext() == null) return;
         if (wallet != null && wallet.spendable() < cost) {
+            android.util.Log.i(TAG, "contenus complexes : refusé par T8 avant l'appel, prix " + cost
+                    + ", dépensable lu " + wallet.spendable());
             toast(PurchaseLabels.refusal("points"));
             return;
         }
@@ -219,25 +227,33 @@ public class PurchasesFragment extends Fragment {
                 .setTitle(R.string.purchase_confirm_title)
                 .setMessage(message)
                 .setNegativeButton(R.string.purchase_confirm_cancel, null)
-                .setPositiveButton(R.string.purchase_confirm_buy, (dialog, which) -> buyComplexContent())
+                .setPositiveButton(R.string.purchase_confirm_buy, (dialog, which) -> buyComplexContent(cost))
                 .show();
     }
 
-    private void buyComplexContent() {
+    private void buyComplexContent(double cost) {
         final String idUser = fonctionUserPreferences.getIdUserCurrent();
-        if (idUser == null || getContext() == null) return;
+        if (idUser == null || getContext() == null) {
+            android.util.Log.w(TAG, "contenus complexes : pas d'appel, " + (idUser == null ? "aucun compte" : "écran fermé"));
+            return;
+        }
         final Context app = requireContext().getApplicationContext();
+        android.util.Log.i(TAG, "contenus complexes : achat demandé, prix montré " + cost + ", dépensable lu "
+                + (wallet != null ? wallet.spendable() : "inconnu"));
         t8Call.run(() -> t8Client.get(app).server().buyComplexContent(idUser),
                 new t8Call.onResult<modelItemWallet>() {
                     @Override
                     public void onSuccess(modelItemWallet left) {
+                        android.util.Log.i(TAG, "contenus complexes : achat fait, reste "
+                                + (left != null ? left.spendable() : "inconnu"));
                         toast(R.string.complex_content_done);
                         afterPurchase();
                     }
 
                     @Override
                     public void onFailure(@Nullable String reason) {
-                        toast(PurchaseLabels.refusal(reason));
+                        android.util.Log.w(TAG, "contenus complexes : achat refusé, code « " + reason + " »");
+                        toast(PurchaseLabels.complexRefusal(reason));
                         afterPurchase();
                     }
                 });
@@ -272,16 +288,21 @@ public class PurchasesFragment extends Fragment {
         final String idUser = fonctionUserPreferences.getIdUserCurrent();
         if (idUser == null || getContext() == null) return;
         final Context app = requireContext().getApplicationContext();
+        final String what = "article " + item.name() + " du cercle " + circle.getIdCircle();
+        android.util.Log.i(TAG, what + " : achat demandé, prix montré " + circle.getPriceArticle() + ", dépensable lu "
+                + (wallet != null ? wallet.spendable() : "inconnu"));
         t8Call.run(() -> t8Client.get(app).server().buyItem(idUser, circle.getIdCircle(), item),
                 new t8Call.onResult<modelItemWallet>() {
                     @Override
                     public void onSuccess(modelItemWallet left) {
+                        android.util.Log.i(TAG, what + " : achat fait, reste " + (left != null ? left.spendable() : "inconnu"));
                         toast(R.string.purchase_done);
                         afterPurchase();
                     }
 
                     @Override
                     public void onFailure(@Nullable String reason) {
+                        android.util.Log.w(TAG, what + " : achat refusé, code « " + reason + " »");
                         toast(PurchaseLabels.refusal(reason));
                         afterPurchase();
                     }

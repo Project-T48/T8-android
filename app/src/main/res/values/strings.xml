@@ -613,6 +613,7 @@
     <!-- %1$s est le texte de la ligne, que suit le tag d'un compte banni (13ème cercle, décidé par HiF) -->
     <string name="tag_13_circle_after">%1$s · 13ème cercle</string>
     <string name="purchase_refused_circle13">Pas d\'achat pendant un bannissement au 13ème cercle</string>
+    <string name="purchase_refused_not_master">Les achats se font sur votre serveur maître, pas sur celui-ci</string>
     <string name="circle13_refused">Hors de portée : le 13ème cercle vous sépare de ce compte.</string>
     <plurals name="reported_hours">
         <item quantity="one">%1$d heure</item>
@@ -771,6 +772,7 @@
     <string name="complex_content_confirm">Acheter le droit de créer des événements et des enquêtes pour %1$s points ? Il vous restera %2$s points à dépenser.</string>
     <string name="complex_content_confirm_short">Acheter le droit de créer des événements et des enquêtes pour %1$s points ?</string>
     <string name="complex_content_done">Vous pouvez maintenant créer des événements et des enquêtes.</string>
+    <string name="complex_content_refused_owned">Vous avez déjà le droit « contenus complexes »</string>
     <string name="survey_refused_circle">Votre cercle ne permet pas encore de créer une enquête.</string>
     <string name="survey_refused_rights">Vos droits de cercle n\'ont pas pu être lus, réessayez dans un moment.</string>
     <string name="survey_refused_too_many">Vous avez déjà trop d\'enquêtes ouvertes dans ce groupe.</string>

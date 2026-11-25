@@ -133,4 +133,17 @@ public class PurchaseLabelsTest {
         assertEquals("un code inconnu, le réseau ou la base", PurchaseLabels.refusal("sql"), PurchaseLabels.refusal(null));
         assertEquals(PurchaseLabels.refusal("sql"), PurchaseLabels.refusal("var"));
     }
+
+    /** Defect D21 of the tests of 2026-11-25: two refusals of HiF fell on the generic message or a wrong one. */
+    @Test
+    public void lIdentiteVenueDUnAutreMaitreEtLeDroitDejaAcquisOntLeurMessage() {
+        assertEquals("Les achats se font sur votre serveur maître, pas sur celui-ci",
+                texts.string(PurchaseLabels.refusal("notMaster")));
+        assertTrue(PurchaseLabels.refusal("notMaster") != PurchaseLabels.refusal("sql"));
+        assertEquals("Vous avez déjà le droit « contenus complexes »",
+                texts.string(PurchaseLabels.complexRefusal("owned")));
+        assertEquals(PurchaseLabels.refusal("points"), PurchaseLabels.complexRefusal("points"));
+        assertEquals(PurchaseLabels.refusal("notMaster"), PurchaseLabels.complexRefusal("notMaster"));
+        assertEquals(PurchaseLabels.refusal(null), PurchaseLabels.complexRefusal(null));
+    }
 }

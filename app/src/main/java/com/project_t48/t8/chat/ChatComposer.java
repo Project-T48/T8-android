@@ -4,6 +4,7 @@ import android.content.Context;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
@@ -274,14 +275,14 @@ public final class ChatComposer {
         final String idUser = here.idUser();
         switch (presence.next(text.length(), System.currentTimeMillis())) {
             case TYPING -> {
-                announce(here, idGroup, idUser, key.getPresCall());
+                announce(here, idGroup, idUser, key.getPresCall(), "il écrit");
                 typingServer = here;
                 typingIdGroup = idGroup;
             }
             case STOPPED -> {
                 // le texte est vide : l'indicateur de saisie se retire. Effacer un caractère d'un texte
                 // qui en garde d'autres ne le retire pas.
-                announce(here, idGroup, idUser, key.getDeletePresCall());
+                announce(here, idGroup, idUser, key.getDeletePresCall(), "fin de saisie (texte effacé)");
                 forgetTyping();
             }
             case NONE -> {
@@ -289,10 +290,16 @@ public final class ChatComposer {
         }
     }
 
+    /** The tag of the "is typing" trace in Logcat (defect D15 of the tests of 2026-11-25), sender and receiver. */
+    public static final String TYPING_TAG = "T8Typing";
+
     private void announce(@NonNull ChatServer here, @NonNull String idGroup, @Nullable String idUser,
-                          @NonNull String key) {
+                          @NonNull String key, @NonNull String what) {
         if (idUser == null) return;
-        here.relay(TypingPresence.announcement(idGroup, presence.idMessage(), idUser, System.currentTimeMillis(), key));
+        final boolean relayed = here.relay(
+                TypingPresence.announcement(idGroup, presence.idMessage(), idUser, System.currentTimeMillis(), key));
+        Log.i(TYPING_TAG, "envoi : " + what + ", groupe " + idGroup + ", message " + presence.idMessage()
+                + (relayed ? "" : " (non parti : flux fermé)"));
     }
 
     /** Where the typing was announced: the group and its server, which the field may have left since. */
@@ -311,7 +318,8 @@ public final class ChatComposer {
         if (presence.announced() && where != null && idGroup != null) {
             final modelKeyGroupUser key = where.groupKey(idGroup);
             if (key != null && key.getDeletePresCall() != null) {
-                announce(where, idGroup, where.idUser(), key.getDeletePresCall());
+                announce(where, idGroup, where.idUser(), key.getDeletePresCall(),
+                        "fin de saisie (groupe quitté ou bulle fermée)");
             }
         }
         forgetTyping();

@@ -147,7 +147,7 @@ public final class fonctionActionGroupSuivi {
         // defect D10 (tests of 2026-11-24): the account's own request joins its « Demandes », waiting for the answer
         if (refActionGroupSuivi == enumRefActionGroupSuivi.request && idUserInserted != null
                 && idUserInserted.equals(idUserRequestOrder) && group.getIdGroup() != null) {
-            webSocketHiF.requestSent(group.getIdGroup(), idUserInserted, date);
+            webSocketHiF.requestSent(group, idUserInserted, date);
         }
         final boolean self = idUserInserted != null && idUserInserted.equals(idUserRequestOrder);
         // defect D11: the creator following their own private group connects it on the stream, now that HiF has the

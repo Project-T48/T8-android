@@ -6,6 +6,7 @@ import static com.projectt48.T6.enums.enumWs.presCallMessageWs;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -516,6 +517,48 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         });
     }
 
+    /**
+     * What an "is typing" frame, or the message that ends it, did to the list shown (defect D15 of the tests of
+     * 2026-11-25: lines left empty or doubled after typing was erased and taken up again, and nothing said why).
+     */
+    private static void traceTyping(@NonNull List<modelMessageGroup> list, @NonNull modelMessageGroup message,
+                                    @NonNull List<MessageListModel.Change> changes) {
+        final enumWs tag = message.getTagMessage();
+        final String who = "auteur " + message.getIdUser() + ", message " + message.getIdMessage();
+        final String trace = com.project_t48.t8.chat.ChatComposer.TYPING_TAG;
+        if (tag == presCallMessageWs) {
+            if (changes.isEmpty()) {
+                Log.d(trace, "il écrit répété, ligne gardée : " + who);
+                return;
+            }
+            final int lines = typingLines(list, message.getIdUser());
+            if (lines > 1) Log.w(trace, "il écrit : " + lines + " lignes pour le même auteur : " + who);
+            else Log.i(trace, "il écrit : ligne ajoutée : " + who);
+        } else if (tag == enumWs.removePresCallMessageWs) {
+            if (changes.isEmpty()) {
+                Log.w(trace, "fin de saisie sans ligne affichée (arrivée avant son annonce ?) : " + who);
+            } else {
+                Log.i(trace, "fin de saisie : ligne retirée : " + who);
+            }
+        } else if (tag == notificationMessageWs && !changes.isEmpty()
+                && changes.get(0).kind == MessageListModel.Change.Kind.CHANGED) {
+            Log.i(trace, "message à la place de sa ligne « il écrit » : " + who);
+        }
+    }
+
+    private static int typingLines(@NonNull List<modelMessageGroup> list, @Nullable String idUser) {
+        int lines = 0;
+        synchronized (list) {
+            for (modelMessageGroup row : list) {
+                if (row != null && row.getTagMessage() == presCallMessageWs
+                        && java.util.Objects.equals(idUser, row.getIdUser())) {
+                    lines++;
+                }
+            }
+        }
+        return lines;
+    }
+
     /** How often the "is typing" lines of the group shown are checked for their age while some are shown. */
     private static final long TYPING_CHECK_MS = 10_000;
 
@@ -526,7 +569,12 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         final ArrayList<modelMessageGroup> list = messages();
         if (list == null) return;
         final List<MessageListModel.Change> changes = MessageListModel.expireTyping(list, System.currentTimeMillis());
-        if (!changes.isEmpty()) announce(changes);
+        if (!changes.isEmpty()) {
+            // defect D15 (tests of 2026-11-25): a line that expires never got its end, or got it first
+            Log.w(com.project_t48.t8.chat.ChatComposer.TYPING_TAG, changes.size()
+                    + " ligne(s) « il écrit » retirée(s) après une minute sans nouvelle ni fin");
+            announce(changes);
+        }
         followTyping();
     };
 
@@ -601,6 +649,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         }
 
         final List<MessageListModel.Change> changes = MessageListModel.insert(list, message, reverseOrder);
+        traceTyping(list, message, changes);
         if (message.getTagMessage() == presCallMessageWs) followTyping();
         if (changes.isEmpty()) return;
         endReload();

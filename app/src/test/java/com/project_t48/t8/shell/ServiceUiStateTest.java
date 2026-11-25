@@ -47,20 +47,27 @@ public class ServiceUiStateTest {
 
     @Test
     public void seulUneFinAnnonceeFermeLeFlux() {
-        assertTrue(ServiceUiState.mustCloseStream(false, enumWs.normalExitWs));
-        assertTrue(ServiceUiState.mustCloseStream(false, enumWs.failureExitWs));
+        assertTrue(ServiceUiState.mustCloseStream(false, enumWs.normalExitWs, false));
+        assertTrue(ServiceUiState.mustCloseStream(false, enumWs.failureExitWs, false));
     }
 
     @Test
     public void relireLEtatNeFermeRien() {
-        assertFalse(ServiceUiState.mustCloseStream(false, null));
-        assertFalse(ServiceUiState.mustCloseStream(false, enumWs.notificationMessageWs));
+        assertFalse(ServiceUiState.mustCloseStream(false, null, false));
+        assertFalse(ServiceUiState.mustCloseStream(false, enumWs.notificationMessageWs, false));
+    }
+
+    /** Defect D7 (tests of 2026-11-25): the button closed the stream T7 was retrying after a restart of HiF. */
+    @Test
+    public void aRetriedLossIsNotClosed() {
+        assertFalse(ServiceUiState.mustCloseStream(false, enumWs.failureExitWs, true));
+        assertFalse(ServiceUiState.mustCloseStream(false, enumWs.normalExitWs, true));
     }
 
     @Test
     public void unFluxOuvertNeSeFermeJamais() {
-        assertFalse(ServiceUiState.mustCloseStream(true, enumWs.normalExitWs));
-        assertFalse(ServiceUiState.mustCloseStream(true, enumWs.failureExitWs));
-        assertFalse(ServiceUiState.mustCloseStream(true, null));
+        assertFalse(ServiceUiState.mustCloseStream(true, enumWs.normalExitWs, false));
+        assertFalse(ServiceUiState.mustCloseStream(true, enumWs.failureExitWs, false));
+        assertFalse(ServiceUiState.mustCloseStream(true, null, false));
     }
 }

@@ -167,6 +167,17 @@ public class webSocketHiF {
     private static final reconnection reconnector = new reconnection(webSocketHiF::reconnectAttempt, new androidNetworkWatch());
 
     /**
+     * True from a loss that T7 retries until the stream is established again or closed on purpose (defect D7 of the
+     * tests of 2026-11-25): the state button no longer takes the announcement of such a loss for an end.
+     */
+    private static volatile boolean lossRetried = false;
+
+    /** True while T7 retries a stream that was lost: the loss is not an end, nothing must close it. */
+    public static boolean isRetrying() {
+        return lossRetried && !isReady();
+    }
+
+    /**
      * Posé juste avant de démarrer le service pour une tentative automatique : le {@link #Connect} qui
      * suit ne remet pas à zéro le compte des tentatives, comme le fait une relance de l'utilisateur.
      */
@@ -295,6 +306,7 @@ public class webSocketHiF {
      * jouer.
      */
     public static void stop() {
+        lossRetried = false;
         reconnector.stop();
         automaticStart = false;
         // la fermeture voulue ne revient pas comme une perte : son onClose tardif ne rejoue ni son d'échec ni
@@ -327,27 +339,36 @@ public class webSocketHiF {
      * serveur a perdue entre-temps est rouverte par T7 à l'ouverture du flux, avec le jeton de renouvellement.
      */
     private static void reconnectAttempt() {
-        if (isReady()) return;
+        if (isReady()) {
+            Log.i(TAG, "reconnexion : tentative " + reconnector.attempts() + " inutile, le flux est ouvert");
+            return;
+        }
 
         final String idUser = fonctionUserPreferences.getIdUserCurrent();
         final String idMachine = fonctionUserPreferences.getIdGenerate();
         if (idUser == null || idUser.isEmpty() || idMachine == null || idMachine.isEmpty()) {
             // plus d'utilisateur : la session a été quittée entre-temps
+            Log.i(TAG, "reconnexion arrêtée : plus de compte sur l'appareil");
+            lossRetried = false;
             reconnector.stop();
             return;
         }
         if (interfaceMessageService != null) {
             // le service du flux est toujours là : il suffit de rouvrir
+            Log.i(TAG, "reconnexion : tentative " + reconnector.attempts() + "/" + reconnection.MAX_ATTEMPTS
+                    + ", le flux se rouvre");
             openStream(idUser, idMachine);
             return;
         }
+        Log.i(TAG, "reconnexion : tentative " + reconnector.attempts() + "/" + reconnection.MAX_ATTEMPTS
+                + ", le service du flux redémarre");
         // sinon le service rouvre, comme le bouton « relancer » de l'écran
         automaticStart = true;
         try {
             ContextCompat.startForegroundService(context(), new Intent(context(), serviceStartWebSocket.class));
         } catch (RuntimeException e) {
             automaticStart = false;
-            Log.w(TAG, "relance du service du flux refusée : " + e);
+            Log.w(TAG, "relance du service du flux refusée : " + e + " ; un retour du réseau réessaiera");
             // l'application n'a plus le droit de démarrer ce service : un retour du réseau réessaiera
             reconnector.giveUp();
         }
@@ -505,8 +526,16 @@ public class webSocketHiF {
      * The account's own request to enter a private group, which HiF just accepted to record (defect D10 of the tests of
      * 2026-11-24): it joins « Demandes » until the creator answers. Only the creator was told of it, the requester's tab
      * stayed empty.
+     *
+     * <p>Defect D12 (tests of 2026-11-25): the row of that request reads its group in the general list of the device
+     * ({@code getModelGroupByRequest}), and a group someone else just created, found by the search, was in none: the
+     * row stayed empty on the requester's side. The group is kept in the general list with the request.
      */
-    public static void requestSent(@NonNull String idGroup, @NonNull String idUser, long date) {
+    public static void requestSent(@NonNull modelGroup group, @NonNull String idUser, long date) {
+        final String idGroup = group.getIdGroup();
+        if (idGroup == null) return;
+        addGroupIfAbsent(enumRefKeyCommon.All, group);
+        Log.i(TAG, "demande envoyée et rangée : " + idGroup);
         final com.projectt48.T6.model.modelRequestGroup request = new com.projectt48.T6.model.modelRequestGroup();
         request.setIdGroup(idGroup);
         request.setIdUserRequest(idUser);
@@ -799,6 +828,8 @@ public class webSocketHiF {
                 sendAlertSubscriptions(fonctionUserPreferences.isWeakAlerts());
 
                 final reconnection.recovery recovery = renewal ? null : reconnector.established();
+                if (!renewal && lossRetried) Log.i(TAG, "reconnexion réussie");
+                if (!renewal) lossRetried = false;
                 if (!renewal) {
                     final interfaceNotificationWs service = interfaceMessageService;
                     if (service != null) service.notificationWs(enumWs.registeredPrivateKeyWs, null, null);
@@ -1127,6 +1158,7 @@ public class webSocketHiF {
             if (active != this) return;
 
             safely("onSessionLost", () -> {
+                lossRetried = false;
                 reconnector.stop();
                 setConnected(false);
                 notifyExit(enumWs.failureExitWs);
@@ -1169,6 +1201,7 @@ public class webSocketHiF {
                 }
                 // HiF refuses this version (HiF APRES-TESTS.md §13): final, the update screen takes over
                 if (obsolete.refusedStream(code, reason)) {
+                    lossRetried = false;
                     reconnector.stop();
                     setConnected(false);
                     notifyExit(enumWs.normalExitWs);
@@ -1206,6 +1239,7 @@ public class webSocketHiF {
                 // autre appareil) : quel qu'en soit le code, c'est une déconnexion normale, sans erreur.
                 // L'écran la finissait déjà en appelant disconnect() ; le faire ici couvre aussi
                 // l'absence d'écran, où la clé et les groupes d'une session morte restaient en place.
+                lossRetried = false;
                 reconnector.stop();
                 setConnected(false);
                 notifyExit(enumWs.normalExitWs);
@@ -1328,6 +1362,17 @@ public class webSocketHiF {
     private static void streamLost(@NonNull enumWs flag, boolean teardown) {
         setConnected(false);
         final boolean retrying = reconnector.lost(interfaceMessageGroup != null);
+        lossRetried = retrying;
+        // defect D7 (tests of 2026-11-25): whether T7 retries, and how far it is, must be readable in Logcat
+        if (!retrying) {
+            Log.i(TAG, "perte définitive : aucune reconnexion ne suivra");
+        } else if (reconnector.attempts() >= reconnection.MAX_ATTEMPTS) {
+            Log.w(TAG, "perte : les " + reconnection.MAX_ATTEMPTS + " tentatives sont passées, seul un retour du "
+                    + "réseau ou le bouton relancera");
+        } else {
+            Log.i(TAG, "perte : T7 réessaie, tentative " + reconnector.attempts() + "/" + reconnection.MAX_ATTEMPTS
+                    + " programmée");
+        }
         if (retrying && !reconnector.claimAnnouncement()) {
             pendingSends.clear();
             removeAutoClosing();

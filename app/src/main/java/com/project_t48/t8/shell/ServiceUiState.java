@@ -65,8 +65,14 @@ public enum ServiceUiState {
      * Vrai si le flux qui vient d'annoncer sa fin doit être refermé de bout en bout (services
      * arrêtés, clé de session effacée). Cela ne regarde pas l'affichage : l'appelant le fait avant de
      * montrer l'état, et seulement pour une fin annoncée.
+     *
+     * <p>Defect D7 (tests of 2026-11-25): a loss that T7 retries is announced once too (sound, failed state), and the
+     * button took it for an end: it closed the stream, stopped the services and erased the session key, and the stream
+     * never came back by itself after a restart of HiF. A retried loss leaves the stream to the retries.
+     *
+     * @param retrying true while T7 retries the stream that was lost
      */
-    public static boolean mustCloseStream(boolean ready, @Nullable enumWs exit) {
-        return !ready && (exit == enumWs.normalExitWs || exit == enumWs.failureExitWs);
+    public static boolean mustCloseStream(boolean ready, @Nullable enumWs exit, boolean retrying) {
+        return !ready && !retrying && (exit == enumWs.normalExitWs || exit == enumWs.failureExitWs);
     }
 }

@@ -5,9 +5,10 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.media3.common.util.UnstableApi;
-import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.datasource.okhttp.OkHttpDataSource;
 
 import com.project_t48.t8.client.sessionStorageAndroid;
+import com.project_t48.t8.client.t8Client;
 import com.projectt48.T7.records.resourceLocation;
 
 import java.util.Map;
@@ -26,7 +27,7 @@ import java.util.Map;
  */
 public final class MediaAccess {
 
-    /** Glide takes one value for the connection and the reading of an image. */
+    /** One value for the connection and the reading of an image (T8GlideModule). */
     public static final int IMAGE_TIMEOUT_MS = 20_000;
 
     /** Connecting a player to the server. */
@@ -57,15 +58,14 @@ public final class MediaAccess {
     }
 
     /**
-     * The HTTP source for Media3: the timeouts above, and the headers (the session token for a user file) as
-     * defaults of every request, the player adding its own {@code Range}.
+     * The HTTP source for Media3: the client T7 lends (HiF T8-VERS-T7.md, M6), whose delays are the ones above
+     * (15 s, 30 s), and the headers (the session token for a user file) as defaults of every request, the player
+     * adding its own {@code Range}.
      */
     @NonNull
     @UnstableApi
-    public static DefaultHttpDataSource.Factory httpDataSource(@NonNull Map<String, String> headers) {
-        final DefaultHttpDataSource.Factory factory = new DefaultHttpDataSource.Factory()
-                .setConnectTimeoutMs(CONNECT_TIMEOUT_MS)
-                .setReadTimeoutMs(READ_TIMEOUT_MS);
+    public static OkHttpDataSource.Factory httpDataSource(@NonNull Map<String, String> headers) {
+        final OkHttpDataSource.Factory factory = new OkHttpDataSource.Factory(t8Client.network().client());
         if (!headers.isEmpty()) factory.setDefaultRequestProperties(headers);
         return factory;
     }

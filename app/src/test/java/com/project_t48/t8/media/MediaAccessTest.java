@@ -102,7 +102,9 @@ public class MediaAccessTest {
 
     @Test
     public void onlyMediaAccessBuildsTheHttpSourceOfThePlayer() throws IOException {
-        assertEquals(List.of("MediaAccess.java"), filesWithCode("new DefaultHttpDataSource.Factory("));
+        // on the client T7 lends since beta102 (HiF T8-VERS-T7.md, M6); the player's own HTTP stack is used nowhere
+        assertEquals(List.of("MediaAccess.java"), filesWithCode("new OkHttpDataSource.Factory("));
+        assertEquals(List.of(), filesWithCode("new DefaultHttpDataSource.Factory("));
     }
 
     @Test

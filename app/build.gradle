@@ -40,8 +40,8 @@ android {
         applicationId 'com.project_t48.t8.main_class'
         minSdk 29
         targetSdk 37
-        versionCode 117
-        versionName '0.4.2-beta101'
+        versionCode 118
+        versionName '0.4.2-beta102'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         vectorDrawables.useSupportLibrary = true
     }
@@ -155,9 +155,14 @@ dependencies {
     implementation "androidx.exifinterface:exifinterface:${exifinterfaceVersion}"
     implementation "com.github.bumptech.glide:glide:${glideVersion}"
     annotationProcessor "com.github.bumptech.glide:compiler:${glideVersion}"
+    // Glide reads through the OkHttp client T7 lends (HiF T8-VERS-T7.md, M6); downloaded with the owner's approval
+    // on 2026-11-26
+    implementation "com.github.bumptech.glide:okhttp3-integration:${glideVersion}"
 
     implementation "androidx.media3:media3-exoplayer:${media3Version}"
     implementation "androidx.media3:media3-ui:${media3Version}"
+    // Media3 reads through the same client (M6); downloaded with the owner's approval on 2026-11-26
+    implementation "androidx.media3:media3-datasource-okhttp:${media3Version}"
 
     // la caméra intégrée (camera/CameraCapture) : aperçu, photo et vidéo, à la place de Camera2 écrit à la main
     implementation "androidx.camera:camera-camera2:${cameraxVersion}"

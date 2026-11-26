@@ -96,7 +96,8 @@ public class fonctionCommonDownloadBitmap {
         // in advance it took about 4 MB per request even when the request succeeded.
         // Glide waits 2.5 s for the server by default, which a first byte from the object store behind the
         // proxy on a mobile network often exceeds: the slow answer was shown as a missing image.
-        // MediaImage retries what still times out.
+        // MediaImage retries what still times out. Since beta102 Glide reads through T7's lent client, which takes
+        // its delays from T8GlideModule: the option below is kept for a Glide without that module.
         final RequestOptions options = new RequestOptions()
                 .diskCacheStrategy(DiskCacheStrategy.RESOURCE)
                 .set(HttpGlideUrlLoader.TIMEOUT, MediaAccess.IMAGE_TIMEOUT_MS);

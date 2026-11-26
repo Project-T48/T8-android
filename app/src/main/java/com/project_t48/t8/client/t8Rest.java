@@ -8,7 +8,7 @@ import com.projectt48.T7.api.restAccounts;
 
 /**
  * La connexion par T10-rest, montée avec {@link t8Client} sur le même serveur et le même stockage. C'est
- * {@link t8Client} qui branche la rouverture des sessions de T10 dans le transport de T7 ({@code clientT7.restRenewal}) :
+ * {@link t8Client} qui branche la rouverture des sessions de T10 dans le transport de T7 ({@code clientT7.rest}) :
  * un appel de HiF refusé avec un jeton {@code t10r_} rangé se rouvre par {@code session/renew}, jamais par
  * {@code renewSession} de HiF.
  */

@@ -21,7 +21,6 @@ import com.project_t48.t8.client.sessionStorageAndroid;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.MediaKinds;
 import com.project_t48.t8.fonction.fonctionAttachMedia;
-import com.project_t48.t8.fonction.fonctionProgressOkhttp;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.webSocket.webSocketHiF;
@@ -32,6 +31,8 @@ import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T7.api.resources;
 import com.projectt48.T7.records.renewalOutcome;
 import com.projectt48.T7.records.uploadResult;
+
+import com.projectt48.T7.net.Transfer;
 
 import java.io.File;
 import java.io.IOException;
@@ -50,13 +51,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
-import okhttp3.Call;
-import okhttp3.MediaType;
-import okhttp3.MultipartBody;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.RequestBody;
-import okhttp3.Response;
 
 /**
  * Uploads the files of a message to HiF's resource server, then sends the message once all of them
@@ -118,11 +112,6 @@ public class serviceUploadFile extends Worker {
     private static final String DEFAULT_MIME = "application/octet-stream";
 
     /**
-     * How much of a success body is read: the answer is {@code {"path":...,"size":...}}, a few hundred bytes.
-     */
-    private static final long MAX_BODY_BYTES = 4096;
-
-    /**
      * The size limit told to the user, in megabytes ({@link resources#DEFAULT_MAX_FILE_BYTES}).
      */
     private static final int MAX_FILE_MEGABYTES = (int) (resources.DEFAULT_MAX_FILE_BYTES / (1024 * 1024));
@@ -139,9 +128,9 @@ public class serviceUploadFile extends Worker {
     }
 
     /**
-     * Les appels en vol, pour les couper si le système arrête le travail.
+     * Les envois en vol, pour les couper si le système arrête le travail.
      */
-    private final CopyOnWriteArrayList<Call> calls = new CopyOnWriteArrayList<>();
+    private final CopyOnWriteArrayList<Transfer> transfers = new CopyOnWriteArrayList<>();
     /**
      * La session de chat du processus : le travail s'exécute sans écran, flux ouvert ou non.
      */
@@ -339,7 +328,7 @@ public class serviceUploadFile extends Worker {
     @Override
     public void onStopped() {
         super.onStopped();
-        for (Call call : calls) call.cancel();
+        for (Transfer transfer : transfers) transfer.cancel();
     }
 
     /**
@@ -368,12 +357,6 @@ public class serviceUploadFile extends Worker {
             return Outcome.RETRY;
         }
 
-        final OkHttpClient client = new OkHttpClient.Builder()
-                .connectTimeout(20, TimeUnit.SECONDS)
-                .writeTimeout(20, TimeUnit.SECONDS)
-                .readTimeout(5, TimeUnit.MINUTES)
-                .build();
-
         final int total = job.medias.size();
         final AtomicInteger succeeded = new AtomicInteger();
         final AtomicInteger permanent = new AtomicInteger();
@@ -387,7 +370,7 @@ public class serviceUploadFile extends Worker {
                 final modelMediaSend media = job.medias.get(i);
                 pool.execute(() -> {
                     try {
-                        switch (upload(client, media, index, dir, token, stored)) {
+                        switch (upload(media, index, dir, token, stored)) {
                             case OK -> succeeded.incrementAndGet();
                             case FAIL -> permanent.incrementAndGet();
                             case RETRY -> {
@@ -402,10 +385,10 @@ public class serviceUploadFile extends Worker {
                 });
             }
             if (!finished.await(UPLOAD_TIMEOUT_MINUTES, TimeUnit.MINUTES)) {
-                for (Call call : calls) call.cancel();
+                for (Transfer transfer : transfers) transfer.cancel();
             }
         } catch (InterruptedException e) {
-            for (Call call : calls) call.cancel();
+            for (Transfer transfer : transfers) transfer.cancel();
             Thread.currentThread().interrupt();
         } finally {
             pool.shutdownNow();
@@ -463,9 +446,8 @@ public class serviceUploadFile extends Worker {
      * @return {@link Outcome#OK} when the server stored the file, {@link Outcome#FAIL} when it refused
      * it for good, otherwise {@link Outcome#RETRY}
      */
-    private Outcome upload(@NonNull OkHttpClient client, @NonNull modelMediaSend media, int index,
-                           @NonNull String dir, @NonNull String token,
-                           @NonNull AtomicReferenceArray<String> stored) throws IOException {
+    private Outcome upload(@NonNull modelMediaSend media, int index, @NonNull String dir, @NonNull String token,
+                           @NonNull AtomicReferenceArray<String> stored) {
         final modelMedia selected = media.getMediaSelectedBrut();
         if (selected == null || selected.getPath() == null) return Outcome.FAIL;
 
@@ -489,19 +471,12 @@ public class serviceUploadFile extends Worker {
                 .setTicker("T8")
                 .setSmallIcon(R.drawable.attach_file);
 
-        // the part is named with the sanitised name: the server stores exactly this name
-        final RequestBody body = new MultipartBody.Builder()
-                .setType(MultipartBody.FORM)
-                .addFormDataPart("dir", dir)
-                .addFormDataPart("file", fileName, RequestBody.create(file, mediaTypeOf(fileName)))
-                .build();
-
         // La progression arrive à chaque bloc de 8 Ko écrit : des milliers d'appels pour une vidéo. Chacun
         // reconstruisait et republiait la notification ; le système en jette l'essentiel au-delà de quelques
         // mises à jour par seconde, et chaque appel coûte un aller-retour avec lui. Seul un pourcentage nouveau,
         // et au plus quatre fois par seconde, est publié.
         final long[] lastShown = {-1L, 0L}; // le pourcentage publié, l'heure de la publication
-        final fonctionProgressOkhttp.Listener progress = (bytesRead, contentLength) -> {
+        final Transfer.Progress progress = (bytesRead, contentLength) -> {
             if (contentLength <= 0) return;
             final int percent = (int) Math.min(100, (bytesRead * 100) / contentLength);
             final long now = System.currentTimeMillis();
@@ -512,23 +487,15 @@ public class serviceUploadFile extends Worker {
             notifications.notify(notificationId, notification.build());
         };
 
-        final Request request = new Request.Builder()
-                .url(t8Client.resources(context).uploadUrl())
-                .header("Accept", "application/json")
-                .header(resources.TOKEN_HEADER, token)
-                .header(com.project_t48.t8.client.ClientVersion.HEADER, com.project_t48.t8.client.ClientVersion.value())
-                .post(new fonctionProgressOkhttp(body, progress))
-                .build();
-
-        final Call call = client.newCall(request);
-        calls.add(call);
+        // T7 sends it (HiF T8-VERS-T7.md, phase 1): the part named with the sanitised name, the token, the version,
+        // and the answer classified by the rule of the contract
+        final Transfer transfer = t8Client.resources(context).upload(dir, fileName, file, mediaTypeOf(fileName), progress);
+        transfers.add(transfer);
         final uploadResult result;
-        try (Response response = call.execute()) {
-            // an error code is not an exception for OkHttp: it is classified by the rule of the contract
-            final String answer = response.isSuccessful() ? response.peekBody(MAX_BODY_BYTES).string() : null;
-            result = resources.classifyUpload(response.code(), response.header("Retry-After"), answer);
+        try {
+            result = transfer.result();
         } finally {
-            calls.remove(call);
+            transfers.remove(transfer);
             notifications.cancel(notificationId);
         }
         return settle(result, shownName, dir, fileName, index, token, stored);
@@ -603,11 +570,10 @@ public class serviceUploadFile extends Worker {
     }
 
     /**
-     * Le type du fichier d'après son extension, ou un type générique si on ne le connaît pas
-     * ({@code MediaType.parse(null)} levait une exception sur une extension inconnue).
+     * Le type du fichier d'après son extension, ou un type générique si on ne le connaît pas.
      */
     @NonNull
-    private static MediaType mediaTypeOf(@NonNull String fileName) {
+    private static String mediaTypeOf(@NonNull String fileName) {
         final int dot = fileName.lastIndexOf('.');
         final String extension = dot >= 0 ? fileName.substring(dot + 1).toLowerCase(Locale.ROOT) : "";
         // the table of the application first (it knows heic, mov, flac, opus, amr, which an older
@@ -616,9 +582,7 @@ public class serviceUploadFile extends Worker {
                 : MediaKinds.mimeOf(extension) != null ? MediaKinds.mimeOf(extension)
                 : MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
 
-        final MediaType type = mime != null ? MediaType.parse(mime) : null;
-        final MediaType fallback = MediaType.parse(DEFAULT_MIME);
-        return type != null ? type : fallback;
+        return mime != null ? mime : DEFAULT_MIME;
     }
 
     /**

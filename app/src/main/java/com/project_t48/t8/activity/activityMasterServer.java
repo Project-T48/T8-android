@@ -11,10 +11,8 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.client.httpCallOkHttp;
 import com.project_t48.t8.client.sessionStorageAndroid;
 import com.project_t48.t8.client.t8Call;
-import com.project_t48.t8.client.wsConnectionOkHttp;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.settings.MasterServerCard;
@@ -90,8 +88,7 @@ public class activityMasterServer extends activityBase {
         address.setEnabled(false);
         check.setEnabled(false);
         progress.setVisibility(View.VISIBLE);
-        t8Call.run(() -> new clientT7(url, new sessionStorageAndroid(getApplicationContext()), new httpCallOkHttp(),
-                new wsConnectionOkHttp()).server().card(), new t8Call.onResult<>() {
+        t8Call.run(() -> new clientT7(url, new sessionStorageAndroid(getApplicationContext()), com.project_t48.t8.client.t8Client.network()).server().card(), new t8Call.onResult<>() {
             @Override
             public void onSuccess(serverCard card) {
                 if (isFinishing() || isDestroyed()) return;

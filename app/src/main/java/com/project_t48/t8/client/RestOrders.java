@@ -61,6 +61,63 @@ public final class RestOrders {
      */
     @NonNull
     public static loginStep run(@NonNull restAccounts rest, @NonNull loginStep orders, @NonNull Ui ui) {
+        return run(Server.of(rest), orders, ui);
+    }
+
+    /**
+     * What the orders ask of T10-rest: the calls of {@link restAccounts} that {@link #run} makes, so that its rule is
+     * tested without a network.
+     */
+    interface Server {
+        result<List<String>> backupKeys(String pendingId);
+
+        result<Boolean> keysNoted(String pendingId);
+
+        result<String> export(String pendingId, String format);
+
+        loginStep erase(String pendingId, String order);
+
+        result<Boolean> withdraw(String pendingId, String order);
+
+        loginStep ordersDone(String pendingId);
+
+        static Server of(restAccounts rest) {
+            return new Server() {
+                @Override
+                public result<List<String>> backupKeys(String pendingId) {
+                    return rest.backupKeys(pendingId);
+                }
+
+                @Override
+                public result<Boolean> keysNoted(String pendingId) {
+                    return rest.keysNoted(pendingId);
+                }
+
+                @Override
+                public result<String> export(String pendingId, String format) {
+                    return rest.export(pendingId, format);
+                }
+
+                @Override
+                public loginStep erase(String pendingId, String order) {
+                    return rest.erase(pendingId, order);
+                }
+
+                @Override
+                public result<Boolean> withdraw(String pendingId, String order) {
+                    return rest.withdraw(pendingId, order);
+                }
+
+                @Override
+                public loginStep ordersDone(String pendingId) {
+                    return rest.ordersDone(pendingId);
+                }
+            };
+        }
+    }
+
+    @NonNull
+    static loginStep run(@NonNull Server rest, @NonNull loginStep orders, @NonNull Ui ui) {
         final String pendingId = orders.pendingId();
         if (pendingId == null) return loginStep.failed("unreadable");
 

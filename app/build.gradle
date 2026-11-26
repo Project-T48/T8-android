@@ -5,7 +5,7 @@ plugins {
 // ==========================================
 // CENTRALISATION DES VERSIONS DES DÉPENDANCES
 // ==========================================
-def t7Version = '1.0.41'
+def t7Version = '1.2.0'
 def okhttpVersion = '5.5.1'
 def appcompatVersion = '1.8.0'
 def viewpager2Version = '1.1.0'
@@ -40,8 +40,8 @@ android {
         applicationId 'com.project_t48.t8.main_class'
         minSdk 29
         targetSdk 37
-        versionCode 116
-        versionName '0.4.2-beta100'
+        versionCode 117
+        versionName '0.4.2-beta101'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         vectorDrawables.useSupportLibrary = true
     }
@@ -121,6 +121,9 @@ dependencies {
         exclude group: 'org.springframework.security'
         exclude group: 'org.springframework'
         exclude group: 'io.micrometer'
+        // T7's Maven pom brings OkHttp's JVM variant; T8 keeps the Android one below, with the same classes
+        // (HiF T8-VERS-T7.md, phase 1)
+        exclude group: 'com.squareup.okhttp3', module: 'okhttp-jvm'
     }
     // T7 1.0.0 tire encore T6 0.0.5 (version figée dans son pom) : les points décimaux et le porte-monnaie
     // sont dans T6 1.0.0

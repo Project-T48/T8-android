@@ -107,7 +107,7 @@ public final class MainOrigin {
     @WorkerThread
     static void refresh(@NonNull Context context, @NonNull String base, @NonNull clientT7 shared) {
         // a client of its own, without the header: a server whose public address changed still answers its card
-        final clientT7 reader = new clientT7(base, new MemorySession(), new httpCallOkHttp(), new wsConnectionOkHttp());
+        final clientT7 reader = new clientT7(base, new MemorySession(), com.project_t48.t8.client.t8Client.network());
         reader.obsolete().clientVersion(BuildConfig.VERSION_CODE);
         final result<serverCard> card = reader.server().card();
         if (!card.successful() || card.value() == null) {

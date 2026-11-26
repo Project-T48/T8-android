@@ -9,16 +9,16 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.project_t48.t8.T8Context;
-import com.projectt48.T7.part.reconnection;
+import com.projectt48.T7.net.Reconnection;
 
 /**
- * Le retour du réseau, vu par Android, pour le rythme de reconnexion de T7 ({@link reconnection}) : la liaison
+ * Le retour du réseau, vu par Android, pour le rythme de reconnexion de T7 ({@link Reconnection}) : la liaison
  * perdue puis revenue, ou changée (Wi-Fi vers 4G). Surveillé seulement pendant une perte du flux.
  *
  * <p>C'est ce qui restait d'Android dans l'ancien {@code streamReconnector} de T8 ; les délais, le nombre de
  * tentatives et la remise à zéro sont maintenant dans T7.
  */
-final class androidNetworkWatch implements reconnection.networkWatch {
+final class androidNetworkWatch implements Reconnection.NetworkWatch {
 
     private static final String TAG = "androidNetworkWatch";
 

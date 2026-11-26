@@ -55,7 +55,7 @@ import com.projectt48.T7.api.maintenance;
 import com.projectt48.T7.api.obsolete;
 import com.project_t48.t8.client.ServerVersion;
 import com.projectt48.T7.interfaces.streamListener;
-import com.projectt48.T7.part.reconnection;
+import com.projectt48.T7.net.Reconnection;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -164,7 +164,7 @@ public class webSocketHiF {
     /**
      * Le rythme des tentatives de reconnexion d'un flux qui marchait.
      */
-    private static final reconnection reconnector = new reconnection(webSocketHiF::reconnectAttempt, new androidNetworkWatch());
+    private static final Reconnection reconnector = Reconnection.of(webSocketHiF::reconnectAttempt, new androidNetworkWatch());
 
     /**
      * True from a loss that T7 retries until the stream is established again or closed on purpose (defect D7 of the
@@ -335,7 +335,7 @@ public class webSocketHiF {
     }
 
     /**
-     * Une tentative de reconnexion, appelée par le minuteur de {@link reconnection} (T7). Une session que le
+     * Une tentative de reconnexion, appelée par le minuteur de {@link Reconnection} (T7). Une session que le
      * serveur a perdue entre-temps est rouverte par T7 à l'ouverture du flux, avec le jeton de renouvellement.
      */
     private static void reconnectAttempt() {
@@ -355,12 +355,12 @@ public class webSocketHiF {
         }
         if (interfaceMessageService != null) {
             // le service du flux est toujours là : il suffit de rouvrir
-            Log.i(TAG, "reconnexion : tentative " + reconnector.attempts() + "/" + reconnection.MAX_ATTEMPTS
+            Log.i(TAG, "reconnexion : tentative " + reconnector.attempts() + "/" + Reconnection.MAX_ATTEMPTS
                     + ", le flux se rouvre");
             openStream(idUser, idMachine);
             return;
         }
-        Log.i(TAG, "reconnexion : tentative " + reconnector.attempts() + "/" + reconnection.MAX_ATTEMPTS
+        Log.i(TAG, "reconnexion : tentative " + reconnector.attempts() + "/" + Reconnection.MAX_ATTEMPTS
                 + ", le service du flux redémarre");
         // sinon le service rouvre, comme le bouton « relancer » de l'écran
         automaticStart = true;
@@ -905,7 +905,7 @@ public class webSocketHiF {
                 // la session vient d'ouvrir (ou ses clés de changer) : le serveur apprend si elle veut les alertes faibles
                 sendAlertSubscriptions(fonctionUserPreferences.isWeakAlerts());
 
-                final reconnection.recovery recovery = renewal ? null : reconnector.established();
+                final Reconnection.Recovery recovery = renewal ? null : reconnector.established();
                 if (!renewal && lossRetried) Log.i(TAG, "reconnexion réussie");
                 if (!renewal) lossRetried = false;
                 if (!renewal) {
@@ -1430,11 +1430,11 @@ public class webSocketHiF {
         // defect D7 (tests of 2026-11-25): whether T7 retries, and how far it is, must be readable in Logcat
         if (!retrying) {
             Log.i(TAG, "perte définitive : aucune reconnexion ne suivra");
-        } else if (reconnector.attempts() >= reconnection.MAX_ATTEMPTS) {
-            Log.w(TAG, "perte : les " + reconnection.MAX_ATTEMPTS + " tentatives sont passées, seul un retour du "
+        } else if (reconnector.attempts() >= Reconnection.MAX_ATTEMPTS) {
+            Log.w(TAG, "perte : les " + Reconnection.MAX_ATTEMPTS + " tentatives sont passées, seul un retour du "
                     + "réseau ou le bouton relancera");
         } else {
-            Log.i(TAG, "perte : T7 réessaie, tentative " + reconnector.attempts() + "/" + reconnection.MAX_ATTEMPTS
+            Log.i(TAG, "perte : T7 réessaie, tentative " + reconnector.attempts() + "/" + Reconnection.MAX_ATTEMPTS
                     + " programmée");
         }
         if (retrying && !reconnector.claimAnnouncement()) {

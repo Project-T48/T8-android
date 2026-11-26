@@ -7,10 +7,8 @@ import androidx.annotation.Nullable;
 
 import com.project_t48.t8.BuildConfig;
 import com.project_t48.t8.T8Context;
-import com.project_t48.t8.client.httpCallOkHttp;
 import com.project_t48.t8.client.sessionLogout;
 import com.project_t48.t8.client.t8Client;
-import com.project_t48.t8.client.wsConnectionOkHttp;
 import com.project_t48.t8.enumClass.enumUrlBase;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.settings.ServerAddress;
@@ -243,12 +241,10 @@ public final class AppMigration {
 
         private OldMasterSession(@NonNull String url) {
             this.url = url;
-            final httpCallOkHttp http = new httpCallOkHttp();
-            client = new clientT7(url, memory, http, new wsConnectionOkHttp());
+            client = new clientT7(url, memory, t8Client.network());
             client.obsolete().clientVersion(BuildConfig.VERSION_CODE);
-            rest = new com.projectt48.T7.api.restAccounts(url, t8Client.REALM, memory, http);
             // a T10 session that expires during the choice reopens by its own renewal token, as on the main server
-            client.restRenewal(rest);
+            rest = client.rest(t8Client.REALM);
         }
 
         @NonNull
@@ -336,7 +332,7 @@ public final class AppMigration {
                 fonctionUserPreferences.setIdentityFormer(server);
             }
         }, url -> {
-            final clientT7 client = new clientT7(url, new MemorySession(), new httpCallOkHttp(), new wsConnectionOkHttp());
+            final clientT7 client = new clientT7(url, new MemorySession(), com.project_t48.t8.client.t8Client.network());
             client.obsolete().clientVersion(BuildConfig.VERSION_CODE);
             final identity calls = client.identity();
             return new EmergencyFlow.NewServer() {
@@ -551,7 +547,7 @@ public final class AppMigration {
     @NonNull
     private static EntryFlow.Secondary secondary(@NonNull String url) {
         final MemorySession memory = new MemorySession();
-        final clientT7 client = new clientT7(url, memory, new httpCallOkHttp(), new wsConnectionOkHttp());
+        final clientT7 client = new clientT7(url, memory, com.project_t48.t8.client.t8Client.network());
         client.obsolete().clientVersion(BuildConfig.VERSION_CODE);
         return new EntryFlow.Secondary() {
             @Override
@@ -609,7 +605,7 @@ public final class AppMigration {
     /** The new server, without session; it still learns T8's version (a server with a minimum refuses without it). */
     @NonNull
     private static MigrationFlow.NewServer newServer(@NonNull String url) {
-        final clientT7 client = new clientT7(url, new MemorySession(), new httpCallOkHttp(), new wsConnectionOkHttp());
+        final clientT7 client = new clientT7(url, new MemorySession(), com.project_t48.t8.client.t8Client.network());
         client.obsolete().clientVersion(BuildConfig.VERSION_CODE);
         final identity calls = client.identity();
         return new MigrationFlow.NewServer() {

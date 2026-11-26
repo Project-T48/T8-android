@@ -6,9 +6,7 @@ import androidx.annotation.WorkerThread;
 
 import com.project_t48.t8.BuildConfig;
 import com.project_t48.t8.T8Context;
-import com.project_t48.t8.client.httpCallOkHttp;
 import com.project_t48.t8.client.t8Client;
-import com.project_t48.t8.client.wsConnectionOkHttp;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.identity.KnownInstance;
 import com.project_t48.t8.identity.MemorySession;
@@ -131,9 +129,10 @@ public final class AppInstances {
     private static Entry build(@NonNull KnownInstance instance) {
         final MemorySession memory = new MemorySession();
         final String url = instance.server().endsWith("/") ? instance.server() : instance.server() + "/";
-        final clientT7 client = new clientT7(url, memory, new httpCallOkHttp(),
-                // the stream of a favourite follows the beat of HiF: no ping of its own (owner, 2026-11-17)
-                wsConnectionOkHttp.followingServerBeat());
+        // the stream of a favourite wakes the radio as little as it can (owner, 2026-11-17): a light ping (HiF
+        // T8-VERS-T7.md, phase 1: OkHttp no longer shows HiF's own pings to T7)
+        final clientT7 client = new clientT7(url, memory, com.project_t48.t8.client.t8Client.network(),
+                com.projectt48.T7.net.Network.Liveness.LIGHT);
         client.obsolete().clientVersion(BuildConfig.VERSION_CODE);
         // that server's doors (HiF APRES-TESTS.md §26): « B : serveur en maintenance », seen on its answers and stream
         client.maintenance().listener((active, retryAfter) -> com.project_t48.t8.client.ServerMaintenance.changed(

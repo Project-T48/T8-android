@@ -8,12 +8,13 @@ import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T7.api.clientT7;
 import com.projectt48.T7.api.resources;
 import com.projectt48.T7.api.restAccounts;
+import com.projectt48.T7.net.Network;
 
 /**
  * Le client de HiF, monté une fois pour toute l'application.
  *
- * <p>Trois lignes suffisent à brancher T7 : une adresse, un stockage, et les deux transports
- * d'Android. Tout ce que faisaient les trente-cinq {@code javaCall*} et {@code webSocketHiF} —
+ * <p>Trois lignes suffisent à brancher T7 : une adresse, un stockage, et le réseau de l'application
+ * ({@link #network()}). Tout ce que faisaient les trente-cinq {@code javaCall*} et {@code webSocketHiF} —
  * chiffrer chaque paramètre, poser les en-têtes, ouvrir l'enveloppe de réponse, tenir la session —
  * vit maintenant dans T7 et se partage avec les autres hôtes.
  *
@@ -39,6 +40,18 @@ public final class t8Client {
     public static final String REALM = "HiF";
 
     private static volatile Holder holder;
+
+    /**
+     * The one network of the application (HiF T8-VERS-T7.md, phase 1): every client of every server, the uploads,
+     * the map, and the display libraries that borrow its OkHttp client share its pool of connections.
+     */
+    private static final Network NETWORK = Network.create(new LogcatJournal());
+
+    /** The network of the application, for each {@code clientT7} it builds and the libraries that need a client. */
+    @NonNull
+    public static Network network() {
+        return NETWORK;
+    }
 
     private t8Client() {
     }
@@ -71,8 +84,7 @@ public final class t8Client {
                 current = holder;
                 if (current == null || !base.equals(current.url())) {
                     final sessionStorageAndroid storage = new sessionStorageAndroid(context);
-                    final httpCallOkHttp http = new httpCallOkHttp();
-                    final clientT7 client = new clientT7(base, storage, http, new wsConnectionOkHttp());
+                    final clientT7 client = new clientT7(base, storage, NETWORK);
                     // les incidents techniques (réseau, HTTP, déchiffrement) : journal et écran d'erreur
                     client.incidents(com.project_t48.t8.fonction.CallFailureText::incident);
                     // HiF en mode d'urgence ou en maintenance : « serveur en maintenance », vu sur chaque réponse et
@@ -96,9 +108,7 @@ public final class t8Client {
                     });
                     // la connexion par T10-rest, et la rouverture de ses sessions (jeton t10r_) branchée dès le
                     // premier appel : après un redémarrage de l'application, le premier 401 doit déjà la trouver
-                    final restAccounts rest = new restAccounts(base, REALM, storage,
-                            client.maintenance().watch(client.obsolete().watch(http)));
-                    client.restRenewal(rest);
+                    final restAccounts rest = client.rest(REALM);
                     // each refusal of T10-rest with its HTTP status and code, in Logcat (tag T7) and for the error
                     // screen (HiF JOURNAL-CONNEXION.md, C)
                     rest.incidents(com.project_t48.t8.fonction.CallFailureText::incident);

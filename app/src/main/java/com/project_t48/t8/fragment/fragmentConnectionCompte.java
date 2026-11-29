@@ -174,7 +174,7 @@ public class fragmentConnectionCompte extends Fragment {
                 // profil du nouveau, que cet effacement emporterait. Les envois en attente
                 // sont laissés : celui d'une photo d'inscription toute fraîche est peut-être
                 // en cours.
-                if (AccountData.shouldPurgeOnLogin(
+                if (com.projectt48.T7.account.AccountState.shouldPurgeOnLogin(
                         fonctionUserPreferences.getIdUserCurrent(), user.getIdUser())) {
                     AccountDataPurge.run(T8Context.getAppContext(), false);
                 }

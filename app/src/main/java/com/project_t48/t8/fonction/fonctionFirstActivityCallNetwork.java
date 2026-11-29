@@ -204,7 +204,7 @@ public class fonctionFirstActivityCallNetwork {
         if (points == null) return false;
         fonctionUserPreferences.setPoints(points.floatValue());
         // the points were just read: only the rights are left
-        CircleRightsSync.refreshRights(client, idUser);
+        com.project_t48.t8.client.AppAccount.state().refreshRights(client, idUser);
 
         final List<modelGroup> groups = value("groups", client.groups().mostFollowed(10));
         if (groups == null) return false;

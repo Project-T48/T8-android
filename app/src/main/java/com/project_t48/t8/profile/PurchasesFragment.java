@@ -1,6 +1,5 @@
 package com.project_t48.t8.profile;
 
-import com.project_t48.t8.fonction.CircleRightsSync;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -21,7 +20,7 @@ import com.project_t48.t8.adapter.adapterPurchaseCircleUser;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.databinding.InflaterPurchaseCircleBinding;
-import com.project_t48.t8.fonction.ItemOffer;
+import com.projectt48.T7.account.ItemOffer;
 import com.project_t48.t8.fonction.PointsText;
 import com.project_t48.t8.fonction.PurchaseLabels;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
@@ -171,7 +170,7 @@ public class PurchasesFragment extends Fragment {
             return new State(kept != null ? kept : List.of(), null);
         }
         if (user != null) user.setModelCirclePurchases(new ArrayList<>(circles.value()));
-        CircleRightsSync.refresh(client, idUser);
+        com.project_t48.t8.client.AppAccount.state().refresh(client, idUser);
         final result<modelItemWallet> wallet = client.server().wallet(idUser);
         return new State(circles.value(), wallet.successful() ? wallet.value() : null);
     }

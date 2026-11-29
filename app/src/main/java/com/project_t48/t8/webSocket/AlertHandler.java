@@ -10,7 +10,6 @@ import com.project_t48.t8.T8Context;
 import com.projectt48.T7.chat.MessageExpiry;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
-import com.project_t48.t8.fonction.CircleRightsSync;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfaceNotifyCircleUserChange;
 import com.projectt48.T6.model.modelAlert;
@@ -78,7 +77,7 @@ public final class AlertHandler {
                 final Context app = context.getApplicationContext();
                 t8Call.run(() -> {
                     // les droits sont ceux de HiF : relus avant que l'écran ne les réaffiche
-                    CircleRightsSync.refresh(t8Client.get(app), idCurrent);
+                    com.project_t48.t8.client.AppAccount.state().refresh(t8Client.get(app), idCurrent);
                     if (screen != null) screen.notifyCircleChange();
                 });
             }

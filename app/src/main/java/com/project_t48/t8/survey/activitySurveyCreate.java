@@ -141,7 +141,7 @@ public class activitySurveyCreate extends activityBase {
 
     /** About what the places cost, from the cost of one that HiF gave; the rule alone when it did not. */
     private void showPlacesCost() {
-        final double cost = com.project_t48.t8.fonction.PointCosts.places(server().rights(),
+        final double cost = com.projectt48.T7.account.PointCosts.places(server().rights(),
                 SurveyRules.placesOf(places.getText()));
         placesCost.setText(cost >= 0
                 ? getString(R.string.survey_create_places_cost, com.project_t48.t8.fonction.PointsText.number(getResources(), cost))

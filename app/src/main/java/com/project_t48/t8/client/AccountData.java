@@ -1,7 +1,6 @@
 package com.project_t48.t8.client;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
@@ -105,23 +104,5 @@ public final class AccountData {
     public static List<enumRefKeyCommon> groupListKeys() {
         return List.of(enumRefKeyCommon.All, enumRefKeyCommon.Suivi, enumRefKeyCommon.Public,
                 enumRefKeyCommon.Protected, enumRefKeyCommon.Private);
-    }
-
-    /**
-     * Faut-il effacer les données du compte précédent quand ce compte se connecte ?
-     *
-     * <p>Une déconnexion volontaire a déjà tout effacé ({@code previous} est alors vide). Mais une session
-     * expirée garde le profil local — il n'y a qu'à se reconnecter —, et c'est peut-être une autre
-     * personne qui se connecte ensuite : elle ne doit pas hériter des groupes, de l'adresse ni des clés du
-     * premier. Reconnecter le <em>même</em> compte ne touche à rien.
-     *
-     * @param previous le compte dont les données sont sur le disque, vide s'il n'y en a pas
-     * @param next     le compte qui se connecte
-     */
-    public static boolean shouldPurgeOnLogin(@Nullable String previous, @Nullable String next) {
-        if (previous == null || previous.isEmpty()) return false;
-        // une réponse sans identifiant ne prouve pas qu'il s'agit d'un autre compte
-        if (next == null || next.isEmpty()) return false;
-        return !previous.equals(next);
     }
 }

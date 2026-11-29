@@ -212,7 +212,7 @@ public class activitySecond extends activityBase implements
                 final android.content.Context app = getApplicationContext();
                 final String idUser = fonctionUserPreferences.getIdUserCurrent();
                 com.project_t48.t8.client.t8Call.run(() -> {
-                    com.project_t48.t8.fonction.CircleRightsSync.refreshPoints(
+                    com.project_t48.t8.client.AppAccount.state().refreshPoints(
                             com.project_t48.t8.client.t8Client.get(app), idUser);
                     updateUserPoints();
                 });

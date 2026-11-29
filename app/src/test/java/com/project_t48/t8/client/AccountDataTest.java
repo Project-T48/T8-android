@@ -147,37 +147,4 @@ public class AccountDataTest {
             }
         }
     }
-
-    // ---------------------------------------------------------------------------------------------
-    // la connexion d'un autre compte après une session expirée
-    // ---------------------------------------------------------------------------------------------
-
-    @Test
-    public void anotherAccountLoggingInErasesThePreviousOne() {
-        assertTrue(AccountData.shouldPurgeOnLogin("alice", "bob"));
-    }
-
-    @Test
-    public void theSameAccountLoggingInAgainKeepsItsData() {
-        assertFalse(AccountData.shouldPurgeOnLogin("alice", "alice"));
-    }
-
-    @Test
-    public void nobodyOnTheDiskMeansNothingToErase() {
-        // après une déconnexion volontaire, tout est déjà effacé
-        assertFalse(AccountData.shouldPurgeOnLogin("", "bob"));
-        assertFalse(AccountData.shouldPurgeOnLogin(null, "bob"));
-    }
-
-    @Test
-    public void anAnswerWithoutIdentifierProvesNothing() {
-        assertFalse(AccountData.shouldPurgeOnLogin("alice", ""));
-        assertFalse(AccountData.shouldPurgeOnLogin("alice", null));
-    }
-
-    @Test
-    public void theComparisonIsExact() {
-        // deux identifiants qui ne diffèrent que par la casse sont deux comptes
-        assertTrue(AccountData.shouldPurgeOnLogin("Alice", "alice"));
-    }
 }

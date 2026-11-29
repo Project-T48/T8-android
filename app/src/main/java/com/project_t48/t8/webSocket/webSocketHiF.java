@@ -3,7 +3,6 @@ package com.project_t48.t8.webSocket;
 import com.projectt48.T6.enums.enumAlertType;
 import com.projectt48.T6.model.modelAlert;
 import com.project_t48.t8.client.t8Call;
-import com.project_t48.t8.fonction.CircleRightsSync;
 import android.content.Context;
 import android.content.Intent;
 import android.util.Log;
@@ -614,7 +613,7 @@ public class webSocketHiF {
             // rights and points are read again, then shown (defect D1 of the tests of 2026-11-23)
             final String idCurrent = fonctionUserPreferences.getIdUserCurrent();
             t8Call.run(() -> {
-                CircleRightsSync.refresh(t8Client.get(context()), idCurrent);
+                com.project_t48.t8.client.AppAccount.state().refresh(t8Client.get(context()), idCurrent);
                 final interfaceUpdateActivity screen = updateActivity;
                 if (screen != null) screen.notifyCircleChange();
             });
@@ -667,7 +666,7 @@ public class webSocketHiF {
             CircleChangeWatcher.onProfilesReceived(idCurrent, knownSelf, received, screen == null ? null
                     : () -> t8Call.run(() -> {
                         // les droits sont ceux de HiF : relus avant que l'écran ne les réaffiche
-                        CircleRightsSync.refresh(t8Client.get(context()), idCurrent);
+                        com.project_t48.t8.client.AppAccount.state().refresh(t8Client.get(context()), idCurrent);
                         screen.notifyCircleChange();
                     }));
             if (toDownload.isEmpty()) return;

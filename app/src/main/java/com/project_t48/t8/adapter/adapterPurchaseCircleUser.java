@@ -14,7 +14,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.fonction.ItemOffer;
+import com.projectt48.T7.account.ItemOffer;
 import com.project_t48.t8.fonction.PointsText;
 import com.project_t48.t8.fonction.PurchaseLabels;
 import com.project_t48.t8.fonction.fonctionUserPreferences;

@@ -1,5 +1,6 @@
 package com.project_t48.t8.instances;
 
+import com.projectt48.T7.temple.ShrineRules;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -45,7 +46,7 @@ public final class InstanceChoices {
         for (NarthexVisit instance : instances) {
             final String server = TempleKey.server(instance.server());
             if (server.equals(main)) continue;
-            final boolean favourite = Favourites.chosen(live, server);
+            final boolean favourite = ShrineRules.chosen(live, server);
             (favourite ? favourites : others).add(new Choice(instance.server(), label(instance.server()), favourite));
         }
         if (live != null) {

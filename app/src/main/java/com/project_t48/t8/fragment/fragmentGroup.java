@@ -245,7 +245,7 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
     }
 
     /** One favourite's groups, in « Suivi », « Public », « Protected » and « Private », and its requests in « Demandes ». */
-    private void showFavourite(@NonNull com.project_t48.t8.instances.FavouriteGroups.Lists lists) {
+    private void showFavourite(@NonNull com.projectt48.T7.temple.ShrineLists lists) {
         final adapterViewPagerGroupSelect pages = adapter;
         if (pages == null) return;
         add(pages, enumRefKeyCommon.Suivi, lists.server(), lists.followed());

@@ -16,32 +16,6 @@ import com.projectt48.T7.chat.TempleKey;
 public class FavouritesTest {
 
     @Test
-    public void noFavouriteWhileTheCircleGivesNone() {
-        assertFalse(Favourites.canAdd(List.of(), 0));
-        assertEquals(List.of(), Favourites.toggle(List.of(), "https://b.exemple.org", 0));
-        assertEquals(List.of(), Favourites.live(List.of("https://b.exemple.org"), List.of("https://b.exemple.org"), 0));
-    }
-
-    @Test
-    public void favouritesUpToWhatTheCircleGivesAndDroppingIsAlwaysPossible() {
-        List<String> chosen = Favourites.toggle(List.of(), "https://B.exemple.org/", 2);
-        assertEquals(List.of("https://b.exemple.org"), chosen);
-        chosen = Favourites.toggle(chosen, "https://c.exemple.org", 2);
-        assertEquals("full: unchanged", chosen, Favourites.toggle(chosen, "https://d.exemple.org", 2));
-        assertEquals(List.of("https://c.exemple.org"), Favourites.toggle(chosen, "https://b.exemple.org:443", 0));
-        assertTrue(Favourites.chosen(chosen, "https://C.exemple.org/"));
-    }
-
-    @Test
-    public void theLiveOnesAreTheFirstStillVisitedWithinWhatTheCircleGives() {
-        final List<String> favourites = List.of("https://b.exemple.org", "https://gone.exemple.org", "https://c.exemple.org",
-                "https://d.exemple.org");
-        final List<String> visited = List.of("https://d.exemple.org/", "https://c.exemple.org", "https://B.exemple.org");
-        assertEquals(List.of("https://b.exemple.org", "https://c.exemple.org"), Favourites.live(favourites, visited, 2));
-        assertEquals(List.of(), Favourites.live(null, visited, 2));
-    }
-
-    @Test
     public void theSelectGivesTheMainServerThenTheFavouritesThenTheOthers() {
         final List<NarthexVisit> visited = List.of(
                 new NarthexVisit("https://b.exemple.org", "K", 1.0, "c1", 1),

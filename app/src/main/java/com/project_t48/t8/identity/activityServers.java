@@ -1,5 +1,6 @@
 package com.project_t48.t8.identity;
 
+import com.projectt48.T7.temple.ShrineRules;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -28,7 +29,6 @@ import com.project_t48.t8.fonction.PointsText;
 import com.project_t48.t8.fonction.StringSource;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.instances.AppInstances;
-import com.project_t48.t8.instances.Favourites;
 import com.project_t48.t8.instances.InstanceChoices;
 import com.project_t48.t8.instances.InstanceIdentityView;
 import com.project_t48.t8.instances.InstanceProfiles;
@@ -278,7 +278,7 @@ public class activityServers extends activityBase {
             text.append('\n').append(getString(R.string.entry_circle, instance.circle()));
         }
         text.append('\n').append(getString(R.string.instances_seen, SurveyViews.date(instance.seenAt())));
-        if (Favourites.chosen(favourites, server)) text.append('\n').append(getString(R.string.servers_favourite_mark));
+        if (ShrineRules.chosen(favourites, server)) text.append('\n').append(getString(R.string.servers_favourite_mark));
         if (MeshHost.holds(this, server)) text.append('\n').append(getString(R.string.servers_mesh_here));
         if (com.project_t48.t8.client.ServerMaintenance.active(server)) {
             text.append('\n').append(getString(R.string.servers_in_maintenance));
@@ -307,7 +307,7 @@ public class activityServers extends activityBase {
     /** The actions of one server, as a list; each one runs on that server. */
     private void actions(@NonNull String server, @NonNull String title, boolean main) {
         if (running || arrived) return;
-        final List<ServerActions.Action> offered = ServerActions.of(main, Favourites.chosen(favourites, server),
+        final List<ServerActions.Action> offered = ServerActions.of(main, ShrineRules.chosen(favourites, server),
                 pendingMove, MeshHost.holds(this, server));
         final String[] labels = new String[offered.size()];
         for (int i = 0; i < labels.length; i++) labels[i] = getString(ServerActions.label(offered.get(i)));
@@ -369,7 +369,7 @@ public class activityServers extends activityBase {
      * the stream of that server: the main server or a favourite that has its stream.
      */
     private void ephemeral(@NonNull String server) {
-        if (!server.isEmpty() && !Favourites.chosen(liveServers, server)) {
+        if (!server.isEmpty() && !ShrineRules.chosen(liveServers, server)) {
             new AlertDialog.Builder(this)
                     .setTitle(R.string.servers_action_ephemeral)
                     .setMessage(R.string.servers_ephemeral_needs_favourite)
@@ -415,8 +415,8 @@ public class activityServers extends activityBase {
 
     /** « Temps réel (favori) »: possible while the circle allows one more; dropping one is always possible. */
     private void toggleFavourite(@NonNull String server) {
-        final boolean chosen = Favourites.chosen(favourites, server);
-        if (!chosen && !Favourites.canAdd(favourites, allowedLive)) {
+        final boolean chosen = ShrineRules.chosen(favourites, server);
+        if (!chosen && !ShrineRules.canAdd(favourites, allowedLive)) {
             say(getString(allowedLive <= 0 ? R.string.instances_live_none : R.string.instances_live_full));
             return;
         }

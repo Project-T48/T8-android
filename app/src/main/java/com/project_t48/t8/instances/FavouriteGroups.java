@@ -1,5 +1,7 @@
 package com.project_t48.t8.instances;
 
+import com.projectt48.T7.temple.ShrineRules;
+import com.projectt48.T7.temple.ShrineLists;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -8,15 +10,12 @@ import androidx.annotation.WorkerThread;
 
 import com.project_t48.t8.T8Context;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
-import com.projectt48.T6.enums.enumTypeGroup;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelRequestGroup;
 import com.projectt48.T7.api.clientT7;
 import com.projectt48.T7.records.followedGroups;
 import com.projectt48.T7.records.result;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -39,15 +38,6 @@ public final class FavouriteGroups {
     /** As many most followed groups as the main server gives at startup. */
     private static final int MOST_FOLLOWED = 10;
 
-    /**
-     * What one favourite gives the tabs; {@code requests} are its requests waiting for an answer (as the main server's
-     * « Demandes »), {@code tied} every group the account is tied to there (the groups those requests name).
-     */
-    public record Lists(@NonNull String server, @NonNull List<modelGroup> followed, @NonNull List<modelGroup> publics,
-                        @NonNull List<modelGroup> protecteds, @NonNull List<modelGroup> privates,
-                        @NonNull List<modelRequestGroup> requests, @NonNull List<modelGroup> tied) {
-    }
-
     private static final Set<BiConsumer<String, modelGroup>> JOINED = new CopyOnWriteArraySet<>();
     private static final Set<BiConsumer<String, String>> LEFT = new CopyOnWriteArraySet<>();
 
@@ -55,12 +45,12 @@ public final class FavouriteGroups {
     }
 
     /** Reads the groups of each favourite that has its stream; each favourite's lists on the main thread. */
-    public static void load(@NonNull Consumer<Lists> each) {
+    public static void load(@NonNull Consumer<ShrineLists> each) {
         AppInstances.worker().execute(() -> {
             for (String server : AppInstances.live()) {
-                final result<Lists> read = AppInstances.callNow(server, (client, idUser) -> read(server, client, idUser));
+                final result<ShrineLists> read = AppInstances.callNow(server, (client, idUser) -> read(server, client, idUser));
                 if (read.successful() && read.value() != null) {
-                    final Lists lists = read.value();
+                    final ShrineLists lists = read.value();
                     T8Context.getHandler().post(() -> each.accept(lists));
                 } else {
                     Log.w(TAG, "groups of " + server + " not read: " + read.reason());
@@ -70,11 +60,11 @@ public final class FavouriteGroups {
     }
 
     /** Reads the groups of one favourite again (something changed on its stream); its lists on the main thread. */
-    public static void load(@NonNull String server, @NonNull Consumer<Lists> each) {
+    public static void load(@NonNull String server, @NonNull Consumer<ShrineLists> each) {
         AppInstances.worker().execute(() -> {
-            final result<Lists> read = AppInstances.callNow(server, (client, idUser) -> read(server, client, idUser));
+            final result<ShrineLists> read = AppInstances.callNow(server, (client, idUser) -> read(server, client, idUser));
             if (read.successful() && read.value() != null) {
-                final Lists lists = read.value();
+                final ShrineLists lists = read.value();
                 T8Context.getHandler().post(() -> each.accept(lists));
             }
         });
@@ -82,12 +72,12 @@ public final class FavouriteGroups {
 
     @WorkerThread
     @NonNull
-    private static result<Lists> read(@NonNull String server, @NonNull clientT7 client, @NonNull String idUser) {
+    private static result<ShrineLists> read(@NonNull String server, @NonNull clientT7 client, @NonNull String idUser) {
         final result<List<modelGroup>> most = client.groups().mostFollowed(MOST_FOLLOWED);
         final result<followedGroups> followed = client.groups().followedBy(idUser);
         if (!most.successful() && !followed.successful()) return result.failure(most.reason());
         final boolean tiesRead = followed.successful() && followed.value() != null;
-        final Lists lists = split(server, idUser, tiesRead ? followed.value().groups() : null,
+        final ShrineLists lists = ShrineRules.split(server, idUser, tiesRead ? followed.value().groups() : null,
                 tiesRead ? followed.value().requests() : null, most.successful() ? most.value() : null);
         // the creators' profiles, the requesters' and the account's own there, before the rows show
         final Set<String> people = new LinkedHashSet<>();
@@ -106,59 +96,6 @@ public final class FavouriteGroups {
         // a group accepted since the stream opened is connected now, as the main server's are at startup
         if (tiesRead) InstanceStreams.connectFollowed(server, lists.followed());
         return result.success(lists);
-    }
-
-    /**
-     * The groups the account follows there (its status « suivi », or no status said), and the most followed ones by
-     * type, as the main server's are sorted (no type said: public).
-     */
-    @NonNull
-    static Lists split(@NonNull String server, @NonNull String idUser, @Nullable List<modelGroup> followed,
-                       @Nullable List<modelRequestGroup> ties, @Nullable List<modelGroup> most) {
-        final List<modelGroup> follows = new ArrayList<>();
-        if (followed != null) {
-            for (modelGroup group : followed) {
-                if (group == null || group.getIdGroup() == null) continue;
-                // « never » is what the model says when HiF gave no status for the account: the group is listed as
-                // followed; a request, a ban or a refusal is not
-                final enumRefActionGroupSuivi status = group.getInfoUser() == null ? null
-                        : group.getInfoUser().getUserStatus(idUser);
-                if (status == null || status == enumRefActionGroupSuivi.suivi || status == enumRefActionGroupSuivi.never) {
-                    follows.add(group);
-                }
-            }
-        }
-        final List<modelGroup> publics = new ArrayList<>();
-        final List<modelGroup> protecteds = new ArrayList<>();
-        final List<modelGroup> privates = new ArrayList<>();
-        // G7 (tests of 2026-11-24): a followed group shows in « Suivi » only, not in its type tab as well
-        final java.util.Set<String> followedIds = new java.util.HashSet<>();
-        for (modelGroup group : follows) followedIds.add(group.getIdGroup());
-        if (most != null) {
-            for (modelGroup group : most) {
-                if (group == null || group.getIdGroup() == null || followedIds.contains(group.getIdGroup())) continue;
-                final enumTypeGroup type = group.getTypeGroup();
-                if (type == enumTypeGroup.Private) privates.add(group);
-                else if (type == enumTypeGroup.Protected) protecteds.add(group);
-                else publics.add(group);
-            }
-        }
-        // the requests waiting for an answer, as the main server's « Demandes » shows them (an answer is the creator's)
-        final List<modelRequestGroup> requests = new ArrayList<>();
-        if (ties != null) {
-            for (modelRequestGroup tie : ties) {
-                if (tie != null && tie.getIdGroup() != null && tie.getIdUserRequest() != null
-                        && tie.getRefActionGroupSuivi() == enumRefActionGroupSuivi.request) {
-                    requests.add(tie);
-                }
-            }
-        }
-        final List<modelGroup> tied = new ArrayList<>();
-        if (followed != null) for (modelGroup group : followed) if (group != null && group.getIdGroup() != null) tied.add(group);
-        return new Lists(TempleKey.server(server), Collections.unmodifiableList(follows),
-                Collections.unmodifiableList(publics), Collections.unmodifiableList(protecteds),
-                Collections.unmodifiableList(privates), Collections.unmodifiableList(requests),
-                Collections.unmodifiableList(tied));
     }
 
     /** Told on the main thread when the account joined a group of a favourite (the « Suivi » tab adds it). */

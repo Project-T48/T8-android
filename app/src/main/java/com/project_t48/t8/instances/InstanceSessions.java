@@ -122,13 +122,7 @@ public final class InstanceSessions {
     static void ties(@NonNull String server, @NonNull String idUser,
                      @androidx.annotation.Nullable List<modelRequestGroup> requests) {
         if (requests == null) return;
-        final Map<String, enumRefActionGroupSuivi> mine = new java.util.HashMap<>();
-        for (modelRequestGroup request : requests) {
-            if (request != null && request.getIdGroup() != null && request.getRefActionGroupSuivi() != null
-                    && idUser.equals(request.getIdUserRequest())) {
-                mine.put(request.getIdGroup(), request.getRefActionGroupSuivi());
-            }
-        }
+        final Map<String, enumRefActionGroupSuivi> mine = com.projectt48.T7.temple.ShrineRules.ownTies(idUser, requests);
         final Held held = held(server);
         held.ties.clear();
         held.ties.putAll(mine);

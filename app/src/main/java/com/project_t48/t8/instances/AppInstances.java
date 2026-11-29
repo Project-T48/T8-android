@@ -1,5 +1,6 @@
 package com.project_t48.t8.instances;
 
+import com.projectt48.T7.temple.ShrineRules;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
@@ -289,13 +290,13 @@ public final class AppInstances {
     public static List<String> live() {
         final List<String> servers = new ArrayList<>();
         for (NarthexVisit instance : AppMigration.narthexes().list()) servers.add(instance.server());
-        return Favourites.live(favourites(), servers, allowed());
+        return ShrineRules.live(favourites(), servers, allowed());
     }
 
     /** Chooses or drops a favourite, then gives the favourites on the main thread; the streams follow. */
     public static void toggleFavourite(@NonNull String server, @NonNull Consumer<List<String>> answer) {
         WORKER.execute(() -> {
-            final List<String> next = Favourites.toggle(favourites(), server, allowed());
+            final List<String> next = ShrineRules.toggle(favourites(), server, allowed());
             fonctionUserPreferences.setInstanceFavourites(next);
             T8Context.getHandler().post(() -> answer.accept(next));
             InstanceStreams.sync(null);

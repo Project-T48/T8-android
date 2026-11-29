@@ -126,7 +126,7 @@ public enum enumRefKeyCommon {
      */
     instances(Scope.ACCOUNT),
     /**
-     * The favourite instances, followed in real time ({@code instances.Favourites}; owner, 2026-11-17): their public
+     * The favourite instances, followed in real time (T7 {@code temple.ShrineRules}; owner, 2026-11-17): their public
      * addresses in the order chosen. Account data, erased at logout.
      */
     instanceFavourites(Scope.ACCOUNT),

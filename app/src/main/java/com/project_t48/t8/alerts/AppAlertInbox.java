@@ -7,6 +7,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.project_t48.t8.T8Context;
+import com.project_t48.t8.client.LogcatJournal;
+import com.project_t48.t8.client.PreferencesStore;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
@@ -22,23 +24,28 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import com.projectt48.T7.herald.HeraldInbox;
+import com.projectt48.T7.herald.HeraldAlert;
+import com.projectt48.T7.herald.HeraldCatalogue;
 
 /**
- * The application's {@link AlertInbox}: the account's encrypted file ({@code enumRefKeyCommon.alertInbox}, erased at
+ * The application's inbox of the Herald ({@link HeraldInbox} of T7): the account's encrypted file
+ * ({@code enumRefKeyCommon.alertInbox} through {@code PreferencesStore}, erased at
  * logout), one thread of its own, the listeners on the main thread. Also what the stream does with it: file a live
  * alert, and ask HiF for the ones kept while no session was open.
  */
 public final class AppAlertInbox {
 
+    /** The Logcat tag of before, kept for the filters already in use. */
     private static final String TAG = "AlertInbox";
-    private static volatile AlertInbox instance;
+    private static volatile HeraldInbox instance;
 
     private AppAlertInbox() {
     }
 
     @NonNull
-    public static AlertInbox get() {
-        AlertInbox inbox = instance;
+    public static HeraldInbox get() {
+        HeraldInbox inbox = instance;
         if (inbox != null) return inbox;
         synchronized (AppAlertInbox.class) {
             if (instance == null) instance = build();
@@ -47,24 +54,15 @@ public final class AppAlertInbox {
     }
 
     @NonNull
-    private static AlertInbox build() {
+    private static HeraldInbox build() {
         final ExecutorService worker = Executors.newSingleThreadExecutor(runnable -> {
             final Thread thread = new Thread(runnable, "t8-alerts");
             thread.setDaemon(true);
             return thread;
         });
-        return new AlertInbox(new AlertInbox.Store() {
-            @Nullable
-            @Override
-            public AlertInbox.Content load() {
-                return fonctionUserPreferences.getAlertInbox();
-            }
-
-            @Override
-            public void save(@NonNull AlertInbox.Content content) {
-                fonctionUserPreferences.setAlertInbox(content);
-            }
-        }, worker, command -> T8Context.getHandler().post(command));
+        // the same encrypted file as before phase 2: PreferencesStore maps the key of T7 to enumRefKeyCommon.alertInbox
+        return HeraldInbox.create(PreferencesStore.get(), new LogcatJournal(), worker,
+                command -> T8Context.getHandler().post(command));
     }
 
     /** Files a verified alert of the stream, when its kind has a page and this session receives it. */
@@ -74,8 +72,8 @@ public final class AppAlertInbox {
 
     /** The same for an alert of the favourite instance {@code server} ({@code null}: the main server). */
     public static void file(@NonNull modelAlert alert, @Nullable String server) {
-        if (!AlertCatalogue.shown(alert.type()) || !received(alert.type())) return;
-        get().add(InboxAlert.of(alert, server), System.currentTimeMillis());
+        if (!HeraldCatalogue.shown(alert.type()) || !received(alert.type())) return;
+        get().add(HeraldAlert.of(alert, server), System.currentTimeMillis());
     }
 
     /** Does this session receive the alerts of this kind (a strong one always; a weak one unless declined)? */
@@ -97,12 +95,12 @@ public final class AppAlertInbox {
                 return;
             }
             final modelKeyPrivateUser keys = fonctionUserPreferences.getPrivateKeyUser();
-            final List<InboxAlert> filed = new ArrayList<>();
+            final List<HeraldAlert> filed = new ArrayList<>();
             for (modelAlert alert : missed.value().alerts()) {
                 // signed with the key of its kind for this account, like a live alert
                 if (!alerts.verified(alert, keys)) continue;
-                if (!AlertCatalogue.shown(alert.type()) || !received(alert.type())) continue;
-                filed.add(InboxAlert.of(alert));
+                if (!HeraldCatalogue.shown(alert.type()) || !received(alert.type())) continue;
+                filed.add(HeraldAlert.of(alert, null));
             }
             get().merge(filed, missed.value().keepDays(), System.currentTimeMillis());
         }));
@@ -121,10 +119,10 @@ public final class AppAlertInbox {
                 return;
             }
             final modelKeyPrivateUser keys = fonctionUserPreferences.getPrivateKeyUser();
-            final List<InboxAlert> filed = new ArrayList<>();
+            final List<HeraldAlert> filed = new ArrayList<>();
             for (modelAlert alert : missed.value().alerts()) {
                 if (!alerts.verified(alert, keys) || alert.type() != type) continue;
-                filed.add(InboxAlert.of(alert));
+                filed.add(HeraldAlert.of(alert, null));
             }
             get().merge(filed, missed.value().keepDays(), System.currentTimeMillis());
         });
@@ -132,6 +130,6 @@ public final class AppAlertInbox {
 
     private static boolean received(@NonNull enumAlertType type) {
         final Set<String> declined = fonctionUserPreferences.getDeclinedAlerts();
-        return AlertCatalogue.receives(type, fonctionUserPreferences.isWeakAlerts(), declined);
+        return HeraldCatalogue.receives(type, fonctionUserPreferences.isWeakAlerts(), declined);
     }
 }

@@ -116,7 +116,7 @@ public enum enumRefKeyCommon {
      */
     outbox(Scope.SECRET),
     /**
-     * La section Alertes ({@code alerts.AlertInbox}) : les alertes reçues par le compte (événements, maintenance) et
+     * La section Alertes ({@code alerts.HeraldInbox}) : les alertes reçues par le compte (événements, maintenance) et
      * les jours que HiF les garde ; chiffrées et effacées à la déconnexion.
      */
     alertInbox(Scope.SECRET),

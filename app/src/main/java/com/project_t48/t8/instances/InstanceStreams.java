@@ -9,7 +9,7 @@ import androidx.annotation.WorkerThread;
 import com.project_t48.t8.BuildConfig;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.alerts.AppAlertInbox;
-import com.project_t48.t8.alerts.InboxAlert;
+import com.projectt48.T7.herald.HeraldAlert;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.outbox.AppOutbox;
 import com.project_t48.t8.webSocket.AlertHandler;
@@ -310,7 +310,7 @@ public final class InstanceStreams {
             if (type.level() != enumAlertType.Level.weak) continue;
             try {
                 entry.client().stream().alertSubscription(type,
-                        com.project_t48.t8.alerts.AlertCatalogue.receives(type, weak, declined), keys);
+                        com.projectt48.T7.herald.HeraldCatalogue.receives(type, weak, declined), keys);
             } catch (RuntimeException e) {
                 Log.w(TAG, "abonnement " + type + " sur " + live.server + " : " + e);
             }
@@ -335,12 +335,12 @@ public final class InstanceStreams {
 
     private static void merge(@NonNull String server, @NonNull modelKeyPrivateUser keys, @NonNull missedAlerts missed,
                               @NonNull java.util.function.Predicate<modelAlert> wanted) {
-        final List<InboxAlert> filed = new ArrayList<>();
+        final List<HeraldAlert> filed = new ArrayList<>();
         for (modelAlert alert : missed.alerts()) {
             // signed with the key of its kind for this account on that server, like a live alert
             if (!alerts.verified(alert, keys) || !wanted.test(alert)) continue;
-            if (!com.project_t48.t8.alerts.AlertCatalogue.shown(alert.type())) continue;
-            filed.add(InboxAlert.of(alert, server));
+            if (!com.projectt48.T7.herald.HeraldCatalogue.shown(alert.type())) continue;
+            filed.add(HeraldAlert.of(alert, server));
         }
         AppAlertInbox.get().merge(filed, missed.keepDays(), System.currentTimeMillis());
     }
@@ -366,7 +366,7 @@ public final class InstanceStreams {
                 if (points.successful()) com.project_t48.t8.identity.AppMigration.instancePoints(live.server, points.value());
             });
         }
-        if (!com.project_t48.t8.alerts.AlertCatalogue.shown(alert.type()) || !AppAlertInbox.receives(alert.type())) return;
+        if (!com.projectt48.T7.herald.HeraldCatalogue.shown(alert.type()) || !AppAlertInbox.receives(alert.type())) return;
         if (alert.type() == enumAlertType.maintenance) {
             // the same notification as the main server's, under that instance's name (owner, 2026-11-22)
             com.project_t48.t8.client.MaintenanceNotice.show(T8Context.getAppContext(), live.server,

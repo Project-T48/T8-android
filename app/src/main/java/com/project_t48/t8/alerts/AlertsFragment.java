@@ -42,6 +42,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import com.projectt48.T7.herald.HeraldInbox;
+import com.projectt48.T7.herald.HeraldAlert;
+import com.projectt48.T7.herald.HeraldCatalogue;
 
 /**
  * The Alerts section (owner, 2026-11-16): one page per kind of alert received, which appears with the first alert of
@@ -50,10 +53,10 @@ import java.util.Set;
  * kept meanwhile) and can be emptied. Opening a page marks its alerts read; those that were new keep their « Nouveau »
  * while the page stays open. Touching an event alert opens the event.
  */
-public class AlertsFragment extends Fragment implements AlertInbox.Listener {
+public class AlertsFragment extends Fragment implements HeraldInbox.Listener {
 
     private static final Gson GSON = new Gson();
-    private final AlertInbox inbox = AppAlertInbox.get();
+    private final HeraldInbox inbox = AppAlertInbox.get();
     /** The pages the tabs show, in their order. */
     private final List<enumAlertType> pages = new ArrayList<>();
     /** The alerts that were not read when their page opened. */
@@ -125,7 +128,7 @@ public class AlertsFragment extends Fragment implements AlertInbox.Listener {
     }
 
     @Override
-    public void onAlertsChanged() {
+    public void onHeraldChanged() {
         if (isAdded()) render();
     }
 
@@ -156,9 +159,9 @@ public class AlertsFragment extends Fragment implements AlertInbox.Listener {
             if (tab != null) tab.setText(AlertText.tab(texts, pages.get(i), inbox.unread(pages.get(i))));
         }
         final enumAlertType type = selected;
-        final List<InboxAlert> alerts = inbox.alerts(type);
+        final List<HeraldAlert> alerts = inbox.alerts(type);
         boolean unread = false;
-        for (InboxAlert alert : alerts) {
+        for (HeraldAlert alert : alerts) {
             if (!alert.read()) {
                 newOnOpen.add(alert.id());
                 unread = true;
@@ -188,7 +191,7 @@ public class AlertsFragment extends Fragment implements AlertInbox.Listener {
     /** The switch of a weak kind; a strong kind always comes and says so. */
     private void renderReceive(@NonNull enumAlertType type) {
         receive.setOnCheckedChangeListener(null);
-        if (!AlertCatalogue.declinable(type)) {
+        if (!HeraldCatalogue.declinable(type)) {
             receive.setVisibility(View.GONE);
             receiveNote.setVisibility(View.VISIBLE);
             receiveNote.setText(R.string.alerts_always);
@@ -197,7 +200,7 @@ public class AlertsFragment extends Fragment implements AlertInbox.Listener {
         final boolean weak = fonctionUserPreferences.isWeakAlerts();
         receive.setVisibility(View.VISIBLE);
         receive.setEnabled(weak);
-        receive.setChecked(AlertCatalogue.receives(type, weak, fonctionUserPreferences.getDeclinedAlerts()));
+        receive.setChecked(HeraldCatalogue.receives(type, weak, fonctionUserPreferences.getDeclinedAlerts()));
         receiveNote.setVisibility(weak ? View.GONE : View.VISIBLE);
         if (!weak) receiveNote.setText(R.string.alerts_receive_weak_off);
         receive.setOnCheckedChangeListener((button, checked) -> {
@@ -228,7 +231,7 @@ public class AlertsFragment extends Fragment implements AlertInbox.Listener {
      * Opens the event an alert speaks of (owner, 2026-11-16): HiF gives the events of its group (coming ones and those
      * of the last 30 days); one no longer there is said so.
      */
-    private void open(@NonNull InboxAlert alert) {
+    private void open(@NonNull HeraldAlert alert) {
         final AlertText.EventRef ref = AlertText.event(alert);
         if (ref == null) return;
         // read on the server of the alert, the event screen opened for it (owner, 2026-11-17: one path for every
@@ -301,19 +304,19 @@ public class AlertsFragment extends Fragment implements AlertInbox.Listener {
 
     // ------------------------------------------------------------------ list
 
-    private static final DiffUtil.ItemCallback<InboxAlert> SAME = new DiffUtil.ItemCallback<>() {
+    private static final DiffUtil.ItemCallback<HeraldAlert> SAME = new DiffUtil.ItemCallback<>() {
         @Override
-        public boolean areItemsTheSame(@NonNull InboxAlert a, @NonNull InboxAlert b) {
+        public boolean areItemsTheSame(@NonNull HeraldAlert a, @NonNull HeraldAlert b) {
             return a.id().equals(b.id());
         }
 
         @Override
-        public boolean areContentsTheSame(@NonNull InboxAlert a, @NonNull InboxAlert b) {
+        public boolean areContentsTheSame(@NonNull HeraldAlert a, @NonNull HeraldAlert b) {
             return a.read() == b.read() && a.at() == b.at() && Objects.equals(a.body(), b.body());
         }
     };
 
-    private final class adapter extends ListAdapter<InboxAlert, holder> {
+    private final class adapter extends ListAdapter<HeraldAlert, holder> {
 
         adapter() {
             super(SAME);
@@ -327,7 +330,7 @@ public class AlertsFragment extends Fragment implements AlertInbox.Listener {
 
         @Override
         public void onBindViewHolder(@NonNull holder holder, int position) {
-            final InboxAlert alert = getItem(position);
+            final HeraldAlert alert = getItem(position);
             final String server = alert.server();
             // the members of another instance are not in this phone's directory (another id space): no name looked up
             final AlertText.Line line = AlertText.line(texts, alert, System.currentTimeMillis(),

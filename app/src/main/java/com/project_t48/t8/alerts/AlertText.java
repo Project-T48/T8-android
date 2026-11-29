@@ -17,6 +17,8 @@ import com.projectt48.T6.model.modelMaintenance;
 import java.text.DateFormat;
 import java.util.Date;
 import java.util.function.Function;
+import com.projectt48.T7.herald.HeraldAlert;
+import com.projectt48.T7.herald.HeraldCatalogue;
 
 /**
  * The words of the Alerts section: the name of each page, and the two lines of each alert, the same sentences as the
@@ -63,9 +65,9 @@ public final class AlertText {
      * @param names the name of a member the application knows, {@code ""} otherwise
      */
     @NonNull
-    public static Line line(@NonNull StringSource texts, @NonNull InboxAlert alert, long now,
+    public static Line line(@NonNull StringSource texts, @NonNull HeraldAlert alert, long now,
                             @NonNull Function<String, String> names) {
-        final enumAlertType type = AlertCatalogue.kind(alert.type());
+        final enumAlertType type = HeraldCatalogue.kind(alert.type());
         if (type == null) return new Line(alert.type(), "");
         switch (type) {
             case eventReminder: {
@@ -105,8 +107,8 @@ public final class AlertText {
 
     /** The event of an event alert (request, decision, reminder); {@code null} for another kind or a body without it. */
     @Nullable
-    public static EventRef event(@NonNull InboxAlert alert) {
-        final enumAlertType type = AlertCatalogue.kind(alert.type());
+    public static EventRef event(@NonNull HeraldAlert alert) {
+        final enumAlertType type = HeraldCatalogue.kind(alert.type());
         if (type == null) return null;
         final String idEvent;
         final String idGroup;
@@ -133,12 +135,12 @@ public final class AlertText {
 
     /** When the alert came, « Reçue le 16 nov. 2026 14:30 ». */
     @NonNull
-    public static String received(@NonNull StringSource texts, @NonNull InboxAlert alert) {
+    public static String received(@NonNull StringSource texts, @NonNull HeraldAlert alert) {
         return texts.string(R.string.alerts_received_at, date(alert.at()));
     }
 
     @Nullable
-    private static <T> T body(@NonNull InboxAlert alert, @NonNull Class<T> kind) {
+    private static <T> T body(@NonNull HeraldAlert alert, @NonNull Class<T> kind) {
         try {
             return GSON.fromJson(alert.body(), kind);
         } catch (JsonParseException | IllegalStateException unreadable) {

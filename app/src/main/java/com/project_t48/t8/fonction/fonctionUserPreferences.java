@@ -715,18 +715,6 @@ public class fonctionUserPreferences {
         writeObjectFormatJSON(enumRefKeyCommon.instanceFavourites, favourites.isEmpty() ? null : new ArrayList<>(favourites), false);
     }
 
-    /** The Alerts section's file; {@code null} without one. */
-    @androidx.annotation.Nullable
-    public static com.project_t48.t8.alerts.AlertInbox.Content getAlertInbox() {
-        return (com.project_t48.t8.alerts.AlertInbox.Content) readObjectFromModel(enumRefKeyCommon.alertInbox,
-                com.project_t48.t8.alerts.AlertInbox.Content.class);
-    }
-
-    /** Writes the Alerts section, encrypted. */
-    public static void setAlertInbox(@NonNull com.project_t48.t8.alerts.AlertInbox.Content content) {
-        writeObjectFormatJSON(enumRefKeyCommon.alertInbox, content, true);
-    }
-
     @androidx.annotation.Nullable
     public static modelKeyGroupUser getCommonKey(String idGroup) {
         final ArrayList<modelKeyGroupUser> kept = readCommonKeys();

@@ -13,6 +13,7 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import com.projectt48.T7.herald.HeraldAlert;
 
 /** The words of the Alerts section, read from strings.xml. */
 public class AlertTextTest {
@@ -22,8 +23,8 @@ public class AlertTextTest {
     private static final TestStrings TEXTS = TestStrings.french();
     private static final Gson GSON = new Gson();
 
-    private static InboxAlert alert(enumAlertType type, Object body, long at) {
-        return new InboxAlert("a", type.name(), at, GSON.toJson(body), false);
+    private static HeraldAlert alert(enumAlertType type, Object body, long at) {
+        return new HeraldAlert("a", type.name(), at, GSON.toJson(body), false, null);
     }
 
     @Test
@@ -38,7 +39,7 @@ public class AlertTextTest {
 
     @Test
     public void aRequestNamesTheMemberWhenKnown() {
-        final InboxAlert request = alert(enumAlertType.eventRequest,
+        final HeraldAlert request = alert(enumAlertType.eventRequest,
                 new modelEventRequest("e", "g", "Pique-nique", NOW, "u1", enumEventRegistration.requested), NOW);
         final AlertText.Line known = AlertText.line(TEXTS, request, NOW, id -> "Alice");
         assertEquals("Demande d'inscription : Pique-nique", known.title());
@@ -68,17 +69,17 @@ public class AlertTextTest {
     @Test
     public void aMaintenanceSaysWhatWasAnnouncedWhenItCame() {
         // announced for later; read once it started: the page still says what it announced
-        final InboxAlert later = alert(enumAlertType.maintenance, new modelMaintenance(NOW + HOUR, 0), NOW);
+        final HeraldAlert later = alert(enumAlertType.maintenance, new modelMaintenance(NOW + HOUR, 0), NOW);
         final AlertText.Line line = AlertText.line(TEXTS, later, NOW + 2 * HOUR, id -> "");
         assertEquals("Maintenance du serveur", line.title());
         assertTrue(line.detail(), line.detail().startsWith("Le serveur sera en maintenance à partir de "));
-        final InboxAlert off = alert(enumAlertType.maintenance, new modelMaintenance(0, 0), NOW);
+        final HeraldAlert off = alert(enumAlertType.maintenance, new modelMaintenance(0, 0), NOW);
         assertEquals("La maintenance annoncée est annulée.", AlertText.line(TEXTS, off, NOW, id -> "").detail());
     }
 
     @Test
     public void aBodyThisVersionCannotReadStillNamesItsKind() {
-        final InboxAlert broken = new InboxAlert("a", "eventReminder", NOW, "not json {", false);
+        final HeraldAlert broken = new HeraldAlert("a", "eventReminder", NOW, "not json {", false, null);
         assertEquals(new AlertText.Line("Rappels d’événements", ""), AlertText.line(TEXTS, broken, NOW, id -> ""));
     }
 
@@ -94,7 +95,7 @@ public class AlertTextTest {
         // a body without its group cannot be found at HiF: nothing to open
         assertNull(AlertText.event(alert(enumAlertType.eventReminder,
                 new modelEventReminder("e1", null, "Atelier", NOW), NOW)));
-        assertNull(AlertText.event(new InboxAlert("a", "eventReminder", NOW, "not json {", false)));
+        assertNull(AlertText.event(new HeraldAlert("a", "eventReminder", NOW, "not json {", false, null)));
     }
 
     @Test

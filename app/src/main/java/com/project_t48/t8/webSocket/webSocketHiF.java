@@ -690,7 +690,7 @@ public class webSocketHiF {
         writer.execute(() -> {
             for (enumAlertType type : enumAlertType.values()) {
                 if (type.level() != enumAlertType.Level.weak) continue;
-                final boolean receive = com.project_t48.t8.alerts.AlertCatalogue.receives(type, receiveWeak, declined);
+                final boolean receive = com.projectt48.T7.herald.HeraldCatalogue.receives(type, receiveWeak, declined);
                 try {
                     t8Client.get(context()).stream().alertSubscription(type, receive, keys);
                 } catch (Exception e) {

@@ -14,7 +14,7 @@ import androidx.core.app.NotificationManagerCompat;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.alerts.AlertText;
-import com.project_t48.t8.alerts.InboxAlert;
+import com.projectt48.T7.herald.HeraldAlert;
 import com.project_t48.t8.fonction.StringSource;
 import com.projectt48.T6.model.modelAlert;
 import com.projectt48.T7.chat.TempleKey;
@@ -39,7 +39,7 @@ public final class InstanceNotice {
 
     public static void show(@NonNull Context context, @NonNull String server, @NonNull modelAlert alert) {
         final Context app = context.getApplicationContext();
-        final InboxAlert filed = InboxAlert.of(alert, server);
+        final HeraldAlert filed = HeraldAlert.of(alert, server);
         // the members of another instance: their names as that instance gave them, never this phone's main directory
         final AlertText.Line line = AlertText.line(StringSource.of(app), filed, System.currentTimeMillis(),
                 idUser -> AppInstances.name(server, idUser));

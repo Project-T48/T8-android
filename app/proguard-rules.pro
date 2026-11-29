@@ -41,8 +41,8 @@
 -keep class com.project_t48.t8.identity.KnownInstance { *; }
 # the stored forms of T7 (HiF T8-VERS-T7.md, phase 2): Gson reads and writes them by their field names
 -keep class com.projectt48.T7.internal.chat.LimboFile { *; }
--keep class com.project_t48.t8.alerts.AlertInbox$Content { *; }
--keep class com.project_t48.t8.alerts.InboxAlert { *; }
+-keep class com.projectt48.T7.internal.herald.HeraldFile { *; }
+-keep class com.projectt48.T7.internal.herald.HeraldEntry { *; }
 
 # modèles et énumérations de T6, partagés avec le serveur
 -keep class com.projectt48.T6.** { *; }

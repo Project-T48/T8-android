@@ -133,12 +133,12 @@ public class activitySecond extends activityBase implements
     }
 
     /** The drawer's Alerts entry follows the alerts not seen yet while the screen is shown. */
-    private final com.project_t48.t8.alerts.AlertInbox.Listener alertCount = this::showUnreadAlerts;
+    private final com.projectt48.T7.herald.HeraldInbox.Listener alertCount = this::showUnreadAlerts;
 
     @Override
     protected void onStart() {
         super.onStart();
-        final com.project_t48.t8.alerts.AlertInbox inbox = com.project_t48.t8.alerts.AppAlertInbox.get();
+        final com.projectt48.T7.herald.HeraldInbox inbox = com.project_t48.t8.alerts.AppAlertInbox.get();
         inbox.addListener(alertCount);
         // the file may hold what the stream filed while the screen was away, or belong to the account now open
         inbox.refresh();

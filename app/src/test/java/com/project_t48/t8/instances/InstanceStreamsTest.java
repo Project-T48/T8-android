@@ -1,7 +1,7 @@
 package com.project_t48.t8.instances;
 
 import com.project_t48.t8.alerts.AlertText;
-import com.project_t48.t8.alerts.InboxAlert;
+import com.projectt48.T7.herald.HeraldAlert;
 import com.projectt48.T6.enums.enumAlertType;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.model.modelAlert;
@@ -108,11 +108,11 @@ public class InstanceStreamsTest {
     @Test
     public void anAlertOfAnInstanceIsKeyedAndTitledByItsServer() {
         final modelAlert alert = new modelAlert(enumAlertType.maintenance, "a1", 1_800_000_000_000L, "{}", null);
-        final InboxAlert filed = InboxAlert.of(alert, "https://B.exemple.org:443/");
+        final HeraldAlert filed = HeraldAlert.of(alert, "https://B.exemple.org:443/");
         assertEquals("https://b.exemple.org|a1", filed.id());
         assertEquals("https://b.exemple.org", filed.server());
-        assertEquals("a1", InboxAlert.of(alert).id());
-        assertNull(InboxAlert.of(alert).server());
+        assertEquals("a1", HeraldAlert.of(alert, null).id());
+        assertNull(HeraldAlert.of(alert, null).server());
         assertEquals("b.exemple.org · Maintenance", InstanceNotice.title("https://b.exemple.org", new AlertText.Line("Maintenance", "")));
     }
 }

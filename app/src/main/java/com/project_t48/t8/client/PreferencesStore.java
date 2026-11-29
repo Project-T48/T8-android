@@ -13,6 +13,7 @@ import com.projectt48.T7.host.Store;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import com.projectt48.T7.herald.HeraldInbox;
 
 /**
  * The host {@link Store} T8 gives T7 (HiF T8-VERS-T7.md, phase 2): each key of T7 is one of the files T8 already
@@ -25,7 +26,8 @@ public final class PreferencesStore implements Store {
 
     /** The file of each key of T7. */
     private static final Map<String, enumRefKeyCommon> FILES = Map.of(
-            Limbo.STORE_KEY, enumRefKeyCommon.outbox);
+            Limbo.STORE_KEY, enumRefKeyCommon.outbox,
+            HeraldInbox.STORE_KEY, enumRefKeyCommon.alertInbox);
 
     private static final PreferencesStore INSTANCE = new PreferencesStore();
 

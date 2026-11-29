@@ -9,6 +9,7 @@ import com.projectt48.T6.model.modelRequestGroup;
 import org.junit.Test;
 
 import java.util.Collections;
+import com.projectt48.T7.chat.GroupRows;
 
 /**
  * Ce que la comparaison de deux publications de la liste des groupes tient pour « la même ligne » et pour
@@ -31,8 +32,15 @@ public class GroupListDiffTest {
         return request;
     }
 
-    private static GroupListModel.Row row(Object item) {
-        return new GroupListModel.Row(item, 0);
+    /** A row as T7 makes it: a group or a request filed in its own list, at revision 0. */
+    private static GroupRows.Row row(Object item) {
+        final GroupRows rows = GroupRows.create();
+        if (item instanceof modelGroup group) {
+            rows.insertGroups(Collections.singletonList(group), false);
+            return rows.groupRows().get(0);
+        }
+        rows.insertRequests(Collections.singletonList((modelRequestGroup) item), false);
+        return rows.requestRows().get(0);
     }
 
     @Test
@@ -56,8 +64,10 @@ public class GroupListDiffTest {
 
     @Test
     public void lObjetResteLeMemeALaMemeRevisionSonContenuEstTenuPourInchange() {
-        final modelGroup group = group("a");
-        assertTrue(diff.areContentsTheSame(new GroupListModel.Row(group, 3), new GroupListModel.Row(group, 3)));
+        final GroupRows model = GroupRows.create();
+        model.insertGroups(Collections.singletonList(group("a")), false);
+        for (int i = 0; i < 3; i++) model.touchGroup("a");
+        assertTrue(diff.areContentsTheSame(model.groupRows().get(0), model.groupRows().get(0)));
     }
 
     @Test
@@ -69,26 +79,26 @@ public class GroupListDiffTest {
     @Test
     public void unGroupeMarqueSurPlaceEstRedessineGraceALaRevision() {
         // le flux change le groupe sur l'objet même de la liste : seul le numéro de révision le dit
-        final GroupListModel model = new GroupListModel();
+        final GroupRows model = GroupRows.create();
         model.insertGroups(Collections.singletonList(group("a")), false);
-        final GroupListModel.Row before = model.groupRows().get(0);
+        final GroupRows.Row before = model.groupRows().get(0);
 
         model.touchGroup("a");
 
-        final GroupListModel.Row after = model.groupRows().get(0);
+        final GroupRows.Row after = model.groupRows().get(0);
         assertTrue(diff.areItemsTheSame(before, after));
         assertFalse(diff.areContentsTheSame(before, after));
     }
 
     @Test
     public void unVoisinInsereNeRedessinePasLesLignesQuiNeBougentPas() {
-        final GroupListModel model = new GroupListModel();
+        final GroupRows model = GroupRows.create();
         model.insertGroups(Collections.singletonList(group("a")), false);
-        final GroupListModel.Row before = model.groupRows().get(0);
+        final GroupRows.Row before = model.groupRows().get(0);
 
         model.insertGroups(Collections.singletonList(group("b")), true);
 
-        final GroupListModel.Row after = model.groupRows().get(1);
+        final GroupRows.Row after = model.groupRows().get(1);
         assertTrue(diff.areItemsTheSame(before, after));
         assertTrue(diff.areContentsTheSame(before, after));
     }

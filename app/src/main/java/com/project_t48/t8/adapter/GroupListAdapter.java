@@ -25,12 +25,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import com.projectt48.T7.chat.TempleKey;
+import com.projectt48.T7.chat.GroupRows;
 
 /**
  * La liste des groupes d'un onglet : les groupes publics, protégés ou privés, les groupes suivis, ou
  * les demandes d'adhésion, selon la clé de l'onglet.
  *
- * <p>Le contenu vit dans {@link GroupListModel}, que l'on ne lit et ne modifie que sur le fil
+ * <p>Le contenu vit dans {@link GroupRows}, que l'on ne lit et ne modifie que sur le fil
  * d'affichage : les méthodes d'ajout préparent leur travail sur un fil secondaire (les profils des
  * auteurs sont peut-être à demander), puis déposent le résultat d'un bloc. Après chaque changement
  * d'une liste, l'adaptateur en publie une copie ({@link ListAdapter#submitList}) et c'est
@@ -42,7 +43,7 @@ import com.projectt48.T7.chat.TempleKey;
  * ({@link #notifyGroupChanged}) : la comparaison voit le numéro changer et redessine la ligne, à la
  * place qu'elle a dans la liste que RecyclerView montre.
  */
-public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerView.ViewHolder>
+public class GroupListAdapter extends ListAdapter<GroupRows.Row, RecyclerView.ViewHolder>
         implements fonctionLoadUsers.listener {
 
     /**
@@ -84,7 +85,7 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
      * Les groupes ou les demandes de l'onglet. Lue et modifiée sur le fil d'affichage seulement.
      */
     @NonNull
-    private final GroupListModel model = new GroupListModel();
+    private final GroupRows model = GroupRows.create();
     /**
      * Le bandeau des groupes signalés masqués, décidé pour toute la liste.
      */
@@ -211,13 +212,13 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
 
     @Override
     public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, int position) {
-        final GroupListModel.Row shown = getItem(position);
-        final Object item = shown.item;
+        final GroupRows.Row shown = getItem(position);
+        final Object item = shown.item();
         if (holder instanceof GroupRowHolder row) {
-            row.bind(item instanceof modelGroup group ? group : null, shown.server);
+            row.bind(item instanceof modelGroup group ? group : null, shown.server());
         } else {
             bindRequest((UserRequestRowHolder) holder, item instanceof modelRequestGroup request ? request : null,
-                    shown.server);
+                    shown.server());
         }
     }
 

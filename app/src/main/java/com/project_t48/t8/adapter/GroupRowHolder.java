@@ -21,6 +21,7 @@ import com.projectt48.T6.model.modelGroup;
 import java.util.ArrayList;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import com.projectt48.T7.chat.GroupRowRules;
 
 /**
  * La ligne d'un groupe, pour tous les onglets. Dans l'onglet des groupes suivis, elle ouvre le groupe au

@@ -4,15 +4,18 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.project_t48.t8.T8Context;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.project_t48.t8.client.LogcatJournal;
+import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.outbox.Outbox;
-import com.project_t48.t8.outbox.PendingText;
+import com.projectt48.T7.chat.Limbo;
+import com.projectt48.T7.host.Store;
 import com.projectt48.T7.records.result;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -27,7 +30,7 @@ import java.util.concurrent.Executors;
  */
 public final class InstanceOutboxes {
 
-    private static final Map<String, Outbox> QUEUES = new ConcurrentHashMap<>();
+    private static final Map<String, Limbo> QUEUES = new ConcurrentHashMap<>();
     private static final Object FILE = new Object();
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(runnable -> {
         final Thread thread = new Thread(runnable, "t8-instance-outbox");
@@ -40,7 +43,7 @@ public final class InstanceOutboxes {
 
     /** The queue of {@code server}. */
     @NonNull
-    public static Outbox of(@NonNull String server) {
+    public static Limbo of(@NonNull String server) {
         final String id = InstanceKey.server(server);
         return QUEUES.computeIfAbsent(id, InstanceOutboxes::build);
     }
@@ -51,28 +54,12 @@ public final class InstanceOutboxes {
     }
 
     @NonNull
-    private static Outbox build(@NonNull String id) {
-        return new Outbox(new Outbox.Store() {
-            @Nullable
-            @Override
-            public List<PendingText> load() {
-                synchronized (FILE) {
-                    return textsOf(fonctionUserPreferences.getInstanceOutbox(), id);
-                }
-            }
-
-            @Override
-            public void save(@NonNull List<PendingText> texts) {
-                synchronized (FILE) {
-                    fonctionUserPreferences.setInstanceOutbox(
-                            withTexts(fonctionUserPreferences.getInstanceOutbox(), id, texts));
-                }
-            }
-        }, text -> {
+    private static Limbo build(@NonNull String id) {
+        return Limbo.create(sliceOf(id), new LogcatJournal(), text -> {
             final result<String> answer = AppInstances.callNow(id, (client, idUser) ->
                     client.messages().send(text.idGroup(), text.idUser(), text.idMessage(), text.text(), false,
                             text.date()));
-            return new Outbox.Answer(answer.successful() && answer.value() != null, answer.reason());
+            return new Limbo.Answer(answer.successful() && answer.value() != null, answer.reason());
         }, text -> InstanceStreams.relay(id, text.idGroup(), text.idUser(), text.idMessage(), text.text(), text.date()),
                 () -> {
                     final AppInstances.Entry entry = AppInstances.existing(id);
@@ -81,20 +68,62 @@ public final class InstanceOutboxes {
     }
 
     /** The texts of {@code id} in the file; {@code null} without any. Pure. */
-    @Nullable
-    static List<PendingText> textsOf(@Nullable Map<String, ArrayList<PendingText>> file, @NonNull String id) {
-        if (file == null) return null;
-        final ArrayList<PendingText> texts = file.get(id);
-        return texts == null ? null : new ArrayList<>(texts);
+    /** The store of one instance: its part of the shared file, under T7's key. */
+    @NonNull
+    private static Store sliceOf(@NonNull String id) {
+        return new Store() {
+            @Nullable
+            @Override
+            public String read(@NonNull String key) {
+                if (!Limbo.STORE_KEY.equals(key)) return null;
+                synchronized (FILE) {
+                    return textsOf(fonctionUserPreferences.readJson(enumRefKeyCommon.instanceOutbox), id);
+                }
+            }
+
+            @Override
+            public void write(@NonNull String key, @Nullable String value) {
+                if (!Limbo.STORE_KEY.equals(key)) return;
+                synchronized (FILE) {
+                    fonctionUserPreferences.writeJson(enumRefKeyCommon.instanceOutbox,
+                            withTexts(fonctionUserPreferences.readJson(enumRefKeyCommon.instanceOutbox), id, value));
+                }
+            }
+
+            @NonNull
+            @Override
+            public Set<String> keys() {
+                return read(Limbo.STORE_KEY) == null ? Set.of() : Set.of(Limbo.STORE_KEY);
+            }
+        };
     }
 
-    /** The file with the texts of {@code id} replaced; an instance without text is left out. Pure. */
-    @NonNull
-    static Map<String, ArrayList<PendingText>> withTexts(@Nullable Map<String, ArrayList<PendingText>> file,
-                                                        @NonNull String id, @NonNull List<PendingText> texts) {
-        final Map<String, ArrayList<PendingText>> next = file == null ? new HashMap<>() : new HashMap<>(file);
-        if (texts.isEmpty()) next.remove(id);
-        else next.put(id, new ArrayList<>(texts));
-        return next;
+    /** The JSON of the instance's texts in the shared file, or {@code null}. */
+    @Nullable
+    static String textsOf(@Nullable String file, @NonNull String id) {
+        final JsonObject all = objectOf(file);
+        final JsonElement texts = all == null ? null : all.get(id);
+        return texts == null || texts.isJsonNull() ? null : texts.toString();
+    }
+
+    /** The shared file with the instance's texts replaced ({@code null}: removed); {@code null} when empty. */
+    @Nullable
+    static String withTexts(@Nullable String file, @NonNull String id, @Nullable String texts) {
+        final JsonObject read = objectOf(file);
+        final JsonObject next = read == null ? new JsonObject() : read.deepCopy();
+        if (texts == null) next.remove(id);
+        else next.add(id, JsonParser.parseString(texts));
+        return next.size() == 0 ? null : next.toString();
+    }
+
+    @Nullable
+    private static JsonObject objectOf(@Nullable String file) {
+        if (file == null) return null;
+        try {
+            final JsonElement root = JsonParser.parseString(file);
+            return root.isJsonObject() ? root.getAsJsonObject() : null;
+        } catch (RuntimeException unreadable) {
+            return null;
+        }
     }
 }

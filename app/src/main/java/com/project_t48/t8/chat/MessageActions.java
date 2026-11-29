@@ -27,7 +27,7 @@ import java.util.function.Supplier;
  * <p>La fiche d'un message (dialogue) prévient cette classe par {@link #onActionMessage}. Un vote ou une
  * modification n'est annoncé aux autres membres par le flux qu'une fois accepté par le serveur ;
  * l'enregistrement d'un message de pièces jointes ({@link #record}) vient après son annonce, qui part avant.
- * A text goes through the offline send queue ({@code outbox.Outbox}, T8 beta55), which keeps it until HiF records it.
+ * A text goes through the offline send queue (Limbo de T7, T8 beta55), which keeps it until HiF records it.
  */
 public final class MessageActions implements fonctionT8Dialog.ListenerActionButtonChat {
 

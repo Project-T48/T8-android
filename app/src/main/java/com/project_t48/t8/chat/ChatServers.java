@@ -8,7 +8,7 @@ import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.outbox.AppOutbox;
-import com.project_t48.t8.outbox.Outbox;
+import com.projectt48.T7.chat.Limbo;
 import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T6.model.modelKeyGroupUser;
 import com.projectt48.T6.model.modelMessageGroup;
@@ -168,7 +168,7 @@ public final class ChatServers {
 
         @NonNull
         @Override
-        public Outbox outbox() {
+        public Limbo outbox() {
             return AppOutbox.get();
         }
 

@@ -8,7 +8,7 @@ import com.project_t48.t8.chat.ChatServer;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.UiExecutors;
-import com.project_t48.t8.outbox.Outbox;
+import com.projectt48.T7.chat.Limbo;
 import com.projectt48.T6.model.modelKeyGroupUser;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T7.api.clientT7;
@@ -95,7 +95,7 @@ final class FavouriteChatServer implements ChatServer {
 
     @NonNull
     @Override
-    public Outbox outbox() {
+    public Limbo outbox() {
         return InstanceOutboxes.of(server);
     }
 

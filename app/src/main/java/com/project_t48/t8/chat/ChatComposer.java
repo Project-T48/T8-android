@@ -18,8 +18,8 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.MessageListAdapter;
 import com.project_t48.t8.fonction.fonctionIdUtil;
 import com.project_t48.t8.outbox.AppOutbox;
-import com.project_t48.t8.outbox.Outbox;
-import com.project_t48.t8.outbox.PendingText;
+import com.projectt48.T7.chat.Limbo;
+import com.projectt48.T7.chat.LimboText;
 import com.projectt48.T6.enums.enumGroupContent;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.model.modelGroup;
@@ -64,10 +64,10 @@ public final class ChatComposer {
     /** The server of the group shown (HiF DISCUSSION.md): its account, its keys, its stream, its send queue. */
     private final Supplier<ChatServer> server;
     /** The send queue of that server, followed while it is the one shown. */
-    private Outbox outbox;
-    private final Outbox.Listener outboxListener = new Outbox.Listener() {
+    private Limbo outbox;
+    private final Limbo.Listener outboxListener = new Limbo.Listener() {
         @Override
-        public void onOutboxChanged() {
+        public void onLimboChanged() {
             showPending();
         }
 
@@ -167,7 +167,7 @@ public final class ChatComposer {
 
     /** The send queue followed is the one of the server of the group shown. */
     private void followOutbox() {
-        final Outbox wanted = server.get().outbox();
+        final Limbo wanted = server.get().outbox();
         if (wanted == outbox) return;
         outbox.removeListener(outboxListener);
         outbox = wanted;
@@ -489,7 +489,7 @@ public final class ChatComposer {
         final boolean relayed = outbox.pending(idGroup) == 0 && key.getMessageKey() != null
                 && here.relay(AppOutbox.message(idGroup, idUser, idMessage, text, date, key.getMessageKey()));
         // the offline send queue records it, now or as soon as HiF can (T8 beta55): a cut no longer loses it
-        outbox.send(new PendingText(idGroup, idUser, idMessage, text, date, relayed));
+        outbox.send(new LimboText(idGroup, idUser, idMessage, text, date, relayed));
         forgetTyping();
     }
 

@@ -622,18 +622,52 @@ public class fonctionUserPreferences {
         writeObjectFormatJSON(enumRefKeyCommon.identityMove, move, true);
     }
 
-    /** The texts waiting to be recorded by HiF (offline send queue), oldest first; {@code null} without a file. */
+    /**
+     * The raw JSON of a file, as T7 reads it through the host {@code Store} ({@code PreferencesStore}, HiF
+     * T8-VERS-T7.md, phase 2): the same files and the same JSON as before the move; {@code null} without a file.
+     */
     @androidx.annotation.Nullable
-    @SuppressWarnings("unchecked")
-    public static ArrayList<com.project_t48.t8.outbox.PendingText> getOutbox() {
-        return (ArrayList<com.project_t48.t8.outbox.PendingText>) readObjectFromModel(enumRefKeyCommon.outbox,
-                new TypeToken<ArrayList<com.project_t48.t8.outbox.PendingText>>() {
-                }.getType());
+    public static String readJson(@NonNull enumRefKeyCommon key) {
+        fileLock.readLock().lock();
+        try {
+            if (SECRET_KEYS.contains(key)) return readSecret(key);
+            final File file = fileOf(key);
+            if (!file.exists()) return null;
+            return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            Log.w(TAG, "lecture de " + key + " : " + e);
+            return null;
+        } finally {
+            fileLock.readLock().unlock();
+        }
     }
 
-    /** Writes the waiting texts, encrypted; an empty list removes the file. */
-    public static void setOutbox(@NonNull java.util.List<com.project_t48.t8.outbox.PendingText> texts) {
-        writeObjectFormatJSON(enumRefKeyCommon.outbox, texts.isEmpty() ? null : new ArrayList<>(texts), true);
+    /** Writes the raw JSON T7 gives (encrypted for a secret file); {@code null} removes the file. */
+    public static void writeJson(@NonNull enumRefKeyCommon key, @androidx.annotation.Nullable String json) {
+        fileLock.writeLock().lock();
+        try {
+            if (SECRET_KEYS.contains(key)) {
+                if (json == null) {
+                    purgeSecret(key);
+                } else {
+                    secretMemory.put(key, json);
+                    writeSecret(key, json);
+                }
+                return;
+            }
+            final File file = fileOf(key);
+            if (json == null) {
+                if (file.exists() && !file.delete()) Log.w(TAG, key + " non effacé");
+                return;
+            }
+            final File temp = new File(file.getPath() + ".tmp");
+            if (!writeDurably(temp, json)) return;
+            replace(temp, file);
+        } catch (Exception e) {
+            Log.w(TAG, "écriture de " + key + " : " + e);
+        } finally {
+            fileLock.writeLock().unlock();
+        }
     }
 
     /** The identities the HiF gave on their cards, by address; {@code null} without a file. */
@@ -650,23 +684,6 @@ public class fonctionUserPreferences {
             @NonNull java.util.Map<String, com.project_t48.t8.instances.InstanceProfiles.Known> profiles) {
         writeObjectFormatJSON(enumRefKeyCommon.instanceProfiles, profiles.isEmpty() ? null
                 : new java.util.HashMap<>(profiles), false);
-    }
-
-    /** The texts other instances have not recorded yet, by address; {@code null} without a file. */
-    @androidx.annotation.Nullable
-    @SuppressWarnings("unchecked")
-    public static java.util.Map<String, ArrayList<com.project_t48.t8.outbox.PendingText>> getInstanceOutbox() {
-        return (java.util.Map<String, ArrayList<com.project_t48.t8.outbox.PendingText>>) readObjectFromModel(
-                enumRefKeyCommon.instanceOutbox,
-                new TypeToken<java.util.HashMap<String, ArrayList<com.project_t48.t8.outbox.PendingText>>>() {
-                }.getType());
-    }
-
-    /** Writes them, encrypted; no text left removes the file. */
-    public static void setInstanceOutbox(
-            @NonNull java.util.Map<String, ArrayList<com.project_t48.t8.outbox.PendingText>> texts) {
-        writeObjectFormatJSON(enumRefKeyCommon.instanceOutbox, texts.isEmpty() ? null : new java.util.HashMap<>(texts),
-                true);
     }
 
     /** The instances the account visited; {@code null} without a file. */

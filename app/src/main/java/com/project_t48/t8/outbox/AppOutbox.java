@@ -4,30 +4,35 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.project_t48.t8.T8Context;
+import com.project_t48.t8.client.LogcatJournal;
+import com.project_t48.t8.client.PreferencesStore;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T6.model.modelKeyGroupUser;
 import com.projectt48.T6.model.modelMessageGroup;
+import com.projectt48.T7.chat.Limbo;
+import com.projectt48.T7.chat.LimboText;
 import com.projectt48.T7.records.result;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * The application's {@link Outbox}: the account's encrypted file ({@code enumRefKeyCommon.outbox}, erased at
- * logout), HiF's {@code insertMessage} through T7, the stream for the relay, one thread of its own.
+ * The application's {@link Limbo} (T7, HiF T8-VERS-T7.md, phase 2): the account's encrypted file
+ * ({@code enumRefKeyCommon.outbox}, through {@link PreferencesStore}, erased at logout), HiF's {@code insertMessage}
+ * through T7, the stream for the relay, one thread of its own.
  */
 public final class AppOutbox {
 
-    private static volatile Outbox instance;
+    private static volatile Limbo instance;
 
     private AppOutbox() {
     }
 
     @NonNull
-    public static Outbox get() {
-        Outbox outbox = instance;
+    public static Limbo get() {
+        Limbo outbox = instance;
         if (outbox != null) return outbox;
         synchronized (AppOutbox.class) {
             if (instance == null) instance = build();
@@ -36,24 +41,14 @@ public final class AppOutbox {
     }
 
     @NonNull
-    private static Outbox build() {
+    private static Limbo build() {
         final ExecutorService worker = Executors.newSingleThreadExecutor(runnable -> {
             final Thread thread = new Thread(runnable, "t8-outbox");
             thread.setDaemon(true);
             return thread;
         });
-        return new Outbox(new Outbox.Store() {
-            @Nullable
-            @Override
-            public java.util.List<PendingText> load() {
-                return fonctionUserPreferences.getOutbox();
-            }
-
-            @Override
-            public void save(@NonNull java.util.List<PendingText> texts) {
-                fonctionUserPreferences.setOutbox(texts);
-            }
-        }, AppOutbox::record, AppOutbox::relay, fonctionUserPreferences::getIdUserCurrent, worker,
+        return Limbo.create(PreferencesStore.get(), new LogcatJournal(), AppOutbox::record, AppOutbox::relay,
+                fonctionUserPreferences::getIdUserCurrent, worker,
                 command -> T8Context.getHandler().post(command));
     }
 
@@ -62,14 +57,14 @@ public final class AppOutbox {
      * of a screen sends the person back to the login, and the logout erases the outbox.
      */
     @NonNull
-    private static Outbox.Answer record(@NonNull PendingText text) {
+    private static Limbo.Answer record(@NonNull LimboText text) {
         final result<String> answer = t8Client.get(T8Context.getAppContext()).messages()
                 .send(text.idGroup(), text.idUser(), text.idMessage(), text.text(), false, text.date());
-        return new Outbox.Answer(answer.successful() && answer.value() != null, answer.reason());
+        return new Limbo.Answer(answer.successful() && answer.value() != null, answer.reason());
     }
 
     /** Relays the text on the stream, with its own date; {@code false} without the group's key or connection. */
-    private static boolean relay(@NonNull PendingText text) {
+    private static boolean relay(@NonNull LimboText text) {
         final modelKeyGroupUser key = fonctionUserPreferences.getCommonKey(text.idGroup());
         if (key == null || key.getMessageKey() == null) return false;
         return webSocketHiF.sendMsgMessage(message(text.idGroup(), text.idUser(), text.idMessage(), text.text(),

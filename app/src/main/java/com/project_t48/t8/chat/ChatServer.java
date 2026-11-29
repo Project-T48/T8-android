@@ -4,7 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.project_t48.t8.client.t8Call;
-import com.project_t48.t8.outbox.Outbox;
+import com.projectt48.T7.chat.Limbo;
 import com.projectt48.T6.model.modelKeyGroupUser;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T7.api.clientT7;
@@ -62,7 +62,7 @@ public interface ChatServer {
 
     /** Its offline send queue: a text waits there until that server records it. */
     @NonNull
-    Outbox outbox();
+    Limbo outbox();
 
     /** Where a recorded path of that server is read: on its own resource server, whatever the path says. */
     @NonNull

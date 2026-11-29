@@ -39,7 +39,8 @@
 # queue, the Alerts section and the instances visited (T8 beta55..60)
 -keep class com.project_t48.t8.identity.PendingMove { *; }
 -keep class com.project_t48.t8.identity.KnownInstance { *; }
--keep class com.project_t48.t8.outbox.PendingText { *; }
+# the stored forms of T7 (HiF T8-VERS-T7.md, phase 2): Gson reads and writes them by their field names
+-keep class com.projectt48.T7.internal.chat.LimboFile { *; }
 -keep class com.project_t48.t8.alerts.AlertInbox$Content { *; }
 -keep class com.project_t48.t8.alerts.InboxAlert { *; }
 

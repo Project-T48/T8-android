@@ -95,10 +95,10 @@ public class activityInstanceContent extends activityBase implements InstanceStr
     /** « N messages en attente d'envoi » above the field: the texts the instance's send queue still holds. */
     private @Nullable TextView pendingStrip;
     /** The send queue followed: the one of the instance shown (HiF DISCUSSION.md phase 2). */
-    private @Nullable com.project_t48.t8.outbox.Outbox outbox;
-    private final com.project_t48.t8.outbox.Outbox.Listener outboxListener = new com.project_t48.t8.outbox.Outbox.Listener() {
+    private @Nullable com.projectt48.T7.chat.Limbo outbox;
+    private final com.projectt48.T7.chat.Limbo.Listener outboxListener = new com.projectt48.T7.chat.Limbo.Listener() {
         @Override
-        public void onOutboxChanged() {
+        public void onLimboChanged() {
             showPending();
             // a text recorded since: read again, it shows among the others
             if (group != null && !locatingMessages) loadMessages();
@@ -622,7 +622,7 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         field.setText("");
         // the instance's send queue records it, now or as soon as it can (DISCUSSION.md phase 2): a cut no longer
         // leaves it in the field; once recorded it is relayed to the members connected (HiF also relays it itself)
-        InstanceOutboxes.of(shown).send(new com.project_t48.t8.outbox.PendingText(open.getIdGroup(), idUser,
+        InstanceOutboxes.of(shown).send(new com.projectt48.T7.chat.LimboText(open.getIdGroup(), idUser,
                 idMessage, text, date, false));
         button.setEnabled(true);
     }
@@ -667,7 +667,7 @@ public class activityInstanceContent extends activityBase implements InstanceStr
     /** Follows the send queue of the instance shown. */
     private void followOutbox() {
         final String shown = server;
-        final com.project_t48.t8.outbox.Outbox wanted = shown == null || !resumed ? null : InstanceOutboxes.of(shown);
+        final com.projectt48.T7.chat.Limbo wanted = shown == null || !resumed ? null : InstanceOutboxes.of(shown);
         if (wanted == outbox) return;
         if (outbox != null) outbox.removeListener(outboxListener);
         outbox = wanted;
@@ -693,7 +693,7 @@ public class activityInstanceContent extends activityBase implements InstanceStr
 
     /** The texts waiting in the group open, to send again now or to give up. */
     private void askAboutPending() {
-        final com.project_t48.t8.outbox.Outbox queue = outbox;
+        final com.projectt48.T7.chat.Limbo queue = outbox;
         final modelGroup open = group;
         if (queue == null || open == null || open.getIdGroup() == null) return;
         final String idGroup = open.getIdGroup();

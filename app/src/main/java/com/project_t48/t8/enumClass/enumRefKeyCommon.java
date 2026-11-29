@@ -111,7 +111,7 @@ public enum enumRefKeyCommon {
      */
     versionActualModule(Scope.DEVICE),
     /**
-     * Les textes que HiF n'a pas encore enregistrés (file d'envoi hors ligne, {@code outbox.Outbox}) : des messages
+     * Les textes que HiF n'a pas encore enregistrés (file d'envoi hors ligne, Limbo de T7) : des messages
      * du compte, donc chiffrés et effacés à la déconnexion.
      */
     outbox(Scope.SECRET),

@@ -46,7 +46,7 @@ public final class ServiceStateButton {
         // fermer le flux est la suite d'une fin annoncée, pas un effet de l'affichage du bouton
         // a loss that T7 retries is not an end (defect D7): the retries reopen the stream
         if (ServiceUiState.mustCloseStream(ready, exit, webSocketHiF.isRetrying())) webSocketHiF.disconnect();
-        bind(ServiceUiState.of(ready, exit, com.project_t48.t8.client.AccountKeys.isRefused()));
+        bind(ServiceUiState.of(ready, exit, com.project_t48.t8.webSocket.webSocketHiF.keysRefused()));
     }
 
     /**

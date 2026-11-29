@@ -1,6 +1,5 @@
 package com.project_t48.t8.webSocket;
 
-
 import com.projectt48.T6.enums.enumAlertType;
 import com.projectt48.T6.model.modelAlert;
 import com.project_t48.t8.client.t8Call;
@@ -16,7 +15,6 @@ import androidx.core.content.ContextCompat;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.appelReseau.callDownloadImageUserWs;
 import com.project_t48.t8.client.ServerCapacity;
-import com.project_t48.t8.client.sessionExpiry;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
@@ -39,8 +37,6 @@ import com.projectt48.T6.enums.enumWs;
 import com.projectt48.T6.model.modelDeletedWs;
 import com.projectt48.T6.model.modelExtraGroupUser;
 import com.projectt48.T6.model.modelGroup;
-import com.projectt48.T6.model.modelInfoWs;
-import com.projectt48.T6.model.modelKeyPrivateUser;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelMessageWs;
 import com.projectt48.T6.model.modelRegisteredGroupsWs;
@@ -50,46 +46,32 @@ import com.projectt48.T6.model.modelRequestGroupUserWs;
 import com.projectt48.T6.model.modelUserRegistered;
 import com.projectt48.T6.model.modelUserUpdate;
 import com.projectt48.T6.model.modelUserWs;
-import com.projectt48.T7.api.capacity;
-import com.projectt48.T7.api.maintenance;
-import com.projectt48.T7.api.obsolete;
 import com.project_t48.t8.client.ServerVersion;
-import com.projectt48.T7.interfaces.streamListener;
-import com.projectt48.T7.net.Reconnection;
+
+import com.project_t48.t8.chat.ChatState;
+import com.project_t48.t8.client.LogcatJournal;
+import com.projectt48.T6.model.modelKeyPrivateUser;
+import com.projectt48.T7.temple.TempleListener;
+import com.projectt48.T7.temple.TempleSession;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Le flux temps réel, vu par T8.
+ * Le flux temps réel du Sanctuary, vu par T8.
  *
- * <p>Cette classe ne parle plus au réseau : elle traduit. D'un côté le flux de T7, qui remet des
- * modèles typés ; de l'autre les trois interfaces d'écoute de l'application — l'écran de
- * conversation, la liste des groupes, l'activité. Entre les deux, ce que T8 fait de chaque
- * événement : ranger une clé, ajouter un groupe, réveiller un service.
- *
- * <p>Ce qui a disparu : la construction de l'enveloppe {@code modelCompilNormalWsCall}, son
- * chiffrement, la lecture du tableau de deux éléments à la réception, et la vérification d'une clé
- * publique à l'ouverture — cette dernière n'ayant plus d'objet depuis que l'hôte ne manipule plus
- * de clés.
+ * <p>Since phase 3 of HiF T8-VERS-T7.md the life of the stream lives in T7's {@link TempleSession}: opening it, the
+ * wait for its session key and the automatic closing, the sends that wait for the key, the registration of the groups
+ * and its watch (D10), the reopen after a renewal (D7), each end of the stream and the reconnection, the key lock.
+ * This class keeps what touches Android: the listeners of the screens and services, the groups kept on the device,
+ * the notifications and the services that start and stop.
  */
 public class webSocketHiF {
 
     private static final String TAG = "webSocketHiF";
-
-    /**
-     * Le nombre maximal d'envois gardés en attente de la clé privée de session. Ils sont rejoués à
-     * son arrivée, et oubliés à la fermeture du flux.
-     */
-    private static final int PENDING_MAX = 32;
 
     /**
      * Le contexte de l'application, lu à l'usage : figé dans un champ statique, il restait nul pour
@@ -106,25 +88,6 @@ public class webSocketHiF {
     private static ChatSession session() {
         return T8Context.session();
     }
-
-    /**
-     * Vrai tant que le flux est ouvert.
-     */
-    private static boolean isReady() {
-        return session().isStreamOpen();
-    }
-
-    private static void setConnected(boolean open) {
-        session().setStreamOpen(open);
-    }
-
-    /**
-     * Garde de réentrance de {@link #disconnect()} : fermer le flux demande aux groupes de se
-     * quitter, ce qui passe par un envoi, dont l'échec fermait à son tour le flux.
-     */
-    private static final AtomicBoolean disconnecting = new AtomicBoolean(false);
-
-    private static final ConcurrentLinkedQueue<Runnable> pendingSends = new ConcurrentLinkedQueue<>();
 
     /**
      * Un seul fil pour écrire sur le flux : les envois partent dans l'ordre où ils sont demandés,
@@ -148,53 +111,19 @@ public class webSocketHiF {
     @Nullable
     private static volatile interfaceNotificationWs interfaceMessageService;
 
-    /**
-     * Le minuteur de la fermeture automatique : un seul exécuteur pour toute la vie du processus, et
-     * une seule échéance en cours, remplacée sous verrou. Chaque appel créait avant son propre
-     * exécuteur : deux appels simultanés en laissaient un, jamais arrêté, qui fermait un flux sain.
-     */
-    private static final ScheduledExecutorService closer = Executors.newSingleThreadScheduledExecutor(runnable -> {
-        final Thread thread = new Thread(runnable, "t8WsAutoClose");
-        thread.setDaemon(true);
-        return thread;
-    });
-
-    private static final Object autoClosingLock = new Object();
-
-    /**
-     * Le rythme des tentatives de reconnexion d'un flux qui marchait.
-     */
-    private static final Reconnection reconnector = Reconnection.of(webSocketHiF::reconnectAttempt, new androidNetworkWatch());
-
-    /**
-     * True from a loss that T7 retries until the stream is established again or closed on purpose (defect D7 of the
-     * tests of 2026-11-25): the state button no longer takes the announcement of such a loss for an end.
-     */
-    private static volatile boolean lossRetried = false;
+    /** The stream of the Sanctuary and its life (T7, phase 3 of HiF T8-VERS-T7.md). */
+    private static final TempleSession temple = TempleSession.create(() -> t8Client.get(context()), new host(),
+            new events(), writer, ChatState.clock(), new LogcatJournal(), new androidNetworkWatch());
 
     /** True while T7 retries a stream that was lost: the loss is not an end, nothing must close it. */
     public static boolean isRetrying() {
-        return lossRetried && !isReady();
+        return temple.isRetrying();
     }
 
-    /**
-     * Posé juste avant de démarrer le service pour une tentative automatique : le {@link #Connect} qui
-     * suit ne remet pas à zéro le compte des tentatives, comme le fait une relance de l'utilisateur.
-     */
-    private static volatile boolean automaticStart = false;
-
-    /** The immediate reopen after T7 renewed the session (defect D7), once until the stream is established. */
-    private static final RenewedReopen renewedReopen = new RenewedReopen();
-
-    @Nullable
-    private static ScheduledFuture<?> autoClosing;
-
-    /**
-     * L'écouteur du flux en cours. T7 prévient l'écouteur d'une fermeture même quand un flux plus
-     * récent l'a remplacé ; sans ce repère, la fermeture tardive de l'ancien flux défaisait le nouveau.
-     */
-    @Nullable
-    private static volatile listener active;
+    /** True while HiF refuses the stream because the keys of the account are unavailable (the key lock). */
+    public static boolean keysRefused() {
+        return temple.keysRefused();
+    }
 
     /**
      * Protège les écouteurs : un détachement ne doit pas défaire un attachement fait entre-temps.
@@ -261,42 +190,11 @@ public class webSocketHiF {
     /**
      * Ouvre le flux pour l'utilisateur connecté.
      *
-     * <p>L'ouverture ne bloque plus l'appelant : elle partait déjà sur un exécuteur, mais on
-     * l'attendait juste après, ce qui annulait le bénéfice.
-     *
      * @param idMachine l'identifiant d'installation — le serveur ne garde qu'un flux par appareil
      */
     public static void Connect(String id_user, String idMachine, interfaceNotificationWs messageServer) {
         interfaceMessageService = messageServer;
-        // une relance de l'utilisateur repart de zéro ; une tentative automatique garde son compte
-        final boolean automatic = automaticStart;
-        automaticStart = false;
-        if (isReady()) return;
-
-        if (!automatic) {
-            reconnector.manualStart();
-            renewedReopen.reset();
-        }
-
-        openStream(id_user, idMachine);
-    }
-
-    private static void openStream(String id_user, String idMachine) {
-        scheduleAutoClosing();
-        // the versionCode first: HiF reads it to refuse a T8 older than its minimum (HiF APRES-TESTS.md §13)
-        final String version = com.project_t48.t8.BuildConfig.VERSION_CODE + "-" + fonctionUserPreferences.versionCodeT8();
-
-        final listener current = new listener();
-        active = current;
-        // sur le fil d'écriture, comme la fermeture : une fermeture demandée juste avant ne peut pas
-        // venir défaire l'ouverture qui la suit
-        writer.execute(() -> {
-            try {
-                t8Client.get(context()).stream().connect(id_user, idMachine, version, current);
-            } catch (Exception e) {
-                Log.w(TAG, "ouverture du flux : " + e);
-            }
-        });
+        temple.connect(id_user, idMachine);
     }
 
     /**
@@ -306,13 +204,7 @@ public class webSocketHiF {
      * jouer.
      */
     public static void stop() {
-        lossRetried = false;
-        reconnector.stop();
-        automaticStart = false;
-        // la fermeture voulue ne revient pas comme une perte : son onClose tardif ne rejoue ni son d'échec ni
-        // annonce aux écrans d'une session que l'utilisateur vient de quitter
-        active = null;
-        disconnect();
+        temple.stop();
     }
 
     /**
@@ -320,58 +212,21 @@ public class webSocketHiF {
      * notification. Les groupes se réinscrivent à l'arrivée de la nouvelle clé.
      */
     public static void restart() {
-        // la fermeture tardive de l'ancien flux ne doit plus rien défaire
-        active = null;
-        pendingSends.clear();
-        setConnected(false);
-        writer.execute(() -> {
-            try {
-                t8Client.get(context()).stream().close();
-            } catch (Exception e) {
-                Log.w(TAG, "fermeture du flux : " + e);
-            }
-        });
-        reconnector.restart(interfaceMessageGroup != null);
+        temple.restart();
     }
 
-    /**
-     * Une tentative de reconnexion, appelée par le minuteur de {@link Reconnection} (T7). Une session que le
-     * serveur a perdue entre-temps est rouverte par T7 à l'ouverture du flux, avec le jeton de renouvellement.
-     */
-    private static void reconnectAttempt() {
-        if (isReady()) {
-            Log.i(TAG, "reconnexion : tentative " + reconnector.attempts() + " inutile, le flux est ouvert");
-            return;
-        }
+    /** Ferme le flux et remet à zéro ce qui n'a de sens qu'ouvert. */
+    public static void disconnect() {
+        temple.disconnect(caller());
+    }
 
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
-        final String idMachine = fonctionUserPreferences.getIdGenerate();
-        if (idUser == null || idUser.isEmpty() || idMachine == null || idMachine.isEmpty()) {
-            // plus d'utilisateur : la session a été quittée entre-temps
-            Log.i(TAG, "reconnexion arrêtée : plus de compte sur l'appareil");
-            lossRetried = false;
-            reconnector.stop();
-            return;
-        }
-        if (interfaceMessageService != null) {
-            // le service du flux est toujours là : il suffit de rouvrir
-            Log.i(TAG, "reconnexion : tentative " + reconnector.attempts() + "/" + Reconnection.MAX_ATTEMPTS
-                    + ", le flux se rouvre");
-            openStream(idUser, idMachine);
-            return;
-        }
-        Log.i(TAG, "reconnexion : tentative " + reconnector.attempts() + "/" + Reconnection.MAX_ATTEMPTS
-                + ", le service du flux redémarre");
-        // sinon le service rouvre, comme le bouton « relancer » de l'écran
-        automaticStart = true;
-        try {
-            ContextCompat.startForegroundService(context(), new Intent(context(), serviceStartWebSocket.class));
-        } catch (RuntimeException e) {
-            automaticStart = false;
-            Log.w(TAG, "relance du service du flux refusée : " + e + " ; un retour du réseau réessaiera");
-            // l'application n'a plus le droit de démarrer ce service : un retour du réseau réessaiera
-            reconnector.giveUp();
-        }
+    /** The method that called {@link #disconnect()}, for the log; the auto-closing timer shows as its executor. */
+    private static String caller() {
+        final StackTraceElement[] stack = new Throwable().getStackTrace();
+        if (stack.length < 3) return "?";
+        final StackTraceElement frame = stack[2];
+        return frame.getClassName().substring(frame.getClassName().lastIndexOf('.') + 1) + "." + frame.getMethodName()
+                + ":" + frame.getLineNumber();
     }
 
     /**
@@ -396,130 +251,16 @@ public class webSocketHiF {
         }
     }
 
-    /**
-     * Ferme le flux et remet à zéro ce qui n'a de sens qu'ouvert.
-     *
-     * <p>Sans réentrance : la fermeture demande aux groupes de se quitter, et l'envoi de cette
-     * demande peut échouer et refermer le flux. Sans la garde, la boucle finissait en
-     * {@code StackOverflowError} à chaque perte de connexion.
-     */
-    public static void disconnect() {
-        if (!disconnecting.compareAndSet(false, true)) return;
-        // defect D4 (2026-11-23): which path ends the stream must be readable in Logcat
-        Log.i(TAG, "fermeture du flux demandée par " + caller());
-        try {
-            pendingSends.clear();
-            if (fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, context())) {
-                final interfaceNotificationWsGroup group = interfaceMessageGroup;
-                if (group != null) group.disconnectFromAllGroup();
-                context().stopService(new Intent(context(), serviceGroup.class));
-            }
-
-            // sur le fil d'écriture : la demande de départ des groupes part avant la fermeture
-            writer.execute(() -> {
-                try {
-                    t8Client.get(context()).stream().close();
-                } catch (Exception e) {
-                    Log.w(TAG, "fermeture du flux : " + e);
-                }
-            });
-            setConnected(false);
-            session().groups().clear();
-            fonctionUserPreferences.setPrivateKey(null);
-
-            if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, context())) {
-                context().stopService(new Intent(context(), serviceStartWebSocket.class));
-            }
-            removeAutoClosing();
-        } finally {
-            disconnecting.set(false);
-        }
-    }
-
-    /** The method that called {@link #disconnect()}, for the log; the auto-closing timer shows as its executor. */
-    private static String caller() {
-        final StackTraceElement[] stack = new Throwable().getStackTrace();
-        if (stack.length < 3) return "?";
-        final StackTraceElement frame = stack[2];
-        return frame.getClassName().substring(frame.getClassName().lastIndexOf('.') + 1) + "." + frame.getMethodName()
-                + ":" + frame.getLineNumber();
-    }
-
-    /**
-     * Ferme le flux si le serveur n'a rien envoyé dans les trente secondes.
-     *
-     * <p>Le premier message attendu est la clé privée de session : sans elle aucun envoi n'est
-     * autorisé, un flux qui ne la reçoit pas ne sert à rien.
-     */
-    private static void scheduleAutoClosing() {
-        synchronized (autoClosingLock) {
-            if (autoClosing != null) autoClosing.cancel(false);
-            autoClosing = closer.schedule(() -> {
-                // defect D10 (tests of 2026-11-24): the log only named the timer's executor
-                Log.w(TAG, "fermeture automatique : la clé de session n'est pas arrivée en 30 s");
-                disconnect();
-            }, 30, TimeUnit.SECONDS);
-        }
-    }
-
-    private static void removeAutoClosing() {
-        synchronized (autoClosingLock) {
-            if (autoClosing != null) {
-                autoClosing.cancel(false);
-                autoClosing = null;
-            }
-        }
-    }
-
     // =====================================================================
     // Envois
     // =====================================================================
 
     /**
-     * Demande l'inscription à des groupes.
-     *
-     * <p>Sans clé privée de session — flux pas encore ouvert, ou clé pas encore arrivée —, la
-     * demande attend : fermer le flux pour cela le tuait au moment même où la clé arrivait.
+     * Demande l'inscription à des groupes ; sans clé privée de session, la demande attend. HiF's answer is watched
+     * by the session (defect D10).
      */
     public static void sendMsgRegisteredGroup(@Nullable ArrayList<modelGroup> groups) {
-        register(groups, false, caller());
-    }
-
-    /**
-     * Sends a registration of groups and watches for HiF's answer (defect D10 of the tests of 2026-11-24): it no longer
-     * arms the auto-closing, which closed a working stream 30 s after a registration HiF did not answer. Without answer
-     * the registration is sent again once, then only logged.
-     *
-     * @param retry true for the one sending again
-     * @param from  who asked, for the log
-     */
-    private static void register(@Nullable ArrayList<modelGroup> groups, boolean retry, @NonNull String from) {
-        final String key = actionKey(k -> k.getKeyGroup());
-        if (!isReady() || key == null) {
-            waitForKey(() -> register(groups, retry, from));
-            return;
-        }
-        final int count = groups == null ? 0 : groups.size();
-        if (count == 0) {
-            // HiF answers nothing to an empty list: the wait for its answer would never end
-            Log.w(TAG, "inscription vide non envoyée (" + from + ")");
-            return;
-        }
-        Log.i(TAG, (retry ? "inscription renvoyée : " : "inscription : ") + count + " groupe(s), demandée par " + from);
-        final long number = registrations.sent();
-        final listener stream = active;
-        send(enumWs.registeredGroupsAndKeysWs, groups, key);
-        closer.schedule(() -> {
-            // answered, or the stream changed meanwhile (the new one registers its groups itself)
-            if (!registrations.unanswered(number) || active != stream || !isReady()) return;
-            if (retry) {
-                Log.w(TAG, "inscription toujours sans réponse de HiF : le flux reste ouvert (" + from + ")");
-                return;
-            }
-            Log.w(TAG, "inscription sans réponse de HiF depuis " + RegistrationWatch.ANSWER_MS / 1000
-                    + " s : renvoyée une fois (" + from + ")");
-            register(groups, true, from);
-        }, RegistrationWatch.ANSWER_MS, TimeUnit.MILLISECONDS);
+        temple.register(groups, caller());
     }
 
     /**
@@ -659,176 +400,206 @@ public class webSocketHiF {
         }
     }
 
-    /** The registrations of groups sent and whether HiF answered them (defect D10). */
-    private static final RegistrationWatch registrations = new RegistrationWatch();
-
-    /**
-     * Se retire de groupes.
-     *
-     * <p>Sans flux ouvert il n'y a rien à quitter : le serveur retire de lui-même l'utilisateur dont
-     * la connexion tombe. Rien n'est donc fermé ni mis en attente ici — c'est ce qui bouclait avec
-     * {@link #disconnect()}.
-     */
+    /** Se retire de groupes ; sans flux ouvert il n'y a rien à quitter. */
     public static void sendMsgDisconnectGroup(@NonNull ArrayList<String> idGroups) {
-        final String key = actionKey(k -> k.getKeyDisconnectGroup());
-        if (!isReady() || key == null || idGroups.isEmpty()) return;
-
-        send(enumWs.notificationDisconnectToGroups, idGroups, key);
+        temple.leaveGroups(idGroups);
     }
 
     /**
      * Dit au serveur quelles alertes faibles cette session reçoit : toutes si {@code receiveWeak}, sauf celles qu'une page
-     * de la section Alertes a refusées ; aucune sinon. Chaque demande est signée avec la clé de son type. Les alertes
-     * fortes arrivent toujours.
+     * de la section Alertes a refusées ; aucune sinon. Les alertes fortes arrivent toujours.
      */
     public static void sendAlertSubscriptions(boolean receiveWeak) {
         // the favourite instances follow the same choices (HiF APRES-TESTS.md §21)
         com.project_t48.t8.instances.InstanceStreams.resubscribe();
-        final modelKeyPrivateUser keys = fonctionUserPreferences.getPrivateKeyUser();
-        if (!isReady() || keys == null) return;
-        final java.util.Set<String> declined = fonctionUserPreferences.getDeclinedAlerts();
-        writer.execute(() -> {
-            for (enumAlertType type : enumAlertType.values()) {
-                if (type.level() != enumAlertType.Level.weak) continue;
-                final boolean receive = com.projectt48.T7.herald.HeraldCatalogue.receives(type, receiveWeak, declined);
-                try {
-                    t8Client.get(context()).stream().alertSubscription(type, receive, keys);
-                } catch (Exception e) {
-                    Log.w(TAG, "abonnement " + type + " : " + e);
-                }
-            }
-        });
+        temple.subscribeAlerts(receiveWeak, fonctionUserPreferences.getDeclinedAlerts());
     }
 
-    /**
-     * Annonce la création d'un groupe.
-     */
+    /** Annonce la création d'un groupe. */
     public static void sendMsgInsertGroup(modelGroup group) {
-        if (!isReady()) return;
-        send(enumWs.notificationNewGroupWs, group, null);
+        temple.announceGroup(group);
     }
 
-    /**
-     * Signale un utilisateur, un groupe ou un média.
-     */
+    /** Signale un utilisateur, un groupe ou un média. */
     public static void sendMsgReport(@Nullable modelReportedWsRequest report) {
-        if (report == null) return;
-        final String key = actionKey(k -> k.getKeySignal());
-        if (!isReady() || key == null) {
-            waitForKey(() -> sendMsgReport(report));
-            return;
-        }
-        send(enumWs.notificationReportWs, report, key);
+        temple.report(report);
     }
 
-    /**
-     * Diffuse une modification de profil aux autres sessions.
-     */
+    /** Diffuse une modification de profil aux autres sessions. */
     public static void sendMsgUpdateUser(@Nullable modelUserUpdate updateUser) {
-        if (updateUser == null || updateUser.getKeyForUpdate() == null) return;
-        final String key = actionKey(k -> k.getKeyUpdate());
-        if (!isReady() || key == null) {
-            waitForKey(() -> sendMsgUpdateUser(updateUser));
-            return;
-        }
-        send(enumWs.notificationUpdateUser, updateUser, null);
+        temple.updateUser(updateUser);
     }
 
     /**
      * Envoie un message dans un groupe.
      *
-     * <p>La clé qui autorise l'envoi voyage ici dans le modèle, et non à côté : c'est une clé de
-     * groupe, pas une clé de compte.
-     *
      * @return {@code false} when it cannot leave now (stream closed, group not connected, key missing): the
      * offline send queue then relays the text once HiF has recorded it
      */
     public static boolean sendMsgMessage(@Nullable modelMessageGroup message) {
-        if (!isReady() || message == null || message.getIdGroup() == null
-                || message.getKeyMessage() == null || !session().isGroupReady(message.getIdGroup())) return false;
-
-        send(enumWs.notificationMessageWs, message, null);
-        return true;
+        return temple.message(message);
     }
 
-    /**
-     * Demande une action sur un groupe privé — invitation, bannissement.
-     */
+    /** Demande une action sur un groupe privé — invitation, bannissement. */
     public static void sendActionSpecialGroup(@Nullable modelRequestGroupUserWs requestGroupUser) {
-        if (!isReady() || requestGroupUser == null || requestGroupUser.getIdGroup() == null
-                || requestGroupUser.getKeyRequestGroupUserWs() == null) return;
-
-        send(enumWs.notificationActionSpecialGroupWs, requestGroupUser, null);
+        temple.privateGroupAction(requestGroupUser);
     }
 
-    /**
-     * Demande les profils publics d'utilisateurs.
-     */
+    /** Demande les profils publics d'utilisateurs ; le demandeur est toujours le compte de la session. */
     public static void sendMsgRequestRegisteredUser(@Nullable modelUserRegistered registered) {
-        if (registered == null || registered.getKeyUserRegistered() == null) return;
-
-        // le serveur exige que le demandeur soit l'utilisateur de la session : on ne laisse pas
-        // l'appelant en décider
-        final String current = fonctionUserPreferences.getIdUserCurrent();
-        if (current == null || current.isEmpty()) return;
-        registered.setIdUserRegistered(current);
-
-        final String key = actionKey(k -> k.getKeyRegisteredUser());
-        if (!isReady() || key == null) {
-            waitForKey(() -> sendMsgRequestRegisteredUser(registered));
-            return;
-        }
-        send(enumWs.registeredUserWs, registered, null);
+        temple.requestUsers(registered);
     }
 
-    /**
-     * L'envoi lui-même, hors du fil d'affichage et dans l'ordre des demandes.
-     */
-    private static void send(@NonNull enumWs flag, @Nullable Object model, @Nullable String actionKey) {
-        writer.execute(() -> {
-            try {
-                if (!t8Client.get(context()).stream().send(flag, model, actionKey)) disconnect();
-            } catch (Exception e) {
-                Log.w(TAG, "envoi " + flag + " : " + e);
-            }
-        });
-    }
+    // =====================================================================
+    // What only Android does for the stream
+    // =====================================================================
 
-    /**
-     * Garde une demande qui ne peut pas partir tout de suite, en attendant la clé privée.
-     */
-    private static void waitForKey(@NonNull Runnable send) {
-        if (pendingSends.size() < PENDING_MAX) pendingSends.add(send);
-    }
+    /** The host of the Sanctuary's {@link TempleSession}: the services, the screens, the stored keys. */
+    private static final class host implements TempleSession.Host {
 
-    /**
-     * Rejoue les demandes en attente — au plus celles qui attendent à l'appel : une demande qui
-     * trouve encore la clé absente se remet en file, elle ne doit pas faire tourner la boucle.
-     */
-    private static void flushPendingSends() {
-        for (int remaining = pendingSends.size(); remaining > 0; remaining--) {
-            final Runnable send = pendingSends.poll();
-            if (send == null) break;
-            try {
-                send.run();
-            } catch (Exception e) {
-                Log.w(TAG, "envoi en attente : " + e);
-            }
-        }
-    }
-
-    /**
-     * Lit une clé fonctionnelle dans la clé privée de session, si celle-ci est arrivée.
-     */
-    @Nullable
-    private static String actionKey(@NonNull key reader) {
-        final modelKeyPrivateUser privateKey = fonctionUserPreferences.getPrivateKeyUser();
-        return privateKey != null ? reader.of(privateKey) : null;
-    }
-
-    private interface key {
         @Nullable
-        String of(@NonNull modelKeyPrivateUser privateKey);
+        @Override
+        public String account() {
+            return fonctionUserPreferences.getIdUserCurrent();
+        }
+
+        @Nullable
+        @Override
+        public String device() {
+            return fonctionUserPreferences.getIdGenerate();
+        }
+
+        @NonNull
+        @Override
+        public String version() {
+            // the versionCode first: HiF reads it to refuse a T8 older than its minimum (HiF APRES-TESTS.md §13)
+            return com.project_t48.t8.BuildConfig.VERSION_CODE + "-" + fonctionUserPreferences.versionCodeT8();
+        }
+
+        @Override
+        public boolean streamOpen() {
+            return session().isStreamOpen();
+        }
+
+        @Override
+        public void streamOpen(boolean open) {
+            session().setStreamOpen(open);
+        }
+
+        @Nullable
+        @Override
+        public modelKeyPrivateUser keys() {
+            return fonctionUserPreferences.getPrivateKeyUser();
+        }
+
+        @Override
+        public void keys(@Nullable modelKeyPrivateUser keys) {
+            fonctionUserPreferences.setPrivateKey(keys);
+        }
+
+        @Override
+        public boolean serviceListening() {
+            return interfaceMessageService != null;
+        }
+
+        @Override
+        public void startService() {
+            ContextCompat.startForegroundService(context(), new Intent(context(), serviceStartWebSocket.class));
+        }
+
+        @Override
+        public boolean bubbleListening() {
+            return interfaceMessageGroup != null;
+        }
+
+        @Override
+        public void opened() {
+            final interfaceUpdateActivity activity = updateActivity;
+            if (activity != null) activity.checkServiceGlobal(null);
+        }
+
+        @Override
+        public void keysArrived(boolean renewal) {
+            // the session just opened (or its keys changed): the server learns whether it wants the weak alerts
+            sendAlertSubscriptions(fonctionUserPreferences.isWeakAlerts());
+            if (renewal) return;
+            final interfaceNotificationWs service = interfaceMessageService;
+            if (service != null) service.notificationWs(enumWs.registeredPrivateKeyWs, null, null);
+            // the alerts HiF kept while no session of this account was open (the Alerts section)
+            com.project_t48.t8.alerts.AppAlertInbox.catchUp(context());
+        }
+
+        @Override
+        public void established(boolean restoreGroups) {
+            restoreGroups(restoreGroups);
+            // the serverless groups start with the stream that signs their signals (once per account)
+            com.project_t48.t8.mesh.MeshHost.start(context(), fonctionUserPreferences.getIdUserCurrent());
+        }
+
+        @Override
+        public void ended(@NonNull enumWs flag) {
+            final interfaceNotificationWs service = interfaceMessageService;
+            if (service != null) service.notificationWs(flag, null, null);
+            final interfaceNotificationWsGroup group = interfaceMessageGroup;
+            if (group != null) {
+                group.notificationWsGroup(flag, null, null, null, null, null, null, null, null);
+            }
+            final interfaceUpdateActivity activity = updateActivity;
+            if (activity != null) activity.checkServiceGlobal(flag);
+        }
+
+        @Override
+        public void closing() {
+            if (fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, context())) {
+                final interfaceNotificationWsGroup group = interfaceMessageGroup;
+                if (group != null) group.disconnectFromAllGroup();
+                context().stopService(new Intent(context(), serviceGroup.class));
+            }
+        }
+
+        @Override
+        public void closed() {
+            session().groups().clear();
+            if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, context())) {
+                context().stopService(new Intent(context(), serviceStartWebSocket.class));
+            }
+        }
+
+        @Override
+        public void capacityRefused(@Nullable String reason) {
+            ServerCapacity.refused(reason);
+        }
+
+        @Override
+        public void obsolete() {
+            ServerVersion.obsolete();
+        }
+
+        @Override
+        public void sessionLost() {
+            com.project_t48.t8.client.sessionExpiry.handle(context());
+        }
+
+        @Override
+        public void keysRefused(boolean tell) {
+            if (!tell) return;
+            final android.os.Handler handler = T8Context.getHandler();
+            final Context app = context();
+            if (handler == null || app == null) return;
+            handler.post(() -> android.widget.Toast.makeText(app, com.project_t48.t8.R.string.account_keys_unavailable,
+                    android.widget.Toast.LENGTH_LONG).show());
+        }
+
+        @Override
+        public boolean groupReady(@NonNull String idGroup) {
+            return session().isGroupReady(idGroup);
+        }
+
+        @Override
+        public void onStreamThread(boolean entering) {
+            // on this thread, a request for a profile must not wait for its own answer
+            session().users().setOnSocketThread(entering);
+        }
     }
 
     // =====================================================================
@@ -836,38 +607,15 @@ public class webSocketHiF {
     // =====================================================================
 
     /**
-     * Ce que T8 fait de chaque événement du flux.
+     * Ce que T8 fait de chaque événement du flux, une fois que la session a pris ce qui concerne le flux lui-même.
      *
-     * <p>Les méthodes sont appelées depuis le thread du transport : tout ce qui touche à l'écran
-     * passe donc par les interfaces d'écoute, qui rebasculent elles-mêmes où il faut. Une exception
-     * qui s'échapperait ici tuerait le fil d'OkHttp, donc le flux : chaque rappel l'attrape et la
-     * journalise.
+     * <p>Les méthodes sont appelées depuis le fil du transport, dans la garde de la session : tout ce qui touche à
+     * l'écran passe donc par les interfaces d'écoute, qui rebasculent elles-mêmes où il faut.
      */
-    static class listener implements streamListener {
+    private static final class events implements TempleListener {
 
-        @Override
-        public void onOpen() {
-            // un flux remplacé entre-temps ne dit plus rien du flux en cours
-            if (active != this) return;
-            safely("onOpen", () -> {
-                fonctionUserPreferences.setPrivateKey(null);
-                setConnected(true);
-                final interfaceUpdateActivity activity = updateActivity;
-                if (activity != null) activity.checkServiceGlobal(null);
-            });
-        }
-
-        /**
-         * HiF greeted a numbered connection (the resume, HiF 2.0.0-beta-36, T7 1.0.22). T7 already sent again what HiF
-         * had not received, and the frames missed during the cut follow. T8 still rebuilds its groups after a loss
-         * (re-registration, then the displayed group read again): the resume adds what that misses — alerts,
-         * invitations, reports, profiles — and spares the other members a presence that blinks. Keeping the local state
-         * on a resumed stream is left for later (WEBSOCKET.md « La reprise »).
-         */
         @Override
         public void onResume(boolean resumed) {
-            if (active != this) return;
-            Log.i(TAG, resumed ? "flux repris là où il s'était arrêté" : "flux neuf : tout est relu");
             if (resumed) return;
             // a fresh stream may follow a restart of HiF, whose first computation announces no change of circle: the
             // rights and points are read again, then shown (defect D1 of the tests of 2026-11-23)
@@ -879,149 +627,30 @@ public class webSocketHiF {
             });
         }
 
-        /**
-         * La clé privée de session. Son arrivée lève la fermeture automatique : le flux est utile.
-         * C'est aussi le moment où le service peut annoncer « connecté », et où partent les demandes
-         * qui n'attendaient que la clé.
-         */
-        @Override
-        public void onPrivateKey(modelKeyPrivateUser privateKey) {
-            // la clé d'un flux remplacé signerait les envois du nouveau : le serveur les refuserait tous
-            if (active != this) return;
-            safely("onPrivateKey", () -> {
-                removeAutoClosing();
-                // the stream is established: a later renewal of its session may reopen it at once again (defect D7)
-                renewedReopen.reset();
-                // the keys came: a refusal of the key lock is over
-                com.project_t48.t8.client.AccountKeys.recovered();
-
-                // le serveur renouvelle la clé en cours de session, toutes les 24 h : la clé stockée est
-                // remplacée, le flux reste ouvert, et le service n'annonce pas une seconde « connexion »
-                // (notification et son). onOpen a effacé la clé : une clé déjà là est donc un renouvellement.
-                final modelKeyPrivateUser previous = fonctionUserPreferences.getPrivateKeyUser();
-                final boolean renewal = previous != null && previous.getKeyRegisteredUser() != null;
-
-                fonctionUserPreferences.setPrivateKey(privateKey);
-                // la session vient d'ouvrir (ou ses clés de changer) : le serveur apprend si elle veut les alertes faibles
-                sendAlertSubscriptions(fonctionUserPreferences.isWeakAlerts());
-
-                final Reconnection.Recovery recovery = renewal ? null : reconnector.established();
-                if (!renewal && lossRetried) Log.i(TAG, "reconnexion réussie");
-                if (!renewal) lossRetried = false;
-                if (!renewal) {
-                    final interfaceNotificationWs service = interfaceMessageService;
-                    if (service != null) service.notificationWs(enumWs.registeredPrivateKeyWs, null, null);
-                    // the alerts HiF kept while no session of this account was open (the Alerts section)
-                    com.project_t48.t8.alerts.AppAlertInbox.catchUp(context());
-                }
-                flushPendingSends();
-                if (recovery != null && recovery.afterLoss()) restoreGroups(recovery.restore());
-                // the serverless groups start with the stream that signs their signals (once per account)
-                com.project_t48.t8.mesh.MeshHost.start(context(), fonctionUserPreferences.getIdUserCurrent());
-            });
-        }
-
         @Override
         public void onAlert(modelAlert alert) {
-            safely("onAlert", () -> AlertHandler.handle(alert, context(), updateActivity));
+            AlertHandler.handle(alert, context(), updateActivity);
         }
 
         @Override
         public void onNewGroup(modelGroup group) {
-            safely("onNewGroup", () -> {
-                if (group == null) return;
-                final interfaceActionFragmentGroup fragment = interfaceFragmentGroup;
-                if (fragment != null) fragment.addGroup(group);
+            if (group == null) return;
+            final interfaceActionFragmentGroup fragment = interfaceFragmentGroup;
+            if (fragment != null) fragment.addGroup(group);
 
-                if (group.getIdGroup() == null) return;
-                // the creator's device that created it keeps it already (groupCreated, D11); the creator's other devices
-                // did not, and a request to that group then showed an empty row there
-                if (java.util.Objects.equals(fonctionUserPreferences.getIdUserCurrent(), group.getIdUser())) {
-                    groupCreated(group);
-                    return;
-                }
+            if (group.getIdGroup() == null) return;
+            // the creator's device that created it keeps it already (groupCreated, D11); the creator's other devices
+            // did not, and a request to that group then showed an empty row there
+            if (java.util.Objects.equals(fonctionUserPreferences.getIdUserCurrent(), group.getIdUser())) {
+                groupCreated(group);
+                return;
+            }
 
-                addGroupIfAbsent(enumRefKeyCommon.All, group);
+            addGroupIfAbsent(enumRefKeyCommon.All, group);
 
-                // un type inconnu n'est ajouté qu'à la liste générale
-                final enumRefKeyCommon type = typeOf(group);
-                if (type != null) addGroupIfAbsent(type, group);
-            });
-        }
-
-        @Override
-        public void onRegisteredGroups(modelRegisteredGroupsWs registered) {
-            if (active != this) return;
-            safely("onRegisteredGroups", () -> {
-                registrations.answered();
-                removeAutoClosing();
-                if (registered == null) return;
-                Log.i(TAG, "inscription : réponse de HiF, " + (registered.getRegisteredGroups() == null ? 0
-                        : registered.getRegisteredGroups().size()) + " groupe(s)");
-
-                final String current = fonctionUserPreferences.getIdUserCurrent();
-                final ArrayList<modelGroup> groups = registered.getRegisteredGroups();
-                if (groups != null) {
-                    final interfaceActionFragmentGroup fragment = interfaceFragmentGroup;
-                    for (modelGroup group : groups) {
-                        if (group == null) continue;
-
-                        final boolean followed = group.getIdGroup() != null && group.getInfoUser() != null
-                                && enumRefActionGroupSuivi.suivi.equals(group.getInfoUser().getUserStatus(current));
-                        if (followed && !session().groups().isConnected(group.getIdGroup())) {
-                            session().groups().put(group);
-                        }
-                        if (fragment != null) {
-                            fragment.updateGroup(group);
-                            // G7 (tests of 2026-11-24): a followed group shows in « Suivi » only
-                            if (followed) fragment.groupFollowed(group);
-                        }
-                    }
-                }
-
-                // defect D13: the keys of this registration join those kept, the other groups keep theirs
-                final com.projectt48.T7.chat.GroupKeys.Merge keys =
-                        fonctionUserPreferences.setCommonKey(registered.getModelKeyUserGroup());
-                if (keys != null) {
-                    Log.i(TAG, "clés de groupes : " + keys.received() + " reçue(s), " + keys.replaced()
-                            + " remplacée(s), " + keys.added() + " ajoutée(s), " + keys.keys().size() + " gardée(s)");
-                }
-                final interfaceNotificationWsGroup group = interfaceMessageGroup;
-                if (group != null) {
-                    group.notificationWsGroup(enumWs.registeredGroupsAndKeysWs, current, null, null,
-                            null, null, null, null, groups);
-                }
-                // the groups and their keys are back: the texts written meanwhile are recorded, then relayed
-                com.project_t48.t8.outbox.AppOutbox.get().flushAll();
-            });
-        }
-
-        /**
-         * Un utilisateur a quitté des groupes — de son fait, ou parce que sa connexion est tombée.
-         */
-        @Override
-        public void onUserRemoved(modelRemovedUserForGroupWs removed) {
-            safely("onUserRemoved", () -> {
-                removeAutoClosing();
-                if (removed == null || removed.getGroupsRemoved() == null) return;
-
-                // Defect D4 (2026-11-23): this device's own departure is never announced to it, it ends with onClose.
-                // A departure of its own account comes from another device of the account (an older HiF announced
-                // it): removing the groups here emptied this device's bubble while it still showed them.
-                if (java.util.Objects.equals(fonctionUserPreferences.getIdUserCurrent(), removed.getIdUser())) {
-                    Log.i(TAG, "départ de mon compte depuis un autre appareil, ignoré : "
-                            + removed.getGroupsRemoved().keySet());
-                    return;
-                }
-                final interfaceNotificationWsGroup group = interfaceMessageGroup;
-                for (Map.Entry<String, modelExtraGroupUser> entry : removed.getGroupsRemoved().entrySet()) {
-                    if (group != null) {
-                        group.notificationWsGroup(enumWs.notificationDisconnectToGroups,
-                                removed.getIdUser(), entry.getKey(), null, entry.getValue(), null,
-                                null, null, null);
-                    }
-                }
-            });
+            // un type inconnu n'est ajouté qu'à la liste générale
+            final enumRefKeyCommon type = typeOf(group);
+            if (type != null) addGroupIfAbsent(type, group);
         }
 
         /**
@@ -1029,42 +658,40 @@ public class webSocketHiF {
          */
         @Override
         public void onRegisteredUsers(List<modelUserWs> users) {
-            safely("onRegisteredUsers", () -> {
-                if (users == null || users.isEmpty()) return;
+            if (users == null || users.isEmpty()) return;
 
-                final ArrayList<modelUserWs> received = new ArrayList<>(users);
-                received.removeIf(user -> user == null || user.getIdUser() == null);
+            final ArrayList<modelUserWs> received = new ArrayList<>(users);
+            received.removeIf(user -> user == null || user.getIdUser() == null);
 
-                // comparé avant l'ajout : après, le profil reçu serait son propre témoin et la
-                // photo ne paraîtrait jamais avoir changé
-                final ArrayList<modelUserWs> toDownload = new ArrayList<>();
-                for (modelUserWs user : received) {
-                    if (user.getPhotoUser() == null || user.getPhotoUser().isEmpty()) continue;
+            // comparé avant l'ajout : après, le profil reçu serait son propre témoin et la
+            // photo ne paraîtrait jamais avoir changé
+            final ArrayList<modelUserWs> toDownload = new ArrayList<>();
+            for (modelUserWs user : received) {
+                if (user.getPhotoUser() == null || user.getPhotoUser().isEmpty()) continue;
 
-                    final modelUserWs known = session().users().peek(user.getIdUser());
-                    if (known == null || !user.getPhotoUser().equals(known.getPhotoUser())
-                            || session().avatars().get(user.getIdUser()) == null) {
-                        toDownload.add(user);
-                    }
+                final modelUserWs known = session().users().peek(user.getIdUser());
+                if (known == null || !user.getPhotoUser().equals(known.getPhotoUser())
+                        || session().avatars().get(user.getIdUser()) == null) {
+                    toDownload.add(user);
                 }
-                // the circles of the connected user, compared with the profile known before it is replaced
-                final String idCurrent = fonctionUserPreferences.getIdUserCurrent();
-                final modelUserWs knownSelf = idCurrent != null ? session().users().peek(idCurrent) : null;
-                session().users().putAll(received);
-                final interfaceUpdateActivity screen = updateActivity;
-                CircleChangeWatcher.onProfilesReceived(idCurrent, knownSelf, received, screen == null ? null
-                        : () -> t8Call.run(() -> {
-                            // les droits sont ceux de HiF : relus avant que l'écran ne les réaffiche
-                            CircleRightsSync.refresh(t8Client.get(context()), idCurrent);
-                            screen.notifyCircleChange();
-                        }));
-                if (toDownload.isEmpty()) return;
+            }
+            // the circles of the connected user, compared with the profile known before it is replaced
+            final String idCurrent = fonctionUserPreferences.getIdUserCurrent();
+            final modelUserWs knownSelf = idCurrent != null ? session().users().peek(idCurrent) : null;
+            session().users().putAll(received);
+            final interfaceUpdateActivity screen = updateActivity;
+            CircleChangeWatcher.onProfilesReceived(idCurrent, knownSelf, received, screen == null ? null
+                    : () -> t8Call.run(() -> {
+                        // les droits sont ceux de HiF : relus avant que l'écran ne les réaffiche
+                        CircleRightsSync.refresh(t8Client.get(context()), idCurrent);
+                        screen.notifyCircleChange();
+                    }));
+            if (toDownload.isEmpty()) return;
 
-                new callDownloadImageUserWs(context(), session().avatars(),
-                        fonctionModificationInterface.convertDpToPx(context(), 100),
-                        fonctionModificationInterface.convertDpToPx(context(), 100))
-                        .executeOrder(toDownload);
-            });
+            new callDownloadImageUserWs(context(), session().avatars(),
+                    fonctionModificationInterface.convertDpToPx(context(), 100),
+                    fonctionModificationInterface.convertDpToPx(context(), 100))
+                    .executeOrder(toDownload);
         }
 
         /**
@@ -1075,21 +702,19 @@ public class webSocketHiF {
          */
         @Override
         public void onMessage(enumWs flag, modelMessageWs messageWs) {
-            safely("onMessage", () -> {
-                final interfaceNotificationWsGroup group = interfaceMessageGroup;
-                if (group == null || messageWs == null || messageWs.getMessage() == null) return;
+            final interfaceNotificationWsGroup group = interfaceMessageGroup;
+            if (group == null || messageWs == null || messageWs.getMessage() == null) return;
 
-                messageWs.getMessage().setTagMessage(flag);
+            messageWs.getMessage().setTagMessage(flag);
 
-                // un appel en cours ne porte pas de groupe : il ne concerne que la conversation ouverte
-                final boolean presCall = flag == enumWs.presCallMessageWs
-                        || flag == enumWs.removePresCallMessageWs;
+            // un appel en cours ne porte pas de groupe : il ne concerne que la conversation ouverte
+            final boolean presCall = flag == enumWs.presCallMessageWs
+                    || flag == enumWs.removePresCallMessageWs;
 
-                group.notificationWsGroup(flag, null,
-                        presCall ? null : messageWs.getMessage().getIdGroup(),
-                        presCall ? null : messageWs.getGroup(),
-                        null, messageWs.getMessage(), null, null, null);
-            });
+            group.notificationWsGroup(flag, null,
+                    presCall ? null : messageWs.getMessage().getIdGroup(),
+                    presCall ? null : messageWs.getGroup(),
+                    null, messageWs.getMessage(), null, null, null);
         }
 
         /**
@@ -1102,19 +727,17 @@ public class webSocketHiF {
          */
         @Override
         public void onMessageDeleted(modelDeletedWs deleted) {
-            safely("onMessageDeleted", () -> {
-                if (deleted == null || deleted.getIdGroup() == null || deleted.getIdMessage() == null) return;
+            if (deleted == null || deleted.getIdGroup() == null || deleted.getIdMessage() == null) return;
 
-                final interfaceNotificationWsGroup group = interfaceMessageGroup;
-                if (group == null) return;
+            final interfaceNotificationWsGroup group = interfaceMessageGroup;
+            if (group == null) return;
 
-                final modelMessageGroup message = new modelMessageGroup();
-                message.setIdGroup(deleted.getIdGroup());
-                message.setIdMessage(deleted.getIdMessage());
-                message.setIdUser(deleted.getIdUser());
-                group.notificationWsGroup(enumWs.notificationDeleteMessageWs, deleted.getIdUser(),
-                        deleted.getIdGroup(), null, null, message, null, null, null);
-            });
+            final modelMessageGroup message = new modelMessageGroup();
+            message.setIdGroup(deleted.getIdGroup());
+            message.setIdMessage(deleted.getIdMessage());
+            message.setIdUser(deleted.getIdUser());
+            group.notificationWsGroup(enumWs.notificationDeleteMessageWs, deleted.getIdUser(),
+                    deleted.getIdGroup(), null, null, message, null, null, null);
         }
 
         /**
@@ -1127,38 +750,34 @@ public class webSocketHiF {
          */
         @Override
         public void onGroupDeleted(modelDeletedWs deleted) {
-            safely("onGroupDeleted", () -> {
-                if (deleted == null || deleted.getIdGroup() == null) return;
+            if (deleted == null || deleted.getIdGroup() == null) return;
 
-                forgetDeletedGroup(deleted.getIdGroup(), deleted.getIdUser());
-            });
+            forgetDeletedGroup(deleted.getIdGroup(), deleted.getIdUser());
         }
 
         @Override
         public void onUserUpdate(modelUserUpdate update) {
-            safely("onUserUpdate", () -> {
-                if (update == null) return;
+            if (update == null) return;
 
-                final interfaceNotificationWs service = interfaceMessageService;
-                if (service != null) {
-                    service.notificationWs(enumWs.notificationUpdateUser, null, update);
+            final interfaceNotificationWs service = interfaceMessageService;
+            if (service != null) {
+                service.notificationWs(enumWs.notificationUpdateUser, null, update);
+            }
+            final String current = fonctionUserPreferences.getIdUserCurrent();
+            if (current != null && !current.isEmpty() && current.equals(update.getIdUser())) {
+                fonctionUserPreferences.updateUser(session(), current, update);
+                final interfaceNotificationWsGroup group = interfaceMessageGroup;
+                if (group != null) {
+                    group.notificationWsGroup(enumWs.notificationUpdateUser,
+                            null, null, null, null, null, update, null, null);
                 }
-                final String current = fonctionUserPreferences.getIdUserCurrent();
-                if (current != null && !current.isEmpty() && current.equals(update.getIdUser())) {
-                    fonctionUserPreferences.updateUser(session(), current, update);
-                    final interfaceNotificationWsGroup group = interfaceMessageGroup;
-                    if (group != null) {
-                        group.notificationWsGroup(enumWs.notificationUpdateUser,
-                                null, null, null, null, null, update, null, null);
-                    }
-                } else if (update.getRefUpdate() == enumRefUserUpdate.photo) {
-                    // la photo d'un autre : son profil connu garde l'ancienne adresse jusqu'à la prochaine
-                    // demande de fiche, qui peut ne jamais venir pendant cette session
-                    fonctionUserPreferences.updateUser(session(), update.getIdUser(), update);
-                }
-                final interfaceUpdateActivity activity = updateActivity;
-                if (activity != null) activity.updateUserInApp(update);
-            });
+            } else if (update.getRefUpdate() == enumRefUserUpdate.photo) {
+                // la photo d'un autre : son profil connu garde l'ancienne adresse jusqu'à la prochaine
+                // demande de fiche, qui peut ne jamais venir pendant cette session
+                fonctionUserPreferences.updateUser(session(), update.getIdUser(), update);
+            }
+            final interfaceUpdateActivity activity = updateActivity;
+            if (activity != null) activity.updateUserInApp(update);
         }
 
         /**
@@ -1167,283 +786,112 @@ public class webSocketHiF {
          */
         @Override
         public void onReport(modelReportedWsResponse report) {
-            safely("onReport", () -> {
-                if (report == null) return;
+            if (report == null) return;
 
-                final interfaceNotificationWsGroup group = interfaceMessageGroup;
-                if (report.getRefReport() == enumRefReport.group) {
-                    if (group != null && report.getIdExtra() != null) {
-                        group.notificationWsGroup(enumWs.notificationReportWs,
-                                null, null, null, null, null, null, report, null);
-                    }
-
-                } else if (report.getRefReport() == enumRefReport.media) {
-                    if (group != null && report.getIdExtra() != null) {
-                        group.notificationWsGroup(enumWs.notificationReportWs,
-                                null, null, null, null, null, null, report, null);
-                    }
-
-                } else {
-                    final interfaceNotificationWs service = interfaceMessageService;
-                    if (service != null) service.notificationWs(enumWs.notificationReportWs, report, null);
+            final interfaceNotificationWsGroup group = interfaceMessageGroup;
+            if (report.getRefReport() == enumRefReport.group) {
+                if (group != null && report.getIdExtra() != null) {
+                    group.notificationWsGroup(enumWs.notificationReportWs,
+                            null, null, null, null, null, null, report, null);
                 }
-            });
+
+            } else if (report.getRefReport() == enumRefReport.media) {
+                if (group != null && report.getIdExtra() != null) {
+                    group.notificationWsGroup(enumWs.notificationReportWs,
+                            null, null, null, null, null, null, report, null);
+                }
+
+            } else {
+                final interfaceNotificationWs service = interfaceMessageService;
+                if (service != null) service.notificationWs(enumWs.notificationReportWs, report, null);
+            }
+        }
+
+        @Override
+        public void onRegisteredGroups(modelRegisteredGroupsWs registered) {
+            if (registered == null) return;
+            Log.i(TAG, "inscription : réponse de HiF, " + (registered.getRegisteredGroups() == null ? 0
+                    : registered.getRegisteredGroups().size()) + " groupe(s)");
+
+            final String current = fonctionUserPreferences.getIdUserCurrent();
+            final ArrayList<modelGroup> groups = registered.getRegisteredGroups();
+            if (groups != null) {
+                final interfaceActionFragmentGroup fragment = interfaceFragmentGroup;
+                for (modelGroup group : groups) {
+                    if (group == null) continue;
+
+                    final boolean followed = group.getIdGroup() != null && group.getInfoUser() != null
+                            && enumRefActionGroupSuivi.suivi.equals(group.getInfoUser().getUserStatus(current));
+                    if (followed && !session().groups().isConnected(group.getIdGroup())) {
+                        session().groups().put(group);
+                    }
+                    if (fragment != null) {
+                        fragment.updateGroup(group);
+                        // G7 (tests of 2026-11-24): a followed group shows in « Suivi » only
+                        if (followed) fragment.groupFollowed(group);
+                    }
+                }
+            }
+
+            // defect D13: the keys of this registration join those kept, the other groups keep theirs
+            final com.projectt48.T7.chat.GroupKeys.Merge keys =
+                    fonctionUserPreferences.setCommonKey(registered.getModelKeyUserGroup());
+            if (keys != null) {
+                Log.i(TAG, "clés de groupes : " + keys.received() + " reçue(s), " + keys.replaced()
+                        + " remplacée(s), " + keys.added() + " ajoutée(s), " + keys.keys().size() + " gardée(s)");
+            }
+            final interfaceNotificationWsGroup group = interfaceMessageGroup;
+            if (group != null) {
+                group.notificationWsGroup(enumWs.registeredGroupsAndKeysWs, current, null, null,
+                        null, null, null, null, groups);
+            }
+            // the groups and their keys are back: the texts written meanwhile are recorded, then relayed
+            com.project_t48.t8.outbox.AppOutbox.get().flushAll();
         }
 
         /**
-         * Une action sur l'appartenance à un groupe privé : une demande reçue par la créatrice, une acceptation ou un
-         * bannissement reçus par le membre visé. Elle ne faisait rien (défaut D3 des tests du 2026-11-23) : la
+         * Un utilisateur a quitté des groupes — de son fait, ou parce que sa connexion est tombée.
+         */
+        @Override
+        public void onUserRemoved(modelRemovedUserForGroupWs removed) {
+            if (removed == null || removed.getGroupsRemoved() == null) return;
+
+            // Defect D4 (2026-11-23): this device's own departure is never announced to it, it ends with onClose.
+            // A departure of its own account comes from another device of the account (an older HiF announced
+            // it): removing the groups here emptied this device's bubble while it still showed them.
+            if (java.util.Objects.equals(fonctionUserPreferences.getIdUserCurrent(), removed.getIdUser())) {
+                Log.i(TAG, "départ de mon compte depuis un autre appareil, ignoré : "
+                        + removed.getGroupsRemoved().keySet());
+                return;
+            }
+            final interfaceNotificationWsGroup group = interfaceMessageGroup;
+            for (Map.Entry<String, modelExtraGroupUser> entry : removed.getGroupsRemoved().entrySet()) {
+                if (group != null) {
+                    group.notificationWsGroup(enumWs.notificationDisconnectToGroups,
+                            removed.getIdUser(), entry.getKey(), null, entry.getValue(), null,
+                            null, null, null);
+                }
+            }
+        }
+
+        /**
+         * Une action sur l'appartenance à un groupe privé : une demande reçue par la créatrice, une acceptation ou
+         * un bannissement reçus par le membre visé. Elle ne faisait rien (défaut D3 des tests du 2026-11-23) : la
          * créatrice ne voyait une demande qu'au chargement suivant.
          */
         @Override
         public void onPrivateGroupAction(modelRequestGroupUserWs request) {
-            if (active != this) return;
-            safely("onPrivateGroupAction",
-                    () -> PrivateGroupActionHandler.handle(context(), request, interfaceFragmentGroup));
+            PrivateGroupActionHandler.handle(context(), request, interfaceFragmentGroup);
         }
 
         /**
          * Un drapeau que T7 ne sait pas typer. Rien n'est perdu en silence.
          */
         @Override
-        public void onUnknownEvent(enumWs flag, modelInfoWs header, @Nullable String payload) {
-            safely("onUnknownEvent", () -> {
-                final interfaceNotificationWs service = interfaceMessageService;
-                if (flag != null && service != null) service.notificationWs(flag, null, null);
-            });
-        }
-
-        /**
-         * Le serveur a refusé la session et T7 n'a pas pu la rouvrir (jeton de renouvellement absent ou refusé) :
-         * plus rien à retenter, l'utilisateur doit se reconnecter.
-         */
-        @Override
-        public void onSessionLost() {
-            if (active != this) return;
-
-            safely("onSessionLost", () -> {
-                lossRetried = false;
-                reconnector.stop();
-                setConnected(false);
-                notifyExit(enumWs.failureExitWs);
-                sessionExpiry.handle(context());
-            });
-        }
-
-        /**
-         * Le flux s'est fermé proprement.
-         *
-         * <p>C'est le pendant local de {@link #onUserRemoved} : celui-ci dit qu'un <em>autre</em>
-         * utilisateur est parti, celui-là que c'est nous. Les deux passaient auparavant par le même
-         * drapeau, ce qui les rendait indiscernables.
-         */
-        @Override
-        public void onClose(int code, String reason) {
-            // defect D4 (2026-11-23): every end of stream is logged with HiF's code and reason
-            Log.i(TAG, "fin du flux : code " + code + " « " + reason + " »" + (active != this ? " (flux remplacé)" : ""));
-            // la fermeture tardive d'un flux déjà remplacé ne concerne pas le flux en cours
-            if (active != this) return;
-
-            safely("onClose", () -> {
-                // T7 renewed the session HiF refused, a token from before a restart of HiF (defect D7 of the tests of
-                // 2026-11-24): the stream opens again at once with the new token, nothing announced, nothing stopped
-                if (reopenAfterRenewal(code, reason)) return;
-                // a full or overloaded HiF (capacity, HiF beta-34): said once, then tried again on the timer, even a
-                // first stream, which an ordinary loss does not retry
-                if (capacity.refusedStream(code, reason)) {
-                    ServerCapacity.refused(reason);
-                    reconnector.refusedForNow(interfaceMessageGroup != null);
-                    setConnected(false);
-                    if (!reconnector.claimAnnouncement()) {
-                        pendingSends.clear();
-                        removeAutoClosing();
-                        return;
-                    }
-                    notifyExit(enumWs.normalExitWs);
-                    disconnect();
-                    return;
-                }
-                // HiF refuses this version (HiF APRES-TESTS.md §13): final, the update screen takes over
-                if (obsolete.refusedStream(code, reason)) {
-                    lossRetried = false;
-                    reconnector.stop();
-                    setConnected(false);
-                    notifyExit(enumWs.normalExitWs);
-                    disconnect();
-                    ServerVersion.obsolete();
-                    return;
-                }
-                // HiF under maintenance (emergency mode or its administration): tried again every minute at most
-                // for as long as it lasts, said once like the capacity
-                if (code == 1013 && maintenance.REASON.equals(reason)) {
-                    reconnector.serverAway(maintenanceRetryMillis(), interfaceMessageGroup != null);
-                    setConnected(false);
-                    if (!reconnector.claimAnnouncement()) {
-                        pendingSends.clear();
-                        removeAutoClosing();
-                        return;
-                    }
-                    notifyExit(enumWs.normalExitWs);
-                    disconnect();
-                    return;
-                }
-                // the key lock (HiF beta-83): the keys of the account are unavailable or a key did not match; the
-                // stream reopens by itself and receives the stored keys, the state button says why, once
-                if (com.project_t48.t8.client.AccountKeys.refusedStream(code, reason)) {
-                    com.project_t48.t8.client.AccountKeys.refused();
-                    streamLost(enumWs.failureExitWs, true);
-                    return;
-                }
-                // le serveur qui s'arrête ou redémarre dit « reviens plus tard » : le flux se rouvre
-                if (isTransient(code)) {
-                    streamLost(enumWs.normalExitWs, true);
-                    return;
-                }
-                // Le serveur ferme aussi les flux ouverts avec un jeton révoqué (déconnexion depuis un
-                // autre appareil) : quel qu'en soit le code, c'est une déconnexion normale, sans erreur.
-                // L'écran la finissait déjà en appelant disconnect() ; le faire ici couvre aussi
-                // l'absence d'écran, où la clé et les groupes d'une session morte restaient en place.
-                lossRetried = false;
-                reconnector.stop();
-                setConnected(false);
-                notifyExit(enumWs.normalExitWs);
-                disconnect();
-            });
-        }
-
-        @Override
-        public void onError(Throwable cause) {
-            if (active != this) return;
-
-            safely("onError", () -> {
-                // Un message illisible (charge mal formée, drapeau inconnu de ce T6) arrive aussi par onError, et T7
-                // garde alors le flux ouvert pour écouter la suite. Le marquer fermé coupait l'application d'un flux
-                // vivant : plus aucun envoi, la bulle en échec, et aucune reconnexion puisque rien n'était perdu.
-                if (isStreamOpen()) {
-                    Log.w(TAG, "message illisible ignoré, le flux reste ouvert : " + cause);
-                    return;
-                }
-                Log.i(TAG, "flux perdu sur erreur : " + cause);
-                streamLost(enumWs.failureExitWs, false);
-            });
-        }
-
-    }
-
-    /**
-     * Exécute le corps d'un rappel du flux en attrapant ce qu'il lève : le rappel tourne sur le fil
-     * d'OkHttp, qu'une exception tuerait avec le flux.
-     */
-    private static void safely(@NonNull String callback, @NonNull Runnable body) {
-        // sur ce fil, une demande de profil ne doit pas attendre sa propre réponse
-        session().users().setOnSocketThread(true);
-        try {
-            body.run();
-        } catch (Exception e) {
-            Log.e(TAG, callback + " : " + e, e);
-        } finally {
-            session().users().setOnSocketThread(false);
-        }
-    }
-
-    /**
-     * Annonce la fin du flux au service, à la bulle et à l'écran.
-     */
-    private static void notifyExit(@NonNull enumWs flag) {
-        // les envois gardés visaient la session qui vient de tomber
-        pendingSends.clear();
-        try {
+        public void onUnknownEvent(enumWs flag, com.projectt48.T6.model.modelInfoWs header, @Nullable String payload) {
             final interfaceNotificationWs service = interfaceMessageService;
-            if (service != null) service.notificationWs(flag, null, null);
-            final interfaceNotificationWsGroup group = interfaceMessageGroup;
-            if (group != null) {
-                group.notificationWsGroup(flag, null, null, null, null, null, null, null, null);
-            }
-            final interfaceUpdateActivity activity = updateActivity;
-            if (activity != null) activity.checkServiceGlobal(flag);
-        } finally {
-            // la fermeture automatique doit tomber même si un écouteur a échoué
-            removeAutoClosing();
+            if (flag != null && service != null) service.notificationWs(flag, null, null);
         }
-    }
-
-    /**
-     * Les codes de fermeture qui disent « reviens plus tard » : 1001 (le serveur s'en va), 1011 (erreur
-     * interne), 1012 (redémarrage), 1013 (réessayer plus tard). Les autres — dont 1000, que le serveur
-     * emploie pour une session révoquée ou une déconnexion — sont définitifs.
-     */
-    private static boolean isTransient(int code) {
-        return code == 1001 || code == 1011 || code == 1012 || code == 1013;
-    }
-
-    /**
-     * Opens the stream again right away after T7 renewed its session (defect D7): no end is announced, the services,
-     * the bubble and the sends waiting for the key stay in place.
-     *
-     * @return false when the close is not T7's renewal, when the reopen was already used since the stream was last
-     * established, or when no account is open: the close then goes the ordinary way
-     */
-    private static boolean reopenAfterRenewal(int code, @Nullable String reason) {
-        if (!RenewedReopen.isRenewal(code, reason)) return false;
-        final String idUser = fonctionUserPreferences.getIdUserCurrent();
-        final String idMachine = fonctionUserPreferences.getIdGenerate();
-        if (idUser == null || idUser.isEmpty() || idMachine == null || idMachine.isEmpty()) return false;
-        if (!renewedReopen.claim(code, reason)) {
-            Log.i(TAG, "session renouvelée une seconde fois avant l'ouverture : traitée comme une perte");
-            return false;
-        }
-        Log.i(TAG, "session renouvelée par T7 : flux rouvert tout de suite, sans annonce");
-        // HiF accepted the handshake before closing it: the stream was marked open
-        setConnected(false);
-        openStream(idUser, idMachine);
-        return true;
-    }
-
-    /** When the server said to call again, from its last answer; 0 when it did not say. */
-    private static long maintenanceRetryMillis() {
-        try {
-            return t8Client.get(context()).maintenance().retryAfterSeconds() * 1000L;
-        } catch (RuntimeException e) {
-            return 0;
-        }
-    }
-
-    private static boolean isStreamOpen() {
-        try {
-            return t8Client.get(context()).stream().isOpen();
-        } catch (RuntimeException e) {
-            return false;
-        }
-    }
-
-    /**
-     * Le flux est perdu. S'il marchait, une reconnexion se programme ; la perte n'est annoncée (son
-     * d'échec, écrans d'erreur, fermeture des services par l'écran) qu'une fois par série : les
-     * tentatives qui échouent ensuite restent muettes.
-     *
-     * @param teardown vrai pour fermer aussi les services, comme le fait une fermeture annoncée
-     */
-    private static void streamLost(@NonNull enumWs flag, boolean teardown) {
-        setConnected(false);
-        final boolean retrying = reconnector.lost(interfaceMessageGroup != null);
-        lossRetried = retrying;
-        // defect D7 (tests of 2026-11-25): whether T7 retries, and how far it is, must be readable in Logcat
-        if (!retrying) {
-            Log.i(TAG, "perte définitive : aucune reconnexion ne suivra");
-        } else if (reconnector.attempts() >= Reconnection.MAX_ATTEMPTS) {
-            Log.w(TAG, "perte : les " + Reconnection.MAX_ATTEMPTS + " tentatives sont passées, seul un retour du "
-                    + "réseau ou le bouton relancera");
-        } else {
-            Log.i(TAG, "perte : T7 réessaie, tentative " + reconnector.attempts() + "/" + Reconnection.MAX_ATTEMPTS
-                    + " programmée");
-        }
-        if (retrying && !reconnector.claimAnnouncement()) {
-            pendingSends.clear();
-            removeAutoClosing();
-            return;
-        }
-        notifyExit(flag);
-        if (teardown) disconnect();
     }
 
     /**

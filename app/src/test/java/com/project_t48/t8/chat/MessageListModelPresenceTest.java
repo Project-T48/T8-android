@@ -19,10 +19,11 @@ import org.junit.Test;
 
 import java.util.Arrays;
 import java.util.List;
+import com.projectt48.T7.chat.MurmurBoard;
 
 /**
  * Ce qui entre dans la liste d'un message arrivé du flux. « Il écrit » n'y entre plus (defect D15 of the tests of
- * 2026-11-25): its frames go to {@link TypingBoard}, and the message that follows a typing is a row like any other.
+ * 2026-11-25): its frames go to {@link MurmurBoard}, and the message that follows a typing is a row like any other.
  */
 public class MessageListModelPresenceTest {
 

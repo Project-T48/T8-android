@@ -23,6 +23,7 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * The groups of the favourites in the group tabs (owner, 2026-11-17: « réunir dans la vue Suivi, Public, Protected et
@@ -154,7 +155,7 @@ public final class FavouriteGroups {
         }
         final List<modelGroup> tied = new ArrayList<>();
         if (followed != null) for (modelGroup group : followed) if (group != null && group.getIdGroup() != null) tied.add(group);
-        return new Lists(InstanceKey.server(server), Collections.unmodifiableList(follows),
+        return new Lists(TempleKey.server(server), Collections.unmodifiableList(follows),
                 Collections.unmodifiableList(publics), Collections.unmodifiableList(protecteds),
                 Collections.unmodifiableList(privates), Collections.unmodifiableList(requests),
                 Collections.unmodifiableList(tied));
@@ -182,7 +183,7 @@ public final class FavouriteGroups {
     public static void left(@NonNull String server, @Nullable String idGroup) {
         if (idGroup == null) return;
         InstanceSessions.tie(server, idGroup, null);
-        final String key = InstanceKey.server(server);
+        final String key = TempleKey.server(server);
         T8Context.getHandler().post(() -> {
             for (BiConsumer<String, String> listener : LEFT) listener.accept(key, idGroup);
         });
@@ -192,7 +193,7 @@ public final class FavouriteGroups {
     public static void joined(@NonNull String server, @NonNull modelGroup group) {
         InstanceSessions.tie(server, group.getIdGroup(), enumRefActionGroupSuivi.suivi);
         InstanceStreams.registerGroups(server);
-        final String key = InstanceKey.server(server);
+        final String key = TempleKey.server(server);
         T8Context.getHandler().post(() -> {
             for (BiConsumer<String, modelGroup> listener : JOINED) listener.accept(key, group);
         });

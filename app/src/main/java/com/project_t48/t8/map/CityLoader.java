@@ -8,7 +8,6 @@ import androidx.annotation.Nullable;
 import com.project_t48.t8.chat.ChatServer;
 import com.project_t48.t8.chat.ChatServers;
 import com.project_t48.t8.client.t8Call;
-import com.project_t48.t8.instances.InstanceKey;
 import com.projectt48.T6.model.modelCity;
 import com.projectt48.T7.api.clientT7;
 import com.projectt48.T7.records.result;
@@ -17,6 +16,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * Reads the city of a group or of an account from HiF (HiF CARTE.md §3) off the main thread, and keeps each answer a
@@ -41,21 +41,21 @@ public final class CityLoader {
     /** The city where this group was created, as this account may see it. */
     public static void group(@NonNull Context context, @NonNull String idGroup, @NonNull Consumer<modelCity> then) {
         final ChatServer server = ChatServers.of(context);
-        load(server, "g:" + InstanceKey.of(server.address(), idGroup), then,
+        load(server, "g:" + TempleKey.of(server.address(), idGroup), then,
                 (client, idUser) -> client.maps().groupCity(idUser, idGroup));
     }
 
     /** The city another account shares, as this account may see it. */
     public static void user(@NonNull Context context, @NonNull String idTarget, @NonNull Consumer<modelCity> then) {
         final ChatServer server = ChatServers.of(context);
-        load(server, "u:" + InstanceKey.of(server.address(), idTarget), then,
+        load(server, "u:" + TempleKey.of(server.address(), idTarget), then,
                 (client, idUser) -> client.maps().userCity(idUser, idTarget));
     }
 
     /** Forgets what was kept for this group of {@code server} ({@code ""}: the main server; its city was removed). */
     public static void forgetGroup(@NonNull String server, @NonNull String idGroup) {
         synchronized (KEPT) {
-            KEPT.remove("g:" + InstanceKey.of(server, idGroup));
+            KEPT.remove("g:" + TempleKey.of(server, idGroup));
         }
     }
 

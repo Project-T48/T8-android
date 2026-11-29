@@ -10,10 +10,10 @@ import androidx.annotation.WorkerThread;
 import com.project_t48.t8.BuildConfig;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.identity.MemorySession;
-import com.project_t48.t8.instances.InstanceKey;
 import com.projectt48.T7.api.clientT7;
 import com.projectt48.T7.records.result;
 import com.projectt48.T7.records.serverCard;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * The public address of the main server (HiF APRES-TESTS.md §22, owner, 2026-11-17). The address typed in the
@@ -69,7 +69,7 @@ public final class MainOrigin {
 
         /** Is it about the address typed now? */
         boolean of(@NonNull String typed) {
-            return base != null && InstanceKey.server(base).equals(InstanceKey.server(typed));
+            return base != null && TempleKey.server(base).equals(TempleKey.server(typed));
         }
     }
 
@@ -100,7 +100,7 @@ public final class MainOrigin {
 
     /** Does the public address differ from the address typed? Then the settings say it. */
     public static boolean differs(@Nullable Read read, @NonNull String typed) {
-        return read != null && !read.origin().isEmpty() && !InstanceKey.server(typed).equals(read.origin());
+        return read != null && !read.origin().isEmpty() && !TempleKey.server(typed).equals(read.origin());
     }
 
     /** Reads the card of the main server again, keeps its public address, and sends it from now on. */
@@ -115,7 +115,7 @@ public final class MainOrigin {
             return;
         }
         final String origin = card.value().origin() == null || card.value().origin().isBlank() ? ""
-                : InstanceKey.server(card.value().origin());
+                : TempleKey.server(card.value().origin());
         final String fingerprint = card.value().fingerprint();
         fonctionUserPreferences.setMainOrigin(new Read(base, origin, fingerprint, System.currentTimeMillis()));
         // its identity (name, logo, description), under its public address when it has one

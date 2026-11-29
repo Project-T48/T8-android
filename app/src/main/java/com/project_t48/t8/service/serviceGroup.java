@@ -43,8 +43,6 @@ import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.bubble.bubbleRemoveChat;
 import com.project_t48.t8.chat.ChatController;
 import com.project_t48.t8.chat.ChatServers;
-import com.project_t48.t8.chat.TypingBoard;
-import com.project_t48.t8.chat.TypingFrames;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.projectt48.T6.enums.enumWs;
 import com.projectt48.T6.model.modelReportedUser;
@@ -81,6 +79,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicReference;
+import com.projectt48.T7.chat.MurmurFrames;
+import com.project_t48.t8.chat.ChatState;
 
 /**
  * The type Service group.
@@ -512,7 +512,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
         } else if (wsEnum == enumWs.notificationDisconnectToGroups) {
             // a member who leaves the group types there no more (D15)
-            if (idUser != null && idGroup != null) TypingBoard.ended(ChatServers.main().address(), idGroup, idUser);
+            if (idUser != null && idGroup != null) ChatState.murmurs().ended(ChatServers.main().address(), idGroup, idUser);
             if (idUser != null && idGroup != null && extraGroupUser != null && !idUser.equals(current)) {
                 final modelGroup connected = session.groups().get(idGroup);
                 if (connected != null) {
@@ -739,12 +739,12 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
     /**
      * An announcement or an end of typing (defect D15 of the tests of 2026-11-25, HiF IL-ECRIT.md §6): the board of the
-     * typists and the draft of the account's other devices take it ({@link TypingFrames}); the notification « X écrit
+     * typists and the draft of the account's other devices take it ({@link MurmurFrames}); the notification « X écrit
      * dans G » and the avatar come once per typing that begins, never for the account itself.
      */
     private void onPresCall(@NonNull bubbleMainChat bubble, @NonNull String current,
                             @NonNull enumWs wsEnum, @NonNull modelMessageGroup message) {
-        if (TypingFrames.received(ChatServers.main().address(), current, wsEnum, message)) {
+        if (ChatState.frames().received(ChatServers.main().address(), current, wsEnum, message)) {
             final modelUserWs userGroup = session.users().await(message.getIdUser());
             final Bitmap image = session.avatars().get(message.getIdUser());
             if (image != null) {
@@ -777,7 +777,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                               @Nullable String idGroup, @Nullable modelMessageGroup message) {
         if (message == null) return;
         // the message ends its author's typing there; the account's message from another device clears the draft (D15)
-        TypingFrames.message(ChatServers.main().address(), current, message);
+        ChatState.frames().message(ChatServers.main().address(), current, message);
 
         final Context context = T8Context.getAppContext();
         if (idGroup != null && !idGroup.isEmpty()) {
@@ -820,7 +820,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         disconnectFromAllGroup();
 
         // the stream is closed: whoever was typing is not known any more (D15)
-        TypingBoard.clearServer(ChatServers.main().address());
+        ChatState.murmurs().clearServer(ChatServers.main().address());
     }
 
     /**

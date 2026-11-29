@@ -10,6 +10,7 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import com.projectt48.T7.chat.TempleKey;
 
 /** The favourites, the header select and the keys of what comes from another instance. */
 public class FavouritesTest {
@@ -74,9 +75,9 @@ public class FavouritesTest {
 
     @Test
     public void whatComesFromAnotherInstanceIsKeyedByItsAddress() {
-        assertEquals("g1", InstanceKey.of(null, "g1"));
-        assertEquals("https://b.exemple.org|g1", InstanceKey.of("https://B.exemple.org:443/", "g1"));
-        assertFalse(InstanceKey.of("https://b.exemple.org", "g1").equals(InstanceKey.of("https://c.exemple.org", "g1")));
+        assertEquals("g1", TempleKey.of(null, "g1"));
+        assertEquals("https://b.exemple.org|g1", TempleKey.of("https://B.exemple.org:443/", "g1"));
+        assertFalse(TempleKey.of("https://b.exemple.org", "g1").equals(TempleKey.of("https://c.exemple.org", "g1")));
     }
 
     @Test

@@ -19,6 +19,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * One offline send queue per other instance (HiF DISCUSSION.md phase 2, owner, 2026-11-17): a text that instance has
@@ -44,7 +45,7 @@ public final class InstanceOutboxes {
     /** The queue of {@code server}. */
     @NonNull
     public static Limbo of(@NonNull String server) {
-        final String id = InstanceKey.server(server);
+        final String id = TempleKey.server(server);
         return QUEUES.computeIfAbsent(id, InstanceOutboxes::build);
     }
 

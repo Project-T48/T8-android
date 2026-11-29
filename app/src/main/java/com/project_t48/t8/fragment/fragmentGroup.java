@@ -33,6 +33,7 @@ import com.project_t48.t8.webSocket.webSocketHiF;
 
 import java.util.ArrayList;
 import java.util.Objects;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * The type Fragment group.
@@ -110,7 +111,7 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
                     if (adapter == null) return;
                     // a stream tells many small changes (a member leaving a group): its lists are read again at most
                     // every 30 seconds
-                    final String key = com.project_t48.t8.instances.InstanceKey.server(server);
+                    final String key = TempleKey.server(server);
                     final long now = android.os.SystemClock.elapsedRealtime();
                     final Long last = reread.get(key);
                     if (last != null && now - last < 30_000L) return;
@@ -133,14 +134,14 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
                 public void registered(@NonNull String server, @NonNull java.util.List<modelGroup> groups) {
                     final adapterViewPagerGroupSelect pages = adapter;
                     final GroupListAdapter suivi = pages == null ? null : pages.forTag(enumRefKeyCommon.Suivi);
-                    if (suivi != null) suivi.addInstanceGroups(com.project_t48.t8.instances.InstanceKey.server(server), groups);
+                    if (suivi != null) suivi.addInstanceGroups(TempleKey.server(server), groups);
                 }
 
                 @Override
                 public void groupDeleted(@NonNull String server, @Nullable String idGroup) {
                     final adapterViewPagerGroupSelect pages = adapter;
                     if (pages == null || idGroup == null) return;
-                    final String key = com.project_t48.t8.instances.InstanceKey.server(server);
+                    final String key = TempleKey.server(server);
                     for (enumRefKeyCommon tag : TAB_TAGS) {
                         final GroupListAdapter list = pages.forTag(tag);
                         if (list != null) list.removeInstanceGroup(key, idGroup);

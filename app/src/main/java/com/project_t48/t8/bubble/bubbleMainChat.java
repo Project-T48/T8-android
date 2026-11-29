@@ -44,7 +44,6 @@ import com.project_t48.t8.client.MainOrigin;
 import com.project_t48.t8.instances.AppInstances;
 import com.project_t48.t8.instances.FavouriteChat;
 import com.project_t48.t8.instances.InstanceIdentityView;
-import com.project_t48.t8.instances.InstanceKey;
 import com.project_t48.t8.instances.InstanceProfiles;
 import com.project_t48.t8.instances.InstanceStreams;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
@@ -60,6 +59,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.function.IntUnaryOperator;
+import com.projectt48.T7.chat.TempleKey;
 
 public class bubbleMainChat {
 
@@ -306,7 +306,7 @@ public class bubbleMainChat {
      */
     public void showServer(@NonNull String server, @Nullable String idGroup) {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            final String key = InstanceKey.server(server);
+            final String key = TempleKey.server(server);
             shownKey = key;
             if (!expanded) {
                 ExpanseView();
@@ -353,7 +353,7 @@ public class bubbleMainChat {
     private void syncPanes() {
         final List<String> wanted = new ArrayList<>();
         for (String favourite : AppInstances.favourites()) {
-            final String key = InstanceKey.server(favourite);
+            final String key = TempleKey.server(favourite);
             if (!key.isEmpty() && InstanceStreams.live(key) && !wanted.contains(key)) wanted.add(key);
         }
         for (String key : new ArrayList<>(panes.keySet())) {

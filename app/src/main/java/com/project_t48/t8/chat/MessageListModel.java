@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import com.projectt48.T7.chat.MurmurBoard;
 
 /**
  * Les règles de la liste des messages d'un groupe, sans rien d'Android : ce qui entre, ce qui remplace
@@ -33,7 +34,7 @@ import java.util.Set;
  * <h2>« Il écrit » n'est pas une ligne</h2>
  * An announcement of typing and its end never enter the list (defect D15 of the tests of 2026-11-25, HiF
  * IL-ECRIT.md §6): they were rows keyed by the id of the message to come, one per message and per device, left empty
- * or doubled when typing was erased and taken up again. The typists of a group are on {@link TypingBoard}, shown as one
+ * or doubled when typing was erased and taken up again. The typists of a group are on {@link MurmurBoard}, shown as one
  * line under the list.
  */
 public final class MessageListModel {

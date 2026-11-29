@@ -10,7 +10,6 @@ import com.project_t48.t8.adapter.MessageListAdapter;
 import com.project_t48.t8.adapter.adapterViewPagerGroupMessage;
 import com.project_t48.t8.chat.ChatController;
 import com.project_t48.t8.chat.ChatServer;
-import com.project_t48.t8.chat.TypingFrames;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.fonction.UiExecutors;
 import com.project_t48.t8.session.ChatSession;
@@ -32,6 +31,8 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import com.projectt48.T7.chat.TempleKey;
+import com.project_t48.t8.chat.ChatState;
 
 /**
  * The chat of a favourite in its pane of the bubble (HiF DISCUSSION.md phase 3, owner, 2026-11-17: « une seule bulle
@@ -63,7 +64,7 @@ public final class FavouriteChat implements InstanceStreams.Listener {
     private String pending;
 
     public FavouriteChat(@NonNull String server) {
-        this.server = InstanceKey.server(server);
+        this.server = TempleKey.server(server);
         this.chatServer = new FavouriteChatServer(this.server, this::readShownAgain);
         // one session per favourite for the whole application: the group tabs show its rows with it too
         this.session = InstanceSessions.session(this.server);
@@ -136,7 +137,7 @@ public final class FavouriteChat implements InstanceStreams.Listener {
     // ------------------------------------------------------------------ the stream of that favourite
 
     private boolean mine(@NonNull String other) {
-        return server.equals(InstanceKey.server(other));
+        return server.equals(TempleKey.server(other));
     }
 
     @Override
@@ -155,8 +156,8 @@ public final class FavouriteChat implements InstanceStreams.Listener {
         // "is typing" and the shared draft, as for the main server (defect D15 of the tests of 2026-11-25)
         switch (flag) {
             case presCallMessageWs, removePresCallMessageWs ->
-                    TypingFrames.received(chatServer.address(), chatServer.idUser(), flag, message);
-            case notificationMessageWs -> TypingFrames.message(chatServer.address(), chatServer.idUser(), message);
+                    ChatState.frames().received(chatServer.address(), chatServer.idUser(), flag, message);
+            case notificationMessageWs -> ChatState.frames().message(chatServer.address(), chatServer.idUser(), message);
             default -> {
             }
         }

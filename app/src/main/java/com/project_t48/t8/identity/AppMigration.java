@@ -24,6 +24,7 @@ import com.projectt48.T7.records.serverCard;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * The application's {@link MigrationFlow}: the current server through this phone's session, the new server through a
@@ -94,9 +95,9 @@ public final class AppMigration {
     public static void instancePoints(@NonNull String server, @Nullable Double points) {
         if (points == null) return;
         WORKER.execute(() -> {
-            final String id = com.project_t48.t8.instances.InstanceKey.server(server);
+            final String id = TempleKey.server(server);
             for (KnownInstance instance : book().list()) {
-                if (!com.project_t48.t8.instances.InstanceKey.server(instance.server()).equals(id)) continue;
+                if (!TempleKey.server(instance.server()).equals(id)) continue;
                 book().record(new KnownInstance(instance.server(), instance.fingerprint(), points, instance.circle(),
                         System.currentTimeMillis()));
                 return;
@@ -423,7 +424,7 @@ public final class AppMigration {
                 fonctionUserPreferences.setInstances(instances);
             }
             // one entry per server: its public address written the canonical way, the id of a server (owner, 2026-11-17)
-        }, com.project_t48.t8.instances.InstanceKey::server);
+        }, TempleKey::server);
     }
 
     /** Finishes a move kept from an earlier attempt, if any; {@code progress} is called on the main thread. */

@@ -12,6 +12,7 @@ import com.projectt48.T6.model.modelMessageLocation;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * Reads the location of a message from HiF (CARTE.md §4.1) off the main thread, and keeps it: a location never
@@ -34,7 +35,7 @@ public final class LocationMessages {
     /** The same for a message of {@code server} ({@code ""}: the main server; two servers may share a message id). */
     public static void keep(@NonNull String server, @NonNull modelMessageLocation location) {
         synchronized (KEPT) {
-            KEPT.put(com.project_t48.t8.instances.InstanceKey.of(server, location.getIdMessage()), location);
+            KEPT.put(TempleKey.of(server, location.getIdMessage()), location);
         }
     }
 
@@ -45,7 +46,7 @@ public final class LocationMessages {
     public static void load(@NonNull Context context, @NonNull String idMessage,
                             @NonNull BiConsumer<modelMessageLocation, String> then) {
         final com.project_t48.t8.chat.ChatServer server = com.project_t48.t8.chat.ChatServers.of(context);
-        final String key = com.project_t48.t8.instances.InstanceKey.of(server.address(), idMessage);
+        final String key = TempleKey.of(server.address(), idMessage);
         synchronized (KEPT) {
             final modelMessageLocation kept = KEPT.get(key);
             if (kept != null) {

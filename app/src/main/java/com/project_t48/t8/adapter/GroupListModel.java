@@ -3,7 +3,6 @@ package com.project_t48.t8.adapter;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.project_t48.t8.instances.InstanceKey;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelRequestGroup;
 
@@ -14,6 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * Ce que contient la liste d'un onglet : des groupes, ou les demandes d'adhésion à un groupe privé.
@@ -138,7 +138,7 @@ final class GroupListModel {
     /** A group's key in the list: its id for the main server, its server and its id for a favourite. */
     @NonNull
     private static String keyOf(@NonNull String server, @NonNull String idGroup) {
-        return InstanceKey.of(server, idGroup);
+        return TempleKey.of(server, idGroup);
     }
 
     /**
@@ -366,6 +366,6 @@ final class GroupListModel {
     private static String keyOf(@NonNull String server, @NonNull modelRequestGroup request) {
         final String idGroup = request.getIdGroup() != null ? request.getIdGroup() : "";
         final String idUser = request.getIdUserRequest() != null ? request.getIdUserRequest() : "";
-        return InstanceKey.of(server, idGroup + '\n' + idUser);
+        return TempleKey.of(server, idGroup + '\n' + idUser);
     }
 }

@@ -6,6 +6,7 @@ import android.widget.Toast;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * Le serveur est-il en maintenance ? HiF dont les portes sont fermées (un seul état, HiF APRES-TESTS.md §26 : une base
@@ -69,7 +70,7 @@ public final class ServerMaintenance {
 
     @androidx.annotation.NonNull
     private static String key(@androidx.annotation.Nullable String server) {
-        return server == null || server.isBlank() ? "" : com.project_t48.t8.instances.InstanceKey.server(server);
+        return server == null || server.isBlank() ? "" : TempleKey.server(server);
     }
 
     /** What the message says. */

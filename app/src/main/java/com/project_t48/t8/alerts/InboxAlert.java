@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.projectt48.T6.model.modelAlert;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * An alert filed in the Alerts section: its id (the same live and from HiF's history, so it is filed once), its kind,
@@ -40,7 +41,7 @@ public final class InboxAlert {
         this.at = at;
         this.body = body;
         this.read = read;
-        this.server = server == null || server.isBlank() ? null : com.project_t48.t8.instances.InstanceKey.server(server);
+        this.server = server == null || server.isBlank() ? null : TempleKey.server(server);
     }
 
     /** A verified alert of the stream or of the history, not read yet. */
@@ -53,7 +54,7 @@ public final class InboxAlert {
     @NonNull
     public static InboxAlert of(@NonNull modelAlert alert, @Nullable String server) {
         final String id = alert.id() == null ? "" : alert.id();
-        return new InboxAlert(com.project_t48.t8.instances.InstanceKey.of(server, id), alert.type().name(), alert.at(),
+        return new InboxAlert(TempleKey.of(server, id), alert.type().name(), alert.at(),
                 alert.body() == null ? "" : alert.body(), false, server);
     }
 

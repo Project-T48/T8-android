@@ -16,6 +16,7 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * The Alerts section's content (owner, 2026-11-16): the alerts T8 received live and those HiF kept while no session was
@@ -66,7 +67,7 @@ public final class AlertInbox {
 
         /** The most recent alert of the instance {@code server} the section holds; 0 without one. */
         long latestFiledOf(@NonNull String server) {
-            final String id = com.project_t48.t8.instances.InstanceKey.server(server);
+            final String id = TempleKey.server(server);
             long latest = 0;
             for (InboxAlert alert : alerts()) if (id.equals(alert.server())) latest = Math.max(latest, alert.at());
             return latest;

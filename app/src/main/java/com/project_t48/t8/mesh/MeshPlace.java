@@ -2,8 +2,8 @@ package com.project_t48.t8.mesh;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import com.projectt48.T7.chat.TempleKey;
 
-import com.project_t48.t8.instances.InstanceKey;
 
 /**
  * Where the account's ephemeral group goes (owner, 2026-11-22: one for the whole account, whatever server launches
@@ -23,8 +23,8 @@ final class MeshPlace {
 
     /** Two addresses of the same server ({@code ""} or {@code null} is the main server). */
     static boolean sameServer(@Nullable String one, @Nullable String other) {
-        final String left = one == null || one.isEmpty() ? "" : InstanceKey.server(one);
-        final String right = other == null || other.isEmpty() ? "" : InstanceKey.server(other);
+        final String left = one == null || one.isEmpty() ? "" : TempleKey.server(one);
+        final String right = other == null || other.isEmpty() ? "" : TempleKey.server(other);
         return left.equals(right);
     }
 }

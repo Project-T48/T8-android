@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * The server of a favourite's pane in the bubble (HiF DISCUSSION.md phase 3, owner, 2026-11-17): the account's id
@@ -36,7 +37,7 @@ final class FavouriteChatServer implements ChatServer {
     private final Runnable afterFiles;
 
     FavouriteChatServer(@NonNull String server, @NonNull Runnable afterFiles) {
-        this.server = InstanceKey.server(server);
+        this.server = TempleKey.server(server);
         this.afterFiles = afterFiles;
     }
 

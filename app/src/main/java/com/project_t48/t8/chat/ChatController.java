@@ -29,6 +29,7 @@ import com.projectt48.T6.model.modelReportedWsResponse;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import com.projectt48.T7.chat.MurmurBoard;
 
 /**
  * Le chat d'un panneau : la liste des messages du groupe affiché, la saisie, les pièces jointes et
@@ -115,7 +116,7 @@ public class ChatController {
 
     /**
      * « Il écrit » : one line under the messages for the group shown, naming everyone typing there (defect D15 of the
-     * tests of 2026-11-25, HiF IL-ECRIT.md §6). It reads the {@link TypingBoard}; no row of the list any more.
+     * tests of 2026-11-25, HiF IL-ECRIT.md §6). It reads the {@link MurmurBoard}; no row of the list any more.
      */
     @Nullable
     private final View typingBar;
@@ -125,7 +126,7 @@ public class ChatController {
     private static final long TYPING_TICK_MS = 10_000;
     private final Handler typingTimer = new Handler(Looper.getMainLooper());
     private final Runnable typingTick = this::renderTyping;
-    private final TypingBoard.Listener typingListener = this::onTypingChanged;
+    private final MurmurBoard.Listener typingListener = this::onTypingChanged;
 
     /** The board changed for a group of a server: the line follows when it is the group shown here. Any thread. */
     private void onTypingChanged(@NonNull String changedServer, @NonNull String idGroup) {
@@ -192,7 +193,7 @@ public class ChatController {
                 this::server);
         preview = new MediaPreviewPopup(context);
         setUpList();
-        TypingBoard.addListener(typingListener);
+        ChatState.murmurs().addListener(typingListener);
     }
 
     /**
@@ -206,7 +207,7 @@ public class ChatController {
     public void release() {
         if (released) return;
         released = true;
-        TypingBoard.removeListener(typingListener);
+        ChatState.murmurs().removeListener(typingListener);
         adapter = null;
         currentModelGroup = null;
         context = null;
@@ -223,7 +224,7 @@ public class ChatController {
 
     /** {@code idUser} left the stream of this chat's server: it types nowhere there any more (D15). */
     public void removeUserFromPreCallFromAllGroup(@NonNull String idUser) {
-        TypingBoard.removeAuthor(chatServer.address(), idUser);
+        ChatState.murmurs().removeAuthor(chatServer.address(), idUser);
     }
 
     /**
@@ -241,7 +242,7 @@ public class ChatController {
             bar.setVisibility(View.GONE);
             return;
         }
-        final List<String> typists = TypingBoard.typists(chatServer.address(), shown.getIdGroup(),
+        final List<String> typists = ChatState.murmurs().typists(chatServer.address(), shown.getIdGroup(),
                 System.currentTimeMillis());
         final String own = chatServer.idUser();
         final boolean you = own != null && typists.remove(own) && !composer.isTypingIn(chatServer, shown.getIdGroup());
@@ -516,7 +517,7 @@ public class ChatController {
      */
     public void includeMessageGroup(@NonNull modelMessageGroup messageGroup) {
         if (released) return;
-        // a typing frame is not a row (D15): the board heard it already (TypingFrames), and its line follows the board
+        // a typing frame is not a row (D15): the board heard it already (MurmurFrames), and its line follows the board
         final enumWs tag = messageGroup.getTagMessage();
         if (tag == enumWs.presCallMessageWs || tag == enumWs.removePresCallMessageWs) return;
         // un auteur encore inconnu est demandé au passage, sans attendre sur ce fil : le message

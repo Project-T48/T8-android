@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * The identity each HiF gives itself on its card (HiF beta-61, owner, 2026-11-17): its name, its description and the
@@ -88,7 +89,7 @@ public final class InstanceProfiles {
     /** Keeps what a card said; written to the phone only when it changed. */
     public static void remember(@NonNull String server, @NonNull Known known) {
         load();
-        final String id = InstanceKey.server(server);
+        final String id = TempleKey.server(server);
         if (id.isEmpty() || known.equals(KNOWN.get(id))) return;
         if (known.isEmpty()) KNOWN.remove(id);
         else KNOWN.put(id, known);
@@ -100,7 +101,7 @@ public final class InstanceProfiles {
     public static Known of(@Nullable String server) {
         if (server == null || server.isBlank()) return new Known("", "", "");
         load();
-        final Known known = KNOWN.get(InstanceKey.server(server));
+        final Known known = KNOWN.get(TempleKey.server(server));
         return known == null ? new Known("", "", "") : known;
     }
 

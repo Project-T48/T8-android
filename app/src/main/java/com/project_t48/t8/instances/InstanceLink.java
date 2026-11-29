@@ -13,6 +13,7 @@ import com.projectt48.T7.records.serverResponse;
 
 import java.util.List;
 import java.util.function.Function;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * The account on another instance, for its content (HiF APRES-TESTS.md §20, owner, 2026-11-17): the same identity
@@ -21,7 +22,7 @@ import java.util.function.Function;
  * <p>Four guards keep a call from landing elsewhere: the server's id is its public address written the canonical way;
  * its key, read at the visit, is pinned and checked at each opening; its client sends that address to HiF, which
  * answers {@code wrongServer} when it is not its own; and what comes from it is kept under (address, id)
- * ({@link InstanceKey}).
+ * ({@link TempleKey}).
  *
  * <p>When the server forgets the session (restarted, idle too long), the identity is entered again with a fresh ticket
  * of the master, and the call is tried once more. Pure: the master and the server are given.
@@ -63,7 +64,7 @@ public final class InstanceLink {
      */
     public InstanceLink(@NonNull String address, @Nullable String fingerprint, @NonNull Master master,
                         @NonNull Remote remote) {
-        this.server = InstanceKey.server(address);
+        this.server = TempleKey.server(address);
         this.pinned = fingerprint == null ? "" : fingerprint;
         this.master = master;
         this.remote = remote;

@@ -8,6 +8,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * The names of the members of the other instances (owner, 2026-11-17): one directory for every instance, keyed by
@@ -40,14 +41,14 @@ public final class InstanceDirectory {
     @NonNull
     public synchronized String name(@NonNull String server, @Nullable String idUser) {
         if (idUser == null) return "";
-        final String name = names.get(InstanceKey.of(server, idUser));
+        final String name = names.get(TempleKey.of(server, idUser));
         return name == null ? "" : name;
     }
 
     /** Keeps a name read on {@code server}; an empty name is not kept. */
     public synchronized void put(@NonNull String server, @Nullable String idUser, @Nullable String name) {
         if (idUser == null || name == null || name.isBlank()) return;
-        names.put(InstanceKey.of(server, idUser), name);
+        names.put(TempleKey.of(server, idUser), name);
     }
 
     /** The ids of {@code idUsers} whose name on {@code server} is not known yet, each once. */
@@ -56,7 +57,7 @@ public final class InstanceDirectory {
         final List<String> missing = new ArrayList<>();
         for (String idUser : idUsers) {
             if (idUser == null || idUser.isEmpty() || missing.contains(idUser)) continue;
-            if (!names.containsKey(InstanceKey.of(server, idUser))) missing.add(idUser);
+            if (!names.containsKey(TempleKey.of(server, idUser))) missing.add(idUser);
         }
         return missing;
     }
@@ -69,7 +70,7 @@ public final class InstanceDirectory {
     public synchronized List<String> toAsk(@NonNull String server, @NonNull Collection<String> idUsers, long now) {
         final List<String> ask = new ArrayList<>();
         for (String idUser : missing(server, idUsers)) {
-            final String key = InstanceKey.of(server, idUser);
+            final String key = TempleKey.of(server, idUser);
             final Long last = asked.get(key);
             if (last != null && now - last < ASK_AGAIN_MS) continue;
             asked.put(key, now);

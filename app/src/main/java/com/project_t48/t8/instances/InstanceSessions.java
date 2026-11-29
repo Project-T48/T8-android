@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * One chat session per favourite instance for the whole application (HiF DISCUSSION.md phase 3): the profiles, the
@@ -70,7 +71,7 @@ public final class InstanceSessions {
 
     @NonNull
     private static Held held(@NonNull String server) {
-        return HELD.computeIfAbsent(InstanceKey.server(server), Held::new);
+        return HELD.computeIfAbsent(TempleKey.server(server), Held::new);
     }
 
     /** The session of {@code server}. */
@@ -97,7 +98,7 @@ public final class InstanceSessions {
     }
 
     public static void offProfiles(@NonNull String server, @NonNull Runnable listener) {
-        final Held held = HELD.get(InstanceKey.server(server));
+        final Held held = HELD.get(TempleKey.server(server));
         if (held != null) held.onProfiles.remove(listener);
     }
 
@@ -105,7 +106,7 @@ public final class InstanceSessions {
     @androidx.annotation.Nullable
     public static enumRefActionGroupSuivi tieOf(@NonNull String server, @androidx.annotation.Nullable String idGroup) {
         if (idGroup == null) return null;
-        final Held held = HELD.get(InstanceKey.server(server));
+        final Held held = HELD.get(TempleKey.server(server));
         return held == null ? null : held.ties.get(idGroup);
     }
 
@@ -136,7 +137,7 @@ public final class InstanceSessions {
     /** The account's circle rights on {@code server}; {@code null} before that server told them. */
     @androidx.annotation.Nullable
     public static modelCircleRights rights(@NonNull String server) {
-        final Held held = HELD.get(InstanceKey.server(server));
+        final Held held = HELD.get(TempleKey.server(server));
         return held == null ? null : held.rights;
     }
 
@@ -173,7 +174,7 @@ public final class InstanceSessions {
     }
 
     private static void put(@NonNull String server, @NonNull List<modelUserWs> profiles) {
-        final Held held = HELD.get(InstanceKey.server(server));
+        final Held held = HELD.get(TempleKey.server(server));
         if (held == null) return;
         final List<modelUserWs> known = new ArrayList<>();
         for (modelUserWs profile : profiles) {

@@ -17,6 +17,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import com.projectt48.T7.chat.TempleKey;
 
 /** The Alerts section's content with a file played by the test (written as Gson writes it); everything on the caller. */
 public class AlertInboxTest {
@@ -215,7 +216,7 @@ public class AlertInboxTest {
         final String b = "https://B.exemple.org/";
         inbox.add(alert("a1", enumAlertType.eventReminder, NOW - 5000), NOW);
         // the same id from another instance is another alert
-        inbox.add(new InboxAlert(com.project_t48.t8.instances.InstanceKey.of(b, "a1"), "eventReminder", NOW - 1000, "{}",
+        inbox.add(new InboxAlert(TempleKey.of(b, "a1"), "eventReminder", NOW - 1000, "{}",
                 false, b), NOW);
         assertEquals(2, inbox.alerts(enumAlertType.eventReminder).size());
         assertEquals("https://b.exemple.org", inbox.alerts(enumAlertType.eventReminder).get(0).server());

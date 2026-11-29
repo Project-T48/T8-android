@@ -21,7 +21,6 @@ import androidx.annotation.Nullable;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityBase;
-import com.project_t48.t8.chat.DraftStore;
 import com.project_t48.t8.fonction.StringSource;
 import com.project_t48.t8.fonction.fonctionIdUtil;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
@@ -42,6 +41,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.projectt48.T7.chat.TempleKey;
+import com.project_t48.t8.chat.ChatState;
 
 /**
  * « Autres instances » (HiF APRES-TESTS.md §20, owner, 2026-11-17): one view, a select in its header per instance. The
@@ -372,7 +373,7 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         final EditText field = new EditText(this);
         field.setHint(R.string.instance_view_write);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        field.setText(DraftStore.draftOf(key(chosen)));
+        field.setText(ChatState.drafts().draftOf(key(chosen)));
         composer = field;
         final TextView pending = SurveyViews.text(this, "");
         pending.setVisibility(View.GONE);
@@ -612,13 +613,13 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         if (shown == null || text.isEmpty()) return;
         if (idUser == null) {
             // the messages are not read yet: the account's id there is not known, the text waits in the field
-            DraftStore.keep(key(open), text, System.currentTimeMillis());
+            ChatState.drafts().keep(key(open), text, System.currentTimeMillis());
             show(getString(R.string.instance_view_loading));
             return;
         }
         final String idMessage = fonctionIdUtil.generate(enumLength.idMedium);
         final long date = System.currentTimeMillis();
-        DraftStore.discard(key(open));
+        ChatState.drafts().discard(key(open));
         field.setText("");
         // the instance's send queue records it, now or as soon as it can (DISCUSSION.md phase 2): a cut no longer
         // leaves it in the field; once recorded it is relayed to the members connected (HiF also relays it itself)
@@ -739,13 +740,13 @@ public class activityInstanceContent extends activityBase implements InstanceStr
 
     @Override
     public void changed(@NonNull String changed) {
-        if (server != null && InstanceKey.server(server).equals(InstanceKey.server(changed))) pollNow();
+        if (server != null && TempleKey.server(server).equals(TempleKey.server(changed))) pollNow();
     }
 
     /** A message pushed by a favourite's stream: a new one in the group open shows at once, anything else is read again. */
     @Override
     public void message(@NonNull String from, @NonNull enumWs flag, @NonNull modelMessageGroup message) {
-        if (server == null || !InstanceKey.server(server).equals(InstanceKey.server(from))) return;
+        if (server == null || !TempleKey.server(server).equals(TempleKey.server(from))) return;
         final modelGroup open = group;
         final LinearLayout list = messageList;
         if (open == null || list == null || !java.util.Objects.equals(open.getIdGroup(), message.getIdGroup())) {
@@ -785,12 +786,12 @@ public class activityInstanceContent extends activityBase implements InstanceStr
     private void keepDraft() {
         final EditText field = composer;
         final modelGroup open = group;
-        if (field != null && open != null) DraftStore.keep(key(open), field.getText(), System.currentTimeMillis());
+        if (field != null && open != null) ChatState.drafts().keep(key(open), field.getText(), System.currentTimeMillis());
     }
 
     @NonNull
     private String key(@NonNull modelGroup open) {
-        return InstanceKey.of(server, open.getIdGroup());
+        return TempleKey.of(server, open.getIdGroup());
     }
 
     @NonNull
@@ -799,7 +800,7 @@ public class activityInstanceContent extends activityBase implements InstanceStr
     }
 
     private boolean same(@NonNull String shown) {
-        return server != null && InstanceKey.server(server).equals(InstanceKey.server(shown));
+        return server != null && TempleKey.server(server).equals(TempleKey.server(shown));
     }
 
     private boolean gone() {

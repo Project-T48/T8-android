@@ -6,6 +6,7 @@ import androidx.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * The favourite instances (HiF APRES-TESTS.md §20, owner, 2026-11-17): the secondary servers T8 follows in real time,
@@ -28,7 +29,7 @@ public final class Favourites {
      */
     @NonNull
     public static List<String> toggle(@NonNull List<String> favourites, @NonNull String server, int allowed) {
-        final String id = InstanceKey.server(server);
+        final String id = TempleKey.server(server);
         final List<String> next = new ArrayList<>(favourites);
         if (next.remove(id)) return next;
         if (canAdd(favourites, allowed)) next.add(id);
@@ -44,11 +45,11 @@ public final class Favourites {
         final List<String> live = new ArrayList<>();
         if (favourites == null) return live;
         final List<String> known = new ArrayList<>();
-        for (String instance : instances) known.add(InstanceKey.server(instance));
+        for (String instance : instances) known.add(TempleKey.server(instance));
         for (String favourite : favourites) {
             if (live.size() >= Math.max(0, allowed)) break;
             if (favourite == null) continue;
-            final String id = InstanceKey.server(favourite);
+            final String id = TempleKey.server(favourite);
             if (known.contains(id) && !live.contains(id)) live.add(id);
         }
         return live;
@@ -57,8 +58,8 @@ public final class Favourites {
     /** Is {@code server} among the favourites? */
     public static boolean chosen(@Nullable List<String> favourites, @NonNull String server) {
         if (favourites == null) return false;
-        final String id = InstanceKey.server(server);
-        for (String favourite : favourites) if (favourite != null && InstanceKey.server(favourite).equals(id)) return true;
+        final String id = TempleKey.server(server);
+        for (String favourite : favourites) if (favourite != null && TempleKey.server(favourite).equals(id)) return true;
         return false;
     }
 }

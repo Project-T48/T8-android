@@ -43,6 +43,7 @@ import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * The streams of the favourite instances (HiF APRES-TESTS.md §20 and §21, owner, 2026-11-17: « exactement le même
@@ -161,7 +162,7 @@ public final class InstanceStreams {
 
     /** Does {@code server} have its stream (wanted, open or about to reopen)? */
     public static boolean live(@NonNull String server) {
-        return WANTED.containsKey(InstanceKey.server(server));
+        return WANTED.containsKey(TempleKey.server(server));
     }
 
     /**
@@ -180,7 +181,7 @@ public final class InstanceStreams {
 
     /** Stops the stream of one server, for good. */
     public static void stop(@NonNull String server) {
-        final String id = InstanceKey.server(server);
+        final String id = TempleKey.server(server);
         final Live live = WANTED.remove(id);
         if (live != null) live.reset();
         final AppInstances.Entry entry = AppInstances.existing(id);
@@ -201,7 +202,7 @@ public final class InstanceStreams {
     @WorkerThread
     public static boolean relay(@NonNull String server, @NonNull String idGroup, @NonNull String idUser,
                                 @NonNull String idMessage, @NonNull String text, long date) {
-        final Live live = WANTED.get(InstanceKey.server(server));
+        final Live live = WANTED.get(TempleKey.server(server));
         final AppInstances.Entry entry = AppInstances.existing(server);
         if (live == null || entry == null) return false;
         final String key = live.messageKey(idGroup);
@@ -216,7 +217,7 @@ public final class InstanceStreams {
      */
     @Nullable
     public static modelKeyGroupUser groupKey(@NonNull String server, @NonNull String idGroup) {
-        final Live live = WANTED.get(InstanceKey.server(server));
+        final Live live = WANTED.get(TempleKey.server(server));
         if (live == null || live.keys == null || !live.connected.contains(idGroup)) return null;
         return live.groupKeys.get(idGroup);
     }
@@ -227,7 +228,7 @@ public final class InstanceStreams {
      * {@code false} without the stream, its keys, the group connected or the message's key.
      */
     public static boolean relayMessage(@NonNull String server, @NonNull modelMessageGroup message) {
-        final Live live = WANTED.get(InstanceKey.server(server));
+        final Live live = WANTED.get(TempleKey.server(server));
         final AppInstances.Entry entry = AppInstances.existing(server);
         if (live == null || entry == null || live.keys == null || message.getIdGroup() == null
                 || message.getKeyMessage() == null || !live.connected.contains(message.getIdGroup())) return false;
@@ -236,7 +237,7 @@ public final class InstanceStreams {
 
     /** Announces groups on that favourite's stream, as « inviter » does on the main server's; {@code false} without it. */
     public static boolean announce(@NonNull String server, @NonNull List<modelGroup> groups) {
-        final Live live = WANTED.get(InstanceKey.server(server));
+        final Live live = WANTED.get(TempleKey.server(server));
         final AppInstances.Entry entry = AppInstances.existing(server);
         final modelKeyPrivateUser keys = live == null ? null : live.keys;
         if (entry == null || keys == null || keys.getKeyGroup() == null) return false;
@@ -245,13 +246,13 @@ public final class InstanceStreams {
 
     /** Is that favourite's stream open, its keys received (its groups can be opened, whatever the main server's)? */
     public static boolean isOpen(@NonNull String server) {
-        final Live live = WANTED.get(InstanceKey.server(server));
+        final Live live = WANTED.get(TempleKey.server(server));
         return live != null && live.keys != null;
     }
 
     /** Does the account follow {@code idGroup} on that favourite (connected by its stream)? */
     public static boolean follows(@NonNull String server, @Nullable String idGroup) {
-        final Live live = WANTED.get(InstanceKey.server(server));
+        final Live live = WANTED.get(TempleKey.server(server));
         return live != null && idGroup != null && live.connected.contains(idGroup);
     }
 
@@ -261,7 +262,7 @@ public final class InstanceStreams {
      */
     @Nullable
     public static List<modelGroup> groups(@NonNull String server) {
-        final Live live = WANTED.get(InstanceKey.server(server));
+        final Live live = WANTED.get(TempleKey.server(server));
         final Map<String, modelGroup> known = live == null ? null : live.groups;
         return known == null ? null : new ArrayList<>(known.values());
     }
@@ -269,7 +270,7 @@ public final class InstanceStreams {
     /** Registers again the groups the account follows there (after following one in the view). */
     public static void registerGroups(@NonNull String server) {
         AppInstances.worker().execute(() -> {
-            final Live live = WANTED.get(InstanceKey.server(server));
+            final Live live = WANTED.get(TempleKey.server(server));
             if (live != null) register(live);
         });
     }
@@ -355,7 +356,7 @@ public final class InstanceStreams {
             Log.w(TAG, "alerte de " + live.server + " ignorée : signature absente ou fausse");
             return;
         }
-        if (!AlertHandler.firstTime(InstanceKey.of(live.server, alert.id() == null ? "" : alert.id()))) return;
+        if (!AlertHandler.firstTime(TempleKey.of(live.server, alert.id() == null ? "" : alert.id()))) return;
         if (alert.type() == enumAlertType.rightsChange) {
             // as on the main server, what the account holds there is read again: its points on that instance
             AppInstances.worker().execute(() -> {
@@ -510,17 +511,17 @@ public final class InstanceStreams {
 
     /** The instances view shows this group of this server ({@code null}: none). */
     public static void showing(@Nullable String server, @Nullable String idGroup) {
-        showing = server == null || idGroup == null ? null : InstanceKey.of(server, idGroup);
+        showing = server == null || idGroup == null ? null : TempleKey.of(server, idGroup);
     }
 
     /** Nothing of {@code server} is shown any more (its pane in the bubble closed): what the instances view shows stays. */
     public static void hidden(@NonNull String server) {
         final String now = showing;
-        if (now != null && now.startsWith(InstanceKey.server(server) + InstanceKey.SEPARATOR)) showing = null;
+        if (now != null && now.startsWith(TempleKey.server(server) + TempleKey.SEPARATOR)) showing = null;
     }
 
     static boolean shown(@NonNull String server, @Nullable String idGroup) {
-        return idGroup != null && InstanceKey.of(server, idGroup).equals(showing);
+        return idGroup != null && TempleKey.of(server, idGroup).equals(showing);
     }
 
     /**
@@ -569,7 +570,7 @@ public final class InstanceStreams {
     static void connectFollowed(@NonNull String server, @NonNull List<modelGroup> followed) {
         final List<modelGroup> copy = new ArrayList<>(followed);
         AppInstances.worker().execute(() -> {
-            final Live live = WANTED.get(InstanceKey.server(server));
+            final Live live = WANTED.get(TempleKey.server(server));
             if (live != null) send(live, copy);
         });
     }

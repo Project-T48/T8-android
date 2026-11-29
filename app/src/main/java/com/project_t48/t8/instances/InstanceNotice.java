@@ -17,6 +17,7 @@ import com.project_t48.t8.alerts.AlertText;
 import com.project_t48.t8.alerts.InboxAlert;
 import com.project_t48.t8.fonction.StringSource;
 import com.projectt48.T6.model.modelAlert;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * The notification of an alert of a favourite instance (HiF APRES-TESTS.md §21): what the Alerts section says of it,
@@ -59,7 +60,7 @@ public final class InstanceNotice {
         final Context app = context.getApplicationContext();
         final String who = author.isEmpty() ? app.getString(R.string.instance_message_someone) : author;
         final String group = groupName == null || groupName.isEmpty() ? idGroup : groupName;
-        notify(app, server, idGroup, InstanceKey.of(server, idGroup), messageTitle(server, groupName),
+        notify(app, server, idGroup, TempleKey.of(server, idGroup), messageTitle(server, groupName),
                 app.getString(R.string.group_event_new_message, who, group), text);
     }
 

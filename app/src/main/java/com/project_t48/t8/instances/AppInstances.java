@@ -23,6 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * The other instances of the account, for their content (HiF APRES-TESTS.md §20, owner, 2026-11-17): one
@@ -99,7 +100,7 @@ public final class AppInstances {
     /** The link to {@code server}, built from its visit; {@code null} when it was never visited. */
     @Nullable
     static Entry entry(@NonNull String server) {
-        final String id = InstanceKey.server(server);
+        final String id = TempleKey.server(server);
         final Entry known = ENTRIES.get(id);
         if (known != null) return known;
         final KnownInstance instance = visited(id);
@@ -110,7 +111,7 @@ public final class AppInstances {
     /** The link to {@code server} if one was built. */
     @Nullable
     static Entry existing(@NonNull String server) {
-        return ENTRIES.get(InstanceKey.server(server));
+        return ENTRIES.get(TempleKey.server(server));
     }
 
     @Nullable
@@ -118,7 +119,7 @@ public final class AppInstances {
         final List<KnownInstance> instances = fonctionUserPreferences.getInstances();
         if (instances == null) return null;
         for (KnownInstance instance : instances) {
-            if (instance != null && instance.server() != null && InstanceKey.server(instance.server()).equals(id)) {
+            if (instance != null && instance.server() != null && TempleKey.server(instance.server()).equals(id)) {
                 return instance;
             }
         }
@@ -230,7 +231,7 @@ public final class AppInstances {
 
     /** An instance left the list: its stream stops and its session there is closed. */
     public static void forget(@NonNull String server) {
-        final String id = InstanceKey.server(server);
+        final String id = TempleKey.server(server);
         InstanceStreams.stop(id);
         final Entry entry = ENTRIES.remove(id);
         if (entry != null) WORKER.execute(() -> closeQuietly(entry));
@@ -308,7 +309,7 @@ public final class AppInstances {
         WORKER.execute(() -> {
             final List<String> favourites = favourites();
             final List<String> next = new ArrayList<>(favourites);
-            next.removeIf(favourite -> InstanceKey.server(favourite).equals(InstanceKey.server(server)));
+            next.removeIf(favourite -> TempleKey.server(favourite).equals(TempleKey.server(server)));
             if (next.size() != favourites.size()) fonctionUserPreferences.setInstanceFavourites(next);
         });
     }

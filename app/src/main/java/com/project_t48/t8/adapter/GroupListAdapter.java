@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * La liste des groupes d'un onglet : les groupes publics, protégés ou privés, les groupes suivis, ou
@@ -70,7 +71,7 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
     }
 
     private final GroupRowActions actions;
-    /** The groups a favourite's requests name, by {@code InstanceKey.of(server, idGroup)}. */
+    /** The groups a favourite's requests name, by {@code TempleKey.of(server, idGroup)}. */
     private final Map<String, modelGroup> instanceGroups = new HashMap<>();
     private final Activity activity;
     /**
@@ -312,7 +313,7 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
         activity.runOnUiThread(() -> {
             for (modelGroup group : named) {
                 if (group != null && group.getIdGroup() != null) {
-                    instanceGroups.put(com.project_t48.t8.instances.InstanceKey.of(server, group.getIdGroup()), group);
+                    instanceGroups.put(TempleKey.of(server, group.getIdGroup()), group);
                 }
             }
             if (model.insertRequests(server, copy, false) != null) publish();
@@ -437,7 +438,7 @@ public class GroupListAdapter extends ListAdapter<GroupListModel.Row, RecyclerVi
                 ? rowSession.users().peek(requestGroup.getIdUserRequest())
                 : session.users().await(requestGroup.getIdUserRequest());
         final modelGroup group = requestGroup == null || requestGroup.getIdGroup() == null ? null : instance
-                ? instanceGroups.get(com.project_t48.t8.instances.InstanceKey.of(server, requestGroup.getIdGroup()))
+                ? instanceGroups.get(TempleKey.of(server, requestGroup.getIdGroup()))
                 : fonctionUserPreferences.getModelGroupByRequest(requestGroup.getIdGroup(), null);
         if (requestGroup == null || userRequest == null || group == null) {
             row.clear(null);

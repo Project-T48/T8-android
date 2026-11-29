@@ -7,6 +7,7 @@ import com.project_t48.t8.identity.KnownInstance;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * The header select of the instances view (owner, 2026-11-17: one view, a select per instance): the main server first,
@@ -38,11 +39,11 @@ public final class InstanceChoices {
                                   @Nullable List<String> live) {
         final List<Choice> choices = new ArrayList<>();
         choices.add(new Choice(null, label(mainAddress), false));
-        final String main = InstanceKey.server(mainAddress);
+        final String main = TempleKey.server(mainAddress);
         final List<Choice> favourites = new ArrayList<>();
         final List<Choice> others = new ArrayList<>();
         for (KnownInstance instance : instances) {
-            final String server = InstanceKey.server(instance.server());
+            final String server = TempleKey.server(instance.server());
             if (server.equals(main)) continue;
             final boolean favourite = Favourites.chosen(live, server);
             (favourite ? favourites : others).add(new Choice(instance.server(), label(instance.server()), favourite));
@@ -69,9 +70,9 @@ public final class InstanceChoices {
     /** Is {@code server} one of the favourites of {@code choices} (a pane of the bubble)? */
     public static boolean isFavourite(@NonNull List<Choice> choices, @Nullable String server) {
         if (server == null) return false;
-        final String id = InstanceKey.server(server);
+        final String id = TempleKey.server(server);
         for (Choice choice : choices) {
-            if (choice.favourite() && choice.server() != null && InstanceKey.server(choice.server()).equals(id)) return true;
+            if (choice.favourite() && choice.server() != null && TempleKey.server(choice.server()).equals(id)) return true;
         }
         return false;
     }
@@ -79,10 +80,10 @@ public final class InstanceChoices {
     /** The index of {@code server} in {@code choices}; 0 (the main server) when absent. */
     public static int indexOf(@NonNull List<Choice> choices, @Nullable String server) {
         if (server == null) return 0;
-        final String id = InstanceKey.server(server);
+        final String id = TempleKey.server(server);
         for (int i = 1; i < choices.size(); i++) {
             final String other = choices.get(i).server();
-            if (other != null && InstanceKey.server(other).equals(id)) return i;
+            if (other != null && TempleKey.server(other).equals(id)) return i;
         }
         return 0;
     }
@@ -90,15 +91,15 @@ public final class InstanceChoices {
     /** The position of {@code server} in the list of favourites. */
     private static int position(@NonNull List<String> live, @Nullable String server) {
         if (server == null) return -1;
-        final String id = InstanceKey.server(server);
-        for (int i = 0; i < live.size(); i++) if (InstanceKey.server(live.get(i)).equals(id)) return i;
+        final String id = TempleKey.server(server);
+        for (int i = 0; i < live.size(); i++) if (TempleKey.server(live.get(i)).equals(id)) return i;
         return live.size();
     }
 
     /** The host of an address, with its port when it is not 443. */
     @NonNull
     public static String label(@NonNull String address) {
-        String host = InstanceKey.server(address);
+        String host = TempleKey.server(address);
         if (host.startsWith("https://")) host = host.substring("https://".length());
         return host;
     }

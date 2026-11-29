@@ -19,6 +19,7 @@ import java.text.DateFormat;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.TimeZone;
+import com.projectt48.T7.chat.TempleKey;
 
 /**
  * The maintenance the administration of HiF announces (HiF APRES-TESTS.md §13): a strong alert sent to everyone
@@ -65,7 +66,7 @@ public final class MaintenanceNotice {
         if (notice == null) return;
         final Context app = context.getApplicationContext();
         final long now = System.currentTimeMillis();
-        notify(app, TAG + "|" + com.project_t48.t8.instances.InstanceKey.server(server),
+        notify(app, TAG + "|" + TempleKey.server(server),
                 com.project_t48.t8.instances.InstanceIdentityView.title(server) + " · "
                         + app.getString(R.string.server_maintenance_notice_title), text(app, notice, now));
     }

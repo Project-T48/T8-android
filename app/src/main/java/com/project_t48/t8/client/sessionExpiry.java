@@ -43,8 +43,9 @@ public final class sessionExpiry {
     private sessionExpiry() {
     }
 
+    /** The Temple no longer knows the session (T7's rule since phase 7 of HiF T8-VERS-T7.md). */
     public static boolean isSessionLost(@Nullable String reason) {
-        return serverResponse.REASON_SESSION.equals(reason);
+        return com.projectt48.T7.startup.Startup.sessionLost(reason);
     }
 
     /**

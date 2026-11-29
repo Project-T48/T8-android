@@ -30,7 +30,7 @@ public class StorageLocationsTest {
     private static final Map<String, Set<String>> KNOWN = new TreeMap<>(Map.of(
             // fonctionUserPreferences : les fichiers JSON de AccountData ; AccountDataPurge : l'effacement ;
             // AccountData : la liste, qui le nomme dans sa documentation
-            // MeshHost : the serverless groups of each account in a folder of its own (MeshFiles), erased at
+            // MeshHost : the serverless groups of each account in a folder of its own (T7 VigilFiles), erased at
             // logout by MeshHost.stop and AccountDataPurge (owner, 2026-11-15)
             "getFilesDir()", Set.of("fonctionUserPreferences.java", "AccountDataPurge.java", "AccountData.java",
                     "MeshHost.java"),

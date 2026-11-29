@@ -1,5 +1,6 @@
 package com.project_t48.t8.identity;
 
+import com.projectt48.T7.vigil.VigilPlace;
 import com.project_t48.t8.client.AppAccount;
 import com.projectt48.T7.temple.ShrineRules;
 import android.content.Context;
@@ -380,7 +381,7 @@ public class activityServers extends activityBase {
         }
         MeshHost.moveTo(this, server, place -> {
             if (gone()) return;
-            if (place != MeshHost.Place.ELSEWHERE) {
+            if (place != VigilPlace.ELSEWHERE) {
                 startActivity(activityServerAction.intent(this, server, activityServerAction.EPHEMERAL));
                 showServers();
                 return;

@@ -1,5 +1,6 @@
 package com.project_t48.t8.mesh;
 
+import com.projectt48.T7.vigil.Vigil;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -81,7 +82,7 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
     @Override
     public void meshChanged() {
         if (!isAdded()) return;
-        final MeshHost host = MeshHost.get();
+        final Vigil host = MeshHost.get();
         invitations.clear();
         if (host == null) {
             show(getString(R.string.mesh_not_started));
@@ -107,7 +108,7 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
 
     /** The server the group lives on: the main server or the favourite it was moved to (one group per account). */
     private String serverName() {
-        final MeshHost running = MeshHost.get();
+        final Vigil running = MeshHost.get();
         final String server = running != null ? running.server() : MeshHost.chosen(requireContext());
         if (!server.isEmpty()) return com.project_t48.t8.instances.InstanceIdentityView.title(server);
         final String url = fonctionUserPreferences.getBaseUrl();
@@ -118,7 +119,7 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
     // ------------------------------------------------------------------ creating
 
     private void askCreate() {
-        final MeshHost host = MeshHost.get();
+        final Vigil host = MeshHost.get();
         if (host == null) {
             Toast.makeText(requireContext(), R.string.mesh_not_started, Toast.LENGTH_LONG).show();
             return;
@@ -135,7 +136,7 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
                 .show();
     }
 
-    private void create(MeshHost host, String history, boolean levelRule) {
+    private void create(Vigil host, String history, boolean levelRule) {
         final meshNetwork network = host.network();
         if (network == null) return;
         MeshHost.background(() -> {
@@ -162,7 +163,7 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
     }
 
     /** Deletes the user's group (at HiF too, even when this phone lost it), then runs {@code then}. */
-    private void deleteThen(MeshHost host, Runnable then) {
+    private void deleteThen(Vigil host, Runnable then) {
         final meshNetwork network = host.network();
         if (network == null) return;
         MeshHost.background(() -> {
@@ -188,7 +189,7 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
     }
 
     private void answer(modelMeshCharter charter, boolean accept) {
-        final MeshHost host = MeshHost.get();
+        final Vigil host = MeshHost.get();
         final meshNetwork network = host == null ? null : host.network();
         if (network == null) return;
         MeshHost.background(() -> {

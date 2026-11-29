@@ -1,5 +1,6 @@
 package com.project_t48.t8.mesh;
 
+import com.projectt48.T7.vigil.Vigil;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.format.DateFormat;
@@ -103,7 +104,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
     @Override
     public void meshChanged() {
         if (!isAdded()) return;
-        final MeshHost host = MeshHost.get();
+        final Vigil host = MeshHost.get();
         final modelMeshCharter charter = host == null ? null : host.group(group);
         if (host == null || charter == null) {
             // the group is gone (closed, taken out, deleted): the page becomes the creation of an ephemeral group
@@ -148,7 +149,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
     }
 
     private void askInvite() {
-        final MeshHost host = MeshHost.get();
+        final Vigil host = MeshHost.get();
         final modelMeshCharter charter = host == null ? null : host.group(group);
         if (charter == null) return;
         // the people the application met (members of the groups shown), then an identifier typed by hand
@@ -194,7 +195,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
     private void askRename() {
         final EditText field = new EditText(requireContext());
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        final MeshHost host = MeshHost.get();
+        final Vigil host = MeshHost.get();
         final String current = host == null ? null : host.name(group);
         if (current != null) field.setText(current);
         new AlertDialog.Builder(requireContext())
@@ -209,7 +210,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
     }
 
     private void askRemove() {
-        final MeshHost host = MeshHost.get();
+        final Vigil host = MeshHost.get();
         final modelMeshCharter charter = host == null ? null : host.group(group);
         if (charter == null) return;
         final List<String> ids = new ArrayList<>();
@@ -229,7 +230,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
     }
 
     private void askLeave() {
-        final MeshHost host = MeshHost.get();
+        final Vigil host = MeshHost.get();
         final modelMeshCharter charter = host == null ? null : host.group(group);
         if (charter == null) return;
         final boolean creator = host.me().equals(charter.creator());
@@ -245,7 +246,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
 
     /** Runs a call away from the main thread; a failure is said, a success runs {@code then}. */
     private void run(Function<meshNetwork, result<?>> call, @Nullable Runnable then) {
-        final MeshHost host = MeshHost.get();
+        final Vigil host = MeshHost.get();
         final meshNetwork network = host == null ? null : host.network();
         if (network == null) return;
         MeshHost.background(() -> {

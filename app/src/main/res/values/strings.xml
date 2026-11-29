@@ -626,6 +626,8 @@
     <!-- le serveur ne reconnaît plus la session : jeton expiré ou révoqué -->
     <string name="session_expired_title">Session expirée</string>
     <string name="session_expired_message">Votre session a expiré. Reconnectez-vous pour reprendre là où vous en étiez.</string>
+    <string name="store_format_changed_title">Application mise à jour</string>
+    <string name="store_format_changed_message">Cette version range autrement les données du compte : celles du téléphone ont été effacées, reconnectez-vous pour les retrouver.</string>
 
     <!-- Le service global n'est pas prêt : titre, et ce que l'utilisateur doit faire pour modifier son profil -->
     <string name="error_service_missing_title">Erreur Service manquant</string>

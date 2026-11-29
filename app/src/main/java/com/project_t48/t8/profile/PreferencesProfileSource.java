@@ -1,5 +1,6 @@
 package com.project_t48.t8.profile;
 
+import com.project_t48.t8.client.AppAccount;
 import android.content.Context;
 
 import androidx.annotation.NonNull;
@@ -63,7 +64,7 @@ public final class PreferencesProfileSource implements ProfileSource {
     @NonNull
     @Override
     public ProfileCircle readCircle() {
-        return new ProfileCircle(readRules(), fonctionUserPreferences.getPoints());
+        return new ProfileCircle(readRules(), (float) AppAccount.state().points());
     }
 
     @Nullable

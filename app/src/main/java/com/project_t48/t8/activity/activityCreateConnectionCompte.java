@@ -11,6 +11,7 @@ import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterViewPagerConnectionCreationCompte;
+import com.project_t48.t8.client.AppStoreFormat;
 import com.project_t48.t8.client.sessionExpiry;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionButtonTextAnimator;
@@ -66,6 +67,11 @@ public class activityCreateConnectionCompte extends activityBase
         if (savedInstanceState == null && getIntent().getBooleanExtra(sessionExpiry.EXTRA_SESSION_EXPIRED, false)) {
             showDialog(new fonctionT8Dialog(this).popupInfo(R.string.session_expired_title,
                     R.string.session_expired_message, false));
+        }
+        // arrivée ici parce que cette version range autrement les données du compte (M4, phase 8 de T8-VERS-T7)
+        if (savedInstanceState == null && getIntent().getBooleanExtra(AppStoreFormat.EXTRA_FORMAT_CHANGED, false)) {
+            showDialog(new fonctionT8Dialog(this).popupInfo(R.string.store_format_changed_title,
+                    R.string.store_format_changed_message, false));
         }
 
         // les onglets disent déjà où l'on est : les pastilles qui doublaient leur rôle sont retirées,

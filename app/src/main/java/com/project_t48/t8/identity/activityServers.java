@@ -1,5 +1,6 @@
 package com.project_t48.t8.identity;
 
+import com.project_t48.t8.client.AppAccount;
 import com.projectt48.T7.temple.ShrineRules;
 import android.content.Context;
 import android.content.Intent;
@@ -248,7 +249,7 @@ public class activityServers extends activityBase {
         final String mainName = InstanceProfiles.name(mainAddress);
         final String title = getString(R.string.instances_master, mainName.isEmpty() ? here : mainName + " (" + here + ")");
         row.addView(InstanceIdentityView.of(this, mainAddress, title));
-        final StringBuilder text = new StringBuilder(PointsText.format(getResources(), fonctionUserPreferences.getPoints()));
+        final StringBuilder text = new StringBuilder(PointsText.format(getResources(), (float) AppAccount.state().points()));
         // the public address its administration set, when the address typed is another way to reach it
         final MainOrigin.Read origin = MainOrigin.known();
         if (MainOrigin.differs(origin, fonctionUserPreferences.getBaseUrl())) {

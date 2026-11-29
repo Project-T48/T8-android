@@ -1,5 +1,6 @@
 package com.project_t48.t8.shell;
 
+import com.project_t48.t8.client.AppAccount;
 import android.graphics.Color;
 import android.view.View;
 import android.widget.TextView;
@@ -52,7 +53,7 @@ public final class UserHeader {
      * Relit le solde de points.
      */
     public void refreshPoints() {
-        points.setText(PointsText.format(points.getResources(), fonctionUserPreferences.getPoints()));
+        points.setText(PointsText.format(points.getResources(), (float) AppAccount.state().points()));
     }
 
     /**

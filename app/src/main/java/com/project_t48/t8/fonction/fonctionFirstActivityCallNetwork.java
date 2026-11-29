@@ -13,6 +13,7 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.activity.activityCreateConnectionCompte;
 import com.project_t48.t8.client.AppAccount;
+import com.project_t48.t8.client.AppStoreFormat;
 import com.project_t48.t8.client.LogcatJournal;
 import com.project_t48.t8.client.sessionExpiry;
 import com.project_t48.t8.client.sessionStorageAndroid;
@@ -25,7 +26,6 @@ import com.project_t48.t8.service.serviceStartWebSocket;
 import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.enums.enumGroupContent;
 import com.projectt48.T6.enums.enumRefModuleVersion;
-import com.projectt48.T6.model.modelCircle;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelNew;
 import com.projectt48.T6.model.modelReportedUser;
@@ -48,7 +48,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>Depuis la phase 7 de HiF T8-VERS-T7.md, la séquence est celle de T7 ({@link Startup}) : elle lit, dans l'ordre,
  * ce que le serveur donne et rend un résultat (prêt, version trop ancienne, connexion, échec par étape). Cette classe
  * lui donne ce que seul T8 a — les préférences où tout se range, la session de chat, le démarrage des services — et
- * traduit le résultat en écrans : chargement, mise à jour, connexion ou fenêtre d'erreur.
+ * traduit le résultat en écrans : chargement, mise à jour, connexion ou fenêtre d'erreur. Depuis la phase 8, le format
+ * de ce que T7 garde est vérifié avant tout ({@link AppStoreFormat}) ; les cercles et les points se rangent dans T7.
  */
 public class fonctionFirstActivityCallNetwork {
 
@@ -77,6 +78,11 @@ public class fonctionFirstActivityCallNetwork {
      */
     public void callNetwork() {
         t8Call.run(() -> {
+            // the format of what T7 keeps (M4, phase 8), before anything reads it: a change logs the account out
+            if (AppStoreFormat.resetIfChanged(activity)) {
+                connectionScreen(AppStoreFormat.EXTRA_FORMAT_CHANGED);
+                return;
+            }
             final Startup startup = Startup.create(new Host(), AppAccount.state(), new LogcatJournal());
             show(startup.run(t8Client.get(T8Context.getAppContext())));
         });
@@ -92,7 +98,7 @@ public class fonctionFirstActivityCallNetwork {
             // une application dépassée n'a pas à charger le reste : le serveur refuserait ses appels
             case OBSOLETE -> display(T8Context.getAppContext().getString(R.string.old_version),
                     T8Context.getAppContext().getString(R.string.app_new_version));
-            case LOGIN -> connectionScreen(result.sessionLost());
+            case LOGIN -> connectionScreen(result.sessionLost() ? sessionExpiry.EXTRA_SESSION_EXPIRED : null);
             case FAILED -> fail(result.failures());
         }
     }
@@ -142,8 +148,7 @@ public class fonctionFirstActivityCallNetwork {
         }
 
         @Override
-        public void circles(@NonNull List<modelCircle> circles, int version) {
-            fonctionUserPreferences.setCircleAll(new ArrayList<>(circles));
+        public void circlesVersion(int version) {
             final modelActualVersionModule actual = fonctionUserPreferences.getActualVersionModule();
             actual.setVersionCircle(version);
             fonctionUserPreferences.setActualVersionModule(actual);
@@ -174,11 +179,6 @@ public class fonctionFirstActivityCallNetwork {
         @Override
         public void reported(@NonNull List<modelReportedUser> reported) {
             session.reports().replaceAll(new ArrayList<>(reported));
-        }
-
-        @Override
-        public void points(double points) {
-            fonctionUserPreferences.setPoints((float) points);
         }
 
         @Override
@@ -273,13 +273,16 @@ public class fonctionFirstActivityCallNetwork {
         activity.runOnUiThread(u::ending);
     }
 
-    /** @param sessionLost l'écran de connexion dit pourquoi on y revient */
-    private void connectionScreen(boolean sessionLost) {
+    /**
+     * @param why the extra that makes the login screen say why it opens (a lost session, a change of format), or
+     *            {@code null} when there is nothing to say
+     */
+    private void connectionScreen(@Nullable String why) {
         activity.runOnUiThread(() -> {
-            T8Context.getAppContext().startActivity(
-                    new Intent(T8Context.getAppContext(), activityCreateConnectionCompte.class)
-                            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            .putExtra(sessionExpiry.EXTRA_SESSION_EXPIRED, sessionLost));
+            final Intent login = new Intent(T8Context.getAppContext(), activityCreateConnectionCompte.class)
+                    .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (why != null) login.putExtra(why, true);
+            T8Context.getAppContext().startActivity(login);
             activity.finish();
         });
     }

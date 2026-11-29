@@ -1,5 +1,6 @@
 package com.project_t48.t8.profile;
 
+import com.project_t48.t8.client.AppAccount;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -190,7 +191,7 @@ public class PurchasesFragment extends Fragment {
      */
     private void complexContent() {
         if (views == null) return;
-        final modelCircleRights rights = fonctionUserPreferences.getCircleRights();
+        final modelCircleRights rights = AppAccount.state().rights();
         final boolean owned = rights != null && rights.complexContent();
         final double cost = rights == null ? -1 : rights.cost("complex_content");
         if (owned) {

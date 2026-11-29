@@ -1,5 +1,6 @@
 package com.project_t48.t8.settings;
 
+import com.project_t48.t8.client.AppAccount;
 import android.app.Activity;
 import android.os.Bundle;
 import android.text.InputType;
@@ -100,7 +101,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             share.setSummary(R.string.setting_share_city_disabled);
             return;
         }
-        final com.projectt48.T6.model.modelCircleRights rights = com.project_t48.t8.fonction.fonctionUserPreferences.getCircleRights();
+        final com.projectt48.T6.model.modelCircleRights rights = AppAccount.state().rights();
         if (rights == null || !rights.complexContent()) {
             share.setEnabled(false);
             share.setSummary(R.string.setting_share_city_complex);

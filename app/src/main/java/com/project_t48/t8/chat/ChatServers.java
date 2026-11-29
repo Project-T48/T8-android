@@ -1,5 +1,6 @@
 package com.project_t48.t8.chat;
 
+import com.project_t48.t8.client.AppAccount;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -156,7 +157,7 @@ public final class ChatServers {
         @Nullable
         @Override
         public com.projectt48.T6.model.modelCircleRights rights() {
-            return fonctionUserPreferences.getCircleRights();
+            return AppAccount.state().rights();
         }
 
         @Override

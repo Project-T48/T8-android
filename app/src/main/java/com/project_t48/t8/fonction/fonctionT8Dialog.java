@@ -1,6 +1,7 @@
 package com.project_t48.t8.fonction;
 
 
+import com.project_t48.t8.client.AppAccount;
 import com.projectt48.T7.account.PointCosts;
 import static com.projectt48.T6.enums.enumRefReport.user;
 
@@ -471,7 +472,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
                     info.getUserInfo().getName(), info.getUserInfo().getIdUser()));
         }
         // a report is a purchase (HiF APRES-TESTS.md §10): its cost for this account, when HiF gave it
-        final double reportCost = PointCosts.of(fonctionUserPreferences.getCircleRights(), PointCosts.report(nameOfModule));
+        final double reportCost = PointCosts.of(AppAccount.state().rights(), PointCosts.report(nameOfModule));
         if (reportCost >= 0) {
             warningReport.setText(context.getString(R.string.report_dialog_warning_cost,
                     PointsText.number(context.getResources(), reportCost)));

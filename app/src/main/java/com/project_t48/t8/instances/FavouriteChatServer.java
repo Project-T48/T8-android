@@ -1,5 +1,6 @@
 package com.project_t48.t8.instances;
 
+import com.project_t48.t8.client.AppAccount;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -86,7 +87,7 @@ final class FavouriteChatServer implements ChatServer {
     @Override
     public com.projectt48.T6.model.modelCircleRights rights() {
         final com.projectt48.T6.model.modelCircleRights own = InstanceSessions.rights(server);
-        return own != null ? own : com.project_t48.t8.fonction.fonctionUserPreferences.getCircleRights();
+        return own != null ? own : AppAccount.state().rights();
     }
 
     @Override

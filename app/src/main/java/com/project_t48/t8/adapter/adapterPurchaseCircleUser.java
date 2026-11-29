@@ -1,5 +1,6 @@
 package com.project_t48.t8.adapter;
 
+import com.project_t48.t8.client.AppAccount;
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -61,7 +62,7 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
     private final OnItemTap onItemTap;
     /** Les cercles reçus au démarrage, lus une fois plutôt qu'à chaque ligne. */
     @NonNull
-    private final List<modelCircle> known = fonctionUserPreferences.getCircleAll();
+    private final List<modelCircle> known = AppAccount.state().circles();
 
     public adapterPurchaseCircleUser(@NonNull Context context, @Nullable List<modelCirclePurchase> circles,
                                      @Nullable modelItemWallet wallet, @NonNull OnItemTap onItemTap) {
@@ -94,8 +95,7 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
     /** Les points du compte : ceux du porte-monnaie s'il est connu, plus frais que ceux gardés au démarrage. */
     private double points() {
         if (wallet != null) return wallet.points();
-        final Float kept = fonctionUserPreferences.getPoints();
-        return kept != null ? kept : 0;
+        return AppAccount.state().points();
     }
 
     @NonNull

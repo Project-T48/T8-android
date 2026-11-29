@@ -1,5 +1,6 @@
 package com.project_t48.t8.instances;
 
+import com.project_t48.t8.client.AppAccount;
 import com.projectt48.T7.temple.ShrineRules;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -274,7 +275,7 @@ public final class AppInstances {
 
     /** How many instances the account's circle lets T8 follow in real time; 0 when unknown. */
     public static int allowed() {
-        final modelCircleRights rights = fonctionUserPreferences.getCircleRights();
+        final modelCircleRights rights = AppAccount.state().rights();
         return rights == null ? 0 : Math.max(0, rights.liveConnections());
     }
 

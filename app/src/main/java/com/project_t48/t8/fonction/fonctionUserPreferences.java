@@ -697,31 +697,6 @@ public class fonctionUserPreferences {
     }
 
     @NonNull
-    public static Float getPoints() {
-        Float points = (Float) readObjectFromModel(enumRefKeyCommon.pointsUserCurrent, new TypeToken<Float>() {
-        }.getType());
-        if (points == null) points = 0F;
-        return points;
-    }
-
-    public static void setPoints(Float points) {
-        writeObjectFormatJSON(enumRefKeyCommon.pointsUserCurrent, points, true);
-    }
-
-    /**
-     * Les droits de cercle du compte, tels que HiF les a calculés ; {@code null} tant qu'il ne les a pas rendus.
-     */
-    @androidx.annotation.Nullable
-    public static modelCircleRights getCircleRights() {
-        return (modelCircleRights) readObjectFromModel(enumRefKeyCommon.circleRights, new TypeToken<modelCircleRights>() {
-        }.getType());
-    }
-
-    public static void setCircleRights(@NonNull modelCircleRights rights) {
-        writeObjectFormatJSON(enumRefKeyCommon.circleRights, rights, true);
-    }
-
-    @NonNull
     public static ArrayList<modelNew> getNews() {
         ArrayList<modelNew> modelNews = (ArrayList<modelNew>) readObjectFromModel(enumRefKeyCommon.news, new TypeToken<ArrayList<modelNew>>() {
         }.getType());
@@ -849,18 +824,6 @@ public class fonctionUserPreferences {
         if (groups == null) groups = new ArrayList<modelGroup>();
         return groups;
     }
-    @NonNull
-    public static ArrayList<modelCircle> getCircleAll() {
-        ArrayList<modelCircle> modelCircles = (ArrayList<modelCircle>) readObjectFromModel(enumRefKeyCommon.Circle, new TypeToken<ArrayList<modelCircle>>() {
-        }.getType());
-        if (modelCircles == null) modelCircles = new ArrayList<>();
-        return modelCircles;
-    }
-
-    public static void setCircleAll(ArrayList<modelCircle> circles) {
-        writeObjectFormatJSON(enumRefKeyCommon.Circle, circles, true);
-    }
-
     public static void setPrivateKey(modelKeyPrivateUser modelPrivateKey) {
         writeObjectFormatJSON(enumRefKeyCommon.wsPrivate, modelPrivateKey, true);
     }

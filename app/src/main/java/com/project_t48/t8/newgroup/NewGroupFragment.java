@@ -1,5 +1,6 @@
 package com.project_t48.t8.newgroup;
 
+import com.project_t48.t8.client.AppAccount;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
@@ -181,7 +182,7 @@ public class NewGroupFragment extends Fragment {
         GroupTypeSpinner.install(views.spinnerStatus, type -> value_spinner = type);
         // the city of the creation: offered to whoever holds « contenus complexes » where the HiF offers the map
         // only on the main server: T8 knows whether its map is offered; another instance's is not read here
-        final com.projectt48.T6.model.modelCircleRights rights = fonctionUserPreferences.getCircleRights();
+        final com.projectt48.T6.model.modelCircleRights rights = AppAccount.state().rights();
         final boolean cityOffered = onMain() && rights != null && rights.complexContent()
                 && com.project_t48.t8.fonction.InstanceContents.mapOffered(requireContext());
         views.shareCity.setVisibility(cityOffered ? View.VISIBLE : View.GONE);

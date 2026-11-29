@@ -1,5 +1,6 @@
 package com.project_t48.t8.activity;
 
+import com.project_t48.t8.client.AppAccount;
 import android.app.ActivityOptions;
 import android.content.Intent;
 import android.os.Bundle;
@@ -173,9 +174,9 @@ public class activityFirst extends activityBase implements fonctionFirstActivity
             return;
         }
 
-        final ArrayList<modelCircle> circles = fonctionUserPreferences.getCircleAll();
+        final ArrayList<modelCircle> circles = new ArrayList<>(AppAccount.state().circles());
         // le cercle tenu vient de HiF (fonctionCompilCircleRule) : seul le catalogue manquant demande une relecture
-        if (circles == null || circles.isEmpty()) {
+        if (circles.isEmpty()) {
             reloadCircles();
             return;
         }

@@ -1,5 +1,6 @@
 package com.project_t48.t8.groupsearch;
 
+import com.project_t48.t8.client.AppAccount;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -105,7 +106,7 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
         go.setOnClickListener(view -> search());
         page.addView(go, SurveyViews.wide(this, 8));
         // the city criterion (HiF CARTE.md §3.2): the right « contenus complexes », the map offered by the HiF
-        final com.projectt48.T6.model.modelCircleRights rights = fonctionUserPreferences.getCircleRights();
+        final com.projectt48.T6.model.modelCircleRights rights = AppAccount.state().rights();
         if (rights != null && rights.complexContent() && com.project_t48.t8.fonction.InstanceContents.mapOffered(this)) {
             final Button byCity = SurveyViews.quietButton(this, R.string.search_city);
             byCity.setOnClickListener(view -> chooseCity());

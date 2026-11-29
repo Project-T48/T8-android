@@ -108,7 +108,9 @@ public class AccountDataTest {
                 // the identities the HiF gave on their cards: public, device data (T8 beta68)
                 enumRefKeyCommon.instanceProfiles,
                 // the old master an emergency replaced must outlive the logout that follows it (T8 beta75)
-                enumRefKeyCommon.identityFormer), kept);
+                enumRefKeyCommon.identityFormer,
+                // the number of the format T7 keeps its store in describes the installation (T8 beta116)
+                enumRefKeyCommon.storeFormat), kept);
     }
 
     @Test

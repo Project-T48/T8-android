@@ -1,5 +1,6 @@
 package com.project_t48.t8.identity;
 
+import com.project_t48.t8.client.AppAccount;
 import android.content.Context;
 
 import androidx.annotation.NonNull;
@@ -150,7 +151,7 @@ public final class AppMigration {
                 read = points.successful() ? points.value() : null;
             }
             final Double shown = read;
-            if (shown != null) fonctionUserPreferences.setPoints(shown.floatValue());
+            if (shown != null) AppAccount.state().points(shown.doubleValue());
             T8Context.getHandler().post(() -> answer.accept(shown));
         });
     }

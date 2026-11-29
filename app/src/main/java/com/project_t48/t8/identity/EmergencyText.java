@@ -5,6 +5,9 @@ import androidx.annotation.Nullable;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.StringSource;
+import com.projectt48.T7.identity.ExodusFlow;
+import com.projectt48.T7.identity.EmergencyExodusFlow;
+import com.projectt48.T7.identity.RuinFlow;
 
 /** The sentences of the emergency screen: what each step on the old master does, and why a step failed. */
 public final class EmergencyText {
@@ -13,7 +16,7 @@ public final class EmergencyText {
     }
 
     @NonNull
-    public static String step(@NonNull StringSource texts, @NonNull FormerFlow.Step step) {
+    public static String step(@NonNull StringSource texts, @NonNull RuinFlow.Step step) {
         return switch (step) {
             case LOGIN -> texts.string(R.string.former_step_login);
             case STATE -> texts.string(R.string.former_step_state);
@@ -29,21 +32,21 @@ public final class EmergencyText {
     public static String emergency(@NonNull StringSource texts, @Nullable String reason) {
         if (reason == null) return texts.string(R.string.emergency_refused_other, "?");
         return switch (reason) {
-            case EmergencyFlow.NO_KEPT -> texts.string(R.string.emergency_refused_no_kept);
+            case EmergencyExodusFlow.NO_KEPT -> texts.string(R.string.emergency_refused_no_kept);
             case "noDevice" -> texts.string(R.string.emergency_refused_no_device);
             case "email" -> texts.string(R.string.emergency_missing_email);
             case "name" -> texts.string(R.string.emergency_refused_name);
             case "selfMaster" -> texts.string(R.string.emergency_refused_self);
             // the new password the new server refuses, as at step 4 of a change of server
-            default -> MigrationText.refusal(texts, MigrationFlow.Step.RECEIPT, reason);
+            default -> MigrationText.refusal(texts, ExodusFlow.Step.RECEIPT, reason);
         };
     }
 
     /** Why a step on the old master failed. */
     @NonNull
-    public static String former(@NonNull StringSource texts, @NonNull FormerFlow.Step step, @Nullable String reason) {
+    public static String former(@NonNull StringSource texts, @NonNull RuinFlow.Step step, @Nullable String reason) {
         if (reason == null) return texts.string(R.string.emergency_refused_other, "?");
-        if (step == FormerFlow.Step.LOGIN) {
+        if (step == RuinFlow.Step.LOGIN) {
             switch (reason) {
                 case "invalid":
                     return texts.string(R.string.login_error_invalid);
@@ -72,14 +75,14 @@ public final class EmergencyText {
             }
         }
         return switch (reason) {
-            case FormerFlow.SECONDARY -> texts.string(R.string.former_refused_secondary);
+            case RuinFlow.SECONDARY -> texts.string(R.string.former_refused_secondary);
             case "unknown" -> texts.string(R.string.former_refused_unknown);
             case "notReplaced" -> texts.string(R.string.former_refused_not_replaced);
             case "notFrozen" -> texts.string(R.string.former_refused_not_frozen);
             case "returnClosed" -> texts.string(R.string.former_refused_return_closed);
             case "noEmergency" -> texts.string(R.string.former_refused_no_emergency);
             // the password and the code typed are the old master's, as at step 3 of a change of server
-            default -> MigrationText.refusal(texts, MigrationFlow.Step.EXPORT, reason);
+            default -> MigrationText.refusal(texts, ExodusFlow.Step.EXPORT, reason);
         };
     }
 }

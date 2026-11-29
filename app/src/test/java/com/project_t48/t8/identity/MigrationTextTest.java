@@ -8,6 +8,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import com.projectt48.T7.identity.ExodusFlow;
 
 /** The sentences of the change-of-server screen, read from {@code strings.xml} ({@link TestStrings}). */
 public class MigrationTextTest {
@@ -22,42 +23,42 @@ public class MigrationTextTest {
     @Test
     public void aRefusedPasswordIsTheCurrentOneAtStepThreeAndTheNewOneAtStepFour() {
         assertEquals("Mot de passe incorrect pour ce serveur.",
-                MigrationText.refusal(texts, MigrationFlow.Step.EXPORT, "password"));
-        assertTrue(MigrationText.refusal(texts, MigrationFlow.Step.RECEIPT, "password").startsWith("Le nouveau serveur refuse"));
+                MigrationText.refusal(texts, ExodusFlow.Step.EXPORT, "password"));
+        assertTrue(MigrationText.refusal(texts, ExodusFlow.Step.RECEIPT, "password").startsWith("Le nouveau serveur refuse"));
     }
 
     @Test
     public void anotherMajorVersionIsSaidInWordsOnBothServers() {
-        final String text = MigrationText.refusal(texts, MigrationFlow.Step.EXPORT, "incompatible");
+        final String text = MigrationText.refusal(texts, ExodusFlow.Step.EXPORT, "incompatible");
         assertTrue(text, text.contains("version majeure"));
-        assertEquals(text, MigrationText.refusal(texts, MigrationFlow.Step.RECEIPT,
+        assertEquals(text, MigrationText.refusal(texts, ExodusFlow.Step.RECEIPT,
                 com.projectt48.T7.api.identity.DOCUMENT_REFUSED + "INCOMPATIBLE"));
     }
 
     @Test
     public void anArrivalNoLongerAwaitedSaysTheChangeMayHaveSucceeded() {
-        assertTrue(MigrationText.refusal(texts, MigrationFlow.Step.COMPLETE, "none").contains("déjà abouti"));
-        assertTrue(MigrationText.refusal(texts, MigrationFlow.Step.MOVE, "none").contains("recommencez"));
+        assertTrue(MigrationText.refusal(texts, ExodusFlow.Step.COMPLETE, "none").contains("déjà abouti"));
+        assertTrue(MigrationText.refusal(texts, ExodusFlow.Step.MOVE, "none").contains("recommencez"));
     }
 
     @Test
     public void aRefusedDocumentGivesItsStableReasonAndAnUnknownReasonIsShown() {
         assertEquals("Un document du changement a été refusé (EXPIRED) : recommencez.",
-                MigrationText.refusal(texts, MigrationFlow.Step.TOKEN, "documentRefused:EXPIRED"));
+                MigrationText.refusal(texts, ExodusFlow.Step.TOKEN, "documentRefused:EXPIRED"));
         assertEquals("Le changement de serveur a échoué (http-500).",
-                MigrationText.refusal(texts, MigrationFlow.Step.TOKEN, "http-500"));
+                MigrationText.refusal(texts, ExodusFlow.Step.TOKEN, "http-500"));
     }
 
     @Test
     public void theStepsAreNumbered() {
-        assertTrue(MigrationText.step(texts, MigrationFlow.Step.IDENTITY).startsWith("1/6"));
-        assertTrue(MigrationText.step(texts, MigrationFlow.Step.COMPLETE).startsWith("6/6"));
+        assertTrue(MigrationText.step(texts, ExodusFlow.Step.IDENTITY).startsWith("1/6"));
+        assertTrue(MigrationText.step(texts, ExodusFlow.Step.COMPLETE).startsWith("6/6"));
     }
 
     @Test
     public void theServersRefusalsHaveTheirOwnSentences() {
-        assertTrue(MigrationText.refusal(texts, MigrationFlow.Step.TOKEN, "server_full").contains("n’accepte plus de comptes"));
-        assertTrue(MigrationText.refusal(texts, MigrationFlow.Step.RECEIPT, "emailTaken").contains("adresse e-mail"));
-        assertTrue(MigrationText.refusal(texts, MigrationFlow.Step.TOKEN, "selfMaster").contains("déjà ce serveur"));
+        assertTrue(MigrationText.refusal(texts, ExodusFlow.Step.TOKEN, "server_full").contains("n’accepte plus de comptes"));
+        assertTrue(MigrationText.refusal(texts, ExodusFlow.Step.RECEIPT, "emailTaken").contains("adresse e-mail"));
+        assertTrue(MigrationText.refusal(texts, ExodusFlow.Step.TOKEN, "selfMaster").contains("déjà ce serveur"));
     }
 }

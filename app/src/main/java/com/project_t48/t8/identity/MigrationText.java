@@ -6,6 +6,7 @@ import androidx.annotation.Nullable;
 import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.StringSource;
 import com.projectt48.T7.api.identity;
+import com.projectt48.T7.identity.ExodusFlow;
 
 /** The sentences of the change-of-server screen: what each step does, and why one failed. */
 public final class MigrationText {
@@ -14,7 +15,7 @@ public final class MigrationText {
     }
 
     @NonNull
-    public static String step(@NonNull StringSource texts, @NonNull MigrationFlow.Step step) {
+    public static String step(@NonNull StringSource texts, @NonNull ExodusFlow.Step step) {
         switch (step) {
             case IDENTITY:
                 return texts.string(R.string.migration_step_identity);
@@ -36,7 +37,7 @@ public final class MigrationText {
      * current one, at step 4 the new one.
      */
     @NonNull
-    public static String refusal(@NonNull StringSource texts, @NonNull MigrationFlow.Step step, @Nullable String reason) {
+    public static String refusal(@NonNull StringSource texts, @NonNull ExodusFlow.Step step, @Nullable String reason) {
         if (reason == null) return texts.string(R.string.migration_refused_other, "?");
         if (reason.startsWith(identity.DOCUMENT_REFUSED)) {
             final String why = reason.substring(identity.DOCUMENT_REFUSED.length());
@@ -56,7 +57,7 @@ public final class MigrationText {
             case "renewalRefused":
                 return texts.string(R.string.migration_refused_session);
             case "password":
-                return step == MigrationFlow.Step.EXPORT ? texts.string(R.string.migration_refused_password)
+                return step == ExodusFlow.Step.EXPORT ? texts.string(R.string.migration_refused_password)
                         : texts.string(R.string.migration_refused_new_password);
             case "self":
             case "selfMaster":
@@ -79,7 +80,7 @@ public final class MigrationText {
                 return texts.string(R.string.migration_refused_expired);
             case "none":
             case "code":
-                return step == MigrationFlow.Step.COMPLETE ? texts.string(R.string.migration_refused_not_awaited)
+                return step == ExodusFlow.Step.COMPLETE ? texts.string(R.string.migration_refused_not_awaited)
                         : texts.string(R.string.migration_refused_restart);
             case "identity":
                 return texts.string(R.string.migration_refused_identity);

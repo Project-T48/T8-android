@@ -4,7 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 
-import com.project_t48.t8.identity.EntryFlow;
+import com.projectt48.T7.identity.CrossingFlow;
 import com.projectt48.T7.api.origin;
 import com.projectt48.T7.records.identityEntry;
 import com.projectt48.T7.records.result;
@@ -138,7 +138,7 @@ public final class InstanceLink {
         if (card == null || !card.successful() || card.value() == null) return reason(card);
         final serverCard read = card.value();
         if (!origin.same(read.origin(), server)) return WRONG_SERVER;
-        if (!read.hasKey()) return EntryFlow.NO_KEY;
+        if (!read.hasKey()) return CrossingFlow.NO_KEY;
         if (!pinned.isEmpty() && !sameKey(pinned, read.fingerprint())) return KEY_CHANGED;
         final result<List<String>> bundle = master.ticket(read.origin(), read.major());
         if (bundle == null || !bundle.successful() || bundle.value() == null) return reason(bundle);

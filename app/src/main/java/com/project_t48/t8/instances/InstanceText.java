@@ -5,7 +5,7 @@ import androidx.annotation.Nullable;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.StringSource;
-import com.project_t48.t8.identity.EntryFlow;
+import com.projectt48.T7.identity.CrossingFlow;
 import com.project_t48.t8.identity.EntryText;
 
 /** The sentences of the instances view and of the favourites. Pure. */
@@ -21,7 +21,7 @@ public final class InstanceText {
         if (InstanceLink.KEY_CHANGED.equals(reason)) return texts.string(R.string.instance_view_key_changed);
         if (AppInstances.NOT_VISITED.equals(reason)) return texts.string(R.string.instance_view_not_visited);
         // the same refusals as a visit: the identity is entered there the same way
-        return EntryText.refusal(texts, EntryFlow.Step.ENTER, reason);
+        return EntryText.refusal(texts, CrossingFlow.Step.ENTER, reason);
     }
 
     /** « Connexions en temps réel : n sur X », or why there are none. */

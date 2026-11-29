@@ -8,7 +8,8 @@ import com.project_t48.t8.BuildConfig;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.identity.KnownInstance;
+import com.projectt48.T7.identity.NarthexVisit;
+import com.project_t48.t8.identity.AppMigration;
 import com.project_t48.t8.identity.MemorySession;
 import com.projectt48.T6.model.modelCircleRights;
 import com.projectt48.T7.api.clientT7;
@@ -103,7 +104,7 @@ public final class AppInstances {
         final String id = TempleKey.server(server);
         final Entry known = ENTRIES.get(id);
         if (known != null) return known;
-        final KnownInstance instance = visited(id);
+        final NarthexVisit instance = visited(id);
         if (instance == null) return null;
         return ENTRIES.computeIfAbsent(id, key -> build(instance));
     }
@@ -115,11 +116,9 @@ public final class AppInstances {
     }
 
     @Nullable
-    private static KnownInstance visited(@NonNull String id) {
-        final List<KnownInstance> instances = fonctionUserPreferences.getInstances();
-        if (instances == null) return null;
-        for (KnownInstance instance : instances) {
-            if (instance != null && instance.server() != null && TempleKey.server(instance.server()).equals(id)) {
+    private static NarthexVisit visited(@NonNull String id) {
+        for (NarthexVisit instance : AppMigration.narthexes().list()) {
+            if (TempleKey.server(instance.server()).equals(id)) {
                 return instance;
             }
         }
@@ -127,7 +126,7 @@ public final class AppInstances {
     }
 
     @NonNull
-    private static Entry build(@NonNull KnownInstance instance) {
+    private static Entry build(@NonNull NarthexVisit instance) {
         final MemorySession memory = new MemorySession();
         final String url = instance.server().endsWith("/") ? instance.server() : instance.server() + "/";
         // the stream of a favourite wakes the radio as little as it can (owner, 2026-11-17): a light ping (HiF
@@ -289,8 +288,7 @@ public final class AppInstances {
     @NonNull
     public static List<String> live() {
         final List<String> servers = new ArrayList<>();
-        final List<KnownInstance> instances = fonctionUserPreferences.getInstances();
-        if (instances != null) for (KnownInstance instance : instances) if (instance != null && instance.server() != null) servers.add(instance.server());
+        for (NarthexVisit instance : AppMigration.narthexes().list()) servers.add(instance.server());
         return Favourites.live(favourites(), servers, allowed());
     }
 

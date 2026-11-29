@@ -24,6 +24,8 @@ import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.settings.ServerAddress;
 import com.project_t48.t8.settings.ServerProblemText;
 import com.project_t48.t8.survey.SurveyViews;
+import com.projectt48.T7.identity.EmergencyExodusFlow;
+import com.projectt48.T7.identity.RuinFlow;
 
 /**
  * The main server no longer answers, or an emergency replaced it (HiF IDENTITY.md §5.7; owner, 2026-11-22): the
@@ -110,14 +112,14 @@ public class activityEmergency extends activityBase {
         formerSection.addView(formerPassword, SurveyViews.wide(this, 12));
         formerSection.addView(formerOtp, SurveyViews.wide(this, 8));
         formerButtons = SurveyViews.column(this);
-        formerButtons.addView(choice(R.string.former_return, FormerFlow.Choice.RETURN), SurveyViews.wide(this, 12));
-        formerFinal = choice(R.string.former_final, FormerFlow.Choice.FINAL);
+        formerButtons.addView(choice(R.string.former_return, RuinFlow.Choice.RETURN), SurveyViews.wide(this, 12));
+        formerFinal = choice(R.string.former_final, RuinFlow.Choice.FINAL);
         formerButtons.addView(formerFinal, SurveyViews.wide(this, 8));
         // the final copy goes to the new master through this phone's session: only from there
         formerFinalHelp = SurveyViews.text(this, getString(R.string.former_final_from_new));
         formerFinalHelp.setVisibility(View.GONE);
         formerButtons.addView(formerFinalHelp, SurveyViews.wide(this, 4));
-        formerButtons.addView(choice(R.string.former_delete, FormerFlow.Choice.DELETE), SurveyViews.wide(this, 8));
+        formerButtons.addView(choice(R.string.former_delete, RuinFlow.Choice.DELETE), SurveyViews.wide(this, 8));
         formerSection.addView(formerButtons, SurveyViews.wide(this, 4));
         formerStatus = SurveyViews.text(this, "");
         formerStatus.setVisibility(View.GONE);
@@ -168,8 +170,8 @@ public class activityEmergency extends activityBase {
     }
 
     @NonNull
-    private Button choice(int label, @NonNull FormerFlow.Choice choice) {
-        final Button button = choice == FormerFlow.Choice.DELETE ? SurveyViews.quietButton(this, label) : SurveyViews.button(this, label);
+    private Button choice(int label, @NonNull RuinFlow.Choice choice) {
+        final Button button = choice == RuinFlow.Choice.DELETE ? SurveyViews.quietButton(this, label) : SurveyViews.button(this, label);
         button.setOnClickListener(view -> confirmFormer(choice));
         return button;
     }
@@ -205,15 +207,15 @@ public class activityEmergency extends activityBase {
         emergencyForm.setVisibility(View.GONE);
         final String typedName = name.getText().toString().strip();
         AppMigration.emergency(server, email.getText().toString().strip(), chosen, typedName.isEmpty() ? null : typedName,
-                new EmergencyFlow.Progress() {
+                new EmergencyExodusFlow.Progress() {
                     @Override
-                    public void step(@NonNull EmergencyFlow.Step step) {
-                        showEmergency(getString(step == EmergencyFlow.Step.OFFER ? R.string.emergency_step_offer
+                    public void step(@NonNull EmergencyExodusFlow.Step step) {
+                        showEmergency(getString(step == EmergencyExodusFlow.Step.OFFER ? R.string.emergency_step_offer
                                 : R.string.emergency_step_emergency));
                     }
 
                     @Override
-                    public void failed(@NonNull EmergencyFlow.Step step, @Nullable String reason) {
+                    public void failed(@NonNull EmergencyExodusFlow.Step step, @Nullable String reason) {
                         running = false;
                         if (gone()) return;
                         emergencyForm.setVisibility(View.VISIBLE);
@@ -235,7 +237,7 @@ public class activityEmergency extends activityBase {
 
     // ------------------------------------------------------------------ the old master
 
-    private void confirmFormer(@NonNull FormerFlow.Choice choice) {
+    private void confirmFormer(@NonNull RuinFlow.Choice choice) {
         final ServerAddress.Result target = ServerAddress.check(formerAddress.getText().toString());
         if (!target.valid()) {
             showFormer(getString(ServerProblemText.of(target.problem())));
@@ -263,7 +265,7 @@ public class activityEmergency extends activityBase {
      * Signs in on the old master by T10-rest (its second factor, browser step and orders on this screen, owner
      * 2026-11-22), then runs the choice in that session.
      */
-    private void runFormer(@NonNull String former, @NonNull FormerFlow.Choice choice) {
+    private void runFormer(@NonNull String former, @NonNull RuinFlow.Choice choice) {
         running = true;
         formerButtons.setVisibility(View.GONE);
         final String email = formerEmail.getText().toString().strip();
@@ -276,7 +278,7 @@ public class activityEmergency extends activityBase {
             choose(session, choice, email, password, otp);
             return;
         }
-        showFormer(EmergencyText.step(StringSource.of(getResources()), FormerFlow.Step.LOGIN));
+        showFormer(EmergencyText.step(StringSource.of(getResources()), RuinFlow.Step.LOGIN));
         if (formerLogin != null) formerLogin.stop();
         formerLogin = new com.project_t48.t8.fragment.RestLoginFlow(this, session.rest(),
                 new com.project_t48.t8.fragment.RestLoginFlow.Listener() {
@@ -299,22 +301,22 @@ public class activityEmergency extends activityBase {
                         running = false;
                         if (gone()) return;
                         formerButtons.setVisibility(View.VISIBLE);
-                        showFormer(EmergencyText.former(StringSource.of(getResources()), FormerFlow.Step.LOGIN, reason));
+                        showFormer(EmergencyText.former(StringSource.of(getResources()), RuinFlow.Step.LOGIN, reason));
                     }
                 });
         formerLogin.start(email, password);
     }
 
-    private void choose(@NonNull AppMigration.OldMasterSession session, @NonNull FormerFlow.Choice choice,
+    private void choose(@NonNull AppMigration.OldMasterSession session, @NonNull RuinFlow.Choice choice,
                         @NonNull String email, @NonNull String password, @NonNull String otp) {
-        AppMigration.former(session, choice, email, password, otp.isEmpty() ? null : otp, new FormerFlow.Progress() {
+        AppMigration.former(session, choice, email, password, otp.isEmpty() ? null : otp, new RuinFlow.Progress() {
                     @Override
-                    public void step(@NonNull FormerFlow.Step step) {
+                    public void step(@NonNull RuinFlow.Step step) {
                         showFormer(EmergencyText.step(StringSource.of(getResources()), step));
                     }
 
                     @Override
-                    public void failed(@NonNull FormerFlow.Step step, @Nullable String reason) {
+                    public void failed(@NonNull RuinFlow.Step step, @Nullable String reason) {
                         running = false;
                         if (gone()) return;
                         formerButtons.setVisibility(View.VISIBLE);
@@ -322,7 +324,7 @@ public class activityEmergency extends activityBase {
                     }
 
                     @Override
-                    public void done(@NonNull FormerFlow.Choice choice, @NonNull String server) {
+                    public void done(@NonNull RuinFlow.Choice choice, @NonNull String server) {
                         running = false;
                         if (gone()) return;
                         final String host = ServerAddress.authority(server);
@@ -331,7 +333,7 @@ public class activityEmergency extends activityBase {
                             case FINAL -> getString(R.string.former_done_final, host);
                             case DELETE -> getString(R.string.former_done_delete, host);
                         });
-                        if (choice == FormerFlow.Choice.RETURN) {
+                        if (choice == RuinFlow.Choice.RETURN) {
                             arrived = true;
                             login.setVisibility(View.VISIBLE);
                         }

@@ -42,13 +42,16 @@ import com.project_t48.t8.survey.SurveyViews;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.projectt48.T7.identity.ExodusFlow;
+import com.projectt48.T7.identity.CrossingFlow;
+import com.projectt48.T7.identity.NarthexVisit;
 
 /**
  * « Serveurs » (owner, 2026-11-22): the main server and every instance visited, in one screen; touching a server
  * gives its actions ({@link ServerActions}): open its content, read its points again, put it in or out of the
  * favourites, create a group or the account's ephemeral group on it, make it the main server (the move of IDENTITY.md
  * §5.4, the form filled with its address), take it out of the list. Below, « Entrer sur un autre serveur »
- * ({@link EntryFlow}, a visit that adds a server) and the move to an address not visited. Built in code, apart from
+ * ({@link CrossingFlow}, a visit that adds a server) and the move to an address not visited. Built in code, apart from
  * the flows: the screens change with the new design, the flows do not.
  */
 public class activityServers extends activityBase {
@@ -76,7 +79,7 @@ public class activityServers extends activityBase {
     private LinearLayout serverRows;
     /** Why the last visit of a server failed, shown under its row until the next one. */
     private final Map<String, String> instanceProblems = new HashMap<>();
-    private List<KnownInstance> instances = List.of();
+    private List<NarthexVisit> instances = List.of();
     /** The favourites chosen, those that get their stream now, and how many the circle allows. */
     private List<String> favourites = List.of();
     private List<String> liveServers = List.of();
@@ -214,7 +217,7 @@ public class activityServers extends activityBase {
 
     // ------------------------------------------------------------------ the servers
 
-    private void showInstances(@NonNull List<KnownInstance> known) {
+    private void showInstances(@NonNull List<NarthexVisit> known) {
         instances = known;
         showServers();
     }
@@ -231,7 +234,7 @@ public class activityServers extends activityBase {
             serverRows.addView(SurveyViews.text(this, InstanceText.allowance(StringSource.of(getResources()),
                     favourites.size(), allowedLive)), SurveyViews.wide(this, 8));
         }
-        for (KnownInstance instance : instances) {
+        for (NarthexVisit instance : instances) {
             serverRows.addView(instanceRow(instance), SurveyViews.wide(this, 8));
         }
     }
@@ -261,7 +264,7 @@ public class activityServers extends activityBase {
     }
 
     @NonNull
-    private View instanceRow(@NonNull KnownInstance instance) {
+    private View instanceRow(@NonNull NarthexVisit instance) {
         final LinearLayout row = row();
         final String server = instance.server();
         final String name = InstanceProfiles.name(server);
@@ -441,20 +444,20 @@ public class activityServers extends activityBase {
 
     /** Visits one instance again: its points there are read anew. */
     private void refresh(@NonNull String server) {
-        AppMigration.enter(server, new EntryFlow.Progress() {
+        AppMigration.enter(server, new CrossingFlow.Progress() {
             @Override
-            public void step(@NonNull EntryFlow.Step step) {
+            public void step(@NonNull CrossingFlow.Step step) {
             }
 
             @Override
-            public void failed(@NonNull EntryFlow.Step step, @Nullable String reason) {
+            public void failed(@NonNull CrossingFlow.Step step, @Nullable String reason) {
                 if (gone()) return;
                 instanceProblems.put(server, EntryText.refusal(StringSource.of(getResources()), step, reason));
                 showServers();
             }
 
             @Override
-            public void done(@NonNull EntryFlow.Visit visit) {
+            public void done(@NonNull CrossingFlow.Visit visit) {
                 if (gone()) return;
                 instanceProblems.remove(server);
                 AppMigration.instances(activityServers.this::showInstances);
@@ -465,7 +468,7 @@ public class activityServers extends activityBase {
     /** The points here, then each instance in turn: one server at a time, in order. */
     private void refreshAll() {
         AppMigration.masterPoints(points -> showServers());
-        for (KnownInstance instance : instances) refresh(instance.server());
+        for (NarthexVisit instance : instances) refresh(instance.server());
     }
 
     // ------------------------------------------------------------------ the visit to another server
@@ -482,22 +485,22 @@ public class activityServers extends activityBase {
             return;
         }
         entryStart.setEnabled(false);
-        AppMigration.enter(target.url(), new EntryFlow.Progress() {
+        AppMigration.enter(target.url(), new CrossingFlow.Progress() {
             @Override
-            public void step(@NonNull EntryFlow.Step step) {
+            public void step(@NonNull CrossingFlow.Step step) {
                 if (gone()) return;
                 showEntry(EntryText.step(StringSource.of(getResources()), step));
             }
 
             @Override
-            public void failed(@NonNull EntryFlow.Step step, @Nullable String reason) {
+            public void failed(@NonNull CrossingFlow.Step step, @Nullable String reason) {
                 if (gone()) return;
                 entryStart.setEnabled(true);
                 showEntry(EntryText.refusal(StringSource.of(getResources()), step, reason));
             }
 
             @Override
-            public void done(@NonNull EntryFlow.Visit visit) {
+            public void done(@NonNull CrossingFlow.Visit visit) {
                 if (gone()) return;
                 entryStart.setEnabled(true);
                 showEntry(EntryText.visit(StringSource.of(getResources()), visit));
@@ -567,20 +570,20 @@ public class activityServers extends activityBase {
     }
 
     @NonNull
-    private MigrationFlow.Progress progress() {
-        return new MigrationFlow.Progress() {
+    private ExodusFlow.Progress progress() {
+        return new ExodusFlow.Progress() {
             @Override
-            public void step(@NonNull MigrationFlow.Step step) {
+            public void step(@NonNull ExodusFlow.Step step) {
                 if (gone()) return;
                 show(MigrationText.step(StringSource.of(getResources()), step));
             }
 
             @Override
-            public void failed(@NonNull MigrationFlow.Step step, @Nullable String reason) {
+            public void failed(@NonNull ExodusFlow.Step step, @Nullable String reason) {
                 running = false;
                 if (gone()) return;
                 show(MigrationText.refusal(StringSource.of(getResources()), step, reason));
-                if (step == MigrationFlow.Step.COMPLETE) {
+                if (step == ExodusFlow.Step.COMPLETE) {
                     // the old server let the account go: only the last step is tried again, never the form
                     pendingMove = true;
                     retry.setVisibility(View.VISIBLE);

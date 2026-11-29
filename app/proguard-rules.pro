@@ -35,14 +35,14 @@
 -keep class com.project_t48.t8.enumClass.** { *; }
 # the points of the map travel in an intent as JSON (Gson)
 -keep class com.project_t48.t8.map.MapPoint { *; }
-# files kept on the device as JSON (Gson) outside the model package: the move left to finish, the offline
-# queue, the Alerts section and the instances visited (T8 beta55..60)
--keep class com.project_t48.t8.identity.PendingMove { *; }
--keep class com.project_t48.t8.identity.KnownInstance { *; }
 # the stored forms of T7 (HiF T8-VERS-T7.md, phase 2): Gson reads and writes them by their field names
 -keep class com.projectt48.T7.internal.chat.LimboFile { *; }
 -keep class com.projectt48.T7.internal.herald.HeraldFile { *; }
 -keep class com.projectt48.T7.internal.herald.HeraldEntry { *; }
+# the move left to finish, the Ark and the Narthexes visited (T7 1.3.6)
+-keep class com.projectt48.T7.internal.identity.ExodusFile { *; }
+-keep class com.projectt48.T7.internal.identity.ArkFile { *; }
+-keep class com.projectt48.T7.internal.identity.NarthexEntry { *; }
 
 # modèles et énumérations de T6, partagés avec le serveur
 -keep class com.projectt48.T6.** { *; }

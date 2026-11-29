@@ -1,6 +1,6 @@
 package com.project_t48.t8.instances;
 
-import com.project_t48.t8.identity.EntryFlow;
+import com.projectt48.T7.identity.CrossingFlow;
 import com.projectt48.T7.records.identityEntry;
 import com.projectt48.T7.records.result;
 import com.projectt48.T7.records.serverCard;
@@ -132,7 +132,7 @@ public class InstanceLinkTest {
     @Test
     public void aServerWithoutKeyTakesNoIdentity() {
         card = new serverCard("hif-b", "https://b.exemple.org", null, 2);
-        assertEquals(EntryFlow.NO_KEY, link("https://b.exemple.org", KEY).call(idUser -> result.success("x")).reason());
+        assertEquals(CrossingFlow.NO_KEY, link("https://b.exemple.org", KEY).call(idUser -> result.success("x")).reason());
     }
 
     @Test

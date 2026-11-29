@@ -1,6 +1,6 @@
 package com.project_t48.t8.instances;
 
-import com.project_t48.t8.identity.KnownInstance;
+import com.projectt48.T7.identity.NarthexVisit;
 import com.project_t48.t8.res.TestStrings;
 
 import org.junit.Test;
@@ -43,11 +43,11 @@ public class FavouritesTest {
 
     @Test
     public void theSelectGivesTheMainServerThenTheFavouritesThenTheOthers() {
-        final List<KnownInstance> visited = List.of(
-                new KnownInstance("https://b.exemple.org", "K", 1.0, "c1", 1),
-                new KnownInstance("https://c.exemple.org:8443", "K", null, null, 2),
-                new KnownInstance("https://d.exemple.org", "K", null, null, 3),
-                new KnownInstance("https://A.exemple.org/", "K", null, null, 4));
+        final List<NarthexVisit> visited = List.of(
+                new NarthexVisit("https://b.exemple.org", "K", 1.0, "c1", 1),
+                new NarthexVisit("https://c.exemple.org:8443", "K", null, null, 2),
+                new NarthexVisit("https://d.exemple.org", "K", null, null, 3),
+                new NarthexVisit("https://A.exemple.org/", "K", null, null, 4));
         final List<InstanceChoices.Choice> choices = InstanceChoices.of("https://a.exemple.org/", visited,
                 List.of("https://d.exemple.org", "https://c.exemple.org:8443"));
 

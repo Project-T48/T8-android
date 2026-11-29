@@ -25,7 +25,7 @@ import com.project_t48.t8.fonction.StringSource;
 import com.project_t48.t8.fonction.fonctionIdUtil;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.identity.AppMigration;
-import com.project_t48.t8.identity.KnownInstance;
+import com.projectt48.T7.identity.NarthexVisit;
 import com.project_t48.t8.survey.SurveyViews;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumTypeGroup;
@@ -154,7 +154,7 @@ public class activityInstanceContent extends activityBase implements InstanceStr
     }
 
     /** Fills the select, then shows the instance asked (or the first one). */
-    private void showChoices(@NonNull List<KnownInstance> known, @Nullable String asked) {
+    private void showChoices(@NonNull List<NarthexVisit> known, @Nullable String asked) {
         if (gone()) return;
         AppInstances.worker().execute(() -> {
             final List<String> live = AppInstances.live();

@@ -25,14 +25,27 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import com.projectt48.T7.chat.TempleKey;
+import com.projectt48.T7.identity.ExodusFlow;
+import com.projectt48.T7.identity.ExodusMove;
+import com.projectt48.T7.identity.CrossingFlow;
+import com.projectt48.T7.identity.EmergencyExodusFlow;
+import com.projectt48.T7.identity.RuinFlow;
+import com.projectt48.T7.identity.NarthexVisit;
+import com.projectt48.T7.identity.Ark;
+import com.projectt48.T7.identity.NarthexBook;
+import com.projectt48.T7.identity.DeviceKey;
+import com.projectt48.T7.identity.ArkKeeper;
+import com.projectt48.T7.host.Journal;
+import com.project_t48.t8.client.PreferencesStore;
+import com.project_t48.t8.client.LogcatJournal;
 
 /**
- * The application's {@link MigrationFlow}: the current server through this phone's session, the new server through a
+ * The application's {@link ExodusFlow}: the current server through this phone's session, the new server through a
  * client of its own (empty session in memory), the signed move in a device file, one thread of its own. When the new
  * server becomes the master, this phone leaves the old one (logout: it closed its sessions anyway) and the new
  * server becomes the one T8 calls (the self-hosted server setting).
  *
- * <p>Also the application's {@link EntryFlow} (a visit to a secondary). Every identity operation runs on the same
+ * <p>Also the application's {@link CrossingFlow} (a visit to a secondary). Every identity operation runs on the same
  * thread: one at a time, one server at a time, in order (owner, 2026-11-16).
  */
 public final class AppMigration {
@@ -43,12 +56,22 @@ public final class AppMigration {
         return thread;
     });
 
+    /** The journal of the identity flows of T7 (Logcat). */
+    private static final Journal JOURNAL = new LogcatJournal();
+
+    /** The Ark, in T8's file {@code identityKept} (encrypted, erased at logout). */
+    private static final ArkKeeper ARKS = ArkKeeper.create(PreferencesStore.get(), JOURNAL);
+
+    /** One entry per server: its public address written the canonical way, the id of a server (owner, 2026-11-17). */
+    private static final NarthexBook NARTHEXES = NarthexBook.create(PreferencesStore.get(), JOURNAL,
+            TempleKey::server);
+
     private AppMigration() {
     }
 
     /** Runs the migration to {@code server}; {@code progress} is called on the main thread. */
     public static void start(@NonNull String server, @NonNull String password, @Nullable String otp,
-                             @NonNull String newPassword, @NonNull MigrationFlow.Progress progress) {
+                             @NonNull String newPassword, @NonNull ExodusFlow.Progress progress) {
         WORKER.execute(() -> flow().run(server, password, otp, newPassword, onMain(progress)));
     }
 
@@ -56,23 +79,23 @@ public final class AppMigration {
      * Visits the secondary {@code server}; {@code progress} is called on the main thread. What the visit read is kept
      * in the list of instances first. Several visits asked at once run one after the other, in order.
      */
-    public static void enter(@NonNull String server, @NonNull EntryFlow.Progress progress) {
-        final EntryFlow.Progress shown = onMain(progress);
-        WORKER.execute(() -> new EntryFlow(new EntryMaster(), AppMigration::secondary, ServerAddress::authority)
-                .run(server, new EntryFlow.Progress() {
+    public static void enter(@NonNull String server, @NonNull CrossingFlow.Progress progress) {
+        final CrossingFlow.Progress shown = onMain(progress);
+        WORKER.execute(() -> CrossingFlow.create(new EntryMaster(), AppMigration::secondary, ServerAddress::authority)
+                .run(server, new CrossingFlow.Progress() {
                     @Override
-                    public void step(@NonNull EntryFlow.Step step) {
+                    public void step(@NonNull CrossingFlow.Step step) {
                         shown.step(step);
                     }
 
                     @Override
-                    public void failed(@NonNull EntryFlow.Step step, @Nullable String reason) {
+                    public void failed(@NonNull CrossingFlow.Step step, @Nullable String reason) {
                         shown.failed(step, reason);
                     }
 
                     @Override
-                    public void done(@NonNull EntryFlow.Visit visit) {
-                        book().record(KnownInstance.of(visit, System.currentTimeMillis()));
+                    public void done(@NonNull CrossingFlow.Visit visit) {
+                        narthexes().record(NarthexVisit.of(visit, System.currentTimeMillis()));
                         // the link to that instance is built anew from this visit (its key as just read)
                         com.project_t48.t8.instances.AppInstances.revisited(visit.server());
                         shown.done(visit);
@@ -81,9 +104,9 @@ public final class AppMigration {
     }
 
     /** The instances visited, read off the main thread, given on the main thread. */
-    public static void instances(@NonNull java.util.function.Consumer<List<KnownInstance>> answer) {
+    public static void instances(@NonNull java.util.function.Consumer<List<NarthexVisit>> answer) {
         WORKER.execute(() -> {
-            final List<KnownInstance> instances = book().list();
+            final List<NarthexVisit> instances = narthexes().list();
             T8Context.getHandler().post(() -> answer.accept(instances));
         });
     }
@@ -96,20 +119,20 @@ public final class AppMigration {
         if (points == null) return;
         WORKER.execute(() -> {
             final String id = TempleKey.server(server);
-            for (KnownInstance instance : book().list()) {
+            for (NarthexVisit instance : narthexes().list()) {
                 if (!TempleKey.server(instance.server()).equals(id)) continue;
-                book().record(new KnownInstance(instance.server(), instance.fingerprint(), points, instance.circle(),
-                        System.currentTimeMillis()));
+                narthexes().record(new NarthexVisit(instance.server(), instance.fingerprint(), points,
+                        instance.circle(), System.currentTimeMillis()));
                 return;
             }
         });
     }
 
     /** Forgets an instance of the list, then gives the list left. */
-    public static void forget(@NonNull String server, @NonNull java.util.function.Consumer<List<KnownInstance>> answer) {
+    public static void forget(@NonNull String server, @NonNull java.util.function.Consumer<List<NarthexVisit>> answer) {
         WORKER.execute(() -> {
-            book().remove(server);
-            final List<KnownInstance> instances = book().list();
+            narthexes().remove(server);
+            final List<NarthexVisit> instances = narthexes().list();
             T8Context.getHandler().post(() -> answer.accept(instances));
         });
     }
@@ -149,7 +172,7 @@ public final class AppMigration {
         final Context app = T8Context.getAppContext();
         try {
             final identity calls = t8Client.get(app).identity();
-            final com.projectt48.T7.part.meshDocument.key device = IdentityDevice.key();
+            final com.projectt48.T7.part.meshDocument.key device = deviceKey();
             final result<identityHeld> held = calls.held(device);
             if (!held.successful() || held.value() == null) {
                 if (identity.FROZEN.equals(held.reason())) {
@@ -165,7 +188,7 @@ public final class AppMigration {
                 return;
             }
             final String master = com.project_t48.t8.client.MainOrigin.address();
-            fonctionUserPreferences.setIdentityKept(new KeptIdentity(held.value(), master));
+            ARKS.keep(Ark.of(held.value(), master));
             final String origin = identity.cardOrigin(held.value().card());
             if (origin == null) return;
             final result<Boolean> registered = calls.registerDevice(held.value().id(), origin,
@@ -177,7 +200,7 @@ public final class AppMigration {
             // the card that lists this device, the one an emergency rests on
             final result<identityHeld> again = calls.held(device);
             if (again.successful() && again.value() != null) {
-                fonctionUserPreferences.setIdentityKept(new KeptIdentity(again.value(), master));
+                ARKS.keep(Ark.of(again.value(), master));
             }
         } catch (RuntimeException | LinkageError failure) {
             // a class of T7 that fails its initialisation (ExceptionInInitializerError, then NoClassDefFoundError) is
@@ -207,15 +230,15 @@ public final class AppMigration {
      * calls the new master, as after a change of server.
      */
     public static void emergency(@NonNull String server, @NonNull String email, @NonNull String password, @Nullable String name,
-                                 @NonNull EmergencyFlow.Progress progress) {
-        WORKER.execute(() -> emergencyFlow().run(server, email, password, name, new EmergencyFlow.Progress() {
+                                 @NonNull EmergencyExodusFlow.Progress progress) {
+        WORKER.execute(() -> emergencyFlow().run(server, email, password, name, new EmergencyExodusFlow.Progress() {
             @Override
-            public void step(@NonNull EmergencyFlow.Step step) {
+            public void step(@NonNull EmergencyExodusFlow.Step step) {
                 T8Context.getHandler().post(() -> progress.step(step));
             }
 
             @Override
-            public void failed(@NonNull EmergencyFlow.Step step, @Nullable String reason) {
+            public void failed(@NonNull EmergencyExodusFlow.Step step, @Nullable String reason) {
                 T8Context.getHandler().post(() -> progress.failed(step, reason));
             }
 
@@ -276,37 +299,37 @@ public final class AppMigration {
      * phone's server again (sign out first); after the final copy or the deletion it is forgotten. The session is
      * closed at the end, whatever happens.
      */
-    public static void former(@NonNull OldMasterSession session, @NonNull FormerFlow.Choice choice, @NonNull String email,
-                              @NonNull String password, @Nullable String otp, @NonNull FormerFlow.Progress progress) {
-        WORKER.execute(() -> new FormerFlow(new FormerFlow.Current() {
+    public static void former(@NonNull OldMasterSession session, @NonNull RuinFlow.Choice choice, @NonNull String email,
+                              @NonNull String password, @Nullable String otp, @NonNull RuinFlow.Progress progress) {
+        WORKER.execute(() -> RuinFlow.create(new RuinFlow.Current() {
             @Nullable
             @Override
-            public KeptIdentity kept() {
-                return fonctionUserPreferences.getIdentityKept();
+            public Ark kept() {
+                return ARKS.kept();
             }
 
             @Override
             public result<List<String>> takeCopy(List<String> copy) {
                 return t8Client.get(T8Context.getAppContext()).identity().takeCopy(copy);
             }
-        }, url -> oldMaster(session)).run(session.url(), choice, email, password, otp, new FormerFlow.Progress() {
+        }, url -> oldMaster(session)).run(session.url(), choice, email, password, otp, new RuinFlow.Progress() {
             @Override
-            public void step(@NonNull FormerFlow.Step step) {
+            public void step(@NonNull RuinFlow.Step step) {
                 T8Context.getHandler().post(() -> progress.step(step));
             }
 
             @Override
-            public void failed(@NonNull FormerFlow.Step step, @Nullable String reason) {
+            public void failed(@NonNull RuinFlow.Step step, @Nullable String reason) {
                 // nothing left to choose on a former master that is no more than a secondary: forgotten
-                if (FormerFlow.SECONDARY.equals(reason)) fonctionUserPreferences.setIdentityFormer(null);
+                if (RuinFlow.SECONDARY.equals(reason)) fonctionUserPreferences.setIdentityFormer(null);
                 T8Context.getHandler().post(() -> progress.failed(step, reason));
             }
 
             @Override
-            public void done(@NonNull FormerFlow.Choice choice, @NonNull String server) {
+            public void done(@NonNull RuinFlow.Choice choice, @NonNull String server) {
                 fonctionUserPreferences.setIdentityFormer(null);
                 T8Context.getHandler().post(() -> {
-                    if (choice == FormerFlow.Choice.RETURN) arrived(T8Context.getAppContext(), server);
+                    if (choice == RuinFlow.Choice.RETURN) arrived(T8Context.getAppContext(), server);
                     progress.done(choice, server);
                 });
             }
@@ -314,18 +337,18 @@ public final class AppMigration {
     }
 
     @NonNull
-    private static EmergencyFlow emergencyFlow() {
-        return new EmergencyFlow(new EmergencyFlow.Store() {
+    private static EmergencyExodusFlow emergencyFlow() {
+        return EmergencyExodusFlow.create(new EmergencyExodusFlow.Keeper() {
             @Nullable
             @Override
-            public KeptIdentity kept() {
-                return fonctionUserPreferences.getIdentityKept();
+            public Ark kept() {
+                return ARKS.kept();
             }
 
             @NonNull
             @Override
             public com.projectt48.T7.part.meshDocument.key device() {
-                return IdentityDevice.key();
+                return deviceKey();
             }
 
             @Override
@@ -336,7 +359,7 @@ public final class AppMigration {
             final clientT7 client = new clientT7(url, new MemorySession(), com.project_t48.t8.client.t8Client.network());
             client.obsolete().clientVersion(BuildConfig.VERSION_CODE);
             final identity calls = client.identity();
-            return new EmergencyFlow.NewServer() {
+            return new EmergencyExodusFlow.NewServer() {
                 @Override
                 public result<com.projectt48.T7.records.emergencyOffer> offer(List<String> kept) {
                     return calls.emergencyOffer(kept);
@@ -354,11 +377,11 @@ public final class AppMigration {
 
     /** The old master, through the session of the screen (in memory), closed at the end. */
     @NonNull
-    private static FormerFlow.Former oldMaster(@NonNull OldMasterSession session) {
+    private static RuinFlow.Former oldMaster(@NonNull OldMasterSession session) {
         final clientT7 client = session.client;
         final MemorySession memory = session.memory;
         final identity calls = client.identity();
-        return new FormerFlow.Former() {
+        return new RuinFlow.Former() {
             /** Opened by T10-rest on the screen: closed at T10, its renewal token with it. */
             private boolean byRest = false;
 
@@ -410,36 +433,32 @@ public final class AppMigration {
         };
     }
 
+    /** The Narthexes the account visited (blocks on the store: off the main thread). */
     @NonNull
-    private static InstanceBook book() {
-        return new InstanceBook(new InstanceBook.Store() {
-            @Nullable
-            @Override
-            public List<KnownInstance> load() {
-                return fonctionUserPreferences.getInstances();
-            }
+    public static NarthexBook narthexes() {
+        return NARTHEXES;
+    }
 
-            @Override
-            public void save(@NonNull List<KnownInstance> instances) {
-                fonctionUserPreferences.setInstances(instances);
-            }
-            // one entry per server: its public address written the canonical way, the id of a server (owner, 2026-11-17)
-        }, TempleKey::server);
+    /** The device key of this installation (T7 {@link DeviceKey}), made at the first call. */
+    @androidx.annotation.WorkerThread
+    @NonNull
+    private static com.projectt48.T7.part.meshDocument.key deviceKey() {
+        return DeviceKey.of(PreferencesStore.get(), JOURNAL);
     }
 
     /** Finishes a move kept from an earlier attempt, if any; {@code progress} is called on the main thread. */
-    public static void finishPending(@NonNull MigrationFlow.Progress progress) {
+    public static void finishPending(@NonNull ExodusFlow.Progress progress) {
         WORKER.execute(() -> {
-            final MigrationFlow flow = flow();
-            final PendingMove move = flow.pending();
+            final ExodusFlow flow = flow();
+            final ExodusMove move = flow.pending();
             if (move != null) flow.finish(move, onMain(progress));
         });
     }
 
     /** Reads the kept move off the main thread and gives it ({@code null} for none) on the main thread. */
-    public static void pending(@NonNull java.util.function.Consumer<PendingMove> answer) {
+    public static void pending(@NonNull java.util.function.Consumer<ExodusMove> answer) {
         WORKER.execute(() -> {
-            final PendingMove move = flow().pending();
+            final ExodusMove move = flow().pending();
             T8Context.getHandler().post(() -> answer.accept(move));
         });
     }
@@ -449,13 +468,13 @@ public final class AppMigration {
      * again. The old master closed its sessions: the phone may well be on the login screen by now.
      */
     public static void resumeAtStart() {
-        finishPending(new MigrationFlow.Progress() {
+        finishPending(new ExodusFlow.Progress() {
             @Override
-            public void step(@NonNull MigrationFlow.Step step) {
+            public void step(@NonNull ExodusFlow.Step step) {
             }
 
             @Override
-            public void failed(@NonNull MigrationFlow.Step step, @Nullable String reason) {
+            public void failed(@NonNull ExodusFlow.Step step, @Nullable String reason) {
             }
 
             @Override
@@ -465,37 +484,22 @@ public final class AppMigration {
     }
 
     @NonNull
-    private static MigrationFlow flow() {
-        return new MigrationFlow(new CurrentServer(), AppMigration::newServer, new MigrationFlow.MoveStore() {
-            @Nullable
-            @Override
-            public PendingMove pending() {
-                return fonctionUserPreferences.getIdentityMove();
-            }
-
-            @Override
-            public void keep(@NonNull PendingMove move) {
-                fonctionUserPreferences.setIdentityMove(move);
-            }
-
-            @Override
-            public void clear() {
-                fonctionUserPreferences.setIdentityMove(null);
-            }
-        });
+    private static ExodusFlow flow() {
+        // the signed move in T8's file identityMove, which survives the logout
+        return ExodusFlow.create(new CurrentServer(), AppMigration::newServer, PreferencesStore.get(), JOURNAL);
     }
 
     /** The progress on the main thread; reaching the new master moves this phone there first. */
     @NonNull
-    private static MigrationFlow.Progress onMain(@NonNull MigrationFlow.Progress progress) {
-        return new MigrationFlow.Progress() {
+    private static ExodusFlow.Progress onMain(@NonNull ExodusFlow.Progress progress) {
+        return new ExodusFlow.Progress() {
             @Override
-            public void step(@NonNull MigrationFlow.Step step) {
+            public void step(@NonNull ExodusFlow.Step step) {
                 T8Context.getHandler().post(() -> progress.step(step));
             }
 
             @Override
-            public void failed(@NonNull MigrationFlow.Step step, @Nullable String reason) {
+            public void failed(@NonNull ExodusFlow.Step step, @Nullable String reason) {
                 T8Context.getHandler().post(() -> progress.failed(step, reason));
             }
 
@@ -522,20 +526,20 @@ public final class AppMigration {
     }
 
     @NonNull
-    private static EntryFlow.Progress onMain(@NonNull EntryFlow.Progress progress) {
-        return new EntryFlow.Progress() {
+    private static CrossingFlow.Progress onMain(@NonNull CrossingFlow.Progress progress) {
+        return new CrossingFlow.Progress() {
             @Override
-            public void step(@NonNull EntryFlow.Step step) {
+            public void step(@NonNull CrossingFlow.Step step) {
                 T8Context.getHandler().post(() -> progress.step(step));
             }
 
             @Override
-            public void failed(@NonNull EntryFlow.Step step, @Nullable String reason) {
+            public void failed(@NonNull CrossingFlow.Step step, @Nullable String reason) {
                 T8Context.getHandler().post(() -> progress.failed(step, reason));
             }
 
             @Override
-            public void done(@NonNull EntryFlow.Visit visit) {
+            public void done(@NonNull CrossingFlow.Visit visit) {
                 T8Context.getHandler().post(() -> progress.done(visit));
             }
         };
@@ -546,11 +550,11 @@ public final class AppMigration {
      * this phone's session on its master is ever sent to it.
      */
     @NonNull
-    private static EntryFlow.Secondary secondary(@NonNull String url) {
+    private static CrossingFlow.Secondary secondary(@NonNull String url) {
         final MemorySession memory = new MemorySession();
         final clientT7 client = new clientT7(url, memory, com.project_t48.t8.client.t8Client.network());
         client.obsolete().clientVersion(BuildConfig.VERSION_CODE);
-        return new EntryFlow.Secondary() {
+        return new CrossingFlow.Secondary() {
             @Override
             public result<serverCard> card() {
                 final result<serverCard> card = client.server().card();
@@ -579,7 +583,7 @@ public final class AppMigration {
     }
 
     /** The account's master for a visit: this phone's session on the server it is on. */
-    private static final class EntryMaster implements EntryFlow.Master {
+    private static final class EntryMaster implements CrossingFlow.Master {
 
         private identity calls() {
             return t8Client.get(T8Context.getAppContext()).identity();
@@ -605,11 +609,11 @@ public final class AppMigration {
 
     /** The new server, without session; it still learns T8's version (a server with a minimum refuses without it). */
     @NonNull
-    private static MigrationFlow.NewServer newServer(@NonNull String url) {
+    private static ExodusFlow.NewServer newServer(@NonNull String url) {
         final clientT7 client = new clientT7(url, new MemorySession(), com.project_t48.t8.client.t8Client.network());
         client.obsolete().clientVersion(BuildConfig.VERSION_CODE);
         final identity calls = client.identity();
-        return new MigrationFlow.NewServer() {
+        return new ExodusFlow.NewServer() {
             @Override
             public result<List<String>> arrive(List<String> identityFile) {
                 return calls.arrive(identityFile);
@@ -628,7 +632,7 @@ public final class AppMigration {
     }
 
     /** The current master, through the shared client and this phone's session. */
-    private static final class CurrentServer implements MigrationFlow.OldMaster {
+    private static final class CurrentServer implements ExodusFlow.OldMaster {
 
         private identity calls() {
             return t8Client.get(T8Context.getAppContext()).identity();

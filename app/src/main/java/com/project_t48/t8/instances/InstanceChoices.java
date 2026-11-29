@@ -3,7 +3,7 @@ package com.project_t48.t8.instances;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.project_t48.t8.identity.KnownInstance;
+import com.projectt48.T7.identity.NarthexVisit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,14 +35,14 @@ public final class InstanceChoices {
      * @param live the favourites that have their WebSocket ({@link Favourites#live}), in the order chosen
      */
     @NonNull
-    public static List<Choice> of(@NonNull String mainAddress, @NonNull List<KnownInstance> instances,
+    public static List<Choice> of(@NonNull String mainAddress, @NonNull List<NarthexVisit> instances,
                                   @Nullable List<String> live) {
         final List<Choice> choices = new ArrayList<>();
         choices.add(new Choice(null, label(mainAddress), false));
         final String main = TempleKey.server(mainAddress);
         final List<Choice> favourites = new ArrayList<>();
         final List<Choice> others = new ArrayList<>();
-        for (KnownInstance instance : instances) {
+        for (NarthexVisit instance : instances) {
             final String server = TempleKey.server(instance.server());
             if (server.equals(main)) continue;
             final boolean favourite = Favourites.chosen(live, server);

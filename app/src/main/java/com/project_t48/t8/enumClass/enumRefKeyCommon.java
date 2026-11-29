@@ -122,7 +122,7 @@ public enum enumRefKeyCommon {
     alertInbox(Scope.SECRET),
     /**
      * Les instances que le compte a visitées et ce que la dernière visite y a lu (ses points là-bas ;
-     * {@code identity.InstanceBook}) : des données du compte, effacées à la déconnexion.
+     * {@code T7 identity.NarthexBook}) : des données du compte, effacées à la déconnexion.
      */
     instances(Scope.ACCOUNT),
     /**
@@ -131,9 +131,10 @@ public enum enumRefKeyCommon {
      */
     instanceFavourites(Scope.ACCOUNT),
     /**
-     * Le maillon signé par l'ancien serveur principal pendant un changement de serveur ({@code identity.PendingMove}),
-     * gardé jusqu'à ce que le nouveau l'accepte. L'ancien a fermé les sessions du compte : le maillon doit survivre à
-     * la déconnexion qui suit. C'est un document public de la chaîne de l'identité, pas un secret.
+     * Le maillon signé par l'ancien serveur principal pendant un changement de serveur
+     * ({@code T7 identity.ExodusMove}), gardé jusqu'à ce que le nouveau l'accepte. L'ancien a fermé les sessions du
+     * compte : le maillon doit survivre à la déconnexion qui suit. C'est un document public de la chaîne de l'identité,
+     * pas un secret.
      */
     identityMove(Scope.DEVICE),
     /**
@@ -152,18 +153,18 @@ public enum enumRefKeyCommon {
      */
     instanceProfiles(Scope.DEVICE),
     /**
-     * What the master gave of the identity at the last login by password ({@code identity.KeptIdentity}, HiF
+     * What the master gave of the identity at the last login by password ({@code T7 identity.Ark}, HiF
      * IDENTITY.md §5.7): the chain, the card and the copy of the account, for an emergency migration. Account data:
      * encrypted, erased at logout.
      */
     identityKept(Scope.SECRET),
     /**
-     * The seed of the device key this installation registers in the card ({@code identity.IdentityDevice}): it signs
+     * The seed of the device key this installation registers in the card ({@code T7 identity.DeviceKey}): it signs
      * the consent to an emergency migration. Secret, erased at logout.
      */
     identityDevice(Scope.SECRET),
     /**
-     * The old master an emergency replaced ({@code identity.FormerFlow}): its address, to offer the return, the final
+     * The old master an emergency replaced ({@code T7 identity.RuinFlow}): its address, to offer the return, the final
      * copy or the deletion when it answers again. Must outlive the logout that follows the emergency: device data.
      */
     identityFormer(Scope.DEVICE);

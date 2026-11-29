@@ -562,14 +562,6 @@ public class fonctionUserPreferences {
      */
     private static final Set<String> missingKeyLogged = ConcurrentHashMap.newKeySet();
 
-    /** The move kept during a change of server, {@code null} for none (identity.MigrationFlow). */
-    @androidx.annotation.Nullable
-    public static com.project_t48.t8.identity.PendingMove getIdentityMove() {
-        return (com.project_t48.t8.identity.PendingMove) readObjectFromModel(enumRefKeyCommon.identityMove,
-                new TypeToken<com.project_t48.t8.identity.PendingMove>() {
-                }.getType());
-    }
-
     /** What the card of the main server said; {@code null} before it was read. */
     @androidx.annotation.Nullable
     public static com.project_t48.t8.client.MainOrigin.Read getMainOrigin() {
@@ -582,30 +574,6 @@ public class fonctionUserPreferences {
         writeObjectFormatJSON(enumRefKeyCommon.mainOrigin, read, false);
     }
 
-    /** What the master gave of the identity at the last login by password; {@code null} without a file. */
-    @androidx.annotation.Nullable
-    public static com.project_t48.t8.identity.KeptIdentity getIdentityKept() {
-        return (com.project_t48.t8.identity.KeptIdentity) readObjectFromModel(enumRefKeyCommon.identityKept,
-                new TypeToken<com.project_t48.t8.identity.KeptIdentity>() {
-                }.getType());
-    }
-
-    /** Keeps it, encrypted, or forgets it ({@code null}). */
-    public static void setIdentityKept(@androidx.annotation.Nullable com.project_t48.t8.identity.KeptIdentity kept) {
-        writeObjectFormatJSON(enumRefKeyCommon.identityKept, kept, true);
-    }
-
-    /** The seed of the identity's device key, base64url; {@code null} without one. */
-    @androidx.annotation.Nullable
-    public static String getIdentityDevice() {
-        return (String) readObjectFromModel(enumRefKeyCommon.identityDevice, new TypeToken<String>() {
-        }.getType());
-    }
-
-    public static void setIdentityDevice(@androidx.annotation.Nullable String seed) {
-        writeObjectFormatJSON(enumRefKeyCommon.identityDevice, seed, true);
-    }
-
     /** The old master an emergency replaced, its address; {@code null} without one. */
     @androidx.annotation.Nullable
     public static String getIdentityFormer() {
@@ -615,11 +583,6 @@ public class fonctionUserPreferences {
 
     public static void setIdentityFormer(@androidx.annotation.Nullable String server) {
         writeObjectFormatJSON(enumRefKeyCommon.identityFormer, server, true);
-    }
-
-    /** Keeps the move, or forgets it ({@code null}: the file then reads as no move). */
-    public static void setIdentityMove(@androidx.annotation.Nullable com.project_t48.t8.identity.PendingMove move) {
-        writeObjectFormatJSON(enumRefKeyCommon.identityMove, move, true);
     }
 
     /**
@@ -684,20 +647,6 @@ public class fonctionUserPreferences {
             @NonNull java.util.Map<String, com.project_t48.t8.instances.InstanceProfiles.Known> profiles) {
         writeObjectFormatJSON(enumRefKeyCommon.instanceProfiles, profiles.isEmpty() ? null
                 : new java.util.HashMap<>(profiles), false);
-    }
-
-    /** The instances the account visited; {@code null} without a file. */
-    @androidx.annotation.Nullable
-    @SuppressWarnings("unchecked")
-    public static ArrayList<com.project_t48.t8.identity.KnownInstance> getInstances() {
-        return (ArrayList<com.project_t48.t8.identity.KnownInstance>) readObjectFromModel(enumRefKeyCommon.instances,
-                new TypeToken<ArrayList<com.project_t48.t8.identity.KnownInstance>>() {
-                }.getType());
-    }
-
-    /** Writes the instances visited; an empty list removes the file. */
-    public static void setInstances(@NonNull java.util.List<com.project_t48.t8.identity.KnownInstance> instances) {
-        writeObjectFormatJSON(enumRefKeyCommon.instances, instances.isEmpty() ? null : new ArrayList<>(instances), false);
     }
 
     /** The favourite instances, their addresses in the order chosen; empty without a file. */

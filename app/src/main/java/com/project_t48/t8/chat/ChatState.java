@@ -12,8 +12,9 @@ import com.projectt48.T7.host.Clock;
 import com.projectt48.T7.host.Journal;
 
 /**
- * The chat state T7 keeps for the whole application (phase 2 of HiF T8-VERS-T7.md): who murmurs in each group, and the
- * drafts. One of each for every chat pane, the Sanctuary's and the favourites' alike.
+ * The chat state T7 keeps for the whole application (phase 2 of HiF T8-VERS-T7.md): who murmurs in each group, the
+ * drafts, and the clock the message timers read. One of each for every chat pane, the Sanctuary's and the favourites'
+ * alike.
  *
  * <p>T8 only gives what is Android's: the setting « Partager mes brouillons entre mes appareils », the display thread,
  * Logcat. The TempleSession of phase 3 will hold this state instead of this class.
@@ -40,6 +41,12 @@ public final class ChatState {
     @NonNull
     public static Drafts drafts() {
         return DRAFTS;
+    }
+
+    /** The clock of the chat state: the time, and the timers of T7. */
+    @NonNull
+    public static Clock clock() {
+        return CLOCK;
     }
 
     /** What the streams say about typing: to the board and to the drafts. */

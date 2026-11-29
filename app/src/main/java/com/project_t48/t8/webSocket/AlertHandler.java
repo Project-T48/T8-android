@@ -7,7 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.project_t48.t8.T8Context;
-import com.project_t48.t8.chat.MessageExpiry;
+import com.projectt48.T7.chat.MessageExpiry;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.CircleRightsSync;

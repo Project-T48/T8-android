@@ -920,7 +920,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
      * Relit le groupe affiché après une reprise du flux : pendant la coupure le client n'a reçu ni message
      * ni vote ni modification, et le serveur ne rejoue rien. La relecture est celle de tout chargement de
      * messages ; sa fusion ajoute ce qui manque et reprend les points et les modifications
-     * ({@link com.project_t48.t8.chat.MessageListModel#resume}). Un échec ne coupe rien : la connexion vient de revenir, et
+     * ({@link com.projectt48.T7.chat.MessageList#resume}). Un échec ne coupe rien : la connexion vient de revenir, et
      * l'écran garde ce que l'inscription lui a rendu.
      */
     private void reloadDisplayedGroup(@NonNull String idGroup) {

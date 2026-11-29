@@ -24,6 +24,7 @@ import com.projectt48.T6.model.modelRequestGroup;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.function.Supplier;
+import com.projectt48.T7.chat.MessageMerge;
 
 /**
  * Charge les anciens messages du groupe affiché, quand la liste est remontée jusqu'en haut.

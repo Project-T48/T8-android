@@ -4,7 +4,7 @@ import android.os.Handler;
 
 import androidx.annotation.NonNull;
 
-import com.project_t48.t8.chat.MessageExpiry;
+import com.projectt48.T7.chat.MessageExpiry;
 
 import java.lang.ref.WeakReference;
 import java.util.Set;

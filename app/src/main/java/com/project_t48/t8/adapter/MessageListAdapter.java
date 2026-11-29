@@ -20,9 +20,8 @@ import com.project_t48.t8.adapterFragment.MediaMessageHolder;
 import com.project_t48.t8.adapterFragment.MessageRowHolder;
 import com.project_t48.t8.adapterFragment.LoadingRowHolder;
 import com.project_t48.t8.adapterFragment.TextMessageHolder;
-import com.project_t48.t8.chat.MessageExpiry;
+import com.projectt48.T7.chat.MessageExpiry;
 import com.project_t48.t8.chat.LoadMoreScrollListener;
-import com.project_t48.t8.chat.MessageListModel;
 import com.projectt48.T6.enums.enumWs;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
@@ -39,12 +38,14 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.Supplier;
+import com.projectt48.T7.chat.MessageChange;
+import com.projectt48.T7.chat.MessageList;
 
 /**
  * La liste des messages du groupe affiché.
  *
  * <p>Les règles de la liste — ce qui entre, ce qui remplace quoi, la présence d'appel — sont dans
- * {@link MessageListModel}, qui travaille sur la liste du groupe et dit ce qui a changé. L'adaptateur
+ * {@link MessageList}, qui travaille sur la liste du groupe et dit ce qui a changé. L'adaptateur
  * fait ce qui est d'Android : les types de ligne, les lignes, l'annonce des changements à RecyclerView, le
  * défilement jusqu'au dernier message, et le chargement des anciens messages quand la liste est remontée
  * jusqu'en haut.
@@ -171,7 +172,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     @Nullable
     public modelMessageGroup getItemNormal(int position) {
         final List<modelMessageGroup> list = messages();
-        return list != null ? MessageListModel.itemAt(list, position) : null;
+        return list != null ? MessageList.itemAt(list, position) : null;
     }
 
     /**
@@ -181,7 +182,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
      */
     public int getItemIdPosition(String id) {
         final List<modelMessageGroup> list = messages();
-        return list != null ? MessageListModel.indexOf(list, id) : -1;
+        return list != null ? MessageList.indexOf(list, id) : -1;
     }
 
     /**
@@ -343,22 +344,22 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
      * fin : les appels passaient {@code getItemCount()} en partant d'une position quelconque, ce qui
      * déclarait des changements au-delà de la liste.
      */
-    private void announce(@NonNull List<MessageListModel.Change> changes) {
-        for (MessageListModel.Change change : changes) {
-            switch (change.kind) {
-                case INSERTED -> notifyItemRangeInserted(change.position, change.count);
-                case WAIT_ROW_REMOVED -> notifyItemRemoved(change.position);
+    private void announce(@NonNull List<MessageChange> changes) {
+        for (MessageChange change : changes) {
+            switch (change.kind()) {
+                case INSERTED -> notifyItemRangeInserted(change.position(), change.count());
+                case WAIT_ROW_REMOVED -> notifyItemRemoved(change.position());
                 case REMOVED -> {
-                    notifyItemRemoved(change.position);
-                    if (change.position < getItemCount()) {
-                        notifyItemRangeChanged(change.position, getItemCount() - change.position);
+                    notifyItemRemoved(change.position());
+                    if (change.position() < getItemCount()) {
+                        notifyItemRangeChanged(change.position(), getItemCount() - change.position());
                     }
                 }
-                case CHANGED -> notifyItemChanged(change.position);
+                case CHANGED -> notifyItemChanged(change.position());
                 case REFRESHED -> {
                     // les points et le texte seulement : une vidéo du message continue de jouer
-                    notifyItemChanged(change.position, POINTS_CHANGED);
-                    notifyItemChanged(change.position, TEXT_CHANGED);
+                    notifyItemChanged(change.position(), POINTS_CHANGED);
+                    notifyItemChanged(change.position(), TEXT_CHANGED);
                 }
             }
         }
@@ -414,7 +415,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             final ArrayList<modelMessageGroup> list = session.groups().messages(idGroup);
             if (list != null) {
-                final List<MessageListModel.Change> changes = MessageListModel.addAll(list, toAdd, reverseOrder);
+                final List<MessageChange> changes = MessageList.addAll(list, toAdd, reverseOrder);
                 // la liste affichée est celle du groupe courant : si l'écran en montre déjà un autre,
                 // il n'y a rien à annoncer
                 if (idGroup.equals(currentIdGroup())) announce(changes);
@@ -426,7 +427,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     /**
      * Fusionne dans la liste affichée ce que le serveur dit du groupe après une reprise du flux : les
      * messages arrivés pendant la coupure, et les points ou modifications des messages déjà là. Voir
-     * {@link MessageListModel#resume}.
+     * {@link MessageList#resume}.
      */
     public void resume(@Nullable ArrayList<modelMessageGroup> received) {
         if (received == null) return;
@@ -447,7 +448,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             final ArrayList<modelMessageGroup> list = session.groups().messages(idGroup);
             if (list == null) return;
-            final List<MessageListModel.Change> changes = MessageListModel.resume(list, incoming);
+            final List<MessageChange> changes = MessageList.resume(list, incoming);
             if (idGroup.equals(currentIdGroup())) announce(changes);
         });
     }
@@ -462,7 +463,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             final ArrayList<modelMessageGroup> list = session.groups().messages(idGroup);
             if (list == null) return;
 
-            final List<MessageListModel.Change> changes = MessageListModel.removeMessage(list, idMessage);
+            final List<MessageChange> changes = MessageList.removeMessage(list, idMessage);
             if (idGroup.equals(currentIdGroup())) announce(changes);
         });
     }
@@ -479,7 +480,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             final ArrayList<modelMessageGroup> list = messages();
             if (list == null) return;
             // l'expiration d'un message ne touche pas à un rechargement en cours : l'indicateur reste tel quel
-            final List<MessageListModel.Change> changes = MessageListModel.markObsolete(list, idMessage);
+            final List<MessageChange> changes = MessageList.markObsolete(list, idMessage);
             if (!changes.isEmpty()) announce(changes);
         });
     }
@@ -525,7 +526,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
     /**
      * Range un message arrivé dans la liste du groupe, sur le fil d'affichage, puis fait défiler jusqu'à
-     * lui s'il s'affiche. Les règles de la présence d'appel sont celles de {@link MessageListModel}.
+     * lui s'il s'affiche. Les règles de la présence d'appel sont celles de {@link MessageList}.
      */
     private void insertMessage(@NonNull RecyclerView parent, @NonNull String idGroup,
                                @NonNull modelMessageGroup message, boolean reverseOrder) {
@@ -539,13 +540,13 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
             return;
         }
 
-        final List<MessageListModel.Change> changes = MessageListModel.insert(list, message, reverseOrder);
+        final List<MessageChange> changes = MessageList.insert(list, message, reverseOrder);
         if (changes.isEmpty()) return;
         endReload();
         announce(changes);
 
-        for (MessageListModel.Change change : changes) {
-            if (change.kind == MessageListModel.Change.Kind.INSERTED) {
+        for (MessageChange change : changes) {
+            if (change.kind() == MessageChange.Kind.INSERTED) {
                 // getItemCount() désigne une position au-delà du dernier élément
                 parent.smoothScrollToPosition(reverseOrder ? 0 : Math.max(0, getItemCount() - 1));
                 break;
@@ -563,7 +564,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         if (list == null) return;
 
         // une seule ligne d'attente, même si le défilement redemande un chargement avant la fin du premier
-        final List<MessageListModel.Change> changes = MessageListModel.addWaitRow(list);
+        final List<MessageChange> changes = MessageList.addWaitRow(list);
         if (changes.isEmpty()) return;
         announce(changes);
         parent.smoothScrollToPosition(0);
@@ -581,8 +582,8 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         // RecyclerView la comptait encore : les deux se font maintenant d'un bloc, sur le fil d'affichage
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             final ArrayList<modelMessageGroup> list = messages();
-            final List<MessageListModel.Change> changes = list != null
-                    ? MessageListModel.removeWaitRow(list) : Collections.<MessageListModel.Change>emptyList();
+            final List<MessageChange> changes = list != null
+                    ? MessageList.removeWaitRow(list) : Collections.<MessageChange>emptyList();
             announce(changes);
             endReload();
         });

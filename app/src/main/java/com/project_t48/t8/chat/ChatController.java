@@ -30,6 +30,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import com.projectt48.T7.chat.MurmurBoard;
+import com.projectt48.T7.chat.MessageExpiry;
+import com.projectt48.T7.chat.MessageList;
+import com.projectt48.T7.chat.MessageMerge;
 
 /**
  * Le chat d'un panneau : la liste des messages du groupe affiché, la saisie, les pièces jointes et
@@ -165,11 +168,11 @@ public class ChatController {
         this.context = context;
         this.session = session;
         this.chatServer = chatServer;
-        this.expiry = new MessageExpiry(idUser -> {
+        this.expiry = MessageExpiry.create(idUser -> {
             // durée calculée par HiF ; tant qu'il ne l'a pas dite, rien n'est caché
             final long display = fonctionCompilCircleRule.timeDisplayOf(session, idUser);
             return display > 0 ? new MessageExpiry.Limit(display, true) : new MessageExpiry.Limit(Long.MAX_VALUE, false);
-        });
+        }, ChatState.clock());
         this.messagesContainer = parent.findViewById(R.id.dynamic);
         this.typingBar = parent.findViewById(R.id.typing_bar);
         this.typingLine = parent.findViewById(R.id.typing_line);
@@ -323,7 +326,7 @@ public class ChatController {
             }
             // aucun groupe n'a encore été affiché : la liste conservée est seule à retirer le message
             final ArrayList<modelMessageGroup> list = session.groups().messages(idGroup);
-            if (list != null) MessageListModel.removeMessage(list, idMessage);
+            if (list != null) MessageList.removeMessage(list, idMessage);
         });
     }
 

@@ -52,6 +52,7 @@ import com.project_t48.t8.chat.ChatState;
 import com.project_t48.t8.client.LogcatJournal;
 import com.projectt48.T6.model.modelKeyPrivateUser;
 import com.projectt48.T7.temple.TempleListener;
+import com.projectt48.T7.temple.TempleRules;
 import com.projectt48.T7.temple.TempleSession;
 
 import java.util.ArrayList;
@@ -277,11 +278,7 @@ public class webSocketHiF {
         if (idGroup == null) return;
         addGroupIfAbsent(enumRefKeyCommon.All, group);
         Log.i(TAG, "demande envoyée et rangée : " + idGroup);
-        final com.projectt48.T6.model.modelRequestGroup request = new com.projectt48.T6.model.modelRequestGroup();
-        request.setIdGroup(idGroup);
-        request.setIdUserRequest(idUser);
-        request.setRefActionGroupSuivi(enumRefActionGroupSuivi.request);
-        request.setDateRequest(date);
+        final com.projectt48.T6.model.modelRequestGroup request = TempleRules.ownRequest(idGroup, idUser, date);
         fonctionUserPreferences.updateRequestGroup(request);
         final interfaceActionFragmentGroup fragment = interfaceFragmentGroup;
         if (fragment != null) fragment.requestReceived(request);
@@ -299,11 +296,7 @@ public class webSocketHiF {
         final enumRefKeyCommon type = typeOf(group);
         if (type != null) addGroupIfAbsent(type, group);
         final String me = fonctionUserPreferences.getIdUserCurrent();
-        final com.projectt48.T6.model.modelRequestGroup followed = new com.projectt48.T6.model.modelRequestGroup();
-        followed.setIdGroup(group.getIdGroup());
-        followed.setIdUserRequest(me);
-        followed.setRefActionGroupSuivi(enumRefActionGroupSuivi.suivi);
-        followed.setDateRequest(group.getDate());
+        final com.projectt48.T6.model.modelRequestGroup followed = TempleRules.followedRow(group, me);
         fonctionUserPreferences.updateRequestGroup(followed);
         final interfaceActionFragmentGroup fragment = interfaceFragmentGroup;
         if (fragment != null) fragment.addGroup(group);
@@ -641,7 +634,7 @@ public class webSocketHiF {
             if (group.getIdGroup() == null) return;
             // the creator's device that created it keeps it already (groupCreated, D11); the creator's other devices
             // did not, and a request to that group then showed an empty row there
-            if (java.util.Objects.equals(fonctionUserPreferences.getIdUserCurrent(), group.getIdUser())) {
+            if (TempleRules.createdByMe(group, fonctionUserPreferences.getIdUserCurrent())) {
                 groupCreated(group);
                 return;
             }
@@ -660,21 +653,12 @@ public class webSocketHiF {
         public void onRegisteredUsers(List<modelUserWs> users) {
             if (users == null || users.isEmpty()) return;
 
-            final ArrayList<modelUserWs> received = new ArrayList<>(users);
-            received.removeIf(user -> user == null || user.getIdUser() == null);
+            final ArrayList<modelUserWs> received = new ArrayList<>(TempleRules.usable(users));
 
             // comparé avant l'ajout : après, le profil reçu serait son propre témoin et la
             // photo ne paraîtrait jamais avoir changé
-            final ArrayList<modelUserWs> toDownload = new ArrayList<>();
-            for (modelUserWs user : received) {
-                if (user.getPhotoUser() == null || user.getPhotoUser().isEmpty()) continue;
-
-                final modelUserWs known = session().users().peek(user.getIdUser());
-                if (known == null || !user.getPhotoUser().equals(known.getPhotoUser())
-                        || session().avatars().get(user.getIdUser()) == null) {
-                    toDownload.add(user);
-                }
-            }
+            final ArrayList<modelUserWs> toDownload = new ArrayList<>(TempleRules.photosToFetch(received,
+                    id -> session().users().peek(id), id -> session().avatars().get(id) != null));
             // the circles of the connected user, compared with the profile known before it is replaced
             final String idCurrent = fonctionUserPreferences.getIdUserCurrent();
             final modelUserWs knownSelf = idCurrent != null ? session().users().peek(idCurrent) : null;
@@ -708,8 +692,7 @@ public class webSocketHiF {
             messageWs.getMessage().setTagMessage(flag);
 
             // un appel en cours ne porte pas de groupe : il ne concerne que la conversation ouverte
-            final boolean presCall = flag == enumWs.presCallMessageWs
-                    || flag == enumWs.removePresCallMessageWs;
+            final boolean presCall = TempleRules.murmurFrame(flag);
 
             group.notificationWsGroup(flag, null,
                     presCall ? null : messageWs.getMessage().getIdGroup(),
@@ -820,8 +803,7 @@ public class webSocketHiF {
                 for (modelGroup group : groups) {
                     if (group == null) continue;
 
-                    final boolean followed = group.getIdGroup() != null && group.getInfoUser() != null
-                            && enumRefActionGroupSuivi.suivi.equals(group.getInfoUser().getUserStatus(current));
+                    final boolean followed = TempleRules.followed(group, current);
                     if (followed && !session().groups().isConnected(group.getIdGroup())) {
                         session().groups().put(group);
                     }
@@ -859,7 +841,7 @@ public class webSocketHiF {
             // Defect D4 (2026-11-23): this device's own departure is never announced to it, it ends with onClose.
             // A departure of its own account comes from another device of the account (an older HiF announced
             // it): removing the groups here emptied this device's bubble while it still showed them.
-            if (java.util.Objects.equals(fonctionUserPreferences.getIdUserCurrent(), removed.getIdUser())) {
+            if (TempleRules.ownDeparture(removed, fonctionUserPreferences.getIdUserCurrent())) {
                 Log.i(TAG, "départ de mon compte depuis un autre appareil, ignoré : "
                         + removed.getGroupsRemoved().keySet());
                 return;

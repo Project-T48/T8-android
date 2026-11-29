@@ -1,7 +1,8 @@
 package com.project_t48.t8.fonction;
 
+import com.projectt48.T7.temple.GroupActions;
+import com.projectt48.T7.records.result;
 import android.content.Context;
-import android.text.TextUtils;
 
 import androidx.annotation.Nullable;
 
@@ -23,16 +24,9 @@ import com.project_t48.t8.webSocket.webSocketHiF;
  *
  * <p>The background picked by the creator is uploaded to HiF's resource server by the screen
  * ({@code NewGroupFragment}) before this call, and the group carries its address. A group without a
- * picked background gets {@link #DEFAULT_BACKGROUND}.
+ * picked background gets T7's {@link GroupActions#DEFAULT_BACKGROUND}.
  */
 public final class fonctionCreateGroup {
-
-    /**
-     * The background of a group that has none: a default image that HiF itself serves, without a token,
-     * at {@code <HiF base>/RessourceDefaultT8/default_group_img.jpg} (the application builds that address
-     * from the recorded path, see {@code ResourceAccess}).
-     */
-    private static final String DEFAULT_BACKGROUND = "/RessourceDefaultT8/default_group_img.jpg";
 
     private final Context context;
     private final modelGroup group;
@@ -79,43 +73,29 @@ public final class fonctionCreateGroup {
     }
 
     /**
-     * Lance la création. Rend la main immédiatement.
+     * Lance la création. Rend la main immédiatement. Le nom libre puis l'enregistrement sont ceux de T7
+     * ({@link GroupActions#create}, phase 6 de HiF T8-VERS-T7.md) ; le créateur suit ensuite son groupe par l'action,
+     * avec ses suites.
      */
     public void send() {
-        t8Call.run(() -> t8Client.get(context).groups().nameTaken(group.getName()),
-                new t8Call.onResult<Boolean>() {
+        t8Call.run(() -> result.success(GroupActions.create(t8Client.get(context), group, group.getIdUser(), shareCity,
+                        false)),
+                new t8Call.onResult<GroupActions.Creation>() {
 
                     @Override
-                    public void onSuccess(Boolean taken) {
-                        if (Boolean.TRUE.equals(taken)) {
+                    public void onSuccess(GroupActions.Creation creation) {
+                        // le nom (ou l'identifiant) est pris, peut-être entre la vérification et la création
+                        if (GroupActions.NAME_TAKEN.equals(creation.refusal())) {
                             fonctionSnackBarService.make(context,
                                     context.getString(R.string.error_group_exist),
                                     Snackbar.LENGTH_LONG).show();
                             dispose();
                             return;
                         }
-                        create();
-                    }
-
-                    @Override
-                    public void onFailure(@Nullable String raison) {
-                        fail(raison);
-                    }
-                });
-    }
-
-    private void create() {
-        final String tags = TextUtils.join(",", group.getTags());
-        // the background picked by the creator, uploaded to the resource server; without a choice, the default one
-        final String background = group.getBackground() != null && !group.getBackground().isEmpty()
-                ? group.getBackground() : DEFAULT_BACKGROUND;
-        t8Call.run(() -> t8Client.get(context).groups().create(group.getIdGroup(), group.getIdUser(),
-                        group.getName(), group.getDescriptif(), group.getTypeGroup(),
-                        background, tags, group.getDate(), group.getForbiddenContent(), shareCity),
-                new t8Call.onResult<String>() {
-
-                    @Override
-                    public void onSuccess(String code) {
+                        if (!creation.created()) {
+                            fail(creation.refusal());
+                            return;
+                        }
                         // defect D11 (tests of 2026-11-24): the group is kept on the device and shown in « Suivi »
                         webSocketHiF.groupCreated(group);
                         webSocketHiF.sendMsgInsertGroup(group);
@@ -131,21 +111,10 @@ public final class fonctionCreateGroup {
 
                     @Override
                     public void onFailure(@Nullable String raison) {
-                        // le nom (ou l'identifiant) a été pris entre la vérification et la création : HiF le
-                        // dit désormais au lieu de répondre « créé » sans rien créer
-                        if (NAME_TAKEN.equals(raison)) {
-                            fonctionSnackBarService.make(context, context.getString(R.string.error_group_exist),
-                                    Snackbar.LENGTH_LONG).show();
-                            dispose();
-                            return;
-                        }
                         fail(raison);
                     }
                 });
     }
-
-    /** Le motif de HiF {@code insertGroup} pour un nom ou un identifiant de groupe déjà pris. */
-    static final String NAME_TAKEN = "exist";
 
     private void fail(@Nullable String raison) {
         if (errorListener != null) {

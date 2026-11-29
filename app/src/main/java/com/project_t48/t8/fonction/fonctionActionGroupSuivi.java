@@ -1,5 +1,8 @@
 package com.project_t48.t8.fonction;
 
+import java.util.Set;
+import com.projectt48.T7.temple.GroupActions;
+import com.projectt48.T7.records.result;
 import android.content.Context;
 
 import androidx.annotation.NonNull;
@@ -9,13 +12,10 @@ import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterInfoUserInGroup;
 import com.project_t48.t8.client.t8Call;
-import com.project_t48.t8.client.t8Client;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.enums.enumRefReturnInsertUpdateGroupSuivi;
-import com.projectt48.T6.enums.enumTypeGroup;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelRequestGroup;
-import com.projectt48.T6.model.modelRequestGroupUserWs;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
 import java.util.ArrayList;
@@ -75,16 +75,17 @@ public final class fonctionActionGroupSuivi {
     }
 
     /**
-     * Envoie l'action et applique sa suite. Rend la main immédiatement.
+     * Envoie l'action et applique sa suite. Rend la main immédiatement. L'appel et la lecture de la réponse de HiF, puis
+     * ce que l'action acceptée entraîne, sont ceux de T7 ({@link GroupActions}, phase 6 de HiF T8-VERS-T7.md).
      */
     public void send() {
-        server.call(client -> client.groups().membershipAction(
-                        group.getIdGroup(), idUserInserted, idUserRequestOrder, refActionGroupSuivi, date),
-                new t8Call.onResult<String>() {
+        server.call(client -> result.success(GroupActions.membership(client, group.getIdGroup(), idUserInserted,
+                        idUserRequestOrder, refActionGroupSuivi, date)),
+                new t8Call.onResult<enumRefReturnInsertUpdateGroupSuivi>() {
 
                     @Override
-                    public void onSuccess(String code) {
-                        apply(read(code));
+                    public void onSuccess(enumRefReturnInsertUpdateGroupSuivi outcome) {
+                        apply(outcome);
                     }
 
                     @Override
@@ -94,74 +95,40 @@ public final class fonctionActionGroupSuivi {
                 });
     }
 
-    /**
-     * Le serveur rend le nom d'une valeur de {@link enumRefReturnInsertUpdateGroupSuivi} ; un nom
-     * inconnu vaut {@code neverLand}, le refus par défaut.
-     */
-    @NonNull
-    private static enumRefReturnInsertUpdateGroupSuivi read(@Nullable String code) {
-        if (code == null) return enumRefReturnInsertUpdateGroupSuivi.neverLand;
-        try {
-            return enumRefReturnInsertUpdateGroupSuivi.valueOf(code);
-        } catch (IllegalArgumentException e) {
-            return enumRefReturnInsertUpdateGroupSuivi.neverLand;
-        }
-    }
-
     private void apply(@NonNull enumRefReturnInsertUpdateGroupSuivi outcome) {
         if (outcome != enumRefReturnInsertUpdateGroupSuivi.ok) {
             refuse(outcome);
             return;
         }
-
         // a favourite's group: nothing of the main server's stream or of the groups kept for it changes
-        if (!server.address().isEmpty()) {
-            // the account itself joined there: its stream connects the group and the « Suivi » tab shows it (an
-            // accepted request is the requester's to connect, on their own stream)
+        final Set<GroupActions.Effect> effects = GroupActions.effects(group, refActionGroupSuivi, idUserRequestOrder,
+                idUserInserted, server.address().isEmpty());
+        if (effects.contains(GroupActions.Effect.SHRINE_TIE)) {
             // the account's own tie there changes with its own action (a card shows « en attente » after a request)
-            if (idUserInserted != null && idUserInserted.equals(idUserRequestOrder)) {
-                com.project_t48.t8.instances.InstanceSessions.tie(server.address(), group.getIdGroup(), refActionGroupSuivi);
-            }
-            if (refActionGroupSuivi == enumRefActionGroupSuivi.suivi && idUserInserted != null
-                    && idUserInserted.equals(idUserRequestOrder)) {
-                fonctionSnackBarService.make(context, context.getString(R.string.group_connect_invit),
-                        Snackbar.LENGTH_SHORT).show();
-                com.project_t48.t8.instances.FavouriteGroups.joined(server.address(), group);
-            }
-            // the member sheet and the request row change as for the main server
-            refreshDisplay();
-            return;
+            com.project_t48.t8.instances.InstanceSessions.tie(server.address(), group.getIdGroup(), refActionGroupSuivi);
         }
-
-        // un suivi de groupe ouvert se signale aux autres sessions ; une action sur un groupe privé
-        // ne concerne que son créateur et l'utilisateur visé
-        if (refActionGroupSuivi == enumRefActionGroupSuivi.suivi
-                && (group.getTypeGroup() == enumTypeGroup.Public
-                || group.getTypeGroup() == enumTypeGroup.Protected)) {
-            announceJoin();
-        } else if (com.project_t48.t8.webSocket.PrivateGroupActions.announced(group.getTypeGroup(), refActionGroupSuivi,
-                idUserRequestOrder, idUserInserted)) {
-            // a request, or an acceptance, a ban or a removal of another account (defect D3)
-            announcePrivateAction();
+        if (effects.contains(GroupActions.Effect.SHRINE_JOINED)) {
+            // the account itself joined there: its stream connects the group and the « Suivi » tab shows it
+            fonctionSnackBarService.make(context, context.getString(R.string.group_connect_invit),
+                    Snackbar.LENGTH_SHORT).show();
+            com.project_t48.t8.instances.FavouriteGroups.joined(server.address(), group);
         }
+        if (effects.contains(GroupActions.Effect.ANNOUNCE_JOIN)) announceJoin();
+        // a request, or an acceptance, a ban or a removal of another account (defect D3)
+        if (effects.contains(GroupActions.Effect.ANNOUNCE_PRIVATE_ACTION)) announcePrivateAction();
         // defect D10 (tests of 2026-11-24): the account's own request joins its « Demandes », waiting for the answer
-        if (refActionGroupSuivi == enumRefActionGroupSuivi.request && idUserInserted != null
-                && idUserInserted.equals(idUserRequestOrder) && group.getIdGroup() != null) {
+        if (effects.contains(GroupActions.Effect.OWN_REQUEST_WAITS)) {
             webSocketHiF.requestSent(group, idUserInserted, date);
         }
-        final boolean self = idUserInserted != null && idUserInserted.equals(idUserRequestOrder);
-        // defect D11: the creator following their own private group connects it on the stream, now that HiF has the
-        // tie (an open group is connected by announceJoin); nothing did, the group created stayed unconnected
-        if (self && refActionGroupSuivi == enumRefActionGroupSuivi.suivi
-                && group.getTypeGroup() == enumTypeGroup.Private && idUserInserted.equals(group.getIdUser())) {
+        // defect D11: the creator following their own private group connects it on the stream
+        if (effects.contains(GroupActions.Effect.CONNECT_OWN_PRIVATE_GROUP)) {
             webSocketHiF.sendMsgRegisteredGroup(new ArrayList<>(java.util.List.of(group)));
         }
         // G7 and D17: a group the account left goes from the session and the bubble, and comes back to its type tab
-        if (self && refActionGroupSuivi == enumRefActionGroupSuivi.delete && group.getIdGroup() != null) {
+        if (effects.contains(GroupActions.Effect.LEFT)) {
             final String left = group.getIdGroup();
             com.project_t48.t8.fonction.UiExecutors.io().execute(() -> webSocketHiF.groupLeft(left));
         }
-
         refreshDisplay();
     }
 
@@ -169,32 +136,15 @@ public final class fonctionActionGroupSuivi {
      * Enregistre le suivi et fait connaître le nouveau membre.
      */
     private void announceJoin() {
-        final modelRequestGroup model = new modelRequestGroup();
-        model.setIdUserRequest(group.getIdUser());
-        model.setIdGroup(group.getIdGroup());
-        model.setRefActionGroupSuivi(enumRefActionGroupSuivi.suivi);
-        model.setDateRequest(date);
-
         final ArrayList<modelRequestGroup> suivis =
                 fonctionUserPreferences.getRequestGroup(enumRefActionGroupSuivi.suivi);
-        suivis.add(model);
+        suivis.add(GroupActions.joinRow(group, date));
         fonctionUserPreferences.setRequestGroup(suivis);
 
         fonctionSnackBarService.make(context, context.getString(R.string.group_connect_invit),
                 Snackbar.LENGTH_SHORT).show();
 
-        final modelGroup groupForWs = new modelGroup();
-        groupForWs.setIdUser(group.getIdUser());
-        groupForWs.setIdGroup(group.getIdGroup());
-        groupForWs.setName(group.getName());
-        groupForWs.getInfoUser().setNbUser(group.getInfoUser().getNbUser() + 1);
-        groupForWs.setTypeGroup(group.getTypeGroup());
-        groupForWs.setBackground(group.getBackground());
-        groupForWs.setDate(date);
-
-        final ArrayList<modelGroup> groups = new ArrayList<>();
-        groups.add(groupForWs);
-        webSocketHiF.sendMsgRegisteredGroup(groups);
+        webSocketHiF.sendMsgRegisteredGroup(new ArrayList<>(java.util.List.of(GroupActions.joinAnnouncement(group, date))));
     }
 
     /**
@@ -210,14 +160,9 @@ public final class fonctionActionGroupSuivi {
         }
         fonctionUserPreferences.setRequestGroup(suivis);
 
-        final modelRequestGroupUserWs requestGroupUserWs = new modelRequestGroupUserWs();
-        requestGroupUserWs.setIdGroup(group.getIdGroup());
-        requestGroupUserWs.setIdUserCreatorRequest(idUserRequestOrder);
-        requestGroupUserWs.setIdUserInsert(idUserInserted);
-        requestGroupUserWs.setRefActionGroupSuivi(refActionGroupSuivi);
-        requestGroupUserWs.setKeyRequestGroupUserWs(
-                fonctionUserPreferences.getPrivateKeyUser().getKeyActionUserPrivateGroup());
-        webSocketHiF.sendActionSpecialGroup(requestGroupUserWs);
+        webSocketHiF.sendActionSpecialGroup(GroupActions.privateAction(group.getIdGroup(), idUserRequestOrder,
+                idUserInserted, refActionGroupSuivi,
+                fonctionUserPreferences.getPrivateKeyUser().getKeyActionUserPrivateGroup()));
     }
 
     private void refreshDisplay() {

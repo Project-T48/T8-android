@@ -1,5 +1,6 @@
 package com.project_t48.t8.webSocket;
 
+import com.projectt48.T7.temple.GroupActions;
 import android.annotation.SuppressLint;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -33,7 +34,7 @@ import java.util.List;
 /**
  * Applies an action on the membership of a private group that the stream told (defect D3 of the tests of 2026-11-23):
  * the creator sees a request arrive in « Demandes », the requester sees the group join « Suivi » when accepted, a member
- * banished or taken out sees it leave. Each comes with a notification. {@link PrivateGroupActions} decides.
+ * banished or taken out sees it leave. Each comes with a notification. T7's {@link GroupActions#told} decides.
  */
 final class PrivateGroupActionHandler {
 
@@ -51,8 +52,8 @@ final class PrivateGroupActionHandler {
     static void handle(@NonNull Context context, @Nullable modelRequestGroupUserWs action,
                        @Nullable interfaceActionFragmentGroup fragment) {
         final String me = fonctionUserPreferences.getIdUserCurrent();
-        final PrivateGroupActions.Outcome outcome = PrivateGroupActions.of(me, action);
-        if (outcome == PrivateGroupActions.Outcome.IGNORE) return;
+        final GroupActions.Told outcome = GroupActions.told(me, action);
+        if (outcome == GroupActions.Told.IGNORE) return;
         Log.i(TAG, outcome + " pour le groupe " + action.getIdGroup());
         final Context app = context.getApplicationContext();
         switch (outcome) {

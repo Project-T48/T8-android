@@ -11,12 +11,8 @@ import com.project_t48.t8.chat.ChatServer;
 import com.project_t48.t8.chat.ServerContext;
 import com.project_t48.t8.fonction.UiExecutors;
 import com.project_t48.t8.session.ChatSession;
-import com.project_t48.t8.session.GroupRegistry;
 import com.project_t48.t8.session.MemoryAvatarCache;
-import com.project_t48.t8.session.ReportRegistry;
 import com.project_t48.t8.session.StreamState;
-import com.project_t48.t8.session.StreamUserDirectory;
-import com.project_t48.t8.session.UserRequester;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.model.modelCircleRights;
 import com.projectt48.T6.model.modelReportedUser;
@@ -33,6 +29,10 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 import com.projectt48.T7.chat.TempleKey;
+import com.projectt48.T7.chat.GroupRegistry;
+import com.projectt48.T7.chat.OstracismRegistry;
+import com.projectt48.T7.chat.UserDirectory;
+import com.project_t48.t8.chat.ChatState;
 
 /**
  * One chat session per favourite instance for the whole application (HiF DISCUSSION.md phase 3): the profiles, the
@@ -58,8 +58,8 @@ public final class InstanceSessions {
             chatServer = new FavouriteChatServer(server, () -> {
             });
             session = new ChatSession(new StreamState(),
-                    new StreamUserDirectory(new Profiles(server), () -> Looper.myLooper() == Looper.getMainLooper()),
-                    new GroupRegistry(), new MemoryAvatarCache(), new ReportRegistry(),
+                    UserDirectory.create(new Profiles(server), () -> Looper.myLooper() == Looper.getMainLooper()),
+                    GroupRegistry.create(), new MemoryAvatarCache(), OstracismRegistry.create(ChatState.clock()),
                     idGroup -> InstanceStreams.groupKey(server, idGroup) != null);
         }
     }
@@ -188,7 +188,7 @@ public final class InstanceSessions {
     }
 
     /** The profiles of that server's members, asked of it. */
-    private static final class Profiles implements UserRequester {
+    private static final class Profiles implements UserDirectory.Requester {
         private final String server;
 
         Profiles(@NonNull String server) {

@@ -33,7 +33,6 @@ import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.map.MapPoint;
 import com.project_t48.t8.map.MapRules;
 import com.project_t48.t8.map.activityMap;
-import com.project_t48.t8.session.UserDirectory;
 import com.project_t48.t8.survey.SurveyViews;
 import com.project_t48.t8.survey.activitySurvey;
 import com.projectt48.T6.enums.enumEventPrivate;
@@ -46,6 +45,7 @@ import com.projectt48.T7.records.result;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.projectt48.T7.chat.UserDirectory;
 
 /**
  * One event (HiF CARTE.md §4): when, where (the place, or its zone when it is hidden from this reader), the

@@ -4,6 +4,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.util.function.Predicate;
+import com.projectt48.T7.chat.GroupRegistry;
+import com.projectt48.T7.chat.OstracismRegistry;
+import com.projectt48.T7.chat.UserDirectory;
 
 /**
  * L'état de la conversation que l'application tient en mémoire : qui sont les utilisateurs
@@ -41,7 +44,7 @@ public final class ChatSession {
     @NonNull
     private final AvatarCache avatars;
     @NonNull
-    private final ReportRegistry reports;
+    private final OstracismRegistry reports;
     @NonNull
     private final Predicate<String> hasCommonKey;
 
@@ -50,7 +53,7 @@ public final class ChatSession {
      *                     ne peut pas encore recevoir de message
      */
     public ChatSession(@NonNull StreamState stream, @NonNull UserDirectory users, @NonNull GroupRegistry groups,
-                       @NonNull AvatarCache avatars, @NonNull ReportRegistry reports,
+                       @NonNull AvatarCache avatars, @NonNull OstracismRegistry reports,
                        @NonNull Predicate<String> hasCommonKey) {
         this.stream = stream;
         this.users = users;
@@ -76,7 +79,7 @@ public final class ChatSession {
     }
 
     @NonNull
-    public ReportRegistry reports() {
+    public OstracismRegistry reports() {
         return reports;
     }
 

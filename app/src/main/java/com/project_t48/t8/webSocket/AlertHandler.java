@@ -13,7 +13,6 @@ import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.fonction.CircleRightsSync;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfaceNotifyCircleUserChange;
-import com.project_t48.t8.session.UserDirectory;
 import com.projectt48.T6.model.modelAlert;
 import com.projectt48.T6.model.modelCircleChange;
 import com.projectt48.T6.model.modelKeyPrivateUser;
@@ -24,6 +23,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import com.projectt48.T7.chat.UserDirectory;
 
 /**
  * Ce que l'application fait des alertes du canal des alertes. Une alerte n'est lue que signée avec la clé de son type

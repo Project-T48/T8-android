@@ -6,13 +6,13 @@ import androidx.annotation.Nullable;
 import com.project_t48.t8.R;
 import com.project_t48.t8.enumClass.enumParamCircle;
 import com.project_t48.t8.session.ChatSession;
-import com.project_t48.t8.session.UserDirectory;
 import com.projectt48.T6.model.modelCircle;
 import com.projectt48.T6.model.modelCircleRights;
 import com.projectt48.T6.model.modelUserWs;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.projectt48.T7.chat.UserDirectory;
 
 /**
  * Les droits de cercle d'un utilisateur, <b>tels que HiF les a calculés</b> (décision du propriétaire, 2026-11-09 :

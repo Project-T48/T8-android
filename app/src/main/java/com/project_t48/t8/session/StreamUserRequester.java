@@ -8,6 +8,7 @@ import com.projectt48.T6.model.modelUserRegistered;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.projectt48.T7.chat.UserDirectory;
 
 /**
  * Les demandes de profils de l'application : elles partent par le flux, signées de la clé de session
@@ -16,7 +17,7 @@ import java.util.List;
  * <p>La clé est relue à l'envoi plutôt que portée de {@link #canRequest()} à {@link #send} : si elle
  * a disparu entre-temps (déconnexion), {@code webSocketHiF} ne l'envoie pas.
  */
-public final class StreamUserRequester implements UserRequester {
+public final class StreamUserRequester implements UserDirectory.Requester {
 
     @NonNull
     private final StreamState stream;

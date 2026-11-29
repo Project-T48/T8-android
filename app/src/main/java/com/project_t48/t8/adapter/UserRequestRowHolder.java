@@ -19,8 +19,8 @@ import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.session.AvatarCache;
-import com.project_t48.t8.session.UserDirectory;
 import com.projectt48.T6.model.modelUserWs;
+import com.projectt48.T7.chat.UserDirectory;
 
 /**
  * La ligne d'un utilisateur dans une liste de groupe : une demande d'adhésion à un groupe privé

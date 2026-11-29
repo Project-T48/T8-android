@@ -980,7 +980,7 @@ public class webSocketHiF {
                 }
 
                 // defect D13: the keys of this registration join those kept, the other groups keep theirs
-                final com.project_t48.t8.session.GroupKeys.Merge keys =
+                final com.projectt48.T7.chat.GroupKeys.Merge keys =
                         fonctionUserPreferences.setCommonKey(registered.getModelKeyUserGroup());
                 if (keys != null) {
                     Log.i(TAG, "clés de groupes : " + keys.received() + " reçue(s), " + keys.replaced()

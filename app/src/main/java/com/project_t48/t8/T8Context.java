@@ -10,12 +10,13 @@ import androidx.annotation.NonNull;
 import com.project_t48.t8.fonction.NightMode;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.session.ChatSession;
-import com.project_t48.t8.session.GroupRegistry;
 import com.project_t48.t8.session.MemoryAvatarCache;
-import com.project_t48.t8.session.ReportRegistry;
 import com.project_t48.t8.session.StreamState;
-import com.project_t48.t8.session.StreamUserDirectory;
 import com.project_t48.t8.session.StreamUserRequester;
+import com.projectt48.T7.chat.GroupRegistry;
+import com.projectt48.T7.chat.OstracismRegistry;
+import com.projectt48.T7.chat.UserDirectory;
+import com.project_t48.t8.chat.ChatState;
 
 public class T8Context extends Application {
     private static Context appContext;
@@ -53,9 +54,9 @@ public class T8Context extends Application {
     private static ChatSession createSession() {
         final StreamState stream = new StreamState();
         return new ChatSession(stream,
-                new StreamUserDirectory(new StreamUserRequester(stream),
+                UserDirectory.create(new StreamUserRequester(stream),
                         () -> Looper.myLooper() == Looper.getMainLooper()),
-                new GroupRegistry(), new MemoryAvatarCache(), new ReportRegistry(),
+                GroupRegistry.create(), new MemoryAvatarCache(), OstracismRegistry.create(ChatState.clock()),
                 idGroup -> fonctionUserPreferences.getCommonKey(idGroup) != null);
     }
 

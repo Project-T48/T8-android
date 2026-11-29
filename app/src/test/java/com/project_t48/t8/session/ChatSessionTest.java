@@ -16,6 +16,9 @@ import org.junit.Test;
 
 import java.util.HashSet;
 import java.util.Set;
+import com.projectt48.T7.chat.GroupRegistry;
+import com.projectt48.T7.chat.OstracismRegistry;
+import com.project_t48.t8.chat.ChatState;
 
 /**
  * La session : ses morceaux se composent, {@code isGroupReady} demande la clé commune, et {@code clear}
@@ -51,9 +54,9 @@ public class ChatSessionTest {
 
     private final StreamState stream = new StreamState();
     private final FakeUserDirectory users = new FakeUserDirectory();
-    private final GroupRegistry groups = new GroupRegistry();
+    private final GroupRegistry groups = GroupRegistry.create();
     private final FakeAvatarCache avatars = new FakeAvatarCache();
-    private final ReportRegistry reports = new ReportRegistry();
+    private final OstracismRegistry reports = OstracismRegistry.create(ChatState.clock());
     private final Set<String> commonKeys = new HashSet<>();
     private final ChatSession session =
             new ChatSession(stream, users, groups, avatars, reports, commonKeys::contains);

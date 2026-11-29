@@ -27,7 +27,6 @@ import com.project_t48.t8.model.ModelSetting;
 import com.project_t48.t8.model.modelActualVersionModule;
 import com.projectt48.T6.model.modelCircle;
 import com.project_t48.t8.session.ChatSession;
-import com.project_t48.t8.session.GroupForgetting;
 import com.project_t48.t8.settings.ServerChoice;
 import com.project_t48.t8.settings.SettingChange;
 import com.projectt48.T6.model.modelGroup;
@@ -63,6 +62,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 import androidx.annotation.Nullable;
+import com.projectt48.T7.chat.GroupForgetting;
 
 public class fonctionUserPreferences {
 
@@ -509,13 +509,13 @@ public class fonctionUserPreferences {
      * @return what the merge did, for the log; {@code null} when nothing was received
      */
     @androidx.annotation.Nullable
-    public static com.project_t48.t8.session.GroupKeys.Merge setCommonKey(
+    public static com.projectt48.T7.chat.GroupKeys.Merge setCommonKey(
             @androidx.annotation.Nullable ArrayList<modelKeyGroupUser> keyGroupUsers) {
         if (keyGroupUsers == null) return null;
 
         fileLock.writeLock().lock();
         try {
-            final com.project_t48.t8.session.GroupKeys.Merge merge = com.project_t48.t8.session.GroupKeys.merged(
+            final com.projectt48.T7.chat.GroupKeys.Merge merge = com.projectt48.T7.chat.GroupKeys.merged(
                     readCommonKeys(), keyGroupUsers);
             writeObjectFormatJSON(enumRefKeyCommon.wsCommon, merge.keys(), true);
             for (modelKeyGroupUser key : keyGroupUsers) {

@@ -10,6 +10,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.projectt48.T7.chat.UserDirectory;
 
 /**
  * Un annuaire de test : une table, sans réseau ni attente. Il compte les demandes de profils (ce que

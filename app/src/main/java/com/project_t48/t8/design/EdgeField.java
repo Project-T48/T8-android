@@ -1,6 +1,8 @@
 package com.project_t48.t8.design;
 
 import android.content.Context;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.widget.EditText;
 
 import androidx.annotation.NonNull;
@@ -40,6 +42,21 @@ public final class EdgeField {
         field.setOnFocusChangeListener((view, focused) -> {
             if (box.state() == EdgeDrawable.State.INVALID && !focused) return;
             box.setState(focused ? EdgeDrawable.State.LIT : EdgeDrawable.State.REST);
+        });
+        // a change of the text (typed, or chosen as a date) is a new answer: the field is no longer marked invalid
+        field.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence text, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable text) {
+                if (box.state() == EdgeDrawable.State.INVALID) invalid(field, false);
+            }
         });
         return box;
     }

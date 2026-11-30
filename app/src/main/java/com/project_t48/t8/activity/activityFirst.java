@@ -3,6 +3,8 @@ package com.project_t48.t8.activity;
 import com.project_t48.t8.client.AppAccount;
 import android.app.ActivityOptions;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.util.AndroidRuntimeException;
 import android.view.View;
@@ -19,6 +21,8 @@ import com.project_t48.t8.T8Context;
 import com.project_t48.t8.client.sessionExpiry;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
+import com.project_t48.t8.design.Backdrop;
+import com.project_t48.t8.design.Look;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionFirstActivityCallNetwork;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
@@ -28,6 +32,7 @@ import com.project_t48.t8.fonction.Motion;
 import com.project_t48.t8.fragment.fragmentScreenFirstConnection;
 import com.project_t48.t8.model.modelActualVersionModule;
 import com.project_t48.t8.session.ChatSession;
+import com.project_t48.t8.shell.SystemBars;
 import com.projectt48.T6.model.modelCircle;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
@@ -77,13 +82,26 @@ public class activityFirst extends activityBase implements fonctionFirstActivity
         // premier lancement : l'introduction prend la suite et relance cet écran à sa fin. Le démarrage
         // ne continue pas en arrière-plan, sinon l'application s'ouvrirait par-dessus l'introduction.
         if (lancemen()) return;
-        new fonctionModificationInterface(this, this).playCircleAnimation(layout, layout.getBackground(), null, true,
-                true, () -> {
+        // the page of the web behind the start, its bubbles drifting (owner, 2026-11-30: « des interfaces proches et
+        // le plus possible unifiées »); the logo, the triangle and the loading line open over it in a circle
+        Backdrop.install(this, true);
+        SystemBars.padContent(layout, layout);
+        final Look look = Look.of(this);
+        info_chargement.setBackground(look.micro(false));
+        findViewById(R.id.app_version).setBackground(look.micro(true));
+        new fonctionModificationInterface(this, this).playCircleAnimation(layout, new ColorDrawable(Color.TRANSPARENT),
+                null, true, true, () -> {
                 });
         // aucune permission n'est exigée ici : la caméra, la galerie et le micro se demandent à
         // l'ouverture de la fonction, la superposition à l'ouverture d'un groupe. Un chat texte démarre
         // sans rien accorder.
         new fonctionFirstActivityCallNetwork(session, this, this, null).callNetwork();
+    }
+
+    /** The start lays its page under the bars and keeps its views clear of them. */
+    @Override
+    protected boolean drawsBehindSystemBars() {
+        return true;
     }
 
     /**

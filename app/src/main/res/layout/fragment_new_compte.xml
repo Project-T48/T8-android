@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The registration tab, inside the glass card of activityCreateConnectionCompte: a label above each T9 field (dressed
+     by fragmentCreateCompte), the switch and the photo on rows of their own; the form scrolls. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -14,230 +16,180 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <LinearLayout
             android:id="@+id/content_compte"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="8dp">
+            android:orientation="vertical"
+            android:padding="@dimen/v2_space_xl">
 
             <TextView
                 android:id="@+id/message_inscription"
-                style="@style/other_label"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
+                android:textAppearance="@style/TextAppearance.T8.V2.Body"
                 tools:text="TextView" />
 
             <TextView
                 android:id="@+id/textidentifiant_inscription"
-                style="@style/div_message_chat"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="@dimen/v2_space_l"
                 android:labelFor="@id/identifiant_inscription"
                 android:text="@string/inscription_identifiant"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/message_inscription" />
+                android:textAppearance="@style/TextAppearance.T8.V2.Label" />
 
             <EditText
                 android:id="@+id/identifiant_inscription"
-                style="@style/div_message_chat"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="@dimen/v2_space_xs"
                 android:autofillHints="emailAddress"
-                android:inputType="textEmailAddress"
-                android:minHeight="50dp"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/textidentifiant_inscription" />
+                android:inputType="textEmailAddress" />
 
             <TextView
                 android:id="@+id/text_password_inscription"
-                style="@style/div_message_chat"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/v2_space_m"
                 android:labelFor="@id/pasword_inscription"
                 android:text="@string/inscription_mots_de_passe"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/identifiant_inscription" />
+                android:textAppearance="@style/TextAppearance.T8.V2.Label" />
 
             <EditText
                 android:id="@+id/pasword_inscription"
-                style="@style/div_message_chat"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="@dimen/v2_space_xs"
                 android:autofillHints="newPassword"
-                android:ems="10"
-                android:inputType="textPassword"
-                android:minHeight="50dp"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/text_password_inscription" />
+                android:inputType="textPassword" />
 
             <TextView
                 android:id="@+id/textpassword2"
-                style="@style/div_message_chat"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/v2_space_m"
                 android:labelFor="@id/pasword2"
                 android:text="@string/inscription_verification_mots_de_passe"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/pasword_inscription" />
+                android:textAppearance="@style/TextAppearance.T8.V2.Label" />
 
             <EditText
                 android:id="@+id/pasword2"
-                style="@style/div_message_chat"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="@dimen/v2_space_xs"
                 android:autofillHints="newPassword"
-                android:ems="10"
-                android:inputType="textPassword"
-                android:minHeight="50dp"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/textpassword2" />
+                android:inputType="textPassword" />
 
             <TextView
                 android:id="@+id/textnom"
-                style="@style/div_message_chat"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/v2_space_m"
                 android:labelFor="@id/nom"
                 android:text="@string/inscription_nom"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/pasword2" />
+                android:textAppearance="@style/TextAppearance.T8.V2.Label" />
 
             <EditText
                 android:id="@+id/nom"
-                style="@style/div_message_chat"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="@dimen/v2_space_xs"
                 android:autofillHints="name"
-                android:inputType="textShortMessage"
-                android:minHeight="50dp"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/textnom" />
+                android:inputType="textShortMessage" />
 
             <TextView
                 android:id="@+id/text_date"
-                style="@style/div_message_chat"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/v2_space_m"
                 android:labelFor="@id/date"
                 android:text="@string/inscription_date"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/nom" />
+                android:textAppearance="@style/TextAppearance.T8.V2.Label" />
 
+            <!-- chosen in a date picker: a touch opens it -->
             <EditText
                 android:id="@+id/date"
-                style="@style/div_message_chat"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:clickable="false"
+                android:layout_marginTop="@dimen/v2_space_xs"
+                android:clickable="true"
                 android:cursorVisible="false"
                 android:focusable="false"
                 android:focusableInTouchMode="false"
                 android:importantForAutofill="no"
-                android:inputType="date"
-                android:minHeight="50dp"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/text_date" />
+                android:inputType="date" />
 
             <TextView
                 android:id="@+id/text_signature"
-                style="@style/div_message_chat"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="@dimen/v2_space_m"
                 android:labelFor="@id/signature"
                 android:text="@string/inscription_signature"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/date" />
+                android:textAppearance="@style/TextAppearance.T8.V2.Label" />
 
             <EditText
                 android:id="@+id/signature"
-                style="@style/div_message_chat"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:ems="10"
+                android:layout_marginTop="@dimen/v2_space_xs"
                 android:importantForAutofill="no"
-                android:inputType="textShortMessage"
-                android:minHeight="50dp"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/text_signature" />
+                android:inputType="textShortMessage" />
 
-            <TextView
-                android:id="@+id/text_read_13_circle"
-                style="@style/div_message_chat"
-                android:layout_width="0dp"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="8dp"
-                android:labelFor="@id/read_13_circle"
-                android:text="@string/inscription_read"
-                app:layout_constraintBottom_toBottomOf="@+id/read_13_circle"
-                app:layout_constraintEnd_toStartOf="@+id/read_13_circle"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="@+id/read_13_circle" />
+                android:layout_marginTop="@dimen/v2_space_l"
+                android:gravity="center_vertical"
+                android:minHeight="@dimen/v2_touch"
+                android:orientation="horizontal">
 
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/read_13_circle"
-                app:showText="false"
-                android:layout_width="wrap_content"
+                <TextView
+                    android:id="@+id/text_read_13_circle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/v2_space_s"
+                    android:layout_weight="1"
+                    android:labelFor="@id/read_13_circle"
+                    android:text="@string/inscription_read"
+                    android:textAppearance="@style/TextAppearance.T8.V2.Body" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/read_13_circle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/v2_touch"
+                    app:showText="false" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:minHeight="50dp"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/signature" />
+                android:layout_marginTop="@dimen/v2_space_m"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/text_photo"
-                style="@style/div_message_chat"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="8dp"
-                app:layout_constraintBottom_toBottomOf="@+id/photo"
-                app:layout_constraintEnd_toStartOf="@+id/photo"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="@+id/photo" />
+                <TextView
+                    android:id="@+id/text_photo"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/v2_space_s"
+                    android:layout_weight="1"
+                    android:textAppearance="@style/TextAppearance.T8.V2.Body" />
 
-            <ImageView
-                android:id="@+id/photo"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_solid_type1"
-                android:backgroundTint="@color/color_Red_Light"
-                android:contentDescription="@string/profile_photo_choose"
-                android:minHeight="48dp"
-                android:src="@drawable/account_box"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/read_13_circle" />
+                <!-- a micro-card (laid by fragmentCreateCompte): the icon, then the chosen photo -->
+                <ImageView
+                    android:id="@+id/photo"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:contentDescription="@string/profile_photo_choose"
+                    android:padding="@dimen/v2_space_s"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/account_box" />
+            </LinearLayout>
 
-        </androidx.constraintlayout.widget.ConstraintLayout>
+        </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
     <include

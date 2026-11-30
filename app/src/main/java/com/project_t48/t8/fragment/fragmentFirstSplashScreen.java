@@ -12,10 +12,11 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
-import androidx.core.content.ContextCompat;
+import androidx.core.widget.ImageViewCompat;
 import androidx.fragment.app.Fragment;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.design.Look;
 import com.project_t48.t8.fonction.Motion;
 
 /**
@@ -26,9 +27,6 @@ public class fragmentFirstSplashScreen extends Fragment {
      * The Image.
      */
     private int image, /**
-     * The Color backround.
-     */
-    ColorBackround, /**
      * The Title.
      */
     title, /**
@@ -49,22 +47,21 @@ public class fragmentFirstSplashScreen extends Fragment {
     private Animation animation;
 
     /**
-     * Custom instance fragment first splash screen.
+     * A page of the introduction. Its colour is no longer its own: every page is a glass card in the ambiance (HiF
+     * INTERFACE-V2-PARTIES.md, part 2).
      *
-     * @param title          the title
-     * @param SubTitle       the sub title
-     * @param resImage       the res image
-     * @param ColorBackround the color backround
-     * @return the fragment first splash screen
+     * @param title    the title
+     * @param SubTitle the text
+     * @param resImage the picture, a vector icon drawn in the ambiance
+     * @return the page
      */
     @NonNull
-    public static fragmentFirstSplashScreen CustomInstance(int title, int SubTitle, int resImage, int ColorBackround) {
+    public static fragmentFirstSplashScreen CustomInstance(int title, int SubTitle, int resImage) {
         fragmentFirstSplashScreen fragment = new fragmentFirstSplashScreen();
-        Bundle args = new Bundle(4);
+        Bundle args = new Bundle(3);
         args.putInt("title", title);
         args.putInt("subTitle", SubTitle);
         args.putInt("image", resImage);
-        args.putInt("backround", ColorBackround);
         fragment.setArguments(args);
         return fragment;
     }
@@ -80,7 +77,6 @@ public class fragmentFirstSplashScreen extends Fragment {
         title = getArguments().getInt("title");
         Subtitle = getArguments().getInt("subTitle");
         image = getArguments().getInt("image");
-        ColorBackround = getArguments().getInt("backround");
 
     }
 
@@ -101,14 +97,16 @@ public class fragmentFirstSplashScreen extends Fragment {
     }
 
     /**
-     * Le texte, l'image et la couleur se posent à la création de la vue, et non à la reprise : ViewPager2
+     * Le texte, l'image et le verre se posent à la création de la vue, et non à la reprise : ViewPager2
      * ne reprend que la page courante, la page voisine qui entre pendant le défilement restait vide.
      */
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        // la couleur du fond est celle de la page d'introduction (une donnée, la même en clair et en sombre)
-        layout.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(view.getContext(), ColorBackround)));
+        // a glass card over the page of the web; its picture takes the ambiance
+        final Look look = Look.of(view.getContext());
+        layout.setBackground(look.card(false));
+        layout.setClipToOutline(true);
         TextView Title = view.findViewById(R.id.Title);
         Title.setText(title);
 
@@ -117,6 +115,7 @@ public class fragmentFirstSplashScreen extends Fragment {
 
         ImageView imageView = view.findViewById(R.id.image);
         imageView.setImageResource(image);
+        ImageViewCompat.setImageTintList(imageView, ColorStateList.valueOf(look.ambiance().accent()));
     }
 
     /**

@@ -36,6 +36,8 @@ import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
+import com.project_t48.t8.design.EdgeField;
+import com.project_t48.t8.design.Look;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fonction.Motion;
 import com.project_t48.t8.fonction.PasswordRule;
@@ -139,6 +141,13 @@ public class fragmentCreateCompte extends Fragment {
         switchRead_13_circle.setTextOff("");
 
         photo_edit = rootView.findViewById(R.id.photo);
+        // the T9 fields of the web (HiF INTERFACE-V2-PARTIES.md, part 2); the photo on a micro-card
+        for (EditText field : new EditText[]{identifiant_edit, password_edit, verification_edit, nom_edit, date_edit,
+                signature}) {
+            EdgeField.dress(field);
+        }
+        photo_edit.setBackground(Look.of(requireContext()).micro(false));
+        photo_edit.setClipToOutline(true);
 
         // la date de naissance se choisit dans un sélecteur ; elle s'affiche dans le format de la langue
         if (DateNaissance > 0) date_edit.setText(formatBirth(DateNaissance));
@@ -186,7 +195,7 @@ public class fragmentCreateCompte extends Fragment {
     }
 
     private void show(@NonNull Button validation) {
-        disposeProgressButton = new fonctionDisposeProgressButton(getActivity(), validation, ContextCompat.getColor(getActivity(), R.color.color_White),
+        disposeProgressButton = new fonctionDisposeProgressButton(getActivity(), validation, ContextCompat.getColor(getActivity(), R.color.v2_text),
                 10, 8, true);
         photo_edit.setOnClickListener(v ->
                 // la galerie ne s'ouvre qu'avec l'accès aux photos, demandé à ce moment-là
@@ -244,22 +253,27 @@ public class fragmentCreateCompte extends Fragment {
                 if (!fonctionProtectedUser.isValidEmailAddress(identifiant_edit.getText().toString())) {
                     fonctionSnackBarService.make(getActivity(), getActivity().getString(R.string.error_email_invalid), Snackbar.LENGTH_LONG).show();
                     identifiant_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
+                    EdgeField.invalid(identifiant_edit, true);
                 }
                 if (identifiant_edit.getText().length() == 0) {
                     identifiant_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
+                    EdgeField.invalid(identifiant_edit, true);
                 }
                 if (!PasswordRule.accepts(password_edit.getText())) {
                     // HiF's rule, said before sending: the server's refusal would not say why
                     fonctionSnackBarService.make(getActivity(), getActivity().getString(R.string.password_rule,
                             PasswordRule.MIN_LENGTH, PasswordRule.SPECIAL), Snackbar.LENGTH_LONG).show();
                     password_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
+                    EdgeField.invalid(password_edit, true);
                 }
                 if (verification_edit.getText().length() == 0 || !password_edit.getText().toString().equals(verification_edit.getText().toString())) {
                     verification_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
                     password_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
+                    EdgeField.invalid(verification_edit, true);
                 }
                 if (nom_edit.getText().length() == 0) {
                     nom_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
+                    EdgeField.invalid(nom_edit, true);
                 }
                 rootView.findViewById(R.id.content_compte).startAnimation(Motion.load(getActivity(), R.anim.vibration_ecran));
 

@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The start of T8 (HiF INTERFACE-V2-PARTIES.md, part 2): the owner's logo and triangle, over the page of the web
+     with its drifting bubbles (design/Backdrop, laid by activityFirst). The loading line is a micro-card, the version
+     a pill: their glass is laid by activityFirst. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/layoutSplashScreen"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/bg_panel">
+    android:layout_height="match_parent">
 
     <ImageView
         android:id="@+id/turned"
@@ -16,64 +18,72 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.42"
+        app:layout_constraintVertical_bias="0.38"
         app:srcCompat="@drawable/t48" />
 
+    <!-- the triangle under the logo, in glass -->
     <ImageView
         android:id="@+id/imageView5"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:background="@drawable/triangle"
-        android:backgroundTint="@color/color_Blue_Grey_var_4"
+        android:backgroundTint="@color/v2_glass_strong"
         android:importantForAccessibility="no"
         android:rotation="180"
-        app:layout_constraintBottom_toBottomOf="@+id/turned"
+        app:layout_constraintBottom_toBottomOf="@+id/info_chargement"
         app:layout_constraintEnd_toEndOf="@+id/turned"
         app:layout_constraintStart_toStartOf="@+id/turned"
-        app:layout_constraintTop_toTopOf="@+id/turned" />
+        app:layout_constraintTop_toBottomOf="@+id/turned"
+        app:layout_constraintVertical_bias="0.51" />
 
+    <!-- the name of T8 in the triangle, red as on the owner's start screen (a large text: 3:1, V2ResourcesTest) -->
     <TextView
         android:id="@+id/textView"
-        style="@style/Main_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
         android:text="@string/app_name"
-        android:textColor="@color/color_Red_Light"
-        app:layout_constraintEnd_toEndOf="@+id/turned"
-        app:layout_constraintStart_toStartOf="@+id/turned"
-        app:layout_constraintTop_toBottomOf="@+id/turned" />
+        android:textAlignment="center"
+        android:textAppearance="@style/TextAppearance.T8.V2.Display"
+        android:textColor="@color/v2_name_red"
+        app:layout_constraintBottom_toBottomOf="@+id/imageView5"
+        app:layout_constraintEnd_toEndOf="@+id/imageView5"
+        app:layout_constraintStart_toStartOf="@+id/imageView5"
+        app:layout_constraintTop_toTopOf="@+id/imageView5"
+        app:layout_constraintVertical_bias="0.82" />
 
     <TextView
         android:id="@+id/info_chargement"
-        style="@style/Main_label"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginTop="24dp"
-        android:layout_marginEnd="24dp"
-        android:background="@drawable/bg_solid_type1"
-        android:backgroundTint="@color/color_Blue_Grey_var_4"
-        android:elevation="30dp"
-        android:minHeight="48dp"
+        android:layout_marginStart="@dimen/v2_space_xl"
+        android:layout_marginEnd="@dimen/v2_space_xl"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center"
+        android:minHeight="@dimen/v2_touch"
+        android:padding="@dimen/v2_space_m"
         android:text="@string/chargement_label"
-        android:textColor="@color/splash_text"
+        android:textAppearance="@style/TextAppearance.T8.V2.Body"
+        app:layout_constraintBottom_toTopOf="@+id/app_version"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/textView" />
+        app:layout_constraintTop_toBottomOf="@+id/textView"
+        app:layout_constraintVertical_bias="0.0" />
 
     <TextView
         android:id="@+id/app_version"
-        style="@style/other_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="16dp"
-        android:background="@drawable/bg_solid"
-        android:backgroundTint="@color/color_Blue_Grey_var_4"
-        android:padding="8dp"
-        android:textColor="@color/splash_text"
+        android:layout_marginStart="@dimen/v2_space_l"
+        android:layout_marginEnd="@dimen/v2_space_l"
+        android:layout_marginBottom="@dimen/v2_space_l"
+        android:paddingStart="@dimen/v2_space_m"
+        android:paddingTop="@dimen/v2_space_xs"
+        android:paddingEnd="@dimen/v2_space_m"
+        android:paddingBottom="@dimen/v2_space_xs"
+        android:textAppearance="@style/TextAppearance.T8.V2.Small"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="1.0"
+        app:layout_constraintStart_toStartOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

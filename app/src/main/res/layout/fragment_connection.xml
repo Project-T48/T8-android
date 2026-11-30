@@ -1,72 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!-- The login tab, inside the glass card of activityCreateConnectionCompte: a label above each T9 field (the fields are
+     dressed by fragmentConnectionCompte); the form scrolls when the keyboard leaves it little room. -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/layout_connection"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="16dp">
+    android:fillViewport="true">
 
-    <TextView
-        android:id="@+id/message_connection"
-        style="@style/other_label"
-        android:layout_width="0dp"
+    <LinearLayout
+        android:id="@+id/layout_connection"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        tools:text="TextView" />
+        android:orientation="vertical"
+        android:padding="@dimen/v2_space_xl">
 
-    <TextView
-        android:id="@+id/textidentifiant_connection"
-        style="@style/div_message_chat"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:labelFor="@id/identifiant_connection"
-        android:text="@string/inscription_identifiant"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/message_connection" />
+        <TextView
+            android:id="@+id/message_connection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.T8.V2.Body"
+            tools:text="TextView" />
 
-    <EditText
-        android:id="@+id/identifiant_connection"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:autofillHints="username"
-        android:importantForAutofill="yes"
-        android:inputType="textEmailAddress"
-        android:minHeight="48dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/textidentifiant_connection" />
+        <TextView
+            android:id="@+id/textidentifiant_connection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/v2_space_l"
+            android:labelFor="@id/identifiant_connection"
+            android:text="@string/inscription_identifiant"
+            android:textAppearance="@style/TextAppearance.T8.V2.Label" />
 
-    <TextView
-        android:id="@+id/text_password_connection"
-        style="@style/div_message_chat"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:labelFor="@id/pasword_connection"
-        android:text="@string/inscription_mots_de_passe"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/identifiant_connection" />
+        <EditText
+            android:id="@+id/identifiant_connection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/v2_space_xs"
+            android:autofillHints="username"
+            android:importantForAutofill="yes"
+            android:inputType="textEmailAddress" />
 
-    <EditText
-        android:id="@+id/pasword_connection"
-        style="@style/div_message_chat"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:autofillHints="password"
-        android:ems="10"
-        android:importantForAutofill="yes"
-        android:inputType="textPassword"
-        android:minHeight="48dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/text_password_connection" />
+        <TextView
+            android:id="@+id/text_password_connection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/v2_space_l"
+            android:labelFor="@id/pasword_connection"
+            android:text="@string/inscription_mots_de_passe"
+            android:textAppearance="@style/TextAppearance.T8.V2.Label" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <EditText
+            android:id="@+id/pasword_connection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/v2_space_xs"
+            android:autofillHints="password"
+            android:importantForAutofill="yes"
+            android:inputType="textPassword" />
+
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

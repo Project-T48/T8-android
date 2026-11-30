@@ -147,6 +147,16 @@ public final class Look {
     }
 
     /**
+     * The chosen one of a set of pills (the tabs of the entry, {@link PillTabs}): the strong glass touched by the
+     * ambiance, bordered by it, round.
+     */
+    @NonNull
+    public GlassDrawable chosenPill() {
+        return new GlassDrawable(color(R.color.v2_glass_strong), ambiance.glassTint(), null, ambiance.hairline(),
+                px(R.dimen.v2_hairline), px(R.dimen.v2_radius_pill));
+    }
+
+    /**
      * An action of a window, as a micro-card: the main one bordered and tinted by the ambiance, a destructive one
      * bordered by the error colour (its text is that colour too), the others neutral.
      */

@@ -118,7 +118,11 @@ public class V2ResourcesTest {
                         "un message ou un bandeau", over(colors.get("v2_glass_strong"), page),
                         // a window: its glass over its veil, over the screen it froze (a page of T8)
                         "une fenêtre", over(colors.get("v2_glass_strong"), over(colors.get("v2_scrim"), page)),
-                        "une micro-carte", over(colors.get("v2_micro"), card));
+                        "une micro-carte", over(colors.get("v2_micro"), card),
+                        // the pills of part 2: the loading line and the version at the start, the track of the tabs,
+                        // and the chosen tab on it
+                        "une micro-carte sur la page", over(colors.get("v2_micro"), page),
+                        "l'onglet choisi", over(colors.get("v2_glass_strong"), over(colors.get("v2_micro"), page)));
                 for (String text : TEXTS) {
                     for (Map.Entry<String, Integer> surface : surfaces.entrySet()) {
                         final double contrast = ReadableText.contrast(colors.get(text), surface.getValue());
@@ -128,6 +132,71 @@ public class V2ResourcesTest {
                 }
             }
         }
+    }
+
+    /**
+     * The name of T8 at the start, red in its glass triangle as on the owner's screen: a large bold text (28 sp), so
+     * 3:1 is its threshold, over the page or any of its bubbles.
+     */
+    @Test
+    public void leNomDeT8SeLitDansSonTriangle() throws Exception {
+        for (String folder : new String[]{"values", "values-night"}) {
+            final Map<String, Integer> colors = colors(folder);
+            for (int page : pages(colors)) {
+                final double contrast = ReadableText.contrast(colors.get("v2_name_red"),
+                        over(colors.get("v2_glass_strong"), page));
+                assertTrue(folder + " devant " + Integer.toHexString(page) + " : " + contrast, contrast >= 3);
+            }
+        }
+        final String splash = read("layout/activity_splash_screen.xml");
+        assertTrue(splash.contains("@style/TextAppearance.T8.V2.Display"));
+        assertTrue(splash.contains("android:textColor=\"@color/v2_name_red\""));
+    }
+
+    /** The entry screens of part 2: their layouts and the activity that lays each one on the page. */
+    private static final Map<String, String> ENTRY = Map.of(
+            "layout/activity_splash_screen.xml", "activity/activityFirst.java",
+            "layout/splash_screen_first_load.xml", "fragment/fragmentScreenFirstConnection.java",
+            "layout/activity_master_server.xml", "activity/activityMasterServer.java",
+            "layout/activity_new_user_panel.xml", "activity/activityCreateConnectionCompte.java");
+
+    /**
+     * The entry screens are on the page of the web, its bubbles drifting (owner, 2026-11-30: « Animées à l'entrée »),
+     * under the bars; no colour, background or text style of v1 is left in them, and every field is a T9 field.
+     */
+    @Test
+    public void lesEcransDEntreeSontSurLaPageDuWeb() throws Exception {
+        final List<String> layouts = new ArrayList<>(ENTRY.keySet());
+        layouts.addAll(List.of("layout/fragment_splash_screen.xml", "layout/fragment_connection.xml",
+                "layout/fragment_new_compte.xml"));
+        for (String layout : layouts) {
+            final String text = read(layout);
+            assertFalse(layout + " : couleur v1", text.contains("@color/color_") || text.contains("@color/splash_text")
+                    || text.contains("@color/t8_"));
+            assertFalse(layout + " : fond v1", text.contains("@drawable/bg_"));
+            assertFalse(layout + " : style de texte v1", text.contains("@style/Main_label")
+                    || text.contains("@style/other_label") || text.contains("@style/div_message_chat")
+                    || text.contains("@style/Widget.T8.Panel") || text.contains("ThemeOverlay.T8.Button"));
+        }
+        for (Map.Entry<String, String> screen : ENTRY.entrySet()) {
+            final String java = javaText(screen.getValue());
+            assertTrue(screen.getValue(), java.contains("Backdrop.install(this, true)"));
+            assertTrue(screen.getValue(), java.contains("protected boolean drawsBehindSystemBars()"));
+            assertTrue(screen.getValue(), java.contains("SystemBars.padContent("));
+        }
+        // every field of the entry is dressed: one EdgeField.dress per EditText of its layout
+        final Map<String, String> forms = Map.of(
+                "layout/activity_master_server.xml", "activity/activityMasterServer.java",
+                "layout/fragment_connection.xml", "fragment/fragmentConnectionCompte.java");
+        for (Map.Entry<String, String> form : forms.entrySet()) {
+            assertEquals(form.getKey(), countOf(read(form.getKey()), "<EditText"),
+                    countOf(javaText(form.getValue()), "EdgeField.dress("));
+        }
+        final String signup = javaText("fragment/fragmentCreateCompte.java");
+        assertEquals(6, countOf(read("layout/fragment_new_compte.xml"), "<EditText"));
+        assertTrue(signup.contains("identifiant_edit, password_edit, verification_edit, nom_edit, date_edit,\n"
+                + "                signature}"));
+        assertTrue(signup.contains("EdgeField.dress(field)"));
     }
 
     /** The tokens of T8 are those of the T9 design system of the web (vaadinUi tokens.css), where they read. */

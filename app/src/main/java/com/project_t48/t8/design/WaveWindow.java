@@ -293,20 +293,7 @@ public final class WaveWindow {
         // no style: the theme's button style would tint the glass with the primary colour and add its own sizes
         final Button button = new AppCompatButton(dialog.getContext(), null, 0);
         button.setText(label);
-        button.setAllCaps(false);
-        TextViewCompat.setTextAppearance(button, R.style.TextAppearance_T8_V2_Action);
-        if (kind == Kind.DESTRUCTIVE) button.setTextColor(look.color(R.color.v2_error));
-        button.setGravity(Gravity.CENTER);
-        final int touch = context.getResources().getDimensionPixelSize(R.dimen.v2_touch);
-        button.setMinHeight(touch);
-        button.setMinimumHeight(touch);
-        final int horizontal = context.getResources().getDimensionPixelSize(R.dimen.v2_space_l);
-        final int vertical = context.getResources().getDimensionPixelSize(R.dimen.v2_space_m);
-        button.setPadding(horizontal, vertical, horizontal, vertical);
-        button.setStateListAnimator(null);
-        button.setFocusable(true);
-        button.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(Ambiance.withAlpha(look.ambiance().accent(), 0x40)), look.action(kind), null));
+        ActionButton.dress(button, kind);
         button.setOnClickListener(v -> {
             if (onClick != null) onClick.accept(dialog);
             else dialog.cancel();

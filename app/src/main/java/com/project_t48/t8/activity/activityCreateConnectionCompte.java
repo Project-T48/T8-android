@@ -1,7 +1,7 @@
 package com.project_t48.t8.activity;
 
 import android.os.Bundle;
-import android.view.WindowManager;
+import android.view.View;
 import android.widget.Button;
 
 import androidx.annotation.Nullable;
@@ -13,9 +13,15 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterViewPagerConnectionCreationCompte;
 import com.project_t48.t8.client.AppStoreFormat;
 import com.project_t48.t8.client.sessionExpiry;
+import com.project_t48.t8.design.ActionButton;
+import com.project_t48.t8.design.Backdrop;
+import com.project_t48.t8.design.Look;
+import com.project_t48.t8.design.PillTabs;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionButtonTextAnimator;
 import com.project_t48.t8.fonction.fonctionProgressButton;
+import com.project_t48.t8.shell.SystemBars;
 
 public class activityCreateConnectionCompte extends activityBase
         implements adapterViewPagerConnectionCreationCompte.ValidationButtonHost {
@@ -30,6 +36,12 @@ public class activityCreateConnectionCompte extends activityBase
     @Override
     public Button getValidationButton() {
         return validation;
+    }
+
+    /** The screen lays its page under the bars and keeps its views clear of them and of the keyboard. */
+    @Override
+    protected boolean drawsBehindSystemBars() {
+        return true;
     }
 
     /**
@@ -55,9 +67,17 @@ public class activityCreateConnectionCompte extends activityBase
             return;
         }
         setContentView(R.layout.activity_new_user_panel);
-        getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        // v2 (HiF INTERFACE-V2-PARTIES.md, part 2): an entry screen over the page of the web, its bubbles drifting; the
+        // tabs are pills, the form a glass card, the button a micro-card. No full screen any more: the window shrinks
+        // with the keyboard, so the button stays above it and the form scrolls.
+        Backdrop.install(this, true);
+        final View root = findViewById(R.id.New_compte);
+        SystemBars.padContent(root, root);
         vpPager = findViewById(R.id.view_pager_connection_create_compte);
+        vpPager.setBackground(Look.of(this).card(false));
+        vpPager.setClipToOutline(true);
         validation = findViewById(R.id.button_validation);
+        ActionButton.dress(validation, WaveWindow.Kind.MAIN);
         fonctionProgressButton.bindProgressButton(validation);
         fonctionButtonTextAnimator.attachTextChangeAnimator(validation);
         vpPager.setAdapter(new adapterViewPagerConnectionCreationCompte(this));
@@ -77,6 +97,7 @@ public class activityCreateConnectionCompte extends activityBase
         // les onglets disent déjà où l'on est : les pastilles qui doublaient leur rôle sont retirées,
         // et TabLayoutMediator tient onglets et pages en phase dans les deux sens (AC-32)
         tabLayout = findViewById(R.id.tabLayout);
+        PillTabs.dress(tabLayout);
         new TabLayoutMediator(tabLayout, vpPager, (tab, position) ->
                 tab.setText(position == 0 ? R.string.enregistrement_connect : R.string.enregistrement_inscript)).attach();
     }

@@ -1,67 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The introduction (HiF INTERFACE-V2-PARTIES.md, part 2): one glass card per page over the page of the web, and a
+     glass bar with « Passer », the dots and « Suivant ». The glass is laid by fragmentScreenFirstConnection. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/relativeLayout2"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/bg_panel">
+    android:layout_height="match_parent">
 
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/pager_introduction"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_margin="32dp"
+        android:layout_marginStart="@dimen/v2_space_xl"
+        android:layout_marginTop="@dimen/v2_space_xl"
+        android:layout_marginEnd="@dimen/v2_space_xl"
+        android:layout_marginBottom="@dimen/v2_space_l"
         app:layout_constraintBottom_toTopOf="@+id/layout"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <LinearLayout
         android:id="@+id/layout"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_solid"
-        android:backgroundTint="@color/color_Blue_Light"
-        android:padding="8dp"
+        android:layout_marginStart="@dimen/v2_space_l"
+        android:layout_marginEnd="@dimen/v2_space_l"
+        android:layout_marginBottom="@dimen/v2_space_l"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/v2_space_s"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/Skip"
             android:layout_width="0dp"
-            android:layout_height="50dp"
-            android:theme="@style/ThemeOverlay.T8.Button.Red"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@+id/dotContainer"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:text="Button" />
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            tools:text="Passer" />
 
+        <!-- the dots say where the reader is; the pages say it to screen readers -->
         <LinearLayout
             android:id="@+id/dotContainer"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginEnd="8dp"
-            android:orientation="horizontal"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@+id/Next"
-            app:layout_constraintStart_toEndOf="@+id/Skip"
-            app:layout_constraintTop_toTopOf="parent" />
+            android:layout_marginStart="@dimen/v2_space_s"
+            android:layout_marginEnd="@dimen/v2_space_s"
+            android:importantForAccessibility="noHideDescendants"
+            android:orientation="horizontal" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/Next"
             android:layout_width="0dp"
-            android:layout_height="50dp"
-            android:theme="@style/ThemeOverlay.T8.Button.Green"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@+id/dotContainer"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:text="Button" />
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            tools:text="Suivant" />
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -25,6 +25,7 @@ import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.fonction.LoginTrace;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.client.t8Rest;
+import com.project_t48.t8.design.EdgeField;
 import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fonction.Motion;
@@ -61,6 +62,9 @@ public class fragmentConnectionCompte extends Fragment {
         identifiant_edit = rootView.findViewById(R.id.identifiant_connection);
 
         password_edit = rootView.findViewById(R.id.pasword_connection);
+        // the T9 fields of the web (HiF INTERFACE-V2-PARTIES.md, part 2)
+        EdgeField.dress(identifiant_edit);
+        EdgeField.dress(password_edit);
 
         return rootView;
     }
@@ -156,6 +160,7 @@ public class fragmentConnectionCompte extends Fragment {
         final int text = messageErreur(raison);
         message.setText(text == R.string.connect_error_user && raison != null
                 ? getString(R.string.login_error_other, raison) : getString(text));
+        message.setTextColor(ContextCompat.getColor(getActivity(), R.color.v2_error));
         rootView.startAnimation(Motion.load(getActivity(), R.anim.vibration_ecran));
     }
 
@@ -206,7 +211,7 @@ public class fragmentConnectionCompte extends Fragment {
     }
 
     private void show(@NonNull Button validation) {
-        fonctionDisposeProgressButton disposeProgressButton = new fonctionDisposeProgressButton(getActivity(), validation, ContextCompat.getColor(getActivity(), R.color.color_Red_Light), 10, 8, true);
+        fonctionDisposeProgressButton disposeProgressButton = new fonctionDisposeProgressButton(getActivity(), validation, ContextCompat.getColor(getActivity(), R.color.v2_text), 10, 8, true);
 
         validation.setOnClickListener(v -> {
             if (identifiant_edit.getText().length() != 0 && password_edit.getText().length() != 0 && password_edit.getText().length() >= 8) {
@@ -229,9 +234,11 @@ public class fragmentConnectionCompte extends Fragment {
             } else {
                 if (identifiant_edit.getText().length() == 0) {
                     identifiant_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
+                    EdgeField.invalid(identifiant_edit, true);
                 }
                 if (password_edit.getText().length() == 0 || password_edit.getText().length() < 8) {
                     password_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));
+                    EdgeField.invalid(password_edit, true);
                 }
                 rootView.startAnimation(Motion.load(getActivity(), R.anim.vibration_ecran));
             }

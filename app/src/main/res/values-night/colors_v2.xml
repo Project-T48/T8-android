@@ -23,6 +23,7 @@
     <color name="v2_wave_blue">#3B82F6</color>
     <color name="v2_wave_red">#EF4444</color>
     <color name="v2_wave_green">#10B981</color>
+    <color name="v2_name_red">#F87171</color>
     <color name="v2_violet">#7C3AED</color>
     <color name="v2_accent_default">#1ABC9C</color>
 </resources>

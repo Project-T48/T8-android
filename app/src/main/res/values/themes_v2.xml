@@ -50,6 +50,12 @@
         <item name="android:lineSpacingMultiplier">1.15</item>
     </style>
 
+    <!-- the label above a field (T9 form label: font-size-s, medium, secondary text) -->
+    <style name="TextAppearance.T8.V2.Label" parent="">
+        <item name="android:textSize">@dimen/v2_text_small</item>
+        <item name="android:textColor">@color/v2_text_secondary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
     <!-- dates, details, identifiers -->
     <style name="TextAppearance.T8.V2.Small" parent="">
         <item name="android:textSize">@dimen/v2_text_small</item>

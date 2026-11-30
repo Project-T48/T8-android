@@ -1,6 +1,7 @@
 package com.project_t48.t8.activity;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -13,11 +14,17 @@ import androidx.annotation.Nullable;
 import com.project_t48.t8.R;
 import com.project_t48.t8.client.sessionStorageAndroid;
 import com.project_t48.t8.client.t8Call;
+import com.project_t48.t8.design.ActionButton;
+import com.project_t48.t8.design.Backdrop;
+import com.project_t48.t8.design.EdgeField;
+import com.project_t48.t8.design.Look;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.settings.MasterServerCard;
 import com.project_t48.t8.settings.ServerAddress;
 import com.project_t48.t8.settings.ServerProblemText;
+import com.project_t48.t8.shell.SystemBars;
 import com.projectt48.T7.api.clientT7;
 import com.projectt48.T7.records.serverCard;
 
@@ -28,6 +35,9 @@ import com.projectt48.T7.records.serverCard;
  * the master server afterwards is the migration of HiF V2, not this screen.
  *
  * <p>An installation made before this version never sees it: it keeps the server it had.
+ *
+ * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 2): an entry screen, over the page of the web with its drifting bubbles; the
+ * form and the card of the server are glass cards, the address a T9 field, the actions micro-cards.
  */
 public class activityMasterServer extends activityBase {
 
@@ -51,6 +61,11 @@ public class activityMasterServer extends activityBase {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_master_server);
+        Backdrop.install(this, true);
+        final View root = findViewById(R.id.master_server_root);
+        SystemBars.padContent(root, root);
+        final Look look = Look.of(this);
+        findViewById(R.id.master_server_form).setBackground(look.card(false));
         address = findViewById(R.id.master_server_address);
         problem = findViewById(R.id.master_server_problem);
         check = findViewById(R.id.master_server_check);
@@ -60,11 +75,23 @@ public class activityMasterServer extends activityBase {
         cardInstance = findViewById(R.id.master_server_card_instance);
         cardFingerprint = findViewById(R.id.master_server_card_fingerprint);
         cardWarning = findViewById(R.id.master_server_card_warning);
+        cardBlock.setBackground(look.card(false));
+        EdgeField.dress(address);
+        ActionButton.dress(check, WaveWindow.Kind.MAIN);
+        ActionButton.dress(findViewById(R.id.master_server_confirm), WaveWindow.Kind.MAIN);
+        ActionButton.dress(findViewById(R.id.master_server_change), WaveWindow.Kind.NEUTRAL);
+        progress.setIndeterminateTintList(ColorStateList.valueOf(look.ambiance().accent()));
 
         check.setOnClickListener(v -> checkAddress());
         findViewById(R.id.master_server_confirm).setOnClickListener(v -> confirm());
         findViewById(R.id.master_server_change).setOnClickListener(v -> showForm());
         showForm();
+    }
+
+    /** The screen lays its page under the bars and keeps its cards clear of them and of the keyboard. */
+    @Override
+    protected boolean drawsBehindSystemBars() {
+        return true;
     }
 
     private void showForm() {
@@ -81,6 +108,8 @@ public class activityMasterServer extends activityBase {
         if (!typed.valid() || typed.url() == null) {
             problem.setText(typed.problem() != null ? ServerProblemText.of(typed.problem()) : R.string.master_server_unreachable);
             problem.setVisibility(View.VISIBLE);
+            // the address itself is wrong: its edge says it too, until it is typed again
+            EdgeField.invalid(address, true);
             return;
         }
         final String url = typed.url();

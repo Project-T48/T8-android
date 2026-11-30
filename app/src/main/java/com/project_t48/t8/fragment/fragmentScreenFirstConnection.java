@@ -1,8 +1,6 @@
 package com.project_t48.t8.fragment;
 
 import android.content.Intent;
-import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
@@ -12,7 +10,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.viewpager2.adapter.FragmentStateAdapter;
@@ -21,7 +18,12 @@ import androidx.viewpager2.widget.ViewPager2;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.activity.activityFirst;
+import com.project_t48.t8.design.ActionButton;
+import com.project_t48.t8.design.Backdrop;
+import com.project_t48.t8.design.Look;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.shell.SystemBars;
 
 import java.util.List;
 
@@ -50,9 +52,9 @@ public class fragmentScreenFirstConnection extends activityBase {
      */
     private static final String DOT = "•";
     /**
-     * La couleur d'une pastille dont la page n'est pas affichée.
+     * The look of the screen: the dot of the page shown takes its ambiance, the others its secondary text.
      */
-    private ColorStateList dotInactive;
+    private Look look;
     /**
      * The Adapter view pager.
      */
@@ -68,6 +70,12 @@ public class fragmentScreenFirstConnection extends activityBase {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.splash_screen_first_load);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        // the page of the web, its bubbles drifting (an entry screen); the bar of the buttons on glass
+        Backdrop.install(this, true);
+        final View root = findViewById(R.id.relativeLayout2);
+        SystemBars.padContent(root, root);
+        look = Look.of(this);
+        findViewById(R.id.layout).setBackground(look.notice());
         vpPager = findViewById(R.id.pager_introduction);
         dotContainer = findViewById(R.id.dotContainer);
         adapterViewPager = new MyPagerAdapter(this);
@@ -75,9 +83,11 @@ public class fragmentScreenFirstConnection extends activityBase {
         vpPager.setPageTransformer(new HingeTransformation());
         createDot();
         Button skip = findViewById(R.id.Skip);
+        ActionButton.dress(skip, WaveWindow.Kind.NEUTRAL);
         skip.setText(R.string.intro_skip);
         skip.setOnClickListener(v -> leaveIntroduction());
         Next = findViewById(R.id.Next);
+        ActionButton.dress(Next, WaveWindow.Kind.MAIN);
         Next.setOnClickListener(v -> {
             final int current = vpPager.getCurrentItem();
             if (current + 1 < adapterViewPager.getItemCount()) {
@@ -95,6 +105,12 @@ public class fragmentScreenFirstConnection extends activityBase {
             }
         });
         showPage(vpPager.getCurrentItem());
+    }
+
+    /** The introduction lays its page under the bars and keeps its views clear of them. */
+    @Override
+    protected boolean drawsBehindSystemBars() {
+        return true;
     }
 
     /**
@@ -137,45 +153,41 @@ public class fragmentScreenFirstConnection extends activityBase {
         for (int i = 0; i < dot.length; i++) {
             dot[i] = new TextView(this);
             dot[i].setText(DOT);
-            dot[i].setTextSize(45);
-            dot[i].setBackgroundColor(Color.TRANSPARENT);
+            dot[i].setTextSize(36);
+            dot[i].setIncludeFontPadding(false);
             dotContainer.addView(dot[i]);
         }
-        // la couleur qu'une pastille prend par défaut, pour la lui rendre quand sa page n'est plus la courante
-        if (dot.length > 0) dotInactive = dot[0].getTextColors();
     }
 
     /**
-     * Colore la pastille de la page affichée ; les autres reprennent leur couleur par défaut.
+     * Colore la pastille de la page affichée dans l'ambiance ; les autres prennent le texte secondaire.
      * Les pastilles ne sont plus recréées à chaque page.
      *
      * @param position the position
      */
     private void colorDots(int position) {
         for (int i = 0; i < dot.length; i++) {
-            if (i == position) {
-                dot[i].setTextColor(ContextCompat.getColor(this, R.color.color_Red_Light));
-            } else {
-                dot[i].setTextColor(dotInactive);
-            }
+            dot[i].setTextColor(i == position ? look.ambiance().accent() : look.color(R.color.v2_text_secondary));
         }
     }
 
     /**
-     * Une page de l'introduction : son titre, son texte, son image et la couleur de son fond.
+     * Une page de l'introduction : son titre, son texte et son image. Elle n'a plus de couleur à elle : chaque page
+     * est une carte de verre dans l'ambiance (HiF INTERFACE-V2-PARTIES.md, partie 2) ; les images sont des icônes
+     * dessinées dans l'ambiance.
      */
-    private record IntroPage(int title, int subtitle, int image, int background) {
+    private record IntroPage(int title, int subtitle, int image) {
     }
 
     /**
      * Les pages de l'introduction, dans l'ordre.
      */
     private static final List<IntroPage> PAGES = List.of(
-            new IntroPage(R.string.first_splash_screen_welcome, R.string.first_splash_screen_intro, R.drawable.check, R.color.color_Green),
-            new IntroPage(R.string.first_splash_screen_honnor, R.string.first_splash_screen_h_intro, R.drawable.verified, R.color.color_Blue_Dark),
-            new IntroPage(R.string.first_splash_screen_compte, R.string.first_splash_screen_c_intro, R.drawable.account_box, R.color.color_Pink_Dark),
-            new IntroPage(R.string.first_splash_screen_new_fonction, R.string.first_splash_screen_nf_intro, R.drawable.bug_t8_black_192x192, R.color.color_Cyan_Dark),
-            new IntroPage(R.string.first_splash_screen_equipe, R.string.first_splash_screen_e_intro, R.drawable.search_t8_216x216, R.color.color_Deep_Purple_Light));
+            new IntroPage(R.string.first_splash_screen_welcome, R.string.first_splash_screen_intro, R.drawable.check),
+            new IntroPage(R.string.first_splash_screen_honnor, R.string.first_splash_screen_h_intro, R.drawable.verified),
+            new IntroPage(R.string.first_splash_screen_compte, R.string.first_splash_screen_c_intro, R.drawable.account_box),
+            new IntroPage(R.string.first_splash_screen_new_fonction, R.string.first_splash_screen_nf_intro, R.drawable.bug_report),
+            new IntroPage(R.string.first_splash_screen_equipe, R.string.first_splash_screen_e_intro, R.drawable.build));
 
     /**
      * Les pages de l'introduction pour ViewPager2. Un {@link FragmentStateAdapter} : l'ancien
@@ -192,7 +204,7 @@ public class fragmentScreenFirstConnection extends activityBase {
         @Override
         public Fragment createFragment(int position) {
             final IntroPage page = PAGES.get(position);
-            return fragmentFirstSplashScreen.CustomInstance(page.title(), page.subtitle(), page.image(), page.background());
+            return fragmentFirstSplashScreen.CustomInstance(page.title(), page.subtitle(), page.image());
         }
 
         @Override
@@ -233,7 +245,7 @@ public class fragmentScreenFirstConnection extends activityBase {
 
             } else if (position <= 1) {    // (0,1]
                 page.setRotation(0);
-                // La page suivante attend exactement derrière la page affichée, dont le fond est en verre (80 %) :
+                // La page suivante attend exactement derrière la page affichée, dont le fond est en verre :
                 // opaque, elle se voyait au travers dès qu'elle avait été créée, après un retour arrière. Elle ne
                 // paraît donc qu'à mesure qu'elle entre : invisible au repos, pleine une fois en place.
                 page.setAlpha(1 - position);

@@ -61,11 +61,13 @@
             android:exported="false" />
         <activity
             android:name=".activity.activityCreateConnectionCompte"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <!-- first start of a new installation: choosing the master server -->
         <activity
             android:name=".activity.activityMasterServer"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <!-- surveys of a group: list, creation, one survey -->
         <activity
             android:name=".survey.activitySurveys"

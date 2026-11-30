@@ -340,6 +340,17 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     }
 
     /**
+     * The screen turned or changed size (C5 of HiF BULLE-V2.md): the closed bubble goes back to its edge. It was only
+     * read again at the next gesture before, and could stay off the screen meanwhile.
+     */
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        final bubbleMainChat bubble = bubbleMainChat;
+        if (bubble != null) bubble.onScreenChanged();
+    }
+
+    /**
      * On destroy.
      */
     @Override

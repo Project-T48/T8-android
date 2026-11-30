@@ -45,8 +45,10 @@ public class StorageLocationsTest {
             // demandées », un état d'appareil ; InstanceContents : les contenus que le HiF a coupés pour tous,
             // un état du serveur, pas d'un compte (relu à chaque démarrage)
             // MeshHost : « allow direct » for the serverless groups, a choice of the device's owner
+            // BubblePosition: where the closed bubble sits on this screen (edge, share of the height), a setting of the
+            // device, not of an account (HiF BULLE-V2.md C5)
             "getSharedPreferences(", Set.of("sessionStorageAndroid.java", "activityPermission.java",
-                    "InstanceContents.java", "MeshHost.java"),
+                    "InstanceContents.java", "MeshHost.java", "BubblePosition.java"),
             // l'ancien dossier public des médias de groupes, nettoyé par purgeGroup
             "getExternalStoragePublicDirectory(", Set.of("fonctionUserPreferences.java"),
             "getExternalFilesDir(", Set.of(),

@@ -16,7 +16,11 @@ import android.graphics.Point;
 import android.graphics.drawable.BitmapDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
+import android.view.Display;
 import android.view.Gravity;
+import android.view.WindowInsets;
+import android.view.WindowMetrics;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
@@ -31,6 +35,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -63,7 +69,30 @@ import com.projectt48.T7.chat.TempleKey;
 
 public class bubbleMainChat {
 
-    private final Point szWindow = new Point();
+    private static final String TAG = BubbleLaunch.TAG;
+    /** How far below the top of the usable area a bubble never placed by the user starts, in pixels (as before). */
+    private static final int START_Y = 100;
+
+    /**
+     * Where the closed bubble and the remove target may sit: the screen minus the real bars and cutout (C4 of HiF
+     * BULLE-V2.md). Read again at each gesture and when the screen turns.
+     */
+    @NonNull
+    private BubbleBounds bounds = new BubbleBounds(0, 0, 0, 0);
+    /** The bars and cutout last read, in pixels: left, top, right, bottom (a measured frame offset stays within them). */
+    private final int[] screenInsets = new int[4];
+    /**
+     * Where the windows' frame starts on the screen. Zero, since they are laid out in screen coordinates
+     * ({@link #screenCoordinates}); measured at the start of a gesture in case a device shifts them all the same.
+     */
+    private int offsetX = 0, offsetY = 0;
+    /** Where the user left the closed bubble (C5): it comes back there when posed again and after a rotation. */
+    @NonNull
+    private BubblePosition position;
+    /** True from the finger down on the closed bubble to its release: nothing else moves the bubble meanwhile. */
+    private boolean gestureActive = false;
+    /** The bottom margin given to the opened bubble for the keyboard (C3), in pixels. */
+    private int keyboardMargin = 0;
     private final View bubbleRoot;
     @NonNull
     private final WindowManager.LayoutParams params;
@@ -169,8 +198,15 @@ public class bubbleMainChat {
         // déplacements du doigt. START ferait basculer l'origine à droite en locale RTL, et la
         // bulle partirait du mauvais côté à chaque geste.
         params.gravity = Gravity.TOP | Gravity.LEFT;
-        params.x = 0;
-        params.y = 100;
+        // the position is in screen coordinates, as the finger's: the bars are taken off by BubbleBounds (C4)
+        screenCoordinates(params);
+        position = BubblePosition.load(context);
+        refreshBounds();
+        params.x = bounds.leftX();
+        params.y = bounds.top() + START_Y;
+        Log.i(TAG, "bulle posée : " + (position.known()
+                ? "position retenue, bord " + (position.right() ? "droit" : "gauche") + ", hauteur " + position.fraction()
+                : "aucune position retenue, en haut à gauche"));
         minimalView = bubbleRoot.findViewById(R.id.image_view);
         widget = bubbleRoot.findViewById(R.id.widget);
         widget.setBackgroundColor(context.getColor(android.R.color.transparent));
@@ -215,8 +251,18 @@ public class bubbleMainChat {
         recyclerview.setLayoutManager(linearLayoutManager);
         panes.put(MAIN_KEY, new Pane(MAIN_KEY, bubbleRoot.findViewById(R.id.mainPane), chat, adapterViewPagerGroupMessage,
                 serverButton(MAIN_KEY), null));
-        refreshWindowSize();
         implementTouchListenerToFloatingWidgetView();
+        // the closed bubble changes size when it shows, when it closes and when its counter grows: it is put back at
+        // its edge each time, or it would overflow the right edge (C5)
+        bubbleRoot.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) placeClosed("taille changée");
+        });
+        // the opened bubble keeps its input bar above the keyboard (C3): the window shrinks (adjustResize), and where a
+        // device lets the keyboard cover it all the same, the bubble takes the covered height as a bottom margin
+        ViewCompat.setOnApplyWindowInsetsListener(bubbleRoot, (v, insets) -> {
+            applyKeyboardMargin(expanded ? insets.getInsets(WindowInsetsCompat.Type.ime()).bottom : 0);
+            return insets;
+        });
         // la fenêtre est posée en dernier : une exception plus haut ne laisse pas de bulle fantôme à l'écran
         mWindowManager.addView(bubbleRoot, params);
         added = true;
@@ -454,6 +500,9 @@ public class bubbleMainChat {
                         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                         WindowManager.LayoutParams.FLAG_DIM_BEHIND,
                         PixelFormat.TRANSLUCENT);
+                // the input bar stays above the keyboard (C3): nothing was asked before, and Android chose
+                @SuppressWarnings("deprecation") final int resize = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
+                layoutParams.softInputMode = resize;
                 recyclerview.setVisibility(View.VISIBLE);
                 // one bubble per server in the column, the pane opened last in front
                 syncPanes();
@@ -463,6 +512,7 @@ public class bubbleMainChat {
 
                 minimalView.requestLayout();
                 if (added) mWindowManager.updateViewLayout(bubbleRoot, layoutParams);
+                ViewCompat.requestApplyInsets(bubbleRoot);
             }
         }
     }
@@ -510,19 +560,141 @@ public class bubbleMainChat {
     }
 
     /**
-     * Relève les dimensions de l'écran.
-     *
-     * <p>Elles n'étaient mesurées qu'à la construction, et par {@code getDefaultDisplay()},
-     * déprécié depuis Android 11 : après une rotation, la zone de suppression et les limites de
-     * déplacement restaient calculées pour l'orientation précédente.
+     * Lays a window of the bubble out in screen coordinates, the finger's (C4 of HiF BULLE-V2.md): its x and y count from
+     * the top left of the screen, and {@link BubbleBounds} takes the real bars and cutout off. Before, the frame started
+     * wherever Android put it (below the status bar or not, depending on the version) and a status bar of 25 dp was
+     * assumed. Used by the closed bubble and the remove target, never by the opened bubble, which fits the bars itself.
      */
-    private void refreshWindowSize() {
+    static void screenCoordinates(@NonNull WindowManager.LayoutParams layoutParams) {
+        layoutParams.flags |= WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            final Rect bounds = mWindowManager.getCurrentWindowMetrics().getBounds();
-            szWindow.set(bounds.width(), bounds.height());
+            layoutParams.setFitInsetsTypes(0);
+            layoutParams.setFitInsetsSides(0);
+            layoutParams.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         } else {
-            mWindowManager.getDefaultDisplay().getSize(szWindow);
+            layoutParams.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
+    }
+
+    /**
+     * Reads the screen and its bars again (C4): the whole screen, minus the status bar, the navigation bar and the
+     * cutout, wherever they are. Before, a status bar of 25 dp was assumed and, from Android 11, the navigation bar
+     * counted as usable: the bubble and the remove target could slide under it.
+     */
+    private void refreshBounds() {
+        final int width, height;
+        final int insetLeft, insetTop, insetRight, insetBottom;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            final WindowMetrics metrics = mWindowManager.getCurrentWindowMetrics();
+            final Rect screen = metrics.getBounds();
+            final android.graphics.Insets bars = metrics.getWindowInsets().getInsetsIgnoringVisibility(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            width = screen.width();
+            height = screen.height();
+            insetLeft = bars.left;
+            insetTop = bars.top;
+            insetRight = bars.right;
+            insetBottom = bars.bottom;
+        } else {
+            // Android 10: the application size leaves the navigation bar out, the real size keeps it
+            final Display display = mWindowManager.getDefaultDisplay();
+            final Point real = new Point();
+            final Point app = new Point();
+            display.getRealSize(real);
+            display.getSize(app);
+            width = real.x;
+            height = real.y;
+            insetLeft = 0;
+            insetTop = statusBarHeightBeforeR();
+            insetRight = Math.max(0, real.x - app.x);
+            insetBottom = Math.max(0, real.y - app.y);
+        }
+        screenInsets[0] = insetLeft;
+        screenInsets[1] = insetTop;
+        screenInsets[2] = insetRight;
+        screenInsets[3] = insetBottom;
+        final BubbleBounds read = BubbleBounds.of(width, height, insetLeft, insetTop, insetRight, insetBottom,
+                offsetX, offsetY);
+        if (!read.equals(bounds)) {
+            Log.i(TAG, "écran " + width + "×" + height + " px, barres et encoche : gauche " + insetLeft + ", haut "
+                    + insetTop + ", droite " + insetRight + ", bas " + insetBottom + " ; écart du cadre " + offsetX + ","
+                    + offsetY + " ; zone de la bulle " + read);
+        }
+        bounds = read;
+    }
+
+    /**
+     * The status bar height on Android 10, where the window metrics do not exist: the system's own dimension, else 24 dp
+     * (its usual value).
+     */
+    @SuppressLint({"DiscouragedApi", "InternalInsetResource"})
+    private int statusBarHeightBeforeR() {
+        final int id = context.getResources().getIdentifier("status_bar_height", "dimen", "android");
+        if (id > 0) return context.getResources().getDimensionPixelSize(id);
+        return (int) Math.ceil(24 * context.getResources().getDisplayMetrics().density);
+    }
+
+    /**
+     * Measures where the window frame starts on the screen, at the start of a gesture: it should be the top left of the
+     * screen ({@link #screenCoordinates}), but a device may shift it. Taken only when the bubble is still (no animation
+     * whose last step Android has not laid out yet) and when the offset stays within the bars, where a frame can start.
+     */
+    private void measureFrameOffset() {
+        if (!added || expanded || moveAnimator != null || !bubbleRoot.isLaidOut()) return;
+        final WindowManager.LayoutParams layoutParams = (WindowManager.LayoutParams) bubbleRoot.getLayoutParams();
+        final int[] onScreen = new int[2];
+        bubbleRoot.getLocationOnScreen(onScreen);
+        final int x = onScreen[0] - layoutParams.x;
+        final int y = onScreen[1] - layoutParams.y;
+        if (x == offsetX && y == offsetY) return;
+        if (x < 0 || y < 0 || x > Math.max(screenInsets[0], screenInsets[2]) || y > screenInsets[1]) {
+            Log.w(TAG, "écart du cadre mesuré " + x + "," + y + " hors des barres : ignoré");
+            return;
+        }
+        Log.i(TAG, "écart du cadre de la bulle : " + x + "," + y + " (il était " + offsetX + "," + offsetY + ")");
+        offsetX = x;
+        offsetY = y;
+    }
+
+    /**
+     * The screen turned, or changed size (C5): its bars are read again, and the closed bubble goes back to its edge, at
+     * the same share of the height. The opened bubble fills the screen by itself. Called by the service, on the main
+     * thread.
+     */
+    public void onScreenChanged() {
+        if (!added) return;
+        // the offset measured belongs to the former orientation: it is measured again at the next gesture
+        offsetX = 0;
+        offsetY = 0;
+        refreshBounds();
+        placeClosed("écran tourné");
+    }
+
+    /**
+     * Puts the closed bubble back at the edge and height where the user left it ({@link #position}); never placed, it
+     * stays where it is, kept inside the screen. Nothing happens while the bubble is open, held or animated.
+     */
+    private void placeClosed(@NonNull String why) {
+        if (!added || expanded || gestureActive || moveAnimator != null) return;
+        final int width = bubbleRoot.getWidth();
+        final int height = bubbleRoot.getHeight();
+        if (width == 0 || height == 0) return;
+        final int x = position.known() && position.right() ? bounds.rightX(width) : bounds.leftX();
+        final int y = position.known() ? bounds.yAt(position.fraction(), height) : bounds.clampY(params.y, height);
+        if (x == params.x && y == params.y) return;
+        Log.i(TAG, "bulle replacée (" + why + ") : " + x + "," + y + " pour " + width + "×" + height + " px");
+        params.x = x;
+        params.y = y;
+        updateBubble(params);
+    }
+
+    /** The bottom margin of the opened bubble for the keyboard (C3), logged when it changes. */
+    private void applyKeyboardMargin(int margin) {
+        if (margin == keyboardMargin) return;
+        keyboardMargin = margin;
+        bubbleRoot.setPadding(bubbleRoot.getPaddingLeft(), bubbleRoot.getPaddingTop(), bubbleRoot.getPaddingRight(), margin);
+        Log.i(TAG, margin > 0 ? "clavier : la bulle ouverte se relève de " + margin + " px"
+                : "clavier : plus de marge sous la bulle");
     }
 
     public void reduceLayout() {
@@ -541,6 +713,7 @@ public class bubbleMainChat {
                 showClosed();
                 setVisibilityNotificationView(false);
                 cancelMoveAnimation();
+                applyKeyboardMargin(0);
                 updateBubble(params);
             });
         }
@@ -549,13 +722,14 @@ public class bubbleMainChat {
 
     private void longClick() {
 
-        WindowManager.LayoutParams param_remove = (WindowManager.LayoutParams) removeChat.getRemoveRoot().getLayoutParams();
-        int x_cord_remove = (szWindow.x - removeChat.getRemoveRoot().getWidth()) / 2;
-        int y_cord_remove = szWindow.y - (removeChat.getRemoveRoot().getHeight() + getStatusBarHeight());
+        placeTarget(removeChat.getRemoveRoot().getWidth(), removeChat.getRemoveRoot().getHeight());
+    }
 
-        param_remove.x = x_cord_remove;
-        param_remove.y = y_cord_remove;
-
+    /** The remove target, {@code width} × {@code height}, centred against the bottom of the usable area (C4). */
+    private void placeTarget(int width, int height) {
+        final WindowManager.LayoutParams param_remove = (WindowManager.LayoutParams) removeChat.getRemoveRoot().getLayoutParams();
+        param_remove.x = bounds.targetX(width);
+        param_remove.y = bounds.targetY(height);
         removeChat.update(param_remove);
     }
 
@@ -597,12 +771,14 @@ public class bubbleMainChat {
 
                 switch (event.getAction()) {
                     case MotionEvent.ACTION_DOWN -> {
-                        // l'écran a pu tourner depuis le geste précédent
-                        refreshWindowSize();
+                        // une bulle immobile dit où son cadre commence ; l'écran a pu tourner depuis le geste précédent
+                        measureFrameOffset();
+                        refreshBounds();
                         // reprendre la bulle arrête le rebond en cours
                         cancelMoveAnimation();
                         time_start = System.currentTimeMillis();
                         draggable = !expanded;
+                        gestureActive = draggable;
                         if (draggable) handler_longClick.postDelayed(runnable_longClick, 600);
                         remove_img_width = removeChat.getRemoveImg().getLayoutParams().width;
                         remove_img_height = removeChat.getRemoveImg().getLayoutParams().height;
@@ -618,27 +794,21 @@ public class bubbleMainChat {
                         x_cord_Destination = x_init_margin + x_diff_move;
                         y_cord_Destination = y_init_margin + y_diff_move;
                         if (isLongclick) {
-                            int x_bound_left = szWindow.x / 2 - (int) (remove_img_width * 1.5);
-                            int x_bound_right = szWindow.x / 2 + (int) (remove_img_width * 1.5);
-                            int y_bound_top = szWindow.y - (int) (remove_img_height * 1.5);
-
-                            if ((x_cord >= x_bound_left && x_cord <= x_bound_right) && y_cord >= y_bound_top) {
+                            // the zone is read in the windows' coordinates, the bars taken off (C4)
+                            if (bounds.inRemoveZone(x_cord - offsetX, y_cord - offsetY, remove_img_width, remove_img_height)) {
                                 inBounded = true;
 
                                 // largeur et hauteur étaient interverties : l'abscisse se calcule
                                 // sur la largeur, l'ordonnée sur la hauteur
-                                int x_cord_remove = (int) ((szWindow.x - (remove_img_width * 1.5)) / 2);
-                                int y_cord_remove = (int) (szWindow.y - ((remove_img_height * 1.5) + getStatusBarHeight()));
+                                final int grownWidth = (int) (remove_img_width * BubbleBounds.REMOVE_REACH);
+                                final int grownHeight = (int) (remove_img_height * BubbleBounds.REMOVE_REACH);
+                                int x_cord_remove = bounds.targetX(grownWidth);
+                                int y_cord_remove = bounds.targetY(grownHeight);
 
                                 if (removeChat.getRemoveImg().getLayoutParams().height == remove_img_height) {
-                                    removeChat.getRemoveImg().getLayoutParams().height = (int) (remove_img_height * 1.5);
-                                    removeChat.getRemoveImg().getLayoutParams().width = (int) (remove_img_width * 1.5);
-
-                                    WindowManager.LayoutParams param_remove = (WindowManager.LayoutParams) removeChat.getRemoveRoot().getLayoutParams();
-                                    param_remove.x = x_cord_remove;
-                                    param_remove.y = y_cord_remove;
-
-                                    removeChat.update(param_remove);
+                                    removeChat.getRemoveImg().getLayoutParams().height = grownHeight;
+                                    removeChat.getRemoveImg().getLayoutParams().width = grownWidth;
+                                    placeTarget(grownWidth, grownHeight);
                                 }
 
                                 layoutParams.x = x_cord_remove + (Math.abs(removeChat.getRemoveRoot().getWidth() - minimalView.getWidth())) / 2;
@@ -650,15 +820,7 @@ public class bubbleMainChat {
                                 inBounded = false;
                                 removeChat.getRemoveImg().getLayoutParams().height = remove_img_height;
                                 removeChat.getRemoveImg().getLayoutParams().width = remove_img_width;
-
-                                WindowManager.LayoutParams param_remove = (WindowManager.LayoutParams) removeChat.getRemoveRoot().getLayoutParams();
-                                int x_cord_remove = (szWindow.x - removeChat.getRemoveRoot().getWidth()) / 2;
-                                int y_cord_remove = szWindow.y - (removeChat.getRemoveRoot().getHeight() + getStatusBarHeight());
-
-                                param_remove.x = x_cord_remove;
-                                param_remove.y = y_cord_remove;
-
-                                removeChat.update(param_remove);
+                                placeTarget(removeChat.getRemoveRoot().getWidth(), removeChat.getRemoveRoot().getHeight());
                             }
                             layout_notification.setVisibility(View.GONE);
                         }
@@ -667,6 +829,7 @@ public class bubbleMainChat {
                         updateBubble(layoutParams);
                     }
                     case MotionEvent.ACTION_UP -> {
+                        gestureActive = false;
                         isLongclick = false;
                         layout_notification.setVisibility(View.VISIBLE);
                         removeChat.getRemoveRoot().setVisibility(View.GONE);
@@ -703,20 +866,19 @@ public class bubbleMainChat {
                         }
                         // le panneau ouvert ne bouge pas : seul le toucher compte
                         if (!draggable) break;
-                        y_cord_Destination = y_init_margin + y_diff;
-                        int BarHeight = getStatusBarHeight();
-                        if (y_cord_Destination < 0) {
-                            y_cord_Destination = 0;
-                        } else if (y_cord_Destination + (bubbleRoot.getHeight() + BarHeight) > szWindow.y) {
-                            y_cord_Destination = szWindow.y - (bubbleRoot.getHeight() + BarHeight);
-                        }
-                        layoutParams.y = y_cord_Destination;
+                        // kept between the real bars, not under a status bar assumed 25 dp high (C4)
+                        layoutParams.y = bounds.clampY(y_init_margin + y_diff, bubbleRoot.getHeight());
                         inBounded = false;
-                        resetPosition(x_cord);
+                        // a bubble moved by the finger is remembered where it lands (C5); a touch leaves it as it is
+                        if (Math.abs(x_diff) >= touchSlop || Math.abs(y_diff) >= touchSlop) {
+                            savePosition(x_cord - offsetX, layoutParams.y);
+                        }
+                        resetPosition(x_cord - offsetX);
                     }
                     // le système interrompt le geste (volet tiré, geste de navigation) : plus d'ACTION_UP à
                     // attendre, la croix de suppression et l'appui long en attente se défont ici
                     case MotionEvent.ACTION_CANCEL -> {
+                        gestureActive = false;
                         handler_longClick.removeCallbacks(runnable_longClick);
                         isLongclick = false;
                         inBounded = false;
@@ -751,7 +913,7 @@ public class bubbleMainChat {
      * @param x_cord_now the x cord now
      */
     private void resetPosition(int x_cord_now) {
-        if (x_cord_now <= szWindow.x / 2) {
+        if (!bounds.rightSide(x_cord_now)) {
             moveToLeft(x_cord_now);
         } else {
             moveToRight(x_cord_now);
@@ -760,14 +922,24 @@ public class bubbleMainChat {
 
     }
 
+    /** Remembers where the finger left the closed bubble: its edge and its share of the usable height (C5). */
+    private void savePosition(int x, int y) {
+        position = new BubblePosition(bounds.rightSide(x), bounds.fractionOf(y, bubbleRoot.getHeight()));
+        position.save(context);
+        Log.i(TAG, "position retenue : bord " + (position.right() ? "droit" : "gauche") + ", hauteur "
+                + position.fraction());
+    }
+
     /**
      * Move to left.
      *
      * @param x_cord_now the x cord now
      */
     private void moveToLeft(final int x_cord_now) {
-        final int x = szWindow.x - x_cord_now;
-        animateX(step -> -(int) bounceValue(step, x), 0, 500, 100);
+        // the same rebound as before, against the left edge of the usable area (0 when no bar is on the left)
+        final int edge = bounds.leftX();
+        final int x = bounds.right() - x_cord_now;
+        animateX(step -> edge - (int) bounceValue(step, x), edge, 500, 100);
     }
 
     /**
@@ -776,8 +948,11 @@ public class bubbleMainChat {
      * @param x_cord_now the x cord now
      */
     private void moveToRight(final int x_cord_now) {
-        animateX(step -> szWindow.x + (int) bounceValue(step, x_cord_now) - bubbleRoot.getWidth(),
-                szWindow.x - bubbleRoot.getWidth(), 500, 100);
+        // the same rebound as before, against the right edge of the usable area (the screen's when no bar is there)
+        final int edge = bounds.right();
+        final int x = x_cord_now - bounds.leftX();
+        animateX(step -> edge + (int) bounceValue(step, x) - bubbleRoot.getWidth(),
+                bounds.rightX(bubbleRoot.getWidth()), 500, 100);
     }
 
     /**
@@ -820,10 +995,6 @@ public class bubbleMainChat {
         });
         moveAnimator = animator;
         animator.start();
-    }
-
-    private int getStatusBarHeight() {
-        return (int) Math.ceil(25 * context.getResources().getDisplayMetrics().density);
     }
 
     private double bounceValue(long step, long scale) {

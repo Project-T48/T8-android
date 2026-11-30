@@ -34,6 +34,8 @@ public class bubbleRemoveChat {
                 PixelFormat.TRANSLUCENT);
         // absolue elle aussi : voir bubbleMainChat
         paramsRemove.gravity = Gravity.TOP | Gravity.LEFT;
+        // in screen coordinates as the bubble, which places it against the bottom of the usable area (C4)
+        bubbleMainChat.screenCoordinates(paramsRemove);
         removeRoot.setVisibility(View.GONE);
         removeImg = removeRoot.findViewById(R.id.remove_img);
         mWindowManager.addView(removeRoot, paramsRemove);

@@ -128,7 +128,6 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     @Nullable
     private volatile bubbleMainChat bubbleMainChat;
     private boolean firstLaunch = true;
-    private int nbMessage = 1;
     private LayoutInflater inflater;
     @Nullable
     private bubbleRemoveChat bubbleRemoveChat;
@@ -640,8 +639,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 idUser, null, null, null);
 
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            // le son « connecté » est créé à chaque fois : il ne l'était que si un lecteur existait déjà
-            serviceStartWebSocket.playSound(T8Context.getAppContext(), R.raw.connexion_ws);
+            // no sound here (C9 of HiF BULLE-V2.md): the stream already played « connecté » when its session opened
+            // (serviceStartWebSocket, keys received), and the bubble played it a second time a moment later
 
             if (registeredGroups != null) bubble.getAdapterViewPagerGroupMessage().refresh();
             bubble.setBlocked(false);
@@ -773,17 +772,6 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         if (view != null) view.includeMessageGroup(message);
     }
 
-    /**
-     * La félicitation pour le nombre de messages écrits : un premier palier, puis au-delà de 100 et de 150.
-     */
-    @NonNull
-    private static String messageCountText(@NonNull Context context, int count) {
-        final Resources resources = context.getResources();
-        if (count < 100) return resources.getQuantityString(R.plurals.message_count_first, count, count);
-        if (count < 150) return resources.getQuantityString(R.plurals.message_count_hundred, count, count);
-        return resources.getQuantityString(R.plurals.message_count_record, count, count);
-    }
-
     private void onNewMessage(@NonNull bubbleMainChat bubble, @NonNull String current,
                               @Nullable String idGroup, @Nullable modelMessageGroup message) {
         if (message == null) return;
@@ -796,18 +784,14 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
             serviceStartWebSocket.playSound(context, mine ? R.raw.sendmessage : R.raw.reception_ws);
 
-            if (!isDisplayedGroup(bubble, idGroup)) {
-                if (!mine) {
-                    final String groupName = groupName(message.getIdGroup());
-                    if (groupName != null) {
-                        displayNotificationToCenterPanel(bubble,
-                                getString(R.string.group_event_new_message, nameOf(message.getIdUser()), groupName),
-                                message.getIdUser(), getString(R.string.group_event_action_message), v -> displayServiceGroup(message.getIdGroup()), null);
-                    }
-                } else {
-                    displayNotificationToCenterPanel(bubble, messageCountText(context, nbMessage),
-                            message.getIdUser(), null, null, null);
-                    nbMessage++;
+            // the account's own message (written on another device) says nothing here: the congratulation for the number
+            // of messages is removed (HiF BULLE-V2.md §4)
+            if (!mine && !isDisplayedGroup(bubble, idGroup)) {
+                final String groupName = groupName(message.getIdGroup());
+                if (groupName != null) {
+                    displayNotificationToCenterPanel(bubble,
+                            getString(R.string.group_event_new_message, nameOf(message.getIdUser()), groupName),
+                            message.getIdUser(), getString(R.string.group_event_action_message), v -> displayServiceGroup(message.getIdGroup()), null);
                 }
             }
         }

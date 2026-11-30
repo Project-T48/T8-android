@@ -248,6 +248,8 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
             displayNotification(getString(R.string.notification_global_lost));
             playSound(Objects.requireNonNull(context), R.raw.echec_ws);
         } else if (wsEnum == enumWs.registeredPrivateKeyWs) {
+            // the only « connecté » sound of a connection (C9 of HiF BULLE-V2.md): the bubble no longer plays its own
+            android.util.Log.i("T8Sound", "son « connecté » : session du flux ouverte");
             playSound(Objects.requireNonNull(context), R.raw.connexion_ws);
             displayNotification(getString(R.string.notification_global_connected));
         } else if (wsEnum == enumWs.notificationReportWs) {

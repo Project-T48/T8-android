@@ -323,25 +323,6 @@
     <string name="error_chat_other">Une erreur inconnue s\'est produite, veuillez retenter
         !</string>
 
-    <!-- La bulle félicite l'utilisateur pour le nombre de messages qu'il a écrits (%1$d) : un premier palier,
-         puis 100 et 150 -->
-    <plurals name="message_count_first">
-        <item quantity="one">Félicitation votre message a été posté,  ceci était le %1$d message</item>
-        <item quantity="other">Félicitation votre message a été posté,  ceci était le %1$d messages</item>
-    </plurals>
-    <plurals name="message_count_hundred">
-        <item quantity="one">Incroyable vous avez écrit plus de 100 messages,
-            voici le nombre exact de message que vous avez écrit %1$d</item>
-        <item quantity="other">Incroyable vous avez écrit plus de 100 messages,
-            voici le nombre exact de messages que vous avez écrit %1$d</item>
-    </plurals>
-    <plurals name="message_count_record">
-        <item quantity="one">vous êtes un surhomme vous avez écrit plus de 150 messages,
-            pensez à faire une petite pause (tout de même),  votre nombre de message est de %1$d</item>
-        <item quantity="other">vous êtes un surhomme vous avez écrit plus de 150 messages,
-            pensez à faire une petite pause (tout de même),  votre nombre de messages est de %1$d</item>
-    </plurals>
-
     <!-- Les événements du groupe affichés dans la bulle (voir serviceGroup) : %1$s est le nom de l'utilisateur,
          %2$s celui du groupe ou la nouvelle valeur -->
     <string name="user_unknown">un inconnu</string>

@@ -465,11 +465,6 @@
         <item>custom</item>
     </string-array>
 
-    <string-array name="spiner_groupe">
-        <item>Public</item>
-        <item>Protected</item>
-        <item>Private</item>
-    </string-array>
 
 
     <!-- Le transfert de fichiers (serviceUploadFile) : le canal de notification, puis la notification ;
@@ -1460,4 +1455,6 @@
     <string name="group_more_of">Actions du groupe %1$s</string>
     <!-- Interface v2, partie 4 : la fiche publique -->
     <string name="group_followed">Groupe suivi</string>
+    <!-- Interface v2, partie 4 : la création d'un groupe -->
+    <string name="new_group_create">Créer le groupe</string>
 </resources>

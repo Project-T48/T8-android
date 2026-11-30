@@ -22,6 +22,11 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.activity.activityPermission;
 import com.project_t48.t8.databinding.FragmentNewGroupBinding;
+import com.project_t48.t8.design.ActionButton;
+import com.project_t48.t8.design.CheckChip;
+import com.project_t48.t8.design.EdgeField;
+import com.project_t48.t8.design.Look;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.ChosenImage;
 import com.project_t48.t8.fonction.fonctionButtonTextAnimator;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
@@ -134,10 +139,39 @@ public class NewGroupFragment extends Fragment {
             views.editNameGroupe.setHint(getString(R.string.servers_new_group_on,
                     com.project_t48.t8.instances.InstanceIdentityView.title(server().address())));
         }
+        dress(views);
         bindFields(preview);
         bindMedia();
         bindValidation();
         background.showPreview();
+    }
+
+    /**
+     * v2 (HiF INTERFACE-V2-PARTIES.md, part 4; owner, 2026-11-30: « Cartes + pastilles »): the form in glass cards, the
+     * T9 fields, the contents allowed and the city as chips to tick, the gallery and the camera on micro-cards,
+     * « Créer le groupe » as the main action.
+     */
+    private static void dress(@NonNull FragmentNewGroupBinding screen) {
+        final Look look = Look.of(screen.getRoot().getContext());
+        screen.newGroupCardIdentity.setBackground(look.card(false));
+        screen.newGroupCardBackground.setBackground(look.card(false));
+        screen.newGroupCardContent.setBackground(look.card(false));
+        EdgeField.dress(screen.editNameGroupe);
+        EdgeField.dress(screen.editDescriptif);
+        EdgeField.dress(screen.editTag);
+        for (android.widget.CompoundButton box : new android.widget.CompoundButton[]{screen.contentText,
+                screen.contentImage, screen.contentVideo, screen.contentSound, screen.contentLocation,
+                screen.contentEvent, screen.contentSurvey, screen.contentLink, screen.shareCity}) {
+            CheckChip.dress(box);
+        }
+        for (ImageView pick : new ImageView[]{screen.includeMedia.addMediaContentByGallery,
+                screen.includeMedia.addMediaContentByCamera}) {
+            pick.setBackground(look.pressable(look.micro(false)));
+            androidx.core.widget.ImageViewCompat.setImageTintList(pick,
+                    android.content.res.ColorStateList.valueOf(look.color(R.color.v2_text)));
+        }
+        ActionButton.dress(screen.buttonValidation, WaveWindow.Kind.MAIN);
+        screen.buttonValidation.setText(R.string.new_group_create);
     }
 
     @Override
@@ -151,6 +185,8 @@ public class NewGroupFragment extends Fragment {
      * connexion.
      */
     private void markMissing(@NonNull EditText field) {
+        // the T9 field turns red until the next keystroke; the reason is written beside it, never by the colour alone
+        EdgeField.invalid(field, true);
         field.setError(getString(R.string.error_field_required));
         field.startAnimation(Motion.load(requireContext(), R.anim.vibration_text));
     }
@@ -179,7 +215,7 @@ public class NewGroupFragment extends Fragment {
      * Les champs du formulaire : le type, et le nom et les étiquettes dont l'aperçu suit la saisie.
      */
     private void bindFields(@NonNull NewGroupPreview preview) {
-        GroupTypeSpinner.install(views.spinnerStatus, type -> value_spinner = type);
+        GroupTypePills.install(views.groupTypeTabs, type -> value_spinner = type);
         // the city of the creation: offered to whoever holds « contenus complexes » where the HiF offers the map
         // only on the main server: T8 knows whether its map is offered; another instance's is not read here
         final com.projectt48.T6.model.modelCircleRights rights = AppAccount.state().rights();
@@ -187,7 +223,6 @@ public class NewGroupFragment extends Fragment {
                 && com.project_t48.t8.fonction.InstanceContents.mapOffered(requireContext());
         views.shareCity.setVisibility(cityOffered ? View.VISIBLE : View.GONE);
         views.shareCityHelp.setVisibility(cityOffered ? View.VISIBLE : View.GONE);
-        fonctionUserPreferences.tintAccent(views.editNameGroupe);
 
         views.editNameGroupe.addTextChangedListener(new SimpleTextWatcher() {
             @Override
@@ -243,7 +278,7 @@ public class NewGroupFragment extends Fragment {
         fonctionButtonTextAnimator.attachTextChangeAnimator(screen.buttonValidation);
         final fonctionDisposeProgressButton disposeProgressButton =
                 new fonctionDisposeProgressButton(requireContext(), screen.buttonValidation,
-                        ContextCompat.getColor(requireContext(), R.color.color_Blue_Grey_var_4), 10, 8, true);
+                        ContextCompat.getColor(requireContext(), R.color.v2_text), 10, 8, true);
 
         screen.buttonValidation.setOnClickListener(v -> {
             // les champs obligatoires doivent être remplis : chacun de ceux qui manquent est signalé

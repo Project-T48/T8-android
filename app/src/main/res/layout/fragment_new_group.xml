@@ -1,325 +1,253 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- The creation of a group (HiF INTERFACE-V2-PARTIES.md, part 4; owner, 2026-11-30: « Cartes + pastilles »): the
+     preview of its card at the top, then the form in glass cards (the name, the type as pills, the description, the
+     tags; the background; the contents allowed as chips to tick, the city), « Créer » as the main action at the bottom.
+     The fields are T9 fields and the glass is laid by NewGroupFragment; the gallery and the camera open over the form. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/layout_transparent_new_group"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <TextView
-        android:id="@+id/text_title"
-        style="@style/Menu_label"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:background="@drawable/shadow_type2"
-        android:minHeight="50dp"
-        android:text="@string/new_group_title"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <include
-        android:id="@+id/demoNewGroup"
-        layout="@layout/item_group"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="4dp"
-        android:layout_marginEnd="8dp"
-        android:focusable="false"
-        android:focusableInTouchMode="false"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/text_title" />
-
-    <FrameLayout
-        android:id="@+id/frameLayout2"
-        style="@style/Widget.T8.Panel"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        app:layout_constraintBottom_toTopOf="@+id/button_validation"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/demoNewGroup">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/v2_space_l"
+        android:paddingEnd="@dimen/v2_space_l">
 
         <include
-            android:id="@+id/include_camera"
-            layout="@layout/include_camera_interne"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_gravity="bottom|start"
-            android:visibility="gone" />
-
-        <include
-            android:id="@id/include_media_picker"
-            layout="@layout/include_picker_media_content"
+            android:id="@+id/demoNewGroup"
+            layout="@layout/item_group"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end"
-            android:visibility="gone" />
+            android:focusable="false"
+            android:focusableInTouchMode="false" />
 
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="@dimen/v2_space_s"
+            android:layout_weight="1"
             android:fillViewport="true">
 
-            <androidx.constraintlayout.widget.ConstraintLayout
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:padding="8dp">
+                android:orientation="vertical"
+                android:paddingBottom="@dimen/v2_space_s">
 
                 <TextView
                     android:id="@+id/text_info"
-                    style="@style/Main_label"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/shadow_type2"
-                    android:elevation="@dimen/elevation_card"
+                    android:paddingStart="@dimen/v2_space_xs"
+                    android:paddingEnd="@dimen/v2_space_xs"
                     android:text="@string/inscription_message"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent" />
+                    android:textAppearance="@style/TextAppearance.T8.V2.Small" />
 
-                <TextView
-                    android:id="@+id/name_group"
-                    style="@style/label_new_compte"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:labelFor="@id/edit_name_groupe"
-                    android:text="@string/new_group_name"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/text_info" />
-
-                <EditText
-                    android:id="@+id/edit_name_groupe"
-                    style="@style/label_new_compte"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:ems="10"
-                    android:importantForAutofill="no"
-                    android:inputType="textShortMessage"
-                    android:minHeight="50dp"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/name_group" />
-
-                <TextView
-                    android:id="@+id/status_group"
-                    style="@style/label_new_compte"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:labelFor="@id/spinner_status"
-                    android:text="@string/new_group_statut"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/edit_name_groupe" />
-
-                <Spinner
-                    android:id="@+id/spinner_status"
-                    style="@style/label_new_compte"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:minHeight="50dp"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/status_group" />
-
-                <TextView
-                    android:id="@+id/text_descriptif"
-                    style="@style/label_new_compte"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:labelFor="@id/edit_descriptif"
-                    android:text="@string/new_group_descriptif"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/spinner_status" />
-
-                <EditText
-                    android:id="@+id/edit_descriptif"
-                    style="@style/label_new_compte"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:ems="10"
-                    android:importantForAutofill="no"
-                    android:inputType="textLongMessage|text"
-                    android:minHeight="50dp"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/text_descriptif" />
-
-                <TextView
-                    android:id="@+id/text_tag"
-                    style="@style/label_new_compte"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:labelFor="@id/edit_tag"
-                    android:text="@string/new_group_tag"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/edit_descriptif" />
-
-                <EditText
-                    android:id="@+id/edit_tag"
-                    style="@style/label_new_compte"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:ems="10"
-                    android:importantForAutofill="no"
-                    android:inputType="textLongMessage|text"
-                    android:minHeight="50dp"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/text_tag" />
-
-                <TextView
-                    android:id="@+id/text_backround"
-                    style="@style/label_new_compte"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginEnd="8dp"
-                    android:minHeight="50dp"
-                    android:text="@string/new_group_background"
-                    app:layout_constraintEnd_toStartOf="@+id/include_media"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/edit_tag" />
-
-                <include
-                    android:id="@+id/include_media"
-                    layout="@layout/include_media_list"
-                    android:layout_width="wrap_content"
-                    android:layout_height="0dp"
-                    android:visibility="visible"
-                    app:layout_constraintBottom_toBottomOf="@+id/text_backround"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="@+id/text_backround" />
-
-                <!-- content restriction (HiF APRES-TESTS.md §3): every box ticked by default, fixed at creation -->
-                <TextView
-                    android:id="@+id/text_content"
-                    style="@style/label_new_compte"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/new_group_content"
-                    android:textStyle="bold"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/text_backround" />
-
-                <TextView
-                    android:id="@+id/text_content_hint"
-                    style="@style/info_message_chat"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/new_group_content_hint"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/text_content" />
-
+                <!-- the group: its name, its type, its description, its tags -->
                 <LinearLayout
-                    android:id="@+id/content_choices"
-                    android:layout_width="0dp"
+                    android:id="@+id/new_group_card_identity"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="@dimen/v2_space_s"
                     android:orientation="vertical"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/text_content_hint">
+                    android:padding="@dimen/v2_space_l">
 
-                    <CheckBox
-                        android:id="@+id/content_text"
-                        style="@style/label_new_compte"
+                    <TextView
+                        android:id="@+id/name_group"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:minHeight="48dp"
-                        android:text="@string/group_content_text" />
+                        android:labelFor="@id/edit_name_groupe"
+                        android:text="@string/new_group_name"
+                        android:textAppearance="@style/TextAppearance.T8.V2.Label" />
 
-                    <CheckBox
-                        android:id="@+id/content_image"
-                        style="@style/label_new_compte"
+                    <EditText
+                        android:id="@+id/edit_name_groupe"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:minHeight="48dp"
-                        android:text="@string/group_content_image" />
+                        android:layout_marginTop="@dimen/v2_space_xs"
+                        android:importantForAutofill="no"
+                        android:inputType="textShortMessage" />
 
-                    <CheckBox
-                        android:id="@+id/content_video"
-                        style="@style/label_new_compte"
+                    <TextView
+                        android:id="@+id/status_group"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:minHeight="48dp"
-                        android:text="@string/group_content_video" />
+                        android:layout_marginTop="@dimen/v2_space_l"
+                        android:labelFor="@id/group_type_tabs"
+                        android:text="@string/new_group_statut"
+                        android:textAppearance="@style/TextAppearance.T8.V2.Label" />
 
-                    <CheckBox
-                        android:id="@+id/content_sound"
-                        style="@style/label_new_compte"
+                    <com.google.android.material.tabs.TabLayout
+                        android:id="@+id/group_type_tabs"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="@dimen/v2_space_xs"
+                        app:tabMode="fixed"
+                        app:tabTextAppearance="@style/TextAppearance.T8.V2.Action" />
+
+                    <TextView
+                        android:id="@+id/text_descriptif"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:minHeight="48dp"
-                        android:text="@string/group_content_sound" />
+                        android:layout_marginTop="@dimen/v2_space_l"
+                        android:labelFor="@id/edit_descriptif"
+                        android:text="@string/new_group_descriptif"
+                        android:textAppearance="@style/TextAppearance.T8.V2.Label" />
 
-                    <CheckBox
-                        android:id="@+id/content_location"
-                        style="@style/label_new_compte"
+                    <EditText
+                        android:id="@+id/edit_descriptif"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:minHeight="48dp"
-                        android:text="@string/group_content_location" />
+                        android:layout_marginTop="@dimen/v2_space_xs"
+                        android:importantForAutofill="no"
+                        android:inputType="textLongMessage|text" />
 
-                    <CheckBox
-                        android:id="@+id/content_event"
-                        style="@style/label_new_compte"
+                    <TextView
+                        android:id="@+id/text_tag"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:minHeight="48dp"
-                        android:text="@string/group_content_event" />
+                        android:layout_marginTop="@dimen/v2_space_l"
+                        android:labelFor="@id/edit_tag"
+                        android:text="@string/new_group_tag"
+                        android:textAppearance="@style/TextAppearance.T8.V2.Label" />
 
-                    <CheckBox
-                        android:id="@+id/content_survey"
-                        style="@style/label_new_compte"
+                    <EditText
+                        android:id="@+id/edit_tag"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:minHeight="48dp"
-                        android:text="@string/group_content_survey" />
+                        android:layout_marginTop="@dimen/v2_space_xs"
+                        android:importantForAutofill="no"
+                        android:inputType="textLongMessage|text" />
+                </LinearLayout>
 
-                    <CheckBox
-                        android:id="@+id/content_link"
-                        style="@style/label_new_compte"
+                <!-- its background, from the gallery or the camera -->
+                <LinearLayout
+                    android:id="@+id/new_group_card_background"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/v2_space_s"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="@dimen/v2_space_m">
+
+                    <TextView
+                        android:id="@+id/text_backround"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:paddingStart="@dimen/v2_space_xs"
+                        android:paddingEnd="@dimen/v2_space_xs"
+                        android:text="@string/new_group_background"
+                        android:textAppearance="@style/TextAppearance.T8.V2.Label" />
+
+                    <include
+                        android:id="@+id/include_media"
+                        layout="@layout/include_media_list"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+
+                <!-- content restriction (HiF APRES-TESTS.md §3): every chip ticked by default, fixed at creation -->
+                <LinearLayout
+                    android:id="@+id/new_group_card_content"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/v2_space_s"
+                    android:orientation="vertical"
+                    android:padding="@dimen/v2_space_l">
+
+                    <TextView
+                        android:id="@+id/text_content"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:minHeight="48dp"
-                        android:text="@string/group_content_link" />
+                        android:text="@string/new_group_content"
+                        android:textAppearance="@style/TextAppearance.T8.V2.Action" />
+
+                    <TextView
+                        android:id="@+id/text_content_hint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/v2_space_xs"
+                        android:text="@string/new_group_content_hint"
+                        android:textAppearance="@style/TextAppearance.T8.V2.Small" />
+
+                    <!-- the chips flow on as many lines as they need (a ChipGroup only lays them out here) -->
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/content_choices"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/v2_space_s"
+                        app:chipSpacingHorizontal="@dimen/v2_space_s"
+                        app:chipSpacingVertical="@dimen/v2_space_s">
+
+                        <CheckBox
+                            android:id="@+id/content_text"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="@string/group_content_text" />
+
+                        <CheckBox
+                            android:id="@+id/content_image"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="@string/group_content_image" />
+
+                        <CheckBox
+                            android:id="@+id/content_video"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="@string/group_content_video" />
+
+                        <CheckBox
+                            android:id="@+id/content_sound"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="@string/group_content_sound" />
+
+                        <CheckBox
+                            android:id="@+id/content_location"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="@string/group_content_location" />
+
+                        <CheckBox
+                            android:id="@+id/content_event"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="@string/group_content_event" />
+
+                        <CheckBox
+                            android:id="@+id/content_survey"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="@string/group_content_survey" />
+
+                        <CheckBox
+                            android:id="@+id/content_link"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="@string/group_content_link" />
+                    </com.google.android.material.chip.ChipGroup>
 
                     <!-- the city of the creation (HiF CARTE.md §3.2): off by default, shown to whoever holds the right
                          « contenus complexes » where the HiF offers the map -->
                     <CheckBox
                         android:id="@+id/share_city"
-                        style="@style/label_new_compte"
-                        android:layout_width="match_parent"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="@dimen/v2_space_l"
                         android:checked="false"
-                        android:minHeight="48dp"
                         android:text="@string/group_city_share"
                         android:visibility="gone" />
 
@@ -327,29 +255,37 @@
                         android:id="@+id/share_city_help"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/v2_space_xs"
                         android:text="@string/group_city_share_help"
-                        android:textSize="12sp"
+                        android:textAppearance="@style/TextAppearance.T8.V2.Small"
                         android:visibility="gone" />
                 </LinearLayout>
-
-            </androidx.constraintlayout.widget.ConstraintLayout>
-
+            </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 
-    </FrameLayout>
+        <Button
+            android:id="@+id/button_validation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/v2_space_s"
+            android:layout_marginBottom="@dimen/v2_space_s"
+            android:text="@string/button_submit" />
+    </LinearLayout>
 
-    <Button
-        android:id="@+id/button_validation"
-        android:layout_width="0dp"
+    <!-- the camera and the gallery open over the form, as before -->
+    <include
+        android:id="@+id/include_camera"
+        layout="@layout/include_camera_interne"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="bottom|start"
+        android:visibility="gone" />
+
+    <include
+        android:id="@id/include_media_picker"
+        layout="@layout/include_picker_media_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:layout_marginEnd="8dp"
-        android:layout_marginBottom="8dp"
-        android:minHeight="50dp"
-        android:text="@string/button_submit"
-        android:theme="@style/ThemeOverlay.T8.Button.Pink"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+        android:layout_gravity="bottom|end"
+        android:visibility="gone" />
+</FrameLayout>

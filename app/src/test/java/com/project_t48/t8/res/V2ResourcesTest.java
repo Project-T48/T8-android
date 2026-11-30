@@ -278,6 +278,29 @@ public class V2ResourcesTest {
         assertFalse("plus de points", sheet.contains("createDot("));
     }
 
+    /**
+     * The creation of a group and the serverless group of part 4 (owner, 2026-11-30: « Cartes + pastilles »): the form in
+     * glass cards, the type as pills instead of the list, every field a T9 field, the boxes as chips; nothing of v1 left.
+     */
+    @Test
+    public void laCreationEstEnCartesEtEnPastilles() throws Exception {
+        for (String layout : List.of("layout/fragment_new_group.xml", "layout/fragment_mesh.xml",
+                "layout/item_mesh_row.xml")) {
+            assertNoV1(layout);
+        }
+        final String form = read("layout/fragment_new_group.xml");
+        assertFalse("plus de liste déroulante", form.contains("<Spinner"));
+        assertTrue("le type en pastilles", form.contains("android:id=\"@+id/group_type_tabs\""));
+        assertFalse(Files.exists(res().resolve("layout/item_spiner.xml")));
+        final String java = javaText("newgroup/NewGroupFragment.java");
+        assertEquals("chaque champ est un champ T9", countOf(form, "<EditText"), countOf(java, "EdgeField.dress("));
+        assertEquals("chaque case est une puce", countOf(form, "<CheckBox"),
+                countOf(java.substring(java.indexOf("new android.widget.CompoundButton[]{"),
+                        java.indexOf("}) {", java.indexOf("new android.widget.CompoundButton[]{"))), "screen."));
+        assertTrue(javaText("newgroup/GroupTypePills.java").contains("PillTabs.dress(tabs)"));
+        assertTrue(javaText("identity/activityServerAction.java").contains("Backdrop.install(this, false)"));
+    }
+
     /** The tokens of T8 are those of the T9 design system of the web (vaadinUi tokens.css), where they read. */
     @Test
     public void lesJetonsSontCeuxDeT9() throws Exception {

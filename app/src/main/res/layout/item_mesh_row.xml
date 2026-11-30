@@ -1,48 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Une ligne de la liste des groupes sans serveur : un groupe tenu, ou une invitation avec ses deux réponses. -->
+<!-- Une ligne de la liste des groupes sans serveur : une invitation avec ses deux réponses. v2 (HiF
+     INTERFACE-V2-PARTIES.md, part 4): a glass card, « Accepter » main and « Refuser » in the error colour as
+     micro-cards; the glass is laid by MeshFragment. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
+    android:layout_marginTop="@dimen/v2_space_xs"
+    android:layout_marginBottom="@dimen/v2_space_xs"
     android:orientation="vertical"
-    android:paddingTop="8dp"
-    android:paddingBottom="8dp">
+    android:padding="@dimen/v2_space_m">
 
     <TextView
         android:id="@+id/mesh_row_title"
-        style="@style/Menu_label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textStyle="bold" />
+        android:textAppearance="@style/TextAppearance.T8.V2.Action" />
 
     <TextView
         android:id="@+id/mesh_row_detail"
-        style="@style/label_new_compte"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/v2_space_xs"
+        android:textAppearance="@style/TextAppearance.T8.V2.Small" />
 
     <LinearLayout
         android:id="@+id/mesh_row_answers"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/v2_space_s"
         android:orientation="horizontal"
         android:visibility="gone">
-
-        <Button
-            android:id="@+id/mesh_row_accept"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/mesh_accept"
-            android:theme="@style/ThemeOverlay.T8.Button.Green" />
 
         <Button
             android:id="@+id/mesh_row_decline"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:text="@string/mesh_decline"
-            android:theme="@style/ThemeOverlay.T8.Button.Red" />
+            android:text="@string/mesh_decline" />
+
+        <Button
+            android:id="@+id/mesh_row_accept"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/v2_space_s"
+            android:layout_weight="1"
+            android:text="@string/mesh_accept" />
     </LinearLayout>
 </LinearLayout>

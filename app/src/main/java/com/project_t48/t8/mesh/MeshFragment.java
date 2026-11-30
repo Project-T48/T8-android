@@ -1,6 +1,10 @@
 package com.project_t48.t8.mesh;
 
 import com.google.android.material.snackbar.Snackbar;
+import com.project_t48.t8.design.ActionButton;
+import com.project_t48.t8.design.CheckChip;
+import com.project_t48.t8.design.Look;
+import com.project_t48.t8.design.StateBanner;
 import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.projectt48.T7.vigil.Vigil;
@@ -40,7 +44,7 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
 
     private final List<modelMeshCharter> invitations = new ArrayList<>();
     private adapter adapter;
-    private TextView state;
+    private StateBanner state;
     private TextView invitationsTitle;
     private RadioGroup history;
     private CheckBox level;
@@ -59,7 +63,18 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
         final SwitchCompat direct = view.findViewById(R.id.mesh_direct);
         direct.setChecked(MeshHost.allowDirect(requireContext()));
         direct.setOnCheckedChangeListener((button, checked) -> MeshHost.allowDirect(requireContext(), checked));
-        view.findViewById(R.id.mesh_create).setOnClickListener(v -> askCreate());
+        final Button create = view.findViewById(R.id.mesh_create);
+        create.setOnClickListener(v -> askCreate());
+        // v2 (HiF INTERFACE-V2-PARTIES.md, part 4): the form in a glass card, the server in a micro-card, the history and
+        // the level rule as chips, « Créer le groupe » main, the title of the invitations in a micro-card
+        final Look look = Look.of(requireContext());
+        view.findViewById(R.id.mesh_card).setBackground(look.card(false));
+        server.setBackground(look.micro(true));
+        CheckChip.dress(view.findViewById(R.id.mesh_history_catch_up));
+        CheckChip.dress(view.findViewById(R.id.mesh_history_direct));
+        CheckChip.dress(level);
+        ActionButton.dress(create, WaveWindow.Kind.MAIN);
+        invitationsTitle.setBackground(look.micro(true));
         final RecyclerView list = view.findViewById(R.id.mesh_list);
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new adapter();
@@ -102,9 +117,10 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
         adapter.notifyDataSetChanged();
     }
 
+    /** What stops the creation (the Vigil not started, a problem it told), in the state banner of part 1. */
     private void show(@Nullable String text) {
-        state.setVisibility(text == null ? View.GONE : View.VISIBLE);
-        if (text != null) state.setText(text);
+        if (text == null) state.hide();
+        else state.show(StateBanner.Kind.ERROR, text);
     }
 
     /** The server the group lives on: the main server or the favourite it was moved to (one group per account). */
@@ -253,6 +269,10 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
             answers = view.findViewById(R.id.mesh_row_answers);
             accept = view.findViewById(R.id.mesh_row_accept);
             decline = view.findViewById(R.id.mesh_row_decline);
+            // v2: an invitation is a glass card, its two answers micro-cards
+            view.setBackground(Look.of(view.getContext()).card(false));
+            ActionButton.dress(accept, WaveWindow.Kind.MAIN);
+            ActionButton.dress(decline, WaveWindow.Kind.DESTRUCTIVE);
         }
     }
 }

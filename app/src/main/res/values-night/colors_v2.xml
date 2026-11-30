@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The colours of the v2 interface, dark mode: the same names as values/colors_v2.xml (V2ColorsTest). -->
+<resources>
+    <color name="v2_backdrop">#121726</color>
+    <color name="v2_glass">#E01F2536</color>
+    <color name="v2_glass_strong">#F21F2536</color>
+    <color name="v2_micro">#2A3144</color>
+    <color name="v2_hairline">#33FFFFFF</color>
+    <color name="v2_text">#F2F4F8</color>
+    <color name="v2_text_secondary">#A9B2C3</color>
+    <color name="v2_error">#FF8A80</color>
+    <color name="v2_scrim">#A60A0E18</color>
+</resources>

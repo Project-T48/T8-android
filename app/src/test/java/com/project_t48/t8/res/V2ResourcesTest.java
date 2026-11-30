@@ -1,0 +1,194 @@
+package com.project_t48.t8.res;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import com.project_t48.t8.design.Ambiance;
+import com.project_t48.t8.fonction.ReadableText;
+
+import org.junit.Test;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import javax.xml.parsers.DocumentBuilderFactory;
+
+/**
+ * The v2 tokens (HiF INTERFACE-V2-PARTIES.md, part 1): the same colours exist in both modes, every text reads on the
+ * glass at 4.5:1 whatever the frozen screen shows behind, every ambiance of the palette and every suggestion stays
+ * readable once derived, and the v2 window keeps the scroll rule of §6. These tests read the files as they are; they
+ * say nothing of the look on a screen.
+ */
+public class V2ResourcesTest {
+
+    private static final String[] TEXTS = {"v2_text", "v2_text_secondary", "v2_error"};
+    private static final int WHITE = 0xFFFFFFFF;
+    private static final int BLACK = 0xFF000000;
+
+    private static Path res() {
+        for (String candidate : new String[]{"src/main/res", "app/src/main/res"}) {
+            final Path path = new File(candidate).toPath();
+            if (Files.isDirectory(path)) return path;
+        }
+        throw new AssertionError("res/ introuvable depuis " + new File(".").getAbsolutePath());
+    }
+
+    private static Document xml(Path file) throws Exception {
+        return DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file.toFile());
+    }
+
+    private static Map<String, Integer> colors(String folder) throws Exception {
+        final NodeList nodes = xml(res().resolve(folder + "/colors_v2.xml")).getElementsByTagName("color");
+        final Map<String, Integer> colors = new LinkedHashMap<>();
+        for (int i = 0; i < nodes.getLength(); i++) {
+            final Element color = (Element) nodes.item(i);
+            colors.put(color.getAttribute("name"), parse(color.getTextContent().trim()));
+        }
+        return colors;
+    }
+
+    private static int parse(String hex) {
+        final long value = Long.parseLong(hex.substring(1), 16);
+        return hex.length() == 7 ? (int) (0xFF000000L | value) : (int) value;
+    }
+
+    private static List<Integer> array(String name) throws Exception {
+        final NodeList arrays = xml(res().resolve("values/" + (name.startsWith("v2_") ? "colors_v2.xml" : "colors.xml")))
+                .getElementsByTagName("array");
+        for (int i = 0; i < arrays.getLength(); i++) {
+            final Element array = (Element) arrays.item(i);
+            if (!name.equals(array.getAttribute("name"))) continue;
+            final NodeList items = array.getElementsByTagName("item");
+            final List<Integer> values = new ArrayList<>();
+            for (int j = 0; j < items.getLength(); j++) values.add(parse(items.item(j).getTextContent().trim()));
+            return values;
+        }
+        throw new AssertionError(name + " absent");
+    }
+
+    /** What the eye sees of a translucent colour over an opaque one. */
+    private static int over(int color, int backdrop) {
+        return ReadableText.over(color, color >>> 24, backdrop);
+    }
+
+    @Test
+    public void chaqueCouleurV2ExisteDansLesDeuxModes() throws Exception {
+        assertEquals(colors("values").keySet(), colors("values-night").keySet());
+    }
+
+    @Test
+    public void lesTextesSontOpaques() throws Exception {
+        for (String folder : new String[]{"values", "values-night"}) {
+            final Map<String, Integer> colors = colors(folder);
+            for (String text : TEXTS) assertEquals(folder + " " + text, 0xFF, colors.get(text) >>> 24);
+            assertEquals(folder + " micro-cartes denses", 0xFF, colors.get("v2_micro") >>> 24);
+        }
+    }
+
+    @Test
+    public void lesTextesSeLisentSurLeVerreQuelQueSoitLEcranDerriere() throws Exception {
+        for (String folder : new String[]{"values", "values-night"}) {
+            final Map<String, Integer> colors = colors(folder);
+            final int backdrop = colors.get("v2_backdrop");
+            for (String text : TEXTS) {
+                final int color = colors.get(text);
+                // the window: its glass over the frozen screen, whatever it shows (white and black are the worst cases)
+                for (int behind : new int[]{WHITE, BLACK, backdrop}) {
+                    final double contrast = ReadableText.contrast(color, over(colors.get("v2_glass_strong"), behind));
+                    assertTrue(folder + " " + text + " sur la fenêtre devant " + Integer.toHexString(behind) + " : "
+                            + contrast, contrast >= 4.5);
+                }
+                // cards laid over lists on the window's background, and micro-cards
+                assertTrue(folder + " " + text + " sur une carte",
+                        ReadableText.contrast(color, over(colors.get("v2_glass"), backdrop)) >= 4.5);
+                assertTrue(folder + " " + text + " sur une micro-carte",
+                        ReadableText.contrast(color, colors.get("v2_micro")) >= 4.5);
+            }
+        }
+    }
+
+    @Test
+    public void chaqueAmbianceResteLisibleSurLeVerre() throws Exception {
+        final List<Integer> chosen = new ArrayList<>(array("array_color_accent"));
+        chosen.addAll(array("v2_ambiance_suggestions"));
+        assertEquals("48 couleurs et 4 propositions", 52, chosen.size());
+        for (String folder : new String[]{"values", "values-night"}) {
+            final Map<String, Integer> colors = colors(folder);
+            final int glass = over(colors.get("v2_glass_strong"), colors.get("v2_backdrop"));
+            final boolean dark = folder.equals("values-night");
+            for (int color : chosen) {
+                final Ambiance.Tokens tokens = Ambiance.derive(color, glass, dark);
+                final double contrast = ReadableText.contrast(tokens.accent(), glass);
+                assertTrue(folder + " " + Integer.toHexString(color) + " : " + contrast,
+                        contrast >= Ambiance.ACCENT_CONTRAST);
+                assertTrue(ReadableText.contrast(tokens.onAccent(), tokens.accent()) >= 4.5);
+            }
+        }
+    }
+
+    @Test
+    public void lAmbreDesPlanchesRestePurEnSombre() throws Exception {
+        final Map<String, Integer> night = colors("values-night");
+        final int glass = over(night.get("v2_glass_strong"), night.get("v2_backdrop"));
+        assertEquals(0xFFF2A541, Ambiance.derive(0xFFF2A541, glass, true).accent());
+    }
+
+    // ---- the v2 window (rule §6 of INTERFACE-V2-PARTIES.md) ----
+
+    private static String read(String relative) throws IOException {
+        return new String(Files.readAllBytes(res().resolve(relative)), StandardCharsets.UTF_8);
+    }
+
+    @Test
+    public void seulLeContenuDeLaFenetreDefileEtSaHauteurEstBornee() throws Exception {
+        final Document window = xml(res().resolve("layout/window_wave.xml"));
+        final NodeList scrolls = window.getElementsByTagName("androidx.core.widget.NestedScrollView");
+        assertEquals("une seule zone qui défile", 1, scrolls.getLength());
+        final Element scroll = (Element) scrolls.item(0);
+        assertEquals("true", scroll.getAttribute("app:layout_constrainedHeight"));
+        assertEquals("wrap_content", scroll.getAttribute("android:layout_height"));
+        assertEquals("sa barre se voit", "vertical", scroll.getAttribute("android:scrollbars"));
+        assertEquals("false", scroll.getAttribute("android:fadeScrollbars"));
+        // the wave above, the actions below: outside the scroll view, always in view
+        assertEquals("@+id/wave_head", scroll.getAttribute("app:layout_constraintTop_toBottomOf"));
+        assertEquals("@+id/wave_actions", scroll.getAttribute("app:layout_constraintBottom_toTopOf"));
+        final String text = read("layout/window_wave.xml");
+        assertTrue("les actions sont déclarées hors de la zone qui défile",
+                text.indexOf("android:id=\"@+id/wave_actions\"") > text.indexOf("</androidx.core.widget.NestedScrollView>"));
+        assertTrue("la vague aussi",
+                text.indexOf("android:id=\"@+id/wave_head\"") < text.indexOf("<androidx.core.widget.NestedScrollView"));
+    }
+
+    @Test
+    public void lesContenusDesFenetresNePortentPlusDeBoutons() throws Exception {
+        for (String layout : new String[]{"content_block_text", "content_block_back", "content_block_setting_reload",
+                "content_block_timer", "content_block_list_error"}) {
+            final String text = read("layout/" + layout + ".xml");
+            assertFalse(layout + " : les réponses sont les actions de la fenêtre", text.contains("<Button"));
+            assertFalse(layout + " : la fenêtre défile seule", text.contains("ScrollView"));
+        }
+        assertFalse("l'ancien cadre est retiré", Files.exists(res().resolve("layout/popup_type.xml")));
+    }
+
+    @Test
+    public void laFenetreV2FondEnEntierEtSonVoileNAssombritPasDeuxFois() throws Exception {
+        final String themes = read("values/themes_v2.xml");
+        assertTrue(themes.contains("<item name=\"android:backgroundDimEnabled\">false</item>"));
+        assertTrue(themes.contains("@style/WindowAnimation.V2.Fade"));
+        assertNotNull(read("anim/v2_fade_in.xml"));
+        assertTrue(read("anim/v2_fade_in.xml").contains("@integer/motion_short"));
+        assertTrue(read("anim/v2_fade_out.xml").contains("@integer/motion_short"));
+    }
+}

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The themes and text styles of the v2 interface (HiF INTERFACE-V2-PARTIES.md, part 1): Material 3, day and night.
+    The v1 screens keep Theme.T8 until their part is redone; a v2 view takes this theme through its own context.
+-->
+<resources>
+
+    <!-- a v2 window (design/WaveWindow): its view is drawn whole by T8, the window itself is bare and fills the screen -->
+    <style name="Theme.T8.V2.Window" parent="Theme.Material3.DayNight.Dialog">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@style/WindowAnimation.V2.Fade</item>
+        <item name="android:textColor">@color/v2_text</item>
+        <item name="android:textColorPrimary">@color/v2_text</item>
+        <item name="android:textColorSecondary">@color/v2_text_secondary</item>
+        <item name="colorOnSurface">@color/v2_text</item>
+    </style>
+
+    <!-- the window fades in and out as a whole (the frozen screen with it); its card zooms in by itself -->
+    <style name="WindowAnimation.V2.Fade" parent="">
+        <item name="android:windowEnterAnimation">@anim/v2_fade_in</item>
+        <item name="android:windowExitAnimation">@anim/v2_fade_out</item>
+    </style>
+
+    <!-- the title of a window, in its pill on the wave -->
+    <style name="TextAppearance.T8.V2.Title" parent="">
+        <item name="android:textSize">@dimen/v2_text_title</item>
+        <item name="android:textColor">@color/v2_text</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <!-- the text of a window or a card -->
+    <style name="TextAppearance.T8.V2.Body" parent="">
+        <item name="android:textSize">@dimen/v2_text_body</item>
+        <item name="android:textColor">@color/v2_text</item>
+        <item name="android:lineSpacingMultiplier">1.15</item>
+    </style>
+
+    <!-- dates, details, identifiers -->
+    <style name="TextAppearance.T8.V2.Small" parent="">
+        <item name="android:textSize">@dimen/v2_text_small</item>
+        <item name="android:textColor">@color/v2_text_secondary</item>
+    </style>
+
+    <!-- an action of a window: a micro-card -->
+    <style name="TextAppearance.T8.V2.Action" parent="">
+        <item name="android:textSize">@dimen/v2_text_body</item>
+        <item name="android:textColor">@color/v2_text</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+</resources>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The colours of the v2 interface (HiF INTERFACE-V2-PARTIES.md, part 1), light mode; values-night/colors_v2.xml holds
+    the dark mode with the same names (V2ColorsTest checks it). Drawn from the owner's boards of 2026-11-30
+    (HiF maquettes/2026-11-30): a deep navy night and a pale steel day, frosted glass with a grain, opaque texts.
+
+    The ambiance colour (accents, hairline, glass tint, wave) is not here: the user chooses it, and design/Ambiance
+    derives it for each mode. The colours of the v1 screens stay in colors.xml until their part is redone.
+
+    - v2_backdrop: the window's background, behind the glass
+    - v2_glass: cards and bars laid over lists, translucent
+    - v2_glass_strong: windows and panels (the glass « fortement grainé » of the boards), nearly opaque: text stays
+      readable whatever the frozen screen shows behind
+    - v2_micro: the micro-cards (title pill, labels, identifiers, actions), dense and opaque
+    - v2_hairline: the neutral 1 dp border of a glass surface
+    - v2_text / v2_text_secondary: opaque texts (owner: « textes en teinte pleine »), never a transparency
+    - v2_error: destructive actions (report, block, delete) and errors, never the ambiance
+    - v2_scrim: laid over the frozen screen behind a window (and alone, with the grain, behind the bubble)
+-->
+<resources>
+    <color name="v2_backdrop">#E8ECF2</color>
+    <color name="v2_glass">#E6FFFFFF</color>
+    <color name="v2_glass_strong">#F5FFFFFF</color>
+    <color name="v2_micro">#F0F3F7</color>
+    <color name="v2_hairline">#1F1B2333</color>
+    <color name="v2_text">#1B2230</color>
+    <color name="v2_text_secondary">#4E5768</color>
+    <color name="v2_error">#C62828</color>
+    <color name="v2_scrim">#80D9DFE8</color>
+
+    <!-- the four ambiances named on the boards, offered as suggestions (the choice is free): amber, steel grey,
+         blue-cyan, violet-indigo -->
+    <array name="v2_ambiance_suggestions">
+        <item>#F2A541</item>
+        <item>#6B7A90</item>
+        <item>#2EA8D6</item>
+        <item>#7B6CF0</item>
+    </array>
+</resources>

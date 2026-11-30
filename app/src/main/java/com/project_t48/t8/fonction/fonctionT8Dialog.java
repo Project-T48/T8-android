@@ -2,6 +2,7 @@ package com.project_t48.t8.fonction;
 
 
 import com.project_t48.t8.client.AppAccount;
+import com.project_t48.t8.design.WaveWindow;
 import com.projectt48.T7.account.PointCosts;
 import static com.projectt48.T6.enums.enumRefReport.user;
 
@@ -122,27 +123,18 @@ public class fonctionT8Dialog extends AppCompatActivity {
     /**
      * The View.
      */
-    private View view, /**
-     * The Viewotherlayout.
-     */
-    viewotherlayout;
+    private View view;
     /**
      * The Button yes.
      */
     private Button button_yes, /**
      * The Button no.
      */
-    button_no, /**
-     * The Close.
-     */
-    close;
+    button_no;
     /**
-     * The Titre.
-     */
-    private TextView titre, /**
      * The Message.
      */
-    message, /**
+    private TextView message, /**
      * The Label camera.
      */
     label_camera, /**
@@ -157,14 +149,6 @@ public class fonctionT8Dialog extends AppCompatActivity {
      * The Layout content popup.
      */
     private ConstraintLayout layoutContentPopup;
-    /**
-     * The Layout title dialog.
-     */
-    private ConstraintLayout LayoutTitleDialog;
-    /**
-     * The Button reload.
-     */
-    private Button button_reload;
     /**
      * The Listener action button chat.
      */
@@ -193,70 +177,26 @@ public class fonctionT8Dialog extends AppCompatActivity {
     }
 
     /**
-     * Create dialog for popup type alert dialog.
+     * A v2 window (part 1 of HiF INTERFACE-V2-PARTIES.md, {@link WaveWindow}). It replaced the frame popup_type, whose
+     * content could grow past the screen and push its button out of view (rule §6), and whose icon, cards and shadows
+     * came from the v1 look.
      *
-     * @param Animation the animation
-     * @param Fond      the fond
-     * @param Logo      the logo
-     * @param colorLogo the color logo
-     * @param Titre     le titre, en ressource
-     * @param terminate the terminate
-     * @param modal     the modal
-     * @return the alert dialog
+     * @param modal true for a window that closes only through its actions
      */
-    private AlertDialog CreateDialogForPopupType(
-            int Animation, int Fond, int Logo, int colorLogo, int Titre, @Nullable Boolean terminate, boolean modal) {
-        return CreateDialogForPopupType(Animation, Fond, Logo, colorLogo, context.getText(Titre), terminate, modal);
+    @NonNull
+    private WaveWindow wave(@NonNull CharSequence title, boolean modal) {
+        return WaveWindow.create(context).title(title).cancelable(!modal);
     }
 
-    /**
-     * Create dialog for popup type alert dialog.
-     *
-     * @param Animation the animation
-     * @param Fond      the fond
-     * @param Logo      the logo
-     * @param colorLogo the color logo
-     * @param Titre     the titre
-     * @param terminate the terminate
-     * @param modal     the modal
-     * @return the alert dialog
-     */
-    @SuppressLint("InflateParams")
-    private AlertDialog CreateDialogForPopupType(
-            int Animation, int Fond, int Logo, int colorLogo, CharSequence Titre, @Nullable Boolean terminate, boolean modal) {
-        builder = new AlertDialog.Builder(context);
-        alertDialog = builder.create();
-        alertDialog.setCancelable(!modal);
-        Objects.requireNonNull(alertDialog.getWindow()).getAttributes().windowAnimations = Animation; //style id
-        alertDialog.getWindow().setBackgroundDrawable(new ColorDrawable(Fond));
-        vi = (LayoutInflater) this.context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-        assert vi != null;
-        view = vi.inflate(R.layout.popup_type, null);
-        LayoutTitleDialog = view.findViewById(R.id.LayoutTitleDialog);
-        layoutContentPopup = view.findViewById(R.id.LayoutContentDialog);
-        // les fonds du dialogue (panneau, cartes, titre transparent) sont dans popup_type.xml
-
-        imageLogo_popup = view.findViewById(R.id.image_popup_type);
-        imageLogo_popup.setImageDrawable(context.getResources().getDrawable(Logo, null));
-        // la couleur du logo dépend du dialogue (information, erreur, avertissement) : elle reste posée ici
-        imageLogo_popup.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(context, colorLogo)));
-
-        close = view.findViewById(R.id.close);
-        close.setText(context.getResources().getText(R.string.button_exit));
-        titre = view.findViewById(R.id.Label_titre);
-        titre.setText(Titre);
-        if (terminate != null) {
-            close.setOnClickListener(v -> {
-                if (terminate) {
-                    System.exit(0);
-                } else {
-                    alertDialog.cancel();
-                }
-            });
-        } else {
-            close.setVisibility(View.GONE);
-        }
-        return alertDialog;
+    /** The action that closes the window, or quits T8 when {@code terminate} (a window T8 cannot go on after). */
+    private static void closeAction(@NonNull WaveWindow window, boolean terminate) {
+        window.action(R.string.button_exit, WaveWindow.Kind.NEUTRAL, dialog -> {
+            if (terminate) {
+                System.exit(0);
+            } else {
+                dialog.cancel();
+            }
+        });
     }
 
     /**
@@ -269,20 +209,18 @@ public class fonctionT8Dialog extends AppCompatActivity {
      * @param action      the action
      */
     public void dialogTimerCount(int timeSecond, String titre_value, String textInfo, boolean modal, @Nullable Runnable action) {
-        TextView infoTimer;
-        fonctionCustomProgressBar customProgressBar;
         final int[] timeCount = {0};
-
-        alertDialog = CreateDialogForPopupType(R.style.WindowAnimation_Glass, Color.TRANSPARENT, R.drawable.info, R.color.color_Cyan_Light, titre_value, null, modal);
-
-        viewotherlayout = vi.inflate(R.layout.content_block_timer, layoutContentPopup, false);
-        infoTimer = viewotherlayout.findViewById(R.id.infoTimerDialog);
+        final WaveWindow window = wave(titre_value, modal);
+        final View timer = window.content(R.layout.content_block_timer);
+        final TextView infoTimer = timer.findViewById(R.id.infoTimerDialog);
         infoTimer.setText(textInfo);
 
-        customProgressBar = viewotherlayout.findViewById(R.id.barTimerDialog);
+        final fonctionCustomProgressBar customProgressBar = timer.findViewById(R.id.barTimerDialog);
         customProgressBar.setProgress(0);
         customProgressBar.setTextDisplay(context.getString(R.string.timer_remaining_start, timeSecond));
 
+        final AlertDialog dialog = window.build();
+        alertDialog = dialog;
         new CountDownTimer(timeSecond * 1000L, 1000) {
             public void onTick(long millisUntilFinished) {
                 timeCount[0]++;
@@ -293,15 +231,11 @@ public class fonctionT8Dialog extends AppCompatActivity {
             public void onFinish() {
                 customProgressBar.setTextDisplay(context.getString(R.string.timer_remaining, 0));
                 customProgressBar.setProgress(100);
-                alertDialog.dismiss();
+                dialog.dismiss();
                 if (action != null) action.run();
             }
         }.start();
-
-        layoutContentPopup.addView(viewotherlayout);
-        alertDialog.setView(view);
-        applyWindowType(alertDialog);
-        alertDialog.show();
+        dialog.show();
     }
 
     /**
@@ -769,12 +703,11 @@ public class fonctionT8Dialog extends AppCompatActivity {
      * @return the alert dialog
      */
     public AlertDialog popupInfo(CharSequence titre_value, CharSequence message_value, final boolean finish) {
-        alertDialog = CreateDialogForPopupType(R.style.WindowAnimation_Glass, android.graphics.Color.TRANSPARENT, R.drawable.info, R.color.color_Cyan_Light, titre_value, finish, true);
-        viewotherlayout = vi.inflate(R.layout.content_block_text, layoutContentPopup, false);
-        message = viewotherlayout.findViewById(R.id.message_popup);
+        final WaveWindow window = wave(titre_value, true);
+        message = window.content(R.layout.content_block_text).findViewById(R.id.message_popup);
         message.setText(message_value);
-        layoutContentPopup.addView(viewotherlayout);
-        alertDialog.setView(view);
+        closeAction(window, finish);
+        alertDialog = window.build();
         return alertDialog;
     }
 
@@ -791,28 +724,13 @@ public class fonctionT8Dialog extends AppCompatActivity {
                                       @Nullable Runnable onLeft,
                                       @Nullable Consumer<String> onError) {
 
-        int titre_value;
-        String message_value;
-        titre_value = R.string.quite_groupe_title;
-        message_value = context.getString(R.string.group_leave_message, group.getName());
-
-        alertDialog = CreateDialogForPopupType(R.style.WindowAnimation_Glass,
-                android.graphics.Color.TRANSPARENT, R.drawable.info, R.color.color_Cyan_Light, titre_value, null, true);
-        viewotherlayout = vi.inflate(R.layout.content_block_back, layoutContentPopup, false);
-
-        button_yes = viewotherlayout.findViewById(R.id.buttonExit);
-        button_yes.setText(context.getResources().getText(R.string.yes));
-
-        button_no = viewotherlayout.findViewById(R.id.button_no);
-        button_no.setText(context.getResources().getText(R.string.no));
-
-        message = viewotherlayout.findViewById(R.id.text_explication);
-        message.setTextColor(context.getResources().getColor(R.color.t8_text_message, context.getTheme()));
-        message.setText(message_value);
+        final WaveWindow window = wave(context.getText(R.string.quite_groupe_title), true);
+        message = window.content(R.layout.content_block_back).findViewById(R.id.text_explication);
+        message.setText(context.getString(R.string.group_leave_message, group.getName()));
         // Le corps de ce bouton était commenté : l'utilisateur confirmait qu'il voulait quitter le
         // groupe, et rien ne se passait. Le départ existe dans T7, c'est le même point d'entrée
         // que visait le code mis de côté.
-        button_yes.setOnClickListener(v -> {
+        button_yes = window.action(R.string.yes, WaveWindow.Kind.DESTRUCTIVE, shown -> {
             button_yes.setVisibility(View.GONE);
 
             // left on the server of the group, with the account's id there (HiF DISCUSSION.md phase 3)
@@ -834,7 +752,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
                                 UiExecutors.io().execute(() -> com.project_t48.t8.webSocket.webSocketHiF.groupLeft(left));
                             }
                             if (onLeft != null) onLeft.run();
-                            alertDialog.cancel();
+                            shown.cancel();
                         }
 
                         @Override
@@ -844,13 +762,12 @@ public class fonctionT8Dialog extends AppCompatActivity {
                                 onError.accept(context.getString("creator".equals(raison)
                                         ? R.string.group_leave_creator : R.string.error_text_url_server));
                             }
-                            alertDialog.cancel();
+                            shown.cancel();
                         }
                     });
         });
-        button_no.setOnClickListener(v -> alertDialog.cancel());
-        layoutContentPopup.addView(viewotherlayout);
-        alertDialog.setView(view);
+        button_no = window.action(R.string.no, WaveWindow.Kind.NEUTRAL, null);
+        alertDialog = window.build();
         alertDialog.show();
     }
 
@@ -864,20 +781,10 @@ public class fonctionT8Dialog extends AppCompatActivity {
      */
     public void PopupGroupDelete(@NonNull modelGroup group, @Nullable Runnable onDeleted,
                                  @Nullable Consumer<String> onError) {
-        alertDialog = CreateDialogForPopupType(R.style.WindowAnimation_Glass,
-                android.graphics.Color.TRANSPARENT, R.drawable.info, R.color.color_Cyan_Light, R.string.group_delete_title,
-                null, true);
-        viewotherlayout = vi.inflate(R.layout.content_block_back, layoutContentPopup, false);
-
-        button_yes = viewotherlayout.findViewById(R.id.buttonExit);
-        button_yes.setText(context.getResources().getText(R.string.yes));
-        button_no = viewotherlayout.findViewById(R.id.button_no);
-        button_no.setText(context.getResources().getText(R.string.no));
-
-        message = viewotherlayout.findViewById(R.id.text_explication);
-        message.setTextColor(context.getResources().getColor(R.color.t8_text_message, context.getTheme()));
+        final WaveWindow window = wave(context.getText(R.string.group_delete_title), true);
+        message = window.content(R.layout.content_block_back).findViewById(R.id.text_explication);
         message.setText(context.getString(R.string.group_delete_message, group.getName()));
-        button_yes.setOnClickListener(v -> {
+        button_yes = window.action(R.string.yes, WaveWindow.Kind.DESTRUCTIVE, shown -> {
             button_yes.setVisibility(View.GONE);
             final com.project_t48.t8.chat.ChatServer deleteServer = com.project_t48.t8.chat.ChatServers.of(context);
             deleteServer.call(client -> client.groups().delete(group.getIdGroup()),
@@ -887,7 +794,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
                         public void onSuccess(com.projectt48.T6.enums.enumRefReturnDelete code) {
                             if (code != com.projectt48.T6.enums.enumRefReturnDelete.ok) {
                                 if (onError != null) onError.accept(context.getString(R.string.group_delete_not_found));
-                                alertDialog.cancel();
+                                shown.cancel();
                                 return;
                             }
                             if (!deleteServer.address().isEmpty()) {
@@ -898,19 +805,18 @@ public class fonctionT8Dialog extends AppCompatActivity {
                                         com.project_t48.t8.webSocket.webSocketHiF.groupDeletedHere(deleted));
                             }
                             if (onDeleted != null) onDeleted.run();
-                            alertDialog.cancel();
+                            shown.cancel();
                         }
 
                         @Override
                         public void onFailure(@Nullable String raison) {
                             if (onError != null) onError.accept(context.getString(R.string.error_text_url_server));
-                            alertDialog.cancel();
+                            shown.cancel();
                         }
                     });
         });
-        button_no.setOnClickListener(v -> alertDialog.cancel());
-        layoutContentPopup.addView(viewotherlayout);
-        alertDialog.setView(view);
+        button_no = window.action(R.string.no, WaveWindow.Kind.NEUTRAL, null);
+        alertDialog = window.build();
         alertDialog.show();
     }
 
@@ -945,23 +851,13 @@ public class fonctionT8Dialog extends AppCompatActivity {
     public AlertDialog Popup_QuitteAction(@NonNull Activity activity, int titre_value, @NonNull CharSequence message_value,
                                           int yes_value, int no_value, @Nullable BackListener backListener) {
 
-        alertDialog = CreateDialogForPopupType(R.style.WindowAnimation_Glass, android.graphics.Color.TRANSPARENT, R.drawable.info, R.color.color_Cyan_Light, titre_value, null, false);
-        viewotherlayout = vi.inflate(R.layout.content_block_back, layoutContentPopup, false);
-
-        button_yes = viewotherlayout.findViewById(R.id.buttonExit);
-        button_yes.setText(context.getResources().getText(yes_value));
-
-        button_no = viewotherlayout.findViewById(R.id.button_no);
-        button_no.setText(context.getResources().getText(no_value));
-
-        message = viewotherlayout.findViewById(R.id.text_explication);
-        message.setTextColor(context.getResources().getColor(R.color.t8_text_message, context.getTheme()));
+        final WaveWindow window = wave(context.getText(titre_value), false);
+        message = window.content(R.layout.content_block_back).findViewById(R.id.text_explication);
         message.setText(message_value);
-
-        button_yes.setOnClickListener(v -> {
+        button_yes = window.action(yes_value, WaveWindow.Kind.DESTRUCTIVE, shown -> {
             if (backListener != null) {
                 backListener.BackOnAction();
-                alertDialog.cancel();
+                shown.cancel();
             } else {
                 activity.finish();
                 activity.finishAffinity();
@@ -969,9 +865,8 @@ public class fonctionT8Dialog extends AppCompatActivity {
                 System.exit(0);
             }
         });
-        button_no.setOnClickListener(v -> alertDialog.cancel());
-        layoutContentPopup.addView(viewotherlayout);
-        alertDialog.setView(view);
+        button_no = window.action(no_value, WaveWindow.Kind.NEUTRAL, null);
+        alertDialog = window.build();
         return alertDialog;
     }
 
@@ -991,38 +886,27 @@ public class fonctionT8Dialog extends AppCompatActivity {
      */
     public AlertDialog PopupErrorInternet(@Nullable Activity activity, @NonNull ConcurrentHashMap<String, String> map,
                                           boolean actions) {
-        alertDialog = CreateDialogForPopupType(R.style.WindowAnimation_Glass, android.graphics.Color.TRANSPARENT, R.drawable.report, R.color.color_Red_Light, R.string.error_title, true, true);
-        viewotherlayout = vi.inflate(R.layout.content_block_list_error, layoutContentPopup, false);
-
-        final Button retry = viewotherlayout.findViewById(R.id.button_retry);
-        final Button changeServer = viewotherlayout.findViewById(R.id.button_change_server);
-        final Button report = viewotherlayout.findViewById(R.id.button_report);
-        RecyclerView messagelist = viewotherlayout.findViewById(R.id.text_reload);
+        final WaveWindow window = wave(context.getText(R.string.error_title), true).tone(WaveWindow.Tone.ERROR);
+        final RecyclerView messagelist = window.content(R.layout.content_block_list_error).findViewById(R.id.text_reload);
         adapterListError listError = new adapterListError(activity);
         listError.addAll(map);
         messagelist.setAdapter(listError);
         messagelist.setLayoutManager(new LinearLayoutManager(activity));
         Log.w("PopupErrorInternet", "démarrage en échec : " + map.keySet());
         if (actions) {
-            retry.setOnClickListener(v -> {
-                alertDialog.cancel();
+            window.action(R.string.startup_error_retry, WaveWindow.Kind.MAIN, shown -> {
+                shown.cancel();
                 relaunchStartup(activity);
             });
-        } else {
-            retry.setVisibility(View.GONE);
         }
         if (actions && activity != null) {
-            changeServer.setOnClickListener(v -> changeMasterServer(activity));
+            window.action(R.string.startup_error_change_server, WaveWindow.Kind.NEUTRAL, shown -> changeMasterServer(activity));
             // the window stays: back from the report, the user still has the choice
-            report.setOnClickListener(v -> activity.startActivity(
+            window.action(R.string.startup_error_report, WaveWindow.Kind.NEUTRAL, shown -> activity.startActivity(
                     com.project_t48.t8.report.activityBugReport.intent(activity, null)));
-        } else {
-            changeServer.setVisibility(View.GONE);
-            report.setVisibility(View.GONE);
         }
-
-        layoutContentPopup.addView(viewotherlayout);
-        alertDialog.setView(view);
+        closeAction(window, true);
+        alertDialog = window.build();
         return alertDialog;
     }
 
@@ -1075,33 +959,25 @@ public class fonctionT8Dialog extends AppCompatActivity {
      * @param activity l'écran qui la porte, que le choix ferme
      */
     public void popupSettingReload(@NonNull Activity activity) {
-
-        alertDialog = CreateDialogForPopupType(R.style.WindowAnimation_Glass, android.graphics.Color.TRANSPARENT, R.drawable.device_information, R.color.color_Blue_Light, R.string.setting_reload_title, null, true);
-
-        viewotherlayout = vi.inflate(R.layout.content_block_setting_reload, layoutContentPopup, false);
-        button_reload = viewotherlayout.findViewById(R.id.button_reload);
-        message = viewotherlayout.findViewById(R.id.text_reload);
-
-        button_reload.setText(R.string.setting_reload_button_reload);
+        final WaveWindow window = wave(context.getText(R.string.setting_reload_title), true);
+        message = window.content(R.layout.content_block_setting_reload).findViewById(R.id.text_reload);
         message.setText(R.string.setting_reload_message_theme);
-        close.setText(R.string.setting_reload_button_exit);
-        close.setOnClickListener(v -> {
-            alertDialog.cancel();
-            activity.finishAffinity();
-            activity.finishAndRemoveTask();
-            activity.finish();
-            System.exit(0);
-        });
-        button_reload.setOnClickListener(v -> {
-            alertDialog.cancel();
+        window.action(R.string.setting_reload_button_reload, WaveWindow.Kind.MAIN, shown -> {
+            shown.cancel();
             Intent intent = new Intent(context, activityFirst.class);
             activity.startActivity(intent);
             activity.finishAffinity();
             activity.finishAndRemoveTask();
             activity.finish();
         });
-        layoutContentPopup.addView(viewotherlayout);
-        alertDialog.setView(view);
+        window.action(R.string.setting_reload_button_exit, WaveWindow.Kind.NEUTRAL, shown -> {
+            shown.cancel();
+            activity.finishAffinity();
+            activity.finishAndRemoveTask();
+            activity.finish();
+            System.exit(0);
+        });
+        alertDialog = window.build();
         alertDialog.show();
     }
 

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A v2 window leaves: a fade, 150 ms. -->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="@integer/motion_short"
+    android:fromAlpha="1.0"
+    android:interpolator="@android:interpolator/fast_out_linear_in"
+    android:toAlpha="0.0" />

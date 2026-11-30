@@ -13,6 +13,7 @@ import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 /** The group search screen's decisions (HiF APRES-TESTS.md §8). */
 public class GroupSearchRulesTest {
@@ -87,6 +88,9 @@ public class GroupSearchRulesTest {
     public void tagsAndCreatorsAreReadOnce() {
         assertEquals("#walks  #plants", GroupSearchRules.tagsLine(Arrays.asList(" walks", "", null, "plants")));
         assertEquals("", GroupSearchRules.tagsLine(null));
+        // the chips of a result (part 4 of the v2 interface): the same words, one per chip
+        assertEquals(Arrays.asList("#walks", "#plants"), GroupSearchRules.tagWords(Arrays.asList(" walks", "", null, "plants")));
+        assertTrue(GroupSearchRules.tagWords(null).isEmpty());
 
         final List<modelGroup> groups = new ArrayList<>();
         for (String creator : new String[]{"ana", "ben", "ana", ""}) {

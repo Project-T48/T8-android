@@ -95,14 +95,19 @@ public final class GroupSearchRules {
     /** « #walks  #plants », or an empty text. */
     @NonNull
     public static String tagsLine(@Nullable List<String> tags) {
-        if (tags == null) return "";
-        final StringBuilder line = new StringBuilder();
+        return String.join("  ", tagWords(tags));
+    }
+
+    /** « #walks », « #plants »: each tag that says something, stripped, as the chips of a result show it (part 4). */
+    @NonNull
+    public static List<String> tagWords(@Nullable List<String> tags) {
+        final List<String> words = new java.util.ArrayList<>();
+        if (tags == null) return words;
         for (String tag : tags) {
             if (tag == null || tag.isBlank()) continue;
-            if (line.length() > 0) line.append("  ");
-            line.append('#').append(tag.strip());
+            words.add("#" + tag.strip());
         }
-        return line.toString();
+        return words;
     }
 
     /** The creators of the groups found, once each, in their order: their profiles open the group sheet. */

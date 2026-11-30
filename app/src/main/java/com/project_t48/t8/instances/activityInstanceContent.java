@@ -21,6 +21,10 @@ import androidx.annotation.Nullable;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityBase;
+import com.project_t48.t8.design.Backdrop;
+import com.project_t48.t8.design.EdgeField;
+import com.project_t48.t8.design.GlassViews;
+import com.project_t48.t8.design.Look;
 import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.StringSource;
 import com.project_t48.t8.fonction.fonctionIdUtil;
@@ -139,15 +143,18 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         super.onCreate(savedInstanceState);
         picker = registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
                 this::upload);
-        final LinearLayout page = SurveyViews.page(this);
-        page.addView(SurveyViews.title(this, getString(R.string.instance_view_title)));
-        select = new Spinner(this);
-        page.addView(select, SurveyViews.wide(this, 8));
-        status = SurveyViews.text(this, "");
-        status.setVisibility(View.GONE);
-        page.addView(status, SurveyViews.wide(this, 8));
-        body = SurveyViews.column(this);
-        page.addView(body, SurveyViews.wide(this, 8));
+        // v2 (HiF INTERFACE-V2-PARTIES.md, part 4): a layout of its own on the page of the web, its bubbles still; the
+        // instance chosen in a round micro-card, its list on the strong glass; what the view says in a micro-card
+        Backdrop.install(this, false);
+        setContentView(R.layout.activity_instance_content);
+        final Look look = Look.of(this);
+        findViewById(R.id.instance_title).setBackground(look.micro(true));
+        select = findViewById(R.id.instance_select);
+        select.setBackground(look.pressable(look.micro(true)));
+        select.setPopupBackgroundDrawable(look.window());
+        status = findViewById(R.id.instance_status);
+        status.setBackground(look.micro(false));
+        body = findViewById(R.id.instance_body);
 
         final String asked = getIntent().getStringExtra(EXTRA_SERVER);
         pendingGroup = getIntent().getStringExtra(EXTRA_GROUP);
@@ -175,8 +182,8 @@ public class activityInstanceContent extends activityBase implements InstanceStr
                     labels.add(choice.main() ? getString(R.string.instance_view_main, title)
                             : choice.favourite() ? getString(R.string.instance_view_favourite, title) : title);
                 }
-                final ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, labels);
-                adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                final ArrayAdapter<String> adapter = new ArrayAdapter<>(this, R.layout.item_choice, labels);
+                adapter.setDropDownViewResource(R.layout.item_choice);
                 select.setAdapter(adapter);
                 if (choices.size() <= 1) {
                     show(getString(all.size() > choices.size() ? R.string.instance_view_only_favourites
@@ -296,39 +303,58 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         body.removeAllViews();
         // who this instance is: its logo, its name, its description (HiF beta-61)
         if (server != null) body.addView(InstanceIdentityView.of(this, server, InstanceIdentityView.title(server)));
-        body.addView(SurveyViews.heading(this, getString(R.string.instance_view_followed)), SurveyViews.wide(this, 12));
+        body.addView(GlassViews.heading(this, getString(R.string.instance_view_followed)),
+                GlassViews.fitted(this, R.dimen.v2_space_l));
         final Set<String> followed = new HashSet<>();
-        if (groups.followed().isEmpty()) body.addView(SurveyViews.text(this, getString(R.string.instance_view_followed_none)));
+        if (groups.followed().isEmpty()) body.addView(small(getString(R.string.instance_view_followed_none)),
+                GlassViews.wide(this, R.dimen.v2_space_s));
         for (modelGroup followedGroup : groups.followed()) {
             if (followedGroup == null || followedGroup.getIdGroup() == null) continue;
             followed.add(followedGroup.getIdGroup());
-            body.addView(groupRow(followedGroup, false));
+            body.addView(groupRow(followedGroup, false), GlassViews.wide(this, R.dimen.v2_space_s));
         }
-        body.addView(SurveyViews.heading(this, getString(R.string.instance_view_public)), SurveyViews.wide(this, 12));
+        body.addView(GlassViews.heading(this, getString(R.string.instance_view_public)),
+                GlassViews.fitted(this, R.dimen.v2_space_l));
         int shownPublic = 0;
         for (modelGroup publicGroup : groups.popular()) {
             if (publicGroup == null || publicGroup.getIdGroup() == null || followed.contains(publicGroup.getIdGroup())) continue;
-            body.addView(groupRow(publicGroup, true));
+            body.addView(groupRow(publicGroup, true), GlassViews.wide(this, R.dimen.v2_space_s));
             shownPublic++;
         }
-        if (shownPublic == 0) body.addView(SurveyViews.text(this, getString(R.string.instance_view_public_none)));
+        if (shownPublic == 0) body.addView(small(getString(R.string.instance_view_public_none)),
+                GlassViews.wide(this, R.dimen.v2_space_s));
     }
 
+    /**
+     * A group of the instance, as a glass card (part 4): a touch opens it; a public group not followed offers to join
+     * it, another to ask to enter, as a micro-card beside its name.
+     */
     @NonNull
     private View groupRow(@NonNull modelGroup row, boolean offerJoin) {
-        final LinearLayout line = new LinearLayout(this);
-        line.setOrientation(LinearLayout.HORIZONTAL);
-        final Button open = SurveyViews.quietButton(this, R.string.instance_view_open_group);
-        open.setText(name(row));
-        open.setOnClickListener(view -> openGroup(row));
-        line.addView(open, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        final LinearLayout card = GlassViews.card(this, true);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        card.setMinimumHeight(getResources().getDimensionPixelSize(R.dimen.v2_touch));
+        final TextView open = GlassViews.text(this, R.style.TextAppearance_T8_V2_Action, name(row));
+        card.addView(open, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        card.setContentDescription(getString(R.string.instance_view_open_group) + " : " + name(row));
+        card.setOnClickListener(view -> openGroup(row));
         if (offerJoin) {
-            final Button join = SurveyViews.quietButton(this, row.getTypeGroup() == enumTypeGroup.Public
-                    ? R.string.instance_view_join : R.string.instance_view_ask);
+            final Button join = GlassViews.action(this, row.getTypeGroup() == enumTypeGroup.Public
+                    ? R.string.instance_view_join : R.string.instance_view_ask, WaveWindow.Kind.NEUTRAL);
             join.setOnClickListener(view -> join(row, join));
-            line.addView(join);
+            final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            params.setMarginStart(getResources().getDimensionPixelSize(R.dimen.v2_space_s));
+            card.addView(join, params);
         }
-        return line;
+        return card;
+    }
+
+    /** A line of the view in the small text style. */
+    @NonNull
+    private TextView small(@NonNull CharSequence text) {
+        return GlassViews.text(this, R.style.TextAppearance_T8_V2_Small, text);
     }
 
     private void join(@NonNull modelGroup row, @NonNull Button button) {
@@ -357,7 +383,9 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         group = chosen;
         InstanceStreams.showing(server, chosen.getIdGroup());
         body.removeAllViews();
-        final Button back = SurveyViews.quietButton(this, R.string.instance_view_back);
+        // v2 (part 4): « Retour » neutral, the name in a pill, the messages, then the T9 field, « Envoyer » main and
+        // « Joindre » neutral as micro-cards
+        final Button back = GlassViews.action(this, R.string.instance_view_back, WaveWindow.Kind.NEUTRAL);
         back.setOnClickListener(view -> {
             keepDraft();
             group = null;
@@ -366,31 +394,37 @@ public class activityInstanceContent extends activityBase implements InstanceStr
             InstanceStreams.showing(null, null);
             loadGroups();
         });
-        body.addView(back);
-        body.addView(SurveyViews.heading(this, name(chosen)));
-        final LinearLayout list = SurveyViews.column(this);
+        body.addView(back, GlassViews.fitted(this, R.dimen.v2_space_xs));
+        body.addView(GlassViews.heading(this, name(chosen)), GlassViews.fitted(this, R.dimen.v2_space_m));
+        final LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
         messageList = list;
-        body.addView(list);
+        body.addView(list, GlassViews.wide(this, R.dimen.v2_space_xs));
         final EditText field = new EditText(this);
         field.setHint(R.string.instance_view_write);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         field.setText(ChatState.drafts().draftOf(key(chosen)));
+        EdgeField.dress(field);
         composer = field;
-        final TextView pending = SurveyViews.text(this, "");
+        final TextView pending = small("");
+        pending.setTextColor(Look.of(this).color(R.color.v2_text));
+        pending.setBackground(Look.of(this).pressable(Look.of(this).micro(false)));
+        final int pad = getResources().getDimensionPixelSize(R.dimen.v2_space_s);
+        pending.setPadding(pad, pad, pad, pad);
         pending.setVisibility(View.GONE);
         pending.setOnClickListener(view -> askAboutPending());
         pendingStrip = pending;
-        body.addView(pending, SurveyViews.wide(this, 12));
-        body.addView(field, SurveyViews.wide(this, 4));
-        final Button send = SurveyViews.button(this, R.string.instance_view_send);
+        body.addView(pending, GlassViews.wide(this, R.dimen.v2_space_m));
+        body.addView(field, GlassViews.wide(this, R.dimen.v2_space_s));
+        final Button send = GlassViews.action(this, R.string.instance_view_send, WaveWindow.Kind.MAIN);
         send.setOnClickListener(view -> send(chosen, field, send));
-        body.addView(send, SurveyViews.wide(this, 8));
+        body.addView(send, GlassViews.wide(this, R.dimen.v2_space_s));
         // a photo or a video, sent to that instance with the account's session there
-        final Button attach = SurveyViews.button(this, R.string.instance_view_attach);
+        final Button attach = GlassViews.action(this, R.string.instance_view_attach, WaveWindow.Kind.NEUTRAL);
         attach.setOnClickListener(view -> picker.launch(new androidx.activity.result.PickVisualMediaRequest.Builder()
                 .setMediaType(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo.INSTANCE)
                 .build()));
-        body.addView(attach, SurveyViews.wide(this, 4));
+        body.addView(attach, GlassViews.wide(this, R.dimen.v2_space_s));
         show(getString(R.string.instance_view_loading));
         followOutbox();
         showPending();
@@ -442,7 +476,7 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         lastMessages.addAll(messages.list());
         final List<modelMessageGroup> sorted = new ArrayList<>(messages.list());
         sorted.sort((a, b) -> Long.compare(a.getDate(), b.getDate()));
-        if (sorted.isEmpty()) list.addView(SurveyViews.text(this, getString(R.string.instance_view_no_message)));
+        if (sorted.isEmpty()) list.addView(small(getString(R.string.instance_view_no_message)));
         for (modelMessageGroup message : sorted) {
             if (message == null || message.isObsolete()) continue;
             addMessage(list, message);
@@ -464,29 +498,39 @@ public class activityInstanceContent extends activityBase implements InstanceStr
                 : getString(R.string.instance_view_message_named, date, author, text);
         final String points = message.getPoints() > 0
                 ? "  ▲ " + com.project_t48.t8.fonction.PointsText.number(getResources(), message.getPoints()) : "";
-        final TextView row = SurveyViews.text(this, line.trim() + points);
+        // v2 (part 4): each message in a micro-card, which answers the touch where it can be voted for or reported; the
+        // discussion itself is redone with part 5
+        final Look look = Look.of(this);
+        final TextView row = GlassViews.text(this, R.style.TextAppearance_T8_V2_Body, line.trim() + points);
+        final int pad = getResources().getDimensionPixelSize(R.dimen.v2_space_s);
+        row.setPadding(pad, pad, pad, pad);
+        final boolean actionable = !mine && message.getIdMessage() != null;
+        row.setBackground(actionable ? look.pressable(look.micro(false)) : look.micro(false));
         // vote or report a message of another member, on that instance and by its own rules (DISCUSSION.md phase 4)
-        if (!mine && message.getIdMessage() != null) row.setOnClickListener(view -> askAction(message));
-        list.addView(row, SurveyViews.wide(this, 6));
+        if (actionable) row.setOnClickListener(view -> askAction(message));
+        list.addView(row, GlassViews.wide(this, R.dimen.v2_space_xs));
         // its images, read on that instance with the account's session there (HiF APRES-TESTS.md §22)
         for (String path : media.images()) {
             final ImageView image = new ImageView(this);
             image.setScaleType(ImageView.ScaleType.FIT_START);
             image.setAdjustViewBounds(true);
-            image.setMaxHeight(SurveyViews.dp(this, IMAGE_MAX_DP));
+            image.setMaxHeight(Math.round(IMAGE_MAX_DP * getResources().getDisplayMetrics().density));
             image.setContentDescription(getString(R.string.instance_view_image));
-            final LinearLayout.LayoutParams params = SurveyViews.wide(this, 4);
-            params.height = LinearLayout.LayoutParams.WRAP_CONTENT;
-            list.addView(image, params);
+            image.setBackground(look.micro(false));
+            image.setClipToOutline(true);
+            list.addView(image, GlassViews.wide(this, R.dimen.v2_space_xs));
             showImage(image, path);
         }
         // what the view does not play yet: named
         for (com.project_t48.t8.model.modelMediaContentRead other : media.others()) {
-            final TextView named = SurveyViews.text(this, otherMedia(other));
+            final TextView named = small(otherMedia(other));
             if (other.getType() != com.project_t48.t8.model.modelMediaContentRead.TYPE_LOCATION) {
+                named.setTextColor(look.color(R.color.v2_text));
+                named.setBackground(look.pressable(look.chip()));
+                named.setPadding(pad, pad / 2, pad, pad / 2);
                 named.setOnClickListener(view -> play(other));
             }
-            list.addView(named, SurveyViews.wide(this, 2));
+            list.addView(named, GlassViews.fitted(this, R.dimen.v2_space_xs));
         }
     }
 

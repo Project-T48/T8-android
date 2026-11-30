@@ -5,7 +5,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.InputFilter;
-import android.text.InputType;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
@@ -28,6 +27,13 @@ import com.project_t48.t8.adapter.GroupRowActions;
 import com.project_t48.t8.chat.ChatServer;
 import com.project_t48.t8.chat.ChatServers;
 import com.project_t48.t8.client.t8Call;
+import com.project_t48.t8.design.ActionButton;
+import com.project_t48.t8.design.Backdrop;
+import com.project_t48.t8.design.EdgeField;
+import com.project_t48.t8.design.GlassViews;
+import com.project_t48.t8.design.Look;
+import com.project_t48.t8.design.StateBanner;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.fonctionActionGroupSuivi;
 import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
@@ -37,7 +43,6 @@ import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fragment.fragmentGroup;
 import com.project_t48.t8.service.serviceGroup;
 import com.project_t48.t8.session.ChatSession;
-import com.project_t48.t8.survey.SurveyViews;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.projectt48.T6.enums.enumTypeGroup;
 import com.projectt48.T6.model.modelGroup;
@@ -64,7 +69,7 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
 
     private EditText query;
     private ProgressBar progress;
-    private TextView status;
+    private StateBanner status;
     private LinearLayout results;
     private GroupRowActions actions;
     private boolean searching;
@@ -85,45 +90,40 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
         super.onCreate(savedInstanceState);
         actions = new GroupRowActions(this, this, T8Context.session());
 
-        final LinearLayout page = SurveyViews.page(this);
-        page.addView(SurveyViews.title(this, getString(R.string.group_search_title)));
-        page.addView(SurveyViews.text(this, getString(R.string.group_search_help)), SurveyViews.wide(this, 4));
+        // v2 (HiF INTERFACE-V2-PARTIES.md, part 4): a layout of its own on the page of the web, its bubbles still
+        Backdrop.install(this, false);
+        setContentView(R.layout.activity_group_search);
+        final Look look = Look.of(this);
+        findViewById(R.id.group_search_title).setBackground(look.micro(true));
+        findViewById(R.id.group_search_card).setBackground(look.card(false));
 
-        query = new EditText(this);
-        query.setHint(R.string.group_search_hint);
-        query.setSingleLine(true);
-        query.setInputType(InputType.TYPE_CLASS_TEXT);
-        query.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        query = findViewById(R.id.group_search_query);
+        EdgeField.dress(query);
         query.setFilters(new InputFilter[]{new InputFilter.LengthFilter(GroupSearchRules.MAX_QUERY)});
         query.setOnEditorActionListener((view, actionId, event) -> {
             if (actionId != EditorInfo.IME_ACTION_SEARCH) return false;
             search();
             return true;
         });
-        page.addView(query, SurveyViews.wide(this, 12));
 
-        final Button go = SurveyViews.button(this, R.string.group_search_button);
+        final Button go = findViewById(R.id.group_search_go);
+        ActionButton.dress(go, WaveWindow.Kind.MAIN);
         go.setOnClickListener(view -> search());
-        page.addView(go, SurveyViews.wide(this, 8));
         // the city criterion (HiF CARTE.md §3.2): the right « contenus complexes », the map offered by the HiF
         final com.projectt48.T6.model.modelCircleRights rights = AppAccount.state().rights();
         if (rights != null && rights.complexContent() && com.project_t48.t8.fonction.InstanceContents.mapOffered(this)) {
-            final Button byCity = SurveyViews.quietButton(this, R.string.search_city);
+            final Button byCity = findViewById(R.id.group_search_city);
+            ActionButton.dress(byCity, WaveWindow.Kind.NEUTRAL);
+            byCity.setVisibility(View.VISIBLE);
             byCity.setOnClickListener(view -> chooseCity());
-            page.addView(byCity, SurveyViews.wide(this, 4));
-            cityChosen = SurveyViews.text(this, "");
-            cityChosen.setVisibility(View.GONE);
-            page.addView(cityChosen, SurveyViews.wide(this, 4));
+            cityChosen = findViewById(R.id.group_search_city_chosen);
+            cityChosen.setBackground(look.chip());
         }
 
-        progress = new ProgressBar(this);
-        progress.setVisibility(View.GONE);
-        page.addView(progress, SurveyViews.wide(this, 16));
-        status = SurveyViews.text(this, "");
-        status.setVisibility(View.GONE);
-        page.addView(status, SurveyViews.wide(this, 16));
-        results = SurveyViews.column(this);
-        page.addView(results, SurveyViews.wide(this, 8));
+        progress = findViewById(R.id.group_search_progress);
+        progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(look.ambiance().accent()));
+        status = findViewById(R.id.group_search_status);
+        results = findViewById(R.id.group_search_results);
     }
 
     /**
@@ -159,22 +159,22 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
 
     private void showCities(@NonNull List<com.projectt48.T6.model.modelCity> cities) {
         // a bottom panel of choices (part 1 of HiF INTERFACE-V2-PARTIES.md): my city, each city known, no city
-        final com.project_t48.t8.design.WaveWindow sheet = com.project_t48.t8.design.WaveWindow.sheet(this)
+        final WaveWindow sheet = WaveWindow.sheet(this)
                 .title(R.string.search_city);
-        sheet.action(R.string.search_city_mine, com.project_t48.t8.design.WaveWindow.Kind.NEUTRAL, shown -> {
+        sheet.action(R.string.search_city_mine, WaveWindow.Kind.NEUTRAL, shown -> {
             shown.dismiss();
             setCity(com.projectt48.T7.api.groups.CITY_MINE, null, getString(R.string.search_city_mine));
             search();
         });
         for (com.projectt48.T6.model.modelCity known : cities) {
             sheet.action(getString(R.string.search_city_groups, com.project_t48.t8.map.CityRules.label(known), known.getGroups()),
-                    com.project_t48.t8.design.WaveWindow.Kind.NEUTRAL, shown -> {
+                    WaveWindow.Kind.NEUTRAL, shown -> {
                         shown.dismiss();
                         setCity(known.getCity(), known.getCountry(), com.project_t48.t8.map.CityRules.label(known));
                         search();
                     });
         }
-        sheet.action(R.string.search_city_clear, com.project_t48.t8.design.WaveWindow.Kind.NEUTRAL, shown -> {
+        sheet.action(R.string.search_city_clear, WaveWindow.Kind.NEUTRAL, shown -> {
             shown.dismiss();
             setCity(null, null, null);
         });
@@ -202,7 +202,7 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
         hideKeyboard();
         searching = true;
         progress.setVisibility(View.VISIBLE);
-        status.setVisibility(View.GONE);
+        status.hide();
         results.removeAllViews();
 
         // every server the account uses, the main one first (owner, 2026-11-17: one path for every server)
@@ -221,8 +221,9 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
         final String[] alone = {null};
         for (ChatServer server : servers) {
             // one section per server, in their order, whichever answers first
-            final LinearLayout section = SurveyViews.column(this);
-            results.addView(section, SurveyViews.wide(this, 8));
+            final LinearLayout section = new LinearLayout(this);
+            section.setOrientation(LinearLayout.VERTICAL);
+            results.addView(section, GlassViews.wide(this, R.dimen.v2_space_s));
             server.callAs((client, idUser) -> read(client, idUser, text, wantedCity, wantedCountry),
                     new t8Call.onResult<>() {
                         @Override
@@ -241,8 +242,11 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
                             if (isFinishing() || isDestroyed()) return;
                             final String why = failureText(reason);
                             if (several) {
-                                section.addView(SurveyViews.text(activityGroupSearch.this,
-                                        getString(R.string.group_search_server_failed, titleOf(server), why)));
+                                final TextView failed = GlassViews.text(activityGroupSearch.this,
+                                        R.style.TextAppearance_T8_V2_Small,
+                                        getString(R.string.group_search_server_failed, titleOf(server), why));
+                                failed.setTextColor(Look.of(activityGroupSearch.this).color(R.color.v2_error));
+                                section.addView(failed);
                             } else {
                                 alone[0] = why;
                             }
@@ -254,8 +258,9 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
                             searching = false;
                             progress.setVisibility(View.GONE);
                             if (found[0] > 0) return;
-                            status.setText(alone[0] != null ? alone[0] : getString(R.string.group_search_empty));
-                            status.setVisibility(View.VISIBLE);
+                            // the state banner of part 1: a failure, or nothing found
+                            if (alone[0] != null) status.show(StateBanner.Kind.ERROR, alone[0]);
+                            else status.show(StateBanner.Kind.EMPTY, getString(R.string.group_search_empty));
                         }
                     });
         }
@@ -291,31 +296,33 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
     private void showFound(@NonNull LinearLayout section, @NonNull ChatServer server, boolean several,
                            @NonNull GroupSearchRules.Found answer) {
         if (answer.groups().isEmpty()) return;
-        if (several) section.addView(SurveyViews.heading(this, titleOf(server)));
+        if (several) section.addView(GlassViews.heading(this, titleOf(server)), GlassViews.fitted(this, R.dimen.v2_space_m));
         for (modelGroup group : answer.groups()) {
-            section.addView(card(group, server, answer), SurveyViews.wide(this, 8));
+            section.addView(card(group, server, answer), GlassViews.wide(this, R.dimen.v2_space_s));
         }
     }
 
+    /**
+     * One group found, in a glass card (part 4): its name, its type and numbers, its description, its tags as chips,
+     * then what the account may do with it; a touch on a group that is not private opens its sheet.
+     */
     @NonNull
     private View card(@NonNull modelGroup group, @NonNull ChatServer server, @NonNull GroupSearchRules.Found answer) {
-        final LinearLayout card = SurveyViews.column(this);
-        final int padding = SurveyViews.dp(this, 12);
-        card.setPadding(padding, padding, padding, padding);
-        card.setBackgroundResource(R.drawable.bg_survey_card);
+        final boolean sheet = group.getTypeGroup() != enumTypeGroup.Private;
+        final LinearLayout card = GlassViews.card(this, sheet);
 
-        final TextView name = SurveyViews.heading(this, group.getName());
-        name.setPadding(0, 0, 0, SurveyViews.dp(this, 4));
-        card.addView(name);
-        card.addView(SurveyViews.text(this, describe(group)));
+        card.addView(GlassViews.text(this, R.style.TextAppearance_T8_V2_Action,
+                group.getName() == null ? "" : group.getName()));
+        card.addView(GlassViews.text(this, R.style.TextAppearance_T8_V2_Small, describe(group)),
+                GlassViews.wide(this, R.dimen.v2_space_xs));
         if (!TextUtils.isEmpty(group.getDescriptif())) {
-            final TextView description = SurveyViews.text(this, group.getDescriptif());
+            final TextView description = GlassViews.text(this, R.style.TextAppearance_T8_V2_Body, group.getDescriptif());
             description.setMaxLines(3);
             description.setEllipsize(TextUtils.TruncateAt.END);
-            card.addView(description);
+            card.addView(description, GlassViews.wide(this, R.dimen.v2_space_xs));
         }
-        final String tags = GroupSearchRules.tagsLine(group.getTags());
-        if (!tags.isEmpty()) card.addView(SurveyViews.text(this, tags));
+        final View tags = GlassViews.chips(this, GroupSearchRules.tagWords(group.getTags()));
+        if (tags != null) card.addView(tags, GlassViews.wide(this, R.dimen.v2_space_s));
 
         final String idGroup = group.getIdGroup();
         // the main server also knows the ties its stream told since the start
@@ -326,15 +333,16 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
                 && fonctionUserPreferences.getModelGroupByRequest(idGroup, null) != null);
         switch (GroupSearchRules.actionOf(group.getTypeGroup(), followed, known)) {
             case OPEN -> {
-                card.addView(SurveyViews.text(this, getString(R.string.group_search_followed)));
-                final Button open = SurveyViews.quietButton(this, R.string.group_search_open);
+                card.addView(GlassViews.text(this, R.style.TextAppearance_T8_V2_Small,
+                        getString(R.string.group_search_followed)), GlassViews.wide(this, R.dimen.v2_space_s));
+                final Button open = GlassViews.action(this, R.string.group_search_open, WaveWindow.Kind.MAIN);
                 open.setOnClickListener(view -> actions.open(group, server.address()));
-                card.addView(open);
+                card.addView(open, GlassViews.wide(this, R.dimen.v2_space_s));
             }
             case REQUEST -> {
-                final Button request = SurveyViews.button(this, R.string.group_search_request);
+                final Button request = GlassViews.action(this, R.string.group_search_request, WaveWindow.Kind.MAIN);
                 final fonctionDisposeProgressButton waiting = new fonctionDisposeProgressButton(this, request,
-                        ContextCompat.getColor(this, R.color.color_Green), 10, 8, true);
+                        ContextCompat.getColor(this, R.color.v2_text), 10, 8, true);
                 request.setOnClickListener(view -> {
                     final String me = server.idUser();
                     if (me == null) {
@@ -347,15 +355,16 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
                     new fonctionActionGroupSuivi(ChatServers.context(this, server), me, System.currentTimeMillis(),
                             group, enumRefActionGroupSuivi.request, null, waiting, -1, null).send();
                 });
-                card.addView(request, SurveyViews.wide(this, 8));
+                card.addView(request, GlassViews.wide(this, R.dimen.v2_space_s));
             }
-            case PENDING -> card.addView(SurveyViews.text(this, getString(R.string.group_search_pending)));
+            case PENDING -> card.addView(GlassViews.text(this, R.style.TextAppearance_T8_V2_Small,
+                    getString(R.string.group_search_pending)), GlassViews.wide(this, R.dimen.v2_space_s));
             case SHEET -> {
                 // the sheet of the group is the tap on its card, below
             }
         }
         // a private group comes without its description: its sheet would be empty
-        if (group.getTypeGroup() != enumTypeGroup.Private) card.setOnClickListener(view -> openSheet(view, group, server));
+        if (sheet) card.setOnClickListener(view -> openSheet(view, group, server));
         return card;
     }
 

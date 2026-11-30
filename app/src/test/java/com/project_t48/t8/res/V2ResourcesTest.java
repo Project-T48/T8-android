@@ -301,6 +301,30 @@ public class V2ResourcesTest {
         assertTrue(javaText("identity/activityServerAction.java").contains("Backdrop.install(this, false)"));
     }
 
+    /**
+     * The two screens of part 4 that were built in code (the search of groups, the other instances) have a layout of
+     * their own on the page of the web; their rows are glass (GlassViews), none of the v1 helpers draws them.
+     */
+    @Test
+    public void laRechercheEtLesInstancesOntLeurMiseEnPage() throws Exception {
+        for (String layout : List.of("layout/activity_group_search.xml", "layout/activity_instance_content.xml",
+                "layout/item_choice.xml")) {
+            assertNoV1(layout);
+        }
+        final Map<String, String> screens = Map.of(
+                "groupsearch/activityGroupSearch.java", "R.layout.activity_group_search",
+                "instances/activityInstanceContent.java", "R.layout.activity_instance_content");
+        for (Map.Entry<String, String> screen : screens.entrySet()) {
+            final String java = javaText(screen.getKey());
+            assertTrue(screen.getKey(), java.contains("setContentView(" + screen.getValue() + ")"));
+            assertTrue(screen.getKey(), java.contains("Backdrop.install(this, false)"));
+            assertFalse(screen.getKey() + " : plus de page v1", java.contains("SurveyViews.page(")
+                    || java.contains("SurveyViews.button(") || java.contains("SurveyViews.quietButton(")
+                    || java.contains("SurveyViews.heading(") || java.contains("SurveyViews.text("));
+            assertTrue(screen.getKey(), java.contains("EdgeField.dress("));
+        }
+    }
+
     /** The tokens of T8 are those of the T9 design system of the web (vaadinUi tokens.css), where they read. */
     @Test
     public void lesJetonsSontCeuxDeT9() throws Exception {

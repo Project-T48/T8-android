@@ -311,13 +311,19 @@ public class activityServers extends activityBase {
         if (running || arrived) return;
         final List<ServerActions.Action> offered = ServerActions.of(main, ShrineRules.chosen(favourites, server),
                 pendingMove, MeshHost.holds(this, server));
-        final String[] labels = new String[offered.size()];
-        for (int i = 0; i < labels.length; i++) labels[i] = getString(ServerActions.label(offered.get(i)));
-        new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setItems(labels, (dialog, which) -> run(offered.get(which), server, title))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        // a bottom panel of choices (part 1 of HiF INTERFACE-V2-PARTIES.md); taking a server out of the list is the
+        // destructive one
+        final com.project_t48.t8.design.WaveWindow sheet = com.project_t48.t8.design.WaveWindow.sheet(this).title(title);
+        for (ServerActions.Action action : offered) {
+            sheet.action(ServerActions.label(action), action == ServerActions.Action.DELETE
+                    ? com.project_t48.t8.design.WaveWindow.Kind.DESTRUCTIVE
+                    : com.project_t48.t8.design.WaveWindow.Kind.NEUTRAL, shown -> {
+                shown.dismiss();
+                run(action, server, title);
+            });
+        }
+        sheet.action(android.R.string.cancel, com.project_t48.t8.design.WaveWindow.Kind.NEUTRAL, null);
+        sheet.show("serveurs : actions");
     }
 
     private void run(@NonNull ServerActions.Action action, @NonNull String server, @NonNull String title) {

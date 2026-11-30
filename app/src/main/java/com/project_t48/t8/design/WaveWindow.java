@@ -20,6 +20,8 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -29,6 +31,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.AppCompatButton;
+import androidx.appcompat.widget.AppCompatEditText;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -45,6 +48,9 @@ import java.util.function.Consumer;
  * screen under the veil, a card of strongly grained glass; at its head the wave in the ambiance with the title in its
  * pill; then the content, which alone scrolls (rule §6); then the actions, as micro-cards, stacked: the main one in the
  * ambiance, a destructive one in the error colour, never in the ambiance.
+ *
+ * <p>The bottom panel ({@link #sheet}) is the same card laid at the bottom of the screen (« Options menu » of the boards):
+ * a list of choices, or a short answer to type ({@link #field}). It slides up instead of zooming in.
  *
  * <p>Every confirmation, information and choice window of T8 is built here. The window is an {@link AlertDialog}, so
  * the screens keep showing and closing it as before ({@code activityBase.showDialog}, {@code SafeDialog},
@@ -87,7 +93,7 @@ public final class WaveWindow {
     private final LayoutInflater inflater;
     private boolean cancelable = true;
 
-    private WaveWindow(@NonNull Context context) {
+    private WaveWindow(@NonNull Context context, boolean sheet) {
         this.context = context;
         dialog = new WaveDialog(context);
         inflater = LayoutInflater.from(dialog.getContext());
@@ -113,16 +119,34 @@ public final class WaveWindow {
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return WindowInsetsCompat.CONSUMED;
         });
+        if (sheet) {
+            // the bottom panel: the card against the bottom of the screen, a narrower margin around it
+            final FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) card.getLayoutParams();
+            params.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+            final int margin = context.getResources().getDimensionPixelSize(R.dimen.v2_space_s);
+            params.setMargins(margin, margin, margin, margin);
+            card.setLayoutParams(params);
+        }
         dialog.root = root;
         dialog.card = card;
         dialog.look = look;
+        dialog.sheet = sheet;
         dialog.owner = activityOf(context);
     }
 
-    /** A new window, opened from {@code context} (a screen, or the bubble). */
+    /** A new window, opened from {@code context} (a screen, or the bubble), in the middle of the screen. */
     @NonNull
     public static WaveWindow create(@NonNull Context context) {
-        return new WaveWindow(context);
+        return new WaveWindow(context, false);
+    }
+
+    /**
+     * A new bottom panel, opened from {@code context}: a list of choices (one {@link #action} each), or a short answer
+     * to type ({@link #field}).
+     */
+    @NonNull
+    public static WaveWindow sheet(@NonNull Context context) {
+        return new WaveWindow(context, true);
     }
 
     /** The window's title, in its pill on the wave; screen readers read it as the window's name. */
@@ -167,6 +191,59 @@ public final class WaveWindow {
         content.removeAllViews();
         content.addView(view);
         return this;
+    }
+
+    /** Adds a text under the content laid so far: what the window asks or tells. */
+    @NonNull
+    public WaveWindow message(@NonNull CharSequence text) {
+        final TextView message = new TextView(dialog.getContext());
+        TextViewCompat.setTextAppearance(message, R.style.TextAppearance_T8_V2_Body);
+        final int padding = context.getResources().getDimensionPixelSize(R.dimen.v2_space_s);
+        message.setPadding(0, padding, 0, padding);
+        message.setText(text);
+        content.addView(message, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        return this;
+    }
+
+    @NonNull
+    public WaveWindow message(@StringRes int text) {
+        return message(context.getText(text));
+    }
+
+    /**
+     * Adds a field under the content laid so far, as a micro-card: an identifier, a name. The first field takes the
+     * focus and the keyboard when the window opens; the window rises above the keyboard (its scroll view shrinks).
+     *
+     * @param hint      what to type, shown while the field is empty ({@code 0} for none)
+     * @param text      what the field holds at first, or {@code null}
+     * @param inputType the kind of text ({@code InputType})
+     */
+    @NonNull
+    public EditText field(@StringRes int hint, @Nullable CharSequence text, int inputType) {
+        final EditText field = new AppCompatEditText(dialog.getContext());
+        // the theme's tint would colour the micro-card as a whole, its hairline with it
+        ViewCompat.setBackgroundTintList(field, null);
+        field.setBackground(look.micro(false));
+        field.setInputType(inputType);
+        field.setSingleLine(true);
+        TextViewCompat.setTextAppearance(field, R.style.TextAppearance_T8_V2_Body);
+        field.setHintTextColor(look.color(R.color.v2_text_secondary));
+        if (hint != 0) field.setHint(hint);
+        if (text != null) {
+            field.setText(text);
+            field.setSelection(field.length());
+        }
+        final int inner = context.getResources().getDimensionPixelSize(R.dimen.v2_space_m);
+        field.setPadding(inner, inner, inner, inner);
+        field.setMinHeight(context.getResources().getDimensionPixelSize(R.dimen.v2_touch));
+        final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = context.getResources().getDimensionPixelSize(R.dimen.v2_space_s);
+        params.bottomMargin = context.getResources().getDimensionPixelSize(R.dimen.v2_space_xs);
+        content.addView(field, params);
+        if (dialog.focus == null) dialog.focus = field;
+        return field;
     }
 
     /** False for a window that only closes through its actions (a choice to make, a countdown). */
@@ -229,6 +306,28 @@ public final class WaveWindow {
         return dialog;
     }
 
+    /**
+     * Builds and shows the window, which may be opened from the bubble: Android may refuse an overlay window (the
+     * overlay permission withdrawn meanwhile), and the refusal is logged instead of killing T8 (defect D20).
+     *
+     * @param what names the window in Logcat
+     * @return the window shown, or {@code null} when Android refused it
+     */
+    @Nullable
+    public AlertDialog show(@NonNull String what) {
+        final AlertDialog shown = build();
+        final boolean overlay = !WindowDialogs.insideActivity(context);
+        try {
+            shown.show();
+            Log.i(WindowDialogs.TAG, "fenêtre « " + what + " » ouverte" + (overlay ? " (bulle, superposition)" : ""));
+            return shown;
+        } catch (WindowManager.BadTokenException refused) {
+            Log.e(WindowDialogs.TAG, "fenêtre « " + what + " » refusée par Android"
+                    + (overlay ? " (bulle, superposition)" : "") + " : " + refused.getMessage());
+            return null;
+        }
+    }
+
     /** The activity behind a context (screens wrap it in themes), or {@code null} for the bubble and services. */
     @Nullable
     static Activity activityOf(@Nullable Context context) {
@@ -251,8 +350,12 @@ public final class WaveWindow {
         View root;
         View card;
         Look look;
+        boolean sheet;
         @Nullable
         Activity owner;
+        /** The first field of the window: it takes the focus and the keyboard when the window opens. */
+        @Nullable
+        View focus;
 
         WaveDialog(@NonNull Context context) {
             super(context, R.style.Theme_T8_V2_Window);
@@ -278,7 +381,8 @@ public final class WaveWindow {
             }
             WindowCompat.setDecorFitsSystemWindows(window, false);
             @SuppressWarnings("deprecation") final int resize = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
-            window.setSoftInputMode(resize);
+            window.setSoftInputMode(focus != null
+                    ? resize | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE : resize);
             // the veil at once; the frozen screen comes under it a few milliseconds later, when copied and blurred
             window.setBackgroundDrawable(look.veil());
         }
@@ -286,6 +390,7 @@ public final class WaveWindow {
         @Override
         protected void onStart() {
             super.onStart();
+            if (focus != null) focus.requestFocus();
             enter();
             FrozenBlur.capture(owner, look, frozen -> {
                 final Window window = getWindow();
@@ -302,14 +407,21 @@ public final class WaveWindow {
             if (owner == null) Log.i(TAG, "fenêtre v2 sans écran derrière (bulle) : voile seul");
         }
 
-        /** The card comes in with a slight zoom, unless the user removed the animations. */
+        /**
+         * The card comes in with a slight zoom, the bottom panel slides up a little; nothing moves when the user
+         * removed the animations.
+         */
         private void enter() {
             if (!ValueAnimator.areAnimatorsEnabled()) return;
             card.setAlpha(0f);
-            card.setScaleX(0.96f);
-            card.setScaleY(0.96f);
-            card.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                    .setDuration(card.getResources().getInteger(R.integer.motion_short))
+            if (sheet) {
+                card.setTranslationY(card.getResources().getDimension(R.dimen.v2_space_xl) * 2);
+            } else {
+                card.setScaleX(0.96f);
+                card.setScaleY(0.96f);
+            }
+            card.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+                    .setDuration(card.getResources().getInteger(sheet ? R.integer.motion_medium : R.integer.motion_short))
                     .setInterpolator(new android.view.animation.DecelerateInterpolator())
                     .start();
         }

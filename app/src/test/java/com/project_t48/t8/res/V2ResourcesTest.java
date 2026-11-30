@@ -182,6 +182,26 @@ public class V2ResourcesTest {
         assertFalse("l'ancien cadre est retiré", Files.exists(res().resolve("layout/popup_type.xml")));
     }
 
+    /**
+     * Every list of choices is a bottom panel (« Options menu » of the boards): a list of an AlertDialog had neither the
+     * glass, nor the wave, nor the destructive colour.
+     */
+    @Test
+    public void lesMenusDeChoixSontDesPanneauxDuBas() throws Exception {
+        final Path java = res().getParent().resolve("java");
+        final List<String> found = new ArrayList<>();
+        try (java.util.stream.Stream<Path> walk = Files.walk(java)) {
+            for (Path file : (Iterable<Path>) walk.filter(p -> p.toString().endsWith(".java"))::iterator) {
+                final String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+                if (text.contains(".setItems(") || text.contains(".setSingleChoiceItems(")
+                        || text.contains(".setMultiChoiceItems(")) {
+                    found.add(file.getFileName().toString());
+                }
+            }
+        }
+        assertTrue("listes de choix hors du panneau du bas (WaveWindow.sheet) : " + found, found.isEmpty());
+    }
+
     @Test
     public void laFenetreV2FondEnEntierEtSonVoileNAssombritPasDeuxFois() throws Exception {
         final String themes = read("values/themes_v2.xml");

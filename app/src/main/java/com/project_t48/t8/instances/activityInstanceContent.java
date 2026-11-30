@@ -545,15 +545,19 @@ public class activityInstanceContent extends activityBase implements InstanceStr
     private void askAction(@NonNull modelMessageGroup message) {
         final String shown = server;
         if (shown == null || gone()) return;
-        final CharSequence[] actions = {getString(R.string.instance_view_vote), getString(R.string.report_message_enable)};
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(InstanceChoices.label(shown))
-                .setItems(actions, (dialog, which) -> {
-                    if (which == 0) vote(shown, message);
-                    else confirmReport(shown, message);
-                })
-                .setNegativeButton(R.string.outbox_close, null)
-                .show();
+        // a bottom panel of choices (part 1 of HiF INTERFACE-V2-PARTIES.md); reporting is the destructive one
+        final com.project_t48.t8.design.WaveWindow sheet = com.project_t48.t8.design.WaveWindow.sheet(this)
+                .title(InstanceChoices.label(shown));
+        sheet.action(R.string.instance_view_vote, com.project_t48.t8.design.WaveWindow.Kind.NEUTRAL, dialog -> {
+            dialog.dismiss();
+            vote(shown, message);
+        });
+        sheet.action(R.string.report_message_enable, com.project_t48.t8.design.WaveWindow.Kind.DESTRUCTIVE, dialog -> {
+            dialog.dismiss();
+            confirmReport(shown, message);
+        });
+        sheet.action(R.string.outbox_close, com.project_t48.t8.design.WaveWindow.Kind.NEUTRAL, null);
+        sheet.show("instance : action sur un message");
     }
 
     private void vote(@NonNull String shown, @NonNull modelMessageGroup message) {

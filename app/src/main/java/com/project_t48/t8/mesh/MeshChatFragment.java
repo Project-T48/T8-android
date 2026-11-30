@@ -15,6 +15,8 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+
+import com.project_t48.t8.design.WaveWindow;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -161,30 +163,34 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
             ids.add(user.getIdUser());
             names.add(MeshTexts.user(user.getIdUser()));
         }
-        names.add(getString(R.string.mesh_invite_by_id));
-        new AlertDialog.Builder(requireContext())
-                .setTitle(R.string.mesh_invite)
-                .setItems(names.toArray(new String[0]), (dialog, which) -> {
-                    if (which < ids.size()) invite(ids.get(which));
-                    else askIdentifier();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        // a bottom panel of choices (part 1 of HiF INTERFACE-V2-PARTIES.md): each person met, then an identifier
+        final WaveWindow sheet = WaveWindow.sheet(requireContext()).title(R.string.mesh_invite);
+        for (int i = 0; i < ids.size(); i++) {
+            final String id = ids.get(i);
+            sheet.action(names.get(i), WaveWindow.Kind.NEUTRAL, dialog -> {
+                dialog.dismiss();
+                invite(id);
+            });
+        }
+        sheet.action(R.string.mesh_invite_by_id, WaveWindow.Kind.NEUTRAL, dialog -> {
+            dialog.dismiss();
+            askIdentifier();
+        });
+        sheet.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        sheet.show("Vigil : inviter");
     }
 
     private void askIdentifier() {
-        final EditText field = new EditText(requireContext());
-        field.setInputType(InputType.TYPE_CLASS_TEXT);
-        field.setHint(R.string.mesh_invite_id_hint);
-        new AlertDialog.Builder(requireContext())
-                .setTitle(R.string.mesh_invite_by_id)
-                .setView(field)
-                .setPositiveButton(R.string.mesh_invite, (dialog, which) -> {
-                    final String id = field.getText().toString().trim();
-                    if (!id.isEmpty()) invite(id);
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        // a bottom panel with its field: the keyboard comes up with it
+        final WaveWindow sheet = WaveWindow.sheet(requireContext()).title(R.string.mesh_invite_by_id);
+        final EditText field = sheet.field(R.string.mesh_invite_id_hint, null, InputType.TYPE_CLASS_TEXT);
+        sheet.action(R.string.mesh_invite, WaveWindow.Kind.MAIN, dialog -> {
+            final String id = field.getText().toString().trim();
+            dialog.dismiss();
+            if (!id.isEmpty()) invite(id);
+        });
+        sheet.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        sheet.show("Vigil : inviter par identifiant");
     }
 
     private void invite(String account) {
@@ -193,20 +199,19 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
     }
 
     private void askRename() {
-        final EditText field = new EditText(requireContext());
-        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         final Vigil host = MeshHost.get();
         final String current = host == null ? null : host.name(group);
-        if (current != null) field.setText(current);
-        new AlertDialog.Builder(requireContext())
-                .setTitle(R.string.mesh_rename)
-                .setView(field)
-                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                    final String name = field.getText().toString().trim();
-                    if (!name.isEmpty()) run(network -> network.rename(group, name), null);
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        // a bottom panel with its field, holding the current name
+        final WaveWindow sheet = WaveWindow.sheet(requireContext()).title(R.string.mesh_rename);
+        final EditText field = sheet.field(0, current,
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        sheet.action(android.R.string.ok, WaveWindow.Kind.MAIN, dialog -> {
+            final String name = field.getText().toString().trim();
+            dialog.dismiss();
+            if (!name.isEmpty()) run(network -> network.rename(group, name), null);
+        });
+        sheet.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        sheet.show("Vigil : renommer");
     }
 
     private void askRemove() {
@@ -221,12 +226,17 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
             names.add(MeshTexts.user(member));
         }
         if (ids.isEmpty()) return;
-        new AlertDialog.Builder(requireContext())
-                .setTitle(R.string.mesh_remove)
-                .setItems(names.toArray(new String[0]),
-                        (dialog, which) -> run(network -> network.remove(group, ids.get(which)), null))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        // a bottom panel of choices: each member, removed at once (destructive)
+        final WaveWindow sheet = WaveWindow.sheet(requireContext()).title(R.string.mesh_remove);
+        for (int i = 0; i < ids.size(); i++) {
+            final String member = ids.get(i);
+            sheet.action(names.get(i), WaveWindow.Kind.DESTRUCTIVE, dialog -> {
+                dialog.dismiss();
+                run(network -> network.remove(group, member), null);
+            });
+        }
+        sheet.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        sheet.show("Vigil : retirer un membre");
     }
 
     private void askLeave() {

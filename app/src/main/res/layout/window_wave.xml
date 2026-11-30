@@ -2,7 +2,8 @@
 <!--
     A v2 window (HiF INTERFACE-V2-PARTIES.md, part 1; design/WaveWindow): the wave in the ambiance at its head with the
     title in its pill, the content, the actions as micro-cards. The window fills the screen: behind the card, the
-    frozen screen of the activity, blurred, under the veil (set as the window's background).
+    frozen screen of the activity, blurred, under the veil (set as the window's background). The bottom panel is the
+    same card laid at the bottom of the screen (WaveWindow.sheet).
 
     The scroll rule (§6): only the content scrolls. The card is as tall as its content, never taller than the screen
     minus the bars and the keyboard (the root's padding); the scroll view is the one that shrinks
@@ -71,10 +72,11 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/wave_head">
 
-            <FrameLayout
+            <LinearLayout
                 android:id="@+id/wave_content"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:orientation="vertical"
                 android:paddingStart="@dimen/v2_space_xl"
                 android:paddingEnd="@dimen/v2_space_xl" />
         </androidx.core.widget.NestedScrollView>

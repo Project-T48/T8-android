@@ -23,6 +23,7 @@ import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.bubble.BubbleLaunch;
 import com.project_t48.t8.fonction.InstanceContents;
 import com.project_t48.t8.fonction.WindowDialogs;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.fonctionAttachMedia;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
@@ -258,11 +259,18 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             showError(R.string.complex_content_none, Snackbar.LENGTH_LONG);
             return;
         }
-        // from the bubble, a dialog must be an overlay window or Android kills T8 (defect D20)
-        WindowDialogs.show(new MaterialAlertDialogBuilder(ctx)
-                .setTitle(R.string.complex_content_title)
-                .setItems(labels.toArray(new CharSequence[0]), (dialog, which) -> actions.get(which).run())
-                .setNegativeButton(R.string.complex_content_close, null), "contenu complexe : choix");
+        // a bottom panel of choices (part 1 of HiF INTERFACE-V2-PARTIES.md); from the bubble it is an overlay window, or
+        // Android kills T8 (defect D20)
+        final WaveWindow sheet = WaveWindow.sheet(ctx).title(R.string.complex_content_title);
+        for (int i = 0; i < labels.size(); i++) {
+            final Runnable action = actions.get(i);
+            sheet.action(labels.get(i), WaveWindow.Kind.NEUTRAL, shown -> {
+                shown.dismiss();
+                action.run();
+            });
+        }
+        sheet.action(R.string.complex_content_close, WaveWindow.Kind.NEUTRAL, null);
+        sheet.show("contenu complexe : choix");
     }
 
     /** The purchase « contenus complexes » is missing: its price, and the purchases tab of the profile. */

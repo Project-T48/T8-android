@@ -158,27 +158,27 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
     }
 
     private void showCities(@NonNull List<com.projectt48.T6.model.modelCity> cities) {
-        final List<String> labels = new java.util.ArrayList<>();
-        labels.add(getString(R.string.search_city_mine));
+        // a bottom panel of choices (part 1 of HiF INTERFACE-V2-PARTIES.md): my city, each city known, no city
+        final com.project_t48.t8.design.WaveWindow sheet = com.project_t48.t8.design.WaveWindow.sheet(this)
+                .title(R.string.search_city);
+        sheet.action(R.string.search_city_mine, com.project_t48.t8.design.WaveWindow.Kind.NEUTRAL, shown -> {
+            shown.dismiss();
+            setCity(com.projectt48.T7.api.groups.CITY_MINE, null, getString(R.string.search_city_mine));
+            search();
+        });
         for (com.projectt48.T6.model.modelCity known : cities) {
-            labels.add(getString(R.string.search_city_groups, com.project_t48.t8.map.CityRules.label(known), known.getGroups()));
+            sheet.action(getString(R.string.search_city_groups, com.project_t48.t8.map.CityRules.label(known), known.getGroups()),
+                    com.project_t48.t8.design.WaveWindow.Kind.NEUTRAL, shown -> {
+                        shown.dismiss();
+                        setCity(known.getCity(), known.getCountry(), com.project_t48.t8.map.CityRules.label(known));
+                        search();
+                    });
         }
-        labels.add(getString(R.string.search_city_clear));
-        new androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle(R.string.search_city)
-                .setItems(labels.toArray(new String[0]), (shown, which) -> {
-                    if (which == 0) {
-                        setCity(com.projectt48.T7.api.groups.CITY_MINE, null, getString(R.string.search_city_mine));
-                    } else if (which == labels.size() - 1) {
-                        setCity(null, null, null);
-                        return;
-                    } else {
-                        final com.projectt48.T6.model.modelCity chosen = cities.get(which - 1);
-                        setCity(chosen.getCity(), chosen.getCountry(), com.project_t48.t8.map.CityRules.label(chosen));
-                    }
-                    search();
-                })
-                .show();
+        sheet.action(R.string.search_city_clear, com.project_t48.t8.design.WaveWindow.Kind.NEUTRAL, shown -> {
+            shown.dismiss();
+            setCity(null, null, null);
+        });
+        sheet.show("recherche : ville");
     }
 
     private void setCity(@Nullable String chosenCity, @Nullable String chosenCountry, @Nullable String label) {

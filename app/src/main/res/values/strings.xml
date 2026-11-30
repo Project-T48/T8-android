@@ -69,9 +69,9 @@
     <string name="profile_tab_purchase">purchase circle</string>
     <string name="news_tab_t8">new T8</string>
     <string name="news_tab_server">new Server</string>
-    <string name="intro_skip">SKIP</string>
-    <string name="intro_next">NEXT</string>
-    <string name="intro_finish">Finish</string>
+    <string name="intro_skip">Passer</string>
+    <string name="intro_next">Suivant</string>
+    <string name="intro_finish">Terminer</string>
     <string name="info_t8_toggle">Afficher ou masquer les informations de T8</string>
     <!-- Le bouton d'état du service global, dans l'en-tête du tiroir -->
     <string name="service_state_connected">État du service global : fonctionnel</string>

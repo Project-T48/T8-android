@@ -2,7 +2,6 @@ package com.project_t48.t8.fragment;
 
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.PorterDuff;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -10,7 +9,6 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.viewpager2.widget.ViewPager2;
 
@@ -23,6 +21,8 @@ import com.project_t48.t8.activity.activityCreateConnectionCompte;
 import com.project_t48.t8.adapter.GroupRowActions;
 import com.project_t48.t8.adapter.GroupListAdapter;
 import com.project_t48.t8.adapter.adapterViewPagerGroupSelect;
+import com.project_t48.t8.design.Look;
+import com.project_t48.t8.design.PillTabs;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
@@ -55,9 +55,6 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
     private static final int[] TAB_NAMES = {
             R.string.group_tab_follow, R.string.group_tab_request, R.string.group_tab_public,
             R.string.group_tab_protected, R.string.group_tab_private};
-    private static final int[] TAB_ICONS = {
-            R.drawable.visibility, R.drawable.visibility, R.drawable.visibility,
-            R.drawable.protected_black_192x192, R.drawable.bug_report};
 
     /**
      * The Root view.
@@ -214,30 +211,33 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
      * @return the view
      */
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        rootView = inflater.inflate(R.layout.fragment_search_group, container, false);
+        rootView = inflater.inflate(R.layout.fragment_groups, container, false);
         // sans utilisateur courant, la liste n'a rien à montrer : retour à l'écran de connexion
         if (redirectIfNoUser()) return rootView;
-        tabLayout = rootView.findViewById(R.id.appBarLayout);
-        tabLayout.setTabGravity(TabLayout.GRAVITY_FILL); // set the gravity to use when laying out the tabs.
+        tabLayout = rootView.findViewById(R.id.groups_tabs);
+        // v2 (HiF INTERFACE-V2-PARTIES.md, part 4): the five lists as pills at the top, as the Fil and the Alerts
+        PillTabs.dress(tabLayout);
 
         // les pages existent avant le lien : il crée les onglets d'après l'adaptateur, et ViewPager2
         // rétablit la page courante (rotation) d'après le nombre de pages qu'il trouve
         for (enumRefKeyCommon tag : TAB_TAGS) adapter.addItem(tag);
 
-        viewPager = rootView.findViewById(R.id.pager_select_group);
+        viewPager = rootView.findViewById(R.id.groups_pager);
         viewPager.setAdapter(adapter);
         viewPager.setPageTransformer(new PopTransformation());
 
         // le lien tient les onglets et les pages en phase dans les deux sens : il remplace la
         // synchronisation à la main qui s'écrivait ici (FR-23)
-        final int green = ContextCompat.getColor(requireContext(), R.color.color_Green);
-        tabMediator = new TabLayoutMediator(tabLayout, viewPager, (tab, position) -> {
-            tab.setText(TAB_NAMES[position]);
-            tab.setIcon(TAB_ICONS[position]);
-            if (tab.getIcon() != null) tab.getIcon().setColorFilter(green, PorterDuff.Mode.SRC_IN);
-        });
+        tabMediator = new TabLayoutMediator(tabLayout, viewPager, (tab, position) -> tab.setText(TAB_NAMES[position]));
         tabMediator.attach();
-        rootView.findViewById(R.id.buttonSearchGroup).setOnClickListener(view ->
+
+        // the search capsule (owner, 2026-11-30): a round micro-card that opens the search of groups
+        final android.widget.TextView search = rootView.findViewById(R.id.groups_search);
+        final Look look = Look.of(requireContext());
+        search.setBackground(look.pressable(look.micro(true)));
+        androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(search,
+                android.content.res.ColorStateList.valueOf(look.color(R.color.v2_text_secondary)));
+        search.setOnClickListener(view ->
                 startActivity(com.project_t48.t8.groupsearch.activityGroupSearch.intent(requireContext())));
         // the groups of the favourites join the tabs (owner, 2026-11-17), each row tied to its server
         com.project_t48.t8.instances.FavouriteGroups.load(this::showFavourite);

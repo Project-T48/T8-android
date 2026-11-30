@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.databinding.ItemGroupBinding;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.UserAvatarLoader;
 import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionDate;
@@ -20,13 +21,13 @@ import com.projectt48.T6.model.modelGroup;
 
 import java.util.ArrayList;
 import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
 import com.projectt48.T7.chat.GroupRowRules;
 
 /**
- * La ligne d'un groupe, pour tous les onglets. Dans l'onglet des groupes suivis, elle ouvre le groupe au
- * clic et montre les boutons « purger » et « quitter » ; ailleurs ces deux boutons restent masqués et la
- * ligne n'a que l'avatar de l'auteur comme action.
+ * La ligne d'un groupe, pour tous les onglets. v2 (HiF INTERFACE-V2-PARTIES.md, part 4; owner, 2026-11-30: « Carte
+ * unique + menu ⋯ »): one glass card, the creator's avatar inside it. In the tab of the followed groups, a touch opens
+ * the group and « ⋯ » offers its actions (purge, leave or delete) in a bottom panel; elsewhere a touch on the card, as
+ * on the avatar, opens the creator's public sheet.
  *
  * <p>Chaque liaison écrit les deux états de toute vue qu'elle masque : une ligne recyclée repart de
  * l'état par défaut, et ce qu'un groupe a masqué ne doit pas le rester pour le suivant (AD-03, AD-15,
@@ -35,7 +36,7 @@ import com.projectt48.T7.chat.GroupRowRules;
 final class GroupRowHolder extends RecyclerView.ViewHolder {
 
     /**
-     * La taille demandée pour l'avatar d'une ligne (la vue en fait 50) : le double, comme avant, pour
+     * La taille demandée pour l'avatar d'une ligne (la vue en fait 48) : le double, comme avant, pour
      * rester net sur un écran dense.
      */
     private static final int AVATAR_DP = 100;
@@ -78,18 +79,9 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
         this.onLeft = onLeft;
         shownParams = itemView.getLayoutParams();
 
-        // seul le nom prend la couleur choisie par l'utilisateur, une fois à la création : les fonds de la
-        // carte et de la ligne sont dans le layout
-        fonctionUserPreferences.tintAccent(views.Connected);
-
-        // un holder garde le même type de ligne toute sa vie : les boutons se posent une fois
-        Views.setVisible(views.ButtonPurge, followed);
-        Views.setVisible(views.buttonRemove, followed);
-        if (followed) {
-            // les boutons occupent déjà le haut de la ligne suivie : sa carte est plus serrée
-            removeTopMargin(views.Connected);
-            removeTopMargin(views.tags);
-        }
+        GroupCard.dress(views);
+        // un holder garde le même type de ligne toute sa vie : « ⋯ » se pose une fois
+        Views.setVisible(views.groupMore, followed);
 
         // le gestionnaire et l'adaptateur des étiquettes ne changent pas d'une liaison à l'autre
         tagsAdapter = new adapterGroupTag();
@@ -110,10 +102,6 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
                                   @NonNull java.util.function.BiConsumer<String, String> onLeft) {
         return new GroupRowHolder(ItemGroupBinding.inflate(inflater, parent, false), followed, actions,
                 session, readAllowed, onLeft);
-    }
-
-    private static void removeTopMargin(@NonNull View view) {
-        ((ViewGroup.MarginLayoutParams) view.getLayoutParams()).topMargin = 0;
     }
 
     /**
@@ -158,7 +146,6 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
         }
         Views.setVisible(views.infoReportItemGroup, reportShown);
 
-        views.itemGroup.setVisibility(View.VISIBLE);
         views.getRoot().setVisibility(View.VISIBLE);
         views.Connected.setText(item.getName());
         final String date = new fonctionDate(itemView.getContext()).convertMilisecond(item.getDate(), false);
@@ -177,26 +164,43 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
         Views.setVisible(views.tags, hasTags);
 
         if (followed) bindFollowed(item, server);
+        // v2: the whole card is the target of a group not followed, as its avatar (its sheet offers to follow it)
+        else views.getRoot().setOnClickListener(v -> actions.openAuthorSheet(views.PhotoUser, item.getIdUser(), item, server));
     }
 
     /**
-     * Ce que seule la ligne d'un groupe suivi fait : ouvrir le groupe, le purger, le quitter.
+     * Ce que seule la ligne d'un groupe suivi fait : ouvrir le groupe, puis, par « ⋯ », le purger, le quitter ou le
+     * supprimer.
      */
     private void bindFollowed(@NonNull modelGroup item, @NonNull String server) {
-        views.cardViewGroup.setOnClickListener(v -> actions.open(item, server));
-        // nothing of a favourite's group is kept on the phone: nothing to purge
-        Views.setVisible(views.ButtonPurge, server.isEmpty());
-        views.ButtonPurge.setOnClickListener(v -> actions.purge(item));
-        // la ligne se retire par l'identifiant du groupe : sa position a pu changer depuis le clic
-        // defect D18: the creator of a private group deletes it, he does not leave it
+        views.getRoot().setOnClickListener(v -> actions.open(item, server));
+        // defect D18: the creator of a private group deletes it, they do not leave it
         final boolean creator = GroupRowRules.creatorOfPrivate(item, meOn(server));
-        views.buttonRemove.setBackgroundResource(creator ? R.drawable.delete : R.drawable.exit_app);
-        views.buttonRemove.setContentDescription(views.buttonRemove.getContext().getString(
-                creator ? R.string.group_delete : R.string.group_leave));
-        views.buttonRemove.setOnClickListener(v -> {
+        views.groupMore.setContentDescription(itemView.getContext().getString(R.string.group_more_of, item.getName()));
+        views.groupMore.setOnClickListener(v -> askAction(item, server, creator));
+    }
+
+    /**
+     * The actions of a followed group, in a bottom panel (owner, 2026-11-30): purge (nothing of a favourite's group is
+     * kept on the phone: not offered there), then leave, or delete for the creator of a private group; leaving and
+     * deleting keep their own confirmation.
+     */
+    private void askAction(@NonNull modelGroup item, @NonNull String server, boolean creator) {
+        final WaveWindow window = WaveWindow.sheet(itemView.getContext()).title(item.getName() == null ? "" : item.getName());
+        if (server.isEmpty()) {
+            window.action(R.string.group_purge, WaveWindow.Kind.NEUTRAL, dialog -> {
+                dialog.dismiss();
+                actions.purge(item);
+            });
+        }
+        // la ligne se retire par l'identifiant du groupe : sa position a pu changer depuis le clic
+        window.action(creator ? R.string.group_delete : R.string.group_leave, WaveWindow.Kind.DESTRUCTIVE, dialog -> {
+            dialog.dismiss();
             if (creator) actions.delete(item, server, () -> onLeft.accept(server, item.getIdGroup()));
             else actions.leave(item, server, () -> onLeft.accept(server, item.getIdGroup()));
         });
+        window.action(R.string.close, WaveWindow.Kind.NEUTRAL, null);
+        window.show("actions du groupe");
     }
 
     /** The account's id on {@code server} ({@code ""}: the main server). */

@@ -11,7 +11,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -194,9 +193,9 @@ public class adapterGroupTag extends RecyclerView.Adapter<adapterGroupTag.MyView
             super(view);
 
             textView = view.findViewById(R.id.textview1);
-            // la carte prend la couleur choisie par l'utilisateur : elle ne peut pas être dans values/ ni
-            // dans values-night/, qui ne décrivent que le clair et le sombre (AD-43)
-            fonctionUserPreferences.tintAccent(view.findViewById(R.id.cardview));
+            // v2 (part 4): a chip of the ambiance, which follows the user's choice (it cannot live in values/ nor in
+            // values-night/, which only describe light and dark: AD-43)
+            textView.setBackground(com.project_t48.t8.design.Look.of(view.getContext()).chip());
 
         }
     }

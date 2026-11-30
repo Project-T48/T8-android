@@ -13,6 +13,9 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.databinding.ItemRequestPrivateGroupBinding;
+import com.project_t48.t8.design.ActionButton;
+import com.project_t48.t8.design.Look;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.UserAvatarLoader;
 import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionDisposeProgressButton;
@@ -62,13 +65,19 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
         this.views = views;
         this.avatars = avatars;
 
-        // les couleurs d'attente sont celles d'origine : « Bannir » vert, « Accepter » rouge clair
-        // (AD-27 demande de les inverser, à valider à l'écran)
+        // v2 (HiF INTERFACE-V2-PARTIES.md, part 4): a glass card as a group's, the round avatar, « Bannir » destructive
+        // and « Accepter » main as micro-cards; the waiting circle takes the opaque text colour, as in part 2 (this
+        // also settles AD-27, the old green « Bannir » and light red « Accepter »)
         final Context context = views.getRoot().getContext();
-        disposeBanned = new fonctionDisposeProgressButton(context, views.buttonBanned,
-                ContextCompat.getColor(context, R.color.color_Green), 10, 8, true);
-        disposeAccept = new fonctionDisposeProgressButton(context, views.buttonAccept,
-                ContextCompat.getColor(context, R.color.color_Red_Light), 10, 8, true);
+        final Look look = Look.of(context);
+        views.getRoot().setBackground(look.card(false));
+        Look.round(views.PhotoUser);
+        views.PhotoUser.setBackground(look.micro(true));
+        ActionButton.dress(views.buttonBanned, WaveWindow.Kind.DESTRUCTIVE);
+        ActionButton.dress(views.buttonAccept, WaveWindow.Kind.MAIN);
+        final int waiting = ContextCompat.getColor(context, R.color.v2_text);
+        disposeBanned = new fonctionDisposeProgressButton(context, views.buttonBanned, waiting, 10, 8, true);
+        disposeAccept = new fonctionDisposeProgressButton(context, views.buttonAccept, waiting, 10, 8, true);
     }
 
     /**

@@ -1,20 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:card_view="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/cardview"
+<!-- One tag of a group, as a chip (HiF INTERFACE-V2-PARTIES.md, part 4): a round micro-card touched by the ambiance,
+     laid by adapterGroupTag; its text stays opaque. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/textview1"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:layout_margin="1dp"
-    android:minWidth="50dp"
-    card_view:cardCornerRadius="@dimen/radius_card"
-    card_view:cardElevation="@dimen/elevation_card"
-    card_view:contentPadding="7dp">
-
-    <TextView
-        android:id="@+id/textview1"
-        style="@style/Menu_label"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center" />
-
-</androidx.cardview.widget.CardView>
+    android:layout_marginEnd="@dimen/v2_space_xs"
+    android:maxLines="1"
+    android:paddingStart="@dimen/v2_space_s"
+    android:paddingTop="2dp"
+    android:paddingEnd="@dimen/v2_space_s"
+    android:paddingBottom="2dp"
+    android:textAppearance="@style/TextAppearance.T8.V2.Small"
+    android:textColor="@color/v2_text" />

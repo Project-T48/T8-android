@@ -1,110 +1,79 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!-- An account in a list of a group (HiF INTERFACE-V2-PARTIES.md, part 4): a request to enter a private group (tab
+     « Demandes ») or a member of the group (public sheet). One glass card, as a group's: the round avatar, a title, a
+     line under it, then the owner's two actions as micro-cards (« Accepter » main, « Bannir » destructive). The glass is
+     laid by UserRequestRowHolder. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/layoutRequestUser"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:padding="8dp">
+    android:layout_marginTop="@dimen/v2_space_xs"
+    android:layout_marginBottom="@dimen/v2_space_xs"
+    android:orientation="vertical"
+    android:padding="@dimen/v2_space_m">
 
-    <androidx.cardview.widget.CardView
-        android:id="@+id/cardViewGroup"
-        android:layout_width="0dp"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="8dp"
-        app:cardBackgroundColor="@color/t8_surface"
-        app:cardCornerRadius="@dimen/radius_card"
-        app:cardElevation="@dimen/elevation_card"
-        app:layout_constraintEnd_toStartOf="@+id/PhotoUser"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/layoutBackround"
-            android:layout_width="match_parent"
+        <ImageView
+            android:id="@+id/PhotoUser"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/group_author_profile"
+            android:scaleType="centerCrop" />
+
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:padding="8dp">
+            android:layout_marginStart="@dimen/v2_space_m"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
             <TextView
                 android:id="@+id/Title"
-                style="@style/Menu_label"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/shadow_type2"
-                app:layout_constraintEnd_toStartOf="@+id/Date"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                tools:text="TextView" />
-
-            <TextView
-                android:id="@+id/Date"
-                style="@style/info_message_chat"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textAlignment="textEnd"
-                android:textColor="@color/t8_text_secondary"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.T8.V2.Action"
+                tools:text="Sarah Chen" />
 
             <TextView
                 android:id="@+id/Connected"
-                style="@style/Widget.AppCompat.TextView.SpinnerItem"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/shadow_type2"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/Title" />
+                android:layout_marginTop="@dimen/v2_space_xs"
+                android:textAppearance="@style/TextAppearance.T8.V2.Small"
+                tools:text="Demande à entrer dans Dev Group" />
+        </LinearLayout>
+    </LinearLayout>
 
-        </androidx.constraintlayout.widget.ConstraintLayout>
-
-    </androidx.cardview.widget.CardView>
-
-    <ImageView
-        android:id="@+id/PhotoUser"
-        android:layout_width="50dp"
-        android:layout_height="50dp"
-        android:background="@drawable/bg_bar"
-        android:importantForAccessibility="no"
-        app:layout_constraintBottom_toBottomOf="@+id/cardViewGroup"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="@+id/cardViewGroup" />
-
-    <Button
-        android:id="@+id/buttonAccept"
-        android:layout_width="0dp"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:textAllCaps="false"
-        android:theme="@style/ThemeOverlay.T8.Button.Green"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/cardViewGroup"
-        tools:text="Button" />
+        android:layout_marginTop="@dimen/v2_space_s"
+        android:gravity="end"
+        android:orientation="horizontal">
 
-    <Button
-        android:id="@+id/buttonBanned"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:textAllCaps="false"
-        android:theme="@style/ThemeOverlay.T8.Button.Red"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/buttonAccept"
-        tools:text="Button" />
+        <Button
+            android:id="@+id/buttonBanned"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            tools:text="Bannir"
+            tools:visibility="visible" />
 
-    <View
-        android:id="@+id/divider4"
-        android:layout_width="0dp"
-        android:layout_height="1dp"
-        android:layout_marginTop="12dp"
-        android:background="@color/color_Blue_Grey_var_4"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/buttonBanned" />
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <Button
+            android:id="@+id/buttonAccept"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/v2_space_s"
+            android:visibility="gone"
+            tools:text="Accepter"
+            tools:visibility="visible" />
+    </LinearLayout>
+</LinearLayout>

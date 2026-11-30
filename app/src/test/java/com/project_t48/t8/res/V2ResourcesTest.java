@@ -228,6 +228,31 @@ public class V2ResourcesTest {
         assertFalse("les erreurs vont aux alertes", java.contains("InfoBannerController"));
     }
 
+    /**
+     * The list of groups of part 4 (owner, 2026-11-30: « Pastilles en haut + capsule », « Carte unique + menu ⋯ »): the
+     * search capsule, the five lists as pills at the top, one glass card per group with « ⋯ » for its actions, the tags
+     * as chips, the requests as cards; nothing of v1 left.
+     */
+    @Test
+    public void laListeDesGroupesEstEnCartesSousDesPastilles() throws Exception {
+        for (String layout : List.of("layout/fragment_groups.xml", "layout/fragment_group_list.xml",
+                "layout/item_group.xml", "layout/item_tag_group.xml", "layout/item_request_private_group.xml")) {
+            assertNoV1(layout);
+        }
+        assertFalse("le nom trompeur est parti", Files.exists(res().resolve("layout/fragment_search_group.xml")));
+        final String list = read("layout/fragment_groups.xml");
+        assertFalse("plus de bouton rond", list.contains("FloatingActionButton"));
+        assertTrue("la capsule, puis les pastilles, puis les pages", list.indexOf("@+id/groups_search")
+                < list.indexOf("@+id/groups_tabs") && list.indexOf("@+id/groups_tabs") < list.indexOf("@+id/groups_pager"));
+        final String card = read("layout/item_group.xml");
+        assertTrue(card.contains("android:id=\"@+id/group_more\""));
+        assertFalse("plus de boutons sur la carte", card.contains("ButtonPurge") || card.contains("buttonRemove"));
+        final String java = javaText("fragment/fragmentGroup.java");
+        assertTrue(java.contains("PillTabs.dress(tabLayout)"));
+        assertFalse("des pastilles sans icône", java.contains("setIcon("));
+        assertTrue("les actions dans un panneau du bas", javaText("adapter/GroupRowHolder.java").contains("WaveWindow.sheet("));
+    }
+
     /** The tokens of T8 are those of the T9 design system of the web (vaadinUi tokens.css), where they read. */
     @Test
     public void lesJetonsSontCeuxDeT9() throws Exception {

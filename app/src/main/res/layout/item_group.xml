@@ -1,121 +1,93 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    La ligne d'un groupe, pour tous les onglets.
--->
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!-- The card of a group, for every list (HiF INTERFACE-V2-PARTIES.md, part 4; owner, 2026-11-30: « Carte unique + menu
+     ⋯ »): one glass card with the creator's avatar inside, the name, the date (and the instance), the tags as chips; on
+     a followed group, « ⋯ » opens its actions (purge, leave or delete) in a wave window. The glass is laid by
+     GroupRowHolder; the creation of a group shows this card as its preview. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/item_group"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:elevation="@dimen/elevation_card"
-    android:paddingBottom="5dp">
-
-    <ImageButton
-        android:id="@+id/ButtonPurge"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="@drawable/restore_page"
-        android:backgroundTint="@color/logo_background"
-        android:contentDescription="@string/group_purge"
-        android:theme="@style/ThemeOverlay.T8.Button.Green"
-        android:visibility="gone"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <ImageButton
-        android:id="@+id/buttonRemove"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="@drawable/exit_app"
-        android:backgroundTint="@color/color_Pink_Dark"
-        android:contentDescription="@string/group_leave"
-        android:theme="@style/ThemeOverlay.T8.Button.Pink"
-        android:visibility="gone"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+    android:layout_marginTop="@dimen/v2_space_xs"
+    android:layout_marginBottom="@dimen/v2_space_xs"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/v2_touch"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/v2_space_m"
+    android:paddingTop="@dimen/v2_space_m"
+    android:paddingEnd="@dimen/v2_space_xs"
+    android:paddingBottom="@dimen/v2_space_m">
 
     <ImageView
         android:id="@+id/PhotoUser"
-        android:layout_width="50dp"
-        android:layout_height="50dp"
-        android:importantForAccessibility="no"
-        app:layout_constraintBottom_toBottomOf="@+id/cardViewGroup"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@+id/cardViewGroup" />
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:contentDescription="@string/group_author_profile"
+        android:scaleType="centerCrop" />
 
-    <androidx.cardview.widget.CardView
-        android:id="@+id/cardViewGroup"
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:layout_marginTop="8dp"
-        app:cardBackgroundColor="@color/t8_surface"
-        app:cardCornerRadius="@dimen/radius_card"
-        app:cardElevation="@dimen/elevation_card"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/PhotoUser"
-        app:layout_constraintTop_toBottomOf="@+id/buttonRemove"
-        app:layout_goneMarginTop="0dp">
+        android:layout_marginStart="@dimen/v2_space_m"
+        android:layout_weight="1"
+        android:orientation="vertical">
 
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="8dp">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <!-- the name of the group (its id is kept from v1: « Connected ») -->
+            <TextView
+                android:id="@+id/Connected"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.T8.V2.Action"
+                tools:text="Dev Group" />
 
             <TextView
                 android:id="@+id/Date"
-                style="@style/info_message_chat"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textAlignment="textEnd"
-                android:textColor="@color/t8_text_secondary"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+                android:layout_marginStart="@dimen/v2_space_s"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.T8.V2.Small"
+                tools:text="12/11" />
+        </LinearLayout>
 
-            <TextView
-                android:id="@+id/Connected"
-                style="@style/Widget.AppCompat.TextView.SpinnerItem"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/shadow_type2"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/Date" />
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/tags"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/v2_space_xs"
+            android:overScrollMode="never" />
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/tags"
-                android:layout_width="0dp"
-                android:layout_height="36dp"
-                android:layout_marginTop="4dp"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/Connected" />
+        <!-- a group of the thirteenth circle, for whoever chose to see them -->
+        <TextView
+            android:id="@+id/infoReportItemGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/v2_space_s"
+            android:paddingStart="@dimen/v2_space_s"
+            android:paddingTop="@dimen/v2_space_xs"
+            android:paddingEnd="@dimen/v2_space_s"
+            android:paddingBottom="@dimen/v2_space_xs"
+            android:textAppearance="@style/TextAppearance.T8.V2.Small"
+            android:textColor="@color/v2_error"
+            android:visibility="gone" />
+    </LinearLayout>
 
-        </androidx.constraintlayout.widget.ConstraintLayout>
-    </androidx.cardview.widget.CardView>
-
-    <View
-        android:id="@+id/divider4"
-        android:layout_width="0dp"
-        android:layout_height="1dp"
-        android:layout_marginTop="8dp"
-        android:background="@color/color_Blue_Grey_var_4"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/PhotoUser"
-        app:layout_constraintTop_toBottomOf="@+id/cardViewGroup" />
-
-    <TextView
-        android:id="@+id/infoReportItemGroup"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/bg_solid_type1"
-        android:backgroundTint="@color/color_Red_Light"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/divider4" />
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <ImageButton
+        android:id="@+id/group_more"
+        android:layout_width="@dimen/v2_touch"
+        android:layout_height="@dimen/v2_touch"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/group_more"
+        android:scaleType="center"
+        android:src="@drawable/more_horiz"
+        android:visibility="gone" />
+</LinearLayout>

@@ -172,6 +172,37 @@ public final class Look {
     }
 
     /**
+     * A label of a content, as a tag of a group (part 4, after the boards of 2026-11-30): a round micro-card touched by
+     * the ambiance and bordered by it; its text stays opaque, the accent alone being only 3:1 on glass.
+     */
+    @NonNull
+    public GlassDrawable chip() {
+        return new GlassDrawable(color(R.color.v2_micro), ambiance.glassTint(), null, ambiance.hairline(),
+                px(R.dimen.v2_hairline), px(R.dimen.v2_radius_pill));
+    }
+
+    /** {@code surface} answering the touch: a ripple of the ambiance over it, inside its shape. */
+    @NonNull
+    public android.graphics.drawable.RippleDrawable pressable(@NonNull android.graphics.drawable.Drawable surface) {
+        return new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(
+                Ambiance.withAlpha(ambiance.accent(), PRESS_ALPHA)), surface, null);
+    }
+
+    /** The alpha of the ripple of {@link #pressable}, as the cards of part 3. */
+    private static final int PRESS_ALPHA = 0x40;
+
+    /** Clips {@code view} (an avatar) to the circle its size draws, as on the boards of 2026-11-30. */
+    public static void round(@NonNull android.view.View view) {
+        view.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(android.view.View shape, android.graphics.Outline outline) {
+                outline.setOval(0, 0, shape.getWidth(), shape.getHeight());
+            }
+        });
+        view.setClipToOutline(true);
+    }
+
+    /**
      * The veil laid over the frozen screen behind a window: the scrim, a touch of the ambiance, the grain. Alone (no
      * frozen screen), it is what the bubble has behind it over other applications (owner, BULLE-V2.md Q3).
      */

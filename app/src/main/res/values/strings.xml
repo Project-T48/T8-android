@@ -60,10 +60,10 @@
     <string name="message_media_unavailable">Média indisponible</string>
     <string name="chat_typing_indicator">Un membre écrit un message</string>
     <string name="group_tab_follow">Suivi</string>
-    <string name="group_tab_request">Request</string>
+    <string name="group_tab_request">Demandes</string>
     <string name="group_tab_public">Public</string>
-    <string name="group_tab_protected">Protected</string>
-    <string name="group_tab_private">Private</string>
+    <string name="group_tab_protected">Protégé</string>
+    <string name="group_tab_private">Privé</string>
     <string name="profile_tab_account">Resume User</string>
     <string name="profile_tab_circle">Resume circle</string>
     <string name="profile_tab_purchase">purchase circle</string>
@@ -1454,4 +1454,8 @@
     <string name="alerts_errors_kept">Les erreurs sont gardées jusqu\'à la fermeture de T8.</string>
     <string name="alerts_errors_times">%1$s (%2$d fois)</string>
     <string name="alerts_errors_clear_confirm">Vider les erreurs ?</string>
+    <!-- Interface v2, partie 4 : la liste des groupes (HiF INTERFACE-V2-PARTIES.md) -->
+    <string name="group_author_profile">Profil du créateur</string>
+    <string name="group_more">Actions du groupe</string>
+    <string name="group_more_of">Actions du groupe %1$s</string>
 </resources>

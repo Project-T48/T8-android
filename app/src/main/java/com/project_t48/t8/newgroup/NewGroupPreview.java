@@ -19,8 +19,7 @@ import com.project_t48.t8.session.ChatSession;
  * étiquettes tels que l'utilisateur les saisit. Elle montre l'avatar du créateur et la date du jour ; la date du
  * groupe, elle, est prise à la validation.
  *
- * <p>Les fonds de la ligne et de sa carte sont ceux du layout ; seul le nom prend la couleur choisie par
- * l'utilisateur.
+ * <p>The card has the glass of the lists ({@link com.project_t48.t8.adapter.GroupCard}).
  */
 final class NewGroupPreview {
 
@@ -38,7 +37,8 @@ final class NewGroupPreview {
 
         // le nom et les étiquettes n'apparaissent qu'avec la saisie ; le bandeau de signalement n'a pas lieu d'être
         row.Connected.setVisibility(View.INVISIBLE);
-        fonctionUserPreferences.tintAccent(row.Connected);
+        // v2 (part 4): the card as in the lists
+        com.project_t48.t8.adapter.GroupCard.dress(row);
         Views.setVisible(row.infoReportItemGroup, false);
         row.tags.setVisibility(View.INVISIBLE);
         row.tags.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));

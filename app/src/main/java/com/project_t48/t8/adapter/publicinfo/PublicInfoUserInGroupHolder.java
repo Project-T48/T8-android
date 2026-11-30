@@ -2,6 +2,7 @@ package com.project_t48.t8.adapter.publicinfo;
 
 import android.content.Context;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -41,7 +42,9 @@ final class PublicInfoUserInGroupHolder extends PublicInfoHolder {
         this.session = session;
         final Context context = itemView.getContext();
 
-        views.infoReportGroup.setText(R.string.list_user_group);
+        // the title of the members (the state banner of the shared layout stays hidden here)
+        views.listTitle.setText(R.string.list_user_group);
+        views.listTitle.setVisibility(View.VISIBLE);
         // ce fond n'est pas dans le layout, que partage la liste des groupes : il se pose ici, en verre comme ceux des layouts
         views.dynamic.setBackground(ContextCompat.getDrawable(context, R.drawable.shadow_type2));
         views.dynamic.setLayoutManager(new LinearLayoutManager(context));

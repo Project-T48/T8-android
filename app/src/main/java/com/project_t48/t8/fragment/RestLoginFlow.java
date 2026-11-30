@@ -8,15 +8,16 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.WindowManager;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.client.RestOrders;
+import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.otp.OtpCodeView;
 import com.projectt48.T7.api.restAccounts;
 import com.projectt48.T7.records.loginStep;
@@ -230,7 +231,7 @@ public final class RestLoginFlow {
         try {
             activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(page)));
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(activity, R.string.rest_login_browser_missing, Toast.LENGTH_LONG).show();
+            fonctionSnackBarService.make(activity, R.string.rest_login_browser_missing, Snackbar.LENGTH_LONG).show();
         }
     }
 
@@ -290,7 +291,7 @@ public final class RestLoginFlow {
             // rien n'est gardé par l'application : la personne choisit où va l'export (fichiers, courriel, nuage)
             main.post(() -> {
                 if (content.length() > MAX_SHARED_EXPORT) {
-                    Toast.makeText(activity, R.string.rest_login_export_too_big, Toast.LENGTH_LONG).show();
+                    fonctionSnackBarService.make(activity, R.string.rest_login_export_too_big, Snackbar.LENGTH_LONG).show();
                     return;
                 }
                 final Intent send = new Intent(Intent.ACTION_SEND)
@@ -300,7 +301,7 @@ public final class RestLoginFlow {
                 try {
                     activity.startActivity(Intent.createChooser(send, activity.getString(R.string.rest_login_export_title)));
                 } catch (ActivityNotFoundException e) {
-                    Toast.makeText(activity, R.string.rest_login_export_failed, Toast.LENGTH_LONG).show();
+                    fonctionSnackBarService.make(activity, R.string.rest_login_export_failed, Snackbar.LENGTH_LONG).show();
                 }
             });
         }

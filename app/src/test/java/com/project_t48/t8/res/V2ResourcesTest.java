@@ -217,6 +217,65 @@ public class V2ResourcesTest {
         }
     }
 
+    // ---- the short message and the state banner (part 1, piece 3) ----
+
+    /**
+     * Files allowed to show a short message of their own, with the reason. AppMigration keeps its {@code Toast} while a
+     * change of another hand waits, uncommitted, in that file: it moves to the short message once that change is settled.
+     */
+    private static final Map<String, String> OWN_SHORT_MESSAGE = Map.of(
+            "fonctionSnackBarService.java", "le message court lui-même",
+            "AppMigration.java", "une modification d'une autre main y attend, non commitée");
+
+    @Test
+    public void unSeulMessageCourtPourToutT8() throws Exception {
+        final Path java = res().getParent().resolve("java");
+        final List<String> found = new ArrayList<>();
+        try (java.util.stream.Stream<Path> walk = Files.walk(java)) {
+            for (Path file : (Iterable<Path>) walk.filter(p -> p.toString().endsWith(".java"))::iterator) {
+                final String name = file.getFileName().toString();
+                if (OWN_SHORT_MESSAGE.containsKey(name)) continue;
+                final String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+                if (text.contains("Toast.makeText(") || text.contains("new Toast(") || text.contains("Snackbar.make(")) {
+                    found.add(name);
+                }
+            }
+        }
+        assertTrue("messages courts hors de fonctionSnackBarService : " + found, found.isEmpty());
+        assertTrue("le message court prend le verre v2 dans l'écran et par-dessus les autres applications",
+                countOf(javaText("fonction/fonctionSnackBarService.java"), "Notice.dress(") == 2);
+    }
+
+    /** Every kind of the state banner has an icon that exists, and the list of groups uses it. */
+    @Test
+    public void leBandeauDEtatEstUniqueEtSesIconesExistent() throws Exception {
+        final String banner = javaText("design/StateBanner.java");
+        for (String kind : new String[]{"LOADING", "EMPTY", "ERROR", "PENDING", "MAINTENANCE", "HIDDEN"}) {
+            assertTrue(kind, banner.contains(kind + "("));
+        }
+        final java.util.regex.Matcher icons = java.util.regex.Pattern.compile("R\\.drawable\\.([a-z_0-9]+)").matcher(banner);
+        int count = 0;
+        while (icons.find()) {
+            count++;
+            assertTrue(icons.group(1), Files.exists(res().resolve("drawable/" + icons.group(1) + ".xml")));
+        }
+        assertEquals("une icône par sorte, sauf le chargement qui tourne", 5, count);
+        final String list = read("layout/fragment_group_list.xml");
+        assertTrue("le bandeau des groupes signalés est le bandeau d'état",
+                list.contains("<com.project_t48.t8.design.StateBanner"));
+    }
+
+    private static String javaText(String relative) throws IOException {
+        return new String(Files.readAllBytes(res().getParent().resolve("java/com/project_t48/t8/" + relative)),
+                StandardCharsets.UTF_8);
+    }
+
+    private static int countOf(String text, String part) {
+        int count = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + part.length())) count++;
+        return count;
+    }
+
     @Test
     public void laFenetreV2FondEnEntierEtSonVoileNAssombritPasDeuxFois() throws Exception {
         final String themes = read("values/themes_v2.xml");

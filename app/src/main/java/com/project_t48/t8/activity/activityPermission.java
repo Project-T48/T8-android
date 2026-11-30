@@ -11,7 +11,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -19,7 +18,9 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
+import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
+import com.project_t48.t8.fonction.fonctionSnackBarService;
 
 /**
  * Demande une permission au moment où la fonction qui en a besoin s'ouvre, et non au démarrage.
@@ -223,7 +224,7 @@ public class activityPermission extends Activity {
         if (has(this, kind)) {
             if (granted != null) granted.run();
         } else {
-            Toast.makeText(getApplicationContext(), refusal(kind), Toast.LENGTH_LONG).show();
+            fonctionSnackBarService.make(getApplicationContext(), refusal(kind), Snackbar.LENGTH_LONG).show();
         }
     }
 }

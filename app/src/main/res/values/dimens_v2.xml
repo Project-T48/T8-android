@@ -28,6 +28,8 @@
     <!-- a tile of a menu of actions (New Chat / Action of the boards): about square, its icon -->
     <dimen name="v2_tile">88dp</dimen>
     <dimen name="v2_tile_icon">28dp</dimen>
+    <!-- the icon of a state banner, beside its text -->
+    <dimen name="v2_icon">24dp</dimen>
 
     <!-- texts -->
     <dimen name="v2_text_title">17sp</dimen>

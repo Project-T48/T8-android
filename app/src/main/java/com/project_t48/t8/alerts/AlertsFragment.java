@@ -6,7 +6,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -18,6 +17,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
 import com.google.gson.Gson;
 import com.project_t48.t8.R;
@@ -30,6 +30,7 @@ import com.project_t48.t8.event.EventRules;
 import com.project_t48.t8.event.activityEvent;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.StringSource;
+import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.webSocket.webSocketHiF;
 import com.projectt48.T6.enums.enumAlertType;
@@ -249,15 +250,15 @@ public class AlertsFragment extends Fragment implements HeraldInbox.Listener {
                         return;
                     }
                 }
-                Toast.makeText(requireContext(), R.string.alerts_event_gone, Toast.LENGTH_LONG).show();
+                fonctionSnackBarService.make(requireContext(), R.string.alerts_event_gone, Snackbar.LENGTH_LONG).show();
             }
 
             @Override
             public void onFailure(@Nullable String reason) {
                 if (!isAdded()) return;
                 final int refusal = EventRules.refusalOf(reason);
-                Toast.makeText(requireContext(), refusal != 0 ? getString(refusal)
-                        : CallFailureText.of(getResources(), reason, null), Toast.LENGTH_LONG).show();
+                fonctionSnackBarService.make(requireContext(), refusal != 0 ? getString(refusal)
+                        : CallFailureText.of(getResources(), reason, null), Snackbar.LENGTH_LONG).show();
             }
         });
     }

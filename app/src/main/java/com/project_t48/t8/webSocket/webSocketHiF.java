@@ -1,5 +1,7 @@
 package com.project_t48.t8.webSocket;
 
+import com.google.android.material.snackbar.Snackbar;
+import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.projectt48.T6.enums.enumAlertType;
 import com.projectt48.T6.model.modelAlert;
 import com.project_t48.t8.client.t8Call;
@@ -578,8 +580,8 @@ public class webSocketHiF {
             final android.os.Handler handler = T8Context.getHandler();
             final Context app = context();
             if (handler == null || app == null) return;
-            handler.post(() -> android.widget.Toast.makeText(app, com.project_t48.t8.R.string.account_keys_unavailable,
-                    android.widget.Toast.LENGTH_LONG).show());
+            handler.post(() -> fonctionSnackBarService.make(app, com.project_t48.t8.R.string.account_keys_unavailable,
+                    Snackbar.LENGTH_LONG).show());
         }
 
         @Override

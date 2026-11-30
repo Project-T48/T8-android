@@ -2,10 +2,11 @@ package com.project_t48.t8.client;
 
 import android.content.Context;
 import android.os.Handler;
-import android.widget.Toast;
 
+import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
+import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.projectt48.T7.chat.TempleKey;
 
 /**
@@ -63,8 +64,8 @@ public final class ServerMaintenance {
         final long now = System.currentTimeMillis();
         handler.post(() -> {
             final String text = text(context, nowActive, retryAfterSeconds, until, now);
-            Toast.makeText(context, key.isEmpty() ? text : context.getString(R.string.server_maintenance_of,
-                    com.project_t48.t8.instances.InstanceIdentityView.title(server), text), Toast.LENGTH_LONG).show();
+            fonctionSnackBarService.make(context, key.isEmpty() ? text : context.getString(R.string.server_maintenance_of,
+                    com.project_t48.t8.instances.InstanceIdentityView.title(server), text), Snackbar.LENGTH_LONG).show();
         });
     }
 

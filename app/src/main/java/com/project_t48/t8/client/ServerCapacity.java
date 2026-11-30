@@ -2,12 +2,13 @@ package com.project_t48.t8.client;
 
 import android.content.Context;
 import android.os.Handler;
-import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 
+import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
+import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.projectt48.T7.api.capacity;
 
 /**
@@ -35,9 +36,9 @@ public final class ServerCapacity {
         final Context context = T8Context.getAppContext();
         if (handler == null || context == null) return;
         final boolean busy = capacity.BUSY.equals(reason);
-        handler.post(() -> Toast.makeText(context, busy
+        handler.post(() -> fonctionSnackBarService.make(context, busy
                 ? context.getString(R.string.server_busy) : context.getString(R.string.server_full_stream),
-                Toast.LENGTH_LONG).show());
+                Snackbar.LENGTH_LONG).show());
     }
 
     /** Is it time to tell again? */

@@ -1,19 +1,17 @@
 package com.project_t48.t8.adapter;
 
 import android.app.Activity;
-import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.design.StateBanner;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
@@ -192,9 +190,9 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
          */
         final RecyclerView recyclerView;
         /**
-         * The Info report group.
+         * The state banner of the page: its list's hidden reported groups.
          */
-        final TextView infoReportGroup;
+        final StateBanner infoReportGroup;
         /**
          * La liste actuellement posée sur cette page.
          */
@@ -210,10 +208,6 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
             super(viewLayout);
             recyclerView = viewLayout.findViewById(R.id.dynamic);
             infoReportGroup = viewLayout.findViewById(R.id.infoReportGroup);
-            // le bandeau des groupes signalés est orange sur cette page ; le layout, partagé avec la fiche
-            // publique, le teinte en surface par défaut
-            infoReportGroup.setBackgroundTintList(
-                    ColorStateList.valueOf(ContextCompat.getColor(viewLayout.getContext(), R.color.color_Orange)));
         }
 
         /**
@@ -224,7 +218,7 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
         private void lancement(@NonNull enumRefKeyCommon refName) {
             // une page réutilisée pour un autre onglet lâche d'abord la liste du précédent
             detach();
-            infoReportGroup.setVisibility(View.GONE);
+            infoReportGroup.hide();
             LinearLayoutManager layoutManager = new LinearLayoutManager(activity);
             layoutManager.setStackFromEnd(true);
             layoutManager.setReverseLayout(true);

@@ -1,5 +1,7 @@
 package com.project_t48.t8.identity;
 
+import com.google.android.material.snackbar.Snackbar;
+import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.projectt48.T7.vigil.VigilPlace;
 import com.project_t48.t8.client.AppAccount;
 import com.projectt48.T7.temple.ShrineRules;
@@ -14,7 +16,6 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -622,6 +623,6 @@ public class activityServers extends activityBase {
     }
 
     private void say(@NonNull String text) {
-        Toast.makeText(this, text, Toast.LENGTH_LONG).show();
+        fonctionSnackBarService.make(this, text, Snackbar.LENGTH_LONG).show();
     }
 }

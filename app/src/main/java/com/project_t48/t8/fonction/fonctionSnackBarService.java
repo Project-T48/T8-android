@@ -13,14 +13,18 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.core.view.GravityCompat;
 import androidx.core.view.ViewCompat;
 
 import com.google.android.material.snackbar.Snackbar;
+import com.project_t48.t8.design.Notice;
 
 /**
- * The type Fonction snack bar service.
+ * The one short message of T8 (HiF INTERFACE-V2-PARTIES.md, part 1): every screen, the bubble and the services say a
+ * short thing through here, never through a {@code Toast} or a {@code Snackbar} of their own ({@code V2ResourcesTest}).
+ * It takes the v2 glass ({@link Notice}).
  */
 public class fonctionSnackBarService {
     /**
@@ -64,6 +68,16 @@ public class fonctionSnackBarService {
         this.windowManager = (WindowManager) appplicationContext.getSystemService(Context.WINDOW_SERVICE);
         this.text = text;
         this.duration = duration;
+    }
+
+    /**
+     * The same, with the text in the resources of {@code applicationContext} (or of the application).
+     */
+    @NonNull
+    public static fonctionSnackBarService make(@Nullable Context applicationContext, @StringRes int text,
+                                               @Snackbar.Duration int duration) {
+        final Context context = applicationContext != null ? applicationContext : com.project_t48.t8.T8Context.getAppContext();
+        return make(context, context.getText(text), duration);
     }
 
     /**
@@ -116,6 +130,7 @@ public class fonctionSnackBarService {
             if (content == null) return false;
 
             final Snackbar snackbar = Snackbar.make(content, text, duration);
+            Notice.dress(snackbar, activity);
             if (externalCallback != null) snackbar.addCallback(externalCallback);
             if (action != null) snackbar.setAction(action.text, action.listener);
             snackbar.show();
@@ -189,6 +204,7 @@ public class fonctionSnackBarService {
      */
     private void onSnackbarContainerAttached(@NonNull final View rootView, @NonNull final CoordinatorLayout snackbarContainer) {
         Snackbar snackbar = Snackbar.make(snackbarContainer, text, duration);
+        Notice.dress(snackbar, snackbarContainer.getContext());
         snackbar.addCallback(new Snackbar.Callback() {
             @Override
             public void onDismissed(Snackbar snackbar, int event) {

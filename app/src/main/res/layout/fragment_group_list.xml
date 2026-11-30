@@ -8,14 +8,26 @@
     android:elevation="@dimen/elevation_card"
     android:padding="8dp">
 
+    <!-- the title of the list, shown by the public profile that shares this layout (its members); v1 until part 9 -->
     <TextView
-        android:id="@+id/infoReportGroup"
+        android:id="@+id/listTitle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:background="@drawable/shadow_type1"
+        android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- the state banner of the list (part 1 of HiF INTERFACE-V2-PARTIES.md): today, its hidden reported groups -->
+    <com.project_t48.t8.design.StateBanner
+        android:id="@+id/infoReportGroup"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/listTitle" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/dynamic"

@@ -1,12 +1,12 @@
 package com.project_t48.t8.profile;
 
+import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.client.AppAccount;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -21,6 +21,7 @@ import com.project_t48.t8.adapter.adapterPurchaseCircleUser;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.databinding.InflaterPurchaseCircleBinding;
+import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.projectt48.T7.account.ItemOffer;
 import com.project_t48.t8.fonction.PointsText;
 import com.project_t48.t8.fonction.PurchaseLabels;
@@ -318,6 +319,6 @@ public class PurchasesFragment extends Fragment {
 
     private void toast(int text) {
         final Context context = getContext();
-        if (context != null) Toast.makeText(context, text, Toast.LENGTH_LONG).show();
+        if (context != null) fonctionSnackBarService.make(context, text, Snackbar.LENGTH_LONG).show();
     }
 }

@@ -9,18 +9,19 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.PopupWindow;
-import android.widget.Toast;
 
 import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 
+import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.databinding.ContentBlockModifUserBinding;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
+import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.session.ChatSession;
@@ -227,6 +228,6 @@ public final class ModifyUserPopup {
      * La modification n'est pas passée : la fenêtre reste ouverte pour un nouvel essai.
      */
     private static void failed(@NonNull Context context) {
-        Toast.makeText(context, R.string.error_text_inconnue, Toast.LENGTH_LONG).show();
+        fonctionSnackBarService.make(context, R.string.error_text_inconnue, Snackbar.LENGTH_LONG).show();
     }
 }

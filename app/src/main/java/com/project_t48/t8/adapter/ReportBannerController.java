@@ -1,12 +1,11 @@
 package com.project_t48.t8.adapter;
 
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.fonction.Views;
+import com.project_t48.t8.design.StateBanner;
 
 import java.util.function.BooleanSupplier;
 
@@ -33,7 +32,7 @@ final class ReportBannerController {
      * Le bandeau de la page qui affiche la liste, ou {@code null} quand aucune page ne l'affiche.
      */
     @Nullable
-    private TextView banner;
+    private StateBanner banner;
 
     /**
      * @param readAllowedSource lit le réglage « lire les contenus signalés » à chaque appel
@@ -75,7 +74,7 @@ final class ReportBannerController {
      * Rattache le bandeau de la page qui affiche la liste. À appeler sur le fil d'affichage, puis
      * {@link #update} : le bandeau garde l'état de la page précédente jusque-là.
      */
-    void attach(@NonNull TextView view) {
+    void attach(@NonNull StateBanner view) {
         banner = view;
     }
 
@@ -91,13 +90,14 @@ final class ReportBannerController {
      * rattachée, il n'y a rien à faire : {@link #attach} suivi de {@link #update} le remet à jour.
      */
     void update(int reportedCount) {
-        final TextView view = banner;
+        final StateBanner view = banner;
         if (view == null) return;
 
-        final boolean shown = isShown(reportedCount, readAllowed);
-        if (shown) {
-            view.setText(view.getContext().getString(R.string.groups_reported_banner, reportedCount));
+        // the one state banner of T8 (part 1 of HiF INTERFACE-V2-PARTIES.md): what the list hides, on purpose
+        if (isShown(reportedCount, readAllowed)) {
+            view.show(StateBanner.Kind.HIDDEN, view.getContext().getString(R.string.groups_reported_banner, reportedCount));
+        } else {
+            view.hide();
         }
-        Views.setVisible(view, shown);
     }
 }

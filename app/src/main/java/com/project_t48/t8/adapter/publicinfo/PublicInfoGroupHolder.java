@@ -281,8 +281,8 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
 
                                 @Override
                                 public void onFailure(@Nullable String reason) {
-                                    android.widget.Toast.makeText(context, R.string.group_city_remove_failed,
-                                            android.widget.Toast.LENGTH_SHORT).show();
+                                    fonctionSnackBarService.make(context, R.string.group_city_remove_failed,
+                                            Snackbar.LENGTH_SHORT).show();
                                 }
                             });
                 }), "retirer la ville du groupe");

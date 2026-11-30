@@ -1,12 +1,12 @@
 package com.project_t48.t8.settings;
 
+import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.client.AppAccount;
 import android.app.Activity;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.format.DateUtils;
 import android.view.View;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -22,6 +22,7 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.client.sessionLogout;
 import com.project_t48.t8.enumClass.enumUrlBase;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
+import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.interfaces.interfacePickerColor;
 
@@ -144,8 +145,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             if (!isAdded()) return;
             share.setEnabled(true);
             if (failed) {
-                android.widget.Toast.makeText(requireContext(), R.string.setting_share_city_failed,
-                        android.widget.Toast.LENGTH_SHORT).show();
+                fonctionSnackBarService.make(requireContext(), R.string.setting_share_city_failed,
+                        Snackbar.LENGTH_SHORT).show();
                 return;
             }
             final boolean shared = city != null && city.isShared();
@@ -324,7 +325,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             customUrl = ServerAddress.check(store.customServer()).url();
             if (customUrl == null) {
                 // un serveur à soi sans adresse : on dit où la saisir, on ne change rien
-                Toast.makeText(requireContext(), R.string.setting_server_needs_address, Toast.LENGTH_LONG).show();
+                fonctionSnackBarService.make(requireContext(), R.string.setting_server_needs_address, Snackbar.LENGTH_LONG).show();
                 return false;
             }
         }
@@ -341,7 +342,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
         if (typed.trim().isEmpty()) {
             if (inUse) {
-                Toast.makeText(requireContext(), R.string.setting_server_custom_in_use, Toast.LENGTH_LONG).show();
+                fonctionSnackBarService.make(requireContext(), R.string.setting_server_custom_in_use, Snackbar.LENGTH_LONG).show();
                 return false;
             }
             custom.setText("");
@@ -351,7 +352,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
         final ServerAddress.Result address = ServerAddress.check(typed);
         if (!address.valid()) {
-            Toast.makeText(requireContext(), ServerProblemText.of(address.problem()), Toast.LENGTH_LONG).show();
+            fonctionSnackBarService.make(requireContext(), ServerProblemText.of(address.problem()), Snackbar.LENGTH_LONG).show();
             return false;
         }
         if (address.url().equals(store.customServer())) return false;

@@ -3,7 +3,6 @@ package com.project_t48.t8.adapter;
 import android.app.Activity;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -11,6 +10,7 @@ import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.design.StateBanner;
 import com.project_t48.t8.fonction.fonctionLoadUsers;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
@@ -123,7 +123,7 @@ public class GroupListAdapter extends ListAdapter<GroupRows.Row, RecyclerView.Vi
      * <p>Le réglage « lire les contenus signalés » a pu changer depuis le dernier affichage : la liste
      * est alors redessinée.
      */
-    public void attachReportBanner(@NonNull TextView banner) {
+    public void attachReportBanner(@NonNull StateBanner banner) {
         reportBanner.attach(banner);
         if (reportBanner.refreshSetting()) {
             model.touchAll();

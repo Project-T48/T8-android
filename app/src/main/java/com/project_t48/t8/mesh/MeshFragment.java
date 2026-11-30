@@ -1,5 +1,7 @@
 package com.project_t48.t8.mesh;
 
+import com.google.android.material.snackbar.Snackbar;
+import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.projectt48.T7.vigil.Vigil;
 import android.net.Uri;
 import android.os.Bundle;
@@ -10,7 +12,6 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.RadioGroup;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -121,7 +122,7 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
     private void askCreate() {
         final Vigil host = MeshHost.get();
         if (host == null) {
-            Toast.makeText(requireContext(), R.string.mesh_not_started, Toast.LENGTH_LONG).show();
+            fonctionSnackBarService.make(requireContext(), R.string.mesh_not_started, Snackbar.LENGTH_LONG).show();
             return;
         }
         final String chosen = history.getCheckedRadioButtonId() == R.id.mesh_history_direct
@@ -155,8 +156,8 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
                             .setNegativeButton(android.R.string.cancel, null)
                             .show();
                 } else {
-                    Toast.makeText(requireContext(), MeshTexts.problem(requireContext(), created.reason()),
-                            Toast.LENGTH_LONG).show();
+                    fonctionSnackBarService.make(requireContext(), MeshTexts.problem(requireContext(), created.reason()),
+                            Snackbar.LENGTH_LONG).show();
                 }
             });
         });
@@ -173,8 +174,8 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
                 if (deleted.successful()) {
                     then.run();
                 } else {
-                    Toast.makeText(requireContext(), MeshTexts.problem(requireContext(), deleted.reason()),
-                            Toast.LENGTH_LONG).show();
+                    fonctionSnackBarService.make(requireContext(), MeshTexts.problem(requireContext(), deleted.reason()),
+                            Snackbar.LENGTH_LONG).show();
                 }
             });
         });
@@ -197,8 +198,8 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
                 final result<modelMeshCharter> joined = network.accept(charter.group());
                 MeshHost.main(() -> {
                     if (joined.successful()) open(charter.group());
-                    else if (isAdded()) Toast.makeText(requireContext(),
-                            MeshTexts.problem(requireContext(), joined.reason()), Toast.LENGTH_LONG).show();
+                    else if (isAdded()) fonctionSnackBarService.make(requireContext(),
+                            MeshTexts.problem(requireContext(), joined.reason()), Snackbar.LENGTH_LONG).show();
                 });
             } else {
                 network.decline(charter.group());

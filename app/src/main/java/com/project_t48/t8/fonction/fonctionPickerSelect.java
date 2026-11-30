@@ -337,8 +337,8 @@ public class fonctionPickerSelect implements PickerSelectionListener {
 
     private void showResizeNotice() {
         if (parent == null) return;
-        Snackbar.make(parent, context.getResources().getText(R.string.picker_camera_resize_image), Snackbar.LENGTH_SHORT)
-                .setTextColor(context.getResources().getColor(R.color.color_Blue_Light, context.getTheme())).show();
+        // the one short message of T8, in the v2 glass (part 1 of HiF INTERFACE-V2-PARTIES.md)
+        fonctionSnackBarService.make(context, R.string.picker_camera_resize_image, Snackbar.LENGTH_SHORT).show();
     }
 
     /**

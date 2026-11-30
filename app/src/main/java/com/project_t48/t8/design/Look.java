@@ -110,6 +110,24 @@ public final class Look {
                 px(R.dimen.v2_hairline), px(R.dimen.v2_radius_window));
     }
 
+    /**
+     * A short message or a state banner: the strong glass (it is read over anything), grained, its neutral hairline,
+     * the card radius.
+     */
+    @NonNull
+    public GlassDrawable notice() {
+        return notice(false);
+    }
+
+    /** The same, bordered by the error colour when it tells an error. */
+    @NonNull
+    public GlassDrawable notice(boolean error) {
+        final int stroke = error ? Ambiance.withAlpha(color(R.color.v2_error), Ambiance.HAIRLINE_ALPHA)
+                : color(R.color.v2_hairline);
+        return new GlassDrawable(color(R.color.v2_glass_strong), 0, grain(), stroke, px(R.dimen.v2_hairline),
+                px(R.dimen.v2_radius_card));
+    }
+
     /** A card laid over a list: the translucent glass, grained, its neutral hairline. */
     @NonNull
     public GlassDrawable card(boolean selected) {

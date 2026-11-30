@@ -1,5 +1,7 @@
 package com.project_t48.t8.mesh;
 
+import com.google.android.material.snackbar.Snackbar;
+import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.projectt48.T7.vigil.Vigil;
 import android.os.Bundle;
 import android.text.InputType;
@@ -10,7 +12,6 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -111,8 +112,8 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         if (host == null || charter == null) {
             // the group is gone (closed, taken out, deleted): the page becomes the creation of an ephemeral group
             final String problem = host == null ? null : host.takeProblem();
-            if (problem != null) Toast.makeText(requireContext(), MeshTexts.problem(requireContext(), problem),
-                    Toast.LENGTH_LONG).show();
+            if (problem != null) fonctionSnackBarService.make(requireContext(), MeshTexts.problem(requireContext(), problem),
+                    Snackbar.LENGTH_LONG).show();
             if (!getParentFragmentManager().isStateSaved()) {
                 getParentFragmentManager().beginTransaction()
                         .replace(R.id.content_frame, new MeshFragment())
@@ -138,8 +139,8 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         adapter.notifyDataSetChanged();
         if (!messages.isEmpty()) list.scrollToPosition(messages.size() - 1);
         final String problem = host.takeProblem();
-        if (problem != null) Toast.makeText(requireContext(), MeshTexts.problem(requireContext(), problem),
-                Toast.LENGTH_SHORT).show();
+        if (problem != null) fonctionSnackBarService.make(requireContext(), MeshTexts.problem(requireContext(), problem),
+                Snackbar.LENGTH_SHORT).show();
     }
 
     // ------------------------------------------------------------------ actions
@@ -195,7 +196,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
 
     private void invite(String account) {
         run(network -> network.invite(group, account),
-                () -> Toast.makeText(requireContext(), R.string.mesh_invited, Toast.LENGTH_SHORT).show());
+                () -> fonctionSnackBarService.make(requireContext(), R.string.mesh_invited, Snackbar.LENGTH_SHORT).show());
     }
 
     private void askRename() {
@@ -267,8 +268,8 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
                     if (then != null) then.run();
                     meshChanged();
                 } else {
-                    Toast.makeText(requireContext(), MeshTexts.problem(requireContext(), done.reason()),
-                            Toast.LENGTH_LONG).show();
+                    fonctionSnackBarService.make(requireContext(), MeshTexts.problem(requireContext(), done.reason()),
+                            Snackbar.LENGTH_LONG).show();
                 }
             });
         });

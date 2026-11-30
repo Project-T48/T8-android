@@ -36,7 +36,7 @@ public final class Look {
         this.dark = isDark(context);
         final int glass = ReadableText.over(color(R.color.v2_glass_strong), alphaOf(color(R.color.v2_glass_strong)),
                 color(R.color.v2_backdrop));
-        this.ambiance = Ambiance.derive(chosenAmbiance(), glass, dark);
+        this.ambiance = Ambiance.derive(chosenAmbiance(color(R.color.v2_accent_default)), glass, dark);
     }
 
     /** The look of {@code context}, read now (a change of mode or of ambiance is read by the next window). */
@@ -53,10 +53,12 @@ public final class Look {
 
     /**
      * The colour the user chose for the ambiance. Until the settings offer the dark/light couple decided on 2026-11-30
-     * (part 6), it is the accent colour of today, for both modes; its default is the amber of the boards' dark mode.
+     * (part 6), it is the accent colour of today, for both modes. Never chosen, it is the accent of the T9 design
+     * system for this mode, as on the web (owner, 2026-11-30): cobalt in light, turquoise in dark.
      */
-    private static int chosenAmbiance() {
-        return fonctionUserPreferences.getColorTheme();
+    private static int chosenAmbiance(int defaultOfMode) {
+        final int chosen = fonctionUserPreferences.getChosenColorTheme();
+        return chosen != 0 ? chosen : defaultOfMode;
     }
 
     public boolean dark() {
@@ -107,7 +109,8 @@ public final class Look {
     @NonNull
     public GlassDrawable window() {
         return new GlassDrawable(color(R.color.v2_glass_strong), 0, grain(), color(R.color.v2_hairline),
-                px(R.dimen.v2_hairline), px(R.dimen.v2_radius_window));
+                px(R.dimen.v2_hairline), px(R.dimen.v2_radius_window)).highlight(color(R.color.v2_highlight),
+                px(R.dimen.v2_hairline));
     }
 
     /**
@@ -125,7 +128,7 @@ public final class Look {
         final int stroke = error ? Ambiance.withAlpha(color(R.color.v2_error), Ambiance.HAIRLINE_ALPHA)
                 : color(R.color.v2_hairline);
         return new GlassDrawable(color(R.color.v2_glass_strong), 0, grain(), stroke, px(R.dimen.v2_hairline),
-                px(R.dimen.v2_radius_card));
+                px(R.dimen.v2_radius_card)).highlight(color(R.color.v2_highlight), px(R.dimen.v2_hairline));
     }
 
     /** A card laid over a list: the translucent glass, grained, its neutral hairline. */
@@ -133,7 +136,7 @@ public final class Look {
     public GlassDrawable card(boolean selected) {
         return new GlassDrawable(color(R.color.v2_glass), selected ? ambiance.glassTint() : 0, grain(),
                 selected ? ambiance.hairline() : color(R.color.v2_hairline), px(R.dimen.v2_hairline),
-                px(R.dimen.v2_radius_card));
+                px(R.dimen.v2_radius_card)).highlight(color(R.color.v2_highlight), px(R.dimen.v2_hairline));
     }
 
     /** A micro-card: a title pill, a label, an identifier. Dense, without grain (too small to show it). */

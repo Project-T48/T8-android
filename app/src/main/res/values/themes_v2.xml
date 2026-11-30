@@ -29,7 +29,18 @@
     <style name="TextAppearance.T8.V2.Title" parent="">
         <item name="android:textSize">@dimen/v2_text_title</item>
         <item name="android:textColor">@color/v2_text</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- the title of a screen of its own (the name of T8 at the start, a page of the introduction): T9 title-size-lg -->
+    <style name="TextAppearance.T8.V2.Headline" parent="TextAppearance.T8.V2.Title">
+        <item name="android:textSize">@dimen/v2_text_headline</item>
+    </style>
+
+    <!-- the largest text: T9 font-size-2xl -->
+    <style name="TextAppearance.T8.V2.Display" parent="TextAppearance.T8.V2.Title">
+        <item name="android:textSize">@dimen/v2_text_display</item>
     </style>
 
     <!-- the text of a window or a card -->

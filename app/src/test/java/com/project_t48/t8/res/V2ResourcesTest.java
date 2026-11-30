@@ -34,8 +34,6 @@ import javax.xml.parsers.DocumentBuilderFactory;
 public class V2ResourcesTest {
 
     private static final String[] TEXTS = {"v2_text", "v2_text_secondary", "v2_error"};
-    private static final int WHITE = 0xFFFFFFFF;
-    private static final int BLACK = 0xFF000000;
 
     private static Path res() {
         for (String candidate : new String[]{"src/main/res", "app/src/main/res"}) {
@@ -93,30 +91,60 @@ public class V2ResourcesTest {
         for (String folder : new String[]{"values", "values-night"}) {
             final Map<String, Integer> colors = colors(folder);
             for (String text : TEXTS) assertEquals(folder + " " + text, 0xFF, colors.get(text) >>> 24);
-            assertEquals(folder + " micro-cartes denses", 0xFF, colors.get("v2_micro") >>> 24);
         }
     }
 
+    /**
+     * What the glass of T8 lies on: the page alone, or one of its bubbles at its 40 % (design/Backdrop, the page of T9).
+     * The bubbles are the worst case: a text that reads over them reads over the glows too.
+     */
+    private static List<Integer> pages(Map<String, Integer> colors) {
+        final int page = colors.get("v2_backdrop");
+        final List<Integer> pages = new ArrayList<>(List.of(page));
+        for (String blob : new String[]{"v2_wave_blue", "v2_wave_red", "v2_violet", "v2_wave_green"}) {
+            pages.add(ReadableText.over(colors.get(blob), 0x66, page));
+        }
+        return pages;
+    }
+
     @Test
-    public void lesTextesSeLisentSurLeVerreQuelQueSoitLEcranDerriere() throws Exception {
+    public void lesTextesSeLisentSurLeVerreQuelleQueSoitLaPageDerriere() throws Exception {
         for (String folder : new String[]{"values", "values-night"}) {
             final Map<String, Integer> colors = colors(folder);
-            final int backdrop = colors.get("v2_backdrop");
-            for (String text : TEXTS) {
-                final int color = colors.get(text);
-                // the window: its glass over the frozen screen, whatever it shows (white and black are the worst cases)
-                for (int behind : new int[]{WHITE, BLACK, backdrop}) {
-                    final double contrast = ReadableText.contrast(color, over(colors.get("v2_glass_strong"), behind));
-                    assertTrue(folder + " " + text + " sur la fenêtre devant " + Integer.toHexString(behind) + " : "
-                            + contrast, contrast >= 4.5);
+            for (int page : pages(colors)) {
+                final int card = over(colors.get("v2_glass"), page);
+                final Map<String, Integer> surfaces = Map.of(
+                        "une carte", card,
+                        "un message ou un bandeau", over(colors.get("v2_glass_strong"), page),
+                        // a window: its glass over its veil, over the screen it froze (a page of T8)
+                        "une fenêtre", over(colors.get("v2_glass_strong"), over(colors.get("v2_scrim"), page)),
+                        "une micro-carte", over(colors.get("v2_micro"), card));
+                for (String text : TEXTS) {
+                    for (Map.Entry<String, Integer> surface : surfaces.entrySet()) {
+                        final double contrast = ReadableText.contrast(colors.get(text), surface.getValue());
+                        assertTrue(folder + " " + text + " sur " + surface.getKey() + " devant "
+                                + Integer.toHexString(page) + " : " + contrast, contrast >= 4.5);
+                    }
                 }
-                // cards laid over lists on the window's background, and micro-cards
-                assertTrue(folder + " " + text + " sur une carte",
-                        ReadableText.contrast(color, over(colors.get("v2_glass"), backdrop)) >= 4.5);
-                assertTrue(folder + " " + text + " sur une micro-carte",
-                        ReadableText.contrast(color, colors.get("v2_micro")) >= 4.5);
             }
         }
+    }
+
+    /** The tokens of T8 are those of the T9 design system of the web (vaadinUi tokens.css), where they read. */
+    @Test
+    public void lesJetonsSontCeuxDeT9() throws Exception {
+        final Map<String, Integer> light = colors("values");
+        final Map<String, Integer> dark = colors("values-night");
+        assertEquals(0xFFF8FAFC, (int) light.get("v2_backdrop"));
+        assertEquals(0xFF090B11, (int) dark.get("v2_backdrop"));
+        assertEquals(0xFF0F172A, (int) light.get("v2_text"));
+        assertEquals(0xFFF3F4F6, (int) dark.get("v2_text"));
+        assertEquals("accent T9 clair (cobalt)", 0xFF2563EB, (int) light.get("v2_accent_default"));
+        assertEquals("accent T9 sombre (turquoise)", 0xFF1ABC9C, (int) dark.get("v2_accent_default"));
+        final String dimens = read("values/dimens_v2.xml");
+        assertTrue(dimens.contains("name=\"v2_radius_window\">16dp"));
+        assertTrue(dimens.contains("name=\"v2_radius_card\">12dp"));
+        assertTrue(dimens.contains("name=\"v2_radius_micro\">8dp"));
     }
 
     @Test

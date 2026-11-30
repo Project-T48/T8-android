@@ -4,6 +4,7 @@ import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Outline;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -26,6 +27,11 @@ public final class GlassDrawable extends Drawable {
     private final Paint tint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint grain = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint highlight = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private float highlightWidth;
+    private int highlightAlpha;
+    @Nullable
+    private Path highlightPath;
     private final RectF rect = new RectF();
     private final float radius;
     private final float strokeWidth;
@@ -59,6 +65,26 @@ public final class GlassDrawable extends Drawable {
         strokeAlpha = stroke.getAlpha();
     }
 
+    /**
+     * Adds the light along the top inner edge of the glass ({@code --shadow-hairline} of the T9 design system: an inset
+     * line of {@code width} pixels, following the rounded corners).
+     */
+    @NonNull
+    GlassDrawable highlight(int color, float width) {
+        highlight.setColor(color);
+        highlightAlpha = highlight.getAlpha();
+        highlightWidth = color != 0 ? width : 0f;
+        highlightPath = null;
+        invalidateSelf();
+        return this;
+    }
+
+    @Override
+    protected void onBoundsChange(@NonNull Rect bounds) {
+        super.onBoundsChange(bounds);
+        highlightPath = null;
+    }
+
     @Override
     public void draw(@NonNull Canvas canvas) {
         final Rect bounds = getBounds();
@@ -69,7 +95,24 @@ public final class GlassDrawable extends Drawable {
         canvas.drawRoundRect(rect, r, r, fill);
         if (hasTint) canvas.drawRoundRect(rect, r, r, tint);
         if (hasGrain) canvas.drawRoundRect(rect, r, r, grain);
+        if (highlightWidth > 0f) canvas.drawPath(highlightPath(bounds, r), highlight);
         if (strokeWidth > 0f) canvas.drawRoundRect(rect, r, r, stroke);
+    }
+
+    /** The top crescent: the outline minus the same outline moved down by the highlight's width. */
+    @NonNull
+    private Path highlightPath(@NonNull Rect bounds, float r) {
+        if (highlightPath == null) {
+            final Path outer = new Path();
+            outer.addRoundRect(new RectF(bounds), r, r, Path.Direction.CW);
+            final Path lower = new Path();
+            final RectF moved = new RectF(bounds);
+            moved.offset(0f, highlightWidth);
+            lower.addRoundRect(moved, r, r, Path.Direction.CW);
+            outer.op(lower, Path.Op.DIFFERENCE);
+            highlightPath = outer;
+        }
+        return highlightPath;
     }
 
     private float cornerRadius(@NonNull Rect bounds) {
@@ -90,6 +133,7 @@ public final class GlassDrawable extends Drawable {
         fill.setAlpha(fillAlpha * alpha / 255);
         tint.setAlpha(tintAlpha * alpha / 255);
         stroke.setAlpha(strokeAlpha * alpha / 255);
+        highlight.setAlpha(highlightAlpha * alpha / 255);
         grain.setAlpha(alpha);
         invalidateSelf();
     }

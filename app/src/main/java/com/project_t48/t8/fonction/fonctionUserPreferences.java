@@ -1212,6 +1212,15 @@ public class fonctionUserPreferences {
         }
     }
 
+    /**
+     * The colour the user chose in the settings, or 0 when none was ever chosen: the v2 screens then take the T9
+     * default of each mode (design/Look), the v1 screens the first colour of the palette ({@link #getColorTheme}).
+     */
+    public static int getChosenColorTheme() {
+        final ModelSetting setting = readSettingCached();
+        return setting != null ? setting.getColorTheme() : 0;
+    }
+
     public static int getColorTheme() {
         ModelSetting setting = readSettingCached();
         if (setting != null && setting.getColorTheme() != 0) {

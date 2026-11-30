@@ -1,13 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The colours of the v2 interface, dark mode: the same names as values/colors_v2.xml (V2ColorsTest). -->
+<!--
+    The colours of the v2 interface, dark mode: the same names as values/colors_v2.xml, the dark values of the T9 design
+    system (vaadinUi tokens.css). The secondary text is slate #CBD5E1 rather than text-muted #9CA3AF: the nearest T9
+    grey readable over the bubbles of the page.
+-->
 <resources>
-    <color name="v2_backdrop">#121726</color>
-    <color name="v2_glass">#E01F2536</color>
-    <color name="v2_glass_strong">#F21F2536</color>
-    <color name="v2_micro">#2A3144</color>
-    <color name="v2_hairline">#33FFFFFF</color>
-    <color name="v2_text">#F2F4F8</color>
-    <color name="v2_text_secondary">#A9B2C3</color>
-    <color name="v2_error">#FF8A80</color>
-    <color name="v2_scrim">#A60A0E18</color>
+    <color name="v2_backdrop">#090B11</color>
+    <color name="v2_glass">#66141722</color>
+    <color name="v2_glass_strong">#942D3445</color>
+    <color name="v2_micro">#A60F172A</color>
+    <color name="v2_hairline">#1CFFFFFF</color>
+    <color name="v2_highlight">#1FFFFFFF</color>
+    <color name="v2_border_input">#66FFFFFF</color>
+    <color name="v2_text">#F3F4F6</color>
+    <color name="v2_text_secondary">#CBD5E1</color>
+    <color name="v2_error">#FCA5A5</color>
+    <color name="v2_error_edge">#EF4444</color>
+    <color name="v2_scrim">#A6070A13</color>
+    <color name="v2_ambient_1">#1F1ABC9C</color>
+    <color name="v2_ambient_2">#213B82F6</color>
+    <color name="v2_ambient_3">#1F7C3AED</color>
+    <color name="v2_wave_blue">#3B82F6</color>
+    <color name="v2_wave_red">#EF4444</color>
+    <color name="v2_wave_green">#10B981</color>
+    <color name="v2_violet">#7C3AED</color>
+    <color name="v2_accent_default">#1ABC9C</color>
 </resources>

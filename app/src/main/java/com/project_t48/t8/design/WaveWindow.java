@@ -256,21 +256,15 @@ public final class WaveWindow {
     @NonNull
     public EditText field(@StringRes int hint, @Nullable CharSequence text, int inputType) {
         final EditText field = new AppCompatEditText(dialog.getContext());
-        // the theme's tint would colour the micro-card as a whole, its hairline with it
-        ViewCompat.setBackgroundTintList(field, null);
-        field.setBackground(look.micro(false));
+        // the box, the texts and the lit edge of every v2 field (T9, as on the web)
+        EdgeField.dress(field);
         field.setInputType(inputType);
         field.setSingleLine(true);
-        TextViewCompat.setTextAppearance(field, R.style.TextAppearance_T8_V2_Body);
-        field.setHintTextColor(look.color(R.color.v2_text_secondary));
         if (hint != 0) field.setHint(hint);
         if (text != null) {
             field.setText(text);
             field.setSelection(field.length());
         }
-        final int inner = context.getResources().getDimensionPixelSize(R.dimen.v2_space_m);
-        field.setPadding(inner, inner, inner, inner);
-        field.setMinHeight(context.getResources().getDimensionPixelSize(R.dimen.v2_touch));
         final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = context.getResources().getDimensionPixelSize(R.dimen.v2_space_s);

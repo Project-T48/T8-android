@@ -1,76 +1,72 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Alerts section (owner, 2026-11-16): one tab per kind of alert received, its switch, its list. -->
+<!-- The Alerts section (owner, 2026-11-16): one tab per kind of alert received, its switch, its list. v2 (HiF
+     INTERFACE-V2-PARTIES.md, part 3): the tabs as pills, the errors of T8 as a page of their own (owner, 2026-11-30),
+     each alert a glass card, the state banner when there is nothing; the title is the one of the top bar. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    style="@style/Widget.T8.Panel"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:elevation="@dimen/elevation_card"
     android:orientation="vertical"
-    android:padding="12dp">
-
-    <TextView
-        style="@style/Main_label"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/item_menu_alerts" />
+    android:paddingStart="@dimen/v2_space_l"
+    android:paddingEnd="@dimen/v2_space_l">
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/alerts_tabs"
         android:layout_width="match_parent"
         android:layout_height="48dp"
-        android:layout_marginTop="4dp"
-        android:background="@drawable/bg_bar"
-        app:tabIndicatorColor="@color/t8_tab_accent"
         app:tabMode="scrollable"
-        app:tabSelectedTextColor="@color/t8_tab_accent"
-        app:tabTextAppearance="@style/other_label" />
+        app:tabTextAppearance="@style/TextAppearance.T8.V2.Action" />
 
     <androidx.appcompat.widget.SwitchCompat
         android:id="@+id/alerts_receive"
-        style="@style/label_new_compte"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="@string/alerts_receive" />
+        android:layout_marginTop="@dimen/v2_space_s"
+        android:minHeight="@dimen/v2_touch"
+        android:paddingStart="@dimen/v2_space_xs"
+        android:paddingEnd="@dimen/v2_space_xs"
+        android:text="@string/alerts_receive"
+        android:textAppearance="@style/TextAppearance.T8.V2.Body" />
 
     <TextView
         android:id="@+id/alerts_receive_note"
-        style="@style/label_new_compte"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="@dimen/v2_space_xs"
+        android:paddingStart="@dimen/v2_space_xs"
+        android:paddingEnd="@dimen/v2_space_xs"
+        android:textAppearance="@style/TextAppearance.T8.V2.Small"
         android:visibility="gone" />
 
-    <TextView
+    <com.project_t48.t8.design.StateBanner
         android:id="@+id/alerts_empty"
-        style="@style/label_new_compte"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="@string/alerts_empty"
+        android:layout_marginTop="@dimen/v2_space_s"
         android:visibility="gone" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/alerts_list"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="4dp"
-        android:layout_weight="1" />
+        android:layout_marginTop="@dimen/v2_space_s"
+        android:layout_weight="1"
+        android:scrollbars="vertical" />
 
     <TextView
         android:id="@+id/alerts_kept"
-        style="@style/label_new_compte"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp" />
+        android:layout_marginTop="@dimen/v2_space_xs"
+        android:paddingStart="@dimen/v2_space_xs"
+        android:paddingEnd="@dimen/v2_space_xs"
+        android:textAppearance="@style/TextAppearance.T8.V2.Small" />
 
-    <Button
+    <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/alerts_clear"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:text="@string/alerts_clear"
-        android:theme="@style/ThemeOverlay.T8.Button.Red" />
-
+        android:layout_marginTop="@dimen/v2_space_s"
+        android:layout_marginBottom="@dimen/v2_space_s"
+        android:text="@string/alerts_clear" />
 </LinearLayout>

@@ -36,11 +36,6 @@
         <item name="android:gravity">center_vertical</item>
     </style>
 
-    <!-- Le texte d'une entrée du tiroir (NavigationView lit un TextAppearance : taille seulement) -->
-    <style name="TextAppearance.T8.DrawerItem" parent="TextAppearance.AppCompat.Body2">
-        <item name="android:textSize">16sp</item>
-    </style>
-
     <style name="popup_Title_label">
         <item name="android:textSize">20sp</item>
         <item name="android:textAlignment">center</item>

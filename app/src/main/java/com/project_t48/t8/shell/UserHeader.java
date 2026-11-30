@@ -1,69 +1,122 @@
 package com.project_t48.t8.shell;
 
-import com.project_t48.t8.client.AppAccount;
-import android.graphics.Color;
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Outline;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.view.View;
+import android.view.ViewOutlineProvider;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.client.AppAccount;
+import com.project_t48.t8.design.Look;
 import com.project_t48.t8.fonction.PointsText;
+import com.project_t48.t8.fonction.UserAvatarLoader;
+import com.project_t48.t8.fonction.fonctionCompilCircleRule;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.enums.enumRefUserUpdate;
+import com.projectt48.T6.model.modelCircle;
 import com.projectt48.T6.model.modelUserUpdate;
 
 /**
- * Le nom et les points de l'utilisateur connecté, dans l'en-tête du tiroir.
+ * The header of the account, at the top of « Moi » (HiF INTERFACE-V2-PARTIES.md, part 3; owner, 2026-11-30: « Avatar,
+ * nom, cercle, points »): the avatar in a ring of the ambiance, the name, then two micro-cards, the circle held and
+ * the points. Display only: no rule of the circles changes here.
  *
- * <p>Tout se passe sur le fil d'affichage : l'écran principal y renvoie les rappels du flux et du
- * minuteur avant d'appeler ici.
+ * <p>Everything happens on the UI thread: the screen sends the stream's and the timer's callbacks there first.
  */
 public final class UserHeader {
 
+    /** The side of the avatar, for its decoding. */
+    private static final int AVATAR_DP = 88;
+
     private final TextView name;
     private final TextView points;
-    /**
-     * La session de chat : le nom de l'utilisateur connecté se lit dans son annuaire.
-     */
+    private final TextView circle;
+    private final ImageView avatar;
+    /** The chat session: the name and the photo of the user are read in its directory. */
     @NonNull
     private final ChatSession session;
 
     /**
-     * Câble l'en-tête et y écrit le nom et les points connus.
+     * Wires the header and writes what is known.
      *
-     * @param header  la vue {@code header_menu}
-     * @param session la session de chat du processus
+     * @param header  the view of {@code fragment_me}
+     * @param session the chat session of the process
      */
     public UserHeader(@NonNull View header, @NonNull ChatSession session) {
         this.session = session;
-        name = header.findViewById(R.id.nav_header_name_user);
-        points = header.findViewById(R.id.nav_header_point_user);
-        // l'en-tête est posé sur une photo : le texte est blanc dans les deux thèmes
-        name.setTextColor(Color.WHITE);
-        points.setTextColor(Color.WHITE);
+        final Context context = header.getContext();
+        final Look look = Look.of(context);
+        name = header.findViewById(R.id.me_name);
+        points = header.findViewById(R.id.me_points);
+        circle = header.findViewById(R.id.me_circle);
+        avatar = header.findViewById(R.id.me_avatar);
+        circle.setBackground(look.micro(true));
+        points.setBackground(look.micro(true));
 
-        final var currentUser = session.users().await(fonctionUserPreferences.getIdUserCurrent());
-        if (currentUser != null) name.setText(currentUser.getName());
+        // the ring of the ambiance, the micro-card inside it until the photo comes
+        final GradientDrawable ring = new GradientDrawable();
+        ring.setShape(GradientDrawable.OVAL);
+        ring.setColor(look.color(R.color.v2_micro));
+        ring.setStroke(context.getResources().getDimensionPixelSize(R.dimen.v2_edge), look.ambiance().accent());
+        header.findViewById(R.id.me_avatar_ring).setBackground(ring);
+        final Drawable placeholder = ContextCompat.getDrawable(context, R.drawable.account_box);
+        if (placeholder != null) {
+            final Drawable tinted = placeholder.mutate();
+            tinted.setTintList(ColorStateList.valueOf(look.color(R.color.v2_text_secondary)));
+            avatar.setBackground(tinted);
+        }
+        avatar.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setOval(0, 0, view.getWidth(), view.getHeight());
+            }
+        });
+        avatar.setClipToOutline(true);
+
+        refreshUser();
         refreshPoints();
+        refreshCircle();
     }
 
-    /**
-     * Relit le solde de points.
-     */
+    /** Reads the name and the photo of the user logged in again. */
+    public void refreshUser() {
+        final var user = session.users().await(fonctionUserPreferences.getIdUserCurrent());
+        name.setText(user != null ? user.getName() : "");
+        UserAvatarLoader.load(session.avatars(), avatar, user, AVATAR_DP);
+    }
+
+    /** Reads the balance of points again. */
     public void refreshPoints() {
         points.setText(PointsText.format(points.getResources(), (float) AppAccount.state().points()));
     }
 
+    /** Reads the circle held again; hidden while HiF has not said it. */
+    public void refreshCircle() {
+        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session,
+                fonctionUserPreferences.getIdUserCurrent());
+        final modelCircle actual = rule.getActualCircle();
+        final boolean known = rule.isResolved() && actual != null && actual.getName() != null
+                && !actual.getName().isEmpty();
+        circle.setVisibility(known ? View.VISIBLE : View.GONE);
+        if (known) circle.setText(actual.getName());
+    }
+
     /**
-     * Applique un changement de profil reçu du flux. Le flux annonce aussi ceux des autres membres :
-     * l'en-tête n'affiche que le nom de l'utilisateur connecté.
+     * Applies a change of profile from the stream. The stream also tells those of the other members: the header shows
+     * only the user logged in, and only its name and its photo.
      */
     public void onUserUpdate(@NonNull modelUserUpdate update) {
-        if (update.getRefUpdate() != enumRefUserUpdate.name) return;
+        if (update.getRefUpdate() != enumRefUserUpdate.name && update.getRefUpdate() != enumRefUserUpdate.photo) return;
         if (!fonctionUserPreferences.getIdUserCurrent().equals(update.getIdUser())) return;
-        final var user = session.users().await(update.getIdUser());
-        if (user != null) name.setText(user.getName());
+        refreshUser();
     }
 }

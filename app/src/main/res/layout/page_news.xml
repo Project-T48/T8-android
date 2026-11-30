@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A page of the Fil: a line that says whose news these are, the state banner when there are none, then the news on
+     their time line. It no longer borrows the layout of the purchases (inflater_purchase_circle). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/news_welcome"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/v2_space_xs"
+        android:paddingEnd="@dimen/v2_space_xs"
+        android:textAppearance="@style/TextAppearance.T8.V2.Small"
+        tools:text="Les nouveautés de T8" />
+
+    <com.project_t48.t8.design.StateBanner
+        android:id="@+id/news_state"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/v2_space_s"
+        android:visibility="gone" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/news_list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="@dimen/v2_space_s"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingBottom="@dimen/v2_space_l"
+        android:scrollbars="vertical" />
+</LinearLayout>

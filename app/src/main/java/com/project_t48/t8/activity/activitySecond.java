@@ -1,25 +1,32 @@
 package com.project_t48.t8.activity;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.SystemClock;
-import android.view.MenuItem;
 import android.view.View;
+import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.Toolbar;
+import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentManager;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
+import com.project_t48.t8.alerts.AlertsFragment;
+import com.project_t48.t8.alerts.AppAlertInbox;
+import com.project_t48.t8.alerts.AppErrors;
 import com.project_t48.t8.client.sessionLogout;
-import com.projectt48.T6.enums.enumWs;
+import com.project_t48.t8.design.Backdrop;
+import com.project_t48.t8.design.Look;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionSecureDataForSQL;
@@ -28,100 +35,102 @@ import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fragment.fragmentGroup;
-import com.project_t48.t8.newgroup.NewGroupFragment;
 import com.project_t48.t8.fragment.fragmentTimeline;
 import com.project_t48.t8.fragment.fragmentUser;
 import com.project_t48.t8.interfaces.interfaceUpdateActivity;
-import com.projectt48.T6.model.modelUserUpdate;
-import com.project_t48.t8.service.serviceGroup;
-import com.project_t48.t8.service.serviceStartWebSocket;
+import com.project_t48.t8.newgroup.NewGroupFragment;
 import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.settings.SettingsFragment;
 import com.project_t48.t8.shell.BackPressRule;
-import com.project_t48.t8.shell.DrawerController;
-import com.project_t48.t8.shell.InfoBannerController;
+import com.project_t48.t8.shell.MainNavigation;
+import com.project_t48.t8.shell.MainNavigation.Tab;
+import com.project_t48.t8.shell.MainTabs;
+import com.project_t48.t8.shell.MeFragment;
 import com.project_t48.t8.shell.ServerStatusPoller;
-import com.project_t48.t8.shell.ServiceStateButton;
+import com.project_t48.t8.shell.ServiceStatePill;
 import com.project_t48.t8.shell.SystemBars;
-import com.project_t48.t8.shell.UserHeader;
 import com.project_t48.t8.webSocket.webSocketHiF;
+import com.projectt48.T6.enums.enumWs;
+import com.projectt48.T6.model.modelUserUpdate;
+import com.projectt48.T7.herald.HeraldInbox;
 
 /**
- * L'écran principal : la barre d'outils, le tiroir et le fragment affiché. Il ne fait que câbler les
- * contrôleurs du paquet {@code shell}, qui portent chacun un rôle (tiroir, bandeau, en-tête, bouton du
- * service, sondage du serveur).
+ * L'écran principal (HiF INTERFACE-V2-PARTIES.md, partie 3 ; titulaire, 2026-11-30) : sur la page du web, une barre
+ * du haut (le titre en pastille, « + » sur les groupes, la pastille d'état du service) et quatre onglets en bas —
+ * Groupes, Fil, Alertes, Moi — à la place du tiroir. Il ne fait que câbler les pièces du paquet {@code shell} : la
+ * navigation ({@link MainNavigation}), la barre des onglets ({@link MainTabs}), la pastille ({@link ServiceStatePill}),
+ * « Moi » ({@link MeFragment}), le sondage du serveur.
  */
 public class activitySecond extends activityBase implements
-        interfaceUpdateActivity, fonctionSecureDataForSQL.displayError {
+        interfaceUpdateActivity, fonctionSecureDataForSQL.displayError, MeFragment.Host {
+
+    /** Ce qu'une rotation garde : l'onglet, la page ouverte, son titre. */
+    private static final String STATE_NAVIGATION = "t8.navigation";
+    private static final String STATE_TITLE = "t8.title";
 
     /**
-     * La session de chat du processus, que l'écran donne aux contrôleurs du tiroir et lit pour les signalements.
+     * La session de chat du processus, que l'écran lit pour les signalements.
      */
     private final ChatSession session = T8Context.session();
-    /**
-     * Le tiroir et son icône dans la barre d'outils.
-     */
-    private DrawerController drawer;
-    /**
-     * Le bouton d'état du service global, dans l'en-tête du tiroir.
-     */
-    private ServiceStateButton serviceButton;
-    /**
-     * Le nom et les points de l'utilisateur, dans l'en-tête du tiroir.
-     */
-    private UserHeader userHeader;
-    /**
-     * Le bandeau d'information de T8 (erreurs, nouveautés).
-     */
-    private InfoBannerController banner;
+    /** Where the screen is: a tab, at its root or on one of its pages. */
+    private final MainNavigation navigation = new MainNavigation();
+    private MainTabs tabs;
+    /** La pastille d'état du service global, dans la barre du haut (G3). */
+    private ServiceStatePill statePill;
+    private TextView title;
+    private View add;
+    /** The title shown now (the tab's name, or the page's). */
+    @StringRes
+    private int shownTitle = R.string.tab_groups;
     /**
      * L'instant (horloge monotone) du dernier appui sur retour annoncé par le message « appuyez encore ».
      */
     private long lastBackPress = BackPressRule.NEVER;
 
     /**
-     * Met à jour le bouton d'état du service global. Appelé par le flux à l'ouverture et à chaque fin
-     * annoncée ({@code error} dit laquelle), et par l'écran quand il se construit ({@code null}).
+     * Met à jour la pastille d'état du service global. Appelé par le flux à l'ouverture et à chaque fin
+     * annoncée ({@code error} dit laquelle).
      *
      * @param error le motif de fin annoncé par le flux, ou {@code null}
      */
     @Override
     public void checkServiceGlobal(@Nullable enumWs error) {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            if (serviceButton != null) serviceButton.show(error);
+            if (statePill != null) statePill.show(error);
         });
     }
 
     /**
-     * Applique un changement de profil reçu du flux : l'en-tête du tiroir, puis le profil affiché.
+     * Applique un changement de profil reçu du flux : l'en-tête de « Moi », puis le profil affiché.
      */
     @Override
     public void updateUserInApp(@NonNull modelUserUpdate userUpdate) {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            if (userHeader != null) userHeader.onUserUpdate(userUpdate);
-            FragmentManager fragmentManager = this.getSupportFragmentManager();
-
-            Fragment f = fragmentManager.findFragmentById(R.id.content_frame);
-            if (f instanceof fragmentUser) {
-                ((fragmentUser) f).notifyUserChange(userUpdate);
-            }
+            final Fragment f = shown();
+            if (f instanceof MeFragment me) me.onUserUpdate(userUpdate);
+            if (f instanceof fragmentUser user) user.notifyUserChange(userUpdate);
         });
     }
 
     /**
-     * Les cercles de l'utilisateur ont changé (AD-143) : si le profil est affiché, ses onglets relisent
-     * le cercle. Venu du fil du flux, le travail passe au fil d'affichage, et se perd si l'écran est
-     * déjà fermé ; un profil ouvert plus tard relit de toute façon les préférences.
+     * Les cercles de l'utilisateur ont changé (AD-143) : si le profil ou « Moi » est affiché, il relit le cercle.
+     * Venu du fil du flux, le travail passe au fil d'affichage, et se perd si l'écran est déjà fermé ; un écran
+     * ouvert plus tard relit de toute façon les préférences.
      */
     @Override
     public void notifyCircleChange() {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) return;
+            final Fragment f = shown();
             // the points were read with the rights: the header shows them with the new circle
-            if (userHeader != null) userHeader.refreshPoints();
-            final Fragment f = getSupportFragmentManager().findFragmentById(R.id.content_frame);
-            if (f instanceof fragmentUser) ((fragmentUser) f).notifyCircleChange();
+            if (f instanceof MeFragment me) me.refreshCircle();
+            if (f instanceof fragmentUser user) user.notifyCircleChange();
         });
+    }
+
+    @Nullable
+    private Fragment shown() {
+        return getSupportFragmentManager().findFragmentById(R.id.content_frame);
     }
 
     /**
@@ -132,26 +141,35 @@ public class activitySecond extends activityBase implements
         return true;
     }
 
-    /** The drawer's Alerts entry follows the alerts not seen yet while the screen is shown. */
-    private final com.projectt48.T7.herald.HeraldInbox.Listener alertCount = this::showUnreadAlerts;
+    /** The tab of the alerts follows the alerts and the errors not seen yet while the screen is shown. */
+    private final HeraldInbox.Listener alertCount = this::showUnreadAlerts;
+    private final Runnable errorCount = this::showUnreadAlerts;
 
     @Override
     protected void onStart() {
         super.onStart();
-        final com.projectt48.T7.herald.HeraldInbox inbox = com.project_t48.t8.alerts.AppAlertInbox.get();
+        final HeraldInbox inbox = AppAlertInbox.get();
         inbox.addListener(alertCount);
+        AppErrors.get().addListener(errorCount);
         // the file may hold what the stream filed while the screen was away, or belong to the account now open
         inbox.refresh();
+        showUnreadAlerts();
+        if (statePill != null) statePill.start();
     }
 
     @Override
     protected void onStop() {
-        com.project_t48.t8.alerts.AppAlertInbox.get().removeListener(alertCount);
+        AppAlertInbox.get().removeListener(alertCount);
+        AppErrors.get().removeListener(errorCount);
+        if (statePill != null) statePill.stop();
         super.onStop();
     }
 
     private void showUnreadAlerts() {
-        if (drawer != null) drawer.showUnreadAlerts(com.project_t48.t8.alerts.AppAlertInbox.get().unread());
+        // the errors are told on any thread
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            if (tabs != null) tabs.unread(AppAlertInbox.get().unread() + AppErrors.get().unread());
+        });
     }
 
     @Override
@@ -176,9 +194,11 @@ public class activitySecond extends activityBase implements
         // l'attache vivait dans le constructeur, que le système peut appeler sans jamais créer l'écran
         webSocketHiF.attachListenerForActivity(this);
         setContentView(R.layout.activity_second_panel);
-        final DrawerLayout root = findViewById(R.id.layoutSecondPanel);
-        // le contenu s'écarte des barres, de l'encoche et du clavier ; le tiroir se tient à ses propres encarts
-        SystemBars.padContent(root, findViewById(R.id.secondPanelContent));
+        final View root = findViewById(R.id.layoutSecondPanel);
+        // the page of the web, its bubbles still (they drift on the entry screens only: owner, 2026-11-30)
+        Backdrop.install(this, false);
+        // le contenu s'écarte des barres, de l'encoche et du clavier ; les onglets se cachent clavier ouvert
+        SystemBars.padContent(root, root, findViewById(R.id.main_tabs));
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -187,21 +207,25 @@ public class activitySecond extends activityBase implements
             }
         });
 
+        // l'écran se construit tout de suite : l'animation d'ouverture n'est qu'un effet, et si elle ne se
+        // terminait pas (activité mise en pause) les onglets n'existaient jamais
+        buildScreen();
+
         // la liste des groupes n'est posée qu'à la première création : après une rotation ou un passage en
         // mode sombre, le système restaure l'écran affiché (réglages, profil...), qu'elle ne doit pas remplacer
         if (savedInstanceState == null) {
-            // si le service enregistre un report de l'user l'appli redemarre en mode 13eme cercle .
             // the purchases tab when the bubble asked for it (G8)
-            if (!openAsked(getIntent())) show(new fragmentGroup(), "fragmentSelectGroupDefault");
+            if (!openAsked(getIntent())) showRoot(Tab.GROUPS);
+        } else {
+            navigation.restore(savedInstanceState.getInt(STATE_NAVIGATION, 0));
+            header(savedInstanceState.getInt(STATE_TITLE, MainTabs.name(navigation.tab())));
         }
 
+        // si le service enregistre un report de l'user l'appli redemarre en mode 13eme cercle .
         fonctionUser.checkReportUserActual(this, session.reports().find(fonctionUserPreferences.getIdUserCurrent()), true);
 
-        // l'écran se construit tout de suite : l'animation d'ouverture n'est qu'un effet, et si elle ne se
-        // terminait pas (activité mise en pause) le tiroir n'existait jamais
-        buildScreen();
-        new fonctionModificationInterface(this, this).playCircleAnimation(root, root.getBackground(), null, true,
-                true, () -> {
+        new fonctionModificationInterface(this, this).playCircleAnimation(root, new ColorDrawable(Color.TRANSPARENT),
+                null, true, true, () -> {
                 });
         // le sondage du serveur suit la vie de l'écran : il part à onResume, s'arrête à onPause
         getLifecycle().addObserver(new ServerStatusPoller(this, new ServerStatusPoller.Listener() {
@@ -232,57 +256,97 @@ public class activitySecond extends activityBase implements
         if (savedInstanceState == null) activityPermission.askNotificationsOnce(this);
     }
 
-    /**
-     * Construit la barre d'outils, le tiroir, son en-tête et le bandeau d'information.
-     */
-    private void buildScreen() {
-        final Toolbar toolbar = new fonctionModificationInterface(this, this).setupToolbar(0, 0,
-                ContextCompat.getColor(this, R.color.color_Red_Light),
-                getString(R.string.app_name), null, false, false, null);
-
-        drawer = new DrawerController(this, toolbar, this::onDestination);
-        final View header = drawer.getHeader();
-        serviceButton = new ServiceStateButton(header.findViewById(R.id.nav_header_check_global_service), session);
-        userHeader = new UserHeader(header, session);
-        banner = new InfoBannerController(this);
-        checkServiceGlobal(null);
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_NAVIGATION, navigation.save());
+        outState.putInt(STATE_TITLE, shownTitle);
     }
 
     /**
-     * Ce que fait chaque entrée du tiroir.
+     * Construit la barre du haut, les onglets et la pastille d'état.
      */
-    private void onDestination(@NonNull DrawerController.Destination destination) {
-        switch (destination) {
-            case SELECT_GROUP:
-                show(new fragmentGroup(), "fragmentSelectGroup");
-                break;
-            case NEW_GROUP:
-                show(NewGroupFragment.newInstance(), "NewChatGroupActivity");
-                break;
-            case MESH:
-                show(new com.project_t48.t8.mesh.MeshFragment(), "MeshFragment");
-                break;
-            case NEWS:
-                show(new fragmentTimeline(), "Timeline_news");
-                break;
-            case ALERTS:
-                show(new com.project_t48.t8.alerts.AlertsFragment(), "AlertsFragment");
-                break;
-            case INSTANCES:
-                startActivity(com.project_t48.t8.instances.activityInstanceContent.intent(this, null));
-                break;
-            case SERVERS:
-                startActivity(com.project_t48.t8.identity.activityServers.intent(this));
-                break;
-            case SETTINGS:
-                show(new SettingsFragment(), "SettingsFragment");
-                break;
-            case ACCOUNT:
-                show(fragmentUser.CustomInstance(), "FragmentResumeUser");
-                break;
-            case LOGOUT:
-                confirmLogout();
-                break;
+    private void buildScreen() {
+        final Look look = Look.of(this);
+        title = findViewById(R.id.main_title);
+        title.setBackground(look.micro(true));
+        add = findViewById(R.id.main_add);
+        add.setBackground(look.micro(true));
+        ((android.widget.ImageButton) add).setImageTintList(ColorStateList.valueOf(look.ambiance().accent()));
+        add.setOnClickListener(v -> askNew());
+        tabs = new MainTabs(this, this::showRoot);
+        statePill = new ServiceStatePill(findViewById(R.id.main_state), session);
+        checkServiceGlobal(null);
+    }
+
+    /** Shows the root of {@code tab} (touched again: its root again). */
+    private void showRoot(@NonNull Tab tab) {
+        navigation.root(tab);
+        switch (tab) {
+            case GROUPS -> show(new fragmentGroup(), "fragmentSelectGroup");
+            case NEWS -> show(new fragmentTimeline(), "Timeline_news");
+            case ALERTS -> show(new AlertsFragment(), "AlertsFragment");
+            case ME -> show(new MeFragment(), "MeFragment");
+        }
+        header(MainTabs.name(tab));
+    }
+
+    /** Shows a page of {@code tab}, above its root: the title says it, a touch on it goes back. */
+    private void showPage(@NonNull Tab tab, @NonNull Fragment fragment, @NonNull String key, @StringRes int name) {
+        navigation.page(tab);
+        show(fragment, key);
+        header(name);
+    }
+
+    /** The top bar and the tabs, as the navigation says. */
+    private void header(@StringRes int name) {
+        shownTitle = name;
+        tabs.select(navigation.tab());
+        title.setText(name);
+        final boolean root = navigation.atRoot();
+        // a page shows its way back to the root of its tab
+        Drawable back = null;
+        if (!root) {
+            back = ContextCompat.getDrawable(this, R.drawable.arrow_back);
+            if (back != null) {
+                back = back.mutate();
+                back.setTint(Look.of(this).color(R.color.v2_text));
+            }
+        }
+        title.setCompoundDrawablesRelativeWithIntrinsicBounds(back, null, null, null);
+        title.setOnClickListener(root ? null : v -> showRoot(navigation.tab()));
+        title.setClickable(!root);
+        title.setContentDescription(root ? null : getString(R.string.main_back_to, getString(name),
+                getString(MainTabs.name(navigation.tab()))));
+        add.setVisibility(navigation.tab() == Tab.GROUPS && root ? View.VISIBLE : View.GONE);
+    }
+
+    /** « + » on the groups: a new group, or the serverless group. */
+    private void askNew() {
+        final WaveWindow window = WaveWindow.create(this).title(R.string.main_add);
+        window.tile(R.drawable.add, R.string.item_menu_new_group, WaveWindow.Kind.MAIN, dialog -> {
+            dialog.dismiss();
+            showPage(Tab.GROUPS, NewGroupFragment.newInstance(), "NewChatGroupActivity", R.string.tab_new_group);
+        });
+        window.tile(R.drawable.question_answer, R.string.item_menu_mesh, WaveWindow.Kind.NEUTRAL, dialog -> {
+            dialog.dismiss();
+            showPage(Tab.GROUPS, new com.project_t48.t8.mesh.MeshFragment(), "MeshFragment", R.string.item_menu_mesh);
+        });
+        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.show("nouveau groupe");
+    }
+
+    /**
+     * Ce que fait chaque entrée de « Moi ».
+     */
+    @Override
+    public void onMeEntry(@NonNull MeFragment.Entry entry) {
+        switch (entry) {
+            case ACCOUNT -> showPage(Tab.ME, fragmentUser.CustomInstance(), "FragmentResumeUser", entry.label);
+            case INSTANCES -> startActivity(com.project_t48.t8.instances.activityInstanceContent.intent(this, null));
+            case SERVERS -> startActivity(com.project_t48.t8.identity.activityServers.intent(this));
+            case SETTINGS -> showPage(Tab.ME, new SettingsFragment(), "SettingsFragment", entry.label);
+            case LOGOUT -> confirmLogout();
         }
     }
 
@@ -313,31 +377,32 @@ public class activitySecond extends activityBase implements
     private boolean openAsked(@Nullable Intent intent) {
         if (intent == null || !OPEN_PURCHASES.equals(intent.getStringExtra(EXTRA_OPEN))) return false;
         intent.removeExtra(EXTRA_OPEN);
-        show(fragmentUser.purchases(), "FragmentResumeUser");
+        // the account is a page of « Moi »
+        showPage(Tab.ME, fragmentUser.purchases(), "FragmentResumeUser", R.string.item_menu_compte);
         return true;
     }
 
     /** Shows the groups screen: a form that just created a group goes back to it (defect D11). */
     public void showGroups() {
-        show(new fragmentGroup(), "fragmentSelectGroup");
+        showRoot(Tab.GROUPS);
     }
 
     /**
      * Remplace le fragment affiché, avec l'animation d'écran.
      */
     private void show(@NonNull Fragment fragment, @NonNull String key) {
-        // le tiroir rappelle à sa fermeture : l'écran a pu passer en arrière-plan entre-temps, et une transaction
-        // validée après l'enregistrement de son état lève IllegalStateException
+        // un rappel peut arriver alors que l'écran passe en arrière-plan, et une transaction validée après
+        // l'enregistrement de son état lève IllegalStateException
         if (isFinishing() || isDestroyed() || getSupportFragmentManager().isStateSaved()) return;
         new fonctionModificationInterface(this, this).replaceFragmentWithAnimation(fragment, key, R.anim.slide_start, R.anim.slide_end);
     }
 
     /**
-     * Relit le solde de points dans l'en-tête, depuis n'importe quel fil.
+     * Relit le solde de points dans l'en-tête de « Moi », depuis n'importe quel fil.
      */
     private void updateUserPoints() {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            if (userHeader != null) userHeader.refreshPoints();
+            if (shown() instanceof MeFragment me) me.refreshPoints();
         });
     }
 
@@ -356,16 +421,8 @@ public class activitySecond extends activityBase implements
         sessionLogout.returnToLogin(this);
     }
 
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (drawer != null && drawer.onOptionsItemSelected(item)) {
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
-    }
-
     /**
-     * Le retour arrière : deux appuis pour quitter.
+     * Le retour arrière : une page revient à la racine de son onglet ; à la racine, deux appuis pour quitter.
      *
      * <p>Ceci vivait dans {@code onBackPressed}, qui n'est plus appelé quand l'appareil est en
      * navigation par gestes — la méthode ne servait donc plus sur la plupart des téléphones
@@ -373,6 +430,10 @@ public class activitySecond extends activityBase implements
      * l'activité se terminait avant que le double appui ait la moindre chance d'être détecté.
      */
     private void handleBackPressed() {
+        if (navigation.backToRoot()) {
+            showRoot(navigation.tab());
+            return;
+        }
         final long now = SystemClock.elapsedRealtime();
         if (BackPressRule.isSecondPress(lastBackPress, now)) {
             fonctionModificationInterface.DisplayDialog(this,
@@ -395,15 +456,14 @@ public class activitySecond extends activityBase implements
     }
 
     /**
-     * Ajoute une carte d'erreur au bandeau d'information, depuis n'importe quel fil.
+     * Range une erreur avec les alertes (titulaire, 2026-11-30 : « réunir avec alert »), depuis n'importe quel fil :
+     * la page « Erreurs » de l'onglet Alertes, comptée sur l'onglet.
      */
     @Override
     public void DisplayError(String message) {
-        // avant comme après la construction de l'écran
-        fonctionCallHandlerSecure.runOnUiThread(() -> {
-            if (banner != null) {
-                banner.add(R.drawable.bug_t8_black_192x192, getString(R.string.info_error_title), message, null, null);
-            }
-        });
+        final String titleText = getString(R.string.info_error_title);
+        final String text = message != null ? message : "";
+        fonctionCallHandlerSecure.runOnUiThread(() ->
+                AppErrors.get().add(titleText, text, System.currentTimeMillis()));
     }
 }

@@ -1,92 +1,116 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- The main screen (HiF INTERFACE-V2-PARTIES.md, part 3; owner, 2026-11-30): over the page of the web, a top bar
+     (the title in a pill, « + » on the groups, the state pill of the service) and a glass bar of four tabs at the
+     bottom (Groupes, Fil, Alertes, Moi) instead of the drawer. The glass is laid by activitySecond and MainTabs. -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/layoutSecondPanel"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/bg_panel">
+    android:layout_height="match_parent">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/secondPanelContent"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent">
+    <LinearLayout
+        android:id="@+id/main_top_bar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/v2_space_l"
+        android:layout_marginTop="@dimen/v2_space_m"
+        android:layout_marginEnd="@dimen/v2_space_l"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/v2_touch"
+        android:orientation="horizontal"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
 
-        <include
-            android:id="@+id/toolbar"
-            layout="@layout/toolbar"
+        <!-- the name of the tab, or of the page opened from it with its way back; the pill keeps its own width -->
+        <FrameLayout
             android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginEnd="16dp"
-            app:layout_constraintEnd_toStartOf="@+id/button_recyclerViewStateT8"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+
+            <TextView
+                android:id="@+id/main_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start|center_vertical"
+                android:accessibilityHeading="true"
+                android:drawablePadding="@dimen/v2_space_xs"
+                android:ellipsize="end"
+                android:gravity="center_vertical"
+                android:maxLines="1"
+                android:minHeight="@dimen/v2_touch"
+                android:paddingStart="@dimen/v2_space_l"
+                android:paddingEnd="@dimen/v2_space_l"
+                android:textAppearance="@style/TextAppearance.T8.V2.Title"
+                tools:text="Groupes" />
+        </FrameLayout>
 
         <ImageButton
-            android:id="@+id/button_recyclerViewStateT8"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginEnd="16dp"
-            android:background="@drawable/device_information"
-            android:backgroundTint="@color/banner_button_tint"
-            android:contentDescription="@string/info_t8_toggle"
-            android:elevation="@dimen/elevation_card"
-            app:layout_constraintBottom_toBottomOf="@+id/toolbar"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@+id/toolbar" />
+            android:id="@+id/main_add"
+            android:layout_width="@dimen/v2_touch"
+            android:layout_height="@dimen/v2_touch"
+            android:layout_marginStart="@dimen/v2_space_s"
+            android:contentDescription="@string/main_add"
+            android:scaleType="center"
+            android:src="@drawable/add"
+            android:visibility="gone" />
 
-        <FrameLayout
-            android:id="@+id/content_frame"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_marginTop="16dp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/toolbar" />
+        <TextView
+            android:id="@+id/main_state"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/v2_space_s"
+            android:drawablePadding="@dimen/v2_space_s"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:minHeight="@dimen/v2_touch"
+            android:paddingStart="@dimen/v2_space_m"
+            android:paddingEnd="@dimen/v2_space_m"
+            android:textAppearance="@style/TextAppearance.T8.V2.Small"
+            android:textColor="@color/v2_text"
+            tools:text="Connecté" />
+    </LinearLayout>
 
-        <ImageView
-            android:id="@+id/triangle_info_T8"
-            android:layout_width="15dp"
-            android:layout_height="20dp"
-            android:layout_marginEnd="16dp"
-            android:background="@drawable/triangle_type1"
-            android:backgroundTint="@color/color_Blue_Grey_var_2"
-            android:importantForAccessibility="no"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/button_recyclerViewStateT8"
-            tools:visibility="gone" />
+    <FrameLayout
+        android:id="@+id/content_frame"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="@dimen/v2_space_m"
+        android:layout_marginBottom="@dimen/v2_space_s"
+        app:layout_constraintBottom_toTopOf="@+id/main_tabs"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/main_top_bar" />
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/ListtViewInfoT8"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="16dp"
-            android:background="@drawable/bg_solid_type1"
-            android:backgroundTint="@color/color_Blue_Grey_var_2"
-            android:visibility="gone"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/triangle_info_T8" />
+    <LinearLayout
+        android:id="@+id/main_tabs"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/v2_space_l"
+        android:layout_marginEnd="@dimen/v2_space_l"
+        android:layout_marginBottom="@dimen/v2_space_m"
+        android:orientation="horizontal"
+        android:padding="@dimen/v2_space_xs"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
+        <include
+            android:id="@+id/main_tab_groups"
+            layout="@layout/item_main_tab" />
 
-    <com.google.android.material.navigation.NavigationView
-        android:id="@+id/left_drawer"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_gravity="start"
-        android:background="@color/t8_menu_background"
-        app:headerLayout="@layout/header_menu"
-        app:itemBackground="@drawable/drawer_item_background"
-        app:itemTextAppearance="@style/TextAppearance.T8.DrawerItem"
-        app:itemTextColor="?android:attr/textColor"
-        app:itemVerticalPadding="16dp"
-        app:menu="@menu/drawer_menu" />
+        <include
+            android:id="@+id/main_tab_news"
+            layout="@layout/item_main_tab" />
 
-</androidx.drawerlayout.widget.DrawerLayout>
+        <include
+            android:id="@+id/main_tab_alerts"
+            layout="@layout/item_main_tab" />
+
+        <include
+            android:id="@+id/main_tab_me"
+            layout="@layout/item_main_tab" />
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

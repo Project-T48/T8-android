@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An entry of « Moi »: a micro-card with its icon and its name (MeFragment lays the glass). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="56dp"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/v2_space_l"
+    android:paddingEnd="@dimen/v2_space_l">
+
+    <ImageView
+        android:id="@+id/me_entry_icon"
+        android:layout_width="@dimen/v2_icon"
+        android:layout_height="@dimen/v2_icon"
+        android:importantForAccessibility="no"
+        tools:src="@drawable/build" />
+
+    <TextView
+        android:id="@+id/me_entry_label"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/v2_space_l"
+        android:layout_weight="1"
+        android:textAppearance="@style/TextAppearance.T8.V2.Action"
+        tools:text="Réglages" />
+</LinearLayout>

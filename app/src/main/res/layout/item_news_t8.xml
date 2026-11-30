@@ -1,118 +1,88 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- One news of the Fil, on its time line: the version on the left, the line and its dot in the ambiance, the news in
+     a glass card; a touch unfolds its details in a micro-card inside it. The glass and the colours are laid by
+     adapterInflaterFragmentNew. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:padding="8dp">
+    android:layout_height="wrap_content">
 
     <TextView
         android:id="@+id/title_news"
-        style="@style/other_label"
-        android:layout_width="75dp"
+        android:layout_width="64dp"
         android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/v2_space_l"
+        android:textAlignment="viewEnd"
+        android:textAppearance="@style/TextAppearance.T8.V2.Small"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        tools:text="TextView" />
+        tools:text="0.4.2" />
 
     <View
         android:id="@+id/divider__new"
-        android:layout_width="6dp"
+        android:layout_width="2dp"
         android:layout_height="0dp"
-        android:layout_marginStart="8dp"
-        android:accessibilityLiveRegion="none"
-        android:background="@color/color_Red_Light"
-        app:layout_constraintBottom_toBottomOf="@+id/cardView_new_presentation"
+        android:layout_marginStart="@dimen/v2_space_m"
+        android:importantForAccessibility="no"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toEndOf="@+id/title_news"
         app:layout_constraintTop_toTopOf="parent" />
 
     <ImageView
         android:id="@+id/routed_image"
-        android:layout_width="20dp"
-        android:layout_height="20dp"
-        android:background="@drawable/circle"
-        android:backgroundTint="@color/color_Red_Light"
+        android:layout_width="12dp"
+        android:layout_height="12dp"
+        android:layout_marginTop="@dimen/v2_space_l"
         android:importantForAccessibility="no"
+        android:src="@drawable/circle"
         app:layout_constraintEnd_toEndOf="@+id/divider__new"
         app:layout_constraintStart_toStartOf="@+id/divider__new"
-        app:layout_constraintTop_toTopOf="@+id/cardView_new_presentation" />
+        app:layout_constraintTop_toTopOf="parent" />
 
-    <androidx.cardview.widget.CardView
+    <LinearLayout
         android:id="@+id/cardView_new_presentation"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:backgroundTint="@color/t8_surface"
-        app:cardCornerRadius="@dimen/radius_card"
-        app:cardElevation="@dimen/elevation_card"
-        app:cardMaxElevation="@dimen/elevation_card"
+        android:layout_marginStart="@dimen/v2_space_m"
+        android:layout_marginTop="@dimen/v2_space_xs"
+        android:layout_marginBottom="@dimen/v2_space_xs"
+        android:orientation="vertical"
+        android:padding="@dimen/v2_space_m"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/divider__new"
         app:layout_constraintTop_toTopOf="parent">
 
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/contraintLayoutNewT8"
+        <TextView
+            android:id="@+id/info_date"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="60dp"
-            android:padding="8dp">
+            android:textAppearance="@style/TextAppearance.T8.V2.Small"
+            tools:text="Version maintenue, du 30 novembre" />
 
-            <TextView
-                android:id="@+id/info_date"
-                style="@style/info_message_chat"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:textAlignment="textEnd"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                tools:text="TextView" />
-
-            <TextView
-                android:id="@+id/descriptif_court_new"
-                style="@style/div_message_chat"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/info_date"
-                tools:text="TextView" />
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
-
-    </androidx.cardview.widget.CardView>
-
-    <View
-        android:id="@+id/divider6"
-        android:layout_width="0dp"
-        android:layout_height="1dp"
-        android:layout_marginTop="8dp"
-        android:background="?android:attr/listDivider"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/divider__new"
-        app:layout_constraintTop_toBottomOf="@+id/cardView_new_presentation" />
-
-    <androidx.cardview.widget.CardView
-        android:id="@+id/cardView_new_detail"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:backgroundTint="@color/t8_surface"
-        app:cardCornerRadius="@dimen/radius_card"
-        app:cardElevation="@dimen/elevation_card"
-        app:cardMaxElevation="@dimen/elevation_card"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/divider6">
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/list_release"
+        <TextView
+            android:id="@+id/descriptif_court_new"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="8dp" />
+            android:layout_marginTop="@dimen/v2_space_xs"
+            android:textAppearance="@style/TextAppearance.T8.V2.Body"
+            tools:text="Ce qui change" />
 
-    </androidx.cardview.widget.CardView>
+        <LinearLayout
+            android:id="@+id/cardView_new_detail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/v2_space_s"
+            android:orientation="vertical"
+            android:padding="@dimen/v2_space_xs"
+            android:visibility="gone">
 
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/list_release"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false" />
+        </LinearLayout>
+    </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

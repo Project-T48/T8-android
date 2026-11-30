@@ -55,7 +55,8 @@
         </activity>
         <activity
             android:name=".activity.activitySecond"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".fragment.fragmentScreenFirstConnection"
             android:exported="false" />

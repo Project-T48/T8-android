@@ -72,4 +72,30 @@ public final class SystemBars {
         });
         ViewCompat.requestApplyInsets(root);
     }
+
+    /**
+     * Comme {@link #padContent(View, View)}, et {@code hiddenWithKeyboard} (la barre des onglets de l'écran principal)
+     * se cache tant que le clavier est ouvert : elle ne prend pas sa place au-dessus du clavier. Le masquage vaut sur
+     * toutes les versions ; l'écart, seulement là où le bord à bord est imposé.
+     */
+    public static void padContent(@NonNull View root, @NonNull View content, @NonNull View hiddenWithKeyboard) {
+        final boolean enforced = enforced();
+        final int left = content.getPaddingLeft();
+        final int top = content.getPaddingTop();
+        final int right = content.getPaddingRight();
+        final int bottom = content.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, windowInsets) -> {
+            final boolean keyboard = windowInsets.isVisible(WindowInsetsCompat.Type.ime());
+            hiddenWithKeyboard.setVisibility(keyboard ? View.GONE : View.VISIBLE);
+            if (enforced) {
+                final Insets pad = SystemBarRules.contentPadding(
+                        windowInsets.getInsets(WindowInsetsCompat.Type.systemBars()),
+                        windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout()),
+                        windowInsets.getInsets(WindowInsetsCompat.Type.ime()));
+                content.setPadding(left + pad.left, top + pad.top, right + pad.right, bottom + pad.bottom);
+            }
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(root);
+    }
 }

@@ -1,47 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One alert of a page of the Alerts section: what happened, its detail, when it came. -->
+<!-- One alert of a page of the Alerts section (or one error of T8): what happened, its detail, when it came. A glass
+     card (laid by AlertsFragment), « Nouveau » in a micro-card of the ambiance. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
+    android:layout_marginTop="@dimen/v2_space_xs"
+    android:layout_marginBottom="@dimen/v2_space_xs"
     android:orientation="vertical"
-    android:paddingTop="8dp"
-    android:paddingBottom="8dp">
+    android:padding="@dimen/v2_space_m">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <TextView
             android:id="@+id/alert_title"
-            style="@style/Menu_label"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.T8.V2.Action" />
 
         <TextView
             android:id="@+id/alert_new"
-            style="@style/label_new_compte"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="@dimen/v2_space_s"
+            android:paddingStart="@dimen/v2_space_s"
+            android:paddingTop="2dp"
+            android:paddingEnd="@dimen/v2_space_s"
+            android:paddingBottom="2dp"
             android:text="@string/alerts_new"
-            android:textColor="@color/t8_tab_accent"
+            android:textAppearance="@style/TextAppearance.T8.V2.Small"
+            android:textColor="@color/v2_text"
             android:visibility="gone" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/alert_detail"
-        style="@style/label_new_compte"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/v2_space_xs"
+        android:textAppearance="@style/TextAppearance.T8.V2.Body" />
 
     <TextView
         android:id="@+id/alert_received"
-        style="@style/label_new_compte"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:alpha="0.7" />
+        android:layout_marginTop="@dimen/v2_space_xs"
+        android:textAppearance="@style/TextAppearance.T8.V2.Small" />
 </LinearLayout>

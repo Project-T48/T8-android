@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Le bouton du bandeau d'information : blanc, et de la couleur du menu tant qu'une carte attend d'être
-     lue (le bouton est alors « activé », voir InfoBannerController). -->
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:color="@color/t8_menu_background" android:state_activated="true" />
-    <item android:color="@color/color_White" />
-</selector>

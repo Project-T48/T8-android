@@ -31,10 +31,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.camera.view.PreviewView;
-import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -979,60 +976,6 @@ public class fonctionModificationInterface implements CameraCapture.Result {
         dimension[0] = (int) largeur;
         dimension[1] = (int) hauteur;
         return dimension;
-    }
-
-    /**
-     * Sets toolbar.
-     *
-     * @param Logo            the logo
-     * @param LogoListener    the logo listener
-     * @param backgroudColor  the backgroud color
-     * @param Title           the title
-     * @param subTitle        the sub title
-     * @param logoEnabled     the logo enabled
-     * @param listenerEnable  the listener enable
-     * @param onClickListener the on click listener
-     * @return the toolbar
-     */
-    @Nullable
-    public Toolbar setupToolbar(int Logo, int LogoListener, int backgroudColor, String Title, @Nullable String subTitle, boolean logoEnabled, boolean listenerEnable, View.OnClickListener onClickListener) {
-        AppCompatActivity activity = (AppCompatActivity) context;
-        Toolbar toolbar = null;
-        if (activity != null) {
-            toolbar = activity.findViewById(R.id.toolbar);
-            activity.setSupportActionBar(toolbar);
-            toolbar.setBackgroundTintList(ColorStateList.valueOf(backgroudColor));
-            Toolbar finalToolbar = toolbar;
-
-            ActionBar actionBar = activity.getSupportActionBar();
-            assert actionBar != null;
-            actionBar.setDisplayShowHomeEnabled(true);
-            actionBar.setDisplayShowTitleEnabled(true);
-            actionBar.setDisplayHomeAsUpEnabled(true);
-            actionBar.setTitle(Title);
-            if (subTitle != null) {
-                actionBar.setSubtitle(subTitle);
-            }
-            if (logoEnabled) {
-                actionBar.setLogo(Logo);
-                actionBar.setDisplayUseLogoEnabled(true);
-            }
-            if (listenerEnable) {
-                finalToolbar.setNavigationOnClickListener(onClickListener);
-                if (LogoListener != 0) {
-                    finalToolbar.setNavigationIcon(LogoListener);
-                }
-            }
-            playCircleAnimation(toolbar, toolbar.getBackground(), null, true,
-                    true, new interfaceCircleAnimFinish() {
-                        @Override
-                        public void animateFinish() {
-
-                        }
-                    });
-
-        }
-        return toolbar;
     }
 
     /**

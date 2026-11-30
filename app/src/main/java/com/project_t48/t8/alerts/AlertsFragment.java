@@ -1,5 +1,7 @@
 package com.project_t48.t8.alerts;
 
+import android.content.res.ColorStateList;
+import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -23,6 +25,11 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
+import com.project_t48.t8.design.ActionButton;
+import com.project_t48.t8.design.Ambiance;
+import com.project_t48.t8.design.Look;
+import com.project_t48.t8.design.PillTabs;
+import com.project_t48.t8.design.StateBanner;
 import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.enumClass.enumSetting;
@@ -53,6 +60,10 @@ import com.projectt48.T7.herald.HeraldCatalogue;
  * the global setting « Recevoir les alertes faibles » stays above it; switched back on, the page takes back what HiF
  * kept meanwhile) and can be emptied. Opening a page marks its alerts read; those that were new keep their « Nouveau »
  * while the page stays open. Touching an event alert opens the event.
+ *
+ * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 3): the errors of T8 come first, on a page « Erreurs » of their own
+ * ({@link AppErrors}; owner, 2026-11-30: « réunir avec alert »); the tabs are pills, each alert a glass card, and the
+ * state banner says when there is nothing.
  */
 public class AlertsFragment extends Fragment implements HeraldInbox.Listener {
 
@@ -65,15 +76,29 @@ public class AlertsFragment extends Fragment implements HeraldInbox.Listener {
     @Nullable
     private enumAlertType selected;
     private boolean buildingTabs;
+    /** The errors of T8, and whether their page is the one shown. */
+    private final AppErrors errors = AppErrors.get();
+    private final Runnable errorsChanged = () -> {
+        if (isAdded()) render();
+    };
+    private boolean errorsSelected;
+    /** Whether the tabs built hold the page of the errors (first). */
+    private boolean errorsTab;
+    /** The errors that were not seen when their page opened. */
+    private final Set<Long> newErrorsOnOpen = new HashSet<>();
+    /** The tag of the tab of the errors. */
+    private static final String ERRORS = "errors";
 
     private TabLayout tabs;
     private SwitchCompat receive;
     private TextView receiveNote;
-    private TextView empty;
+    private StateBanner empty;
     private TextView kept;
     private Button clear;
     private RecyclerView list;
     private adapter adapter;
+    private errorsAdapter errorsAdapter;
+    private Look look;
     private StringSource texts;
 
     @Nullable
@@ -82,6 +107,7 @@ public class AlertsFragment extends Fragment implements HeraldInbox.Listener {
                              @Nullable Bundle savedInstanceState) {
         final View view = inflater.inflate(R.layout.fragment_alerts, container, false);
         texts = StringSource.of(requireContext());
+        look = Look.of(requireContext());
         tabs = view.findViewById(R.id.alerts_tabs);
         receive = view.findViewById(R.id.alerts_receive);
         receiveNote = view.findViewById(R.id.alerts_receive_note);
@@ -91,13 +117,22 @@ public class AlertsFragment extends Fragment implements HeraldInbox.Listener {
         list = view.findViewById(R.id.alerts_list);
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new adapter();
+        errorsAdapter = new errorsAdapter();
         list.setAdapter(adapter);
+        PillTabs.dress(tabs);
+        ActionButton.dress(clear, WaveWindow.Kind.DESTRUCTIVE);
         tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
                 if (buildingTabs) return;
-                selected = (enumAlertType) tab.getTag();
+                if (tab.getTag() instanceof enumAlertType type) {
+                    selected = type;
+                    errorsSelected = false;
+                } else {
+                    errorsSelected = true;
+                }
                 newOnOpen.clear();
+                newErrorsOnOpen.clear();
                 render();
             }
 
@@ -117,6 +152,7 @@ public class AlertsFragment extends Fragment implements HeraldInbox.Listener {
     public void onStart() {
         super.onStart();
         inbox.addListener(this);
+        errors.addListener(errorsChanged);
         // the file may hold what the stream filed while the screen was away
         inbox.refresh();
         render();
@@ -125,6 +161,7 @@ public class AlertsFragment extends Fragment implements HeraldInbox.Listener {
     @Override
     public void onStop() {
         inbox.removeListener(this);
+        errors.removeListener(errorsChanged);
         super.onStop();
     }
 
@@ -135,31 +172,53 @@ public class AlertsFragment extends Fragment implements HeraldInbox.Listener {
 
     private void render() {
         final List<enumAlertType> present = inbox.pages();
+        final List<AppErrors.Entry> errorList = errors.all();
+        final boolean hasErrors = !errorList.isEmpty();
         kept.setText(getResources().getQuantityString(R.plurals.alerts_kept, inbox.keepDays(), inbox.keepDays()));
-        final boolean none = present.isEmpty();
-        empty.setVisibility(none ? View.VISIBLE : View.GONE);
+        final boolean none = present.isEmpty() && !hasErrors;
+        if (none) empty.show(StateBanner.Kind.EMPTY, getString(R.string.alerts_empty));
+        else empty.hide();
         tabs.setVisibility(none ? View.GONE : View.VISIBLE);
         list.setVisibility(none ? View.GONE : View.VISIBLE);
         clear.setVisibility(none ? View.GONE : View.VISIBLE);
         if (none) {
-            pages.clear();
+            buildTabs(List.of(), false);
             selected = null;
+            errorsSelected = false;
             receive.setVisibility(View.GONE);
             receiveNote.setVisibility(View.GONE);
             adapter.submitList(List.of());
             return;
         }
-        if (selected == null || !present.contains(selected)) {
-            selected = present.get(0);
+        if (errorsSelected && !hasErrors) errorsSelected = false;
+        if (!errorsSelected && (selected == null || !present.contains(selected))) {
+            // the first page: the errors when there are some
+            if (hasErrors || present.isEmpty()) {
+                errorsSelected = true;
+                selected = present.isEmpty() ? null : present.get(0);
+            } else {
+                selected = present.get(0);
+            }
             newOnOpen.clear();
+            newErrorsOnOpen.clear();
         }
-        // a new kind of alert gets its page: the tabs are built again, the page shown stays
-        if (!present.equals(pages)) buildTabs(present);
+        // a new kind of alert (or the first error) gets its page: the tabs are built again, the page shown stays
+        if (!present.equals(pages) || hasErrors != errorsTab) buildTabs(present, hasErrors);
+        final int offset = errorsTab ? 1 : 0;
         for (int i = 0; i < tabs.getTabCount(); i++) {
             final TabLayout.Tab tab = tabs.getTabAt(i);
-            if (tab != null) tab.setText(AlertText.tab(texts, pages.get(i), inbox.unread(pages.get(i))));
+            if (tab == null) continue;
+            if (errorsTab && i == 0) tab.setText(errorsTabText(errors.unread()));
+            else tab.setText(AlertText.tab(texts, pages.get(i - offset), inbox.unread(pages.get(i - offset))));
         }
+        if (errorsSelected) {
+            renderErrors(errorList);
+            return;
+        }
+        if (list.getAdapter() != adapter) list.setAdapter(adapter);
+        clear.setVisibility(View.VISIBLE);
         final enumAlertType type = selected;
+        if (type == null) return;
         final List<HeraldAlert> alerts = inbox.alerts(type);
         boolean unread = false;
         for (HeraldAlert alert : alerts) {
@@ -174,19 +233,50 @@ public class AlertsFragment extends Fragment implements HeraldInbox.Listener {
         if (unread) inbox.markRead(type.name());
     }
 
-    private void buildTabs(@NonNull List<enumAlertType> present) {
+    private void buildTabs(@NonNull List<enumAlertType> present, boolean withErrors) {
         buildingTabs = true;
         try {
             tabs.removeAllTabs();
             pages.clear();
             pages.addAll(present);
+            errorsTab = withErrors;
+            if (withErrors) {
+                tabs.addTab(tabs.newTab().setTag(ERRORS).setText(R.string.alerts_errors_page), errorsSelected);
+            }
             for (enumAlertType type : present) {
                 final TabLayout.Tab tab = tabs.newTab().setTag(type).setText(AlertText.page(texts, type));
-                tabs.addTab(tab, type == selected);
+                tabs.addTab(tab, !errorsSelected && type == selected);
             }
         } finally {
             buildingTabs = false;
         }
+    }
+
+    /** The name of the page of the errors, with what was not seen. */
+    @NonNull
+    private String errorsTabText(int unread) {
+        final String name = getString(R.string.alerts_errors_page);
+        return unread > 0 ? getString(R.string.alerts_page_unread, name, unread) : name;
+    }
+
+    /** The page of the errors: newest first, kept until T8 closes, read once shown. */
+    private void renderErrors(@NonNull List<AppErrors.Entry> errorList) {
+        if (list.getAdapter() != errorsAdapter) list.setAdapter(errorsAdapter);
+        boolean unread = false;
+        for (AppErrors.Entry entry : errorList) {
+            if (!entry.read()) {
+                newErrorsOnOpen.add(entry.id());
+                unread = true;
+            }
+        }
+        errorsAdapter.submitList(errorList);
+        receive.setOnCheckedChangeListener(null);
+        receive.setVisibility(View.GONE);
+        receiveNote.setVisibility(View.GONE);
+        kept.setText(R.string.alerts_errors_kept);
+        clear.setVisibility(View.VISIBLE);
+        // seen now: the list calls back with nothing left unread
+        if (unread) errors.markRead();
     }
 
     /** The switch of a weak kind; a strong kind always comes and says so. */
@@ -218,6 +308,17 @@ public class AlertsFragment extends Fragment implements HeraldInbox.Listener {
     }
 
     private void askClear() {
+        if (errorsSelected) {
+            final WaveWindow window = WaveWindow.create(requireContext()).title(R.string.alerts_errors_page)
+                    .message(R.string.alerts_errors_clear_confirm);
+            window.action(R.string.alerts_clear_yes, WaveWindow.Kind.DESTRUCTIVE, dialog -> {
+                dialog.dismiss();
+                errors.clear();
+            });
+            window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+            window.show("alertes : vider les erreurs");
+            return;
+        }
         final enumAlertType type = selected;
         if (type == null) return;
         final WaveWindow window = WaveWindow.create(requireContext()).title(AlertText.page(texts, type))
@@ -345,12 +446,60 @@ public class AlertsFragment extends Fragment implements HeraldInbox.Listener {
             holder.detail.setVisibility(line.detail().isEmpty() ? View.GONE : View.VISIBLE);
             holder.received.setText(AlertText.received(texts, alert));
             holder.fresh.setVisibility(newOnOpen.contains(alert.id()) ? View.VISIBLE : View.GONE);
+            dress(holder);
             // an event alert opens its event, on its server; another alert of an instance opens that instance
             final boolean event = AlertText.event(alert) != null;
             final boolean opens = server != null || event;
             holder.itemView.setClickable(opens);
             holder.itemView.setOnClickListener(!opens ? null : event ? v -> open(alert)
                     : v -> startActivity(com.project_t48.t8.instances.activityInstanceContent.intent(requireContext(), server)));
+        }
+    }
+
+    /** A glass card, « Nouveau » in a micro-card of the ambiance (part 3 of the v2 interface). */
+    private void dress(@NonNull holder holder) {
+        holder.itemView.setBackground(new RippleDrawable(
+                ColorStateList.valueOf(Ambiance.withAlpha(look.ambiance().accent(), 0x40)), look.card(false), null));
+        holder.fresh.setBackground(look.action(WaveWindow.Kind.MAIN));
+    }
+
+    private static final DiffUtil.ItemCallback<AppErrors.Entry> SAME_ERROR = new DiffUtil.ItemCallback<>() {
+        @Override
+        public boolean areItemsTheSame(@NonNull AppErrors.Entry a, @NonNull AppErrors.Entry b) {
+            return a.id() == b.id();
+        }
+
+        @Override
+        public boolean areContentsTheSame(@NonNull AppErrors.Entry a, @NonNull AppErrors.Entry b) {
+            return a.equals(b);
+        }
+    };
+
+    /** The errors of T8: what, its text, when it was last told (and how many times). */
+    private final class errorsAdapter extends ListAdapter<AppErrors.Entry, holder> {
+
+        errorsAdapter() {
+            super(SAME_ERROR);
+        }
+
+        @NonNull
+        @Override
+        public holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            return new holder(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_alert, parent, false));
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull holder holder, int position) {
+            final AppErrors.Entry entry = getItem(position);
+            holder.title.setText(entry.times() > 1
+                    ? getString(R.string.alerts_errors_times, entry.title(), entry.times()) : entry.title());
+            holder.detail.setText(entry.message());
+            holder.detail.setVisibility(entry.message().isEmpty() ? View.GONE : View.VISIBLE);
+            holder.received.setText(getString(R.string.alerts_received_at, AlertText.date(entry.at())));
+            holder.fresh.setVisibility(newErrorsOnOpen.contains(entry.id()) ? View.VISIBLE : View.GONE);
+            holder.itemView.setClickable(false);
+            holder.itemView.setOnClickListener(null);
+            dress(holder);
         }
     }
 

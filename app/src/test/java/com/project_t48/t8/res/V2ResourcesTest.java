@@ -169,15 +169,7 @@ public class V2ResourcesTest {
         final List<String> layouts = new ArrayList<>(ENTRY.keySet());
         layouts.addAll(List.of("layout/fragment_splash_screen.xml", "layout/fragment_connection.xml",
                 "layout/fragment_new_compte.xml"));
-        for (String layout : layouts) {
-            final String text = read(layout);
-            assertFalse(layout + " : couleur v1", text.contains("@color/color_") || text.contains("@color/splash_text")
-                    || text.contains("@color/t8_"));
-            assertFalse(layout + " : fond v1", text.contains("@drawable/bg_"));
-            assertFalse(layout + " : style de texte v1", text.contains("@style/Main_label")
-                    || text.contains("@style/other_label") || text.contains("@style/div_message_chat")
-                    || text.contains("@style/Widget.T8.Panel") || text.contains("ThemeOverlay.T8.Button"));
-        }
+        for (String layout : layouts) assertNoV1(layout);
         for (Map.Entry<String, String> screen : ENTRY.entrySet()) {
             final String java = javaText(screen.getValue());
             assertTrue(screen.getValue(), java.contains("Backdrop.install(this, true)"));
@@ -197,6 +189,43 @@ public class V2ResourcesTest {
         assertTrue(signup.contains("identifiant_edit, password_edit, verification_edit, nom_edit, date_edit,\n"
                 + "                signature}"));
         assertTrue(signup.contains("EdgeField.dress(field)"));
+    }
+
+    /** No colour, background, shadow or text style of v1 left in {@code layout}. */
+    private static void assertNoV1(String layout) throws IOException {
+        final String text = read(layout);
+        assertFalse(layout + " : couleur v1", text.contains("@color/color_") || text.contains("@color/splash_text")
+                || text.contains("@color/t8_"));
+        assertFalse(layout + " : fond v1", text.contains("@drawable/bg_") || text.contains("@drawable/shadow_type"));
+        assertFalse(layout + " : style de texte v1", text.contains("@style/Main_label")
+                || text.contains("@style/other_label") || text.contains("@style/div_message_chat")
+                || text.contains("@style/Menu_label") || text.contains("@style/label_new_compte")
+                || text.contains("@style/Widget.T8.Panel") || text.contains("ThemeOverlay.T8.Button"));
+        assertFalse(layout + " : carte v1", text.contains("androidx.cardview.widget.CardView"));
+    }
+
+    /**
+     * The main screen of part 3 (owner, 2026-11-30): four tabs at the bottom instead of the drawer, the state pill at
+     * the top, over the page of the web with its bubbles still; the Fil and the Alerts in glass, nothing of v1 left.
+     */
+    @Test
+    public void lEcranPrincipalAQuatreOngletsSurLaPageDuWeb() throws Exception {
+        for (String layout : List.of("layout/activity_second_panel.xml", "layout/item_main_tab.xml",
+                "layout/fragment_me.xml", "layout/item_me_entry.xml", "layout/fragment_timeline.xml",
+                "layout/page_news.xml", "layout/item_news_t8.xml", "layout/item_extra_new.xml",
+                "layout/fragment_alerts.xml", "layout/item_alert.xml")) {
+            assertNoV1(layout);
+        }
+        final String host = read("layout/activity_second_panel.xml");
+        assertFalse("plus de tiroir", host.contains("DrawerLayout") || host.contains("NavigationView"));
+        assertEquals("quatre onglets", 4, countOf(host, "layout=\"@layout/item_main_tab\""));
+        assertTrue("la pastille d'état", host.contains("android:id=\"@+id/main_state\""));
+        assertFalse(Files.exists(res().resolve("menu/drawer_menu.xml")));
+        assertFalse(Files.exists(res().resolve("layout/header_menu.xml")));
+        final String java = javaText("activity/activitySecond.java");
+        assertTrue("les bulles immobiles hors de l'entrée", java.contains("Backdrop.install(this, false)"));
+        assertTrue(java.contains("SystemBars.padContent(root, root, findViewById(R.id.main_tabs))"));
+        assertFalse("les erreurs vont aux alertes", java.contains("InfoBannerController"));
     }
 
     /** The tokens of T8 are those of the T9 design system of the web (vaadinUi tokens.css), where they read. */

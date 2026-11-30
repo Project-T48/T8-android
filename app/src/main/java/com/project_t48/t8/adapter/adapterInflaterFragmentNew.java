@@ -1,6 +1,7 @@
 package com.project_t48.t8.adapter;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -11,12 +12,14 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.cardview.widget.CardView;
+import androidx.core.widget.ImageViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.design.Look;
+import com.project_t48.t8.design.StateBanner;
 import com.projectt48.T6.enums.enumRefModuleVersion;
 import com.project_t48.t8.fonction.fonctionDate;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
@@ -99,7 +102,8 @@ public class adapterInflaterFragmentNew extends Fragment {
      */
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
 
-        final View view = inflater.inflate(R.layout.inflater_purchase_circle, container, false);
+        // its own layout: the one of the purchases it borrowed stays with the profile (part 6)
+        final View view = inflater.inflate(R.layout.page_news, container, false);
         rootView = view;
         // l'animation d'ouverture a besoin d'une vue attachée : l'affichage part après la création, sur le
         // fil d'interface, et seulement si cette vue est toujours celle du fragment
@@ -141,20 +145,19 @@ public class adapterInflaterFragmentNew extends Fragment {
     private void shownNew(@NonNull ArrayList<modelNew> news) {
         final View root = rootView;
         if (root == null || getActivity() == null) return;
-        root.findViewById(R.id.name_of_purchase_label).setVisibility(View.GONE);
-        TextView labelBienvenue = root.findViewById(R.id.label_info_purchase_Bienvenue);
-        listCircle = root.findViewById(R.id.purchaseAndItem);
+        TextView labelBienvenue = root.findViewById(R.id.news_welcome);
+        final StateBanner state = root.findViewById(R.id.news_state);
+        listCircle = root.findViewById(R.id.news_list);
 
-        // le cadre des nouveautés prend la couleur de l'utilisateur ; le layout, partagé avec l'onglet Achats
-        // du profil, le teinte en surface par défaut
-        fonctionUserPreferences.tintAccent(root.findViewById(R.id.cardView_item_service));
-
-        // le module est celui de l'onglet : la liste peut être vide, tant que rien n'a été publié pour lui
+        // le module est celui de l'onglet : la liste peut être vide, tant que rien n'a été publié pour lui ; le
+        // bandeau d'état le dit (partie 1)
         if (news.isEmpty()) {
-            labelBienvenue.setText(R.string.bienvenue_new_none);
+            labelBienvenue.setVisibility(View.GONE);
+            state.show(StateBanner.Kind.EMPTY, getString(R.string.bienvenue_new_none));
             listCircle.setVisibility(View.GONE);
             return;
         }
+        state.hide();
         if (selected == enumRefModuleVersion.T8android) {
             labelBienvenue.setText(R.string.bienvenue_new_t8);
         } else {
@@ -166,7 +169,8 @@ public class adapterInflaterFragmentNew extends Fragment {
         listCircle.setAdapter(internalNew);
 
         final RecyclerView list = listCircle;
-        new fonctionModificationInterface(getContext(), getActivity()).playCircleAnimation(list, list.getBackground(), null, false,
+        new fonctionModificationInterface(getContext(), getActivity()).playCircleAnimation(list,
+                new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT), null, false,
                 true, new interfaceCircleAnimFinish() {
                     @Override
                     public void animateFinish() {
@@ -204,7 +208,11 @@ public class adapterInflaterFragmentNew extends Fragment {
         public adapterInternalNew(Context context, ArrayList<modelNew> chatMessages) {
             this.context = context;
             this.chatMessages = chatMessages;
+            this.look = Look.of(context);
         }
+
+        /** The glass of the cards, the ambiance of the time line. */
+        private final Look look;
 
         /**
          * Gets item.
@@ -255,6 +263,12 @@ public class adapterInflaterFragmentNew extends Fragment {
                     item.getIdNew(), new fonctionDate(context).convertMilisecond(item.getDate(), false)));
             holder.descriptif_courts.setText(item.getDescGlobalNew());
             holder.layoutExpense.setVisibility(expanded.contains(position) ? View.VISIBLE : View.GONE);
+            // a glass card on a time line of the ambiance (part 3 of the v2 interface); the details in a micro-card
+            holder.card.setBackground(look.card(false));
+            holder.layoutExpense.setBackground(look.micro(false));
+            holder.itemLine.setBackgroundColor(look.ambiance().hairline());
+            ImageViewCompat.setImageTintList(holder.routed_image,
+                    ColorStateList.valueOf(look.ambiance().accent()));
             holder.listRelease.setAdapter(new adapterExtraNew(context, item.getListExtraNew()));
             holder.itemView.setOnClickListener(view -> {
                 // la position se lit au clic : la liste a pu changer depuis la liaison
@@ -294,7 +308,9 @@ public class adapterInflaterFragmentNew extends Fragment {
             /**
              * The Layout expense.
              */
-            CardView layoutExpense;
+            View layoutExpense;
+            /** The glass card of the news. */
+            View card;
             RecyclerView listRelease;
 
             /**
@@ -310,6 +326,7 @@ public class adapterInflaterFragmentNew extends Fragment {
                 routed_image = itemView.findViewById(R.id.routed_image);
                 descriptif_courts = itemView.findViewById(R.id.descriptif_court_new);
                 layoutExpense = itemView.findViewById(R.id.cardView_new_detail);
+                card = itemView.findViewById(R.id.cardView_new_presentation);
                 listRelease = itemView.findViewById(R.id.list_release);
                 listRelease.setLayoutManager(new LinearLayoutManager(context));
             }

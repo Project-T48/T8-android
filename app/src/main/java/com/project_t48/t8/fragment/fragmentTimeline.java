@@ -14,6 +14,7 @@ import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterNew;
+import com.project_t48.t8.design.PillTabs;
 
 /**
  * The type Fragment timeline.
@@ -24,7 +25,6 @@ public class fragmentTimeline extends Fragment {
      * Le nom et l'icône des onglets, dans l'ordre des pages.
      */
     private static final int[] TAB_NAMES = {R.string.news_tab_t8, R.string.news_tab_server};
-    private static final int[] TAB_ICONS = {R.drawable.t8, R.drawable.t48};
 
     /**
      * The Root view.
@@ -65,11 +65,12 @@ public class fragmentTimeline extends Fragment {
      */
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         rootView = null;
-        rootView = inflater.inflate(R.layout.resume_user_connected, container, false);
-        rootView.findViewById(R.id.imageView_user).setVisibility(View.GONE);
-        rootView.findViewById(R.id.layoutUserImageResume).setVisibility(View.GONE);
-        tabLayout = rootView.findViewById(R.id.tabLayout);
-        viewPager = rootView.findViewById(R.id.pager_user);
+        // its own layout (part 3 of the v2 interface): the profile's stays with the profile (part 6); the two tabs as
+        // pills, without the logos the pills would tint flat
+        rootView = inflater.inflate(R.layout.fragment_timeline, container, false);
+        tabLayout = rootView.findViewById(R.id.news_tabs);
+        viewPager = rootView.findViewById(R.id.news_pager);
+        PillTabs.dress(tabLayout);
         return rootView;
     }
 
@@ -84,7 +85,6 @@ public class fragmentTimeline extends Fragment {
         viewPager.setAdapter(new adapterNew(getChildFragmentManager(), getViewLifecycleOwner().getLifecycle()));
         tabMediator = new TabLayoutMediator(tabLayout, viewPager, (tab, position) -> {
             tab.setText(TAB_NAMES[position]);
-            tab.setIcon(TAB_ICONS[position]);
         });
         tabMediator.attach();
     }

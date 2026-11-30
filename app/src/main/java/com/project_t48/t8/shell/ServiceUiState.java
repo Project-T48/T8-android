@@ -1,11 +1,13 @@
 package com.project_t48.t8.shell;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.projectt48.T6.enums.enumWs;
 
 /**
- * Ce que le bouton d'état du service global, dans l'en-tête du tiroir, annonce et propose.
+ * Ce que la pastille d'état du service global, dans la barre du haut, annonce et propose (HiF
+ * INTERFACE-V2-PARTIES.md, partie 3 ; avant, un bouton dans l'en-tête du tiroir).
  *
  * <h2>Pourquoi</h2>
  * {@code checkServiceGlobal} mêlait quatre branches (« connecté », « fin normale », « échec », « on ne
@@ -13,39 +15,42 @@ import com.projectt48.T6.enums.enumWs;
  * par position dans un tableau de ressources, et fermaient le flux depuis une méthode qui ne devait
  * que mettre un bouton à jour. La décision est ici, sans vue ni service, et se teste.
  *
- * <h2>Trois états, pas quatre</h2>
- * « Fin normale » et « on ne sait pas » affichaient déjà le même texte (« arrêté ») : ils ne
- * diffèrent que par la fermeture du flux, que {@link #mustCloseStream} porte à part.
+ * <h2>G3 (tests du 2026-11-23, titulaire : à nettoyer et améliorer)</h2>
+ * L'état n'était qu'une photo du flux et du dernier motif annoncé : « dysfonctionnel » n'existait qu'au moment de
+ * l'annonce, toute relecture retombait sur « arrêté » ; rien ne disait « connexion en cours » pendant un
+ * relancement, ni la reconnexion automatique de T7. L'état se lit maintenant sur cinq faits : le flux prêt, le refus
+ * des clés, la reprise de T7, la dernière fin annoncée (gardée par {@link ServiceEnds} jusqu'à l'ouverture suivante
+ * ou un relancement), et le service du flux qui tourne.
  */
 public enum ServiceUiState {
 
-    /**
-     * Le flux est ouvert : le bouton le ferme.
-     */
+    /** Le flux est ouvert et sa clé reçue : la pastille propose de l'arrêter. */
     CONNECTED,
 
-    /**
-     * Le flux est fermé, ou pas encore ouvert : le bouton démarre le service.
-     */
-    STOPPED,
+    /** Le service du flux tourne, le flux n'est pas encore ouvert : on attend. */
+    CONNECTING,
 
-    /**
-     * Le flux a échoué : le bouton démarre le service.
-     */
-    FAILED,
+    /** T7 reprend un flux perdu (D7) : la perte n'est pas une fin, on attend. */
+    RECONNECTING,
 
     /**
      * HiF refuses the stream because the keys of the account are unavailable (the key lock, HiF beta-83): T8 reconnects
-     * by itself; the button starts the service, like a failure.
+     * by itself; the pill offers to start the service, like a failure.
      */
-    KEYS_UNAVAILABLE;
+    KEYS_UNAVAILABLE,
+
+    /** Le flux a échoué, et rien ne le reprend : la pastille propose de relancer. */
+    FAILED,
+
+    /** Le flux est fermé : la pastille propose de relancer. */
+    STOPPED;
 
     /**
-     * L'état à afficher.
+     * L'état à afficher, sans rien savoir de la reprise ni du service (l'ancienne lecture : un motif {@code null}
+     * retombe sur « arrêté »).
      *
      * @param ready vrai si le flux est ouvert et sa clé de session reçue
-     * @param exit  le motif de fin que le flux vient d'annoncer, ou {@code null} quand l'écran se
-     *              contente de relire l'état
+     * @param exit  le motif de fin que le flux vient d'annoncer, ou {@code null}
      */
     public static ServiceUiState of(boolean ready, @Nullable enumWs exit) {
         return of(ready, exit, false);
@@ -55,10 +60,39 @@ public enum ServiceUiState {
      * @param keysRefused HiF refused the stream for the keys of the account and the keys have not come back yet
      */
     public static ServiceUiState of(boolean ready, @Nullable enumWs exit, boolean keysRefused) {
-        if (ready) return CONNECTED;
-        if (keysRefused) return KEYS_UNAVAILABLE;
-        if (exit == enumWs.failureExitWs) return FAILED;
+        return of(new Facts(ready, keysRefused, false, exit, false));
+    }
+
+    /**
+     * Ce que l'état lit.
+     *
+     * @param ready          le flux est ouvert et sa clé de session reçue
+     * @param keysRefused    HiF refuse le flux pour les clés du compte
+     * @param retrying       T7 reprend un flux perdu
+     * @param lastEnd        la dernière fin annoncée depuis l'ouverture ou le relancement, ou {@code null}
+     * @param serviceRunning le service du flux tourne
+     */
+    public record Facts(boolean ready, boolean keysRefused, boolean retrying, @Nullable enumWs lastEnd,
+                        boolean serviceRunning) {
+    }
+
+    /**
+     * L'état à afficher. Un échec annoncé le reste tant que rien ne reprend le flux ; un service qui tourne sans flux
+     * ouvert est une connexion en cours.
+     */
+    @NonNull
+    public static ServiceUiState of(@NonNull Facts facts) {
+        if (facts.ready()) return CONNECTED;
+        if (facts.keysRefused()) return KEYS_UNAVAILABLE;
+        if (facts.retrying()) return RECONNECTING;
+        if (facts.lastEnd() == enumWs.failureExitWs) return FAILED;
+        if (facts.serviceRunning()) return CONNECTING;
         return STOPPED;
+    }
+
+    /** Vrai quand la pastille propose de relancer le flux ; dans les autres états, on attend ou on arrête. */
+    public boolean offersRestart() {
+        return this == KEYS_UNAVAILABLE || this == FAILED || this == STOPPED;
     }
 
     /**

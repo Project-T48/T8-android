@@ -67,22 +67,15 @@
     <string name="profile_tab_account">Resume User</string>
     <string name="profile_tab_circle">Resume circle</string>
     <string name="profile_tab_purchase">purchase circle</string>
-    <string name="news_tab_t8">new T8</string>
-    <string name="news_tab_server">new Server</string>
+    <string name="news_tab_t8">T8</string>
+    <string name="news_tab_server">Serveur</string>
     <string name="intro_skip">Passer</string>
     <string name="intro_next">Suivant</string>
     <string name="intro_finish">Terminer</string>
-    <string name="info_t8_toggle">Afficher ou masquer les informations de T8</string>
     <!-- Le bouton d'état du service global, dans l'en-tête du tiroir -->
-    <string name="service_state_connected">État du service global : fonctionnel</string>
-    <string name="service_state_failed">État du service global : dysfonctionnel</string>
-    <string name="service_state_stopped">État du service global : arrêté</string>
-    <string name="service_state_keys">État du service global : dysfonctionnel, clés du compte indisponibles (reconnexion en cours)</string>
     <!-- Dit une fois quand HiF refuse le flux faute de clés du compte (verrou des clés, HiF beta-83) -->
     <string name="account_keys_unavailable">Les clés de votre compte sont indisponibles sur ce HiF pour l\'instant : T8 se reconnecte seul.</string>
     <!-- Dits par TalkBack sur l'icône du tiroir de l'écran principal -->
-    <string name="drawer_open">Ouvrir le menu</string>
-    <string name="drawer_close">Fermer le menu</string>
     <!-- Le titre de la carte qui signale une erreur dans le bandeau d'information de l'écran principal -->
     <string name="info_error_title">One Bug Or Two</string>
     <string name="camera_photo_preview">Aperçu de la photo prise</string>
@@ -368,7 +361,6 @@
 
     <string name="info_list_update_message_group">liste des modification de ce message</string>
 
-    <string name="button_info_ignored">Ignorer l\'info</string>
 
 
     <string name="request_private_group">envoyer un demande de suivi au group</string>
@@ -1432,4 +1424,34 @@
         <item quantity="one">Le serveur garde les alertes %d jour.</item>
         <item quantity="other">Le serveur garde les alertes %d jours.</item>
     </plurals>
+    <!-- the main screen, part 3 of the v2 interface (HiF INTERFACE-V2-PARTIES.md): four tabs, the top bar -->
+    <string name="tab_groups">Groupes</string>
+    <string name="tab_news">Fil</string>
+    <string name="tab_alerts">Alertes</string>
+    <string name="tab_me">Moi</string>
+    <string name="tab_unread">%1$s, %2$d non lues</string>
+    <string name="tab_new_group">Nouveau groupe</string>
+    <string name="main_add">Nouveau</string>
+    <string name="main_back_to">%1$s, retour à %2$s</string>
+    <!-- the state pill of the global service (G3) -->
+    <string name="state_pill_description">État du service : %1$s</string>
+    <string name="state_pill_connected">Connecté</string>
+    <string name="state_pill_connecting">Connexion…</string>
+    <string name="state_pill_reconnecting">Reconnexion…</string>
+    <string name="state_pill_keys">Clés indisponibles</string>
+    <string name="state_pill_failed">Échec</string>
+    <string name="state_pill_stopped">Arrêté</string>
+    <string name="state_detail_connected">Le service est connecté au serveur : les messages et les alertes arrivent.</string>
+    <string name="state_detail_connecting">Le service démarre et ouvre sa connexion au serveur.</string>
+    <string name="state_detail_reconnecting">La connexion au serveur a été perdue : T8 la reprend tout seul.</string>
+    <string name="state_detail_keys">Le serveur refuse la connexion : les clés du compte sont indisponibles. T8 réessaie tout seul ; vous pouvez aussi relancer.</string>
+    <string name="state_detail_failed">La connexion au serveur a échoué, et rien ne la reprend.</string>
+    <string name="state_detail_stopped">Le service est arrêté : aucun message ni alerte n\'arrive.</string>
+    <string name="state_action_restart">Relancer</string>
+    <string name="state_action_stop">Arrêter</string>
+    <!-- the errors of T8, kept with the alerts (owner, 2026-11-30) -->
+    <string name="alerts_errors_page">Erreurs</string>
+    <string name="alerts_errors_kept">Les erreurs sont gardées jusqu\'à la fermeture de T8.</string>
+    <string name="alerts_errors_times">%1$s (%2$d fois)</string>
+    <string name="alerts_errors_clear_confirm">Vider les erreurs ?</string>
 </resources>

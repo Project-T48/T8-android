@@ -25,6 +25,9 @@
     <dimen name="v2_wave_height">96dp</dimen>
     <!-- the smallest touch target -->
     <dimen name="v2_touch">48dp</dimen>
+    <!-- a tile of a menu of actions (New Chat / Action of the boards): about square, its icon -->
+    <dimen name="v2_tile">88dp</dimen>
+    <dimen name="v2_tile_icon">28dp</dimen>
 
     <!-- texts -->
     <dimen name="v2_text_title">17sp</dimen>

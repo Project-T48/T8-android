@@ -22,9 +22,12 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.GridLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -33,7 +36,9 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.AppCompatButton;
 import androidx.appcompat.widget.AppCompatEditText;
 import androidx.core.graphics.Insets;
+import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.widget.TextViewCompat;
@@ -51,6 +56,9 @@ import java.util.function.Consumer;
  *
  * <p>The bottom panel ({@link #sheet}) is the same card laid at the bottom of the screen (« Options menu » of the boards):
  * a list of choices, or a short answer to type ({@link #field}). It slides up instead of zooming in.
+ *
+ * <p>A menu of actions shows them as tiles ({@link #tile}, « New Chat / Action » of the boards): squares with an icon and
+ * a label, three to a row, under the title.
  *
  * <p>Every confirmation, information and choice window of T8 is built here. The window is an {@link AlertDialog}, so
  * the screens keep showing and closing it as before ({@code activityBase.showDialog}, {@code SafeDialog},
@@ -92,6 +100,11 @@ public final class WaveWindow {
     private final LinearLayout actions;
     private final LayoutInflater inflater;
     private boolean cancelable = true;
+    /** The tiles of a menu of actions, laid under the content when the first tile comes. */
+    @Nullable
+    private GridLayout tiles;
+    /** Three tiles to a row, as on the boards. */
+    static final int TILE_COLUMNS = 3;
 
     private WaveWindow(@NonNull Context context, boolean sheet) {
         this.context = context;
@@ -293,6 +306,86 @@ public final class WaveWindow {
     @NonNull
     public Button action(@StringRes int label, @NonNull Kind kind, @Nullable Consumer<AlertDialog> onClick) {
         return action(context.getText(label), kind, onClick);
+    }
+
+    /**
+     * Adds a tile to the menu of actions: a square micro-card with an icon and a label, three to a row. The main one is
+     * bordered by the ambiance, a destructive one by the error colour (its icon and label too). Screen readers read it
+     * as a button named by its label.
+     *
+     * @param onClick what it does, given the window; {@code null} closes the window
+     * @return the tile
+     */
+    @NonNull
+    public View tile(@DrawableRes int icon, @NonNull CharSequence label, @NonNull Kind kind,
+                     @Nullable Consumer<AlertDialog> onClick) {
+        if (tiles == null) {
+            tiles = new GridLayout(dialog.getContext());
+            tiles.setColumnCount(TILE_COLUMNS);
+            tiles.setUseDefaultMargins(false);
+            final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.topMargin = context.getResources().getDimensionPixelSize(R.dimen.v2_space_s);
+            content.addView(tiles, params);
+        }
+        final int gap = context.getResources().getDimensionPixelSize(R.dimen.v2_space_xs);
+        final int inner = context.getResources().getDimensionPixelSize(R.dimen.v2_space_m);
+        final int color = kind == Kind.DESTRUCTIVE ? look.color(R.color.v2_error) : look.color(R.color.v2_text);
+
+        final LinearLayout tile = new LinearLayout(dialog.getContext());
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER);
+        tile.setPadding(inner, inner, inner, inner);
+        tile.setMinimumHeight(context.getResources().getDimensionPixelSize(R.dimen.v2_tile));
+        tile.setBackground(new RippleDrawable(
+                ColorStateList.valueOf(Ambiance.withAlpha(look.ambiance().accent(), 0x40)), look.action(kind), null));
+        tile.setFocusable(true);
+        tile.setClickable(true);
+        tile.setContentDescription(label);
+        ViewCompat.setAccessibilityDelegate(tile, new AccessibilityDelegateCompat() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(@NonNull View host, @NonNull AccessibilityNodeInfoCompat info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+            }
+        });
+
+        final ImageView image = new ImageView(dialog.getContext());
+        image.setImageResource(icon);
+        image.setImageTintList(ColorStateList.valueOf(color));
+        image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        final int side = context.getResources().getDimensionPixelSize(R.dimen.v2_tile_icon);
+        tile.addView(image, new LinearLayout.LayoutParams(side, side));
+
+        final TextView text = new TextView(dialog.getContext());
+        TextViewCompat.setTextAppearance(text, R.style.TextAppearance_T8_V2_Small);
+        text.setTextColor(color);
+        text.setGravity(Gravity.CENTER);
+        text.setMaxLines(3);
+        text.setText(label);
+        text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        final LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        textParams.topMargin = context.getResources().getDimensionPixelSize(R.dimen.v2_space_s);
+        tile.addView(text, textParams);
+
+        tile.setOnClickListener(v -> {
+            if (onClick != null) onClick.accept(dialog);
+            else dialog.cancel();
+        });
+        // equal columns: each tile takes a third of the row, whatever its label
+        final GridLayout.LayoutParams params = new GridLayout.LayoutParams(
+                GridLayout.spec(GridLayout.UNDEFINED, GridLayout.FILL), GridLayout.spec(GridLayout.UNDEFINED, 1f));
+        params.width = 0;
+        params.setMargins(gap, gap, gap, gap);
+        tiles.addView(tile, params);
+        return tile;
+    }
+
+    @NonNull
+    public View tile(@DrawableRes int icon, @StringRes int label, @NonNull Kind kind,
+                     @Nullable Consumer<AlertDialog> onClick) {
+        return tile(icon, context.getText(label), kind, onClick);
     }
 
     /**

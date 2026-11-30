@@ -238,39 +238,43 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             return;
         }
         final String idGroup = group.getIdGroup();
-        final java.util.List<CharSequence> labels = new ArrayList<>();
+        final java.util.List<Integer> labels = new ArrayList<>();
+        final java.util.List<Integer> icons = new ArrayList<>();
         final java.util.List<Runnable> actions = new ArrayList<>();
         if (GroupContentRules.allows(group, enumGroupContent.survey)) {
-            labels.add(ctx.getString(R.string.survey_new));
+            labels.add(R.string.survey_new);
+            icons.add(R.drawable.poll);
             // from the bubble the screen would open underneath it: the bubble folds first (G9)
             actions.add(() -> BubbleLaunch.open(ctx, com.project_t48.t8.survey.activitySurveyCreate.intent(ctx, idGroup),
                     "création d'un sondage"));
         }
         if (GroupContentRules.allows(group, enumGroupContent.event)) {
-            labels.add(ctx.getString(R.string.event_new));
+            labels.add(R.string.event_new);
+            icons.add(R.drawable.event);
             actions.add(() -> BubbleLaunch.open(ctx, com.project_t48.t8.event.activityEventCreate.intent(ctx, idGroup),
                     "création d'un événement"));
         }
         if (offersLocation(ctx, group)) {
-            labels.add(ctx.getString(R.string.location_send_title));
+            labels.add(R.string.location_send_title);
+            icons.add(R.drawable.location_on);
             actions.add(this::askLocation);
         }
         if (labels.isEmpty()) {
             showError(R.string.complex_content_none, Snackbar.LENGTH_LONG);
             return;
         }
-        // a bottom panel of choices (part 1 of HiF INTERFACE-V2-PARTIES.md); from the bubble it is an overlay window, or
-        // Android kills T8 (defect D20)
-        final WaveWindow sheet = WaveWindow.sheet(ctx).title(R.string.complex_content_title);
+        // a menu of actions as tiles (« New Chat / Action » of the boards, part 1 of HiF INTERFACE-V2-PARTIES.md); from
+        // the bubble it is an overlay window, or Android kills T8 (defect D20)
+        final WaveWindow menu = WaveWindow.create(ctx).title(R.string.complex_content_title);
         for (int i = 0; i < labels.size(); i++) {
             final Runnable action = actions.get(i);
-            sheet.action(labels.get(i), WaveWindow.Kind.NEUTRAL, shown -> {
+            menu.tile(icons.get(i), labels.get(i), WaveWindow.Kind.NEUTRAL, shown -> {
                 shown.dismiss();
                 action.run();
             });
         }
-        sheet.action(R.string.complex_content_close, WaveWindow.Kind.NEUTRAL, null);
-        sheet.show("contenu complexe : choix");
+        menu.action(R.string.complex_content_close, WaveWindow.Kind.NEUTRAL, null);
+        menu.show("contenu complexe : choix");
     }
 
     /** The purchase « contenus complexes » is missing: its price, and the purchases tab of the profile. */

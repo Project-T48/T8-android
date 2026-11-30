@@ -202,6 +202,21 @@ public class V2ResourcesTest {
         assertTrue("listes de choix hors du panneau du bas (WaveWindow.sheet) : " + found, found.isEmpty());
     }
 
+    /** A tile of a menu of actions is a touch target at least, and its icons exist. */
+    @Test
+    public void lesTuilesSontDesCiblesEtLeursIconesExistent() throws Exception {
+        final String dimens = read("values/dimens_v2.xml");
+        final java.util.regex.Matcher tile = java.util.regex.Pattern
+                .compile("name=\"v2_tile\">([0-9]+)dp").matcher(dimens);
+        final java.util.regex.Matcher touch = java.util.regex.Pattern
+                .compile("name=\"v2_touch\">([0-9]+)dp").matcher(dimens);
+        assertTrue(tile.find() && touch.find());
+        assertTrue("une tuile au moins aussi haute qu'une cible", Integer.parseInt(tile.group(1)) >= Integer.parseInt(touch.group(1)));
+        for (String icon : new String[]{"poll", "event", "location_on"}) {
+            assertTrue(icon, Files.exists(res().resolve("drawable/" + icon + ".xml")));
+        }
+    }
+
     @Test
     public void laFenetreV2FondEnEntierEtSonVoileNAssombritPasDeuxFois() throws Exception {
         final String themes = read("values/themes_v2.xml");

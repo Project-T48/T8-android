@@ -59,6 +59,17 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         bindCity();
         bindReport();
         bindMoveAccount();
+        bindExport();
+    }
+
+    /** « Exporter mes groupes » (owner, 2026-11-30; HiF EXPORT.md): the zip of the account's groups. */
+    private void bindExport() {
+        final Preference export = findPreference("setting_export_groups");
+        if (export == null) return;
+        export.setOnPreferenceClickListener(clicked -> {
+            startActivity(com.project_t48.t8.export.activityGroupExport.intent(requireContext()));
+            return true;
+        });
     }
 
     /** « Serveurs » (owner, 2026-11-22): the same screen as the drawer's, the move to another main server in it. */

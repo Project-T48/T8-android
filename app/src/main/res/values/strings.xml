@@ -1142,6 +1142,33 @@
     <string name="report_unwritable">Le rapport n’a pas pu être écrit sur le téléphone.</string>
     <string name="report_no_application">Aucune application ne peut recevoir le rapport.</string>
 
+    <!-- export of groups (owner, 2026-11-30; HiF EXPORT.md) -->
+    <string name="setting_title_data">Mes données</string>
+    <string name="setting_export_groups">Exporter mes groupes</string>
+    <string name="setting_export_groups_summary">Une archive zip de vos groupes et de leurs messages, préparée par le serveur, enregistrée où vous voulez</string>
+    <string name="export_title">Exporter mes groupes</string>
+    <string name="export_help">Le serveur prépare une archive zip : un fichier par groupe (son identifiant, en JSON, XML ou YAML) avec ses messages, leurs modifications et les liens des médias, pas les fichiers eux-mêmes ; et un résumé de l’export. Vos propres messages y sont toujours, même ceux d’un groupe que vous ne pouvez plus lire. Vous choisissez où l’enregistrer : T8 n’en garde aucune copie, et quiconque a le fichier peut le lire.</string>
+    <string name="export_every_group">Tous mes groupes, même ceux jamais ouverts sur ce téléphone</string>
+    <string name="export_no_group_here">Aucun groupe ouvert sur ce téléphone : seul « Tous mes groupes » est possible.</string>
+    <string name="export_content">Contenu</string>
+    <string name="export_others">Inclure les messages des autres membres</string>
+    <string name="export_thirteenth">Inclure le contenu du 13ᵉ cercle (comptes bannis, groupes signalés)</string>
+    <string name="export_format">Format des fichiers</string>
+    <string name="export_save">Choisir où enregistrer…</string>
+    <string name="export_choose_group">Cochez au moins un groupe, ou « Tous mes groupes ».</string>
+    <string name="export_no_picker">Aucune application ne permet de choisir où enregistrer le fichier.</string>
+    <string name="export_running">Export en cours… Le serveur lit tous les messages : cela peut prendre un moment.</string>
+    <string name="export_done">Export terminé : l’archive est enregistrée.</string>
+    <string name="export_incomplete">L’export a été coupé avant la fin : le fichier, incomplet, a été supprimé. Réessayez.</string>
+    <string name="export_refused">Le serveur a refusé cette demande d’export.</string>
+    <string name="export_session">Votre session a expiré : reconnectez-vous, puis relancez l’export.</string>
+    <string name="export_busy">Trop d’exports en peu de temps : réessayez dans %1$d min.</string>
+    <string name="export_busy_later">Trop d’exports en peu de temps : réessayez plus tard.</string>
+    <string name="export_unavailable">Le serveur ne peut pas préparer l’export pour l’instant. Réessayez plus tard.</string>
+    <string name="export_network">Le serveur est injoignable. Réessayez quand la connexion revient.</string>
+    <string name="export_write_failed">Le fichier n’a pas pu être écrit (espace plein ou dossier refusé) : il a été supprimé.</string>
+    <string name="export_wrong_server">Un autre serveur que le vôtre a répondu : l’export est annulé.</string>
+
     <!-- offline send queue (owner, 2026-11-16) -->
     <plurals name="outbox_pending">
         <item quantity="one">%d message en attente d’envoi</item>

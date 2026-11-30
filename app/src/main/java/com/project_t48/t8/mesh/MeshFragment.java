@@ -1,6 +1,7 @@
 package com.project_t48.t8.mesh;
 
 import com.google.android.material.snackbar.Snackbar;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.projectt48.T7.vigil.Vigil;
 import android.net.Uri;
@@ -15,7 +16,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -129,12 +129,14 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
                 ? modelMeshCharter.DIRECT : modelMeshCharter.CATCH_UP;
         final boolean levelRule = level.isChecked();
         // creating spends points: said once more before it is done
-        new AlertDialog.Builder(requireContext())
-                .setTitle(R.string.mesh_create_ephemeral)
-                .setMessage(R.string.mesh_create_cost)
-                .setPositiveButton(R.string.mesh_create_confirm, (dialog, which) -> create(host, chosen, levelRule))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        final WaveWindow window = WaveWindow.create(requireContext()).title(R.string.mesh_create_ephemeral)
+                .message(R.string.mesh_create_cost);
+        window.action(R.string.mesh_create_confirm, WaveWindow.Kind.MAIN, dialog -> {
+            dialog.dismiss();
+            create(host, chosen, levelRule);
+        });
+        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.show("Vigil : créer");
     }
 
     private void create(Vigil host, String history, boolean levelRule) {
@@ -148,13 +150,14 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
                     open(created.value().group());
                 } else if ("exists".equals(created.reason())) {
                     // HiF still holds a group this phone lost: deleting it is offered
-                    new AlertDialog.Builder(requireContext())
-                            .setTitle(R.string.mesh_create_ephemeral)
-                            .setMessage(R.string.mesh_create_exists)
-                            .setPositiveButton(R.string.mesh_delete_confirm,
-                                    (dialog, which) -> deleteThen(host, () -> create(host, history, levelRule)))
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .show();
+                    final WaveWindow window = WaveWindow.create(requireContext())
+                            .title(R.string.mesh_create_ephemeral).message(R.string.mesh_create_exists);
+                    window.action(R.string.mesh_delete_confirm, WaveWindow.Kind.DESTRUCTIVE, dialog -> {
+                        dialog.dismiss();
+                        deleteThen(host, () -> create(host, history, levelRule));
+                    });
+                    window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+                    window.show("Vigil : groupe déjà là, le supprimer");
                 } else {
                     fonctionSnackBarService.make(requireContext(), MeshTexts.problem(requireContext(), created.reason()),
                             Snackbar.LENGTH_LONG).show();

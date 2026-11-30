@@ -14,12 +14,12 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 
 /**
@@ -157,14 +157,15 @@ public class activityPermission extends Activity {
      */
     public static void explainOverlay(@NonNull Activity activity) {
         if (activity.isFinishing() || activity.isDestroyed()) return;
-        new AlertDialog.Builder(activity)
-                .setTitle(R.string.permission_overlay_title)
-                .setMessage(R.string.permission_overlay_message)
-                .setPositiveButton(R.string.permission_overlay_allow, (dialog, which) ->
-                        activity.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                Uri.parse("package:" + activity.getPackageName()))))
-                .setNegativeButton(R.string.permission_overlay_later, null)
-                .show();
+        final WaveWindow window = WaveWindow.create(activity).title(R.string.permission_overlay_title)
+                .message(R.string.permission_overlay_message);
+        window.action(R.string.permission_overlay_allow, WaveWindow.Kind.MAIN, dialog -> {
+            dialog.dismiss();
+            activity.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + activity.getPackageName())));
+        });
+        window.action(R.string.permission_overlay_later, WaveWindow.Kind.NEUTRAL, null);
+        window.show("superposition : explication");
     }
 
     /**

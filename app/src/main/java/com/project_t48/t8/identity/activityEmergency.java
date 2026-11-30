@@ -13,11 +13,11 @@ import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.client.sessionLogout;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.PasswordRule;
 import com.project_t48.t8.fonction.StringSource;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
@@ -194,12 +194,14 @@ public class activityEmergency extends activityBase {
             showEmergency(getString(R.string.migration_passwords_differ));
             return;
         }
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.emergency_title)
-                .setMessage(getString(R.string.emergency_confirm, ServerAddress.authority(target.url())))
-                .setPositiveButton(R.string.emergency_start, (dialog, which) -> runEmergency(target.url(), chosen))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        final WaveWindow window = WaveWindow.create(this).title(R.string.emergency_title)
+                .message(getString(R.string.emergency_confirm, ServerAddress.authority(target.url())));
+        window.action(R.string.emergency_start, WaveWindow.Kind.MAIN, dialog -> {
+            dialog.dismiss();
+            runEmergency(target.url(), chosen);
+        });
+        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.show("urgence : confirmer");
     }
 
     private void runEmergency(@NonNull String server, @NonNull String chosen) {
@@ -253,12 +255,15 @@ public class activityEmergency extends activityBase {
             case FINAL -> getString(R.string.former_confirm_final, host);
             case DELETE -> getString(R.string.former_confirm_delete, host);
         };
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.former_title)
-                .setMessage(message)
-                .setPositiveButton(android.R.string.ok, (dialog, which) -> runFormer(target.url(), choice))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        final WaveWindow window = WaveWindow.create(this).title(R.string.former_title).message(message);
+        // leaving the old master for good or deleting the account there cannot be undone: the error colour
+        window.action(android.R.string.ok,
+                choice == RuinFlow.Choice.RETURN ? WaveWindow.Kind.MAIN : WaveWindow.Kind.DESTRUCTIVE, dialog -> {
+                    dialog.dismiss();
+                    runFormer(target.url(), choice);
+                });
+        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.show("ancien maître : confirmer");
     }
 
     /**

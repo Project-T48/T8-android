@@ -21,6 +21,7 @@ import androidx.annotation.Nullable;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityBase;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.StringSource;
 import com.project_t48.t8.fonction.fonctionIdUtil;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
@@ -571,12 +572,14 @@ public class activityInstanceContent extends activityBase implements InstanceStr
     }
 
     private void confirmReport(@NonNull String shown, @NonNull modelMessageGroup message) {
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.report_message_enable)
-                .setMessage(getString(R.string.instance_view_report_confirm, InstanceChoices.label(shown)))
-                .setPositiveButton(R.string.instance_view_report_send, (dialog, which) -> report(shown, message))
-                .setNegativeButton(R.string.outbox_close, null)
-                .show();
+        final WaveWindow window = WaveWindow.create(this).title(R.string.report_message_enable)
+                .message(getString(R.string.instance_view_report_confirm, InstanceChoices.label(shown)));
+        window.action(R.string.instance_view_report_send, WaveWindow.Kind.DESTRUCTIVE, dialog -> {
+            dialog.dismiss();
+            report(shown, message);
+        });
+        window.action(R.string.outbox_close, WaveWindow.Kind.NEUTRAL, null);
+        window.show("instance : signaler un message");
     }
 
     private void report(@NonNull String shown, @NonNull modelMessageGroup message) {
@@ -709,13 +712,19 @@ public class activityInstanceContent extends activityBase implements InstanceStr
             if (list.length() > 0) list.append("\n\n");
             list.append("« ").append(text.length() > 120 ? text.substring(0, 120) + "…" : text).append(" »");
         }
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(getResources().getQuantityString(R.plurals.outbox_pending, words.size(), words.size()))
-                .setMessage(getString(R.string.outbox_dialog_help) + "\n\n" + list)
-                .setPositiveButton(R.string.outbox_retry, (dialog, which) -> queue.retry(idGroup))
-                .setNegativeButton(R.string.outbox_discard, (dialog, which) -> queue.discard(idGroup))
-                .setNeutralButton(R.string.outbox_close, null)
-                .show();
+        final WaveWindow window = WaveWindow.create(this)
+                .title(getResources().getQuantityString(R.plurals.outbox_pending, words.size(), words.size()))
+                .message(getString(R.string.outbox_dialog_help) + "\n\n" + list);
+        window.action(R.string.outbox_retry, WaveWindow.Kind.MAIN, dialog -> {
+            dialog.dismiss();
+            queue.retry(idGroup);
+        });
+        window.action(R.string.outbox_discard, WaveWindow.Kind.DESTRUCTIVE, dialog -> {
+            dialog.dismiss();
+            queue.discard(idGroup);
+        });
+        window.action(R.string.outbox_close, WaveWindow.Kind.NEUTRAL, null);
+        window.show("instance : textes en attente");
     }
 
     // ------------------------------------------------------------------ reading again

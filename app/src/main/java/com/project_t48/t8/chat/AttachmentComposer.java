@@ -12,7 +12,6 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityPermission;
@@ -22,7 +21,6 @@ import com.project_t48.t8.event.PreciseLocation;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.bubble.BubbleLaunch;
 import com.project_t48.t8.fonction.InstanceContents;
-import com.project_t48.t8.fonction.WindowDialogs;
 import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.fonctionAttachMedia;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
@@ -283,13 +281,13 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         final String text = cost < 0 ? ctx.getString(R.string.complex_content_unknown)
                 : ctx.getString(R.string.complex_content_offer,
                 com.project_t48.t8.fonction.PointsText.number(ctx.getResources(), cost));
-        WindowDialogs.show(new MaterialAlertDialogBuilder(ctx)
-                .setTitle(R.string.complex_content_title)
-                .setMessage(text)
-                .setPositiveButton(R.string.complex_content_open_purchases, (dialog, which) ->
-                        BubbleLaunch.open(ctx, com.project_t48.t8.activity.activitySecond.purchases(ctx), "achats"))
-                .setNegativeButton(R.string.complex_content_close, null),
-                "contenu complexe : achat manquant" + (rights == null ? " (droits pas encore lus)" : ""));
+        final WaveWindow window = WaveWindow.create(ctx).title(R.string.complex_content_title).message(text);
+        window.action(R.string.complex_content_open_purchases, WaveWindow.Kind.MAIN, dialog -> {
+            dialog.dismiss();
+            BubbleLaunch.open(ctx, com.project_t48.t8.activity.activitySecond.purchases(ctx), "achats");
+        });
+        window.action(R.string.complex_content_close, WaveWindow.Kind.NEUTRAL, null);
+        window.show("contenu complexe : achat manquant" + (rights == null ? " (droits pas encore lus)" : ""));
     }
 
     /**
@@ -304,22 +302,20 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             showError(GroupContentRules.refusal(enumGroupContent.location), Snackbar.LENGTH_LONG);
             return;
         }
-        final CheckBox fine = new CheckBox(ctx);
+        final WaveWindow window = WaveWindow.create(ctx).title(R.string.location_send_title)
+                .message(R.string.location_send_message);
+        // the box takes the v2 theme of the window (its texts, its tint)
+        final CheckBox fine = new CheckBox(window.inflater().getContext());
         fine.setText(R.string.location_send_fine);
-        final int padding = fonctionModificationInterface.convertDpToPx(ctx, 20);
-        fine.setPadding(fine.getPaddingLeft(), padding / 2, fine.getPaddingRight(), 0);
-        final android.widget.FrameLayout holder = new android.widget.FrameLayout(ctx);
-        holder.setPadding(padding, 0, padding, 0);
-        holder.addView(fine);
-        WindowDialogs.show(new MaterialAlertDialogBuilder(ctx)
-                .setTitle(R.string.location_send_title)
-                .setMessage(R.string.location_send_message)
-                .setView(holder)
-                .setPositiveButton(R.string.location_send, (dialog, which) -> {
-                    if (fine.isChecked()) sendFineLocation(ctx);
-                    else sendLocation(null, null);
-                })
-                .setNegativeButton(android.R.string.cancel, null), "localisation");
+        androidx.core.widget.TextViewCompat.setTextAppearance(fine, R.style.TextAppearance_T8_V2_Body);
+        window.add(fine);
+        window.action(R.string.location_send, WaveWindow.Kind.MAIN, dialog -> {
+            dialog.dismiss();
+            if (fine.isChecked()) sendFineLocation(ctx);
+            else sendLocation(null, null);
+        });
+        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.show("localisation");
     }
 
     private void sendFineLocation(@NonNull Context ctx) {

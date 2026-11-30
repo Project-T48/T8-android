@@ -15,7 +15,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 
 import com.project_t48.t8.design.WaveWindow;
 import androidx.fragment.app.Fragment;
@@ -246,13 +245,16 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         if (charter == null) return;
         final boolean creator = host.me().equals(charter.creator());
         // for the creator, leaving is deleting the group (one at a time: deleted before another is created)
-        new AlertDialog.Builder(requireContext())
-                .setTitle(creator ? R.string.mesh_delete : R.string.mesh_leave)
-                .setMessage(creator ? R.string.mesh_delete_creator : R.string.mesh_leave_member)
-                .setPositiveButton(creator ? R.string.mesh_delete_confirm : R.string.mesh_leave,
-                        (dialog, which) -> run(network -> network.leave(group), null))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        final WaveWindow window = WaveWindow.create(requireContext())
+                .title(creator ? R.string.mesh_delete : R.string.mesh_leave)
+                .message(creator ? R.string.mesh_delete_creator : R.string.mesh_leave_member);
+        window.action(creator ? R.string.mesh_delete_confirm : R.string.mesh_leave, WaveWindow.Kind.DESTRUCTIVE,
+                dialog -> {
+                    dialog.dismiss();
+                    run(network -> network.leave(group), null);
+                });
+        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.show(creator ? "Vigil : supprimer" : "Vigil : quitter");
     }
 
     /** Runs a call away from the main thread; a failure is said, a success runs {@code then}. */

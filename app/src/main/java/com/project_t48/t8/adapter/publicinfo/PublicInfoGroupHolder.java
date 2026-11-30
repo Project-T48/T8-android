@@ -14,6 +14,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterGroupTag;
 import com.project_t48.t8.databinding.ItemPublicGroupBinding;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionActionGroupSuivi;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
@@ -260,10 +261,9 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
     /** The creator removes the city of the group, after a confirmation: it never comes back. */
     private void removeCity(@NonNull Context context, @NonNull modelGroup group) {
         // the public card opens in the bubble too: there a dialog must be an overlay window (defect D20)
-        com.project_t48.t8.fonction.WindowDialogs.show(new androidx.appcompat.app.AlertDialog.Builder(context)
-                .setMessage(R.string.group_city_remove_confirm)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.group_city_remove, (dialog, which) -> {
+        final WaveWindow window = WaveWindow.create(context).message(R.string.group_city_remove_confirm);
+        window.action(R.string.group_city_remove, WaveWindow.Kind.DESTRUCTIVE, dialog -> {
+                    dialog.dismiss();
                     final String idGroup = group.getIdGroup();
                     // removed on the server of the group, by the account's id there
                     final com.project_t48.t8.chat.ChatServer server = com.project_t48.t8.chat.ChatServers.of(context);
@@ -285,7 +285,9 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
                                             Snackbar.LENGTH_SHORT).show();
                                 }
                             });
-                }), "retirer la ville du groupe");
+                });
+        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.show("retirer la ville du groupe");
     }
 
     /**

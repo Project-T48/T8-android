@@ -7,9 +7,10 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
+import androidx.core.widget.TextViewCompat;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.survey.SurveyViews;
 import com.projectt48.T6.model.modelCity;
 
@@ -24,18 +25,20 @@ public final class CityDialog {
 
     public static void show(@NonNull Context context, @NonNull CharSequence title, @Nullable modelCity city,
                             @Nullable String prefix) {
-        final LinearLayout column = SurveyViews.column(context);
-        final int padding = SurveyViews.dp(context, 16);
-        column.setPadding(padding, padding / 2, padding, 0);
-        final TextView label = SurveyViews.text(context, "");
-        final ImageView image = new ImageView(context);
+        final WaveWindow window = WaveWindow.create(context).title(title);
+        final Context themed = window.inflater().getContext();
+        final LinearLayout column = SurveyViews.column(themed);
+        final TextView label = new TextView(themed);
+        TextViewCompat.setTextAppearance(label, R.style.TextAppearance_T8_V2_Body);
+        final ImageView image = new ImageView(themed);
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
         image.setContentDescription(context.getString(R.string.city_map_description));
         column.addView(label);
         column.addView(image, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 SurveyViews.dp(context, 140)));
         MiniMap.show(image, label, city, prefix);
-        new AlertDialog.Builder(context).setTitle(title).setView(column)
-                .setPositiveButton(android.R.string.ok, null).show();
+        window.add(column);
+        window.action(android.R.string.ok, WaveWindow.Kind.NEUTRAL, null);
+        window.show("ville : carte");
     }
 }

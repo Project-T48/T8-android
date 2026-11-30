@@ -14,13 +14,13 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.adapter.adapterPurchaseCircleUser;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.databinding.InflaterPurchaseCircleBinding;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.projectt48.T7.account.ItemOffer;
 import com.project_t48.t8.fonction.PointsText;
@@ -224,12 +224,7 @@ public class PurchasesFragment extends Fragment {
                 ? getString(R.string.complex_content_confirm_short, PointsText.number(getResources(), cost))
                 : getString(R.string.complex_content_confirm, PointsText.number(getResources(), cost),
                 PointsText.number(getResources(), ItemOffer.leftAfter(wallet, cost)));
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.purchase_confirm_title)
-                .setMessage(message)
-                .setNegativeButton(R.string.purchase_confirm_cancel, null)
-                .setPositiveButton(R.string.purchase_confirm_buy, (dialog, which) -> buyComplexContent(cost))
-                .show();
+        confirmPurchase(message, () -> buyComplexContent(cost), "achat : contenus complexes");
     }
 
     private void buyComplexContent(double cost) {
@@ -277,12 +272,19 @@ public class PurchasesFragment extends Fragment {
         final String message = getString(R.string.purchase_confirm_message, getString(PurchaseLabels.item(item)),
                 circle.getName(), PointsText.number(getResources(), price),
                 PointsText.number(getResources(), ItemOffer.leftAfter(wallet, price)));
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.purchase_confirm_title)
-                .setMessage(message)
-                .setNegativeButton(R.string.purchase_confirm_cancel, null)
-                .setPositiveButton(R.string.purchase_confirm_buy, (dialog, which) -> buy(circle, item))
-                .show();
+        confirmPurchase(message, () -> buy(circle, item), "achat : " + item.name());
+    }
+
+    /** The last word before a purchase: its price and what is left after it, then « Acheter » or « Annuler ». */
+    private void confirmPurchase(@NonNull String message, @NonNull Runnable buy, @NonNull String what) {
+        final WaveWindow window = WaveWindow.create(requireContext()).title(R.string.purchase_confirm_title)
+                .message(message);
+        window.action(R.string.purchase_confirm_buy, WaveWindow.Kind.MAIN, dialog -> {
+            dialog.dismiss();
+            buy.run();
+        });
+        window.action(R.string.purchase_confirm_cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.show(what);
     }
 
     private void buy(@NonNull modelCircle circle, @NonNull enumRefCircleCommon item) {

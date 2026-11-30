@@ -217,6 +217,34 @@ public class V2ResourcesTest {
         }
     }
 
+    // ---- the windows (part 1, piece 4) ----
+
+    /**
+     * The windows still built by hand, with the reason: the three of the chat whose content is redone with their part
+     * (INTERFACE-V2-PARTIES.md §7): the report, the photo preview and the video preview of the camera.
+     */
+    private static final Map<String, Integer> OWN_WINDOWS = Map.of("fonctionT8Dialog.java", 3);
+
+    @Test
+    public void chaqueFenetreEstUneFenetreAVague() throws Exception {
+        final java.util.regex.Pattern builder = java.util.regex.Pattern.compile(
+                "new\\s+(?:[\\w.]*\\.)?(?:MaterialAlertDialogBuilder|AlertDialog\\.Builder)\\s*\\(");
+        final Path sources = res().getParent().resolve("java");
+        final List<String> found = new ArrayList<>();
+        try (java.util.stream.Stream<Path> walk = Files.walk(sources)) {
+            for (Path file : (Iterable<Path>) walk.filter(p -> p.toString().endsWith(".java"))::iterator) {
+                final String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+                final java.util.regex.Matcher matcher = builder.matcher(text);
+                int count = 0;
+                while (matcher.find()) count++;
+                final String name = file.getFileName().toString();
+                if (count != OWN_WINDOWS.getOrDefault(name, 0)) found.add(name + " (" + count + ")");
+            }
+        }
+        assertTrue("fenêtres hors de WaveWindow (ou une fenêtre laissée à sa partie a changé) : " + found,
+                found.isEmpty());
+    }
+
     // ---- the short message and the state banner (part 1, piece 3) ----
 
     /**

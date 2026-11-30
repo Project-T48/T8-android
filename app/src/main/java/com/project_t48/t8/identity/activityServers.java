@@ -1,6 +1,7 @@
 package com.project_t48.t8.identity;
 
 import com.google.android.material.snackbar.Snackbar;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.projectt48.T7.vigil.VigilPlace;
 import com.project_t48.t8.client.AppAccount;
@@ -20,7 +21,7 @@ import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
+import androidx.annotation.StringRes;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
@@ -355,20 +356,14 @@ public class activityServers extends activityBase {
                 ephemeral(server);
                 break;
             case MAKE_MAIN:
-                new AlertDialog.Builder(this)
-                        .setTitle(R.string.migration_title)
-                        .setMessage(getString(R.string.servers_make_main_confirm, title))
-                        .setPositiveButton(R.string.servers_make_main_yes, (dialog, which) -> showMoveForm(server))
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show();
+                confirm(R.string.migration_title, getString(R.string.servers_make_main_confirm, title),
+                        R.string.servers_make_main_yes, WaveWindow.Kind.MAIN, () -> showMoveForm(server),
+                        "serveurs : devenir le principal");
                 break;
             case DELETE:
-                new AlertDialog.Builder(this)
-                        .setTitle(R.string.servers_action_delete)
-                        .setMessage(getString(R.string.servers_delete_confirm, title))
-                        .setPositiveButton(R.string.servers_delete_yes, (dialog, which) -> delete(server))
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show();
+                confirm(R.string.servers_action_delete, getString(R.string.servers_delete_confirm, title),
+                        R.string.servers_delete_yes, WaveWindow.Kind.DESTRUCTIVE, () -> delete(server),
+                        "serveurs : retirer de la liste");
                 break;
         }
     }
@@ -379,11 +374,10 @@ public class activityServers extends activityBase {
      */
     private void ephemeral(@NonNull String server) {
         if (!server.isEmpty() && !ShrineRules.chosen(liveServers, server)) {
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.servers_action_ephemeral)
-                    .setMessage(R.string.servers_ephemeral_needs_favourite)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show();
+            final WaveWindow window = WaveWindow.create(this).title(R.string.servers_action_ephemeral)
+                    .message(R.string.servers_ephemeral_needs_favourite);
+            window.action(android.R.string.ok, WaveWindow.Kind.NEUTRAL, null);
+            window.show("serveurs : groupe éphémère, favori nécessaire");
             return;
         }
         MeshHost.moveTo(this, server, place -> {
@@ -396,14 +390,23 @@ public class activityServers extends activityBase {
             final String current = MeshHost.chosen(this);
             final String where = current.isEmpty() ? getString(R.string.servers_main_server)
                     : InstanceIdentityView.title(current);
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.servers_action_ephemeral)
-                    .setMessage(getString(R.string.servers_ephemeral_elsewhere, where))
-                    .setPositiveButton(R.string.servers_ephemeral_open_current, (dialog, which) -> startActivity(
-                            activityServerAction.intent(this, current, activityServerAction.EPHEMERAL)))
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+            confirm(R.string.servers_action_ephemeral, getString(R.string.servers_ephemeral_elsewhere, where),
+                    R.string.servers_ephemeral_open_current, WaveWindow.Kind.MAIN, () -> startActivity(
+                            activityServerAction.intent(this, current, activityServerAction.EPHEMERAL)),
+                    "serveurs : groupe éphémère ailleurs");
         });
+    }
+
+    /** A question of this screen: its answer, then « Annuler ». */
+    private void confirm(@StringRes int title, @NonNull CharSequence message, @StringRes int yes,
+                         @NonNull WaveWindow.Kind kind, @NonNull Runnable then, @NonNull String what) {
+        final WaveWindow window = WaveWindow.create(this).title(title).message(message);
+        window.action(yes, kind, dialog -> {
+            dialog.dismiss();
+            then.run();
+        });
+        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.show(what);
     }
 
     /** Takes a server out of the list (its visit, its favourite, a move kept to it). */

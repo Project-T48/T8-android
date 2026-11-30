@@ -16,6 +16,7 @@ import androidx.annotation.Nullable;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.MessageListAdapter;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.fonctionIdUtil;
 import com.project_t48.t8.outbox.AppOutbox;
 import com.projectt48.T7.chat.Limbo;
@@ -212,12 +213,19 @@ public final class ChatComposer {
             list.append("« ").append(text.length() > 120 ? text.substring(0, 120) + "…" : text).append(" »");
         }
         // from the bubble, a dialog must be an overlay window or Android kills T8 (defect D20)
-        com.project_t48.t8.fonction.WindowDialogs.show(new com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
-                .setTitle(ctx.getResources().getQuantityString(R.plurals.outbox_pending, words.size(), words.size()))
-                .setMessage(ctx.getString(R.string.outbox_dialog_help) + "\n\n" + list)
-                .setPositiveButton(R.string.outbox_retry, (dialog, which) -> outbox.retry(idGroup))
-                .setNegativeButton(R.string.outbox_discard, (dialog, which) -> outbox.discard(idGroup))
-                .setNeutralButton(R.string.outbox_close, null), "textes en attente");
+        final WaveWindow window = WaveWindow.create(ctx)
+                .title(ctx.getResources().getQuantityString(R.plurals.outbox_pending, words.size(), words.size()))
+                .message(ctx.getString(R.string.outbox_dialog_help) + "\n\n" + list);
+        window.action(R.string.outbox_retry, WaveWindow.Kind.MAIN, dialog -> {
+            dialog.dismiss();
+            outbox.retry(idGroup);
+        });
+        window.action(R.string.outbox_discard, WaveWindow.Kind.DESTRUCTIVE, dialog -> {
+            dialog.dismiss();
+            outbox.discard(idGroup);
+        });
+        window.action(R.string.outbox_close, WaveWindow.Kind.NEUTRAL, null);
+        window.show("textes en attente");
     }
 
     /**

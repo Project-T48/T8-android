@@ -9,7 +9,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.DiffUtil;
@@ -24,6 +23,7 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
 import com.project_t48.t8.enumClass.enumSetting;
 import com.project_t48.t8.event.EventRules;
@@ -220,12 +220,14 @@ public class AlertsFragment extends Fragment implements HeraldInbox.Listener {
     private void askClear() {
         final enumAlertType type = selected;
         if (type == null) return;
-        new AlertDialog.Builder(requireContext())
-                .setTitle(AlertText.page(texts, type))
-                .setMessage(R.string.alerts_clear_confirm)
-                .setPositiveButton(R.string.alerts_clear_yes, (dialog, which) -> inbox.clear(type.name()))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        final WaveWindow window = WaveWindow.create(requireContext()).title(AlertText.page(texts, type))
+                .message(R.string.alerts_clear_confirm);
+        window.action(R.string.alerts_clear_yes, WaveWindow.Kind.DESTRUCTIVE, dialog -> {
+            dialog.dismiss();
+            inbox.clear(type.name());
+        });
+        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.show("alertes : tout effacer");
     }
 
     /**

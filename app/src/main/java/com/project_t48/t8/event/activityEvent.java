@@ -20,13 +20,13 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.client.t8Call;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.InstanceContents;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
@@ -147,12 +147,15 @@ public class activityEvent extends activityBase {
         } else if (EventRules.canWithdraw(event, now)) {
             final Button withdraw = SurveyViews.quietButton(this, R.string.event_withdraw);
             // final, like leaving a group (owner, 2026-11-15): said before, as for a group
-            withdraw.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
-                    .setMessage(R.string.event_withdraw_confirm)
-                    .setPositiveButton(R.string.event_withdraw, (dialog, which) -> act((client, me) ->
-                            client.events().withdraw(me, event.getIdEvent()), R.string.event_withdrawn))
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show());
+            withdraw.setOnClickListener(v -> {
+                final WaveWindow window = WaveWindow.create(this).message(R.string.event_withdraw_confirm);
+                window.action(R.string.event_withdraw, WaveWindow.Kind.DESTRUCTIVE, dialog -> {
+                    dialog.dismiss();
+                    act((client, me) -> client.events().withdraw(me, event.getIdEvent()), R.string.event_withdrawn);
+                });
+                window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+                window.show("événement : se retirer");
+            });
             content.addView(withdraw, SurveyViews.wide(this, 4));
         }
     }
@@ -394,11 +397,13 @@ public class activityEvent extends activityBase {
     // ------------------------------------------------------------------ deleting
 
     private void confirmDelete() {
-        new MaterialAlertDialogBuilder(this)
-                .setMessage(R.string.event_delete_confirm)
-                .setPositiveButton(R.string.event_delete, (dialog, which) -> delete())
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        final WaveWindow window = WaveWindow.create(this).message(R.string.event_delete_confirm);
+        window.action(R.string.event_delete, WaveWindow.Kind.DESTRUCTIVE, dialog -> {
+            dialog.dismiss();
+            delete();
+        });
+        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.show("événement : supprimer");
     }
 
     private void delete() {

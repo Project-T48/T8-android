@@ -12,6 +12,7 @@ import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.TransitionDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -206,6 +207,26 @@ public final class WaveWindow {
         return this;
     }
 
+    /** Adds {@code view} under the content laid so far (a box to tick, a player, a code to type). */
+    @NonNull
+    public WaveWindow add(@NonNull View view) {
+        final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = context.getResources().getDimensionPixelSize(R.dimen.v2_space_s);
+        content.addView(view, params);
+        return this;
+    }
+
+    /**
+     * Gives {@code view} the focus and the keyboard when the window opens, as the first {@link #field} (a code typed
+     * box by box); the window rises above the keyboard.
+     */
+    @NonNull
+    public WaveWindow keyboard(@NonNull View view) {
+        dialog.focus = view;
+        return this;
+    }
+
     /** Adds a text under the content laid so far: what the window asks or tells. */
     @NonNull
     public WaveWindow message(@NonNull CharSequence text) {
@@ -395,6 +416,8 @@ public final class WaveWindow {
     @NonNull
     public AlertDialog build() {
         if (actions.getChildCount() == 0) actions.setVisibility(View.GONE);
+        // a window without a title (a plain question) shows its wave without an empty pill
+        title.setVisibility(TextUtils.isEmpty(title.getText()) ? View.GONE : View.VISIBLE);
         WindowDialogs.applyWindowType(dialog, context);
         return dialog;
     }

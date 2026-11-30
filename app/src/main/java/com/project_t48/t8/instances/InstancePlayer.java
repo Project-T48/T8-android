@@ -1,10 +1,14 @@
 package com.project_t48.t8.instances;
 
 import android.content.Context;
+import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.OptIn;
+import androidx.appcompat.app.AlertDialog;
+import androidx.core.widget.TextViewCompat;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
@@ -15,8 +19,8 @@ import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.PlayerView;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.project_t48.t8.R;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.media.MediaAccess;
 import com.project_t48.t8.survey.SurveyViews;
 
@@ -37,22 +41,31 @@ public final class InstancePlayer {
                         new DefaultDataSource.Factory(context, MediaAccess.httpDataSource(located.headers()))))
                 .setAudioAttributes(AudioAttributes.DEFAULT, true)
                 .build();
+        final WaveWindow window = WaveWindow.create(context).title(title);
         final PlayerView view = new PlayerView(context);
         view.setPlayer(player);
         view.setUseController(true);
         final FrameLayout frame = new FrameLayout(context);
         frame.addView(view, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 SurveyViews.dp(context, 280)));
-        final androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(context)
-                .setTitle(title)
-                .setView(frame)
-                .setPositiveButton(R.string.outbox_close, null)
-                .setOnDismissListener(closed -> player.release())
-                .show();
+        window.add(frame);
+        // said under the player when it fails
+        final TextView failed = new TextView(window.inflater().getContext());
+        TextViewCompat.setTextAppearance(failed, R.style.TextAppearance_T8_V2_Body);
+        failed.setText(R.string.instance_view_play_failed);
+        failed.setVisibility(View.GONE);
+        window.add(failed);
+        window.action(R.string.outbox_close, WaveWindow.Kind.NEUTRAL, null);
+        final AlertDialog dialog = window.build();
+        dialog.setOnDismissListener(closed -> player.release());
+        if (window.show("instance : lecture d'un média") == null) {
+            player.release();
+            return;
+        }
         player.addListener(new Player.Listener() {
             @Override
             public void onPlayerError(@NonNull PlaybackException error) {
-                if (dialog.isShowing()) dialog.setMessage(context.getString(R.string.instance_view_play_failed));
+                if (dialog.isShowing()) failed.setVisibility(View.VISIBLE);
             }
         });
         player.setMediaItem(MediaItem.fromUri(located.url()));

@@ -7,16 +7,15 @@ import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
-import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.client.RestOrders;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.otp.OtpCodeView;
 import com.projectt48.T7.api.restAccounts;
@@ -170,25 +169,13 @@ public final class RestLoginFlow {
      * it too, and keeps the box open while the code is not whole.
      */
     private void askOtp(@NonNull loginStep step) {
-        final OtpCodeView code = new OtpCodeView(activity);
+        final WaveWindow window = WaveWindow.create(activity).title(R.string.rest_login_otp_title)
+                .message(R.string.rest_login_otp_message).cancelable(false);
+        final OtpCodeView code = new OtpCodeView(window.inflater().getContext());
         code.configure(OTP_LENGTH, 1, false);
-        final int side = Math.round(20 * activity.getResources().getDisplayMetrics().density);
-        code.setPadding(side, side / 2, side, 0);
-
-        final AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.rest_login_otp_title)
-                .setMessage(R.string.rest_login_otp_message)
-                .setView(code)
-                .setCancelable(false)
-                .setNegativeButton(R.string.rest_login_cancel, (shown, which) -> listener.failed("cancelled"))
-                .setPositiveButton(R.string.rest_login_otp_send, null)
-                .create();
         // the keyboard comes up with the box: the code is all there is to do here
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
-        }
-        dialog.show();
-        questionDialog = dialog;
+        window.add(code).keyboard(code);
+        final AlertDialog dialog = window.build();
 
         // sent once: the last digit and the button may both ask for it
         final AtomicBoolean sent = new AtomicBoolean();
@@ -199,7 +186,14 @@ public final class RestLoginFlow {
             if (questionDialog == dialog) questionDialog = null;
             call(() -> rest.verifyOtp(step.pendingId(), typed));
         };
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> send.run());
+        // the button keeps the window open while the code is not whole
+        window.action(R.string.rest_login_otp_send, WaveWindow.Kind.MAIN, shown -> send.run());
+        window.action(R.string.rest_login_cancel, WaveWindow.Kind.NEUTRAL, shown -> {
+            shown.dismiss();
+            listener.failed("cancelled");
+        });
+        window.show("connexion : code du second facteur");
+        questionDialog = dialog;
         code.onComplete(typed -> send.run());
         code.focus();
     }
@@ -210,19 +204,18 @@ public final class RestLoginFlow {
         dismissBrowser();
         final String page = step.verificationUriComplete() != null ? step.verificationUriComplete()
                 : step.verificationUri();
-        browserDialog = new MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.rest_login_browser_title)
-                .setMessage(activity.getString(R.string.rest_login_browser_message, step.code(),
-                        step.verificationUri()))
-                .setCancelable(false)
-                .setNegativeButton(R.string.rest_login_cancel, (dialog, which) -> {
-                    main.removeCallbacksAndMessages(null);
-                    listener.failed("cancelled");
-                })
-                .setPositiveButton(R.string.rest_login_browser_open, null)
-                .show();
-        // le bouton ouvre la page sans fermer la boîte : le code reste sous les yeux
-        browserDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> open(page));
+        final WaveWindow window = WaveWindow.create(activity).title(R.string.rest_login_browser_title)
+                .message(activity.getString(R.string.rest_login_browser_message, step.code(), step.verificationUri()))
+                .cancelable(false);
+        // le bouton ouvre la page sans fermer la fenêtre : le code reste sous les yeux
+        window.action(R.string.rest_login_browser_open, WaveWindow.Kind.MAIN, dialog -> open(page));
+        window.action(R.string.rest_login_cancel, WaveWindow.Kind.NEUTRAL, dialog -> {
+            dialog.dismiss();
+            main.removeCallbacksAndMessages(null);
+            listener.failed("cancelled");
+        });
+        browserDialog = window.build();
+        window.show("connexion : étape du navigateur");
         schedulePoll(step.pollId(), step.intervalSeconds());
     }
 
@@ -311,14 +304,14 @@ public final class RestLoginFlow {
         public RestOrders.Erasure erasure(@NonNull String order) {
             final int choice = ask(R.string.rest_login_erasure_title,
                     activity.getString(R.string.rest_login_erasure_message, order),
-                    R.string.rest_login_erasure_erase, R.string.rest_login_erasure_withdraw,
+                    R.string.rest_login_erasure_erase, WaveWindow.Kind.DESTRUCTIVE, R.string.rest_login_erasure_withdraw,
                     R.string.rest_login_erasure_later);
             if (choice == AlertDialog.BUTTON_NEUTRAL) return RestOrders.Erasure.WITHDRAW;
             if (choice != AlertDialog.BUTTON_POSITIVE) return RestOrders.Erasure.LATER;
             // irréversible : une seconde question avant d'effacer
             final int confirm = ask(R.string.rest_login_erasure_confirm_title,
                     activity.getString(R.string.rest_login_erasure_confirm_message),
-                    R.string.rest_login_erasure_confirm_yes, 0, R.string.rest_login_cancel);
+                    R.string.rest_login_erasure_confirm_yes, WaveWindow.Kind.DESTRUCTIVE, 0, R.string.rest_login_cancel);
             return confirm == AlertDialog.BUTTON_POSITIVE ? RestOrders.Erasure.ERASE : RestOrders.Erasure.LATER;
         }
 
@@ -328,6 +321,14 @@ public final class RestLoginFlow {
          * @throws CancellationException si l'écran est parti : le parcours s'arrête sans rien ouvrir
          */
         private int ask(int title, @NonNull String message, int positive, int neutral, int negative) {
+            return ask(title, message, positive, WaveWindow.Kind.MAIN, neutral, negative);
+        }
+
+        /**
+         * The same, the first answer drawn as {@code positiveKind} (erasing is in the error colour).
+         */
+        private int ask(int title, @NonNull String message, int positive, @NonNull WaveWindow.Kind positiveKind,
+                        int neutral, int negative) {
             if (stopped) throw new CancellationException();
             final AtomicInteger chosen = new AtomicInteger(0);
             final CountDownLatch answered = new CountDownLatch(1);
@@ -337,15 +338,26 @@ public final class RestLoginFlow {
                     answered.countDown();
                     return;
                 }
-                final MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
-                        .setTitle(title)
-                        .setMessage(message)
-                        .setCancelable(false)
-                        .setPositiveButton(positive, (dialog, which) -> chosen.set(which))
-                        .setNegativeButton(negative, (dialog, which) -> chosen.set(which));
-                if (neutral != 0) builder.setNeutralButton(neutral, (dialog, which) -> chosen.set(which));
-                builder.setOnDismissListener(dialog -> answered.countDown());
-                questionDialog = builder.show();
+                final WaveWindow window = WaveWindow.create(activity).title(title).message(message).cancelable(false);
+                window.action(positive, positiveKind, dialog -> {
+                    chosen.set(AlertDialog.BUTTON_POSITIVE);
+                    dialog.dismiss();
+                });
+                if (neutral != 0) {
+                    window.action(neutral, WaveWindow.Kind.NEUTRAL, dialog -> {
+                        chosen.set(AlertDialog.BUTTON_NEUTRAL);
+                        dialog.dismiss();
+                    });
+                }
+                window.action(negative, WaveWindow.Kind.NEUTRAL, dialog -> {
+                    chosen.set(AlertDialog.BUTTON_NEGATIVE);
+                    dialog.dismiss();
+                });
+                final AlertDialog dialog = window.build();
+                dialog.setOnDismissListener(closed -> answered.countDown());
+                questionDialog = dialog;
+                // refused by Android: no answer, the flow goes on as for a window closed without a choice
+                if (window.show("connexion : " + activity.getString(title)) == null) answered.countDown();
             });
             try {
                 answered.await();

@@ -20,7 +20,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.google.gson.Gson;
@@ -28,6 +27,7 @@ import com.google.gson.JsonParseException;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.client.t8Call;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.projectt48.T6.enums.enumSurveyResults;
@@ -324,12 +324,14 @@ public class activitySurvey extends activityBase {
                     Snackbar.LENGTH_LONG).show();
             return;
         }
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.survey_answer_confirm_title)
-                .setMessage(R.string.survey_answer_confirm_message)
-                .setPositiveButton(R.string.survey_answer_confirm_yes, (d, w) -> sendAnswer(send))
-                .setNegativeButton(R.string.survey_answer_confirm_no, null)
-                .show();
+        final WaveWindow window = WaveWindow.create(this).title(R.string.survey_answer_confirm_title)
+                .message(R.string.survey_answer_confirm_message);
+        window.action(R.string.survey_answer_confirm_yes, WaveWindow.Kind.MAIN, dialog -> {
+            dialog.dismiss();
+            sendAnswer(send);
+        });
+        window.action(R.string.survey_answer_confirm_no, WaveWindow.Kind.NEUTRAL, null);
+        window.show("sondage : envoyer les réponses");
     }
 
     private void sendAnswer(@NonNull Button send) {
@@ -361,11 +363,14 @@ public class activitySurvey extends activityBase {
     // ------------------------------------------------------------------ closing
 
     private void confirmClose() {
-        new AlertDialog.Builder(this)
-                .setMessage(R.string.survey_close_confirm)
-                .setPositiveButton(R.string.survey_close_now, (d, w) -> close())
-                .setNegativeButton(R.string.survey_answer_confirm_no, null)
-                .show();
+        // closing ends the survey for everyone, for good: the error colour
+        final WaveWindow window = WaveWindow.create(this).message(R.string.survey_close_confirm);
+        window.action(R.string.survey_close_now, WaveWindow.Kind.DESTRUCTIVE, dialog -> {
+            dialog.dismiss();
+            close();
+        });
+        window.action(R.string.survey_answer_confirm_no, WaveWindow.Kind.NEUTRAL, null);
+        window.show("sondage : clore");
     }
 
     private void close() {

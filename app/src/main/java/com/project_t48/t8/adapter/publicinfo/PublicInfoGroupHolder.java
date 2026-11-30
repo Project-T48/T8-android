@@ -14,6 +14,8 @@ import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterGroupTag;
 import com.project_t48.t8.databinding.ItemPublicGroupBinding;
+import com.project_t48.t8.design.ActionButton;
+import com.project_t48.t8.design.Look;
 import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionActionGroupSuivi;
@@ -64,9 +66,25 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         this.views = views;
         this.session = session;
         final Context context = itemView.getContext();
-        final int green = ContextCompat.getColor(context, R.color.color_Green);
-        requestProgress = new fonctionDisposeProgressButton(context, views.buttonRequestGroup, green, 10, 8, true);
-        inviteProgress = new fonctionDisposeProgressButton(context, views.buttonInvitGroup, green, 10, 8, true);
+        // v2 (part 4): the card in glass, the identifier in a micro-card, the actions as micro-cards (to follow or to ask
+        // main, the others neutral, removing the city and reporting in the error colour); the waiting circle takes the
+        // opaque text colour, as in part 2
+        final Look look = Look.of(context);
+        views.cardGroupPublic.setBackground(look.card(false));
+        views.idInfoGroup.setBackground(look.micro(true));
+        views.isReportedInfoGroup.setBackground(look.action(WaveWindow.Kind.DESTRUCTIVE));
+        views.imageGroupCity.setBackground(look.micro(false));
+        views.imageGroupCity.setClipToOutline(true);
+        ActionButton.dress(views.favgroup, WaveWindow.Kind.MAIN);
+        ActionButton.dress(views.buttonRequestGroup, WaveWindow.Kind.MAIN);
+        ActionButton.dress(views.buttonInvitGroup, WaveWindow.Kind.NEUTRAL);
+        ActionButton.dress(views.buttonSurveysGroup, WaveWindow.Kind.NEUTRAL);
+        ActionButton.dress(views.buttonEventsGroup, WaveWindow.Kind.NEUTRAL);
+        ActionButton.dress(views.buttonRemoveGroupCity, WaveWindow.Kind.DESTRUCTIVE);
+        ActionButton.dress(views.buttonSignalGroup, WaveWindow.Kind.DESTRUCTIVE);
+        final int waiting = ContextCompat.getColor(context, R.color.v2_text);
+        requestProgress = new fonctionDisposeProgressButton(context, views.buttonRequestGroup, waiting, 10, 8, true);
+        inviteProgress = new fonctionDisposeProgressButton(context, views.buttonInvitGroup, waiting, 10, 8, true);
 
         views.listTagGroup.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
         views.listTagGroup.setAdapter(tags);
@@ -198,8 +216,11 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         Views.setVisible(views.buttonRequestGroup, access.canRequest());
         Views.setVisible(views.buttonInvitGroup, access.canInvite());
         Views.setVisible(views.favgroup, access.showsFavorite());
-        // vert tant que le groupe n'est pas suivi ; la couleur est celle du sélecteur du layout (AD-115)
+        // v2 (part 4): the heart became « Suivre ce groupe »; once followed (or a private group joined) it says « Groupe
+        // suivi », and it stays pale where following is not offered (a protected group of another level)
         views.favgroup.setActivated(access.isMarked());
+        views.favgroup.setText(access.isMarked() ? R.string.group_followed : R.string.group_follow);
+        views.favgroup.setEnabled(access.canFollow());
 
         if (access.canRequest()) {
             views.buttonRequestGroup.setText(R.string.request_private_group);

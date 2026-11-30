@@ -9,6 +9,9 @@ import androidx.annotation.Nullable;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.databinding.ItemPublicUserBinding;
+import com.project_t48.t8.design.ActionButton;
+import com.project_t48.t8.design.Look;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionCompilCircleRule;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
@@ -35,6 +38,13 @@ final class PublicInfoUserHolder extends PublicInfoHolder {
         super(views.getRoot());
         this.views = views;
         this.session = session;
+        // v2 (part 4): the card in glass, the circle in a micro-card, « Signaler » in the error colour
+        final Look look = Look.of(itemView.getContext());
+        views.cardUserPublic.setBackground(look.card(false));
+        views.CercleUser.setBackground(look.micro(true));
+        views.imageUserCity.setBackground(look.micro(false));
+        views.imageUserCity.setClipToOutline(true);
+        ActionButton.dress(views.buttonSignalUser, WaveWindow.Kind.DESTRUCTIVE);
     }
 
     @NonNull

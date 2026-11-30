@@ -253,6 +253,31 @@ public class V2ResourcesTest {
         assertTrue("les actions dans un panneau du bas", javaText("adapter/GroupRowHolder.java").contains("WaveWindow.sheet("));
     }
 
+    /**
+     * The public sheet of part 4 (owner, 2026-11-30: « Grande fenêtre à vague »): a wave window with the avatar on the
+     * wave and the pages as pills, no PopupWindow nor dots; each page scrolls inside itself, nothing of v1 left.
+     */
+    @Test
+    public void laFicheEstUneGrandeFenetreAVague() throws Exception {
+        for (String layout : List.of("layout/content_public_sheet.xml", "layout/item_public_user.xml",
+                "layout/item_public_group.xml", "layout/item_public_message.xml")) {
+            assertNoV1(layout);
+        }
+        assertFalse(Files.exists(res().resolve("layout/popup_descriptif_group_user.xml")));
+        for (String page : List.of("layout/item_public_user.xml", "layout/item_public_group.xml",
+                "layout/item_public_message.xml")) {
+            assertTrue(page + " défile en elle-même", read(page).contains("<androidx.core.widget.NestedScrollView"));
+        }
+        final String dialog = javaText("fonction/fonctionT8Dialog.java");
+        final int start = dialog.indexOf("public void dialogInfoPublic(");
+        final String sheet = dialog.substring(start, dialog.indexOf("public void actionReport(", start));
+        assertTrue(sheet.contains("WaveWindow.create(context)"));
+        assertTrue("l'avatar dans la vague", sheet.contains(".portrait("));
+        assertTrue(sheet.contains("PillTabs.dress(tabLayout)"));
+        assertFalse("plus de PopupWindow", sheet.contains("new PopupWindow("));
+        assertFalse("plus de points", sheet.contains("createDot("));
+    }
+
     /** The tokens of T8 are those of the T9 design system of the web (vaadinUi tokens.css), where they read. */
     @Test
     public void lesJetonsSontCeuxDeT9() throws Exception {

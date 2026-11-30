@@ -1,112 +1,87 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!-- The page « Utilisateur » of the public sheet (HiF INTERFACE-V2-PARTIES.md, part 4): one glass card (the name, the
+     circle in a micro-card, the signature, the messages of the day, the city and its mini-map), then « Signaler » in the
+     error colour. The page scrolls inside itself; the glass is laid by PublicInfoUserHolder. -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/layoutUserPublic"
-    style="@style/Widget.T8.Panel"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:elevation="24dp"
-    android:padding="16dp">
+    android:fillViewport="true">
 
-    <TextView
-        android:id="@+id/titleInfoUser"
-        style="@style/Main_label"
-        android:layout_width="0dp"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:elevation="30dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        tools:text="TextView" />
+        android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/CercleUser"
-        style="@style/Main_label"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:background="@drawable/shadow_type1"
-        android:elevation="30dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/titleInfoUser"
-        tools:text="TextView" />
+        <LinearLayout
+            android:id="@+id/cardUserPublic"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/v2_space_m">
 
-    <TextView
-        android:id="@+id/SignatureUser"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/shadow_type2"
-        android:elevation="30dp"
-        android:textAlignment="center"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/CercleUser"
-        tools:text="TextView" />
+            <TextView
+                android:id="@+id/titleInfoUser"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.T8.V2.Action"
+                tools:text="Sarah Chen" />
 
-    <TextView
-        android:id="@+id/nbMessageUser"
-        style="@style/div_message_chat"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/shadow_type2"
-        android:elevation="30dp"
-        android:textAlignment="center"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/SignatureUser"
-        tools:text="TextView" />
+            <TextView
+                android:id="@+id/CercleUser"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/v2_space_s"
+                android:paddingStart="@dimen/v2_space_s"
+                android:paddingTop="2dp"
+                android:paddingEnd="@dimen/v2_space_s"
+                android:paddingBottom="2dp"
+                android:textAppearance="@style/TextAppearance.T8.V2.Small"
+                android:textColor="@color/v2_text"
+                tools:text="Cercle : Initiés" />
 
-    <!-- the city the account shares and its mini-map (HiF CARTE.md §3.1): no action, a tap does nothing -->
-    <TextView
-        android:id="@+id/textUserCity"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:textAlignment="center"
-        android:visibility="gone"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/nbMessageUser"
-        tools:text="Dernière ville : Lyon (FR)" />
+            <TextView
+                android:id="@+id/SignatureUser"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/v2_space_s"
+                android:textAppearance="@style/TextAppearance.T8.V2.Body"
+                tools:text="Signature : …" />
 
-    <ImageView
-        android:id="@+id/imageUserCity"
-        android:layout_width="0dp"
-        android:layout_height="140dp"
-        android:layout_marginTop="4dp"
-        android:contentDescription="@string/city_map_description"
-        android:scaleType="centerCrop"
-        android:visibility="gone"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/textUserCity" />
+            <TextView
+                android:id="@+id/nbMessageUser"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/v2_space_xs"
+                android:textAppearance="@style/TextAppearance.T8.V2.Small"
+                tools:text="3 messages" />
 
-    <View
-        android:id="@+id/divider2"
-        android:layout_width="0dp"
-        android:layout_height="1dp"
-        android:layout_marginTop="16dp"
-        android:background="@color/color_Blue_Grey_var_4"
-        android:elevation="30dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/imageUserCity" />
+            <!-- the city the account shares and its mini-map (HiF CARTE.md §3.1): no action, a tap does nothing -->
+            <TextView
+                android:id="@+id/textUserCity"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/v2_space_s"
+                android:textAppearance="@style/TextAppearance.T8.V2.Small"
+                android:visibility="gone"
+                tools:text="Dernière ville : Lyon (FR)" />
 
-    <Button
-        android:id="@+id/button_signal_user"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:elevation="30dp"
-        android:theme="@style/ThemeOverlay.T8.Button.Red"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/divider2"
-        tools:text="Button" />
+            <ImageView
+                android:id="@+id/imageUserCity"
+                android:layout_width="match_parent"
+                android:layout_height="140dp"
+                android:layout_marginTop="@dimen/v2_space_xs"
+                android:contentDescription="@string/city_map_description"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
+        </LinearLayout>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <Button
+            android:id="@+id/button_signal_user"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/v2_space_m"
+            tools:text="Signaler" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

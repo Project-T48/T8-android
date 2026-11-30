@@ -1,17 +1,22 @@
 package com.project_t48.t8.adapter.publicinfo;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.widget.ImageViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterUpdateMessage;
 import com.project_t48.t8.databinding.ItemPublicMessageBinding;
 import com.project_t48.t8.databinding.SendMessageDivBinding;
+import com.project_t48.t8.design.ActionButton;
+import com.project_t48.t8.design.Look;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
@@ -49,7 +54,15 @@ final class PublicInfoMessageHolder extends PublicInfoHolder {
         this.views = views;
         this.listener = listener;
         this.session = session;
-
+        // v2 (part 4): the changes in a glass card, the vote in a micro-card with its « + » in the ambiance, « Signaler »
+        // in the error colour; the editor is the discussion's, redone with it (part 5)
+        final Look look = Look.of(itemView.getContext());
+        views.cardMessagePublic.setBackground(look.card(false));
+        views.voteMessage.setBackground(look.micro(false));
+        views.friendPlusForMediaContent.setBackground(look.pressable(look.action(WaveWindow.Kind.MAIN)));
+        ImageViewCompat.setImageTintList(views.friendPlusForMediaContent,
+                ColorStateList.valueOf(look.color(R.color.v2_text)));
+        ActionButton.dress(views.buttonSignal, WaveWindow.Kind.DESTRUCTIVE);
     }
 
     @NonNull

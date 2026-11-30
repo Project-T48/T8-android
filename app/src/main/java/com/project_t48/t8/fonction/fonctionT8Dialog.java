@@ -2,6 +2,7 @@ package com.project_t48.t8.fonction;
 
 
 import com.project_t48.t8.client.AppAccount;
+import com.project_t48.t8.design.PillTabs;
 import com.project_t48.t8.design.WaveWindow;
 import com.projectt48.T7.account.PointCosts;
 import static com.projectt48.T6.enums.enumRefReport.user;
@@ -18,7 +19,6 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Matrix;
-import android.graphics.Point;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.media.MediaPlayer;
@@ -26,7 +26,6 @@ import android.net.Uri;
 import android.os.CountDownTimer;
 import android.util.Log;
 import android.util.TypedValue;
-import android.view.Display;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -34,7 +33,6 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.TextView;
 
@@ -54,6 +52,7 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.ui.PlayerView;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.activity.activityFirst;
@@ -250,12 +249,19 @@ public class fonctionT8Dialog extends AppCompatActivity {
         WindowDialogs.applyWindowType(dialog, context);
     }
 
+    /** The side of the avatar on the wave of the public sheet. */
+    private static final int PORTRAIT_DP = 56;
+    /** The share of the screen's height the pages of the public sheet take. */
+    private static final float PAGES_SHARE = 0.5f;
+
     /**
-     * Dialog info group alert dialog.
+     * The public sheet of an account, and of its group and its message when given (part 4 of the v2 interface).
      *
-     * @param group     the group
-     * @param userGroup the user group
-     * @return the alert dialog
+     * @param viewParent where it was opened from; no longer read (the sheet is a window of its own)
+     * @param userWs     the visitor
+     * @param userGroup  the account shown
+     * @param group      its group, or {@code null}
+     * @param message    its message, or {@code null}
      */
     public void dialogInfoPublic(
             @NotNull View viewParent,
@@ -265,86 +271,46 @@ public class fonctionT8Dialog extends AppCompatActivity {
             @Nullable modelMessageGroup message,
             @Nullable ListenerActionButtonChat listenerActionButtonChat
     ) {
-        ImageView userImage;
-        LayoutInflater layoutInflater = (LayoutInflater) context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-        assert layoutInflater != null;
-        view = View.inflate(context, R.layout.popup_descriptif_group_user, null);
-
-        PopupWindow popupWindow = new PopupWindow(view, WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
-        view.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-
-        popupWindow.setOutsideTouchable(true);
-
-        popupWindow.setAttachedInDecor(true);
-        popupWindow.setFocusable(true);
-        userImage = view.findViewById(R.id.imageUserGroup);
+        // v2 (HiF INTERFACE-V2-PARTIES.md, part 4; owner, 2026-11-30: « Grande fenêtre à vague »): the name in the pill
+        // of the wave, the avatar on its edge, the pages as pills, each page in glass. A window of its own, from a screen
+        // or from the bubble (an overlay there), instead of a PopupWindow under the anchor: viewParent is no longer read.
+        final WaveWindow window = WaveWindow.create(context).title(userGroup.getName() == null ? "" : userGroup.getName());
+        final ImageView userImage = new ImageView(window.inflater().getContext());
+        userImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        userImage.setContentDescription(context.getString(R.string.profile_photo));
+        window.portrait(userImage, fonctionModificationInterface.convertDpToPx(context, PORTRAIT_DP));
         UserAvatarLoader.load(session.avatars(), userImage, userGroup, 100);
 
-        WindowManager wm = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
-        Display display = wm.getDefaultDisplay();
-        Point size = new Point();
-        display.getSize(size);
-        int height = size.y;
+        final View sheet = window.content(R.layout.content_public_sheet);
+        final ViewPager2 vpPager = sheet.findViewById(R.id.view_pager_resume_public);
+        // the pages are as tall as half the screen: the window keeps its wave and its action in view, a long page
+        // scrolls inside itself
+        final ViewGroup.LayoutParams pagerParams = vpPager.getLayoutParams();
+        pagerParams.height = Math.round(context.getResources().getDisplayMetrics().heightPixels * PAGES_SHARE);
+        vpPager.setLayoutParams(pagerParams);
 
-        // le panneau est désormais la racine du layout (le LinearLayout qui l'enveloppait est parti) :
-        // c'est la fenêtre qui prend sa taille, la largeur de l'écran moins 150 dp de haut
-        popupWindow.setWidth(size.x);
-        popupWindow.setHeight(height - fonctionModificationInterface.convertDpToPx(context, 150));
-
-        ViewPager2 vpPager = view.findViewById(R.id.view_pager_resume_public);
-        LinearLayout dotContainer = view.findViewById(R.id.dotResumePublicContainer);
-        fonctionModificationInterface modificationInterface = new fonctionModificationInterface(context, null);
-
-        ArrayList<modelPublicInfo> infos = new ArrayList<>();
-
+        final ArrayList<modelPublicInfo> infos = new ArrayList<>();
+        final ArrayList<String> names = new ArrayList<>();
         infos.add(new modelPublicInfo(userWs, userGroup, null, null, modelPublicInfo.User));
-
-        TabLayout tabLayout = view.findViewById(R.id.tabLayout);
-        tabLayout.addTab(modificationInterface.setTab(context.getString(R.string.public_info_tab_user), "user", tabLayout), true);
-
+        names.add(context.getString(R.string.public_info_tab_user));
         if (group != null) {
-            tabLayout.addTab(modificationInterface.setTab(context.getString(R.string.public_info_tab_group), "createGroup", tabLayout));
             infos.add(new modelPublicInfo(userWs, userGroup, message, group, modelPublicInfo.Group));
-
-            tabLayout.addTab(modificationInterface.setTab(context.getString(R.string.public_info_tab_members), "listUserGroup", tabLayout));
+            names.add(context.getString(R.string.public_info_tab_group));
             infos.add(new modelPublicInfo(userWs, userGroup, message, group, modelPublicInfo.UserGroup));
+            names.add(context.getString(R.string.public_info_tab_members));
         }
         if (message != null) {
-            tabLayout.addTab(modificationInterface.setTab(context.getString(R.string.public_info_tab_message), "createMessage", tabLayout));
             infos.add(new modelPublicInfo(userWs, userGroup, message, group, modelPublicInfo.Message));
+            names.add(context.getString(R.string.public_info_tab_message));
         }
 
         vpPager.setAdapter(new PublicInfoAdapter(infos, listenerActionButtonChat, session));
-        modificationInterface.createDot(0, infos.size(), dotContainer);
+        final TabLayout tabLayout = sheet.findViewById(R.id.tabLayout);
+        PillTabs.dress(tabLayout);
+        new TabLayoutMediator(tabLayout, vpPager, (tab, position) -> tab.setText(names.get(position))).attach();
 
-        vpPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
-            @Override
-            public void onPageSelected(int position) {
-                super.onPageSelected(position);
-                modificationInterface.createDot(position, infos.size(), dotContainer);
-                tabLayout.getTabAt(position).select();
-            }
-        });
-
-        tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-            @Override
-            public void onTabSelected(@NonNull TabLayout.Tab tab) {
-                vpPager.setCurrentItem(tab.getPosition());
-                modificationInterface.createDot(tab.getPosition(), infos.size(), dotContainer);
-
-            }
-
-            @Override
-            public void onTabUnselected(TabLayout.Tab tab) {
-
-            }
-
-            @Override
-            public void onTabReselected(TabLayout.Tab tab) {
-
-            }
-        });
-        popupWindow.showAsDropDown(viewParent);
+        window.action(R.string.close, WaveWindow.Kind.NEUTRAL, null);
+        window.show("fiche publique");
     }
 
     public void actionReport(@NonNull modelPublicInfo info) {

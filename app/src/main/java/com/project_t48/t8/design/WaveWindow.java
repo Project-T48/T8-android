@@ -176,6 +176,30 @@ public final class WaveWindow {
         return title(context.getText(text));
     }
 
+    /**
+     * Lays {@code view} (an avatar) on the lower edge of the wave, in the middle, half on the wave and half on the
+     * content, which starts under it (the public sheet, part 4: « l'avatar dans la vague »). It is clipped round.
+     *
+     * @param size its side, in pixels
+     */
+    @NonNull
+    public WaveWindow portrait(@NonNull View view, int size) {
+        final androidx.constraintlayout.widget.ConstraintLayout.LayoutParams params =
+                new androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(size, size);
+        // tied above and below to the wave's lower edge: centred on it
+        params.topToBottom = R.id.wave_head;
+        params.bottomToBottom = R.id.wave_head;
+        params.startToStart = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
+        params.endToEnd = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID;
+        Look.round(view);
+        view.setBackground(look.micro(true));
+        card.addView(view, params);
+        content.setPadding(content.getPaddingLeft(),
+                size / 2 + context.getResources().getDimensionPixelSize(R.dimen.v2_space_s), content.getPaddingRight(),
+                content.getPaddingBottom());
+        return this;
+    }
+
     @NonNull
     public WaveWindow tone(@NonNull Tone tone) {
         if (tone == Tone.ERROR) {

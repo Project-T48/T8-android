@@ -1458,4 +1458,6 @@
     <string name="group_author_profile">Profil du créateur</string>
     <string name="group_more">Actions du groupe</string>
     <string name="group_more_of">Actions du groupe %1$s</string>
+    <!-- Interface v2, partie 4 : la fiche publique -->
+    <string name="group_followed">Groupe suivi</string>
 </resources>

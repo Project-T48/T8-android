@@ -298,7 +298,8 @@ public class fonctionT8Dialog extends AppCompatActivity {
 
     /**
      * Reports an account, a group or a message (UI v2 part 9; owner, 2026-12-01: « Fenêtre à vague, Signaler en
-     * rouge »): a wave window naming what is reported and its author, the warning and the cost in a micro-card,
+     * rouge »): a wave window naming what is reported and its author in a card, the warning and the cost in a
+     * micro-card,
      * « Signaler » in the error colour and « Annuler ». A report that cannot be made (the author's circle is above the
      * reporter's) shows its reason alone, with no button to send it. The server's refusals are said in the micro-card.
      */
@@ -312,7 +313,10 @@ public class fonctionT8Dialog extends AppCompatActivity {
         final View content = window.content(R.layout.content_report);
         final TextView infoReport = content.findViewById(R.id.report_info);
         final TextView warningReport = content.findViewById(R.id.report_warning);
-        warningReport.setBackground(com.project_t48.t8.design.Look.of(content.getContext()).micro(false));
+        // what is reported in a glass card, the warning and the cost in a micro-card
+        final com.project_t48.t8.design.Look look = com.project_t48.t8.design.Look.of(content.getContext());
+        infoReport.setBackground(look.card(false));
+        warningReport.setBackground(look.micro(false));
 
         // the page says what it reports: the message's page carries the group too, and tested first the group won,
         // the « report the message » button reported the group

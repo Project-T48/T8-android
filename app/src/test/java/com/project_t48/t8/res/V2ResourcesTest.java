@@ -1223,6 +1223,7 @@ public class V2ResourcesTest {
         final String report = dialogs.substring(start, dialogs.indexOf("private void refused(", start));
         assertTrue(report.contains("WaveWindow.create(context)"));
         assertTrue(report.contains("window.content(R.layout.content_report)"));
+        assertTrue("ce qui est signalé dans une carte", report.contains("infoReport.setBackground(look.card(false))"));
         assertTrue("Signaler en rouge",
                 report.contains("window.action(R.string.report_dialog_send, WaveWindow.Kind.DESTRUCTIVE"));
         assertFalse("plus de boîte v1", report.contains("AlertDialog.Builder") || report.contains("inflate("));

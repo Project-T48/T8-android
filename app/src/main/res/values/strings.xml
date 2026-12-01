@@ -146,7 +146,6 @@
     <string name="group_request_title">Demande d\'appartenance au groupe %1$s</string>
     <string name="group_purge_done">purge du groupe terminé</string>
     <string name="attachment_image">Pièce jointe</string>
-    <string name="circle_acquired">Cercle acquis</string>
     <string name="player_play">Lire</string>
     <string name="player_pause">Mettre en pause</string>
     <string name="message_hint">Écrire un message</string>
@@ -247,7 +246,6 @@
     <string name="bienvenue_avantage">Les avantages liés à votre cercle </string>
     <string name="bienvenue_avantage_none">Aucun avantage lié à votre cercle avez vous
         pensé à en acheter</string>
-    <string name="bienvenue_purchase">Votre futur cercle</string>
     <string name="bienvenue_avantage_purchase">Echangez vos points contre un meilleur cercle ou item
     ( avantage)</string>
     <string name="bienvenue_new_t8">Les news de T8</string>
@@ -539,10 +537,11 @@
     <string name="purchase_item_time">Temps de d\'affichage lié à ce cercle</string>
     <string name="purchase_item_live">Connexions en temps réel (instances favorites) liées à ce cercle</string>
     <!-- Onglet Achats (POINTS-V2.md §6) : %1$s = nom de l'article, %2$s = prix -->
-    <string name="purchase_item_with_price">%1$s · %2$s pts</string>
-    <string name="purchase_spendable">Points dépensables : %1$s</string>
+    <!-- the page Achats (part 6): the header card, an item bought -->
+    <string name="purchase_spendable_title">Points dépensables</string>
+    <string name="purchase_spendable_reading">Lecture en cours…</string>
+    <string name="purchase_item_owned">Article acheté</string>
     <string name="purchase_spendable_blocked">Votre statut ne permet pas d\'acheter d\'article</string>
-    <string name="purchase_spendable_unknown">Points dépensables : lecture en cours…</string>
     <string name="purchase_confirm_title">Acheter cet article ?</string>
     <!-- %1$s = article, %2$s = cercle, %3$s = prix, %4$s = ce qui restera -->
     <string name="purchase_confirm_message">Acheter « %1$s » (cercle %2$s) pour %3$s points ? Il vous restera %4$s points dépensables.</string>

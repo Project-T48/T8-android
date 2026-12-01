@@ -1,51 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!--
+    One circle of the page Achats, as a glass card (HiF INTERFACE-V2-PARTIES.md, part 6; owner, 2026-12-01: « Une carte
+    par cercle »): its name in a pill; a circle not reached yet shows a bar of the ambiance towards its entry and what it
+    unlocks; a circle reached shows its items (item_recycler_view_no_purchase). Laid by adapterPurchaseCircleUser.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:padding="8dp">
+    android:layout_marginTop="@dimen/v2_space_s"
+    android:orientation="vertical"
+    android:padding="@dimen/v2_space_l">
 
     <TextView
         android:id="@+id/circlePurchase"
-        style="@style/Main_label"
-        android:layout_width="0dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        tools:text="TextView" />
+        android:paddingStart="@dimen/v2_space_m"
+        android:paddingTop="@dimen/v2_space_xs"
+        android:paddingEnd="@dimen/v2_space_m"
+        android:paddingBottom="@dimen/v2_space_xs"
+        android:textAppearance="@style/TextAppearance.T8.V2.Action"
+        android:textColor="@color/v2_text"
+        tools:text="L'origine" />
 
     <ProgressBar
         android:id="@+id/progress_purchase_circle"
         style="@style/Widget.AppCompat.ProgressBar.Horizontal"
-        android:layout_width="0dp"
-        android:layout_height="25dp"
-        android:layout_marginTop="8dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/circlePurchase" />
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/v2_space_s"
+        android:layout_marginTop="@dimen/v2_space_m"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/info_newReward_circlePurchase"
-        style="@style/Spinner"
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/progress_purchase_circle"
-        tools:text="TextView" />
+        android:layout_marginTop="@dimen/v2_space_s"
+        android:lineSpacingExtra="@dimen/v2_space_xs"
+        android:textAppearance="@style/TextAppearance.T8.V2.Small"
+        android:textColor="@color/v2_text_secondary"
+        android:visibility="gone"
+        tools:text="Posséder ce cercle débloque…" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerView_purchase_circle"
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/info_newReward_circlePurchase" />
+        android:layout_marginTop="@dimen/v2_space_s"
+        android:nestedScrollingEnabled="false"
+        android:visibility="gone" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+</LinearLayout>

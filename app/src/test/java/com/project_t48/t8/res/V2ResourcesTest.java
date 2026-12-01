@@ -874,4 +874,28 @@ public class V2ResourcesTest {
         assertEquals(0xFFCBD5E1, (int) colors("values").get("v2_switch_track"));
         assertEquals(0xFF94A3B8, (int) colors("values").get("v2_switch_track_border"));
     }
+
+    /**
+     * The purchases of part 6 (owner, 2026-12-01: « Une carte par cercle »): a header card « Points dépensables », one
+     * glass card per circle with its name in a pill and a bar of the ambiance, items with their price in a micro-card
+     * and « Acheter », pale with a lock when they cannot be bought now; nothing of v1 left.
+     */
+    @Test
+    public void lesAchatsSontUneCarteParCercle() throws Exception {
+        for (String layout : List.of("layout/inflater_purchase_circle.xml", "layout/item_purchase_circle.xml",
+                "layout/item_recycler_view_no_purchase.xml")) {
+            assertNoV1(layout);
+        }
+        assertTrue(read("layout/inflater_purchase_circle.xml").contains("@string/purchase_spendable_title"));
+        assertTrue(read("layout/item_recycler_view_no_purchase.xml").contains("@drawable/lock"));
+        assertTrue(Files.exists(res().resolve("drawable/lock.xml")));
+        final String adapter = javaText("adapter/adapterPurchaseCircleUser.java");
+        assertTrue(adapter.contains("look.card(false)"));
+        assertTrue(adapter.contains("AmbianceBar.dress(row.progress)"));
+        assertTrue(adapter.contains("ActionButton.dress(row.buy, WaveWindow.Kind.MAIN)"));
+        final String page = javaText("profile/PurchasesFragment.java");
+        assertTrue("des cartes l'une sous l'autre", page.contains("LinearLayoutManager.VERTICAL"));
+        assertFalse(page.contains("playCircleAnimation"));
+        assertTrue("la confirmation reste à vague", page.contains("WaveWindow.create("));
+    }
 }

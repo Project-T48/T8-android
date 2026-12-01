@@ -10,6 +10,7 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.widget.TextViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -20,12 +21,13 @@ import com.project_t48.t8.adapter.adapterPurchaseCircleUser;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.databinding.InflaterPurchaseCircleBinding;
+import com.project_t48.t8.design.ActionButton;
+import com.project_t48.t8.design.Look;
 import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.projectt48.T7.account.ItemOffer;
 import com.project_t48.t8.fonction.PointsText;
 import com.project_t48.t8.fonction.PurchaseLabels;
-import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.projectt48.T6.enums.enumRefCircleCommon;
 import com.projectt48.T6.model.modelCircle;
@@ -47,6 +49,10 @@ import java.util.List;
  * <p>Les drapeaux par cercle et le porte-monnaie viennent du serveur à chaque ouverture, après chaque achat et quand
  * le flux annonce un changement de cercle ({@link CircleChangeWatcher}). Sans réseau, la liste reprend les drapeaux
  * du profil gardé en session, et rien ne s'achète.
+ *
+ * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 6; owner, 2026-12-01: « Une carte par cercle »): a header card « Points
+ * dépensables » (the number, or why nothing can be bought), the complex contents in their own card, then one glass card
+ * per circle; the confirmation stays a wave window. The page scrolls as a whole.
  */
 public class PurchasesFragment extends Fragment {
 
@@ -84,8 +90,11 @@ public class PurchasesFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        // l'animation d'ouverture a besoin d'une vue attachée : elle part après l'affichage
-        view.post(this::showPurchase);
+        final Look look = Look.of(view.getContext());
+        views.purchaseHeaderCard.setBackground(look.card(false));
+        views.complexContentCard.setBackground(look.card(false));
+        ActionButton.dress(views.complexContentBuy, WaveWindow.Kind.MAIN);
+        showPurchase();
         // un changement de cercle annoncé après l'ouverture : la liste est relue. La première valeur (celle de
         // l'ouverture) est déjà demandée par showPurchase.
         final boolean[] first = {true};
@@ -109,31 +118,34 @@ public class PurchasesFragment extends Fragment {
     }
 
     private void showPurchase() {
-        // la vue peut avoir été détruite entre la demande et l'exécution
         if (views == null || getActivity() == null) return;
-        views.labelInfoPurchaseBienvenue.setText(R.string.bienvenue_purchase);
         header(null, false);
         final RecyclerView list = views.purchaseAndItem;
-        list.setVisibility(View.GONE);
-        list.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
+        // one card under the other, the page scrolling as a whole
+        list.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.VERTICAL, false));
         list.setAdapter(new adapterPurchaseCircleUser(requireContext(), null, null, this::onItem));
-        new fonctionModificationInterface(getContext(), getActivity()).playCircleAnimation(list, list.getBackground(),
-                null, false, true, () -> list.setVisibility(View.VISIBLE));
         load(false);
     }
 
-    /** L'en-tête : l'invitation, puis ce qui se dépense (ou pourquoi rien ne s'achète). */
+    /**
+     * The header card: the points that can be spent, large; or, in a body text, why nothing can be bought (reading,
+     * refused by the status, no answer).
+     */
     private void header(@Nullable modelItemWallet wallet, boolean read) {
         if (views == null) return;
+        final boolean number = wallet != null && wallet.canBuy();
         final String spendable;
         if (wallet == null) {
-            spendable = getString(read ? R.string.purchase_refused_other : R.string.purchase_spendable_unknown);
+            spendable = getString(read ? R.string.purchase_refused_other : R.string.purchase_spendable_reading);
         } else if (!wallet.canBuy()) {
             spendable = getString(R.string.purchase_spendable_blocked);
         } else {
-            spendable = getString(R.string.purchase_spendable, PointsText.number(getResources(), wallet.spendable()));
+            spendable = PointsText.number(getResources(), wallet.spendable());
         }
-        views.nameOfPurchaseLabel.setText(getString(R.string.bienvenue_avantage_purchase) + "\n" + spendable);
+        TextViewCompat.setTextAppearance(views.purchaseSpendableValue,
+                number ? R.style.TextAppearance_T8_V2_Headline : R.style.TextAppearance_T8_V2_Body);
+        views.purchaseSpendableValue.setTextColor(Look.of(requireContext()).color(R.color.v2_text));
+        views.purchaseSpendableValue.setText(spendable);
     }
 
     /**

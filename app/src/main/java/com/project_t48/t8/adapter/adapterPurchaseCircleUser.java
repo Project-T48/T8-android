@@ -2,9 +2,11 @@ package com.project_t48.t8.adapter;
 
 import com.project_t48.t8.client.AppAccount;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -15,6 +17,10 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.design.ActionButton;
+import com.project_t48.t8.design.AmbianceBar;
+import com.project_t48.t8.design.Look;
+import com.project_t48.t8.design.WaveWindow;
 import com.projectt48.T7.account.ItemOffer;
 import com.project_t48.t8.fonction.PointsText;
 import com.project_t48.t8.fonction.PurchaseLabels;
@@ -41,6 +47,10 @@ import java.util.List;
  * <p>Les règles d'achat sont celles du serveur : l'adaptateur n'affiche que les drapeaux et le porte-monnaie qu'il a
  * rendus. L'ancien calcul de prix cumulés (seuil de chaque cercle plus le prix des articles des cercles précédents)
  * n'existe plus.
+ *
+ * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 6; owner, 2026-12-01: « Une carte par cercle »): one glass card per circle,
+ * its name in a pill, the way to its entry as a bar of the ambiance; an item to buy has its price in a micro-card and
+ * « Acheter », an item bought the check of the ambiance, an item that cannot be bought now is pale with a lock.
  */
 public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurchaseCircleUser.CircleRow> {
 
@@ -101,7 +111,13 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
     @NonNull
     @Override
     public CircleRow onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new CircleRow(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_purchase_circle, parent, false));
+        final CircleRow row = new CircleRow(LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.item_purchase_circle, parent, false));
+        final Look look = Look.of(parent.getContext());
+        row.itemView.setBackground(look.card(false));
+        row.title.setBackground(look.chip());
+        AmbianceBar.dress(row.progress);
+        return row;
     }
 
     @Override
@@ -169,6 +185,8 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
      * Les articles d'un cercle atteint.
      */
     static class ItemsAdapter extends RecyclerView.Adapter<ItemRow> {
+        /** The opacity of an item that cannot be bought now, as a disabled control. */
+        static final float PALE = 0.5f;
         private final Context context;
         private final modelCircle circle;
         private final modelCirclePurchase flags;
@@ -191,8 +209,14 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
         @NonNull
         @Override
         public ItemRow onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            return new ItemRow(LayoutInflater.from(parent.getContext())
+            final ItemRow row = new ItemRow(LayoutInflater.from(parent.getContext())
                     .inflate(R.layout.item_recycler_view_no_purchase, parent, false));
+            final Look look = Look.of(parent.getContext());
+            row.price.setBackground(look.micro(true));
+            ActionButton.dress(row.buy, WaveWindow.Kind.MAIN);
+            row.done.setImageTintList(ColorStateList.valueOf(look.ambiance().accent()));
+            row.lock.setImageTintList(ColorStateList.valueOf(look.color(R.color.v2_text_secondary)));
+            return row;
         }
 
         @Override
@@ -202,21 +226,27 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
             final ItemOffer offer = ItemOffer.of(PurchaseLabels.owned(flags, item), wallet, price);
             final String name = context.getString(PurchaseLabels.item(item));
 
+            holder.title.setText(name);
             holder.itemView.setOnClickListener(null);
             holder.itemView.setClickable(false);
-            if (offer == ItemOffer.OWNED) {
-                holder.title.setText(name);
-                holder.done.setVisibility(View.VISIBLE);
-                holder.progress.setVisibility(View.INVISIBLE);
-                return;
-            }
-            holder.title.setText(context.getString(R.string.purchase_item_with_price, name,
-                    PointsText.number(context.getResources(), price)));
-            holder.done.setVisibility(View.INVISIBLE);
-            holder.progress.setVisibility(View.VISIBLE);
-            holder.progress.setMax(100);
-            holder.progress.setProgress(wallet != null ? ItemOffer.percent(wallet.spendable(), price) : 0);
-            if (offer != ItemOffer.UNKNOWN) {
+            holder.buy.setOnClickListener(null);
+            final boolean owned = offer == ItemOffer.OWNED;
+            final boolean locked = offer == ItemOffer.SHORT || offer == ItemOffer.BLOCKED;
+            holder.done.setVisibility(owned ? View.VISIBLE : View.GONE);
+            holder.price.setVisibility(owned ? View.GONE : View.VISIBLE);
+            holder.price.setText(PointsText.format(context.getResources(), (float) price));
+            holder.buy.setVisibility(offer == ItemOffer.BUY ? View.VISIBLE : View.GONE);
+            holder.lock.setVisibility(locked ? View.VISIBLE : View.GONE);
+            // not buyable now (or not known yet): pale, as a disabled control
+            final float alpha = owned || offer == ItemOffer.BUY ? 1f : PALE;
+            holder.title.setAlpha(alpha);
+            holder.price.setAlpha(alpha);
+            holder.lock.setAlpha(alpha);
+            if (offer == ItemOffer.BUY) {
+                holder.buy.setOnClickListener(v -> onItemTap.onItem(circle, item, offer));
+                holder.itemView.setOnClickListener(v -> onItemTap.onItem(circle, item, offer));
+            } else if (locked) {
+                // a touch says why it cannot be bought (points short, status)
                 holder.itemView.setOnClickListener(v -> onItemTap.onItem(circle, item, offer));
             }
         }
@@ -229,14 +259,18 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
 
     static class ItemRow extends RecyclerView.ViewHolder {
         final TextView title;
-        final ProgressBar progress;
+        final TextView price;
+        final Button buy;
         final ImageView done;
+        final ImageView lock;
 
         ItemRow(@NonNull View view) {
             super(view);
             title = view.findViewById(R.id.text_item_circle_purchase);
-            progress = view.findViewById(R.id.progress_item_purchase_circle);
+            price = view.findViewById(R.id.purchase_item_price);
+            buy = view.findViewById(R.id.purchase_item_buy);
             done = view.findViewById(R.id.status_ok_item_circle_purchase);
+            lock = view.findViewById(R.id.purchase_item_lock);
         }
     }
 }

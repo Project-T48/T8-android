@@ -2,9 +2,10 @@
 <!-- Le groupe sans serveur quand le compte n'en a pas (HiF SANS-SERVEUR.md) : créer un groupe éphémère, ou
      rejoindre un groupe où il est invité. Le compte qui a un groupe ouvre directement sa discussion.
      v2 (HiF INTERFACE-V2-PARTIES.md, part 4; owner, 2026-11-30: the same form as the creation of a group): the form in
-     a glass card, the history and the level rule as chips, « Créer le groupe » main; the invitations as cards. The glass
-     is laid by MeshFragment. -->
+     a glass card, « Créer le groupe » main; the invitations as cards. Part 8 (owner, 2026-12-01: « Comme les
+     événements »): the history in pills, the level rule as the T9 switch. The glass is laid by MeshFragment. -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true">
@@ -51,36 +52,25 @@
                 android:textAppearance="@style/TextAppearance.T8.V2.Small"
                 android:textColor="@color/v2_text" />
 
-            <RadioGroup
+            <!-- the history, in pills: catching up between members or direct only -->
+            <com.google.android.material.tabs.TabLayout
                 android:id="@+id/mesh_history"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="48dp"
                 android:layout_marginTop="@dimen/v2_space_m"
-                android:checkedButton="@+id/mesh_history_catch_up"
-                android:orientation="vertical">
+                android:contentDescription="@string/mesh_history_label"
+                app:tabMode="fixed"
+                app:tabTextAppearance="@style/TextAppearance.T8.V2.Action" />
 
-                <RadioButton
-                    android:id="@+id/mesh_history_catch_up"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/mesh_history_catch_up" />
-
-                <RadioButton
-                    android:id="@+id/mesh_history_direct"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/v2_space_s"
-                    android:text="@string/mesh_history_direct" />
-            </RadioGroup>
-
-            <CheckBox
+            <androidx.appcompat.widget.SwitchCompat
                 android:id="@+id/mesh_level"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/v2_space_s"
-                android:text="@string/mesh_level" />
+                android:minHeight="@dimen/v2_touch"
+                android:text="@string/mesh_level"
+                android:textAppearance="@style/TextAppearance.T8.V2.Body" />
 
-            <!-- a switch keeps Material's colours until the settings (part 6) -->
             <androidx.appcompat.widget.SwitchCompat
                 android:id="@+id/mesh_direct"
                 android:layout_width="match_parent"

@@ -1125,5 +1125,11 @@ public class V2ResourcesTest {
         assertTrue("les tuiles à icône", java.contains("R.layout.item_survey_type_tile"));
         assertTrue("comme les événements", java.contains("PillTabs.dress(") && java.contains("Stepper.of(")
                 && java.contains("CheckChip.dress(") && java.contains("T9Switch.dress("));
+        // the Vigil, « comme les événements » too: the history in pills, the level rule as the T9 switch
+        final String vigil = read("layout/fragment_mesh.xml");
+        assertFalse("plus de boutons radio ni de case", vigil.contains("<RadioGroup") || vigil.contains("<RadioButton")
+                || vigil.contains("<CheckBox"));
+        final String mesh = javaText("mesh/MeshFragment.java");
+        assertTrue(mesh.contains("PillTabs.dress(history)") && mesh.contains("T9Switch.dress(level)"));
     }
 }

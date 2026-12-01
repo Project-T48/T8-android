@@ -1158,6 +1158,7 @@
     <string name="mesh_create_confirm">Créer</string>
     <string name="mesh_create_cost">Il faut avoir acheté le droit de créer des contenus complexes. Créer un groupe coûte le prix d\'un événement, divisé par le poids de votre cercle. Un seul groupe par compte, créé ou rejoint : il disparaît quand la connexion est fermée.</string>
     <string name="mesh_create_exists">HiF tient encore votre groupe, que ce téléphone n\'a plus. Le supprimer pour en créer un autre ?</string>
+    <string name="mesh_history_label">Historique du groupe</string>
     <string name="mesh_history_catch_up">Rattrapage entre membres</string>
     <string name="mesh_history_direct">Direct seulement</string>
     <string name="mesh_not_started">Les groupes sans serveur démarrent avec la connexion au groupe de discussion.</string>

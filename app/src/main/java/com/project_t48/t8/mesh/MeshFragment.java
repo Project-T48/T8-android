@@ -2,7 +2,8 @@ package com.project_t48.t8.mesh;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.design.ActionButton;
-import com.project_t48.t8.design.CheckChip;
+import com.google.android.material.tabs.TabLayout;
+import com.project_t48.t8.design.PillTabs;
 import com.project_t48.t8.design.Look;
 import com.project_t48.t8.design.StateBanner;
 import com.project_t48.t8.design.WaveWindow;
@@ -14,8 +15,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.CheckBox;
-import android.widget.RadioGroup;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -42,12 +41,15 @@ import java.util.List;
  */
 public class MeshFragment extends Fragment implements MeshHost.Observer {
 
+    /** The pill of the history « Direct seulement »; the first one is the catching up between members. */
+    private static final int HISTORY_DIRECT = 1;
+
     private final List<modelMeshCharter> invitations = new ArrayList<>();
     private adapter adapter;
     private StateBanner state;
     private TextView invitationsTitle;
-    private RadioGroup history;
-    private CheckBox level;
+    private TabLayout history;
+    private SwitchCompat level;
 
     @Nullable
     @Override
@@ -67,14 +69,17 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
         direct.setOnCheckedChangeListener((button, checked) -> MeshHost.allowDirect(requireContext(), checked));
         final Button create = view.findViewById(R.id.mesh_create);
         create.setOnClickListener(v -> askCreate());
-        // v2 (HiF INTERFACE-V2-PARTIES.md, part 4): the form in a glass card, the server in a micro-card, the history and
-        // the level rule as chips, « Créer le groupe » main, the title of the invitations in a micro-card
+        // v2 (HiF INTERFACE-V2-PARTIES.md, part 4): the form in a glass card, the server in a micro-card, « Créer le
+        // groupe » main, the title of the invitations in a micro-card; part 8 (owner, 2026-12-01: « Comme les
+        // événements »): the history in pills, the level rule as the T9 switch
         final Look look = Look.of(requireContext());
         view.findViewById(R.id.mesh_card).setBackground(look.card(false));
         server.setBackground(look.micro(true));
-        CheckChip.dress(view.findViewById(R.id.mesh_history_catch_up));
-        CheckChip.dress(view.findViewById(R.id.mesh_history_direct));
-        CheckChip.dress(level);
+        PillTabs.dress(history);
+        history.removeAllTabs();
+        history.addTab(history.newTab().setText(R.string.mesh_history_catch_up));
+        history.addTab(history.newTab().setText(R.string.mesh_history_direct));
+        com.project_t48.t8.design.T9Switch.dress(level);
         ActionButton.dress(create, WaveWindow.Kind.MAIN);
         invitationsTitle.setBackground(look.micro(true));
         final RecyclerView list = view.findViewById(R.id.mesh_list);
@@ -143,7 +148,7 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
             fonctionSnackBarService.make(requireContext(), R.string.mesh_not_started, Snackbar.LENGTH_LONG).show();
             return;
         }
-        final String chosen = history.getCheckedRadioButtonId() == R.id.mesh_history_direct
+        final String chosen = history.getSelectedTabPosition() == HISTORY_DIRECT
                 ? modelMeshCharter.DIRECT : modelMeshCharter.CATCH_UP;
         final boolean levelRule = level.isChecked();
         // creating spends points: said once more before it is done

@@ -738,6 +738,9 @@
     <string name="survey_state_open">Ouverte jusqu\'au %1$s</string>
     <string name="survey_state_closed">Close</string>
     <string name="survey_state_answered">Vous avez répondu</string>
+    <!-- the cards of the surveys of a group (part 8, « Cartes + barre des places ») -->
+    <string name="survey_chip_answered">Répondue</string>
+    <string name="survey_places_description">%1$d places prises sur %2$d</string>
     <string name="survey_create_explain">Une enquête est toujours anonyme : personne, pas même vous, ne peut savoir qui a répondu quoi. Chaque réponse est définitive.</string>
     <string name="survey_create_title_label">Titre</string>
     <string name="survey_create_results_label">Qui voit les résultats ?</string>

@@ -1042,4 +1042,23 @@ public class V2ResourcesTest {
         assertTrue("dans une vague", window.contains("WaveWindow.create("));
         assertTrue("aux couleurs de l'ambiance", window.contains("look.chip("));
     }
+
+    /**
+     * The surveys of a group of part 8 (owner, 2026-12-01: « Cartes + barre des places »): a layout of its own on the
+     * page of the web, one glass card per survey with the bar of its places in the ambiance and its chips, the state
+     * banner; nothing of v1 left.
+     */
+    @Test
+    public void lesEnquetesSontEnCartesAvecLaBarreDesPlaces() throws Exception {
+        assertNoV1("layout/activity_surveys.xml");
+        final String java = javaText("survey/activitySurveys.java");
+        assertTrue(java.contains("setContentView(R.layout.activity_surveys)"));
+        assertTrue(java.contains("Backdrop.install(this, false)"));
+        assertFalse("plus de carte v1", java.contains("bg_survey_card"));
+        assertFalse("plus de page v1", java.contains("SurveyViews.page") || java.contains("SurveyViews.button")
+                || java.contains("SurveyViews.heading") || java.contains("SurveyViews.text("));
+        assertTrue("la barre des places", java.contains("AmbianceBar.dress(") && java.contains("SurveyRules.placesProgress("));
+        assertTrue(java.contains("GlassViews.chips(") && java.contains("StateBanner.Kind.EMPTY"));
+        assertTrue("une enquête close est pâle", java.contains("CLOSED_ALPHA"));
+    }
 }

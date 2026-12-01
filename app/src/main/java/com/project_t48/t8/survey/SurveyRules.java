@@ -122,6 +122,15 @@ public final class SurveyRules {
         }
     }
 
+    /**
+     * How full the places of a survey are, from 0 to 100, for the bar of its card (part 8, « Cartes + barre des
+     * places »); 0 when it has no places.
+     */
+    public static int placesProgress(int answers, int places) {
+        if (places <= 0) return 0;
+        return (int) Math.max(0, Math.min(100, Math.round(answers * 100.0 / places)));
+    }
+
     // ------------------------------------------------------------------ answers
 
     /** Does this answer answer its question, as its kind wants? */

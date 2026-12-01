@@ -189,4 +189,16 @@ public class SurveyRulesTest {
         assertEquals(R.string.survey_refused_full, SurveyRules.refusalOf("full"));
         assertEquals(R.string.survey_refused_points, SurveyRules.refusalOf("points"));
     }
+
+    /** The bar of the places of a survey's card (part 8, « Cartes + barre des places »). */
+    @Test
+    public void laBarreDesPlacesVaDeZeroACent() {
+        assertEquals(0, SurveyRules.placesProgress(3, 0));
+        assertEquals(0, SurveyRules.placesProgress(0, 10));
+        assertEquals(60, SurveyRules.placesProgress(6, 10));
+        assertEquals(33, SurveyRules.placesProgress(1, 3));
+        assertEquals(100, SurveyRules.placesProgress(10, 10));
+        assertEquals("jamais plus que pleine", 100, SurveyRules.placesProgress(12, 10));
+        assertEquals(0, SurveyRules.placesProgress(-1, 10));
+    }
 }

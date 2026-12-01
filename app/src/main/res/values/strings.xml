@@ -646,7 +646,17 @@
     <string name="login_error_disabled">Les connexions sont fermées sur ce serveur.</string>
     <string name="login_error_network">Serveur injoignable. Vérifiez votre connexion.</string>
     <string name="login_error_arrival_required">Une étape reste à faire sur votre compte, par exemple un mot de passe à renouveler ou des clés de secours à noter. Ouvrez le site de HiF dans un navigateur, page « Mon compte », puis reconnectez-vous ici.</string>
-    <string name="camera_unavailable">Caméra indisponible</string>
+    <!-- why the camera is missing (camera/CameraFault, HiF BUGS-2026-12-01.md §2): one text per cause of the chain -->
+    <string name="camera_fault_no_camera">Cet appareil n\'a pas de caméra que T8 puisse utiliser.</string>
+    <string name="camera_fault_start">La caméra n\'a pas pu démarrer sur cet appareil.</string>
+    <string name="camera_fault_policy">La caméra est désactivée sur cet appareil par son administrateur.</string>
+    <string name="camera_fault_in_use">Une autre application tient la caméra : elle s\'ouvrira ici dès que l\'autre la rendra.</string>
+    <string name="camera_fault_max_in_use">Trop de caméras sont ouvertes sur l\'appareil : celle-ci s\'ouvrira dès qu\'une autre application en rendra une.</string>
+    <string name="camera_fault_disabled">Android refuse la caméra à T8. Vérifiez l\'accès à la caméra dans les réglages rapides d\'Android et dans les autorisations de T8.</string>
+    <string name="camera_fault_background">Android refuse la caméra à la bulle tant que T8 n\'est pas à l\'écran : ouvrez T8, puis la caméra depuis la bulle.</string>
+    <string name="camera_fault_fatal">La caméra de l\'appareil ne répond plus : redémarrer l\'appareil la rend en général.</string>
+    <string name="camera_fault_dnd">Le mode « Ne pas déranger » bloque la caméra sur cet appareil.</string>
+    <string name="camera_fault_removed">La caméra a été débranchée.</string>
     <string name="camera_record_failed">Impossible de démarrer l\'enregistrement</string>
     <string name="camera_photo_save_failed">Impossible d\'enregistrer la photo</string>
     <string name="camera_picture_failed">La photo n\'a pas pu être prise</string>

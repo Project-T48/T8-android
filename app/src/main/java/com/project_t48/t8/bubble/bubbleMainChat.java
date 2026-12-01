@@ -272,12 +272,15 @@ public class bubbleMainChat {
         }
         // the head says the connection from the start: the bubble is blocked until its groups are joined
         followHeadState();
-        // a screen opened from the bubble folds it first, or it opens underneath (G9)
-        BubbleLaunch.attach(folding);
+        // a screen opened from the bubble folds it first, or it opens underneath (G9); a permission granted opens it
+        // again, what was asked (the camera) showing inside it
+        BubbleLaunch.attach(folding, unfolding);
     }
 
     /** How a screen opened from the bubble folds it (G9 of the tests of 2026-11-25). */
     private final Runnable folding = this::reduceLayout;
+    /** How the bubble opens again once the permission screen it folded for is answered (HiF BUGS-2026-12-01.md §2). */
+    private final Runnable unfolding = () -> fonctionCallHandlerSecure.runOnUiThread(this::ExpanseView);
 
     /**
      * Bloque ou débloque la bulle. Bloquée, elle se réduit : le flux est coupé, il n'y a rien à ouvrir.

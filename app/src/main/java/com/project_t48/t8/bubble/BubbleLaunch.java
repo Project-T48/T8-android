@@ -27,18 +27,47 @@ public final class BubbleLaunch {
     /** Folds the bubble shown; {@code null} while there is none. */
     @Nullable
     private static volatile Runnable folding;
+    /** Opens the bubble shown again; {@code null} while there is none. */
+    @Nullable
+    private static volatile Runnable unfolding;
 
     private BubbleLaunch() {
     }
 
     /** The bubble is shown: this is how it folds. */
     static void attach(@NonNull Runnable folds) {
+        attach(folds, null);
+    }
+
+    /** The bubble is shown: this is how it folds, and how it opens again. */
+    static void attach(@NonNull Runnable folds, @Nullable Runnable unfolds) {
         folding = folds;
+        unfolding = unfolds;
     }
 
     /** The bubble is gone; another one shown since keeps its own folding. */
     static void detach(@NonNull Runnable folds) {
-        if (folding == folds) folding = null;
+        if (folding == folds) {
+            folding = null;
+            unfolding = null;
+        }
+    }
+
+    /**
+     * Opens the bubble again after a screen it folded for: the permission of the camera, of the photos or of the
+     * position granted, what the user asked for opens inside the bubble, and stayed out of sight in the folded bubble
+     * (the camera of the chat looked missing, HiF BUGS-2026-12-01.md §2).
+     *
+     * @param what names the screen in Logcat
+     */
+    public static void unfold(@NonNull String what) {
+        final Runnable unfolds = unfolding;
+        if (unfolds != null) unfolds.run();
+        try {
+            Log.i(TAG, unfolds != null ? "bulle rouverte après « " + what + " »" : "aucune bulle à rouvrir après « " + what + " »");
+        } catch (RuntimeException notOnAndroid) {
+            // the unit tests run without Android's log
+        }
     }
 
     /**

@@ -308,13 +308,18 @@ public class fonctionModificationInterface implements CameraCapture.Result {
         };
         final View overlay = root;
         final View closeButton = close;
-        cameraCapture.setOnLost(() -> {
+        // the camera says why it is missing (HiF BUGS-2026-12-01.md §2): every fault had the same « Caméra
+        // indisponible » before; a fault that comes back by itself (taken by another application) leaves the panel open
+        cameraCapture.setOnFault((fault, closed) -> {
             final boolean shown = overlay.isShown();
-            shutDown.run();
-            overlay.setVisibility(View.GONE);
-            closeButton.setVisibility(View.GONE);
-            if (shown) {
-                fonctionSnackBarService.make(context, context.getString(R.string.camera_unavailable), Snackbar.LENGTH_SHORT).show();
+            if (closed) {
+                shutDown.run();
+                overlay.setVisibility(View.GONE);
+                closeButton.setVisibility(View.GONE);
+            }
+            if (shown && fault.message() != 0) {
+                fonctionSnackBarService.make(context, context.getString(fault.message()),
+                        closed ? Snackbar.LENGTH_LONG : Snackbar.LENGTH_SHORT).show();
             }
         });
         // Rien ne fermait la caméra quand l'écran qui la porte disparaît (page quittée, conversation

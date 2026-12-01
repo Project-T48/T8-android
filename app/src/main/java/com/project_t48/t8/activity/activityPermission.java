@@ -10,6 +10,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.util.Log;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -19,7 +20,10 @@ import androidx.core.content.ContextCompat;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
+import com.project_t48.t8.bubble.BubbleLaunch;
+import com.project_t48.t8.camera.CameraFault;
 import com.project_t48.t8.design.WaveWindow;
+import com.project_t48.t8.fonction.WindowDialogs;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 
 /**
@@ -72,6 +76,17 @@ public class activityPermission extends Activity {
      */
     @Nullable
     private static Runnable pending;
+    /**
+     * True when the pending request came from the bubble, which folded for this screen: once granted, it opens again,
+     * or what was asked (the camera) opened out of sight inside the folded bubble.
+     */
+    private static boolean pendingFromBubble;
+
+    /** The tag of a request in Logcat: the camera's journal for the camera (HiF BUGS-2026-12-01.md §2). */
+    @NonNull
+    private static String tag(@NonNull Kind kind) {
+        return kind == Kind.CAMERA ? CameraFault.TAG : "T8Permission";
+    }
 
     /**
      * Les permissions sans lesquelles la fonction ne peut pas s'ouvrir.
@@ -123,10 +138,13 @@ public class activityPermission extends Activity {
      */
     public static void ensure(@NonNull Context context, @NonNull Kind kind, @NonNull Runnable granted) {
         if (has(context, kind)) {
+            Log.i(tag(kind), "autorisation " + kind + " : déjà accordée");
             granted.run();
             return;
         }
         pending = granted;
+        pendingFromBubble = !WindowDialogs.insideActivity(context);
+        Log.i(tag(kind), "autorisation " + kind + " : demandée" + (pendingFromBubble ? " depuis la bulle" : ""));
         // asked from the bubble (camera, photos, position of the chat), the screen would open underneath it (G9)
         com.project_t48.t8.bubble.BubbleLaunch.open(context, new Intent(context, activityPermission.class)
                 .putExtra(EXTRA_KIND, kind.name())
@@ -201,6 +219,7 @@ public class activityPermission extends Activity {
         final Kind kind = kind();
         // le processus a été recréé : l'appelant n'existe plus, il n'y a rien à rendre
         if (kind == null || pending == null) {
+            if (kind != null) Log.w(tag(kind), "autorisation " + kind + " : demande perdue (processus recréé), rien à rouvrir");
             finish();
             return;
         }
@@ -218,14 +237,39 @@ public class activityPermission extends Activity {
 
         final Kind kind = kind();
         final Runnable granted = pending;
+        final boolean fromBubble = pendingFromBubble;
         pending = null;
+        pendingFromBubble = false;
         finish();
         if (kind == null) return;
 
         if (has(this, kind)) {
+            Log.i(tag(kind), "autorisation " + kind + " : accordée");
+            if (fromBubble) BubbleLaunch.unfold("autorisation " + kind);
             if (granted != null) granted.run();
         } else {
+            Log.w(tag(kind), "autorisation " + kind + " : " + refusalCause(permissions, grantResults));
             fonctionSnackBarService.make(getApplicationContext(), refusal(kind), Snackbar.LENGTH_LONG).show();
         }
+    }
+
+    /**
+     * Why a request ended without the permission, for Logcat: interrupted (no answer), refused, or refused for good
+     * (Android will not ask again: only the settings of the application can grant it now).
+     */
+    @NonNull
+    private String refusalCause(@NonNull String[] permissions, @NonNull int[] grantResults) {
+        if (permissions.length == 0 || grantResults.length == 0) return "demande interrompue, sans réponse";
+        final StringBuilder refused = new StringBuilder();
+        boolean forGood = false;
+        for (int i = 0; i < permissions.length && i < grantResults.length; i++) {
+            if (grantResults[i] == PackageManager.PERMISSION_GRANTED) continue;
+            if (refused.length() > 0) refused.append(", ");
+            refused.append(permissions[i]);
+            if (!shouldShowRequestPermissionRationale(permissions[i])) forGood = true;
+        }
+        return "refusée (" + refused + ")" + (forGood
+                ? ", définitivement : Android ne la redemandera plus, seuls les réglages de l'application l'accordent"
+                : "");
     }
 }

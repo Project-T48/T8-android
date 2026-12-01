@@ -971,6 +971,7 @@ public class V2ResourcesTest {
         assertFalse("plus de ronds", java.contains("CircleLayer"));
         assertTrue("l'épingle de l'ambiance", java.contains("MapPin.bitmap(this, Look.of(this).ambiance().accent())"));
         assertTrue(java.contains("StateBanner.Kind."));
+        assertTrue("« Réessayer » après une erreur (titulaire, 2026-12-01)", java.contains("R.string.map_retry"));
         assertTrue(javaText("design/Look.java").contains("public GlassDrawable control()"));
     }
 

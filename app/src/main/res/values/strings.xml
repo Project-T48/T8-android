@@ -1111,6 +1111,7 @@
     <string name="map_show">Voir sur la carte</string>
     <string name="map_loading">Chargement de la carte…</string>
     <string name="map_unavailable">La carte de ce serveur est indisponible pour l\'instant.</string>
+    <string name="map_retry">Réessayer</string>
     <string name="map_disabled">La carte est désactivée sur ce serveur.</string>
     <string name="map_no_tiles">Ce serveur n\'a pas encore de fond de carte : seuls les points sont montrés.</string>
     <!-- the zoom of the map, read by screen readers (part 7, as T9's map) -->

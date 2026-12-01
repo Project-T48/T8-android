@@ -272,13 +272,21 @@ public class activityMap extends activityBase {
         });
     }
 
+    /** Reads the zone and the style again after a failure, the banner turning back to loading meanwhile. */
+    private void retry(@NonNull MapLibreMap map) {
+        status.show(StateBanner.Kind.LOADING, getString(R.string.map_loading));
+        ready(map);
+    }
+
     private void show(@NonNull MapLibreMap map, @Nullable modelMapZone zone, @Nullable String style) {
         this.zone = zone;
         final String credit = zone == null || zone.getAttribution() == null ? "" : zone.getAttribution();
         attribution.setText(credit);
         attribution.setVisibility(credit.isEmpty() ? View.GONE : View.VISIBLE);
         if (style == null) {
-            status.show(StateBanner.Kind.ERROR, getString(R.string.map_unavailable));
+            // the style could not be read: the banner offers to read it again (owner, 2026-12-01)
+            status.show(StateBanner.Kind.ERROR, getString(R.string.map_unavailable), getString(R.string.map_retry),
+                    () -> retry(map));
             return;
         }
         if (zone != null && !zone.isTiles()) {

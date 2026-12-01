@@ -344,7 +344,8 @@
     <!-- Les événements du groupe affichés dans la bulle (voir serviceGroup) : %1$s est le nom de l'utilisateur,
          %2$s celui du groupe ou la nouvelle valeur -->
     <string name="user_unknown">un inconnu</string>
-    <string name="group_event_user_left">%1$s vient de ce deconnecter sur le group : %2$s</string>
+    <!-- a line of the feed (UI v2 part 5, BULLE-V2 C7): %1$s the member, %2$s the time -->
+    <string name="feed_member_left">%1$s a quitté le groupe · %2$s</string>
     <string name="group_event_group_deleted">%1$s a supprimé le groupe %2$s</string>
     <string name="group_event_read13_applied">Votre choix de lecture des contenus du 13ᵉ cercle est appliqué</string>
     <string name="group_event_new_message">Un nouveau message d\'%1$s sur le groupe %2$s</string>

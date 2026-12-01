@@ -170,8 +170,10 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
      */
     protected final void bindAvatar(@NonNull modelMessageGroup item, @Nullable modelMessageGroup previous,
                                     @NonNull String day, @Nullable String previousDay) {
+        // a line of the feed before (a member left) is nobody's message: the avatar shows again after it
         bindAvatar(item.getIdUser(), MessageRowRules.sameAuthorSameDay(item.getIdUser(),
-                previous != null ? previous.getIdUser() : null, day, previousDay));
+                previous != null && !com.project_t48.t8.chat.FeedLines.isLine(previous) ? previous.getIdUser() : null,
+                day, previousDay));
     }
 
     /**

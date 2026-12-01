@@ -523,7 +523,11 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 final modelGroup connected = session.groups().get(idGroup);
                 // the list of notifications of the bubble is gone (BULLE-V2 C7): a departure becomes a line of the
                 // feed of its group
-                if (connected != null) Log.i(TAG, "départ de " + idUser + " du groupe " + idGroup);
+                final ChatController view = bubble.getChat();
+                if (connected != null && view != null) {
+                    Log.i(TAG, "départ de " + idUser + " du groupe " + idGroup + " : ligne du fil");
+                    view.memberLeft(idGroup, idUser);
+                }
             }
 
         } else if (wsEnum == enumWs.notificationReportWs) {

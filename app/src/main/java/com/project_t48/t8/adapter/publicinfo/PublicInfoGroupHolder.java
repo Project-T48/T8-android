@@ -397,9 +397,10 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         if (received != null) {
             int local = 0;
             synchronized (received) {
-                // la ligne d'attente d'un rechargement est un null dans la liste
+                // la ligne d'attente d'un rechargement est un null dans la liste ; a line of the feed (a member left) is
+                // not a message either
                 for (modelMessageGroup message : received) {
-                    if (message != null) local++;
+                    if (message != null && !com.project_t48.t8.chat.FeedLines.isLine(message)) local++;
                 }
             }
             count = Math.max(count, local);

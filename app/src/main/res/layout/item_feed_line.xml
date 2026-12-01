@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    A line of the feed that is not a message (UI v2 part 5, HiF BULLE-V2.md C7): « X a quitté le groupe · 14:32 », a
+    round micro-card centred between the bubbles, as the day separators. Laid by FeedLineHolder.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingTop="@dimen/v2_space_xs"
+    android:paddingBottom="@dimen/v2_space_xs">
+
+    <TextView
+        android:id="@+id/feed_line_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="2"
+        android:paddingStart="@dimen/v2_space_m"
+        android:paddingTop="@dimen/v2_space_xs"
+        android:paddingEnd="@dimen/v2_space_m"
+        android:paddingBottom="@dimen/v2_space_xs"
+        android:textAppearance="@style/TextAppearance.T8.V2.Small"
+        android:textColor="@color/v2_text"
+        tools:text="Camille a quitté le groupe · 14:32" />
+
+</FrameLayout>

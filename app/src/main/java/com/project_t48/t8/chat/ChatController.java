@@ -531,6 +531,25 @@ public class ChatController {
      *
      * @param messageGroup the message group
      */
+    /**
+     * A member left the group {@code idGroup}: a line of its feed says it (UI v2 part 5, HiF BULLE-V2.md C7, owner Q2),
+     * at once if the group is shown, when it opens otherwise. The bubble's list of notifications said it before.
+     */
+    public void memberLeft(@NonNull String idGroup, @NonNull String idUser) {
+        if (released) return;
+        final modelMessageGroup line = FeedLines.departure(idGroup, idUser, System.currentTimeMillis());
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            if (released) return;
+            final modelGroup shown = getCurrentGroup();
+            final MessageListAdapter messages = adapter;
+            if (messages != null && shown != null && idGroup.equals(shown.getIdGroup())) {
+                displayMessage(messages, line);
+            } else {
+                session.groups().addMessage(idGroup, false, line);
+            }
+        });
+    }
+
     public void includeMessageGroup(@NonNull modelMessageGroup messageGroup) {
         if (released) return;
         // a typing frame is not a row (D15): the board heard it already (MurmurFrames), and its line follows the board

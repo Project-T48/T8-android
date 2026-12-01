@@ -62,7 +62,9 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
      * même côté que ses messages). Le type d'une ligne est son rang dans cette énumération.
      */
     private enum RowType {
-        RELOAD, TEXT_OUT, TEXT_IN, MEDIA_OUT, MEDIA_IN
+        RELOAD, TEXT_OUT, TEXT_IN, MEDIA_OUT, MEDIA_IN,
+        /** A line of the feed that is not a message: a member left (UI v2 part 5, BULLE-V2 C7). */
+        LINE
     }
 
     /**
@@ -195,6 +197,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     public int getItemViewType(int position) {
         final modelMessageGroup message = getItemNormal(position);
         if (message == null) return RowType.RELOAD.ordinal();
+        if (com.project_t48.t8.chat.FeedLines.isLine(message)) return RowType.LINE.ordinal();
         if (message.getMediaSends() != null && !message.getMediaSends().isEmpty()) return (isMine(message) ? RowType.MEDIA_OUT : RowType.MEDIA_IN).ordinal();
         return (isMine(message) ? RowType.TEXT_OUT : RowType.TEXT_IN).ordinal();
     }
@@ -240,6 +243,10 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         switch (type) {
             case RELOAD -> {
                 return new LoadingRowHolder(inflater.inflate(R.layout.progress_bar_add_first, parent, false));
+            }
+            case LINE -> {
+                return new com.project_t48.t8.adapterFragment.FeedLineHolder(
+                        inflater.inflate(R.layout.item_feed_line, parent, false), session);
             }
             case MEDIA_OUT, MEDIA_IN -> {
                 final View view = inflater.inflate(R.layout.item_message_group_media_content, parent, false);
@@ -318,6 +325,11 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         switch (RowType.values()[holder.getItemViewType()]) {
             case RELOAD -> {
                 // rien à lier : la barre tourne d'elle-même
+            }
+            case LINE -> {
+                // a line has no display time: no timer of expiry
+                if (item == null) return;
+                ((com.project_t48.t8.adapterFragment.FeedLineHolder) holder).bind(item);
             }
             case MEDIA_OUT, MEDIA_IN -> {
                 // la liste a pu raccourcir depuis l'annonce : une ligne sans message ne se lie pas

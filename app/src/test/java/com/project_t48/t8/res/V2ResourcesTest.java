@@ -473,6 +473,22 @@ public class V2ResourcesTest {
     }
 
     /**
+     * The departures of part 5 (BULLE-V2 C7, owner Q2: « les départs deviennent des lignes du fil »): a line of the
+     * feed of the group, drawn as a centred micro-card, never counted as a message.
+     */
+    @Test
+    public void unDepartEstUneLigneDuFil() throws Exception {
+        assertNoV1("layout/item_feed_line.xml");
+        final String list = javaText("adapter/MessageListAdapter.java");
+        assertTrue(list.contains("if (com.project_t48.t8.chat.FeedLines.isLine(message)) return RowType.LINE.ordinal();"));
+        assertTrue(list.contains("R.layout.item_feed_line"));
+        assertTrue(javaText("service/serviceGroup.java").contains("view.memberLeft(idGroup, idUser);"));
+        assertTrue(javaText("adapterFragment/FeedLineHolder.java").contains("Look.of(v.getContext()).micro(true)"));
+        assertTrue(javaText("adapter/publicinfo/PublicInfoGroupHolder.java").contains("!com.project_t48.t8.chat.FeedLines.isLine(message)"));
+        assertTrue(javaText("adapterFragment/MessageRowHolder.java").contains("!com.project_t48.t8.chat.FeedLines.isLine(previous)"));
+    }
+
+    /**
      * The counters of part 5 (BULLE-V2 C7, owner Q2): the list of notifications of the bubble and its pastille are gone;
      * a group counts its messages not read on its pill, with a typing dot, and the closed head shows the total.
      */

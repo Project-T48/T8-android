@@ -40,8 +40,6 @@ public final class SettingsDataStore extends PreferenceDataStore {
 
     /** Le thème : suivre le système, clair ou sombre (texte, {@link enumSetting#themeMode}). */
     public static final String THEME_MODE = "setting_theme_mode";
-    /** La couleur d'accent (entier, {@link enumSetting#colorTheme}). */
-    public static final String ACCENT_COLOR = "setting_accent_color";
     /** Les notifications sonores (booléen, {@link enumSetting#son}). */
     public static final String SOUND = "setting_sound";
     /** La compression des images à l'envoi (booléen, {@link enumSetting#compressImage}). */
@@ -85,7 +83,6 @@ public final class SettingsDataStore extends PreferenceDataStore {
         BOOLEANS.put(SHAKE_REPORT, enumSetting.shakeReport);
         BOOLEANS.put(AUTO_TIME, enumSetting.autoTime);
         BOOLEANS.put(RESELECT, enumSetting.reselect);
-        INTS.put(ACCENT_COLOR, enumSetting.colorTheme);
         INTS.put(SIZE_IMPORT, enumSetting.sizeImport);
         STRINGS.put(REFRESH_PERIOD, enumSetting.timeSpinner);
         STRINGS.put(THEME_MODE, enumSetting.themeMode);
@@ -293,8 +290,6 @@ public final class SettingsDataStore extends PreferenceDataStore {
         @Override
         public int getInt(@NonNull enumSetting key) {
             switch (key) {
-                case colorTheme:
-                    return fonctionUserPreferences.getColorTheme();
                 case timeSpinner:
                     return fonctionUserPreferences.getTimeRefresh();
                 case sizeImport:

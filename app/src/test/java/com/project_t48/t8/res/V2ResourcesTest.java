@@ -924,4 +924,32 @@ public class V2ResourcesTest {
             assertTrue(java + " : interrupteur de T9", javaText(java).contains("T9Switch.dress("));
         }
     }
+
+    /**
+     * The couple of the ambiance of part 6 (owner, 2026-12-01: « Propositions + personnaliser », « La palette de 48
+     * couleurs »): one row with two swatches, a wave window with the T9 default and the four proposals per mode, the
+     * palette of 48 in a bottom panel; the PopupWindow of the accent colour is gone.
+     */
+    @Test
+    public void lAmbianceEstUnCoupleSombreClair() throws Exception {
+        final String preferences = read("xml/preferences.xml");
+        assertTrue(preferences.contains("com.project_t48.t8.settings.AmbiancePreference"));
+        assertFalse(preferences.contains("AccentColorPreference"));
+        for (String gone : List.of("layout/preference_accent_swatch.xml", "layout/content_block_color_picker.xml",
+                "layout/item_color_picker.xml")) {
+            assertFalse(gone, Files.exists(res().resolve(gone)));
+        }
+        assertFalse(javaText("fonction/fonctionT8Dialog.java").contains("displayPickerColor"));
+        final String window = javaText("settings/AmbianceWindow.java");
+        assertTrue(window.contains("WaveWindow.create("));
+        assertTrue("la palette en panneau du bas", window.contains("WaveWindow.sheet("));
+        assertTrue(window.contains("R.array.v2_ambiance_suggestions"));
+        assertTrue(window.contains("R.array.array_color_accent"));
+        assertEquals(48, array("array_color_accent").size());
+        assertEquals(4, array("v2_ambiance_suggestions").size());
+        final Map<String, Integer> colors = colors("values");
+        assertEquals((int) colors.get("v2_accent_default"), (int) colors.get("v2_ambiance_default_light"));
+        assertEquals((int) colors("values-night").get("v2_accent_default"), (int) colors.get("v2_ambiance_default_dark"));
+        assertTrue(javaText("design/Look.java").contains("chosenAmbiance(dark, "));
+    }
 }

@@ -266,7 +266,22 @@
 
     <string name="setting_title">Setting</string>
     <string name="setting_label_theme">Thème</string>
-    <string name="setting_label_color_theme">Modifier la couleur d\'accentuation  .</string>
+    <!-- the couple of the ambiance (part 6, owner 2026-12-01): one colour per mode -->
+    <string name="setting_ambiance">Ambiance</string>
+    <string name="setting_ambiance_summary">Une couleur pour le mode sombre, une pour le mode clair</string>
+    <string name="setting_ambiance_dark">Sombre</string>
+    <string name="setting_ambiance_light">Clair</string>
+    <string name="setting_ambiance_default">T9</string>
+    <string name="setting_ambiance_amber">Ambre</string>
+    <string name="setting_ambiance_steel">Gris acier</string>
+    <string name="setting_ambiance_cyan">Bleu-cyan</string>
+    <string name="setting_ambiance_violet">Violet-indigo</string>
+    <string name="setting_ambiance_custom">Personnaliser</string>
+    <!-- %1$s is « Sombre » or « Clair » -->
+    <string name="setting_ambiance_palette">Personnaliser · %1$s</string>
+    <!-- %1$d is the place of the colour in the palette, %2$d the size of the palette -->
+    <string name="setting_ambiance_color_n">Couleur %1$d sur %2$d</string>
+    <string name="setting_ambiance_save">Enregistrer</string>
     <string name="setting_label_switch_2">Activer les notifications sonores .</string>
     <string name="setting_label_weak_alerts">Recevoir les alertes faibles</string>
     <string name="setting_label_share_drafts">Partager mes brouillons entre mes appareils</string>

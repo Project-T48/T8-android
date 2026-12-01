@@ -39,7 +39,6 @@ public class SettingsDataStoreTest {
         assertFalse(store.getBoolean(SettingsDataStore.AUTO_START_WEB_SOCKET, true));
         assertFalse(store.getBoolean(SettingsDataStore.AUTO_TIME, true));
         assertTrue(store.getBoolean(SettingsDataStore.RESELECT, false));
-        assertEquals(-16711936, store.getInt(SettingsDataStore.ACCENT_COLOR, 0));
         assertEquals("90", store.getString(SettingsDataStore.REFRESH_PERIOD, null));
         assertEquals(20, store.getInt(SettingsDataStore.SIZE_IMPORT, 0));
     }
@@ -74,10 +73,6 @@ public class SettingsDataStoreTest {
         final SettingsDataStore store = new SettingsDataStore(settings);
 
         JsonObject before = settings.file();
-        store.putInt(SettingsDataStore.ACCENT_COLOR, -16711936);
-        assertChangedOnly(before, settings.file(), "colorTheme");
-
-        before = settings.file();
         store.putInt(SettingsDataStore.SIZE_IMPORT, 20);
         assertChangedOnly(before, settings.file(), "sizeImport");
 
@@ -96,7 +91,6 @@ public class SettingsDataStoreTest {
         // ce que font les préférences à l'ouverture de l'écran : relire leur valeur, puis la réécrire
         store.putString(SettingsDataStore.THEME_MODE, store.getString(SettingsDataStore.THEME_MODE, null));
         store.putBoolean(SettingsDataStore.SOUND, store.getBoolean(SettingsDataStore.SOUND, false));
-        store.putInt(SettingsDataStore.ACCENT_COLOR, store.getInt(SettingsDataStore.ACCENT_COLOR, 0));
         store.putInt(SettingsDataStore.SIZE_IMPORT, store.getInt(SettingsDataStore.SIZE_IMPORT, 0));
         store.putString(SettingsDataStore.REFRESH_PERIOD, store.getString(SettingsDataStore.REFRESH_PERIOD, null));
 
@@ -175,7 +169,8 @@ public class SettingsDataStoreTest {
 
     @Test
     public void lesReglagesDeLEcranOntChacunUneCleDifferente() {
-        assertEquals(14, SettingsDataStore.keys().size());
+        // the accent colour of before left the store with the couple of the ambiance (part 6), written by its window
+        assertEquals(13, SettingsDataStore.keys().size());
     }
 
     @Test

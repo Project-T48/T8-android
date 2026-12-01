@@ -18,9 +18,12 @@
             app:entryValues="@array/setting_theme_values"
             app:useSimpleSummaryProvider="true" />
 
-        <com.project_t48.t8.settings.AccentColorPreference
-            app:key="setting_accent_color"
-            app:title="@string/setting_label_color_theme" />
+        <!-- the couple of the ambiance (part 6): written by its window, not by the store -->
+        <com.project_t48.t8.settings.AmbiancePreference
+            android:persistent="false"
+            app:key="setting_ambiance"
+            app:summary="@string/setting_ambiance_summary"
+            app:title="@string/setting_ambiance" />
 
         <SwitchPreferenceCompat
             app:key="setting_sound"

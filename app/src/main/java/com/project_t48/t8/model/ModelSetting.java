@@ -54,6 +54,14 @@ public class ModelSetting {
     private int timeRefresh = 300;
     private int sizeImport = 45;
     private int colorTheme = 0;
+    /**
+     * The couple of the ambiance (HiF INTERFACE-V2-PARTIES.md, part 6; owner, 2026-12-01): the colour of the light mode
+     * and the one of the dark mode. Absent (so not written in the file) until the couple is saved once: the screens
+     * then read {@link #colorTheme}, the one colour of before, or the T9 default of the mode. 0 is the T9 default
+     * chosen.
+     */
+    private Integer ambianceLight;
+    private Integer ambianceDark;
 
     private enumUrlBase urlBase = enumUrlBase.byDefault();
     /**
@@ -199,6 +207,24 @@ public class ModelSetting {
 
     public void setColorTheme(int colorTheme) {
         this.colorTheme = colorTheme;
+    }
+
+    /** The colour of the ambiance of the light mode, 0 for the T9 default, {@code null} until the couple is saved. */
+    public Integer getAmbianceLight() {
+        return ambianceLight;
+    }
+
+    public void setAmbianceLight(Integer ambianceLight) {
+        this.ambianceLight = ambianceLight;
+    }
+
+    /** The colour of the ambiance of the dark mode, 0 for the T9 default, {@code null} until the couple is saved. */
+    public Integer getAmbianceDark() {
+        return ambianceDark;
+    }
+
+    public void setAmbianceDark(Integer ambianceDark) {
+        this.ambianceDark = ambianceDark;
     }
 
     public boolean isWeakAlerts() {

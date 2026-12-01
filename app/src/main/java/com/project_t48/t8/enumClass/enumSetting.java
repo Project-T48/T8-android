@@ -41,6 +41,14 @@ public enum enumSetting {
      */
     colorTheme,
     /**
+     * The colour of the ambiance of the light mode (part 6, the couple): {@code ModelSetting.ambianceLight}.
+     */
+    ambianceLight,
+    /**
+     * The colour of the ambiance of the dark mode (part 6, the couple): {@code ModelSetting.ambianceDark}.
+     */
+    ambianceDark,
+    /**
      * The Start auto web socket.
      */
     startAutoWebSocket,

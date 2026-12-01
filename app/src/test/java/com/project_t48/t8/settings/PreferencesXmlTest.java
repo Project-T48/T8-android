@@ -84,7 +84,6 @@ public class PreferencesXmlTest {
                     store.getBoolean(key, false);
                     break;
                 case "SeekBarPreference":
-                case "com.project_t48.t8.settings.AccentColorPreference":
                     store.getInt(key, 0);
                     break;
                 case "ListPreference":

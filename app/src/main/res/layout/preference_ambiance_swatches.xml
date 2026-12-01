@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The two swatches of the row « Ambiance » (part 6): the colour of the dark mode, then the one of the light mode. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:importantForAccessibility="noHideDescendants"
+    android:orientation="horizontal">
+
+    <View
+        android:id="@+id/ambiance_swatch_dark"
+        android:layout_width="24dp"
+        android:layout_height="24dp" />
+
+    <View
+        android:id="@+id/ambiance_swatch_light"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginStart="@dimen/v2_space_s" />
+
+</LinearLayout>

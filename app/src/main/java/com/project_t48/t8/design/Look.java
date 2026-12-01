@@ -36,7 +36,7 @@ public final class Look {
         this.dark = isDark(context);
         final int glass = ReadableText.over(color(R.color.v2_glass_strong), alphaOf(color(R.color.v2_glass_strong)),
                 color(R.color.v2_backdrop));
-        this.ambiance = Ambiance.derive(chosenAmbiance(color(R.color.v2_accent_default)), glass, dark);
+        this.ambiance = Ambiance.derive(chosenAmbiance(dark, color(R.color.v2_accent_default)), glass, dark);
     }
 
     /** The look of {@code context}, read now (a change of mode or of ambiance is read by the next window). */
@@ -52,13 +52,13 @@ public final class Look {
     }
 
     /**
-     * The colour the user chose for the ambiance. Until the settings offer the dark/light couple decided on 2026-11-30
-     * (part 6), it is the accent colour of today, for both modes. Never chosen, it is the accent of the T9 design
-     * system for this mode, as on the web (owner, 2026-11-30): cobalt in light, turquoise in dark.
+     * The colour the user chose for the ambiance of this mode (part 6, the couple decided on 2026-11-30 and
+     * 2026-12-01): see {@link AmbianceCouple#resolve}. Never chosen, it is the accent of the T9 design system for this
+     * mode, as on the web (owner, 2026-11-30): cobalt in light, turquoise in dark.
      */
-    private static int chosenAmbiance(int defaultOfMode) {
-        final int chosen = fonctionUserPreferences.getChosenColorTheme();
-        return chosen != 0 ? chosen : defaultOfMode;
+    private static int chosenAmbiance(boolean dark, int defaultOfMode) {
+        return AmbianceCouple.resolve(fonctionUserPreferences.getAmbiance(dark),
+                fonctionUserPreferences.getChosenColorTheme(), defaultOfMode);
     }
 
     public boolean dark() {

@@ -56,6 +56,9 @@
     <color name="v2_switch_knob">#FFFFFFFF</color>
     <!-- the four ambiances named on the boards, offered as suggestions (the choice is free): amber, steel grey,
          blue-cyan, violet-indigo -->
+    <!-- the T9 defaults of both modes, read by the window of the couple of the ambiance whatever the mode (part 6) -->
+    <color name="v2_ambiance_default_light">#2563EB</color>
+    <color name="v2_ambiance_default_dark">#1ABC9C</color>
     <array name="v2_ambiance_suggestions">
         <item>#F2A541</item>
         <item>#6B7A90</item>

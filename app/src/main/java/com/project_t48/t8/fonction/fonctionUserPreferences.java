@@ -1221,6 +1221,17 @@ public class fonctionUserPreferences {
         return setting != null ? setting.getColorTheme() : 0;
     }
 
+    /**
+     * The colour of the ambiance chosen for one mode (part 6, the couple): 0 for the T9 default, {@code null} while the
+     * couple was never saved (design/AmbianceCouple then reads {@link #getChosenColorTheme}).
+     */
+    @androidx.annotation.Nullable
+    public static Integer getAmbiance(boolean dark) {
+        final ModelSetting setting = readSettingCached();
+        if (setting == null) return null;
+        return dark ? setting.getAmbianceDark() : setting.getAmbianceLight();
+    }
+
     public static int getColorTheme() {
         ModelSetting setting = readSettingCached();
         if (setting != null && setting.getColorTheme() != 0) {

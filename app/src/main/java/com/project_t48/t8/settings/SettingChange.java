@@ -63,6 +63,12 @@ public final class SettingChange {
             case colorTheme:
                 if (!value.equals(setting.getColorTheme())) setting.setColorTheme((Integer) value);
                 return false;
+            case ambianceLight:
+                if (!value.equals(setting.getAmbianceLight())) setting.setAmbianceLight((Integer) value);
+                return false;
+            case ambianceDark:
+                if (!value.equals(setting.getAmbianceDark())) setting.setAmbianceDark((Integer) value);
+                return false;
             case startAutoWebSocket:
                 if (!value.equals(setting.isStartWebSocket())) setting.setStartWebSocket((Boolean) value);
                 return false;

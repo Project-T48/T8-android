@@ -34,7 +34,6 @@ import com.project_t48.t8.enumClass.enumUrlBase;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
-import com.project_t48.t8.interfaces.interfacePickerColor;
 
 /**
  * L'écran des réglages : thème, couleur d'accent, son, compression des images, période de
@@ -45,8 +44,8 @@ import com.project_t48.t8.interfaces.interfacePickerColor;
  * préférence à la fois, sur le fil d'affichage : c'est ce que faisait chaque case de l'ancien écran, et
  * il n'y a donc ni sauvegarde à la sortie ni fil à part.
  *
- * <p>Ce que l'écran garde en propre : la fenêtre « relancer l'application » quand le thème ou la couleur
- * d'accent changent (ils ne s'appliquent qu'au prochain lancement), et les deux titres qui disent leur
+ * <p>Ce que l'écran garde en propre : la fenêtre « relancer l'application » quand le thème ou l'ambiance
+ * changent (ils ne s'appliquent qu'au prochain lancement), et les deux titres qui disent leur
  * valeur (la fréquence d'actualisation et la taille d'importation).
  *
  * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 6; owner, 2026-12-01: « Cartes par section »): each section is a glass card
@@ -66,7 +65,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
         dress(getPreferenceScreen());
         askRestartWhenChanged(SettingsDataStore.THEME_MODE);
-        bindAccentColor();
+        bindAmbiance();
         bindRefreshPeriod();
         bindSizeImport();
         bindServer();
@@ -328,31 +327,20 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         return true;
     }
 
-    private void bindAccentColor() {
-        final AccentColorPreference accent = findPreference(SettingsDataStore.ACCENT_COLOR);
-        if (accent == null) return;
-
-        accent.setOpener(anchor -> {
-            final int[] palette = getResources().getIntArray(R.array.array_color_accent);
-            new fonctionT8Dialog(requireContext()).displayPickerColor(requireActivity(), requireView(), anchor, palette,
-                    new interfacePickerColor() {
-                        /** La dernière couleur touchée ; {@code null} tant que le sélecteur n'a rien reçu. */
-                        @Nullable
-                        private Integer touched;
-
-                        @Override
-                        public void interfacePickerColor(int color) {
-                            touched = color;
-                            accent.preview(color);
-                        }
-
-                        @Override
-                        public void interfacePickerClose() {
-                            accent.choose(touched);
-                        }
-                    });
+    /**
+     * « Ambiance » (part 6, owner 2026-12-01): the couple dark/light in its window; once kept, the row shows it and the
+     * screen offers to restart, as for the accent colour of before.
+     */
+    private void bindAmbiance() {
+        final AmbiancePreference ambiance = findPreference("setting_ambiance");
+        if (ambiance == null) return;
+        ambiance.setOnPreferenceClickListener(clicked -> {
+            AmbianceWindow.show(requireContext(), () -> {
+                ambiance.show();
+                askRestart();
+            });
+            return true;
         });
-        accent.setOnPreferenceChangeListener((changed, value) -> askRestart());
     }
 
     /**

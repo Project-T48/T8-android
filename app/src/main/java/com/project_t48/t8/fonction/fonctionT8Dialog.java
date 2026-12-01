@@ -25,11 +25,9 @@ import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.CountDownTimer;
 import android.util.Log;
-import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -42,7 +40,6 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.content.ContextCompat;
-import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
@@ -57,7 +54,6 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.activity.activityFirst;
 import com.project_t48.t8.adapter.adapterListError;
-import com.project_t48.t8.adapter.adapterPickerColor;
 import com.project_t48.t8.adapter.publicinfo.PublicInfoAdapter;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
@@ -65,7 +61,6 @@ import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumRefMedia;
 import com.projectt48.T6.enums.enumRefReport;
 import com.projectt48.T6.enums.enumWs;
-import com.project_t48.t8.interfaces.interfacePickerColor;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.project_t48.t8.model.modelPublicInfo;
@@ -538,61 +533,6 @@ public class fonctionT8Dialog extends AppCompatActivity {
  * @param pickerResult        the picker result
  * @param actionCamera        the action camera
  */
-
-    /**
-     * Display picker color.
-     *
-     * @param root                 the root
-     * @param parent               the parent
-     * @param color                the color
-     * @param interfacePickerColor the interface picker color
-     */
-    public void displayPickerColor(@Nullable Activity activity, @NonNull View root, View parent, int[] color, @NonNull interfacePickerColor interfacePickerColor) {
-
-        //instantiate the popup.xml layout file
-        LayoutInflater layoutInflater = (LayoutInflater) context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-        assert layoutInflater != null;
-        View customView = layoutInflater.inflate(R.layout.content_block_color_picker, null);
-        PopupWindow popupWindow = new PopupWindow(customView, WindowManager.LayoutParams.MATCH_PARENT, fonctionModificationInterface.convertDpToPx(root.getContext(), 250));
-        customView.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-
-        String valueColor = String.format("#%06X", (0xFFFFFF & fonctionUserPreferences.getColorTheme()));
-
-        popupWindow.setBackgroundDrawable(new ColorDrawable(Color.parseColor(valueColor)));
-        popupWindow.setOutsideTouchable(true);
-        popupWindow.setFocusable(true);
-        popupWindow.setOnDismissListener(new PopupWindow.OnDismissListener() {
-            @Override
-            public void onDismiss() {
-                interfacePickerColor.interfacePickerClose();
-            }
-        });
-
-        ViewGroup parentLayout = customView.findViewById(R.id.LayoutColor);
-        ImageView triangle = customView.findViewById(R.id.triangleColor);
-        RecyclerView gallery = parentLayout.findViewById(R.id.recyclerViewColor);
-
-        // la couleur d'accent est le choix de l'utilisateur, pas une couleur du thème : elle se pose ici
-        fonctionUserPreferences.tintAccent(triangle);
-
-        gallery.setAdapter(new adapterPickerColor(root.getContext(), color, gallery, interfacePickerColor));
-
-        int parentWidth = Math.max(root.getWidth(), 1);
-        parentWidth = parentWidth / (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 75, context.getResources().getDisplayMetrics());
-        if (parentWidth == 0) {
-            parentWidth = 3;
-        }
-        GridLayoutManager gridLayoutManager = new GridLayoutManager(context, parentWidth, GridLayoutManager.VERTICAL, false);
-        gallery.setLayoutManager(gridLayoutManager);
-        popupWindow.showAtLocation(parent,
-                51,
-                fonctionModificationInterface.locateView(parent).left,
-                fonctionModificationInterface.locateView(parent).bottom);
-        new fonctionModificationInterface(context, activity).playCircleAnimation(root, root.getBackground(), null,
-                false, true, () -> {
-                });
-
-    }
 
     /**
      * Popup info alert dialog.

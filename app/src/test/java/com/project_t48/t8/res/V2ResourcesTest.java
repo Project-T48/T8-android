@@ -893,6 +893,9 @@ public class V2ResourcesTest {
         assertTrue(adapter.contains("look.card(false)"));
         assertTrue(adapter.contains("AmbianceBar.dress(row.progress)"));
         assertTrue(adapter.contains("ActionButton.dress(row.buy, WaveWindow.Kind.MAIN)"));
+        // each item has its bar again, in the ambiance (owner, 2026-12-01: « la progressBar devrait revenir »)
+        assertTrue(read("layout/item_recycler_view_no_purchase.xml").contains("@+id/purchase_item_progress"));
+        assertEquals("la barre du cercle et celle de chaque article", 2, countOf(adapter, "AmbianceBar.dress(row.progress)"));
         final String page = javaText("profile/PurchasesFragment.java");
         assertTrue("des cartes l'une sous l'autre", page.contains("LinearLayoutManager.VERTICAL"));
         assertFalse(page.contains("playCircleAnimation"));

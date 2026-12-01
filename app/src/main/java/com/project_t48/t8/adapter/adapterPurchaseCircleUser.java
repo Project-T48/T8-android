@@ -214,6 +214,7 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
             final Look look = Look.of(parent.getContext());
             row.price.setBackground(look.micro(true));
             ActionButton.dress(row.buy, WaveWindow.Kind.MAIN);
+            AmbianceBar.dress(row.progress);
             row.done.setImageTintList(ColorStateList.valueOf(look.ambiance().accent()));
             row.lock.setImageTintList(ColorStateList.valueOf(look.color(R.color.v2_text_secondary)));
             return row;
@@ -241,6 +242,13 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
             holder.price.setText(PointsText.format(context.getResources(), (float) price));
             holder.buy.setVisibility(offer == ItemOffer.BUY ? View.VISIBLE : View.GONE);
             holder.lock.setVisibility(locked ? View.VISIBLE : View.GONE);
+            // the part of the price that can be spent, while there is something to buy and the wallet is known
+            final boolean measured = !owned && offer != ItemOffer.CLOSED && wallet != null;
+            holder.progress.setVisibility(measured ? View.VISIBLE : View.GONE);
+            if (measured) {
+                holder.progress.setMax(100);
+                holder.progress.setProgress(ItemOffer.percent(wallet.spendable(), price));
+            }
             // not buyable now (or not known yet): pale, as a disabled control
             final float alpha = owned || offer == ItemOffer.BUY ? 1f : PALE;
             holder.title.setAlpha(alpha);
@@ -267,6 +275,7 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
         final Button buy;
         final ImageView done;
         final ImageView lock;
+        final ProgressBar progress;
 
         ItemRow(@NonNull View view) {
             super(view);
@@ -275,6 +284,7 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
             buy = view.findViewById(R.id.purchase_item_buy);
             done = view.findViewById(R.id.status_ok_item_circle_purchase);
             lock = view.findViewById(R.id.purchase_item_lock);
+            progress = view.findViewById(R.id.purchase_item_progress);
         }
     }
 }

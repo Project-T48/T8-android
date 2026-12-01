@@ -473,6 +473,35 @@ public class V2ResourcesTest {
     }
 
     /**
+     * The counters of part 5 (BULLE-V2 C7, owner Q2): the list of notifications of the bubble and its pastille are gone;
+     * a group counts its messages not read on its pill, with a typing dot, and the closed head shows the total.
+     */
+    @Test
+    public void laBulleCompteSurSesPastillesSansListeDeNotifications() throws Exception {
+        final String widget = read("layout/custom_widget.xml");
+        for (String gone : List.of("layout_notification", "LinearViewNotification", "nbNotification",
+                "ListViewNotification", "bg_bar_overlay", "bg_panel_overlay", "shadow_type3", "triangle_type1")) {
+            assertFalse(gone, widget.contains(gone));
+        }
+        assertTrue(widget.contains("android:id=\"@+id/bubble_unread\""));
+        final String pill = read("layout/item_group_message.xml");
+        assertTrue(pill.contains("android:id=\"@+id/unread_item_service\""));
+        assertTrue(pill.contains("android:id=\"@+id/typing_item_service\""));
+        final String service = javaText("service/serviceGroup.java");
+        assertFalse(service.contains("displayNotificationToCenterPanel"));
+        assertEquals("un nouveau message et une modification comptent", 2, countOf(service, "bubble.countUnread(idGroup)"));
+        final String tabs = javaText("adapter/adapterViewPagerGroupMessage.java");
+        assertTrue(tabs.contains("ChatState.murmurs().addListener(typingListener)"));
+        assertTrue(tabs.contains("ChatState.murmurs().removeListener(typingListener)"));
+        assertTrue(javaText("bubble/bubbleMainChat.java").contains("pane.tabs.reading(expanded && shown);"));
+        assertTrue(javaText("instances/FavouriteChat.java").contains("list.countUnread(message.getIdGroup());"));
+        for (String gone : List.of("adapter/adapterNotificationWs.java", "model/modelNotificationWs.java")) {
+            assertFalse(gone, new java.io.File("src/main/java/com/project_t48/t8/" + gone).exists()
+                    || new java.io.File("app/src/main/java/com/project_t48/t8/" + gone).exists());
+        }
+    }
+
+    /**
      * The bubble of part 5 (owner, 2026-12-01; BULLE-V2 Q3, C1, C10): the head holds the logo of the instance shown,
      * ringed by the ambiance; the opened bubble has the veil of the ambiance instead of the full dimming, a panel of
      * glass, « Fermer », the groups as pills (the one shown chosen) and the servers as round micro-cards; the target is

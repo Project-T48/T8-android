@@ -33,7 +33,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -41,7 +40,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
-import com.project_t48.t8.adapter.adapterNotificationWs;
 import com.project_t48.t8.adapter.adapterViewPagerGroupMessage;
 import com.project_t48.t8.chat.ChatController;
 import com.project_t48.t8.chat.ServerContext;
@@ -54,8 +52,6 @@ import com.project_t48.t8.instances.InstanceStreams;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.interfaces.interfaceCircleAnimFinish;
 import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.service.serviceGroup;
 
@@ -96,10 +92,9 @@ public class bubbleMainChat {
     private final WindowManager.LayoutParams params;
     private final ImageView minimalView;
 
-    private final ImageView notificationView;
     private final RecyclerView recyclerview;
-    private final ConstraintLayout includeNotification, layout_notification;
-    private final TextView nbNotification;
+    /** The messages not read in every group, on the closed head (part 5, BULLE-V2 C7). */
+    private final TextView unreadView;
     private final WindowManager mWindowManager;
     private final bubbleRemoveChat removeChat;
     private final Context context;
@@ -107,8 +102,6 @@ public class bubbleMainChat {
     private final ChatController chat;
     @NonNull
     private final com.project_t48.t8.adapter.adapterViewPagerGroupMessage adapterViewPagerGroupMessage;
-    @NonNull
-    private final adapterNotificationWs notificationWs;
     private final View widget;
     /**
      * Vrai tant que le flux est coupé : la bulle ne s'ouvre pas. Écrit par le fil des événements, lu
@@ -188,8 +181,6 @@ public class bubbleMainChat {
         serverColumn = bubbleRoot.findViewById(R.id.serverColumn);
         serverPanes = bubbleRoot.findViewById(R.id.serverPanes);
 
-        notificationWs = new adapterNotificationWs(context, session);
-
         params = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -215,26 +206,11 @@ public class bubbleMainChat {
         widget.setVisibility(View.GONE);
         minimalView.setVisibility(View.GONE);
 
-        // les teintes du thème (panneaux blancs ou bleu-gris, compteur) sont dans custom_widget.xml ; seule la
-        // couleur d'accent, choix de l'utilisateur, se pose ici
-        layout_notification = bubbleRoot.findViewById(R.id.layout_notification);
-        fonctionUserPreferences.tintAccent(layout_notification);
-
-        includeNotification = bubbleRoot.findViewById(R.id.LinearViewNotification);
-        includeNotification.setVisibility(View.GONE);
-
-        notificationView = bubbleRoot.findViewById(R.id.imageNotification);
-        notificationView.setVisibility(View.GONE);
-
-        nbNotification = bubbleRoot.findViewById(R.id.nbNotification);
-        nbNotification.setVisibility(View.GONE);
-
-        notificationView.setOnClickListener(view -> setVisibilityNotificationView(includeNotification.getVisibility() != View.VISIBLE));
-
-        RecyclerView recyclerViewNotificationList = bubbleRoot.findViewById(R.id.ListViewNotification);
-        recyclerViewNotificationList.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
-
-        recyclerViewNotificationList.setAdapter(notificationWs);
+        // the list of notifications and its pastille are gone (BULLE-V2 C7, owner Q2): the groups count their messages
+        // not read on their pills, and the closed head shows the total, as a micro-card of the ambiance
+        unreadView = bubbleRoot.findViewById(R.id.bubble_unread);
+        unreadView.setBackground(com.project_t48.t8.design.Look.of(context).action(
+                com.project_t48.t8.design.WaveWindow.Kind.MAIN));
 
         // the head of UI v2 part 5: the logo of the instance shown last, ringed by the ambiance
         head = new BubbleHead(minimalView);
@@ -260,6 +236,7 @@ public class bubbleMainChat {
 
         recyclerview.setAdapter(adapterViewPagerGroupMessage);
         chat.setOnGroupShown(group -> adapterViewPagerGroupMessage.showChosen(group.getIdGroup()));
+        adapterViewPagerGroupMessage.setOnCountsChanged(this::showUnreadTotal);
         LinearLayoutManager linearLayoutManager = new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false);
         recyclerview.setLayoutManager(linearLayoutManager);
         panes.put(MAIN_KEY, new Pane(MAIN_KEY, bubbleRoot.findViewById(R.id.mainPane), chat, adapterViewPagerGroupMessage,
@@ -300,12 +277,27 @@ public class bubbleMainChat {
         if (blocked) reduceLayout();
     }
 
-    public adapterNotificationWs getNotificationWs() {
-        return notificationWs;
+    /**
+     * A message, or a change of a message, of someone else in the group {@code idGroup} of the main server: its pill
+     * counts it, unless it is read right now (BULLE-V2 C7).
+     */
+    public void countUnread(@Nullable String idGroup) {
+        adapterViewPagerGroupMessage.countUnread(idGroup);
     }
 
-    public TextView getNbNotification() {
-        return nbNotification;
+    /**
+     * The closed head shows the messages not read in every group of every server of the bubble; the opened bubble shows
+     * them on the pills. On the main thread.
+     */
+    private void showUnreadTotal() {
+        int total = 0;
+        for (Pane pane : panes.values()) total += pane.tabs.unreadTotal();
+        final boolean shown = !expanded && total > 0;
+        unreadView.setText(UnreadCounts.label(total));
+        unreadView.setVisibility(shown ? View.VISIBLE : View.GONE);
+        minimalView.setContentDescription(shown
+                ? context.getResources().getQuantityString(R.plurals.bubble_head_unread, total, total)
+                : context.getString(R.string.bubble_head));
     }
 
     /** The avatar of an author passes on the head (a message, a typing that begins), then the logo comes back. */
@@ -319,30 +311,6 @@ public class bubbleMainChat {
 
     public View getWidget() {
         return widget;
-    }
-
-    public void setVisibilityNotificationView(boolean visibilityNotification) {
-        if (includeNotification != null && recyclerview != null && notificationView != null) {
-            notificationView.setVisibility(View.VISIBLE);
-            nbNotification.setVisibility(View.VISIBLE);
-            if (visibilityNotification) {
-                ExpanseView();
-                new fonctionModificationInterface(T8Context.getAppContext(), null).playCircleAnimation(includeNotification, includeNotification.getBackground(), R.color.color_Red_Light, false, true, new interfaceCircleAnimFinish() {
-                    @Override
-                    public void animateFinish() {
-                        fonctionCallHandlerSecure.runOnUiThread(() -> {
-                            // le compteur est remis à zéro : il reprend la couleur du thème
-                            nbNotification.setActivated(false);
-                            nbNotification.setText("0");
-                        });
-
-                    }
-                });
-            } else {
-                includeNotification.setVisibility(View.GONE);
-
-            }
-        }
     }
 
     public com.project_t48.t8.adapter.adapterViewPagerGroupMessage getAdapterViewPagerGroupMessage() {
@@ -470,12 +438,13 @@ public class bubbleMainChat {
             throw e;
         }
         final adapterViewPagerGroupMessage paneTabs = new adapterViewPagerGroupMessage(paneContext, feed.session(),
-                feed::display, minimalView, feed.chatServer()::idUser);
+                feed::display, minimalView, feed.chatServer()::idUser, feed.chatServer()::address);
         final RecyclerView tabsView = view.findViewById(R.id.paneTabs);
         tabsView.setLayoutManager(new LinearLayoutManager(paneContext, LinearLayoutManager.HORIZONTAL, false));
         tabsView.setAdapter(paneTabs);
         feed.attach(paneChat, paneTabs);
         paneChat.setOnGroupShown(group -> paneTabs.showChosen(group.getIdGroup()));
+        paneTabs.setOnCountsChanged(this::showUnreadTotal);
         return new Pane(key, view, paneChat, paneTabs, serverButton(key), feed);
     }
 
@@ -502,6 +471,8 @@ public class bubbleMainChat {
             pane.button.setBackground(shown ? look.chosenPill() : look.micro(true));
             pane.button.setSelected(shown);
             if (pane.feed != null) pane.feed.visible(expanded && shown);
+            // the group shown of the pane in front is read: its counter goes (BULLE-V2 C7)
+            pane.tabs.reading(expanded && shown);
         }
     }
 
@@ -529,6 +500,7 @@ public class bubbleMainChat {
                 @SuppressWarnings("deprecation") final int resize = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
                 layoutParams.softInputMode = resize;
                 recyclerview.setVisibility(View.VISIBLE);
+                unreadView.setVisibility(View.GONE);
                 // behind the opened bubble, the veil of the ambiance with its grain, on every device: T8 cannot
                 // capture the screen of another application (owner, BULLE-V2.md Q3); « Fermer » shows
                 widget.setBackground(com.project_t48.t8.design.Look.of(context).veil());
@@ -743,7 +715,9 @@ public class bubbleMainChat {
                 recyclerview.setVisibility(View.GONE);
                 serverColumnScroll.setVisibility(View.GONE);
                 showClosed();
-                setVisibilityNotificationView(false);
+                // nothing is read in a closed bubble: its head shows what waits
+                for (Pane pane : panes.values()) pane.tabs.reading(false);
+                showUnreadTotal();
                 cancelMoveAnimation();
                 applyKeyboardMargin(0);
                 updateBubble(params);
@@ -854,7 +828,6 @@ public class bubbleMainChat {
                                 removeChat.getRemoveImg().getLayoutParams().width = remove_img_width;
                                 placeTarget(removeChat.getRemoveRoot().getWidth(), removeChat.getRemoveRoot().getHeight());
                             }
-                            layout_notification.setVisibility(View.GONE);
                         }
                         layoutParams.x = x_cord_Destination;
                         layoutParams.y = y_cord_Destination;
@@ -863,7 +836,6 @@ public class bubbleMainChat {
                     case MotionEvent.ACTION_UP -> {
                         gestureActive = false;
                         isLongclick = false;
-                        layout_notification.setVisibility(View.VISIBLE);
                         removeChat.getRemoveRoot().setVisibility(View.GONE);
                         removeChat.getRemoveImg().getLayoutParams().height = remove_img_height;
                         removeChat.getRemoveImg().getLayoutParams().width = remove_img_width;
@@ -914,7 +886,6 @@ public class bubbleMainChat {
                         handler_longClick.removeCallbacks(runnable_longClick);
                         isLongclick = false;
                         inBounded = false;
-                        layout_notification.setVisibility(View.VISIBLE);
                         removeChat.getRemoveRoot().setVisibility(View.GONE);
                         removeChat.getRemoveImg().getLayoutParams().height = remove_img_height;
                         removeChat.getRemoveImg().getLayoutParams().width = remove_img_width;

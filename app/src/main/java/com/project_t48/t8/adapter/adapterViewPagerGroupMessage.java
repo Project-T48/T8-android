@@ -66,6 +66,29 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
     /** The group the chat shows, whose pill is the chosen one (UI v2 part 5); {@code null} before the first. */
     @Nullable
     private volatile String shownGroup;
+    /**
+     * The messages not read per group (UI v2 part 5, HiF BULLE-V2.md C7): they replace the list of notifications of
+     * the bubble. Read and written on the main thread only.
+     */
+    private final com.project_t48.t8.bubble.UnreadCounts unread = new com.project_t48.t8.bubble.UnreadCounts();
+    /** The address of the server of these groups, as the board of typists knows it. */
+    @NonNull
+    private final java.util.function.Supplier<String> server;
+    /** Told on the main thread when a counter changed: the head of the bubble shows the total. */
+    @Nullable
+    private Runnable onCountsChanged;
+    /** The payload of a pill whose counter or typing dot alone changed: its avatar is not loaded again. */
+    private static final Object BADGES = Boolean.TRUE;
+    /** A typist not heard again goes from the board without telling it: the dots are read again after that time. */
+    private final android.os.Handler typingCheck = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable typingRecheck = () -> {
+        if (!items.isEmpty()) notifyItemRangeChanged(0, items.size(), BADGES);
+    };
+    /** Someone began or stopped typing in a group of this server: its pill shows it, or no longer does. */
+    private final com.projectt48.T7.chat.MurmurBoard.Listener typingListener = (changedServer, idGroup) -> {
+        if (changedServer == null || !changedServer.equals(serverAddress())) return;
+        fonctionCallHandlerSecure.runOnUiThread(() -> badgesChanged(idGroup));
+    };
 
     /**
      * Instantiates a new Adapter view pager group message.
@@ -79,18 +102,25 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
                                         clickListenerServiceMessageGroup listenerServiceMessageGroup,
                                         ImageView imgLastUserMessage) {
         this(context, session, listenerServiceMessageGroup, imgLastUserMessage,
-                com.project_t48.t8.fonction.fonctionUserPreferences::getIdUserCurrent);
+                com.project_t48.t8.fonction.fonctionUserPreferences::getIdUserCurrent,
+                () -> com.project_t48.t8.chat.ChatServers.main().address());
     }
 
     /** The account on the server of these groups (HiF DISCUSSION.md phase 3). */
     @NonNull
     private final java.util.function.Supplier<String> currentUser;
 
+    /**
+     * The groups of one server: {@code currentUser} is the account there, {@code server} its address for the board of
+     * typists (a favourite instance's pane, HiF DISCUSSION.md phase 3).
+     */
     public adapterViewPagerGroupMessage(Context context, @NonNull ChatSession session,
                                         clickListenerServiceMessageGroup listenerServiceMessageGroup,
                                         ImageView imgLastUserMessage,
-                                        @NonNull java.util.function.Supplier<String> currentUser) {
+                                        @NonNull java.util.function.Supplier<String> currentUser,
+                                        @NonNull java.util.function.Supplier<String> server) {
         this.currentUser = currentUser;
+        this.server = server;
         this.context = context;
         this.session = session;
         this.listenerServiceMessageGroup = listenerServiceMessageGroup;
@@ -146,6 +176,10 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
                 }
                 notifyItemRangeInserted(start, items.size() - start);
             }
+            // a group left, or deleted, takes its counter with it
+            final java.util.Set<String> followed = new java.util.HashSet<>();
+            for (modelGroup group : items) followed.add(group.getIdGroup());
+            if (unread.retain(followed)) countsChanged();
         });
 
     }
@@ -209,6 +243,94 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
         }
     }
 
+    /** A pill whose counter or typing dot alone changed takes only those, without loading its avatar again. */
+    @Override
+    public void onBindViewHolder(@NonNull item holder, int position, @NonNull List<Object> payloads) {
+        final modelGroup group = getItem(position);
+        if (!payloads.isEmpty() && payloads.stream().allMatch(BADGES::equals) && group != null) {
+            holder.badges(group);
+            return;
+        }
+        onBindViewHolder(holder, position);
+    }
+
+    @Override
+    public void onAttachedToRecyclerView(@NonNull RecyclerView recyclerView) {
+        super.onAttachedToRecyclerView(recyclerView);
+        com.project_t48.t8.chat.ChatState.murmurs().addListener(typingListener);
+    }
+
+    @Override
+    public void onDetachedFromRecyclerView(@NonNull RecyclerView recyclerView) {
+        super.onDetachedFromRecyclerView(recyclerView);
+        com.project_t48.t8.chat.ChatState.murmurs().removeListener(typingListener);
+        typingCheck.removeCallbacks(typingRecheck);
+    }
+
+    // ------------------------------------------------------------------ the counters (UI v2 part 5, BULLE-V2 C7)
+
+    /** Told on the main thread each time a counter changes. */
+    public void setOnCountsChanged(@Nullable Runnable listener) {
+        onCountsChanged = listener;
+    }
+
+    /**
+     * A message, or a change of a message, of someone else in {@code idGroup}: its counter grows, unless the group is
+     * the one read right now (shown while the bubble is opened on this server).
+     */
+    public void countUnread(@Nullable String idGroup) {
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            if (unread.message(idGroup)) {
+                badgesChanged(idGroup);
+                countsChanged();
+            }
+        });
+    }
+
+    /** The bubble is opened on this server, or no longer is: opened, the group shown is read. */
+    public void reading(boolean on) {
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            if (unread.reading(on)) {
+                badgesChanged(shownGroup);
+                countsChanged();
+            }
+        });
+    }
+
+    /** The messages not read in every group of this server; on the main thread. */
+    public int unreadTotal() {
+        return unread.total();
+    }
+
+    private void countsChanged() {
+        final Runnable listener = onCountsChanged;
+        if (listener != null) listener.run();
+    }
+
+    /** The counter or the typing dot of {@code idGroup} changed: only its pill is bound again, and only them. */
+    private void badgesChanged(@Nullable String idGroup) {
+        if (idGroup == null) return;
+        for (int i = 0; i < items.size(); i++) {
+            if (idGroup.equals(items.get(i).getIdGroup())) notifyItemChanged(i, BADGES);
+        }
+    }
+
+    /** The address of the server of these groups, as the board of typists knows it. */
+    @Nullable
+    private String serverAddress() {
+        return server.get();
+    }
+
+    /** Someone other than the account types in {@code idGroup} (its other devices included, as the chat says it). */
+    private boolean typing(@NonNull String idGroup) {
+        final String address = serverAddress();
+        if (address == null) return false;
+        final List<String> typists = new ArrayList<>(com.project_t48.t8.chat.ChatState.murmurs().typists(address,
+                idGroup, System.currentTimeMillis()));
+        typists.remove(currentUser.get());
+        return !typists.isEmpty();
+    }
+
     /**
      * Gets item count.
      *
@@ -242,10 +364,13 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
             final String before = shownGroup;
             if (java.util.Objects.equals(before, idGroup)) return;
             shownGroup = idGroup;
+            // shown while the bubble is opened here, the group is read
+            final boolean read = unread.show(idGroup);
             for (int i = 0; i < items.size(); i++) {
                 final String id = items.get(i).getIdGroup();
                 if (id != null && (id.equals(before) || id.equals(idGroup))) notifyItemChanged(i);
             }
+            if (read) countsChanged();
         });
     }
 
@@ -271,6 +396,9 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
 
 
         private final View layout_item;
+        /** The messages not read in the group, and the dot of someone typing there (UI v2 part 5). */
+        private final TextView unreadView;
+        private final View typingView;
 
         /**
          * Instantiates a new Item.
@@ -282,6 +410,39 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
             title_service = itemView.findViewById(R.id.title_item_service);
             img_service = itemView.findViewById(R.id.icon_item_service);
             layout_item = itemView.findViewById(R.id.layout_item_service);
+            unreadView = itemView.findViewById(R.id.unread_item_service);
+            typingView = itemView.findViewById(R.id.typing_item_service);
+            final com.project_t48.t8.design.Look look = com.project_t48.t8.design.Look.of(context);
+            // the counter is a micro-card of the ambiance, as the tab of the alerts; the dot is the accent
+            unreadView.setBackground(look.action(com.project_t48.t8.design.WaveWindow.Kind.MAIN));
+            final android.graphics.drawable.GradientDrawable dot = new android.graphics.drawable.GradientDrawable();
+            dot.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            dot.setColor(look.ambiance().accent());
+            typingView.setBackground(dot);
+        }
+
+        /**
+         * Its counter, its typing dot, and what a screen reader says of the pill: the name, the messages not read,
+         * someone typing.
+         */
+        void badges(@NonNull modelGroup group) {
+            final String id = group.getIdGroup();
+            final int count = unread.count(id);
+            unreadView.setText(com.project_t48.t8.bubble.UnreadCounts.label(count));
+            unreadView.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
+            final boolean typing = id != null && typing(id);
+            typingView.setVisibility(typing ? View.VISIBLE : View.GONE);
+            // a typist not heard again leaves the board silently: the dot is read again after that time
+            if (typing) {
+                typingCheck.removeCallbacks(typingRecheck);
+                typingCheck.postDelayed(typingRecheck, com.projectt48.T7.chat.MurmurBoard.MAX_AGE_MS + 1_000);
+            }
+            final String name = group.getName() != null && !group.getName().isEmpty() ? group.getName() : id;
+            String description = count > 0
+                    ? context.getResources().getQuantityString(R.plurals.group_pill_unread, count, name, count)
+                    : name;
+            if (typing) description = context.getString(R.string.group_pill_typing, description);
+            layout_item.setContentDescription(description);
         }
 
         public void lancement(@NonNull modelGroup group) {
@@ -307,6 +468,7 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
                     new fonctionT8Dialog(context).dialogInfoPublic(itemView.getRootView(), me, author, group, null, null);
             });
             layout_item.setOnClickListener(view -> listenerServiceMessageGroup.listenerDisplayGroup(group));
+            badges(group);
         }
     }
 }

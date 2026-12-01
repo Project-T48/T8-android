@@ -81,7 +81,6 @@
     <string name="camera_photo_preview">Aperçu de la photo prise</string>
     <string name="camera_discard">Supprimer la prise de vue</string>
     <string name="bubble_head">Bulle de discussion</string>
-    <string name="bubble_notifications">Afficher les notifications</string>
     <string name="bubble_remove">Zone de fermeture de la bulle</string>
     <string name="profile_photo">Photo de profil</string>
     <string name="profile_photo_choose">Choisir une photo de profil</string>
@@ -105,6 +104,17 @@
     <string name="camera_mode_video">Vidéo</string>
     <string name="camera_recording">● %1$s</string>
     <string name="bubble_close">Fermer la bulle</string>
+    <!-- the counters of the bubble (UI v2 part 5, HiF BULLE-V2.md C7): what a screen reader says of the head and of a
+         group pill -->
+    <plurals name="bubble_head_unread">
+        <item quantity="one">Bulle de discussion, %d message non lu</item>
+        <item quantity="other">Bulle de discussion, %d messages non lus</item>
+    </plurals>
+    <plurals name="group_pill_unread">
+        <item quantity="one">%1$s, %2$d message non lu</item>
+        <item quantity="other">%1$s, %2$d messages non lus</item>
+    </plurals>
+    <string name="group_pill_typing">%1$s, quelqu’un écrit</string>
     <string name="camera_photo_title">La photo</string>
     <string name="camera_video_title">La vidéo</string>
     <string name="camera_send_now">Envoyer maintenant</string>
@@ -335,19 +345,9 @@
          %2$s celui du groupe ou la nouvelle valeur -->
     <string name="user_unknown">un inconnu</string>
     <string name="group_event_user_left">%1$s vient de ce deconnecter sur le group : %2$s</string>
-    <string name="group_event_group_deleted">%1$s a supprimé le groupe : %2$s</string>
-    <string name="group_event_name_changed">%1$s a changé de nom pour %2$s</string>
-    <string name="group_event_signature_changed">%1$s a changé de signature</string>
-    <string name="group_event_read13_applied">%1$s application de vos preference sur la lecture des contenus du 13 cercle</string>
-    <string name="group_event_user_connected">%1$s .Vient de se connecter .</string>
-    <string name="group_event_welcome">%1$s .Bienvenue nous preparons quelques elements avant de vous de connecter</string>
-    <string name="group_event_connected">%1$s .Connection reussie , vous pouvez maintenant discuter en toutes tranquilité</string>
-    <string name="group_event_message_updated">Une update message d\'%1$s sur le groupe %2$s</string>
-    <string name="group_event_typing">%1$s se prepare a envoyé un message sur le groupe %2$s</string>
+    <string name="group_event_group_deleted">%1$s a supprimé le groupe %2$s</string>
+    <string name="group_event_read13_applied">Votre choix de lecture des contenus du 13ᵉ cercle est appliqué</string>
     <string name="group_event_new_message">Un nouveau message d\'%1$s sur le groupe %2$s</string>
-    <string name="group_event_action_update">voir l\'update</string>
-    <string name="group_event_action_open">acceder au group</string>
-    <string name="group_event_action_message">voir le message</string>
 
     <!-- L'écran Cercle du profil (voir CircleRulesText) : %1$d est le nombre de signalements, puis la valeur
          de l'avantage, dans l'unité du texte -->

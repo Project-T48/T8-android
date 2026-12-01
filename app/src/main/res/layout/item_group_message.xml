@@ -33,25 +33,29 @@
         android:textColor="@color/v2_text"
         android:textSize="@dimen/v2_text_small" />
 
-    <!-- someone types in the group (part 5, the counters) -->
+    <!-- someone types in the group (part 5, BULLE-V2 C7): a dot of the accent; the pill says it to a screen reader -->
     <View
         android:id="@+id/typing_item_service"
         android:layout_width="8dp"
         android:layout_height="8dp"
         android:layout_marginStart="@dimen/v2_space_s"
+        android:importantForAccessibility="no"
         android:visibility="gone" />
 
-    <!-- the messages not read in the group (part 5, the counters) -->
+    <!-- the messages not read in the group (part 5, BULLE-V2 C7): a micro-card of the ambiance, « 99+ » past 99, as
+         the tab of the alerts; the pill says it to a screen reader -->
     <TextView
         android:id="@+id/unread_item_service"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/v2_space_s"
-        android:minWidth="20dp"
         android:gravity="center"
-        android:paddingStart="6dp"
-        android:paddingEnd="6dp"
-        android:textSize="@dimen/v2_text_xs"
+        android:importantForAccessibility="no"
+        android:minWidth="20dp"
+        android:paddingStart="@dimen/v2_space_xs"
+        android:paddingEnd="@dimen/v2_space_xs"
+        android:textAppearance="@style/TextAppearance.T8.V2.Small"
+        android:textColor="@color/v2_text"
         android:visibility="gone" />
 
 </LinearLayout>

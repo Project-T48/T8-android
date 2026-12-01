@@ -157,6 +157,13 @@ public final class FavouriteChat implements InstanceStreams.Listener {
             default -> {
             }
         }
+        // someone else's message, or its change, counts on the pill of its group unless it is read right now (UI v2
+        // part 5, HiF BULLE-V2.md C7), as on the main server
+        final adapterViewPagerGroupMessage list = tabs;
+        if (list != null && (flag == enumWs.notificationMessageWs || flag == enumWs.notificationUpdateMessageWs)
+                && message.getIdUser() != null && !message.getIdUser().equals(chatServer.idUser())) {
+            list.countUnread(message.getIdGroup());
+        }
         final ChatController view = chat;
         if (view == null) return;
         switch (flag) {

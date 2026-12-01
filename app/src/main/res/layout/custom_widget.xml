@@ -29,49 +29,23 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@+id/image_view" />
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/layout_notification"
+    <!-- the messages not read in every group, on the closed head (part 5, owner 2026-12-01: « Logo de l'instance »,
+         its counter; BULLE-V2 C7): a micro-card of the ambiance in its top corner; the head says it to a screen reader -->
+    <TextView
+        android:id="@+id/bubble_unread"
         android:layout_width="wrap_content"
-        android:layout_height="40dp"
-        android:layout_marginStart="12dp"
-        android:background="@drawable/bg_bar_overlay"
-        app:layout_constraintBottom_toBottomOf="@+id/image_view"
-        app:layout_constraintStart_toEndOf="@+id/image_view"
-        app:layout_constraintTop_toTopOf="@+id/image_view">
-
-        <ImageView
-            android:id="@+id/imageNotification"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/news"
-            android:backgroundTint="@color/t8_surface"
-            android:contentDescription="@string/bubble_notifications"
-            android:elevation="15dp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
-
-        <TextView
-            android:id="@+id/nbNotification"
-            style="@style/Menu_label"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/bg_solid_pill"
-            android:backgroundTint="@color/bubble_counter_tint"
-            android:elevation="25dp"
-            android:paddingStart="4dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="4dp"
-            android:paddingBottom="4dp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@+id/imageNotification"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:text="0" />
-    </androidx.constraintlayout.widget.ConstraintLayout>
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:importantForAccessibility="no"
+        android:minWidth="20dp"
+        android:paddingStart="@dimen/v2_space_xs"
+        android:paddingEnd="@dimen/v2_space_xs"
+        android:textAppearance="@style/TextAppearance.T8.V2.Small"
+        android:textColor="@color/v2_text"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="@+id/image_view"
+        app:layout_constraintTop_toTopOf="@+id/image_view"
+        tools:text="3" />
 
     <LinearLayout
         android:id="@+id/LinearViewService"
@@ -143,45 +117,5 @@
         </FrameLayout>
 
     </LinearLayout>
-
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/LinearViewNotification"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginStart="24dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="24dp"
-        android:layout_marginBottom="32dp"
-        android:background="@drawable/shadow_type3"
-        android:backgroundTint="@android:color/transparent"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/layout_notification">
-
-        <ImageView
-            android:id="@+id/triangle_info_T"
-            android:layout_width="25dp"
-            android:layout_height="25dp"
-            android:layout_marginStart="16dp"
-            android:background="@drawable/triangle_type1"
-            android:backgroundTint="@color/t8_surface"
-            android:importantForAccessibility="no"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/ListViewNotification"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:background="@drawable/bg_panel_overlay"
-            android:padding="7dp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/triangle_info_T" />
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

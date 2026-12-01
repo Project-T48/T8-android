@@ -19,7 +19,6 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -30,7 +29,6 @@ import androidx.core.content.ContextCompat;
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
-import com.project_t48.t8.adapter.adapterNotificationWs;
 import com.project_t48.t8.adapter.MessageListAdapter;
 import com.project_t48.t8.adapter.adapterViewPagerGroupMessage;
 import com.project_t48.t8.fragment.fragmentGroup;
@@ -59,7 +57,6 @@ import com.projectt48.T6.model.modelExtraGroupMessage;
 import com.projectt48.T6.model.modelExtraGroupUser;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
-import com.project_t48.t8.model.modelNotificationWs;
 import com.projectt48.T6.model.modelReportedWsResponse;
 import com.projectt48.T6.model.modelRequestGroup;
 import com.projectt48.T6.model.modelUserUpdate;
@@ -524,11 +521,9 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             if (idUser != null && idGroup != null) ChatState.murmurs().ended(ChatServers.main().address(), idGroup, idUser);
             if (idUser != null && idGroup != null && extraGroupUser != null && !idUser.equals(current)) {
                 final modelGroup connected = session.groups().get(idGroup);
-                if (connected != null) {
-                    displayNotificationToCenterPanel(bubble,
-                            getString(R.string.group_event_user_left, nameOf(idUser), connected.getName()),
-                            idUser, null, null, null);
-                }
+                // the list of notifications of the bubble is gone (BULLE-V2 C7): a departure becomes a line of the
+                // feed of its group
+                if (connected != null) Log.i(TAG, "départ de " + idUser + " du groupe " + idGroup);
             }
 
         } else if (wsEnum == enumWs.notificationReportWs) {
@@ -568,10 +563,12 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             }
         }
 
+        // a short message of the bubble (BULLE-V2 C7): the feed of the group is gone with it
         if (removed != null && removed.getName() != null && idUser != null && !idUser.equals(current)) {
-            displayNotificationToCenterPanel(bubble,
+            Log.i(TAG, "groupe " + idGroup + " supprimé par " + idUser + " : message court");
+            fonctionSnackBarService.make(T8Context.getAppContext(),
                     getString(R.string.group_event_group_deleted, nameOf(idUser), removed.getName()),
-                    idUser, null, null, null);
+                    Snackbar.LENGTH_LONG).show();
         }
     }
 
@@ -579,15 +576,13 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                                @NonNull modelUserUpdate update) {
         final String who = update.getIdUser();
         switch (update.getRefUpdate()) {
-            case name -> displayNotificationToCenterPanel(bubble,
-                    getString(R.string.group_event_name_changed, nameOf(who), update.getValueUpdate()), who, null, null, null);
-            case signature -> displayNotificationToCenterPanel(bubble,
-                    getString(R.string.group_event_signature_changed, nameOf(who)), who, null, null, null);
+            // a name or a signature changes in place, without a notice (BULLE-V2 C7)
+            case name, signature -> Log.i(TAG, "profil de " + who + " changé : " + update.getRefUpdate());
             case read13Circle -> {
+                // a short message of the bubble (BULLE-V2 C7)
                 if (current.equals(who)) {
-                    displayNotificationToCenterPanel(bubble,
-                            getString(R.string.group_event_read13_applied, nameOf(who)),
-                            who, null, null, null);
+                    fonctionSnackBarService.make(T8Context.getAppContext(),
+                            getString(R.string.group_event_read13_applied), Snackbar.LENGTH_SHORT).show();
                 }
                 fonctionCallHandlerSecure.runOnUiThread(() -> {
                     final ChatController view = bubble.getChat();
@@ -602,11 +597,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
     private void onGroupsRegistered(@NonNull bubbleMainChat bubble, @NonNull String current,
                                     @NonNull String idUser, @Nullable ArrayList<modelGroup> registeredGroups) {
-        if (!idUser.equals(current)) {
-            displayNotificationToCenterPanel(bubble, getString(R.string.group_event_user_connected, nameOf(idUser)),
-                    idUser, null, null, null);
-            return;
-        }
+        // another member connected: no notice any more (BULLE-V2 C7)
+        if (!idUser.equals(current)) return;
 
         final Resources resources = T8Context.getAppContext().getResources();
         if (connectionShown) {
@@ -625,17 +617,11 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             return;
         }
         connectionShown = true;
-        final String nameUser = nameOf(idUser);
 
+        // the text of the permanent notification goes with the single notification (BULLE-V2 C8, part 10); the
+        // notices « Bienvenue » and « Connecté » are gone: the head says the connection (BULLE-V2 §4)
         displayNotification(resources.getString(R.string.notification_group_waiting));
-        displayNotificationToCenterPanel(bubble,
-                getString(R.string.group_event_welcome, nameUser),
-                idUser, null, null, null);
-
         tellStatuses(resources, idUser, registeredGroups);
-        displayNotificationToCenterPanel(bubble,
-                getString(R.string.group_event_connected, nameUser),
-                idUser, null, null, null);
 
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             // no sound here (C9 of HiF BULLE-V2.md): the stream already played « connecté » when its session opened
@@ -646,7 +632,6 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             if (!bubble.getMinimalView().isShown()) {
                 bubble.getMinimalView().setVisibility(View.VISIBLE);
                 bubble.getWidget().setVisibility(View.VISIBLE);
-                bubble.setVisibilityNotificationView(false);
             }
         });
 
@@ -720,12 +705,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
         if (idGroup.isEmpty()) return;
 
-        final String groupName = connected.getName();
-        if (!isDisplayedGroup(bubble, idGroup) && !current.equals(message.getIdUser()) && groupName != null) {
-            displayNotificationToCenterPanel(bubble,
-                    getString(R.string.group_event_message_updated, nameOf(message.getIdUser()), groupName),
-                    message.getIdUser(), getString(R.string.group_event_action_update), v -> displayServiceGroup(idGroup), null);
-        }
+        // the change of someone else's message counts on the pill of its group (BULLE-V2 C7); the text changes in place
+        if (!current.equals(message.getIdUser())) bubble.countUnread(idGroup);
 
         // on update le message pour inclure la derniere update
         synchronized (messages) {
@@ -753,19 +734,12 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
      */
     private void onPresCall(@NonNull bubbleMainChat bubble, @NonNull String current,
                             @NonNull enumWs wsEnum, @NonNull modelMessageGroup message) {
+        // the pill of the group shows a typing dot from the board itself (BULLE-V2 C7); the avatar passes on the head
+        // once per typing that begins, then the logo of the instance comes back (UI v2 part 5)
         if (ChatState.frames().received(ChatServers.main().address(), current, wsEnum, message)) {
-            final modelUserWs userGroup = session.users().await(message.getIdUser());
+            session.users().await(message.getIdUser());
             final Bitmap image = session.avatars().get(message.getIdUser());
-            if (image != null) {
-                // the avatar passes on the head, then the logo of the instance comes back (UI v2 part 5)
-                fonctionCallHandlerSecure.runOnUiThread(() -> bubble.flashAuthor(image));
-            }
-            final String groupName = groupName(message.getIdGroup());
-            if (userGroup != null && groupName != null) {
-                displayNotificationToCenterPanel(bubble,
-                        getString(R.string.group_event_typing, nameOf(message.getIdUser()), groupName),
-                        message.getIdUser(), getString(R.string.group_event_action_open), v -> displayServiceGroup(message.getIdGroup()), null);
-            }
+            if (image != null) fonctionCallHandlerSecure.runOnUiThread(() -> bubble.flashAuthor(image));
         }
         final ChatController view = bubble.getChat();
         if (view != null) view.includeMessageGroup(message);
@@ -783,16 +757,10 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
             serviceStartWebSocket.playSound(context, mine ? R.raw.sendmessage : R.raw.reception_ws);
 
-            // the account's own message (written on another device) says nothing here: the congratulation for the number
-            // of messages is removed (HiF BULLE-V2.md §4)
-            if (!mine && !isDisplayedGroup(bubble, idGroup)) {
-                final String groupName = groupName(message.getIdGroup());
-                if (groupName != null) {
-                    displayNotificationToCenterPanel(bubble,
-                            getString(R.string.group_event_new_message, nameOf(message.getIdUser()), groupName),
-                            message.getIdUser(), getString(R.string.group_event_action_message), v -> displayServiceGroup(message.getIdGroup()), null);
-                }
-            }
+            // someone else's message counts on the pill of its group, unless it is read right now (BULLE-V2 C7); the
+            // account's own (written on another device) does not count: the congratulation for the number of messages
+            // is removed (HiF BULLE-V2.md §4)
+            if (!mine) bubble.countUnread(idGroup);
         }
 
         final ChatController view = bubble.getChat();
@@ -828,54 +796,12 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     }
 
     /**
-     * Le nom d'un groupe suivi, ou {@code null} s'il n'est pas connecté ou n'a pas de nom.
-     */
-    @Nullable
-    private String groupName(@Nullable String idGroup) {
-        final modelGroup group = idGroup != null ? session.groups().get(idGroup) : null;
-        return group != null ? group.getName() : null;
-    }
-
-    /**
      * Ce groupe est-il celui que la bulle affiche en ce moment ?
      */
     private static boolean isDisplayedGroup(@NonNull bubbleMainChat bubble, @Nullable String idGroup) {
         final ChatController view = bubble.getChat();
         final modelGroup displayed = view != null ? view.getCurrentGroup() : null;
         return displayed != null && displayed.getIdGroup() != null && displayed.getIdGroup().equals(idGroup);
-    }
-
-    private void displayNotificationToCenterPanel(@NonNull bubbleMainChat bubble, @NotNull String text,
-                                                  @Nullable String idUser, @Nullable String buttonTxt,
-                                                  @Nullable View.OnClickListener listener, @Nullable Bitmap bitmap) {
-
-        final modelNotificationWs notificationWs = new modelNotificationWs();
-        notificationWs.setIdUser(idUser);
-        notificationWs.setTextButton(buttonTxt);
-        notificationWs.setListenerButton(listener);
-        notificationWs.setNotificationText(text);
-        notificationWs.setImageNotification(bitmap);
-
-        // la liste et le compteur sont des vues : ils ne se modifient que sur le fil d'affichage
-        // (l'adaptateur était modifié depuis un fil quelconque)
-        fonctionCallHandlerSecure.runOnUiThread(() -> {
-            final adapterNotificationWs notifications = bubble.getNotificationWs();
-            if (notifications == null) return;
-
-            final TextView counter = bubble.getNbNotification();
-            if (counter != null) {
-                int nb = 0;
-                try {
-                    nb = Integer.parseInt(counter.getText().toString());
-                } catch (NumberFormatException ignored) {
-                    // un compteur qui n'est pas un nombre repart de zéro
-                }
-                // « activé » : le compteur est rouge (bubble_counter_tint) dès qu'une notification est déjà comptée
-                counter.setActivated(nb != 0);
-                counter.setText(String.valueOf(nb + 1));
-            }
-            notifications.add(notificationWs);
-        });
     }
 
     @Override

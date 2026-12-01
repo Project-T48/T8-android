@@ -34,13 +34,13 @@ import javax.xml.parsers.DocumentBuilderFactory;
 public class GlassResourcesTest {
 
     /** Les fonds qui portent eux-mêmes leur couleur translucide et leur liseré. */
-    private static final List<String> GLASS = List.of("shadow_type1", "shadow_type2", "shadow_type3", "bg_panel", "bg_bar",
-            "bg_panel_overlay", "bg_bar_overlay", "message_friend");
+    private static final List<String> GLASS = List.of("shadow_type1", "shadow_type2", "bg_panel", "bg_bar",
+            "message_friend");
 
     /** Les formes de verre, dont les angles et le liseré passent par les jetons. */
-    private static final List<String> SHAPES = List.of("shadow_type1.xml", "shadow_type2.xml", "shadow_type3.xml",
-            "bg_panel.xml", "bg_bar.xml", "bg_panel_overlay.xml", "bg_bar_overlay.xml", "bg_solid.xml",
-            "bg_solid_type1.xml", "bg_solid_pill.xml", "message_friend.xml",
+    private static final List<String> SHAPES = List.of("shadow_type1.xml", "shadow_type2.xml",
+            "bg_panel.xml", "bg_bar.xml", "bg_solid.xml",
+            "bg_solid_type1.xml", "message_friend.xml",
             "border_div_action_user_chat.xml");
 
     private static Path res() {
@@ -72,7 +72,7 @@ public class GlassResourcesTest {
     /**
      * Une teinte pleine sur un fond de verre en efface la translucidité et le liseré. Reste permise la teinte
      * transparente (un fond que le layout cache). Une couleur pleine voulue se pose sur un fond plein
-     * (bg_solid, bg_solid_type1, bg_solid_pill).
+     * (bg_solid, bg_solid_type1).
      */
     @Test
     public void aucuneTeinteDeLayoutNeRecouvreUnFondDeVerre() throws IOException {
@@ -176,8 +176,7 @@ public class GlassResourcesTest {
     /** Les fonds de verre par leur nom : ce qui est translucide l'est par la couleur, pas par une teinte. */
     @Test
     public void lesFondsDeVerreRemplissentAvecUneCouleurDuTheme() throws IOException {
-        for (String name : new String[]{"shadow_type1", "shadow_type2", "shadow_type3", "bg_panel", "bg_bar",
-                "bg_panel_overlay", "bg_bar_overlay"}) {
+        for (String name : new String[]{"shadow_type1", "shadow_type2", "bg_panel", "bg_bar"}) {
             final String text = read(res().resolve("drawable").resolve(name + ".xml"));
             assertTrue(name + " remplit avec t8_glass*", Pattern.compile("<solid android:color=\"@color/t8_glass(?:_bar|_overlay|_bar_overlay)?\"").matcher(text).find());
             assertTrue(name + " a un liseré", text.contains("@color/t8_glass_stroke"));

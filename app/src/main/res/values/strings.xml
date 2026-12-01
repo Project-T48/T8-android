@@ -948,7 +948,7 @@
     <string name="event_field_start">Début</string>
     <string name="event_start_none">Aucun début choisi</string>
     <string name="event_pick_start">Choisir la date et l\'heure</string>
-    <string name="event_field_duration">Durée, en heures (%1$d jours au plus selon votre cercle)</string>
+    <string name="event_field_duration">Durée (%1$d jours au plus selon votre cercle)</string>
     <string name="event_create_no_hours">Votre cercle n\'a pas encore assez d\'heures d\'affichage pour créer un événement.</string>
     <string name="event_place_label">Lieu de rendez-vous</string>
     <string name="event_place_none">Aucun lieu choisi</string>
@@ -1004,14 +1004,30 @@
     <string name="event_private_label">Contenu privé remis sur place (facultatif)</string>
     <string name="event_private_help">Un inscrit accepté qui arrive à moins de 250 m du lieu, de 30 minutes avant le début jusqu\'à la fin, le reçoit : un QR et un bouton pour l\'ouvrir. Personne ne le voit avant.</string>
     <string name="event_private_none">Aucun</string>
-    <string name="event_private_text">Un texte</string>
-    <string name="event_private_url">Une adresse web (https)</string>
-    <string name="event_private_survey">Une enquête du groupe</string>
+    <string name="event_private_text">Texte</string>
+    <string name="event_private_url">Adresse</string>
+    <string name="event_private_survey">Enquête</string>
     <string name="event_private_text_hint">Le texte remis sur place</string>
     <string name="event_private_url_hint">https://…</string>
     <string name="event_private_survey_loading">Lecture des enquêtes du groupe…</string>
     <string name="event_private_survey_none">Ce groupe n\'a pas d\'enquête ouverte.</string>
-    <string name="event_private_survey_choose">Choisissez l\'enquête :</string>
+    <string name="event_private_survey_choose">Choisir une enquête</string>
+    <!-- the creation of an event (part 7, « Cartes + pastilles », « Fenêtre à vague », « Puces + − / + », « Panneau du bas ») -->
+    <string name="event_start_chosen">Début : %1$s ; toucher pour le changer</string>
+    <string name="event_start_previous_month">Mois précédent</string>
+    <string name="event_start_next_month">Mois suivant</string>
+    <string name="event_start_hour">Heure</string>
+    <string name="event_start_minutes">Minutes</string>
+    <string name="event_start_validate">Valider</string>
+    <string name="event_duration_hours">%1$d h</string>
+    <string name="event_duration_days">%1$d j</string>
+    <string name="event_duration_days_hours">%1$d j %2$d h</string>
+    <string name="event_duration_minus">−</string>
+    <string name="event_duration_plus">+</string>
+    <string name="event_duration_less">Raccourcir d\'une heure</string>
+    <string name="event_duration_more">Allonger d\'une heure</string>
+    <string name="event_private_survey_sheet">L\'enquête remise sur place</string>
+    <string name="event_private_survey_chosen">Enquête : %1$s ; toucher pour la changer</string>
     <string name="event_registrations_label">Inscriptions</string>
     <!-- the sections of an event (part 7, « Cartes par section ») -->
     <string name="event_section_when">Quand et où</string>

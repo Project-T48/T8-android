@@ -1012,4 +1012,33 @@ public class V2ResourcesTest {
         assertTrue(java.contains("WaveWindow.Kind.DESTRUCTIVE"));
         assertFalse("plus le rond rouge v1", javaText("map/MiniMap.java").contains("color_Red_Light"));
     }
+
+    /**
+     * The creation of an event (owner, 2026-12-01: « Cartes + pastilles », « Fenêtre à vague », « Puces + − / + »,
+     * « Panneau du bas »): a layout of its own on the page of the web, the start in a wave window, the duration in chips
+     * and « − / + », the kind of private content in pills, its survey in a bottom panel; no v1 widget left.
+     */
+    @Test
+    public void laCreationDUnEvenementEstEnCartesEtPastilles() throws Exception {
+        assertNoV1("layout/activity_event_create.xml");
+        final String layout = read("layout/activity_event_create.xml");
+        assertFalse("plus de NumberPicker", layout.contains("NumberPicker"));
+        assertTrue("les pastilles du contenu privé", layout.contains("TabLayout"));
+        assertTrue("l'interrupteur T9", layout.contains("SwitchCompat"));
+        final String java = javaText("event/activityEventCreate.java");
+        assertTrue(java.contains("setContentView(R.layout.activity_event_create)"));
+        assertTrue(java.contains("Backdrop.install(this, false)"));
+        assertFalse("plus de page v1", java.contains("SurveyViews.page") || java.contains("SurveyViews.button")
+                || java.contains("SurveyViews.quietButton") || java.contains("SurveyViews.heading"));
+        assertFalse("plus de sélecteurs v1", java.contains("NumberPicker") || java.contains("RadioGroup")
+                || java.contains("DatePickerDialog") || java.contains("TimePickerDialog"));
+        assertTrue("la fenêtre à vague du début", java.contains("StartWindow.show("));
+        assertTrue("les puces de durée", java.contains("EventRules.durationChips(") && java.contains("CheckChip.dress("));
+        assertTrue("les pastilles", java.contains("PillTabs.dress("));
+        assertTrue("le panneau du bas", java.contains("WaveWindow.sheet("));
+        assertTrue(java.contains("T9Switch.dress(") && java.contains("MiniMap.showPlace("));
+        final String window = javaText("event/StartWindow.java");
+        assertTrue("dans une vague", window.contains("WaveWindow.create("));
+        assertTrue("aux couleurs de l'ambiance", window.contains("look.chip("));
+    }
 }

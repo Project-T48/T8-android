@@ -26,6 +26,23 @@ public class EventRulesTest {
         return new modelCircleRights("c", 1, false, false, 1, 1, 1, 1, List.of(), Map.of("event", 2.5), complexContent);
     }
 
+    /** The usual durations are offered only when the circle allows them (part 7, « Puces + − / + »). */
+    @Test
+    public void lesDureesUsuellesSuiventLeCercle() {
+        assertEquals(List.of(), EventRules.durationChips(0));
+        assertEquals(List.of(1, 2, 4), EventRules.durationChips(23));
+        assertEquals(List.of(1, 2, 4, 24), EventRules.durationChips(24));
+        assertEquals(List.of(1, 2, 4, 24), EventRules.durationChips(72));
+    }
+
+    @Test
+    public void uneDureeSeLitEnJoursEtHeures() {
+        assertEquals(List.of(0, 3), List.of(EventRules.split(3)[0], EventRules.split(3)[1]));
+        assertEquals(List.of(1, 0), List.of(EventRules.split(24)[0], EventRules.split(24)[1]));
+        assertEquals(List.of(1, 6), List.of(EventRules.split(30)[0], EventRules.split(30)[1]));
+        assertEquals(List.of(0, 0), List.of(EventRules.split(-5)[0], EventRules.split(-5)[1]));
+    }
+
     private static modelGroupEvent event(String author, enumEventRegistration mine, long startsAt, long endsAt) {
         final modelGroupEvent event = new modelGroupEvent();
         event.setIdEvent("e1");

@@ -1,38 +1,46 @@
 package com.project_t48.t8.event;
 
 import android.Manifest;
-import android.app.DatePickerDialog;
-import android.app.TimePickerDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.text.InputFilter;
 import android.text.InputType;
-import android.text.format.DateFormat;
 import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.NumberPicker;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.StringRes;
+import androidx.appcompat.widget.SwitchCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.widget.TextViewCompat;
 
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.tabs.TabLayout;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.client.t8Call;
+import com.project_t48.t8.design.ActionButton;
+import com.project_t48.t8.design.Backdrop;
+import com.project_t48.t8.design.CheckChip;
+import com.project_t48.t8.design.EdgeField;
+import com.project_t48.t8.design.Look;
+import com.project_t48.t8.design.PillTabs;
+import com.project_t48.t8.design.T9Switch;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.PointsText;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
+import com.project_t48.t8.map.MiniMap;
 import com.project_t48.t8.map.activityMap;
 import com.project_t48.t8.survey.SurveyViews;
 import com.projectt48.T6.enums.enumEventPrivate;
@@ -40,7 +48,7 @@ import com.projectt48.T6.model.modelCircleRights;
 import com.projectt48.T6.model.modelGroupEvent;
 import com.projectt48.T6.model.modelSurvey;
 
-import java.util.Calendar;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -48,29 +56,52 @@ import java.util.List;
  * placed on the map (or the precise position of the phone), hidden by default, and optionally a private content handed
  * on the spot to the accepted registrants (a text, an https address, a survey of the group). It costs 5 points divided
  * by the weight of the circle; the price shown is HiF's.
+ *
+ * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 7; owner, 2026-12-01: « Cartes + pastilles », « Fenêtre à vague », « Puces +
+ * − / + », « Panneau du bas »): on the page of the web, four glass cards. The start is a micro-card that opens the
+ * calendar then the time in a wave window ({@link StartWindow}); the duration is the usual ones in chips and « − 3 h + »;
+ * the place has its mini-map and the T9 switch; the kind of private content is in pills, its survey chosen in a bottom
+ * panel; the price in a micro-card, « Créer l'événement » main.
  */
 public class activityEventCreate extends activityBase {
 
     private static final String EXTRA_GROUP = "idGroup";
+    /** The kinds of private content, in the order of the pills. */
+    private static final enumEventPrivate[] KINDS = {enumEventPrivate.none, enumEventPrivate.text, enumEventPrivate.url,
+            enumEventPrivate.survey};
+    private static final int[] KIND_LABELS = {R.string.event_private_none, R.string.event_private_text,
+            R.string.event_private_url, R.string.event_private_survey};
+    /** A step of the duration that can do nothing more. */
+    private static final float DISABLED_ALPHA = 0.35f;
 
     private String idGroup;
     private EditText title;
     private EditText description;
-    private TextView start;
-    private NumberPicker hours;
+    private Button start;
+    private ChipGroup durations;
+    private final List<CheckBox> durationChips = new ArrayList<>();
+    private Button less;
+    private Button more;
+    private TextView hoursShown;
     private TextView placeChosen;
-    private CheckBox placeVisible;
-    private RadioGroup privateKinds;
+    private ImageView placeMap;
+    private SwitchCompat placeVisible;
     private EditText privateText;
-    private RadioGroup surveys;
+    private Button surveyChoice;
     private TextView surveysState;
     private Button send;
     private int maxHours;
+    private int hours;
 
-    private final Calendar startsAt = Calendar.getInstance();
-    private boolean startChosen;
+    private Long startsAt;
     private Double latitude;
     private Double longitude;
+    private enumEventPrivate kind = enumEventPrivate.none;
+    /** The open surveys of the group, once read; the one chosen. */
+    @Nullable
+    private List<modelSurvey> openSurveys;
+    @Nullable
+    private modelSurvey surveyChosen;
 
     private final ActivityResultLauncher<String> locationPermission = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {
@@ -100,90 +131,131 @@ public class activityEventCreate extends activityBase {
             finish();
             return;
         }
-        final LinearLayout page = SurveyViews.page(this);
-        page.addView(SurveyViews.title(this, getString(R.string.event_create_title)));
+        Backdrop.install(this, false);
+        setContentView(R.layout.activity_event_create);
+        final Look look = Look.of(this);
+        findViewById(R.id.event_create_title).setBackground(look.micro(true));
+        for (int card : new int[]{R.id.event_create_card_event, R.id.event_create_card_when, R.id.event_create_card_place,
+                R.id.event_create_card_private}) {
+            findViewById(card).setBackground(look.card(false));
+        }
 
-        page.addView(SurveyViews.heading(this, getString(R.string.event_field_title)));
-        title = new EditText(this);
-        title.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        title = findViewById(R.id.event_create_name);
+        EdgeField.dress(title);
         title.setFilters(new InputFilter[]{new InputFilter.LengthFilter(EventRules.MAX_TITLE)});
-        page.addView(title);
-
-        page.addView(SurveyViews.heading(this, getString(R.string.event_field_description)));
-        description = new EditText(this);
-        description.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-                | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        description = findViewById(R.id.event_create_description);
+        EdgeField.dress(description);
         description.setFilters(new InputFilter[]{new InputFilter.LengthFilter(EventRules.MAX_DESCRIPTION)});
-        description.setMinLines(2);
-        page.addView(description);
 
-        page.addView(SurveyViews.heading(this, getString(R.string.event_field_start)));
-        start = SurveyViews.text(this, getString(R.string.event_start_none));
-        page.addView(start);
-        final Button pickStart = SurveyViews.quietButton(this, R.string.event_pick_start);
-        pickStart.setOnClickListener(v -> pickDate());
-        page.addView(pickStart);
+        start = findViewById(R.id.event_create_start);
+        ActionButton.dress(start, WaveWindow.Kind.NEUTRAL);
+        start.setOnClickListener(v -> StartWindow.show(this, startsAt, System.currentTimeMillis(), chosen -> {
+            startsAt = chosen;
+            start.setText(SurveyViews.date(chosen));
+            start.setContentDescription(getString(R.string.event_start_chosen, SurveyViews.date(chosen)));
+        }));
 
-        // the circle limits the duration: its display hours read as days (owner, 2026-11-14)
-        maxHours = EventRules.maxHours(server().rights());
-        page.addView(SurveyViews.heading(this, getString(R.string.event_field_duration, maxHours / 24)));
-        if (maxHours < 1) page.addView(SurveyViews.text(this, getString(R.string.event_create_no_hours)));
-        hours = new NumberPicker(this);
-        hours.setMinValue(1);
-        hours.setMaxValue(Math.max(1, maxHours));
-        hours.setValue(Math.max(1, Math.min(2, maxHours)));
-        hours.setEnabled(maxHours >= 1);
-        page.addView(hours);
-
-        // the rendezvous place, on the map, hidden by default (CARTE.md §4.2)
-        page.addView(SurveyViews.heading(this, getString(R.string.event_place_label)));
-        placeChosen = SurveyViews.text(this, getString(R.string.event_place_none));
-        page.addView(placeChosen);
-        final Button onMap = SurveyViews.quietButton(this, R.string.event_place_on_map);
-        onMap.setOnClickListener(v -> pickOnMap.launch(activityMap.pick(this, getString(R.string.event_place_label),
-                latitude, longitude)));
-        page.addView(onMap);
-        final Button precise = SurveyViews.quietButton(this, R.string.event_place_precise);
-        precise.setOnClickListener(v -> askPrecise());
-        page.addView(precise);
-        placeVisible = new CheckBox(this);
-        placeVisible.setText(R.string.event_field_place_visible);
-        page.addView(placeVisible, SurveyViews.wide(this, 4));
-        page.addView(SurveyViews.text(this, getString(R.string.event_place_hidden_help)));
-
-        privateSection(page);
+        durationSection(look);
+        placeSection();
+        privateSection(look);
 
         final modelCircleRights rights = server().rights();
         final double cost = rights == null ? -1 : rights.cost("event");
-        page.addView(SurveyViews.text(this, cost < 0 ? getString(R.string.event_cost_unknown)
-                : getString(R.string.event_cost, PointsText.number(getResources(), cost))), SurveyViews.wide(this, 12));
+        final TextView price = findViewById(R.id.event_create_cost);
+        price.setText(cost < 0 ? getString(R.string.event_cost_unknown)
+                : getString(R.string.event_cost, PointsText.number(getResources(), cost)));
+        price.setBackground(look.micro(false));
 
-        send = SurveyViews.button(this, R.string.event_send);
+        send = findViewById(R.id.event_create_send);
+        ActionButton.dress(send, WaveWindow.Kind.MAIN);
         send.setOnClickListener(v -> send());
         send.setEnabled(maxHours >= 1);
-        page.addView(send, SurveyViews.wide(this, 16));
     }
 
-    private void pickDate() {
-        final Calendar now = startChosen ? startsAt : Calendar.getInstance();
-        new DatePickerDialog(this, (view, year, month, day) -> {
-            startsAt.set(year, month, day);
-            pickTime();
-        }, now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH)).show();
+    // ------------------------------------------------------------------ the duration
+
+    /** The usual durations the circle allows in chips, and « − 3 h + » hour by hour (owner, « Puces + − / + »). */
+    private void durationSection(@NonNull Look look) {
+        // the circle limits the duration: its display hours read as days (owner, 2026-11-14)
+        maxHours = EventRules.maxHours(server().rights());
+        final TextView label = findViewById(R.id.event_create_duration_label);
+        label.setText(getString(R.string.event_field_duration, maxHours / 24));
+        if (maxHours < 1) findViewById(R.id.event_create_no_hours).setVisibility(View.VISIBLE);
+        hours = Math.max(1, Math.min(2, maxHours));
+
+        durations = findViewById(R.id.event_create_durations);
+        for (int value : EventRules.durationChips(maxHours)) {
+            final CheckBox chip = new CheckBox(this);
+            chip.setText(duration(value));
+            chip.setTag(value);
+            CheckChip.dress(chip);
+            chip.setOnClickListener(v -> setHours(value));
+            durations.addView(chip);
+            durationChips.add(chip);
+        }
+
+        final View stepper = findViewById(R.id.event_create_stepper);
+        stepper.setBackground(look.micro(false));
+        less = findViewById(R.id.event_create_less);
+        more = findViewById(R.id.event_create_more);
+        for (Button step : new Button[]{less, more}) {
+            TextViewCompat.setTextAppearance(step, R.style.TextAppearance_T8_V2_Title);
+            step.setTextColor(look.color(R.color.v2_text));
+            step.setPadding(0, 0, 0, 0);
+            step.setMinWidth(0);
+            step.setMinimumWidth(0);
+            step.setStateListAnimator(null);
+            // the theme's tint would paint the whole micro-card with the primary colour
+            ViewCompat.setBackgroundTintList(step, null);
+            step.setBackground(look.pressable(new ColorDrawable(Color.TRANSPARENT)));
+        }
+        less.setOnClickListener(v -> setHours(hours - 1));
+        more.setOnClickListener(v -> setHours(hours + 1));
+        hoursShown = findViewById(R.id.event_create_hours);
+        hoursShown.setTextColor(look.color(R.color.v2_text));
+        setHours(hours);
     }
 
-    private void pickTime() {
-        new TimePickerDialog(this, (view, hour, minute) -> {
-            startsAt.set(Calendar.HOUR_OF_DAY, hour);
-            startsAt.set(Calendar.MINUTE, minute);
-            startsAt.set(Calendar.SECOND, 0);
-            startsAt.set(Calendar.MILLISECOND, 0);
-            startChosen = true;
-            start.setText(SurveyViews.date(startsAt.getTimeInMillis()));
-        }, startsAt.get(Calendar.HOUR_OF_DAY), startsAt.get(Calendar.MINUTE), DateFormat.is24HourFormat(this)).show();
+    private void setHours(int value) {
+        hours = Math.max(1, Math.min(Math.max(1, maxHours), value));
+        hoursShown.setText(duration(hours));
+        for (CheckBox chip : durationChips) chip.setChecked(Integer.valueOf(hours).equals(chip.getTag()));
+        final boolean usable = maxHours >= 1;
+        step(less, usable && hours > 1);
+        step(more, usable && hours < maxHours);
+    }
+
+    private static void step(@NonNull Button button, boolean enabled) {
+        button.setEnabled(enabled);
+        button.setAlpha(enabled ? 1f : DISABLED_ALPHA);
+    }
+
+    /** « 3 h », « 1 j », « 1 j 6 h ». */
+    @NonNull
+    private String duration(int value) {
+        final int[] split = EventRules.split(value);
+        if (split[0] == 0) return getString(R.string.event_duration_hours, split[1]);
+        if (split[1] == 0) return getString(R.string.event_duration_days, split[0]);
+        return getString(R.string.event_duration_days_hours, split[0], split[1]);
     }
 
     // ------------------------------------------------------------------ the place
+
+    private void placeSection() {
+        placeChosen = findViewById(R.id.event_create_place);
+        placeMap = findViewById(R.id.event_create_place_map);
+        placeMap.setBackground(Look.of(this).micro(false));
+        placeMap.setClipToOutline(true);
+        final Button onMap = findViewById(R.id.event_create_on_map);
+        ActionButton.dress(onMap, WaveWindow.Kind.NEUTRAL);
+        onMap.setOnClickListener(v -> pickOnMap.launch(activityMap.pick(this, getString(R.string.event_place_label),
+                latitude, longitude)));
+        final Button precise = findViewById(R.id.event_create_precise);
+        ActionButton.dress(precise, WaveWindow.Kind.NEUTRAL);
+        precise.setOnClickListener(v -> askPrecise());
+        placeVisible = findViewById(R.id.event_create_place_visible);
+        T9Switch.dress(placeVisible);
+    }
 
     private void askPrecise() {
         if (PreciseLocation.granted(this)) locate();
@@ -206,86 +278,85 @@ public class activityEventCreate extends activityBase {
     }
 
     private void showPlace() {
-        placeChosen.setText(latitude == null || longitude == null ? getString(R.string.event_place_none)
-                : getString(R.string.event_place_chosen_precise, EventTexts.position(latitude, longitude)));
+        if (latitude == null || longitude == null) {
+            placeChosen.setText(R.string.event_place_none);
+            placeMap.setVisibility(View.GONE);
+            return;
+        }
+        placeChosen.setText(getString(R.string.event_place_chosen_precise, EventTexts.position(latitude, longitude)));
+        MiniMap.showPlace(placeMap, latitude, longitude);
     }
 
     // ------------------------------------------------------------------ the private content
 
-    private void privateSection(@NonNull LinearLayout page) {
-        page.addView(SurveyViews.heading(this, getString(R.string.event_private_label)));
-        page.addView(SurveyViews.text(this, getString(R.string.event_private_help)));
-        privateKinds = new RadioGroup(this);
-        addKind(R.string.event_private_none, enumEventPrivate.none);
-        addKind(R.string.event_private_text, enumEventPrivate.text);
-        addKind(R.string.event_private_url, enumEventPrivate.url);
-        addKind(R.string.event_private_survey, enumEventPrivate.survey);
-        page.addView(privateKinds);
+    private void privateSection(@NonNull Look look) {
+        privateText = findViewById(R.id.event_create_private_text);
+        EdgeField.dress(privateText);
+        surveyChoice = findViewById(R.id.event_create_survey);
+        ActionButton.dress(surveyChoice, WaveWindow.Kind.NEUTRAL);
+        surveyChoice.setOnClickListener(v -> chooseSurvey());
+        surveysState = findViewById(R.id.event_create_survey_state);
+        surveysState.setTextColor(look.color(R.color.v2_text));
 
-        privateText = new EditText(this);
-        privateText.setVisibility(View.GONE);
-        page.addView(privateText);
-        surveysState = SurveyViews.text(this, "");
-        surveysState.setVisibility(View.GONE);
-        page.addView(surveysState);
-        surveys = new RadioGroup(this);
-        surveys.setVisibility(View.GONE);
-        page.addView(surveys);
-        privateKinds.setOnCheckedChangeListener((group, checkedId) -> kindChosen(chosenKind()));
+        final TabLayout kinds = findViewById(R.id.event_create_kinds);
+        PillTabs.dress(kinds);
+        kinds.removeAllTabs();
+        for (int label : KIND_LABELS) kinds.addTab(kinds.newTab().setText(label));
+        kinds.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override
+            public void onTabSelected(TabLayout.Tab tab) {
+                final int position = tab.getPosition();
+                kindChosen(position >= 0 && position < KINDS.length ? KINDS[position] : enumEventPrivate.none);
+            }
+
+            @Override
+            public void onTabUnselected(TabLayout.Tab tab) {
+            }
+
+            @Override
+            public void onTabReselected(TabLayout.Tab tab) {
+            }
+        });
+        kindChosen(enumEventPrivate.none);
     }
 
-    private void addKind(@StringRes int label, @NonNull enumEventPrivate kind) {
-        final RadioButton button = new RadioButton(this);
-        button.setId(View.generateViewId());
-        button.setText(label);
-        button.setTag(kind);
-        privateKinds.addView(button);
-        if (kind == enumEventPrivate.none) privateKinds.check(button.getId());
-    }
-
-    @NonNull
-    private enumEventPrivate chosenKind() {
-        final View checked = privateKinds.findViewById(privateKinds.getCheckedRadioButtonId());
-        return checked != null && checked.getTag() instanceof enumEventPrivate kind ? kind : enumEventPrivate.none;
-    }
-
-    private void kindChosen(@NonNull enumEventPrivate kind) {
-        privateText.setVisibility(kind == enumEventPrivate.text || kind == enumEventPrivate.url ? View.VISIBLE : View.GONE);
-        if (kind == enumEventPrivate.text) {
+    private void kindChosen(@NonNull enumEventPrivate chosen) {
+        kind = chosen;
+        privateText.setVisibility(chosen == enumEventPrivate.text || chosen == enumEventPrivate.url ? View.VISIBLE : View.GONE);
+        if (chosen == enumEventPrivate.text) {
             privateText.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                     | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
             privateText.setFilters(new InputFilter[]{new InputFilter.LengthFilter(EventRules.MAX_PRIVATE_TEXT)});
             privateText.setHint(R.string.event_private_text_hint);
-        } else if (kind == enumEventPrivate.url) {
+        } else if (chosen == enumEventPrivate.url) {
             privateText.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
             privateText.setFilters(new InputFilter[]{new InputFilter.LengthFilter(EventRules.MAX_URL)});
             privateText.setHint(R.string.event_private_url_hint);
         }
-        final boolean survey = kind == enumEventPrivate.survey;
-        surveys.setVisibility(survey ? View.VISIBLE : View.GONE);
-        surveysState.setVisibility(survey ? View.VISIBLE : View.GONE);
-        if (survey && surveys.getChildCount() == 0) loadSurveys();
+        final boolean survey = chosen == enumEventPrivate.survey;
+        surveyChoice.setVisibility(survey ? View.VISIBLE : View.GONE);
+        surveysState.setVisibility(View.GONE);
+        if (survey && openSurveys == null) loadSurveys(false);
     }
 
-    /** The open surveys of the group, one to choose. */
-    private void loadSurveys() {
+    /** The open surveys of the group; {@code thenChoose} opens the panel once they are read. */
+    private void loadSurveys(boolean thenChoose) {
         surveysState.setText(R.string.event_private_survey_loading);
+        surveysState.setVisibility(View.VISIBLE);
         server().callAs((client, me) -> client.surveys().ofGroup(me, idGroup), new t8Call.onResult<>() {
             @Override
             public void onSuccess(List<modelSurvey> found) {
                 if (isFinishing() || isDestroyed()) return;
-                surveys.removeAllViews();
                 final long now = System.currentTimeMillis();
-                for (modelSurvey survey : found) {
-                    if (survey.isClosed(now)) continue;
-                    final RadioButton button = new RadioButton(activityEventCreate.this);
-                    button.setId(View.generateViewId());
-                    button.setText(survey.getTitle());
-                    button.setTag(survey.getIdSurvey());
-                    surveys.addView(button);
+                final List<modelSurvey> open = new ArrayList<>();
+                for (modelSurvey survey : found) if (!survey.isClosed(now)) open.add(survey);
+                openSurveys = open;
+                if (open.isEmpty()) {
+                    surveysState.setText(R.string.event_private_survey_none);
+                    return;
                 }
-                surveysState.setText(surveys.getChildCount() == 0 ? R.string.event_private_survey_none
-                        : R.string.event_private_survey_choose);
+                surveysState.setVisibility(View.GONE);
+                if (thenChoose) chooseSurvey();
             }
 
             @Override
@@ -296,15 +367,40 @@ public class activityEventCreate extends activityBase {
         });
     }
 
+    /** The open surveys in a bottom panel, the one chosen bordered by the ambiance (owner, « Panneau du bas »). */
+    private void chooseSurvey() {
+        if (openSurveys == null) {
+            loadSurveys(true);
+            return;
+        }
+        if (openSurveys.isEmpty()) {
+            surveysState.setText(R.string.event_private_survey_none);
+            surveysState.setVisibility(View.VISIBLE);
+            return;
+        }
+        final WaveWindow sheet = WaveWindow.sheet(this).title(R.string.event_private_survey_sheet);
+        for (modelSurvey survey : openSurveys) {
+            final boolean chosen = surveyChosen != null && surveyChosen.getIdSurvey().equals(survey.getIdSurvey());
+            final Button choice = sheet.action(survey.getTitle(), chosen ? WaveWindow.Kind.MAIN : WaveWindow.Kind.NEUTRAL,
+                    shown -> {
+                        shown.dismiss();
+                        surveyChosen = survey;
+                        surveyChoice.setText(survey.getTitle());
+                        surveyChoice.setContentDescription(getString(R.string.event_private_survey_chosen,
+                                survey.getTitle()));
+                    });
+            if (chosen) choice.setContentDescription(getString(R.string.setting_choice_current, survey.getTitle()));
+        }
+        sheet.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        sheet.show("événement : enquête remise sur place");
+    }
+
     @NonNull
-    private String privateValue(@NonNull enumEventPrivate kind) {
-        return switch (kind) {
+    private String privateValue(@NonNull enumEventPrivate chosen) {
+        return switch (chosen) {
             case none -> "";
             case text, url -> privateText.getText().toString().strip();
-            case survey -> {
-                final View checked = surveys.findViewById(surveys.getCheckedRadioButtonId());
-                yield checked != null && checked.getTag() instanceof String id ? id : "";
-            }
+            case survey -> surveyChosen == null ? "" : surveyChosen.getIdSurvey();
         };
     }
 
@@ -313,11 +409,15 @@ public class activityEventCreate extends activityBase {
     private void send() {
         final String typedTitle = title.getText().toString().strip();
         final String typedDescription = description.getText().toString().strip();
-        final long start = startChosen ? startsAt.getTimeInMillis() : -1;
-        final enumEventPrivate kind = chosenKind();
+        final long begin = startsAt == null ? -1 : startsAt;
         final String value = privateValue(kind);
         final int problem = EventRules.problemOf(typedTitle, typedDescription, latitude != null && longitude != null,
-                start, hours.getValue(), maxHours, kind, value, System.currentTimeMillis());
+                begin, hours, maxHours, kind, value, System.currentTimeMillis());
+        // a field that is wrong turns red, with its reason (as the creation of a group)
+        EdgeField.invalid(title, problem == R.string.event_problem_title);
+        EdgeField.invalid(description, problem == R.string.event_problem_description);
+        EdgeField.invalid(privateText, problem == R.string.event_problem_private_text
+                || problem == R.string.event_problem_private_url);
         if (problem != 0) {
             snack(getString(problem));
             return;
@@ -327,12 +427,13 @@ public class activityEventCreate extends activityBase {
         event.setDescription(typedDescription);
         event.setLatitude(latitude);
         event.setLongitude(longitude);
-        event.setStartsAt(start);
-        event.setEndsAt(start + hours.getValue() * 3_600_000L);
+        event.setStartsAt(begin);
+        event.setEndsAt(begin + hours * 3_600_000L);
         event.setPlaceVisible(placeVisible.isChecked());
 
+        final enumEventPrivate chosenKind = kind;
         send.setEnabled(false);
-        server().callAs((client, me) -> client.events().create(me, idGroup, event, kind, value), new t8Call.onResult<>() {
+        server().callAs((client, me) -> client.events().create(me, idGroup, event, chosenKind, value), new t8Call.onResult<>() {
             @Override
             public void onSuccess(String idEvent) {
                 if (isFinishing() || isDestroyed()) return;

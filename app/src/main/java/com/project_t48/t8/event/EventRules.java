@@ -45,6 +45,24 @@ public final class EventRules {
         return (int) Math.min(Integer.MAX_VALUE / 24, com.project_t48.t8.survey.SurveyRules.maxDays(rights)) * 24;
     }
 
+    /** The usual durations offered in chips, in hours (part 7, « Puces + − / + »): 1 h, 2 h, 4 h, 1 day. */
+    private static final int[] USUAL_HOURS = {1, 2, 4, 24};
+
+    /** The usual durations this circle allows, shortest first; none when it allows no event. */
+    @NonNull
+    public static java.util.List<Integer> durationChips(int maxHours) {
+        final java.util.List<Integer> chips = new java.util.ArrayList<>();
+        for (int hours : USUAL_HOURS) if (hours <= maxHours) chips.add(hours);
+        return chips;
+    }
+
+    /** A duration in whole days and the hours left: {@code {days, hours}}, never negative. */
+    @NonNull
+    public static int[] split(int hours) {
+        final int positive = Math.max(0, hours);
+        return new int[]{positive / 24, positive % 24};
+    }
+
     /** May this account delete this event: its organiser or the creator of its group (owner, 2026-11-14)? */
     public static boolean mayDelete(@Nullable String idUser, @Nullable String idAuthor, @Nullable String idGroupCreator) {
         return idUser != null && (idUser.equals(idAuthor) || idUser.equals(idGroupCreator));

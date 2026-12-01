@@ -453,63 +453,35 @@ public class fonctionT8Dialog extends AppCompatActivity {
      */
     public AlertDialog actionPhotoCamera(@NonNull byte[] imageEncode, @Nullable Bitmap preview,
                                          @NonNull ActionCamera camera) {
-        builder = new AlertDialog.Builder(context);
-        alertDialog = builder.create();
-        applyWindowType(alertDialog);
-        alertDialog.setCancelable(false);
-
-        Objects.requireNonNull(alertDialog.getWindow()).getAttributes().windowAnimations = R.style.WindowAnimation_Glass; //style id
-        alertDialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        vi = (LayoutInflater) this.context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-        assert vi != null;
-        view = vi.inflate(R.layout.content_block_display_photo_camera_release, null);
-        layoutContentPopup = view.findViewById(R.id.layouts_display_photo_release);
-
-        imageLogo_popup = view.findViewById(R.id.image_display_photo_release);
+        // UI v2 part 5 (owner, 2026-12-01: « Fenêtre à vague »): the photo, then « Envoyer maintenant », « Joindre au
+        // prochain envoi » and « Supprimer la prise de vue »; it only closes through its actions, as before
+        final WaveWindow window = WaveWindow.create(context).title(R.string.camera_photo_title).cancelable(false);
+        final View content = window.content(R.layout.content_block_display_photo_camera_release);
+        final ImageView image = content.findViewById(R.id.image_display_photo_release);
+        framed(image);
         // l'aperçu est décodé hors du fil d'affichage, à la taille de l'écran et remis droit (voir fonctionUser.previewOf)
-        if (preview != null) imageLogo_popup.setImageBitmap(preview);
-        int WandH = fonctionModificationInterface.convertDpToPx(context, 40);
-        Drawable icon;
-        ImageButton skip_display_photo_release = layoutContentPopup.findViewById(R.id.skip_display_photo_release);
-
-        skip_display_photo_release.setOnClickListener(v -> {
-            alertDialog.cancel();
-            alertDialog.dismiss();
-        });
-
-        icon = context.getResources().getDrawable(R.drawable.send, null);
-        icon.setBounds(0, 0, WandH, WandH);
-        Button send_display_photo_release = layoutContentPopup.findViewById(R.id.send_display_photo_release);
-        send_display_photo_release.setCompoundDrawables(icon, null, null, null);
-        send_display_photo_release.setText(context.getResources().getText(R.string.camera_send));
+        if (preview != null) image.setImageBitmap(preview);
         // dans le dossier privé de l'application, pas dans la galerie publique (voir getCaptureDirectory)
-        File file = new File(fonctionUserPreferences.getCaptureDirectory(), fonctionIdUtil.generate(enumLength.idShort) + ".jpg");
-        send_display_photo_release.setOnClickListener(v -> {
+        final File file = new File(fonctionUserPreferences.getCaptureDirectory(), fonctionIdUtil.generate(enumLength.idShort) + ".jpg");
+        window.action(R.string.camera_send_now, WaveWindow.Kind.MAIN, dialog -> {
             // un enregistrement manqué ne part pas : le chemin envoyé désignerait un fichier absent
             if (!fonctionProtectedUser.save(file, imageEncode)) {
                 fonctionSnackBarService.make(context, context.getString(R.string.camera_photo_save_failed), Snackbar.LENGTH_SHORT).show();
                 return;
             }
-            alertDialog.dismiss();
+            dialog.dismiss();
             camera.CameraAction(true, enumRefMedia.simpleImage, file);
         });
-
-        icon = context.getResources().getDrawable(R.drawable.attach_file, null);
-        icon.setBounds(0, 0, WandH, WandH);
-        Button add_message_display_photo_release = layoutContentPopup.findViewById(R.id.add_message_display_photo_release);
-        add_message_display_photo_release.setCompoundDrawables(null, null, icon, null);
-        add_message_display_photo_release.setText(context.getResources().getText(R.string.camera_prepare));
-        add_message_display_photo_release.setOnClickListener(v -> {
+        window.action(R.string.camera_attach, WaveWindow.Kind.NEUTRAL, dialog -> {
             if (!fonctionProtectedUser.save(file, imageEncode)) {
                 fonctionSnackBarService.make(context, context.getString(R.string.camera_photo_save_failed), Snackbar.LENGTH_SHORT).show();
                 return;
             }
-            alertDialog.dismiss();
+            dialog.dismiss();
             camera.CameraAction(false, enumRefMedia.simpleImage, file);
         });
-
-        alertDialog.setView(view);
-        return alertDialog;
+        window.action(R.string.camera_discard, WaveWindow.Kind.DESTRUCTIVE, dialog -> dialog.cancel());
+        return window.build();
     }
 
     /**
@@ -520,67 +492,41 @@ public class fonctionT8Dialog extends AppCompatActivity {
      * @return the alert dialog
      */
     public AlertDialog actionVideoCamera(@NonNull File mediaFile, @NonNull ActionCamera camera) {
-        builder = new AlertDialog.Builder(context);
-        alertDialog = builder.create();
-        applyWindowType(alertDialog);
-        alertDialog.setCancelable(false);
-
-        Objects.requireNonNull(alertDialog.getWindow()).getAttributes().windowAnimations = R.style.WindowAnimation_Glass; //style id
-        alertDialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        vi = (LayoutInflater) this.context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-        assert vi != null;
-        view = vi.inflate(R.layout.content_block_display_video_camera_release, null);
-        layoutContentPopup = view.findViewById(R.id.layouts_display_video_release);
-
-        // un chemin de fichier n'est pas une URI à analyser
-        Uri u = Uri.fromFile(mediaFile);
-
-        PlayerView playerView = layoutContentPopup.findViewById(R.id.image_display_video_release);
-        ExoPlayer player = new ExoPlayer.Builder(context).build();
-        final AlertDialog dialog = alertDialog;
-        // le lecteur n'était jamais libéré : décodeur matériel et mémoire retenus après chaque aperçu
-        dialog.setOnDismissListener(d -> player.release());
+        // UI v2 part 5 (owner, 2026-12-01: « Fenêtre à vague »): the video, then the same three actions as the photo
+        final WaveWindow window = WaveWindow.create(context).title(R.string.camera_video_title).cancelable(false);
+        final View content = window.content(R.layout.content_block_display_video_camera_release);
+        final PlayerView playerView = content.findViewById(R.id.image_display_video_release);
+        framed(playerView);
+        final ExoPlayer player = new ExoPlayer.Builder(context).build();
         playerView.setPlayer(player);
-        player.addMediaItem(MediaItem.fromUri(u));
+        // un chemin de fichier n'est pas une URI à analyser
+        player.addMediaItem(MediaItem.fromUri(Uri.fromFile(mediaFile)));
         player.setPlayWhenReady(false);
         player.seekTo(0, 0);
         player.prepare();
-
-        int WandH = fonctionModificationInterface.convertDpToPx(context, 40);
-
-        Drawable icon;
-        ImageButton skip_display_video_release =
-                layoutContentPopup.findViewById(R.id.skip_display_video_release);
-
-        skip_display_video_release.setOnClickListener(v -> {
-            mediaFile.delete();
-            alertDialog.cancel();
-            alertDialog.dismiss();
-        });
-
-        icon = context.getResources().getDrawable(R.drawable.send, null);
-        icon.setBounds(0, 0, WandH, WandH);
-        Button send_display_video_release = layoutContentPopup.findViewById(R.id.send_display_video_release);
-        send_display_video_release.setCompoundDrawables(icon, null, null, null);
-        send_display_video_release.setText(context.getResources().getText(R.string.camera_send));
-        send_display_video_release.setOnClickListener(v -> {
+        window.action(R.string.camera_send_now, WaveWindow.Kind.MAIN, dialog -> {
             dialog.dismiss();
             camera.CameraAction(true, enumRefMedia.simpleVideo, mediaFile);
         });
-
-        icon = null;
-        icon = context.getResources().getDrawable(R.drawable.attach_file, null);
-        icon.setBounds(0, 0, WandH, WandH);
-        Button add_message_display_video_release = layoutContentPopup.findViewById(R.id.add_message_display_video_release);
-        add_message_display_video_release.setCompoundDrawables(null, null, icon, null);
-        add_message_display_video_release.setText(context.getResources().getText(R.string.camera_prepare));
-        add_message_display_video_release.setOnClickListener(v -> {
+        window.action(R.string.camera_attach, WaveWindow.Kind.NEUTRAL, dialog -> {
             dialog.dismiss();
             camera.CameraAction(false, enumRefMedia.simpleVideo, mediaFile);
         });
+        window.action(R.string.camera_discard, WaveWindow.Kind.DESTRUCTIVE, dialog -> {
+            mediaFile.delete();
+            dialog.cancel();
+        });
+        final AlertDialog dialog = window.build();
+        // le lecteur n'était jamais libéré : décodeur matériel et mémoire retenus après chaque aperçu
+        dialog.setOnDismissListener(d -> player.release());
+        return dialog;
+    }
 
-        alertDialog.setView(view);
-        return alertDialog;
+    /** A media of a preview, rounded as the cards on the neutral ground of a media (part 5). */
+    static void framed(@NonNull View media) {
+        media.setBackground(com.project_t48.t8.design.Look.of(media.getContext()).frame(
+                media.getResources().getDimension(R.dimen.v2_radius_card), false));
+        media.setClipToOutline(true);
     }
 
 /**

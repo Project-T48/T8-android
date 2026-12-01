@@ -5,6 +5,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
@@ -14,14 +15,17 @@ import com.projectt48.T6.model.modelMediaSend;
 import java.util.ArrayList;
 
 /**
- * The type Adapter send media content.
+ * The type Adapter send media content. UI v2 part 5: the attachments not sent yet, in frames of glass with their ✕
+ * (owner, 2026-12-01: « Vignettes avec ✕ pour retirer »), the progress of a sending as a ring.
  */
 public class adapterSendMediaContent extends RecyclerView.Adapter<MediaTileHolder> {
 
     /**
      * Le côté de la tuile d'une pièce jointe, en dp.
      */
-    private static final int THUMBNAIL_DP = 50;
+    private static final int THUMBNAIL_DP = 56;
+    /** The space between two attachments, and above them in the strip, in dp. */
+    private static final int GAP_DP = 8, TOP_DP = 4;
 
     /**
      * Les pièces jointes de cette liste. Elle appartient à l'adaptateur : partagée entre tous, elle
@@ -32,6 +36,9 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<MediaTileHolde
      * The M context.
      */
     private final Context mContext;
+    /** What the ✕ of an attachment does: the composer withdraws it. */
+    @Nullable
+    private java.util.function.Consumer<modelMediaSend> onRemove;
 
     /**
      * Instantiates a new Adapter send media content.
@@ -41,6 +48,11 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<MediaTileHolde
     public adapterSendMediaContent(Context context) {
 
         this.mContext = context;
+    }
+
+    /** What the ✕ of an attachment does (the composer withdraws it). */
+    public void setOnRemove(@Nullable java.util.function.Consumer<modelMediaSend> onRemove) {
+        this.onRemove = onRemove;
     }
 
     /**
@@ -113,8 +125,19 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<MediaTileHolde
     @NonNull
     @Override
     public MediaTileHolder onCreateViewHolder(@NonNull ViewGroup viewGroup, int i) {
-        return new MediaTileHolder(viewGroup).size(THUMBNAIL_DP, THUMBNAIL_DP).inert()
+        final MediaTileHolder holder = new MediaTileHolder(viewGroup).size(THUMBNAIL_DP, THUMBNAIL_DP).inert()
                 .describeThumb(R.string.attachment_image);
+        // the attachment under the finger is read at the touch: the strip may have changed since the binding
+        holder.removable(v -> {
+            final int position = holder.getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION || position >= itemsList.size() || onRemove == null) return;
+            onRemove.accept(itemsList.get(position));
+        });
+        final float density = mContext.getResources().getDisplayMetrics().density;
+        final ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) holder.itemView.getLayoutParams();
+        params.setMarginEnd(Math.round(GAP_DP * density));
+        params.topMargin = Math.round(TOP_DP * density);
+        return holder;
     }
 
     /**

@@ -1,58 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+    The video just recorded, in its wave window (UI v2 part 5, owner 2026-12-01: « Fenêtre à vague »): the player at the
+    width of the window; the actions are the window's (fonctionT8Dialog.actionVideoCamera).
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/layouts_display_video_release"
-    style="@style/Widget.T8.Panel"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:elevation="@dimen/elevation_card"
-    android:padding="8dp">
+    android:layout_height="wrap_content">
 
     <androidx.media3.ui.PlayerView
         android:id="@+id/image_display_video_release"
-        android:layout_width="0dp"
-        android:layout_height="250dp"
-        app:controller_layout_id="@layout/exo_playback_control_view"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/preview_video_height"
+        android:background="@color/media_placeholder"
+        app:controller_layout_id="@layout/exo_playback_control_view" />
 
-    <ImageButton
-        android:id="@+id/skip_display_video_release"
-        android:layout_width="48dp"
-        android:layout_height="50dp"
-        android:background="@drawable/delete"
-        android:backgroundTint="@color/color_Red_Light"
-        android:contentDescription="@string/camera_discard"
-        android:theme="@style/ThemeOverlay.T8.Button.Red"
-        app:layout_constraintEnd_toEndOf="@+id/image_display_video_release"
-        app:layout_constraintTop_toTopOf="@+id/image_display_video_release" />
-
-    <Button
-        android:id="@+id/send_display_video_release"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="4dp"
-        android:theme="@style/ThemeOverlay.T8.Button.Pink"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/add_message_display_video_release"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/image_display_video_release"
-        tools:text="Button" />
-
-    <Button
-        android:id="@+id/add_message_display_video_release"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="4dp"
-        android:layout_marginTop="8dp"
-        android:theme="@style/ThemeOverlay.T8.Button.Green"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/send_display_video_release"
-        app:layout_constraintTop_toBottomOf="@+id/image_display_video_release"
-        tools:text="Button" />
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+</FrameLayout>

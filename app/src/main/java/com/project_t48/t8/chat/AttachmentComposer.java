@@ -135,6 +135,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         this.tiles = new adapterSendMediaContent(context);
         strip.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
         strip.setAdapter(tiles);
+        tiles.setOnRemove(this::withdraw);
         addContent.setOnClickListener(view -> askAttachment());
     }
 
@@ -449,6 +450,18 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         strip.setVisibility(View.VISIBLE);
         media.setPosition(tiles.getItemCount());
         tiles.add(media);
+    }
+
+    /**
+     * Withdraws one attachment, by its ✕ (UI v2 part 5): it leaves the strip, which hides once empty, and its entry of
+     * the gallery is forgotten (the same opening of the gallery does not attach it again).
+     */
+    private void withdraw(@NonNull modelMediaSend media) {
+        tiles.remove(media);
+        fromPicker.forget(media.getIdSend());
+        // a touch runs on the display thread: the strip has already shortened
+        android.util.Log.i("T8Attachments", "pièce jointe retirée par sa croix, " + tiles.getItemCount() + " restante(s)");
+        if (tiles.getItemCount() == 0) strip.setVisibility(View.GONE);
     }
 
     /**

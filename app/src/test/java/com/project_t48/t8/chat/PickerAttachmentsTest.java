@@ -51,6 +51,28 @@ public class PickerAttachmentsTest {
     }
 
     @Test
+    public void uneEntreeRetireeNeRevientPasTantQueLaGalerieLaTient() {
+        final modelMedia photo = media("a.jpg");
+        final String idSend = attachments.added(table("k1", photo)).get(0).getIdSend();
+
+        attachments.forget(idSend);
+
+        assertEquals(0, attachments.size());
+        assertTrue("la même ouverture de la galerie la nomme encore", attachments.added(table("k1", photo, "k2", media("b.jpg")))
+                .stream().noneMatch(m -> m.getMediaSelectedBrut() == photo));
+        attachments.added(table("k3", media("c.jpg")));
+        assertEquals("une nouvelle ouverture peut la choisir de nouveau", 1, attachments.added(table("k1", photo)).size());
+    }
+
+    @Test
+    public void retirerUnePieceDeLaCameraNeTouchePasLaGalerie() {
+        attachments.added(table("k1", media("a.jpg")));
+        attachments.forget("camera-1");
+        attachments.forget(null);
+        assertEquals(1, attachments.size());
+    }
+
+    @Test
     public void laMemeTableRendueDeuxFoisNeJointRienDeNouveau() {
         final Map<String, modelMedia> table = table("k1", media("a.jpg"));
         attachments.added(table);

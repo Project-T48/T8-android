@@ -98,6 +98,12 @@
     <string name="attach_survey">Enquête</string>
     <string name="attach_event">Événement</string>
     <string name="attach_location">Localisation</string>
+    <string name="attachment_remove">Retirer la pièce jointe</string>
+    <string name="camera_photo_title">La photo</string>
+    <string name="camera_video_title">La vidéo</string>
+    <string name="camera_send_now">Envoyer maintenant</string>
+    <string name="camera_attach">Joindre au prochain envoi</string>
+    <string name="media_preview_title">L\'image</string>
     <string name="profile_edit_name">Modifier le nom</string>
     <string name="profile_edit_signature">Modifier la signature</string>
     <string name="profile_edit_read13">Modifier la lecture des contenus signalés</string>
@@ -192,8 +198,6 @@
     <string name="group_protected">"avoir un niveau de droit equivalent"</string>
     <string name="group_private">"avoir été invité par le créateur du groupe"</string>
 
-    <string name="camera_send">envoyer immédiatement le media</string>
-    <string name="camera_prepare">inclure le media dans le prochain envoi</string>
 
 
     <string name="inscription_validation">Valider mon inscription</string>

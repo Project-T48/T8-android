@@ -25,6 +25,13 @@ import java.util.function.Supplier;
 public final class PickerAttachments {
 
     private final Set<String> attached = new HashSet<>();
+    /** The entry behind each attachment it made, by the attachment's sending id: a ✕ forgets that entry. */
+    private final java.util.Map<String, String> entryOfSend = new java.util.HashMap<>();
+    /**
+     * The entries withdrawn by their ✕ while the picker still holds them: its next table names them again, and they
+     * must not come back. One the picker no longer holds (a new opening of the gallery) may be chosen again.
+     */
+    private final Set<String> withdrawn = new HashSet<>();
     private final Supplier<String> ids;
     private final LongSupplier clock;
 
@@ -52,13 +59,16 @@ public final class PickerAttachments {
         final List<modelMediaSend> added = new ArrayList<>();
         if (table == null) return added;
 
+        withdrawn.retainAll(table.keySet());
         for (Map.Entry<String, modelMedia> entry : table.entrySet()) {
+            if (withdrawn.contains(entry.getKey())) continue;
             if (!attached.add(entry.getKey())) continue;
 
             final modelMediaSend media = new modelMediaSend();
             media.setMediaSelectedBrut(entry.getValue());
             media.setDate(clock.getAsLong());
             media.setIdSend(ids.get());
+            entryOfSend.put(media.getIdSend(), entry.getKey());
             added.add(media);
         }
         return added;
@@ -69,6 +79,20 @@ public final class PickerAttachments {
      */
     public void clear() {
         attached.clear();
+        entryOfSend.clear();
+        withdrawn.clear();
+    }
+
+    /**
+     * The attachment {@code idSend} is withdrawn by its ✕ (UI v2 part 5): its entry is no longer attached, and the
+     * tables of the same opening of the gallery, which still name it, do not attach it again. Nothing for an
+     * attachment that did not come from the picker (the camera).
+     */
+    public void forget(@Nullable String idSend) {
+        final String entry = idSend != null ? entryOfSend.remove(idSend) : null;
+        if (entry == null) return;
+        attached.remove(entry);
+        withdrawn.add(entry);
     }
 
     /**

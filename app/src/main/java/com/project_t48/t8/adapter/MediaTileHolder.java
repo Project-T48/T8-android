@@ -157,7 +157,22 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * La tuile ne se touche pas : une pièce jointe se voit, elle n'a pas d'action.
+     * Shows the ✕ of an attachment not sent yet (part 5, owner 2026-12-01: « Vignettes avec ✕ pour retirer »), a
+     * round micro-card in the corner of the frame; {@code onRemove} withdraws the attachment.
+     */
+    @NonNull
+    public MediaTileHolder removable(@NonNull View.OnClickListener onRemove) {
+        final android.widget.ImageButton remove = itemView.findViewById(R.id.media_remove);
+        final Look look = Look.of(itemView.getContext());
+        remove.setBackground(look.pressable(look.micro(true)));
+        remove.setImageTintList(android.content.res.ColorStateList.valueOf(look.color(R.color.v2_text)));
+        remove.setOnClickListener(onRemove);
+        Views.setVisible(remove, true);
+        return this;
+    }
+
+    /**
+     * La tuile ne se touche pas : une pièce jointe se voit, elle n'a pas d'action (sinon son ✕).
      */
     @NonNull
     public MediaTileHolder inert() {

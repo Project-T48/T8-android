@@ -416,6 +416,33 @@ public class V2ResourcesTest {
     }
 
     /**
+     * The previews and the attachments of part 5 (owner, 2026-12-01): the photo or video just taken and an image of the
+     * discussion open in wave windows (no PopupWindow, no dialog of their own); an attachment not sent yet has its ✕
+     * and its sending shows as a ring.
+     */
+    @Test
+    public void lesApercusSontDesFenetresAVagueEtLesPiecesJointesOntLeurCroix() throws Exception {
+        for (String layout : List.of("layout/content_block_display_photo_camera_release.xml",
+                "layout/content_block_display_video_camera_release.xml", "layout/popup_chat_media_content.xml")) {
+            assertNoV1(layout);
+            assertFalse(layout + " : les actions sont celles de la fenêtre", read(layout).contains("<Button")
+                    || read(layout).contains("<ImageButton"));
+        }
+        final String dialogs = javaText("fonction/fonctionT8Dialog.java");
+        for (String action : List.of("R.string.camera_send_now", "R.string.camera_attach", "R.string.camera_discard")) {
+            assertEquals(action, 2, countOf(dialogs, "window.action(" + action));
+        }
+        final String popup = javaText("chat/MediaPreviewPopup.java");
+        assertTrue(popup.contains("WaveWindow.create(ctx)"));
+        assertFalse(popup.contains("PopupWindow"));
+        final String tile = read("layout/item_media_tile.xml");
+        assertTrue(tile.contains("android:id=\"@+id/media_remove\""));
+        assertTrue(tile.contains("@drawable/progress_ring"));
+        assertTrue(javaText("adapter/adapterSendMediaContent.java").contains("holder.removable("));
+        assertTrue(javaText("chat/AttachmentComposer.java").contains("tiles.setOnRemove(this::withdraw);"));
+    }
+
+    /**
      * One's own bubble is touched by the ambiance more than a chosen card; the text of the mode still reads on it at
      * 4.5:1, for the 48 colours of today and the 4 proposals, in both modes.
      */
@@ -562,7 +589,7 @@ public class V2ResourcesTest {
      * The windows still built by hand, with the reason: the three of the chat whose content is redone with their part
      * (INTERFACE-V2-PARTIES.md §7): the report, the photo preview and the video preview of the camera.
      */
-    private static final Map<String, Integer> OWN_WINDOWS = Map.of("fonctionT8Dialog.java", 3);
+    private static final Map<String, Integer> OWN_WINDOWS = Map.of("fonctionT8Dialog.java", 1);
 
     @Test
     public void chaqueFenetreEstUneFenetreAVague() throws Exception {

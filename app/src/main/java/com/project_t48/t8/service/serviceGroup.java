@@ -36,6 +36,7 @@ import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.fonction.fonctionLoadMessages;
 import com.project_t48.t8.fonction.fonctionLoadUsers;
 import com.project_t48.t8.bubble.BubbleTheme;
+import com.project_t48.t8.bubble.GroupRefusals;
 import com.project_t48.t8.bubble.bubbleMainChat;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
@@ -517,15 +518,32 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     public void newGroup() {
         ArrayList<modelGroup> groupSuivis = fonctionUserPreferences.getListModelGroupByRequest(suivi);
         ArrayList<modelGroup> groupSuivisToSend = new ArrayList<>();
+        // the chain of the band (bug of 2026-12-01, « n'affiche qu'un seul groupe »): what the device follows, what is
+        // asked of HiF, what the session already holds
+        final ArrayList<String> held = new ArrayList<>();
         if (!groupSuivis.isEmpty()) {
             for (com.projectt48.T6.model.modelGroup modelGroupSuivi : groupSuivis) {
                 if (!session.groups().isConnected(modelGroupSuivi.getIdGroup())) {
                     groupSuivisToSend.add(modelGroupSuivi);
+                } else {
+                    held.add(modelGroupSuivi.getIdGroup());
                 }
             }
+            Log.i(GroupRefusals.TAG, "inscription : " + groupSuivis.size() + " groupe(s) suivi(s) sur l'appareil, "
+                    + groupSuivisToSend.size() + " demandé(s) à HiF " + idsOf(groupSuivisToSend) + ", " + held.size()
+                    + " déjà dans la session " + held);
             webSocketHiF.sendMsgRegisteredGroup(groupSuivisToSend);
+        } else {
+            Log.i(GroupRefusals.TAG, "inscription : aucun groupe suivi sur l'appareil");
         }
 
+    }
+
+    @NonNull
+    private static List<String> idsOf(@Nullable List<modelGroup> groups) {
+        final List<String> ids = new ArrayList<>();
+        if (groups != null) for (modelGroup group : groups) if (group != null) ids.add(group.getIdGroup());
+        return ids;
     }
 
     @Override
@@ -754,31 +772,78 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         if (back != null) reloadDisplayedGroup(resumed);
     }
 
-    /** What HiF said of each group registered, when it is not « suivi »: banned, deleted, unknown, level, full,
-     *  request; a followed group is kept. */
+    /** The refusals of HiF already told by a short message, so that each is told once (bug of 2026-12-01). */
+    private final GroupRefusals refusals = new GroupRefusals();
+
+    /**
+     * What HiF said of each group registered, when it is not « suivi »: banned, deleted, unknown, level, full, request;
+     * a followed group is kept.
+     *
+     * <p>Bug of 2026-12-01 (« n'affiche qu'un seul groupe »): a refused group never enters the band, and its state only
+     * rewrote the text of the permanent notification, where the last one alone can be read (BULLE-V2 C8). Each group of
+     * the answer is now written in Logcat ({@link GroupRefusals#TAG}), and the refusals not told yet are said in one
+     * short message.
+     */
     private void tellStatuses(@NonNull Resources resources, @NonNull String idUser,
                               @Nullable ArrayList<modelGroup> registeredGroups) {
-        if (registeredGroups != null) {
-            for (modelGroup group : registeredGroups) {
-                if (group == null || group.getInfoUser() == null) continue;
-
-                final enumRefActionGroupSuivi status = group.getInfoUser().getUserStatus(idUser);
-                if (status == null) continue;
-
-                switch (status) {
-                    // chaque état a le texte qui le dit : le serveur répond lawnLevel quand les niveaux de droit
-                    // diffèrent et tooManyUser quand le groupe est plein
-                    case banned -> displayNotification(resources.getString(R.string.group_register_banned, group.getName()));
-                    case delete -> displayNotification(resources.getString(R.string.group_register_deleted, group.getName()));
-                    case never -> displayNotification(resources.getString(R.string.group_register_unknown, group.getName()));
-                    case lawnLevel -> displayNotification(resources.getString(R.string.group_register_law_level, group.getName()));
-                    case tooManyUser -> displayNotification(resources.getString(R.string.group_register_too_many, group.getName()));
-                    case request -> displayNotification(resources.getString(R.string.group_register_request, group.getName()));
-                    case suivi -> fonctionUserPreferences.updateGroupByType(group);
-                    default -> {
-                    }
-                }
+        if (registeredGroups == null) {
+            Log.w(GroupRefusals.TAG, "réponse d'inscription sans liste de groupes");
+            return;
+        }
+        final java.util.LinkedHashMap<String, enumRefActionGroupSuivi> statuses = new java.util.LinkedHashMap<>();
+        final java.util.HashMap<String, String> texts = new java.util.HashMap<>();
+        for (modelGroup group : registeredGroups) {
+            if (group == null || group.getIdGroup() == null) continue;
+            if (group.getInfoUser() == null) {
+                Log.w(GroupRefusals.TAG, "groupe " + group.getIdGroup() + " : HiF n'a rendu aucun membre, état inconnu");
+                continue;
             }
+
+            final enumRefActionGroupSuivi status = group.getInfoUser().getUserStatus(idUser);
+            if (status == null) {
+                Log.w(GroupRefusals.TAG, "groupe " + group.getIdGroup() + " : HiF ne dit pas l'état du compte");
+                continue;
+            }
+            statuses.put(group.getIdGroup(), status);
+            final String name = group.getName() != null && !group.getName().isEmpty() ? group.getName() : group.getIdGroup();
+
+            final String text = switch (status) {
+                // chaque état a le texte qui le dit : le serveur répond lawnLevel quand les niveaux de droit
+                // diffèrent et tooManyUser quand le groupe est plein
+                case banned -> resources.getString(R.string.group_register_banned, name);
+                case delete -> resources.getString(R.string.group_register_deleted, name);
+                case never -> resources.getString(R.string.group_register_unknown, name);
+                case lawnLevel -> resources.getString(R.string.group_register_law_level, name);
+                case tooManyUser -> resources.getString(R.string.group_register_too_many, name);
+                case request -> resources.getString(R.string.group_register_request, name);
+                case suivi -> {
+                    fonctionUserPreferences.updateGroupByType(group);
+                    yield null;
+                }
+                default -> null;
+            };
+            if (status == enumRefActionGroupSuivi.suivi) {
+                Log.i(GroupRefusals.TAG, "groupe " + group.getIdGroup() + " connecté par HiF");
+            } else {
+                Log.w(GroupRefusals.TAG, "groupe " + group.getIdGroup() + " suivi sur l'appareil mais refusé par HiF : "
+                        + status + " (pas de case dans le bandeau)");
+            }
+            if (text != null) {
+                displayNotification(text);
+                texts.put(group.getIdGroup(), text);
+            }
+        }
+        // every refusal not told yet, in one short message: the notification keeps only the last one
+        final StringBuilder told = new StringBuilder();
+        for (String idGroup : refusals.fresh(statuses)) {
+            final String text = texts.get(idGroup);
+            if (text == null) continue;
+            if (told.length() > 0) told.append('\n');
+            told.append(text);
+        }
+        if (told.length() > 0) {
+            Log.i(GroupRefusals.TAG, "refus dits : " + told.toString().replace('\n', ' '));
+            fonctionSnackBarService.make(T8Context.getAppContext(), told.toString(), Snackbar.LENGTH_LONG).show();
         }
     }
 

@@ -570,6 +570,12 @@ public class bubbleMainChat {
                 // one bubble per server in the column, the pane opened last in front
                 syncPanes();
                 show(shownKey);
+                // which band the opened bubble shows (bug of 2026-12-01, « n'affiche qu'un seul groupe »): a favourite
+                // opened last shows its own groups, not the main server's
+                final Pane opened = panes.get(shownKey);
+                Log.i(GroupRefusals.TAG, "bulle ouverte sur " + (MAIN_KEY.equals(shownKey) ? "le serveur principal"
+                        : "le favori « " + shownKey + " »") + " : " + (opened == null ? 0 : opened.tabs.getItemCount())
+                        + " case(s), " + panes.size() + " serveur(s) dans la colonne");
                 minimalView.getLayoutParams().height = (int) convertDpToPixel(50, context);
                 minimalView.getLayoutParams().width = (int) convertDpToPixel(50, context);
 

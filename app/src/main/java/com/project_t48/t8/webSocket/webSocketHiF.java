@@ -395,6 +395,12 @@ public class webSocketHiF {
     }
 
     /** Se retire de groupes ; sans flux ouvert il n'y a rien à quitter. */
+    /** The messages HiF gave with a group, for the log. */
+    private static int messageCount(@NonNull modelGroup group) {
+        return group.getInfoMessage() != null && group.getInfoMessage().getMessageGroups() != null
+                ? group.getInfoMessage().getMessageGroups().size() : 0;
+    }
+
     public static void sendMsgDisconnectGroup(@NonNull ArrayList<String> idGroups) {
         temple.leaveGroups(idGroups);
     }
@@ -805,8 +811,17 @@ public class webSocketHiF {
                     if (group == null) continue;
 
                     final boolean followed = TempleRules.followed(group, current);
+                    // the chain of the band of the bubble (bug of 2026-12-01, « n'affiche qu'un seul groupe »)
                     if (followed && !session().groups().isConnected(group.getIdGroup())) {
                         session().groups().put(group);
+                        Log.i(com.project_t48.t8.bubble.GroupRefusals.TAG, "groupe " + group.getIdGroup()
+                                + " rangé dans la session (" + messageCount(group) + " message(s))");
+                    } else if (followed) {
+                        Log.i(com.project_t48.t8.bubble.GroupRefusals.TAG, "groupe " + group.getIdGroup()
+                                + " déjà dans la session : sa liste est gardée");
+                    } else {
+                        Log.i(com.project_t48.t8.bubble.GroupRefusals.TAG, "groupe " + group.getIdGroup()
+                                + " non suivi pour HiF : hors de la session");
                     }
                     if (fragment != null) {
                         fragment.updateGroup(group);

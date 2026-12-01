@@ -177,9 +177,13 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
                 notifyItemRangeInserted(start, items.size() - start);
             }
             // a group left, or deleted, takes its counter with it
-            final java.util.Set<String> followed = new java.util.HashSet<>();
+            final java.util.Set<String> followed = new java.util.LinkedHashSet<>();
             for (modelGroup group : items) followed.add(group.getIdGroup());
             if (unread.retain(followed)) countsChanged();
+            // the end of the chain of the band (bug of 2026-12-01, « n'affiche qu'un seul groupe »): one pill per group
+            // the stream connected
+            android.util.Log.i(com.project_t48.t8.bubble.GroupRefusals.TAG, "bandeau de « " + serverAddress() + " » : "
+                    + items.size() + " case(s) " + followed);
         });
 
     }

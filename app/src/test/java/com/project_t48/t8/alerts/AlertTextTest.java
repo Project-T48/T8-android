@@ -6,6 +6,7 @@ import com.projectt48.T6.enums.enumAlertType;
 import com.projectt48.T6.enums.enumEventRegistration;
 import com.projectt48.T6.model.modelEventReminder;
 import com.projectt48.T6.model.modelEventRequest;
+import com.projectt48.T6.model.modelGroupDeleted;
 import com.projectt48.T6.model.modelMaintenance;
 
 import org.junit.Test;
@@ -102,5 +103,20 @@ public class AlertTextTest {
     public void theTimeOfReceptionIsWritten() {
         assertEquals("Reçue le " + AlertText.date(NOW), AlertText.received(TEXTS, alert(enumAlertType.maintenance,
                 new modelMaintenance(0, 0), NOW)));
+    }
+
+    /** A group deleted by its creator (owner, 2026-12-01): its page, its name as it was, who deleted it. */
+    @Test
+    public void aDeletedGroupSaysWhichOneAndWho() {
+        assertEquals("Groupes supprimés", AlertText.page(TEXTS, enumAlertType.groupDeleted));
+        final HeraldAlert deleted = alert(enumAlertType.groupDeleted,
+                new modelGroupDeleted("g1", "Les jardins", "u1", NOW), NOW);
+        final AlertText.Line known = AlertText.line(TEXTS, deleted, NOW, id -> "Alice");
+        assertEquals("Groupe supprimé : Les jardins", known.title());
+        assertEquals("Alice l’a supprimé.", known.detail());
+        assertEquals("Son créateur l’a supprimé.", AlertText.line(TEXTS, deleted, NOW, id -> "").detail());
+        final HeraldAlert unnamed = alert(enumAlertType.groupDeleted, new modelGroupDeleted("g1", null, "u1", NOW), NOW);
+        assertEquals("Un groupe a été supprimé", AlertText.line(TEXTS, unnamed, NOW, id -> "").title());
+        assertNull("nothing to open: the group is gone", AlertText.event(deleted));
     }
 }

@@ -85,6 +85,10 @@ public final class AlertHandler {
             case eventRequest -> com.project_t48.t8.event.EventNotifications.showRequest(context, alerts.eventRequest(alert, keys));
             case eventDecision -> com.project_t48.t8.event.EventNotifications.showDecision(context, alerts.eventDecision(alert, keys));
             case maintenance -> com.project_t48.t8.client.MaintenanceNotice.show(context, alerts.maintenance(alert, keys));
+            case groupDeleted -> {
+                // nothing more: a connected member was already told by the short message of the bubble
+                // (notificationDeleteGroupWs); the alert is filed in the Alerts section below
+            }
         }
         com.project_t48.t8.alerts.AppAlertInbox.file(alert);
     }

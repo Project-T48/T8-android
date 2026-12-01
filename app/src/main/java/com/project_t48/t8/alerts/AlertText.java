@@ -12,6 +12,7 @@ import com.projectt48.T6.enums.enumAlertType;
 import com.projectt48.T6.enums.enumEventRegistration;
 import com.projectt48.T6.model.modelEventReminder;
 import com.projectt48.T6.model.modelEventRequest;
+import com.projectt48.T6.model.modelGroupDeleted;
 import com.projectt48.T6.model.modelMaintenance;
 
 import java.text.DateFormat;
@@ -47,6 +48,7 @@ public final class AlertText {
             case eventDecision -> texts.string(R.string.alerts_page_event_decision);
             case eventReminder -> texts.string(R.string.alerts_page_event_reminder);
             case maintenance -> texts.string(R.string.alerts_page_maintenance);
+            case groupDeleted -> texts.string(R.string.alerts_page_group_deleted);
             default -> type.name();
         };
     }
@@ -97,6 +99,17 @@ public final class AlertText {
                 if (notice == null) break;
                 return new Line(texts.string(R.string.server_maintenance_notice_title),
                         MaintenanceNotice.text(texts, notice, alert.at(), now));
+            }
+            case groupDeleted: {
+                // the group is gone: its name as it was, and who deleted it when the application knows them
+                final modelGroupDeleted deleted = body(alert, modelGroupDeleted.class);
+                if (deleted == null) break;
+                final String group = text(deleted.name());
+                final String creator = deleted.idCreator() == null ? "" : text(names.apply(deleted.idCreator()));
+                return new Line(group.isEmpty() ? texts.string(R.string.alerts_group_deleted_unnamed)
+                        : texts.string(R.string.alerts_group_deleted_title, group),
+                        creator.isEmpty() ? texts.string(R.string.alerts_group_deleted_by_creator)
+                                : texts.string(R.string.alerts_group_deleted_by, creator));
             }
             default:
                 break;

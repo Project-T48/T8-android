@@ -1132,4 +1132,31 @@ public class V2ResourcesTest {
         final String mesh = javaText("mesh/MeshFragment.java");
         assertTrue(mesh.contains("PillTabs.dress(history)") && mesh.contains("T9Switch.dress(level)"));
     }
+
+    /**
+     * « Serveurs » of part 9 (owner, 2026-12-01: « Cartes + puces », « Cartes + étapes cochées »): a layout of its own,
+     * a glass card per server with its chips, the visit and the move in cards that unfold, their steps as T9's
+     * timeline; nothing of v1 left.
+     */
+    @Test
+    public void lesServeursSontEnCartesEtEtapesCochees() throws Exception {
+        assertNoV1("layout/activity_servers.xml");
+        final String layout = read("layout/activity_servers.xml");
+        assertEquals("deux parcours, chacun ses étapes", 2, countOf(layout, "<com.project_t48.t8.design.StepList"));
+        final String java = javaText("identity/activityServers.java");
+        assertTrue(java.contains("setContentView(R.layout.activity_servers)"));
+        assertTrue(java.contains("Backdrop.install(this, false)"));
+        assertFalse("plus de page v1", java.contains("SurveyViews.page") || java.contains("SurveyViews.button")
+                || java.contains("SurveyViews.quietButton") || java.contains("SurveyViews.text(")
+                || java.contains("SurveyViews.title(") || java.contains("selectableItemBackground"));
+        assertTrue("les puces", java.contains("GlassViews.chips("));
+        assertTrue("les étapes de T9", java.contains("moveSteps.at(step.ordinal()")
+                && java.contains("entrySteps.at(step.ordinal()"));
+        assertEquals("six champs", 6, countOf(layout, "<EditText"));
+        assertTrue("chaque champ est un champ T9", java.contains("EdgeField.dress(entryAddress)")
+                && java.contains("new EditText[]{address, password, otp, newPassword, confirmation}) EdgeField.dress(field)"));
+        final String identity = javaText("instances/InstanceIdentityView.java");
+        assertFalse("l'identité d'une instance en v2", identity.contains("SurveyViews"));
+        assertTrue("le logo rond", identity.contains("Look.round(logo)"));
+    }
 }

@@ -1449,12 +1449,37 @@
     <string name="instance_view_not_visited">Cette instance n’est plus dans votre liste : visitez-la d’abord.</string>
     <string name="item_menu_instances">Autres instances</string>
     <string name="item_menu_servers">Serveurs</string>
+    <!-- « Serveurs » in cards and chips, the long paths with their steps (part 9, « Cartes + puces », « Cartes + étapes
+         cochées ») -->
+    <string name="servers_chip_main">Principal</string>
+    <string name="servers_chip_favourite">★ Favori · temps réel</string>
+    <string name="servers_chip_mesh">Vigil ici</string>
+    <string name="servers_chip_maintenance">En maintenance</string>
+    <string name="servers_unfold">Déplier</string>
+    <string name="servers_fold">Replier</string>
+    <string name="step_done">%1$s : fait</string>
+    <string name="step_current">%1$s : en cours</string>
+    <string name="step_pending">%1$s : à venir</string>
+    <string name="step_failed">%1$s : échec</string>
+    <string-array name="migration_steps">
+        <item>Identité remise par ce serveur</item>
+        <item>Identité vérifiée par le nouveau</item>
+        <item>Mot de passe et export</item>
+        <item>Compte créé sur le nouveau</item>
+        <item>Départ signé</item>
+        <item>Nouveau serveur principal</item>
+    </string-array>
+    <string-array name="entry_steps">
+        <item>Votre compte ici</item>
+        <item>Fiche de l\'autre serveur</item>
+        <item>Ticket d\'entrée</item>
+        <item>Entrée</item>
+        <item>Vos points là-bas</item>
+        <item>Fermeture</item>
+    </string-array>
     <string name="servers_title">Serveurs</string>
     <string name="servers_help">Votre serveur principal et chaque instance visitée. Touchez un serveur pour ses actions. Votre compte est le même partout, mais chaque instance garde ses propres points, ses groupes et ses règles ; les points d’une autre instance sont ceux lus à la dernière visite.</string>
     <string name="servers_main_server">votre serveur principal</string>
-    <string name="servers_favourite_mark">★ Favori : temps réel</string>
-    <string name="servers_mesh_here">Votre groupe éphémère vit ici.</string>
-    <string name="servers_in_maintenance">En maintenance : T8 réessaie seul.</string>
     <string name="server_maintenance_of">%1$s : %2$s</string>
     <string name="servers_action_open">Ouvrir ses contenus</string>
     <string name="servers_action_group">Créer un groupe</string>
@@ -1473,7 +1498,6 @@
     <string name="servers_ephemeral_needs_favourite">Le groupe éphémère passe par le flux du serveur : mettez d’abord ce serveur en favori (temps réel).</string>
     <string name="servers_ephemeral_elsewhere">Votre groupe éphémère vit sur %1$s : un seul pour tout le compte. Quittez-le ou supprimez-le là-bas avant d’en créer un ici.</string>
     <string name="servers_ephemeral_open_current">Ouvrir mon groupe</string>
-    <string name="servers_move_other">Vers une autre adresse…</string>
     <string name="servers_new_group_on">Nom du groupe (sur %1$s)</string>
     <string name="servers_new_group_done">Groupe créé sur %1$s.</string>
     <string name="servers_new_group_background_failed">Le fond n’a pas pu être envoyé à ce serveur : le groupe n’est pas créé.</string>

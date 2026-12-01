@@ -5,17 +5,23 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.project_t48.t8.R;
 import com.project_t48.t8.client.ClientVersion;
+import com.project_t48.t8.design.GlassViews;
+import com.project_t48.t8.design.Look;
 import com.project_t48.t8.fonction.fonctionCommonDownloadBitmap;
-import com.project_t48.t8.survey.SurveyViews;
 
 /**
  * The identity of an instance as T8 shows it (HiF beta-61, owner, 2026-11-17): its logo, its name (or its host when it
  * gave none) and its description, in one row. The logo is public: read without any token.
+ *
+ * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 9; owner, 2026-12-01: « Cartes + puces »): the logo round on a micro-card,
+ * the name as a title, the host in a micro-card when one is given, the description below.
  */
 public final class InstanceIdentityView {
 
@@ -27,28 +33,60 @@ public final class InstanceIdentityView {
     /** The row of {@code server}: its logo, {@code title} and its description when it gave one. */
     @NonNull
     public static View of(@NonNull Context context, @Nullable String server, @NonNull CharSequence title) {
-        return of(context, InstanceProfiles.of(server), title);
+        return of(context, InstanceProfiles.of(server), title, null);
     }
 
     /** The row of an identity: its logo, {@code title} and its description when it gave one. */
     @NonNull
     public static View of(@NonNull Context context, @NonNull InstanceProfiles.Known known, @NonNull CharSequence title) {
+        return of(context, known, title, null);
+    }
+
+    /** The row of {@code server}, {@code host} in a micro-card under its name. */
+    @NonNull
+    public static View of(@NonNull Context context, @Nullable String server, @NonNull CharSequence title,
+                          @Nullable CharSequence host) {
+        return of(context, InstanceProfiles.of(server), title, host);
+    }
+
+    @NonNull
+    private static View of(@NonNull Context context, @NonNull InstanceProfiles.Known known, @NonNull CharSequence title,
+                           @Nullable CharSequence host) {
+        final Look look = Look.of(context);
         final LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         if (!known.logoUrl().isEmpty()) {
             final ImageView logo = new ImageView(context);
-            logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
             logo.setContentDescription(known.name().isEmpty() ? title : known.name());
-            final int side = SurveyViews.dp(context, LOGO_DP);
+            logo.setBackground(look.micro(true));
+            Look.round(logo);
+            final int side = Math.round(LOGO_DP * context.getResources().getDisplayMetrics().density);
             final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(side, side);
-            params.setMarginEnd(SurveyViews.dp(context, 12));
+            params.setMarginEnd(context.getResources().getDimensionPixelSize(R.dimen.v2_space_m));
             row.addView(logo, params);
             showLogo(logo, known.logoUrl());
         }
-        final LinearLayout texts = SurveyViews.column(context);
-        texts.addView(SurveyViews.heading(context, title));
-        if (!known.description().isEmpty()) texts.addView(SurveyViews.text(context, known.description()));
+        final LinearLayout texts = new LinearLayout(context);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        final TextView name = GlassViews.text(context, R.style.TextAppearance_T8_V2_Title, title);
+        name.setTextColor(look.color(R.color.v2_text));
+        texts.addView(name);
+        if (host != null && host.length() > 0) {
+            final TextView pill = GlassViews.text(context, R.style.TextAppearance_T8_V2_Small, host);
+            pill.setTextColor(look.color(R.color.v2_text));
+            pill.setBackground(look.micro(true));
+            final int horizontal = context.getResources().getDimensionPixelSize(R.dimen.v2_space_s);
+            final int vertical = Math.round(2 * context.getResources().getDisplayMetrics().density);
+            pill.setPadding(horizontal, vertical, horizontal, vertical);
+            texts.addView(pill, GlassViews.fitted(context, R.dimen.v2_space_xs));
+        }
+        if (!known.description().isEmpty()) {
+            final TextView description = GlassViews.text(context, R.style.TextAppearance_T8_V2_Small, known.description());
+            description.setTextColor(look.color(R.color.v2_text_secondary));
+            texts.addView(description, GlassViews.wide(context, R.dimen.v2_space_xs));
+        }
         row.addView(texts, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         return row;
     }

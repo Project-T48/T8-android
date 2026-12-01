@@ -325,6 +325,64 @@ public class V2ResourcesTest {
         }
     }
 
+    /**
+     * The message lines of part 5 (owner, 2026-12-01: « Bulle de verre + pastilles »): no v1 left, the author, the hour
+     * and the points in pills inside the bubble, no avatar on one's own side, the glass laid by Look.
+     */
+    @Test
+    public void lesMessagesSontDesBullesDeVerreAPastilles() throws Exception {
+        for (String layout : List.of("layout/item_message_in.xml", "layout/item_message_out.xml",
+                "layout/progress_bar_add_first.xml")) {
+            assertNoV1(layout);
+        }
+        for (String side : List.of("in", "out")) {
+            final String layout = read("layout/item_message_" + side + ".xml");
+            final int bubble = layout.indexOf("android:id=\"@+id/message_bubble\"");
+            for (String pill : List.of("message_author", "message_info", "message_points")) {
+                final int at = layout.indexOf("android:id=\"@+id/" + pill + "\"");
+                assertTrue(side + " " + pill + " dans la bulle", at > bubble && bubble > 0);
+                assertTrue(side + " " + pill, layout.indexOf("Widget.T8.V2.MetaPill", at) > at);
+            }
+            assertFalse(side + " : plus de fond écrit dans le layout", layout.contains("android:background="));
+        }
+        final String out = read("layout/item_message_out.xml");
+        final int avatar = out.indexOf("android:id=\"@+id/message_avatar\"");
+        assertTrue("pas d'avatar de son côté", out.indexOf("android:visibility=\"gone\"", avatar) > avatar
+                && out.indexOf("android:visibility=\"gone\"", avatar) < out.indexOf("message_bubble", avatar));
+        final String row = javaText("adapterFragment/MessageRowHolder.java");
+        assertTrue(row.contains("look.bubble(mine)"));
+        assertTrue(row.contains("if (mine) MessageRowRules.showAvatar(session, avatarView, idUser, true, View.GONE);"));
+        assertFalse("l'ancienne teinte d'accent est partie", row.contains("tintBubble"));
+        assertTrue(javaText("chat/ChatController.java").contains("typingBar.setBackground("));
+        assertFalse(javaText("fonction/TypingIndicatorView.java").contains("R.color."));
+    }
+
+    /**
+     * One's own bubble is touched by the ambiance more than a chosen card; the text of the mode still reads on it at
+     * 4.5:1, for the 48 colours of today and the 4 proposals, in both modes.
+     */
+    @Test
+    public void leTexteSeLitSurLaBulleTeinteeDeChaqueAmbiance() throws Exception {
+        final List<Integer> chosen = new ArrayList<>(array("array_color_accent"));
+        chosen.addAll(array("v2_ambiance_suggestions"));
+        for (String folder : new String[]{"values", "values-night"}) {
+            final Map<String, Integer> colors = colors(folder);
+            final boolean dark = folder.equals("values-night");
+            final int strong = over(colors.get("v2_glass_strong"), colors.get("v2_backdrop"));
+            final int glass = over(colors.get("v2_glass"), colors.get("v2_backdrop"));
+            for (int color : chosen) {
+                final Ambiance.Tokens tokens = Ambiance.derive(color, strong, dark);
+                final int bubble = over(Ambiance.bubbleTint(tokens.accent(), dark), glass);
+                assertTrue(Ambiance.bubbleTint(tokens.accent(), dark) >>> 24 > tokens.glassTint() >>> 24);
+                for (String text : new String[]{"v2_text", "v2_text_secondary"}) {
+                    final double contrast = ReadableText.contrast(colors.get(text), bubble);
+                    assertTrue(folder + " " + text + " sur " + Integer.toHexString(color) + " : " + contrast,
+                            contrast >= 4.5);
+                }
+            }
+        }
+    }
+
     /** The tokens of T8 are those of the T9 design system of the web (vaadinUi tokens.css), where they read. */
     @Test
     public void lesJetonsSontCeuxDeT9() throws Exception {

@@ -1,6 +1,7 @@
 package com.project_t48.t8.fonction;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -113,8 +114,13 @@ public class ReadableTextTest {
 
     // ---- le câblage ----
 
+    /**
+     * UI v2 part 5: one's own bubble is the glass lightly touched by the ambiance (Look.bubble), not a fill of the accent
+     * any more; the text of the mode reads on it for every colour (V2ResourcesTest
+     * leTexteSeLitSurLaBulleTeinteeDeChaqueAmbiance), so the line no longer picks black or white per accent.
+     */
     @Test
-    public void laBulleDeLUtilisateurChoisitSonTexteAvecLAide() throws Exception {
+    public void laBulleDeLUtilisateurGardeLeTexteDuModeSurSonVerreTeinte() throws Exception {
         Path holder = null;
         for (String candidate : new String[]{"src/main/java", "app/src/main/java"}) {
             final Path path = new File(candidate, "com/project_t48/t8/adapterFragment/MessageRowHolder.java").toPath();
@@ -123,6 +129,7 @@ public class ReadableTextTest {
         if (holder == null) throw new AssertionError("MessageRowHolder.java introuvable");
         final String source = new String(Files.readAllBytes(holder), StandardCharsets.UTF_8);
 
-        assertTrue(source.contains("textView.setTextColor(ReadableText.on("));
+        assertTrue(source.contains("bubbleView.setBackground(look.bubble(mine));"));
+        assertFalse(source.contains("textView.setTextColor("));
     }
 }

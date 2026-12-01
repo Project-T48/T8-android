@@ -10,13 +10,14 @@ import android.view.View;
 import android.view.animation.LinearInterpolator;
 
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 
-import com.project_t48.t8.R;
+import com.project_t48.t8.design.Ambiance;
+import com.project_t48.t8.design.Look;
 
 /**
- * L'indicateur « en train d'écrire » d'une ligne de présence : quatre carrés de couleur qui
- * rebondissent à tour de rôle.
+ * L'indicateur « en train d'écrire » d'une ligne de présence : quatre points qui rebondissent à tour
+ * de rôle. UI v2 part 5: small round dots in the ambiance, fading from the first to the last (the colour
+ * stays thin), inside the round micro-card of the line.
  *
  * <h2>Pourquoi pas une page web</h2>
  * La ligne affichait la même animation par une {@code WebView} chargeant une page des assets, une
@@ -34,7 +35,7 @@ public class TypingIndicatorView extends View {
     /**
      * Les carrés, dans l'ordre, du plus grand au plus petit.
      */
-    private static final float[] SIZES_DP = {14f, 12f, 10f, 8f};
+    private static final float[] SIZES_DP = {7f, 6f, 5f, 4f};
     private static final int COUNT = SIZES_DP.length;
     /**
      * Le temps d'un tour complet, pour les quatre carrés.
@@ -43,10 +44,11 @@ public class TypingIndicatorView extends View {
     /**
      * La hauteur du rebond, en dp.
      */
-    private static final float BOUNCE_DP = 14f;
-    private static final float RADIUS_DP = 2f;
-    private static final float WIDTH_DP = 120f;
-    private static final float HEIGHT_DP = 40f;
+    private static final float BOUNCE_DP = 6f;
+    private static final float WIDTH_DP = 44f;
+    private static final float HEIGHT_DP = 16f;
+    /** The opacity of each dot, from the first to the last. */
+    private static final int[] ALPHAS = {0xFF, 0xD0, 0xA0, 0x70};
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF square = new RectF();
@@ -66,11 +68,8 @@ public class TypingIndicatorView extends View {
     public TypingIndicatorView(Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
         density = context.getResources().getDisplayMetrics().density;
-        // les couleurs de l'animation d'origine, prises dans la palette de l'application
-        colors[0] = ContextCompat.getColor(context, R.color.color_Light_Green);
-        colors[1] = ContextCompat.getColor(context, R.color.color_Blue_Dark);
-        colors[2] = ContextCompat.getColor(context, R.color.color_Red_Dark);
-        colors[3] = ContextCompat.getColor(context, R.color.color_Blue_Grey_var_4);
+        final int accent = Look.of(context).ambiance().accent();
+        for (int i = 0; i < COUNT; i++) colors[i] = Ambiance.withAlpha(accent, ALPHAS[i]);
     }
 
     /**
@@ -97,7 +96,6 @@ public class TypingIndicatorView extends View {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         final float bounce = BOUNCE_DP * density;
-        final float radius = RADIUS_DP * density;
         final float baseline = getHeight() - getPaddingBottom();
         // les carrés tiennent côte à côte, répartis sur la largeur utile
         final float usable = getWidth() - getPaddingLeft() - getPaddingRight();
@@ -109,7 +107,7 @@ public class TypingIndicatorView extends View {
             final float bottom = baseline - bounce * lift(phase, i, COUNT);
             square.set(left, bottom - size, left + size, bottom);
             paint.setColor(colors[i]);
-            canvas.drawRoundRect(square, radius, radius, paint);
+            canvas.drawRoundRect(square, size / 2f, size / 2f, paint);
         }
     }
 

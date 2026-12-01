@@ -42,11 +42,15 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom|start"
-                android:layout_marginStart="12dp"
-                android:layout_marginEnd="12dp"
-                android:layout_marginBottom="2dp"
+                android:layout_marginStart="@dimen/v2_space_m"
+                android:layout_marginEnd="@dimen/v2_space_m"
+                android:layout_marginBottom="@dimen/v2_space_xs"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
+                android:paddingStart="@dimen/v2_space_s"
+                android:paddingTop="@dimen/v2_space_xs"
+                android:paddingEnd="@dimen/v2_space_m"
+                android:paddingBottom="@dimen/v2_space_xs"
                 android:visibility="gone">
 
                 <com.project_t48.t8.fonction.TypingIndicatorView
@@ -58,12 +62,10 @@
                     android:id="@+id/typing_line"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="@dimen/v2_space_s"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="12sp"
-                    android:textStyle="italic" />
+                    android:textAppearance="@style/TextAppearance.T8.V2.Small" />
             </LinearLayout>
 
             <include

@@ -96,6 +96,14 @@ public final class TimeFormat {
                 author != null ? author : UNKNOWN_AUTHOR);
     }
 
+    /**
+     * The author's name in the pill of a received message (UI v2 part 5): « … » while the profile has not arrived.
+     */
+    @NonNull
+    public static String author(@Nullable String name) {
+        return name != null ? name : UNKNOWN_AUTHOR;
+    }
+
     @NonNull
     private static String format(@NonNull Context context, long millis, boolean withSeconds) {
         final Locale locale = context.getResources().getConfiguration().getLocales().get(0);

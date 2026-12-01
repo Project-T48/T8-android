@@ -35,12 +35,12 @@ public class GlassResourcesTest {
 
     /** Les fonds qui portent eux-mêmes leur couleur translucide et leur liseré. */
     private static final List<String> GLASS = List.of("shadow_type1", "shadow_type2", "shadow_type3", "bg_panel", "bg_bar",
-            "bg_panel_overlay", "bg_bar_overlay", "message_friend", "message_creator");
+            "bg_panel_overlay", "bg_bar_overlay", "message_friend");
 
     /** Les formes de verre, dont les angles et le liseré passent par les jetons. */
     private static final List<String> SHAPES = List.of("shadow_type1.xml", "shadow_type2.xml", "shadow_type3.xml",
             "bg_panel.xml", "bg_bar.xml", "bg_panel_overlay.xml", "bg_bar_overlay.xml", "bg_solid.xml",
-            "bg_solid_type1.xml", "bg_solid_pill.xml", "message_friend.xml", "message_creator.xml",
+            "bg_solid_type1.xml", "bg_solid_pill.xml", "message_friend.xml",
             "border_div_action_user_chat.xml");
 
     private static Path res() {

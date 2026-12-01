@@ -26,6 +26,12 @@ public final class Ambiance {
     /** The opacity of the glass tint: a light veil of the ambiance on the dark glass, lighter on the light one. */
     static final int TINT_ALPHA_DARK = 0x24;
     static final int TINT_ALPHA_LIGHT = 0x1A;
+    /**
+     * The opacity of the ambiance on the bubble of one's own message (part 5): stronger than the glass tint, so the two
+     * sides of a discussion tell apart at a glance, light enough for the text of the mode to stay readable on it.
+     */
+    static final int BUBBLE_ALPHA_DARK = 0x40;
+    static final int BUBBLE_ALPHA_LIGHT = 0x30;
     /** The opacities of the wave of a window: strong at its top, fading at its edge. */
     static final int WAVE_TOP_ALPHA = 0xC0;
     static final int WAVE_EDGE_ALPHA = 0x40;
@@ -77,6 +83,11 @@ public final class Ambiance {
             if (lightness == 0f || lightness == 1f) return candidate;
         }
         return dark ? ReadableText.WHITE : ReadableText.BLACK;
+    }
+
+    /** The tint of the bubble of one's own message: the accent at {@link #BUBBLE_ALPHA_DARK} or the light one. */
+    public static int bubbleTint(int accent, boolean dark) {
+        return withAlpha(accent, dark ? BUBBLE_ALPHA_DARK : BUBBLE_ALPHA_LIGHT);
     }
 
     /** {@code color} with the opacity {@code alpha} (0-255), its own opacity replaced. */

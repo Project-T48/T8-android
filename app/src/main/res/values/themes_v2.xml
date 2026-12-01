@@ -62,6 +62,21 @@
         <item name="android:textColor">@color/v2_text_secondary</item>
     </style>
 
+    <!-- a small pill inside a message bubble: the author, the hour, the points (part 5) -->
+    <style name="Widget.T8.V2.MetaPill" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">@dimen/v2_space_xs</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:paddingTop">1dp</item>
+        <item name="android:paddingEnd">6dp</item>
+        <item name="android:paddingBottom">1dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textSize">@dimen/v2_text_xs</item>
+        <item name="android:textColor">@color/v2_text_secondary</item>
+    </style>
+
     <!-- an action of a window: a micro-card -->
     <style name="TextAppearance.T8.V2.Action" parent="">
         <item name="android:textSize">@dimen/v2_text_body</item>

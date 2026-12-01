@@ -41,4 +41,8 @@
     <dimen name="v2_text_body">15sp</dimen>
     <dimen name="v2_text_small">13sp</dimen>
     <dimen name="v2_text_xs">12sp</dimen>
+    <!-- the discussion (part 5): the avatar of a received message, the side a bubble never reaches, the longest name -->
+    <dimen name="message_avatar">36dp</dimen>
+    <dimen name="message_far_side">48dp</dimen>
+    <dimen name="message_author_max">140dp</dimen>
 </resources>

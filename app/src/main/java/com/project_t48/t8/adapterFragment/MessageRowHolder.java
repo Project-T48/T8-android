@@ -1,39 +1,38 @@
 package com.project_t48.t8.adapterFragment;
 
 import android.content.Context;
-import android.graphics.Color;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.LayerDrawable;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.design.Look;
 import com.project_t48.t8.fonction.PointsText;
 import com.project_t48.t8.fonction.TimeFormat;
 import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionDate;
-import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fonction.Motion;
-import com.project_t48.t8.fonction.ReadableText;
 import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUserWs;
 
 /**
  * Ce que les lignes de message du fil de discussion ont en commun : le séparateur de jour, l'avatar
- * masqué quand l'auteur du message précédent est le même, le compteur de points, la bulle teintée aux
- * couleurs de l'utilisateur, l'animation d'arrivée. Les lignes de texte, de présence d'appel et
+ * masqué quand l'auteur du message précédent est le même, le compteur de points, la bulle de verre,
+ * l'animation d'arrivée. Les lignes de texte, de présence d'appel et
  * d'historique en avaient chacune leur copie, écrite de quatre façons (AF-02).
  *
  * <p>La ligne a deux layouts, {@code item_message_out} (à droite, l'utilisateur courant) et
  * {@code item_message_in} (à gauche, un autre membre), qui portent les mêmes ids : le côté ne change
  * que les couleurs, le sens de l'animation et la mention d'auteur, tout le reste se lie pareil.
+ *
+ * <p>UI v2, part 5 (owner, 2026-12-01: « Bulle de verre + pastilles »): one's own message has no avatar and
+ * its bubble is touched by the ambiance; a received one has the round avatar on the first message of a
+ * series and the neutral glass; the author, the hour and the points are small pills inside the bubble.
  */
 public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
 
@@ -60,6 +59,9 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
     protected final View bubbleView;
     protected final TextView textView;
     protected final TextView pointsView;
+    /** The author's pill of a received message; {@code null} on a line that has none (the media line). */
+    @Nullable
+    protected final TextView authorView;
 
     /**
      * Une ligne de layout item_message_out ou item_message_in.
@@ -70,7 +72,8 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
                 itemView.findViewById(R.id.message_day), itemView,
                 itemView.findViewById(R.id.message_info), itemView.findViewById(R.id.message_avatar),
                 itemView.findViewById(R.id.message_bubble), itemView.findViewById(R.id.message_text),
-                itemView.findViewById(R.id.message_points));
+                itemView.findViewById(R.id.message_points), itemView.findViewById(R.id.message_author));
+        dress();
     }
 
     /**
@@ -81,6 +84,15 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
                                boolean mine, @NonNull TextView dayView, @NonNull View lineView, @NonNull TextView infoView,
                                @NonNull ImageView avatarView, @NonNull View bubbleView,
                                @NonNull TextView textView, @NonNull TextView pointsView) {
+        this(itemView, context, session, mine, dayView, lineView, infoView, avatarView, bubbleView, textView,
+                pointsView, null);
+    }
+
+    private MessageRowHolder(@NonNull View itemView, @NonNull Context context, @NonNull ChatSession session,
+                             boolean mine, @NonNull TextView dayView, @NonNull View lineView,
+                             @NonNull TextView infoView, @NonNull ImageView avatarView, @NonNull View bubbleView,
+                             @NonNull TextView textView, @NonNull TextView pointsView,
+                             @Nullable TextView authorView) {
         super(itemView);
         this.context = context;
         this.session = session;
@@ -93,6 +105,22 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
         this.bubbleView = bubbleView;
         this.textView = textView;
         this.pointsView = pointsView;
+        this.authorView = authorView;
+    }
+
+    /**
+     * Lays the v2 glass on a text line: the bubble ({@link Look#bubble}), the day and the small pills as round
+     * micro-cards, the avatar round. Once, when the line is made: its side never changes, and the next lines
+     * read the ambiance again.
+     */
+    private void dress() {
+        final Look look = Look.of(context);
+        bubbleView.setBackground(look.bubble(mine));
+        dayView.setBackground(look.micro(true));
+        infoView.setBackground(look.micro(true));
+        pointsView.setBackground(look.micro(true));
+        if (authorView != null) authorView.setBackground(look.micro(true));
+        Look.round(avatarView);
     }
 
     /**
@@ -130,10 +158,11 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
 
     /**
      * L'avatar de l'auteur, masqué (la place est gardée) quand le message précédent est du même auteur
-     * le même jour.
+     * le même jour. One's own message never shows it (part 5): its place goes to the bubble.
      */
     protected final void bindAvatar(@Nullable String idUser, boolean hide) {
-        MessageRowRules.showAvatar(session, avatarView, idUser, hide, hiddenAvatarVisibility());
+        if (mine) MessageRowRules.showAvatar(session, avatarView, idUser, true, View.GONE);
+        else MessageRowRules.showAvatar(session, avatarView, idUser, hide, hiddenAvatarVisibility());
     }
 
     /**
@@ -146,40 +175,19 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * L'heure d'envoi sous la bulle. Celle d'un autre membre porte aussi le nom de l'auteur du message
-     * (non celui de l'utilisateur courant), ou une mention d'inconnu tant que son profil n'est pas arrivé.
+     * L'heure d'envoi, dans sa pastille. Un message d'un autre membre montre aussi le nom de son auteur
+     * dans la sienne (non celui de l'utilisateur courant), ou une mention d'inconnu tant que son profil
+     * n'est pas arrivé.
      */
     protected final void bindSent(@NonNull modelMessageGroup item, @Nullable modelUserWs author) {
-        infoView.setText(mine ? TimeFormat.sentAt(context, item.getDate())
-                : TimeFormat.sentAtBy(context, item.getDate(), author != null ? author.getName() : null));
+        infoView.setText(TimeFormat.clock(context, item.getDate()));
+        if (authorView == null) return;
+        Views.setVisible(authorView, !mine);
+        if (!mine) authorView.setText(TimeFormat.author(author != null ? author.getName() : null));
     }
 
     /**
-     * La bulle de l'utilisateur courant prend la couleur qu'il a choisie ; celle d'un autre membre garde
-     * la sienne, fixée par le layout. À appeler une fois, à la création de la ligne, et non à chaque
-     * liaison : le côté d'une ligne ne change pas, et la couleur choisie ne change qu'avec un redémarrage
-     * (AF-12). La ligne des médias ne l'appelle pas : son bandeau de texte garde la couleur du layout.
-     */
-    protected final void tintBubble() {
-        if (!mine) return;
-        final int accent = fonctionUserPreferences.getColorTheme();
-        final Drawable background = bubbleView.getBackground();
-        // la teinte ne touche que le remplissage : sur toute la bulle, elle effacerait le liseré
-        final Drawable fill = background instanceof LayerDrawable
-                ? ((LayerDrawable) background.mutate()).findDrawableByLayerId(R.id.bubble_fill) : null;
-        if (fill != null) fill.setTint(accent);
-        else fonctionUserPreferences.tintAccent(bubbleView);
-
-        // le texte noir du layout ne se lit pas sur toutes les couleurs d'accent (37 sur 48 font moins de 4,5:1) :
-        // noir ou blanc, selon la couleur que la bulle montre vraiment (l'accent, translucide, sur le fond du thème)
-        final int shown = ReadableText.over(accent, Color.alpha(ContextCompat.getColor(context, R.color.t8_bubble_own)),
-                ContextCompat.getColor(context, R.color.t8_background));
-        textView.setTextColor(ReadableText.on(shown));
-    }
-
-    /**
-     * Écrit le compteur de points. Sa teinte (blanche ou bleu-gris selon le thème) est dans les layouts :
-     * elle était posée ici à chaque liaison. Les points d'un message ont deux décimales au plus (« 0,95 »).
+     * Écrit le compteur de points, dans sa pastille. Les points d'un message ont deux décimales au plus (« 0,95 »).
      */
     protected final void bindPoints(double points) {
         pointsView.setText(PointsText.number(pointsView.getResources(), points));

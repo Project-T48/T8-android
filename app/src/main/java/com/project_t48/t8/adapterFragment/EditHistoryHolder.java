@@ -21,7 +21,6 @@ public final class EditHistoryHolder extends MessageRowHolder {
         super(itemView, context, session, true);
         // une modification n'a pas de points : la place du compteur se referme
         pointsView.setVisibility(View.GONE);
-        tintBubble();
     }
 
     public void bind(@NonNull modelUpdateMessage item, @Nullable modelUpdateMessage previous, int position) {
@@ -30,7 +29,7 @@ public final class EditHistoryHolder extends MessageRowHolder {
         bindDay(day, previousDay, position);
 
         textView.setText(item.getNewMessage());
-        infoView.setText(TimeFormat.sentAt(context, item.getDate()));
+        infoView.setText(TimeFormat.clock(context, item.getDate()));
         // masqué si le message précédent est du même auteur le même jour
         bindAvatar(com.project_t48.t8.chat.ChatServers.of(context).idUser(), MessageRowRules.sameAuthorSameDay(
                 item.getIdUser(), previous != null ? previous.getIdUser() : null, day, previousDay));

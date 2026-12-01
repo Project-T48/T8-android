@@ -175,6 +175,8 @@ public class ChatController {
         }, ChatState.clock());
         this.messagesContainer = parent.findViewById(R.id.dynamic);
         this.typingBar = parent.findViewById(R.id.typing_bar);
+        // the line "is typing" is a round micro-card under the messages (UI v2 part 5)
+        typingBar.setBackground(com.project_t48.t8.design.Look.of(context).micro(true));
         this.typingLine = parent.findViewById(R.id.typing_line);
         this.parent = parent;
         actions = new MessageActions(context, this::getCurrentGroup, this::server);

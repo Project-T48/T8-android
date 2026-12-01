@@ -139,6 +139,17 @@ public final class Look {
                 px(R.dimen.v2_radius_card)).highlight(color(R.color.v2_highlight), px(R.dimen.v2_hairline));
     }
 
+    /**
+     * The bubble of a message (part 5, owner 2026-12-01): the translucent glass, grained, with its neutral hairline for
+     * a received one; touched by the ambiance ({@link Ambiance#bubbleTint}) and bordered by it for one's own.
+     */
+    @NonNull
+    public GlassDrawable bubble(boolean mine) {
+        return new GlassDrawable(color(R.color.v2_glass), mine ? Ambiance.bubbleTint(ambiance.accent(), dark) : 0,
+                grain(), mine ? ambiance.hairline() : color(R.color.v2_hairline), px(R.dimen.v2_hairline),
+                px(R.dimen.v2_radius_card)).highlight(color(R.color.v2_highlight), px(R.dimen.v2_hairline));
+    }
+
     /** A micro-card: a title pill, a label, an identifier. Dense, without grain (too small to show it). */
     @NonNull
     public GlassDrawable micro(boolean pill) {

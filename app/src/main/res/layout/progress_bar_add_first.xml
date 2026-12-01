@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The line shown while older messages load: the waiting circle, in the ambiance (LoadingRowHolder). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:padding="16dp">
+    android:padding="@dimen/v2_space_l">
 
     <ProgressBar
         android:id="@+id/progressBar1"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="@dimen/v2_touch"
+        android:layout_height="@dimen/v2_touch"
         android:layout_gravity="center"
         android:indeterminate="true" />
 

@@ -32,7 +32,6 @@ public final class TextMessageHolder extends MessageRowHolder {
         super(itemView, context, session, mine);
         this.listenerActionButtonChat = listenerActionButtonChat;
         this.currentGroup = currentGroup;
-        tintBubble();
     }
 
     public void bind(@NonNull modelMessageGroup item, @Nullable modelMessageGroup previous, int position) {

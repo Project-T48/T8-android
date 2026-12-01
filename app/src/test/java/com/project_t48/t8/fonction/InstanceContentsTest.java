@@ -28,4 +28,20 @@ public class InstanceContentsTest {
     public void aKindOfANewerHiFIsSkipped() {
         assertEquals(EnumSet.of(enumGroupContent.image), InstanceContents.parse("image,hologram"));
     }
+
+    @Test
+    public void aMapRefusedTakesTheLocationsAndTheEventsWithIt() {
+        // as HiF's InstanceContent.disabled: an event has a mandatory place
+        assertEquals(EnumSet.of(enumGroupContent.image, enumGroupContent.location, enumGroupContent.event),
+                InstanceContents.withMapOff(EnumSet.of(enumGroupContent.image)));
+        assertEquals(EnumSet.of(enumGroupContent.location, enumGroupContent.event),
+                InstanceContents.withMapOff(EnumSet.noneOf(enumGroupContent.class)));
+    }
+
+    @Test
+    public void theLogNamesTheKindsOrNone() {
+        assertEquals("aucun", InstanceContents.describe(EnumSet.noneOf(enumGroupContent.class)));
+        assertEquals(enumGroupContent.join(EnumSet.of(enumGroupContent.location)),
+                InstanceContents.describe(EnumSet.of(enumGroupContent.location)));
+    }
 }

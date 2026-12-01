@@ -791,6 +791,7 @@
     <string name="complex_content_unknown">Contenus complexes : le prix n\'est pas encore connu, réessayez plus tard.</string>
     <!-- %1$s est le prix en points, déjà divisé par le poids du cercle -->
     <string name="complex_content_offer">Contenus complexes : créer des événements et des enquêtes demande un achat unique de %1$s points.</string>
+    <string name="complex_content_closed">Votre cercle ne vend aucun article : la localisation, les enquêtes et les événements ne sont pas disponibles.</string>
     <string name="complex_content_confirm">Acheter le droit de créer des événements et des enquêtes pour %1$s points ? Il vous restera %2$s points à dépenser.</string>
     <string name="complex_content_confirm_short">Acheter le droit de créer des événements et des enquêtes pour %1$s points ?</string>
     <string name="complex_content_done">Vous pouvez maintenant créer des événements et des enquêtes.</string>
@@ -871,6 +872,7 @@
     <string name="group_content_forbidden_location">Ce groupe n\'accepte pas les localisations.</string>
     <string name="location_send_title">Envoyer ma localisation</string>
     <string name="location_send_message">Le groupe verra la ville que le serveur lit d\'après votre adresse IP, sur une petite carte.</string>
+    <string name="location_send_message_precise_first">Ce serveur n\'a pas trouvé votre ville d\'après votre adresse IP la dernière fois : la position précise est cochée, sinon il refusera.</string>
     <string name="location_send_fine">Ajouter ma position précise (GPS), pour ce message seulement</string>
     <string name="location_send">Envoyer</string>
     <string name="location_send_located">Le serveur ne trouve pas votre ville : ajoutez la position précise.</string>

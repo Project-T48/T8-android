@@ -13,7 +13,6 @@ import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.os.Build;
 import android.graphics.Point;
-import android.graphics.drawable.BitmapDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -55,7 +54,6 @@ import com.project_t48.t8.instances.InstanceStreams;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
-import com.project_t48.t8.fonction.fonctionRounted;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfaceCircleAnimFinish;
 import com.project_t48.t8.session.ChatSession;
@@ -162,6 +160,10 @@ public class bubbleMainChat {
 
     /** The panes, the main server's first, then the favourites in the order chosen. */
     private final LinkedHashMap<String, Pane> panes = new LinkedHashMap<>();
+    /** The head of the closed bubble: the logo of the instance shown last (UI v2 part 5). */
+    private BubbleHead head;
+    /** « Fermer » of the opened bubble (BULLE-V2 C10). */
+    private android.widget.Button closeButton;
     /** The pane the opened bubble shows (the closed bubble always holds the main server's, as before). */
     private String shownKey = MAIN_KEY;
     /** Vrai tant que le panneau est ouvert. */
@@ -234,8 +236,18 @@ public class bubbleMainChat {
 
         recyclerViewNotificationList.setAdapter(notificationWs);
 
-        new fonctionRounted(((BitmapDrawable) context.getResources().getDrawable(R.drawable.t8, null)).getBitmap(),
-                R.color.color_Light_Green, context, minimalView);
+        // the head of UI v2 part 5: the logo of the instance shown last, ringed by the ambiance
+        head = new BubbleHead(minimalView);
+        head.showInstance(MainOrigin.address(), true);
+        // the opened bubble: its panel of glass, « Fermer » (BULLE-V2 C10)
+        final com.project_t48.t8.design.Look look = com.project_t48.t8.design.Look.of(context);
+        bubbleRoot.findViewById(R.id.LinearViewService).setBackground(look.window());
+        closeButton = bubbleRoot.findViewById(R.id.bubble_close);
+        com.project_t48.t8.design.ActionButton.dress(closeButton, com.project_t48.t8.design.WaveWindow.Kind.NEUTRAL);
+        closeButton.setOnClickListener(v -> {
+            android.util.Log.i("T8Bubble", "bulle repliée par « Fermer »");
+            reduceLayout();
+        });
 
         recyclerview = bubbleRoot.findViewById(R.id.tabService);
 
@@ -247,6 +259,7 @@ public class bubbleMainChat {
                 minimalView);
 
         recyclerview.setAdapter(adapterViewPagerGroupMessage);
+        chat.setOnGroupShown(group -> adapterViewPagerGroupMessage.showChosen(group.getIdGroup()));
         LinearLayoutManager linearLayoutManager = new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false);
         recyclerview.setLayoutManager(linearLayoutManager);
         panes.put(MAIN_KEY, new Pane(MAIN_KEY, bubbleRoot.findViewById(R.id.mainPane), chat, adapterViewPagerGroupMessage,
@@ -293,6 +306,11 @@ public class bubbleMainChat {
 
     public TextView getNbNotification() {
         return nbNotification;
+    }
+
+    /** The avatar of an author passes on the head (a message, a typing that begins), then the logo comes back. */
+    public void flashAuthor(@Nullable android.graphics.Bitmap avatar) {
+        head.flash(avatar);
     }
 
     public ImageView getMinimalView() {
@@ -370,7 +388,9 @@ public class bubbleMainChat {
     private ImageView serverButton(@NonNull String key) {
         final ImageView button = new ImageView(inflater.getContext());
         button.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        button.setBackgroundResource(R.drawable.bg_bar_overlay);
+        // a round micro-card; the server shown is the chosen one (show)
+        button.setBackground(com.project_t48.t8.design.Look.of(context).micro(true));
+        com.project_t48.t8.design.Look.round(button);
         final int padding = (int) convertDpToPixel(5, context);
         button.setPadding(padding, padding, padding, padding);
         button.setOnClickListener(v -> show(key));
@@ -455,6 +475,7 @@ public class bubbleMainChat {
         tabsView.setLayoutManager(new LinearLayoutManager(paneContext, LinearLayoutManager.HORIZONTAL, false));
         tabsView.setAdapter(paneTabs);
         feed.attach(paneChat, paneTabs);
+        paneChat.setOnGroupShown(group -> paneTabs.showChosen(group.getIdGroup()));
         return new Pane(key, view, paneChat, paneTabs, serverButton(key), feed);
     }
 
@@ -471,10 +492,14 @@ public class bubbleMainChat {
         final Pane target = panes.get(key);
         if (target == null) return;
         shownKey = key;
+        // the head shows the logo of the instance shown last (owner, 2026-12-01: « Logo de l'instance »)
+        final boolean main = MAIN_KEY.equals(key);
+        head.showInstance(main ? MainOrigin.address() : key, main);
         for (Pane pane : panes.values()) {
             final boolean shown = pane == target;
             pane.view.setVisibility(shown ? View.VISIBLE : View.GONE);
-            pane.button.setAlpha(shown ? 1f : 0.5f);
+            final com.project_t48.t8.design.Look look = com.project_t48.t8.design.Look.of(context);
+            pane.button.setBackground(shown ? look.chosenPill() : look.micro(true));
             pane.button.setSelected(shown);
             if (pane.feed != null) pane.feed.visible(expanded && shown);
         }
@@ -498,12 +523,16 @@ public class bubbleMainChat {
                         WindowManager.LayoutParams.MATCH_PARENT,
                         WindowManager.LayoutParams.MATCH_PARENT,
                         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                        WindowManager.LayoutParams.FLAG_DIM_BEHIND,
+                        0,
                         PixelFormat.TRANSLUCENT);
                 // the input bar stays above the keyboard (C3): nothing was asked before, and Android chose
                 @SuppressWarnings("deprecation") final int resize = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
                 layoutParams.softInputMode = resize;
                 recyclerview.setVisibility(View.VISIBLE);
+                // behind the opened bubble, the veil of the ambiance with its grain, on every device: T8 cannot
+                // capture the screen of another application (owner, BULLE-V2.md Q3); « Fermer » shows
+                widget.setBackground(com.project_t48.t8.design.Look.of(context).veil());
+                closeButton.setVisibility(View.VISIBLE);
                 // one bubble per server in the column, the pane opened last in front
                 syncPanes();
                 show(shownKey);
@@ -530,6 +559,7 @@ public class bubbleMainChat {
     public void remove() {
         BubbleLaunch.detach(folding);
         cancelMoveAnimation();
+        if (head != null) head.release();
         // every pane closes with the bubble: the main server's chat, and each favourite's with its stream followed
         for (Pane pane : new ArrayList<>(panes.values())) {
             if (pane.feed != null) pane.feed.detach();
@@ -708,6 +738,8 @@ public class bubbleMainChat {
                 minimalView.getLayoutParams().width = (int) convertDpToPixel(65, context);
                 minimalView.requestLayout();
                 expanded = false;
+                widget.setBackgroundColor(context.getColor(android.R.color.transparent));
+                closeButton.setVisibility(View.GONE);
                 recyclerview.setVisibility(View.GONE);
                 serverColumnScroll.setVisibility(View.GONE);
                 showClosed();

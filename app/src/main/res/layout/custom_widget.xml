@@ -12,11 +12,22 @@
         android:layout_height="65dp"
         android:layout_marginStart="16dp"
         android:layout_marginTop="16dp"
-        android:background="@drawable/bg_bar_overlay"
         android:contentDescription="@string/bubble_head"
-        android:elevation="25dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- « Fermer » of the opened bubble (BULLE-V2 C10): it folds the bubble, without a gesture -->
+    <Button
+        android:id="@+id/bubble_close"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="16dp"
+        android:contentDescription="@string/bubble_close"
+        android:text="@string/close"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@+id/image_view"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/image_view" />
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/layout_notification"
@@ -66,9 +77,12 @@
         android:id="@+id/LinearViewService"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginTop="16dp"
-        android:background="@drawable/bg_panel_overlay"
+        android:layout_marginStart="@dimen/v2_space_s"
+        android:layout_marginTop="@dimen/v2_space_m"
+        android:layout_marginEnd="@dimen/v2_space_s"
+        android:layout_marginBottom="@dimen/v2_space_s"
         android:orientation="horizontal"
+        android:paddingTop="@dimen/v2_space_s"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -109,14 +123,12 @@
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/tabService"
                     android:layout_width="match_parent"
-                    android:layout_height="55dp"
-                    android:layout_marginStart="10dp"
-                    android:layout_marginTop="5dp"
-                    android:layout_marginEnd="10dp"
-                    android:layout_marginBottom="5dp"
-                    android:background="@drawable/bg_bar_overlay"
-                    android:elevation="15dp"
-                    android:padding="7dp" />
+                    android:layout_height="wrap_content"
+                    android:clipToPadding="false"
+                    android:paddingStart="@dimen/v2_space_s"
+                    android:paddingTop="@dimen/v2_space_xs"
+                    android:paddingEnd="@dimen/v2_space_s"
+                    android:paddingBottom="@dimen/v2_space_xs" />
 
                 <include
                     android:id="@+id/include_activity_message"

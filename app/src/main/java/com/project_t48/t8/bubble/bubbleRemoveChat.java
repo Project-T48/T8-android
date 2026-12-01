@@ -38,6 +38,11 @@ public class bubbleRemoveChat {
         bubbleMainChat.screenCoordinates(paramsRemove);
         removeRoot.setVisibility(View.GONE);
         removeImg = removeRoot.findViewById(R.id.remove_img);
+        // UI v2 part 5: a round micro-card bordered by the error colour, its cross of that colour
+        final com.project_t48.t8.design.Look look = com.project_t48.t8.design.Look.of(removeRoot.getContext());
+        removeImg.setBackground(look.closingTarget());
+        ((android.widget.ImageView) removeImg).setImageTintList(
+                android.content.res.ColorStateList.valueOf(look.color(R.color.v2_error)));
         mWindowManager.addView(removeRoot, paramsRemove);
         added = true;
     }

@@ -46,7 +46,7 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
     /**
      * Le côté, en dp, demandé pour l'avatar (la vue de la bulle en fait 40) : celui qu'on demandait déjà.
      */
-    private static final int AVATAR_DP = 50;
+    private static final int AVATAR_DP = 28;
     /**
      * The Listener service message group.
      */
@@ -63,6 +63,9 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
      */
     @NonNull
     private final List<modelGroup> items = new CopyOnWriteArrayList<>();
+    /** The group the chat shows, whose pill is the chosen one (UI v2 part 5); {@code null} before the first. */
+    @Nullable
+    private volatile String shownGroup;
 
     /**
      * Instantiates a new Adapter view pager group message.
@@ -231,6 +234,22 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
     }
 
     /**
+     * The chat shows {@code idGroup}: its pill becomes the chosen one, the one chosen before goes back to the neutral
+     * glass. Only those two pills are bound again (ListChanges: precise notifications).
+     */
+    public void showChosen(@Nullable String idGroup) {
+        com.project_t48.t8.fonction.fonctionCallHandlerSecure.runOnUiThread(() -> {
+            final String before = shownGroup;
+            if (java.util.Objects.equals(before, idGroup)) return;
+            shownGroup = idGroup;
+            for (int i = 0; i < items.size(); i++) {
+                final String id = items.get(i).getIdGroup();
+                if (id != null && (id.equals(before) || id.equals(idGroup))) notifyItemChanged(i);
+            }
+        });
+    }
+
+    /**
      * The interface Click listener service message group.
      */
     public interface clickListenerServiceMessageGroup {
@@ -251,7 +270,7 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
         private final ImageView img_service;
 
 
-        private final ConstraintLayout layout_item;
+        private final View layout_item;
 
         /**
          * Instantiates a new Item.
@@ -267,7 +286,12 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
 
         public void lancement(@NonNull modelGroup group) {
             modelUserWs userGroup = session.users().await(group.getIdUser());
-            title_service.setTextColor(ContextCompat.getColor(context, R.color.color_Blue_Light));
+            // UI v2 part 5: a pill, the group shown chosen; the name in the text of the mode
+            final com.project_t48.t8.design.Look look = com.project_t48.t8.design.Look.of(context);
+            final boolean chosen = group.getIdGroup() != null && group.getIdGroup().equals(shownGroup);
+            layout_item.setBackground(look.pressable(chosen ? look.chosenPill() : look.micro(true)));
+            layout_item.setSelected(chosen);
+            com.project_t48.t8.design.Look.round(img_service);
             if (group.getName() != null && !group.getName().isEmpty())
                 title_service.setText(group.getName());
             else title_service.setText(group.getIdGroup());

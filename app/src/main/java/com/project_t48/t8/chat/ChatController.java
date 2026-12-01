@@ -419,6 +419,14 @@ public class ChatController {
         expiry.refresh(session.groups().messages(shown.getIdGroup()));
     }
 
+    /** What learns the group shown, each time one is shown: the pills of the opened bubble (UI v2 part 5). */
+    @Nullable
+    private java.util.function.Consumer<modelGroup> onGroupShown;
+
+    public void setOnGroupShown(@Nullable java.util.function.Consumer<modelGroup> onGroupShown) {
+        this.onGroupShown = onGroupShown;
+    }
+
     /**
      * Display group.
      *
@@ -435,6 +443,9 @@ public class ChatController {
 
             });
             currentModelGroup = group;
+            // the pill of the group shown in the opened bubble (UI v2 part 5)
+            final java.util.function.Consumer<modelGroup> shown = onGroupShown;
+            if (shown != null) shown.accept(group);
 
             actualizeList();
             session.users().await(chatServer.idUser());

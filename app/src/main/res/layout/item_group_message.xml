@@ -1,41 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
+<!--
+    A followed group in the opened bubble (UI v2 part 5, owner 2026-12-01: « Pastilles avec nom et compteur »): a pill
+    with the round avatar of its creator, its name, and (from the counters of part 5) the number of messages not read
+    and the dot of someone typing; the group shown is the chosen pill. Laid by adapterViewPagerGroupMessage.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/layout_item_service"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:layout_marginEnd="4dp"
-    android:minWidth="80dp">
+    android:layout_marginEnd="@dimen/v2_space_s"
+    android:gravity="center_vertical"
+    android:minHeight="40dp"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/v2_space_xs"
+    android:paddingEnd="@dimen/v2_space_m">
 
-    <androidx.cardview.widget.CardView
-        android:id="@+id/cardView_item_service"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        app:cardCornerRadius="20dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <ImageView
-            android:id="@+id/icon_item_service"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:importantForAccessibility="no"
-            android:scaleType="fitXY" />
-
-    </androidx.cardview.widget.CardView>
+    <ImageView
+        android:id="@+id/icon_item_service"
+        android:layout_width="@dimen/group_pill_avatar"
+        android:layout_height="@dimen/group_pill_avatar"
+        android:contentDescription="@string/group_author_profile"
+        android:scaleType="centerCrop" />
 
     <TextView
         android:id="@+id/title_item_service"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:textAlignment="center"
-        app:layout_constraintBottom_toBottomOf="@+id/cardView_item_service"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/cardView_item_service"
-        app:layout_constraintTop_toTopOf="@+id/cardView_item_service"
-        tools:text="Title" />
+        android:layout_marginStart="@dimen/v2_space_s"
+        android:ellipsize="end"
+        android:maxWidth="@dimen/message_author_max"
+        android:maxLines="1"
+        android:textColor="@color/v2_text"
+        android:textSize="@dimen/v2_text_small" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <!-- someone types in the group (part 5, the counters) -->
+    <View
+        android:id="@+id/typing_item_service"
+        android:layout_width="8dp"
+        android:layout_height="8dp"
+        android:layout_marginStart="@dimen/v2_space_s"
+        android:visibility="gone" />
+
+    <!-- the messages not read in the group (part 5, the counters) -->
+    <TextView
+        android:id="@+id/unread_item_service"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/v2_space_s"
+        android:minWidth="20dp"
+        android:gravity="center"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
+        android:textSize="@dimen/v2_text_xs"
+        android:visibility="gone" />
+
+</LinearLayout>

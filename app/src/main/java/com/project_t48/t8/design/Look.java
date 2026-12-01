@@ -185,6 +185,27 @@ public final class Look {
                 px(chosen ? R.dimen.v2_edge : R.dimen.v2_hairline), px(R.dimen.v2_radius_pill));
     }
 
+    /**
+     * The head of the bubble (part 5, BULLE-V2 C1): the strong glass, grained, round, ringed by the ambiance (2 dp), as
+     * it floats over any application.
+     */
+    @NonNull
+    public GlassDrawable head() {
+        return new GlassDrawable(color(R.color.v2_glass_strong), ambiance.glassTint(), grain(), ambiance.hairline(),
+                px(R.dimen.v2_edge), px(R.dimen.v2_radius_pill));
+    }
+
+    /**
+     * The target that closes the bubble (part 5): a round micro-card bordered by the error colour, as a destructive
+     * action, since dropping the bubble there leaves every group.
+     */
+    @NonNull
+    public GlassDrawable closingTarget() {
+        return new GlassDrawable(color(R.color.v2_glass_strong), 0, grain(),
+                Ambiance.withAlpha(color(R.color.v2_error), Ambiance.HAIRLINE_ALPHA), px(R.dimen.v2_edge),
+                px(R.dimen.v2_radius_pill));
+    }
+
     /** A micro-card: a title pill, a label, an identifier. Dense, without grain (too small to show it). */
     @NonNull
     public GlassDrawable micro(boolean pill) {

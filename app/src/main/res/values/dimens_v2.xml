@@ -56,4 +56,7 @@
     <dimen name="preview_video_height">300dp</dimen>
     <!-- the shutter of the camera -->
     <dimen name="camera_shutter">72dp</dimen>
+    <!-- the bubble: the avatar in a group's pill, the target that closes it -->
+    <dimen name="group_pill_avatar">28dp</dimen>
+    <dimen name="bubble_target">64dp</dimen>
 </resources>

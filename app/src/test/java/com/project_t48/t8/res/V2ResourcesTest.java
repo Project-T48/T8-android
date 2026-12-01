@@ -473,6 +473,36 @@ public class V2ResourcesTest {
     }
 
     /**
+     * The bubble of part 5 (owner, 2026-12-01; BULLE-V2 Q3, C1, C10): the head holds the logo of the instance shown,
+     * ringed by the ambiance; the opened bubble has the veil of the ambiance instead of the full dimming, a panel of
+     * glass, « Fermer », the groups as pills (the one shown chosen) and the servers as round micro-cards; the target is
+     * bordered by the error colour.
+     */
+    @Test
+    public void laBulleALeLogoDeLInstanceEtSesGroupesEnPastilles() throws Exception {
+        for (String layout : List.of("layout/item_group_message.xml", "layout/custom_widget_remove.xml",
+                "layout/bubble_server_pane.xml")) {
+            assertNoV1(layout);
+        }
+        final String widget = read("layout/custom_widget.xml");
+        assertTrue(widget.contains("android:id=\"@+id/bubble_close\""));
+        final int panel = widget.indexOf("android:id=\"@+id/LinearViewService\"");
+        final int column = widget.indexOf("android:id=\"@+id/serverColumnScroll\"");
+        assertFalse("le panneau est du verre posé par le code", widget.substring(panel, column).contains("android:background="));
+        final int tabs = widget.indexOf("android:id=\"@+id/tabService\"");
+        assertFalse(widget.substring(tabs, widget.indexOf("/>", tabs)).contains("android:background="));
+        final String bubble = javaText("bubble/bubbleMainChat.java");
+        assertFalse("le voile remplace l'assombrissement", bubble.contains("FLAG_DIM_BEHIND"));
+        assertTrue(bubble.contains("widget.setBackground(com.project_t48.t8.design.Look.of(context).veil());"));
+        assertTrue(bubble.contains("head.showInstance(main ? MainOrigin.address() : key, main);"));
+        assertFalse(bubble.contains("bg_bar_overlay"));
+        assertTrue(javaText("bubble/BubbleHead.java").contains("InstanceProfiles.of(address).logoUrl()"));
+        assertTrue(javaText("adapter/adapterViewPagerGroupMessage.java").contains("look.chosenPill() : look.micro(true)"));
+        assertEquals(2, countOf(javaText("service/serviceGroup.java"), "bubble.flashAuthor(image)"));
+        assertTrue(javaText("bubble/bubbleRemoveChat.java").contains("look.closingTarget()"));
+    }
+
+    /**
      * One's own bubble is touched by the ambiance more than a chosen card; the text of the mode still reads on it at
      * 4.5:1, for the 48 colours of today and the 4 proposals, in both modes.
      */

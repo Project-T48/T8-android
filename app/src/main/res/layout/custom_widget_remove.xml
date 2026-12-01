@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The target that closes the bubble (UI v2 part 5): a round micro-card bordered by the error colour, a cross of that
+     colour; laid by bubbleRemoveChat. -->
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/remove_relativelayout"
     android:layout_width="match_parent"
@@ -7,9 +9,10 @@
 
     <ImageView
         android:id="@+id/remove_img"
-        android:layout_width="80dp"
-        android:layout_height="80dp"
+        android:layout_width="@dimen/bubble_target"
+        android:layout_height="@dimen/bubble_target"
         android:contentDescription="@string/bubble_remove"
-        android:src="@drawable/remove" />
+        android:padding="@dimen/v2_space_l"
+        android:src="@drawable/close" />
 
 </RelativeLayout>

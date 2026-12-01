@@ -49,7 +49,6 @@ import com.projectt48.T6.model.modelReportedUser;
 import com.project_t48.t8.fonction.NightMode;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
-import com.project_t48.t8.fonction.fonctionRounted;
 import com.project_t48.t8.fonction.fonctionSecureDataForSQL;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
@@ -758,8 +757,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             final modelUserWs userGroup = session.users().await(message.getIdUser());
             final Bitmap image = session.avatars().get(message.getIdUser());
             if (image != null) {
-                fonctionCallHandlerSecure.runOnUiThread(() -> new fonctionRounted(image,
-                        R.color.color_Green_Avatar, T8Context.getAppContext(), bubble.getMinimalView()));
+                // the avatar passes on the head, then the logo of the instance comes back (UI v2 part 5)
+                fonctionCallHandlerSecure.runOnUiThread(() -> bubble.flashAuthor(image));
             }
             final String groupName = groupName(message.getIdGroup());
             if (userGroup != null && groupName != null) {
@@ -803,8 +802,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         if (user != null && user.getIdUser() != null) {
             final Bitmap image = session.avatars().get(user.getIdUser());
             if (image != null) {
-                fonctionCallHandlerSecure.runOnUiThread(() -> new fonctionRounted(image,
-                        R.color.color_Green_Avatar, T8Context.getAppContext(), bubble.getMinimalView()));
+                // the avatar passes on the head, then the logo of the instance comes back (UI v2 part 5)
+                fonctionCallHandlerSecure.runOnUiThread(() -> bubble.flashAuthor(image));
             }
         }
     }

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The map (HiF INTERFACE-V2-PARTIES.md, part 7; it was built in code), as T9's map (map.css, owner 2026-12-01
+     « comme la carte du web »): the tiles under the system bars; over them, kept away from the bars, the title in a pill,
+     the state banner, the zoom on the strong glass at the end, the attributions at the bottom end, « Choisir ce lieu »
+     main when a place is picked. The label of a touched point lies on the map itself, above its pin. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/map_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <org.maplibre.android.maps.MapView
+        android:id="@+id/map_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- no touch is taken here: what falls between the controls reaches the map -->
+    <FrameLayout
+        android:id="@+id/map_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:orientation="vertical"
+            android:padding="@dimen/v2_space_m">
+
+            <TextView
+                android:id="@+id/map_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingStart="@dimen/v2_space_l"
+                android:paddingTop="@dimen/v2_space_s"
+                android:paddingEnd="@dimen/v2_space_l"
+                android:paddingBottom="@dimen/v2_space_s"
+                android:text="@string/map_title"
+                android:textAppearance="@style/TextAppearance.T8.V2.Title" />
+
+            <com.project_t48.t8.design.StateBanner
+                android:id="@+id/map_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/v2_space_s"
+                android:visibility="gone" />
+
+            <!-- + and − are added by activityMap, on the strong glass of the column -->
+            <LinearLayout
+                android:id="@+id/map_zoom"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:layout_marginTop="@dimen/v2_space_s"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/map_choose"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="@dimen/v2_space_xl"
+            android:text="@string/map_pick_choose"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/map_attribution"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="@dimen/v2_space_s"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:paddingStart="@dimen/v2_space_s"
+            android:paddingTop="2dp"
+            android:paddingEnd="@dimen/v2_space_s"
+            android:paddingBottom="2dp"
+            android:textColor="@color/v2_text_secondary"
+            android:textSize="@dimen/v2_text_xs"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <!-- the name of a touched point, on the strong glass, placed above its pin by activityMap -->
+    <TextView
+        android:id="@+id/map_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="polite"
+        android:ellipsize="end"
+        android:maxLines="3"
+        android:paddingStart="@dimen/v2_space_s"
+        android:paddingTop="@dimen/v2_space_xs"
+        android:paddingEnd="@dimen/v2_space_s"
+        android:paddingBottom="@dimen/v2_space_xs"
+        android:textAppearance="@style/TextAppearance.T8.V2.Small"
+        android:textColor="@color/v2_text"
+        android:visibility="gone" />
+</FrameLayout>

@@ -952,4 +952,25 @@ public class V2ResourcesTest {
         assertEquals((int) colors("values-night").get("v2_accent_default"), (int) colors.get("v2_ambiance_default_dark"));
         assertTrue(javaText("design/Look.java").contains("chosenAmbiance(dark, "));
     }
+
+    /**
+     * The map of part 7 (owner, 2026-12-01: « comme la carte du web »): a layout of its own, the pins of the ambiance,
+     * the label of glass, the zoom and the attributions on the strong glass, the state banner; nothing of v1 left.
+     */
+    @Test
+    public void laCarteEstCelleDuWeb() throws Exception {
+        assertNoV1("layout/activity_map.xml");
+        final String layout = read("layout/activity_map.xml");
+        for (String id : List.of("map_view", "map_title", "map_status", "map_zoom", "map_choose", "map_attribution",
+                "map_label")) {
+            assertTrue(id, layout.contains("@+id/" + id + "\""));
+        }
+        final String java = javaText("map/activityMap.java");
+        assertTrue(java.contains("setContentView(R.layout.activity_map)"));
+        assertFalse("plus de SurveyViews", java.contains("SurveyViews"));
+        assertFalse("plus de ronds", java.contains("CircleLayer"));
+        assertTrue("l'épingle de l'ambiance", java.contains("MapPin.bitmap(this, Look.of(this).ambiance().accent())"));
+        assertTrue(java.contains("StateBanner.Kind."));
+        assertTrue(javaText("design/Look.java").contains("public GlassDrawable control()"));
+    }
 }

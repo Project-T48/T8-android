@@ -2,19 +2,23 @@ package com.project_t48.t8.map;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.PointF;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
+import androidx.annotation.StringRes;
+import androidx.appcompat.widget.AppCompatButton;
+import androidx.core.widget.TextViewCompat;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.google.gson.Gson;
@@ -23,10 +27,15 @@ import com.google.gson.reflect.TypeToken;
 import com.project_t48.t8.R;
 import com.project_t48.t8.activity.activityBase;
 import com.project_t48.t8.client.t8Client;
+import com.project_t48.t8.design.ActionButton;
+import com.project_t48.t8.design.Ambiance;
+import com.project_t48.t8.design.Look;
+import com.project_t48.t8.design.StateBanner;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.InstanceContents;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.survey.SurveyViews;
+import com.project_t48.t8.shell.SystemBars;
 import com.projectt48.T6.model.modelMapZone;
 import com.projectt48.T7.records.result;
 
@@ -37,13 +46,14 @@ import org.maplibre.android.geometry.LatLngBounds;
 import org.maplibre.android.maps.MapLibreMap;
 import org.maplibre.android.maps.MapView;
 import org.maplibre.android.maps.Style;
+import org.maplibre.android.maps.UiSettings;
 import org.maplibre.android.module.http.HttpRequestUtil;
-import org.maplibre.android.style.expressions.Expression;
-import org.maplibre.android.style.layers.CircleLayer;
+import org.maplibre.android.style.layers.Property;
 import org.maplibre.android.style.layers.PropertyFactory;
 import org.maplibre.android.style.layers.SymbolLayer;
 import org.maplibre.android.style.sources.GeoJsonSource;
 import org.maplibre.geojson.Feature;
+import org.maplibre.geojson.Point;
 
 
 import java.util.ArrayList;
@@ -59,6 +69,11 @@ import java.util.concurrent.Executors;
  *
  * <p>Opened with {@link #pick}, it places one point instead (the rendezvous place of an event, CARTE.md §4.2): a tap
  * puts it there, « choose this place » gives it back.
+ *
+ * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 7; owner, 2026-12-01: « comme la carte du web »): T9's map. Each point is a
+ * pin of the ambiance ({@link MapPin}); a tap on it shows its name in a label of strong glass above the pin, which
+ * follows the map; the zoom and the attributions are on the strong glass; the state is in the state banner; the title
+ * in a pill. The map lies under the system bars, the controls are kept away from them.
  */
 public class activityMap extends activityBase {
 
@@ -73,17 +88,31 @@ public class activityMap extends activityBase {
     public static final String RESULT_LONGITUDE = "pickedLongitude";
 
     private static final String SOURCE = "t8-points";
-    private static final String CIRCLES = "t8-points-circles";
-    private static final String LABELS = "t8-points-labels";
-    /** The font of HiF's style ({@code resources/map/style.json}). */
-    private static final String[] FONT = {"Noto Sans Regular"};
+    private static final String PINS = "t8-points-pins";
+    private static final String PIN = "t8-pin";
+    /** The room between a label and the top of its pin, as T9's 6 px. */
+    private static final int LABEL_GAP_DP = 6;
+    /** A label takes at most this share of the map's width. */
+    private static final float LABEL_WIDTH = 0.7f;
+    /** A zoom button that can do nothing more, as T9's {@code opacity: .35}. */
+    private static final float ZOOM_DISABLED_ALPHA = 0.35f;
 
     private static final Gson GSON = new Gson();
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private MapView mapView;
-    private TextView status;
+    @Nullable
+    private MapLibreMap map;
+    private View overlay;
+    private StateBanner status;
     private TextView attribution;
+    private TextView label;
+    private LinearLayout zoom;
+    private Button zoomIn;
+    private Button zoomOut;
+    /** The point whose label is shown, or {@code null}. */
+    @Nullable
+    private LatLng labelled;
     private List<MapPoint> points = new ArrayList<>();
     private GeoJsonSource source;
     private boolean picking;
@@ -136,40 +165,97 @@ public class activityMap extends activityBase {
         final String title = getIntent().getStringExtra(EXTRA_TITLE);
         setTitle(title == null ? getString(R.string.map_title) : title);
 
-        final FrameLayout root = new FrameLayout(this);
-        mapView = new MapView(this);
-        root.addView(mapView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
-        status = SurveyViews.text(this, getString(R.string.map_loading));
-        status.setBackgroundColor(0xCCFFFFFF);
-        status.setTextColor(Color.BLACK);
-        final int padding = SurveyViews.dp(this, 12);
-        status.setPadding(padding, padding, padding, padding);
-        root.addView(status, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
-        attribution = SurveyViews.text(this, "");
-        attribution.setTextSize(11);
-        attribution.setTextColor(Color.BLACK);
-        attribution.setBackgroundColor(0xB3FFFFFF);
-        attribution.setPadding(padding / 2, padding / 4, padding / 2, padding / 4);
-        root.addView(attribution, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END));
+        setContentView(R.layout.activity_map);
+        final View root = findViewById(R.id.map_root);
+        overlay = findViewById(R.id.map_overlay);
+        SystemBars.padContent(root, overlay);
+        final Look look = Look.of(this);
+        final TextView titleView = findViewById(R.id.map_title);
+        titleView.setText(getTitle());
+        titleView.setBackground(look.micro(true));
+        mapView = findViewById(R.id.map_view);
+        status = findViewById(R.id.map_status);
+        status.show(StateBanner.Kind.LOADING, getString(R.string.map_loading));
+        attribution = findViewById(R.id.map_attribution);
+        attribution.setBackground(look.control());
+        label = findViewById(R.id.map_label);
+        label.setBackground(look.control());
+        label.setOnClickListener(v -> hideLabel());
+
+        zoom = findViewById(R.id.map_zoom);
+        zoom.setBackground(look.control());
+        zoomIn = zoomButton(look, "+", R.string.map_zoom_in);
+        final View line = new View(this);
+        line.setBackgroundColor(look.color(R.color.v2_hairline));
+        zoom.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                getResources().getDimensionPixelSize(R.dimen.v2_hairline)));
+        zoomOut = zoomButton(look, "\u2212", R.string.map_zoom_out);
+        zoomIn.setOnClickListener(v -> zoomBy(1));
+        zoomOut.setOnClickListener(v -> zoomBy(-1));
+        // shown with the map, not over a map that could not be drawn
+        zoom.setVisibility(View.GONE);
+
         if (picking) {
-            choose = SurveyViews.button(this, R.string.map_pick_choose);
+            choose = findViewById(R.id.map_choose);
+            ActionButton.dress(choose, WaveWindow.Kind.MAIN);
+            choose.setVisibility(View.VISIBLE);
             choose.setEnabled(!points.isEmpty());
             choose.setOnClickListener(v -> chosen());
-            final FrameLayout.LayoutParams bottom = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-            bottom.bottomMargin = SurveyViews.dp(this, 40);
-            root.addView(choose, bottom);
         }
-        setContentView(root);
 
         mapView.onCreate(savedInstanceState);
         mapView.getMapAsync(this::ready);
     }
 
+    @Override
+    protected boolean drawsBehindSystemBars() {
+        // the map goes under the bars, its controls are kept away from them (SystemBars.padContent)
+        return true;
+    }
+
+    /** A button of the zoom: its sign, read by its description; the ambiance under the finger. */
+    @NonNull
+    private Button zoomButton(@NonNull Look look, @NonNull String sign, @StringRes int description) {
+        // no style: the theme's button style would tint the glass with the primary colour and add its own sizes
+        final Button button = new AppCompatButton(this, null, 0);
+        button.setText(sign);
+        button.setContentDescription(getString(description));
+        TextViewCompat.setTextAppearance(button, R.style.TextAppearance_T8_V2_Title);
+        button.setTextColor(look.color(R.color.v2_text));
+        button.setGravity(Gravity.CENTER);
+        button.setPadding(0, 0, 0, 0);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setMinHeight(0);
+        button.setMinimumHeight(0);
+        button.setStateListAnimator(null);
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(Ambiance.withAlpha(look.ambiance().accent(),
+                0x40)), null, new ColorDrawable(Color.WHITE)));
+        final int side = getResources().getDimensionPixelSize(R.dimen.v2_touch);
+        zoom.addView(button, new LinearLayout.LayoutParams(side, side));
+        return button;
+    }
+
+    private void zoomBy(int steps) {
+        if (map == null) return;
+        map.animateCamera(steps > 0 ? CameraUpdateFactory.zoomIn() : CameraUpdateFactory.zoomOut());
+    }
+
+    /** Each zoom button fades when it can do nothing more, as on the web. */
+    private void updateZoom() {
+        if (map == null) return;
+        final double now = map.getCameraPosition().zoom;
+        setZoomEnabled(zoomIn, MapOverlayRules.canZoomIn(now, map.getMaxZoomLevel()));
+        setZoomEnabled(zoomOut, MapOverlayRules.canZoomOut(now, map.getMinZoomLevel()));
+    }
+
+    private static void setZoomEnabled(@NonNull Button button, boolean enabled) {
+        button.setEnabled(enabled);
+        button.setAlpha(enabled ? 1f : ZOOM_DISABLED_ALPHA);
+    }
+
     private void ready(@NonNull MapLibreMap map) {
+        this.map = map;
         final String idUser = fonctionUserPreferences.getIdUserCurrent();
         final Context app = getApplicationContext();
         worker.execute(() -> {
@@ -178,7 +264,7 @@ public class activityMap extends activityBase {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (!zone.successful() && InstanceContents.REASON_DISABLED.equals(zone.reason())) {
-                    status.setText(R.string.map_disabled);
+                    status.show(StateBanner.Kind.EMPTY, getString(R.string.map_disabled));
                     return;
                 }
                 show(map, zone.successful() ? zone.value() : null, style);
@@ -188,28 +274,56 @@ public class activityMap extends activityBase {
 
     private void show(@NonNull MapLibreMap map, @Nullable modelMapZone zone, @Nullable String style) {
         this.zone = zone;
-        if (zone != null) attribution.setText(zone.getAttribution());
+        final String credit = zone == null || zone.getAttribution() == null ? "" : zone.getAttribution();
+        attribution.setText(credit);
+        attribution.setVisibility(credit.isEmpty() ? View.GONE : View.VISIBLE);
         if (style == null) {
-            status.setText(R.string.map_unavailable);
+            status.show(StateBanner.Kind.ERROR, getString(R.string.map_unavailable));
             return;
         }
         if (zone != null && !zone.isTiles()) {
-            status.setText(R.string.map_no_tiles);
+            status.show(StateBanner.Kind.EMPTY, getString(R.string.map_no_tiles));
         } else if (picking) {
-            status.setText(R.string.map_pick_help);
+            status.show(StateBanner.Kind.EMPTY, getString(R.string.map_pick_help));
         } else {
-            status.setVisibility(View.GONE);
+            status.hide();
         }
+        // as on the web, the attributions HiF gives are the only ones; MapLibre's stay when HiF gave none
+        final UiSettings settings = map.getUiSettings();
+        settings.setLogoEnabled(false);
+        settings.setAttributionEnabled(credit.isEmpty());
         map.setStyle(new Style.Builder().fromJson(style), loaded -> {
             addPoints(loaded);
             place(map, zone);
             map.addOnMapClickListener(point -> picking ? picked(point) : tapped(map, point));
+            map.addOnCameraMoveListener(this::placeLabel);
+            map.addOnCameraIdleListener(this::updateZoom);
+            zoom.setVisibility(View.VISIBLE);
+            updateZoom();
+            keepClear(settings);
+        });
+    }
+
+    /** MapLibre's compass under the zoom, its attribution button (when shown) away from the system bars. */
+    private void keepClear(@NonNull UiSettings settings) {
+        zoom.post(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            final int space = getResources().getDimensionPixelSize(R.dimen.v2_space_s);
+            final int[] zoomAt = new int[2];
+            final int[] mapAt = new int[2];
+            zoom.getLocationInWindow(zoomAt);
+            mapView.getLocationInWindow(mapAt);
+            final int top = zoomAt[1] - mapAt[1] + zoom.getHeight() + space;
+            final int end = mapView.getWidth() - (zoomAt[0] - mapAt[0] + zoom.getWidth());
+            settings.setCompassMargins(0, top, end, 0);
+            settings.setAttributionMargins(overlay.getPaddingLeft() + space, 0, 0, overlay.getPaddingBottom() + space);
         });
     }
 
     /** The pick mode: the tap places the point (one at a time). */
     private boolean picked(@NonNull LatLng where) {
         if (!MapRules.onEarth(where.getLatitude(), where.getLongitude())) return false;
+        hideLabel();
         if (zone != null && !MapRules.inside(zone, where.getLatitude(), where.getLongitude())) {
             fonctionSnackBarService.make(this, getString(R.string.event_refused_zone), Snackbar.LENGTH_LONG).show();
             return true;
@@ -229,20 +343,15 @@ public class activityMap extends activityBase {
     }
 
     private void addPoints(@NonNull Style style) {
+        style.addImage(PIN, MapPin.bitmap(this, Look.of(this).ambiance().accent()));
         source = new GeoJsonSource(SOURCE, MapRules.featureCollection(points));
         style.addSource(source);
-        final int accent = ContextCompat.getColor(this, R.color.color_Blue_Light);
-        style.addLayer(new CircleLayer(CIRCLES, SOURCE).withProperties(
-                PropertyFactory.circleRadius(8f),
-                PropertyFactory.circleColor(accent),
-                PropertyFactory.circleStrokeWidth(2f),
-                PropertyFactory.circleStrokeColor(Color.WHITE)));
-        style.addLayer(new SymbolLayer(LABELS, SOURCE).withProperties(
-                PropertyFactory.textField(Expression.get("title")),
-                PropertyFactory.textFont(FONT),
-                PropertyFactory.textSize(12f),
-                PropertyFactory.textAnchor("top"),
-                PropertyFactory.textOffset(new Float[]{0f, 1.2f})));
+        // the tip of the pin on the point; every pin shown, even when they overlap
+        style.addLayer(new SymbolLayer(PINS, SOURCE).withProperties(
+                PropertyFactory.iconImage(PIN),
+                PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+                PropertyFactory.iconAllowOverlap(true),
+                PropertyFactory.iconIgnorePlacement(true)));
     }
 
     /** The centre and radius given, or the points, or the user's city, or the zone. */
@@ -260,7 +369,7 @@ public class activityMap extends activityBase {
         }
         if (placed.size() >= 2) {
             map.moveCamera(CameraUpdateFactory.newLatLngBounds(new LatLngBounds.Builder().includes(placed).build(),
-                    SurveyViews.dp(this, 48)));
+                    getResources().getDimensionPixelSize(R.dimen.v2_touch)));
         } else if (placed.size() == 1) {
             map.moveCamera(CameraUpdateFactory.newLatLngZoom(placed.get(0), 13));
         } else if (zone != null && zone.isLocated()) {
@@ -273,13 +382,45 @@ public class activityMap extends activityBase {
 
     private boolean tapped(@NonNull MapLibreMap map, @NonNull LatLng where) {
         final PointF screen = map.getProjection().toScreenLocation(where);
-        final List<Feature> found = map.queryRenderedFeatures(screen, CIRCLES);
-        if (found.isEmpty()) return false;
+        final List<Feature> found = map.queryRenderedFeatures(screen, PINS);
+        if (found.isEmpty()) {
+            hideLabel();
+            return false;
+        }
         final Feature feature = found.get(0);
         final String title = feature.hasProperty("title") ? feature.getStringProperty("title") : "";
         final String detail = feature.hasProperty("detail") ? feature.getStringProperty("detail") : "";
-        fonctionSnackBarService.make(this, detail.isEmpty() ? title : title + " · " + detail, Snackbar.LENGTH_LONG).show();
+        // the label stands over the point itself, not over the finger
+        final LatLng point = feature.geometry() instanceof Point at ? new LatLng(at.latitude(), at.longitude()) : where;
+        showLabel(point, detail.isEmpty() ? title : title + "\n" + detail);
         return true;
+    }
+
+    /** The name of a point in its label of strong glass, above its pin. */
+    private void showLabel(@NonNull LatLng point, @NonNull String text) {
+        labelled = point;
+        label.setText(text);
+        label.setMaxWidth(Math.round(mapView.getWidth() * LABEL_WIDTH));
+        label.setVisibility(View.VISIBLE);
+        // placed once it knows its size
+        label.post(this::placeLabel);
+    }
+
+    /** Keeps the label above its pin while the map moves. */
+    private void placeLabel() {
+        if (labelled == null || map == null || label.getVisibility() != View.VISIBLE) return;
+        final PointF at = map.getProjection().toScreenLocation(labelled);
+        final float density = getResources().getDisplayMetrics().density;
+        final MapOverlayRules.Place place = MapOverlayRules.label(at.x, at.y, MapPin.heightDp() * density,
+                LABEL_GAP_DP * density, label.getWidth(), label.getHeight(), mapView.getWidth(),
+                getResources().getDimensionPixelSize(R.dimen.v2_space_s), overlay.getPaddingTop());
+        label.setX(place.left());
+        label.setY(place.top());
+    }
+
+    private void hideLabel() {
+        labelled = null;
+        label.setVisibility(View.GONE);
     }
 
     // ------------------------------------------------------------------ the map view's life

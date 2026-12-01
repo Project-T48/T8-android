@@ -229,6 +229,17 @@ public final class Look {
                 px(R.dimen.v2_radius_pill));
     }
 
+    /**
+     * A control laid on the map (part 7, the zoom, the attributions and the label of a point of T9's map, map.css): the
+     * strong glass, read over the tiles, grained, its neutral hairline, the micro radius.
+     */
+    @NonNull
+    public GlassDrawable control() {
+        return new GlassDrawable(color(R.color.v2_glass_strong), 0, grain(), color(R.color.v2_hairline),
+                px(R.dimen.v2_hairline), px(R.dimen.v2_radius_micro)).highlight(color(R.color.v2_highlight),
+                px(R.dimen.v2_hairline));
+    }
+
     /** A micro-card: a title pill, a label, an identifier. Dense, without grain (too small to show it). */
     @NonNull
     public GlassDrawable micro(boolean pill) {

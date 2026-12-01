@@ -1079,6 +1079,9 @@
     <string name="map_unavailable">La carte de ce serveur est indisponible pour l\'instant.</string>
     <string name="map_disabled">La carte est désactivée sur ce serveur.</string>
     <string name="map_no_tiles">Ce serveur n\'a pas encore de fond de carte : seuls les points sont montrés.</string>
+    <!-- the zoom of the map, read by screen readers (part 7, as T9's map) -->
+    <string name="map_zoom_in">Rapprocher</string>
+    <string name="map_zoom_out">Éloigner</string>
     <string name="item_menu_mesh">Groupe sans serveur</string>
     <string name="mesh_create_ephemeral">Créer un groupe éphémère</string>
     <string name="mesh_server">Serveur du groupe : %1$s (un seul groupe éphémère pour tout le compte ; il vit sur un seul serveur, choisi dans « Serveurs »)</string>

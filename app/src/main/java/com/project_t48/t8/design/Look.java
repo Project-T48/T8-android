@@ -196,6 +196,29 @@ public final class Look {
     }
 
     /**
+     * The head of the bubble without its ring (part 5, BULLE-V2 C6): its ring is then the dashed one of its state
+     * ({@link #dashedRing}), connecting or cut.
+     */
+    @NonNull
+    public GlassDrawable headBare() {
+        return new GlassDrawable(color(R.color.v2_glass_strong), 0, grain(), 0, 0f, px(R.dimen.v2_radius_pill));
+    }
+
+    /**
+     * A dashed ring of {@code color} (part 5, BULLE-V2 C6, G6), laid over the head of the bubble: the ambiance while the
+     * connection comes (it turns), the error colour when the stream is cut. The dashes say it without the colour alone.
+     */
+    @NonNull
+    public android.graphics.drawable.GradientDrawable dashedRing(@androidx.annotation.ColorInt int color) {
+        final android.graphics.drawable.GradientDrawable ring = new android.graphics.drawable.GradientDrawable();
+        ring.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        ring.setColor(android.graphics.Color.TRANSPARENT);
+        final float dash = px(R.dimen.v2_space_s);
+        ring.setStroke((int) Math.ceil(px(R.dimen.v2_edge)), color, dash, dash / 2f);
+        return ring;
+    }
+
+    /**
      * The target that closes the bubble (part 5): a round micro-card bordered by the error colour, as a destructive
      * action, since dropping the bubble there leaves every group.
      */

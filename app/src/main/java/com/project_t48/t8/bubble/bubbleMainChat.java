@@ -39,6 +39,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
+import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.adapter.adapterViewPagerGroupMessage;
 import com.project_t48.t8.chat.ChatController;
@@ -50,7 +51,7 @@ import com.project_t48.t8.instances.InstanceIdentityView;
 import com.project_t48.t8.instances.InstanceProfiles;
 import com.project_t48.t8.instances.InstanceStreams;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
-import com.project_t48.t8.fonction.fonctionModificationInterface;
+import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionProtectedUser;
 import com.project_t48.t8.session.ChatSession;
 import com.project_t48.t8.service.serviceGroup;
@@ -58,7 +59,6 @@ import com.project_t48.t8.service.serviceGroup;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.function.IntUnaryOperator;
 import com.projectt48.T7.chat.TempleKey;
 
 public class bubbleMainChat {
@@ -93,6 +93,13 @@ public class bubbleMainChat {
     private final ImageView minimalView;
 
     private final RecyclerView recyclerview;
+    /** The main server's session: whether its stream is open, for the head (BULLE-V2 C6). */
+    @NonNull
+    private final ChatSession session;
+    /** While the bubble is blocked, the stream is read again this often: T7 may retry it, or give up. */
+    private static final long HEAD_POLL_MS = 2_000L;
+    private final Handler headPoll = new Handler(Looper.getMainLooper());
+    private final Runnable headRead = this::followHeadState;
     /** The messages not read in every group, on the closed head (part 5, BULLE-V2 C7). */
     private final TextView unreadView;
     private final WindowManager mWindowManager;
@@ -174,6 +181,7 @@ public class bubbleMainChat {
                           com.project_t48.t8.adapter.adapterViewPagerGroupMessage.clickListenerServiceMessageGroup serviceMessageGroup) {
         this.mWindowManager = manager;
         this.context = context;
+        this.session = session;
         bubbleRoot = inflater.inflate(R.layout.custom_widget, null);
         this.removeChat = removeChat;
         this.inflater = inflater;
@@ -262,6 +270,8 @@ public class bubbleMainChat {
             remove();
             throw e;
         }
+        // the head says the connection from the start: the bubble is blocked until its groups are joined
+        followHeadState();
         // a screen opened from the bubble folds it first, or it opens underneath (G9)
         BubbleLaunch.attach(folding);
     }
@@ -275,6 +285,31 @@ public class bubbleMainChat {
     public void setBlocked(boolean blocked) {
         clearAndBlock = blocked;
         if (blocked) reduceLayout();
+        // the head says it (BULLE-V2 C6, G6): called from the thread of the events too
+        fonctionCallHandlerSecure.runOnUiThread(this::followHeadState);
+    }
+
+    /**
+     * The ring of the head follows the connection ({@link HeadState}): joined, connecting or cut. While the bubble is
+     * blocked, the stream is read again every {@link #HEAD_POLL_MS}, as the state pill of part 3 does. On the main thread.
+     */
+    private void followHeadState() {
+        headPoll.removeCallbacks(headRead);
+        if (!added) return;
+        final boolean blocked = clearAndBlock;
+        head.state(blocked ? HeadState.of(true, streamState()) : HeadState.CONNECTED);
+        showUnreadTotal();
+        if (blocked) headPoll.postDelayed(headRead, HEAD_POLL_MS);
+    }
+
+    /** The state of the stream, read as the state pill of part 3 reads it, without its side effects. */
+    @NonNull
+    private com.project_t48.t8.shell.ServiceUiState streamState() {
+        return com.project_t48.t8.shell.ServiceUiState.of(new com.project_t48.t8.shell.ServiceUiState.Facts(
+                session.isStreamOpen(), com.project_t48.t8.webSocket.webSocketHiF.keysRefused(),
+                com.project_t48.t8.webSocket.webSocketHiF.isRetrying(), com.project_t48.t8.shell.ServiceEnds.last(),
+                fonctionProtectedUser.isMyServiceRunning(com.project_t48.t8.service.serviceStartWebSocket.class,
+                        T8Context.getAppContext())));
     }
 
     /**
@@ -295,7 +330,11 @@ public class bubbleMainChat {
         final boolean shown = !expanded && total > 0;
         unreadView.setText(UnreadCounts.label(total));
         unreadView.setVisibility(shown ? View.VISIBLE : View.GONE);
-        minimalView.setContentDescription(shown
+        // what a screen reader says of the head: the connection first, then what waits
+        final HeadState state = head.state();
+        if (state == HeadState.CUT) minimalView.setContentDescription(context.getString(R.string.bubble_head_cut));
+        else if (state == HeadState.CONNECTING) minimalView.setContentDescription(context.getString(R.string.bubble_head_connecting));
+        else minimalView.setContentDescription(shown
                 ? context.getResources().getQuantityString(R.plurals.bubble_head_unread, total, total)
                 : context.getString(R.string.bubble_head));
     }
@@ -531,6 +570,7 @@ public class bubbleMainChat {
     public void remove() {
         BubbleLaunch.detach(folding);
         cancelMoveAnimation();
+        headPoll.removeCallbacks(headRead);
         if (head != null) head.release();
         // every pane closes with the bubble: the main server's chat, and each favourite's with its stream followed
         for (Pane pane : new ArrayList<>(panes.values())) {
@@ -861,7 +901,7 @@ public class bubbleMainChat {
                                 v.performClick();
                                 if (clearAndBlock) {
                                     reduceLayout();
-                                    shake();
+                                    tellBlocked();
                                 } else {
                                     if (!expanded) ExpanseView();
                                     else reduceLayout();
@@ -899,30 +939,23 @@ public class bubbleMainChat {
     }
 
     /**
-     * Secoue la bulle : elle est bloquée, le toucher ne l'ouvre pas.
+     * A tap on a blocked head (BULLE-V2 C6): cut, it says « Flux coupé » (the bubble trembled without a word before);
+     * while the connection comes, the tap does nothing, so taps repeated in a hurry are not answered one by one.
      */
-    private void shake() {
-        if (!added) return;
-        final int position = bubbleRoot.getWidth() + fonctionModificationInterface.convertDpToPx(context, 8);
-        final int startX = ((WindowManager.LayoutParams) bubbleRoot.getLayoutParams()).x;
-        final long step = 50;
-        // treize pas sur une seconde, un côté puis l'autre, puis retour à la position de départ
-        animateX(tick -> startX + (int) bounceValue(step, tick % 2 == 0 ? position : -position), startX, 1000, 13);
+    private void tellBlocked() {
+        followHeadState();
+        if (head.state() == HeadState.CUT) {
+            Log.i(TAG, "toucher sur la tête : flux coupé");
+            fonctionSnackBarService.make(T8Context.getAppContext(), context.getString(R.string.bubble_stream_cut),
+                    Snackbar.LENGTH_SHORT).show();
+        } else {
+            Log.i(TAG, "toucher sur la tête pendant la connexion : sans effet");
+        }
     }
 
-    /**
-     * Reset position.
-     *
-     * @param x_cord_now the x cord now
-     */
+    /** The closed bubble goes back to the nearest edge of the usable area (C4), with the spring (C6). */
     private void resetPosition(int x_cord_now) {
-        if (!bounds.rightSide(x_cord_now)) {
-            moveToLeft(x_cord_now);
-        } else {
-            moveToRight(x_cord_now);
-
-        }
-
+        springTo(bounds.rightSide(x_cord_now) ? bounds.rightX(bubbleRoot.getWidth()) : bounds.leftX());
     }
 
     /** Remembers where the finger left the closed bubble: its edge and its share of the usable height (C5). */
@@ -934,50 +967,22 @@ public class bubbleMainChat {
     }
 
     /**
-     * Move to left.
-     *
-     * @param x_cord_now the x cord now
+     * Moves the closed bubble to {@code xEnd} with the spring ({@link SpringCurve}, BULLE-V2 C6), one animation at a
+     * time: it replaces the rebound computed by hand. Each step updates the window at the pace of the display, only
+     * while it exists (the service may stop during the move); a new move, or the removal of the bubble, cancels it.
+     * Cut with the animations of the device, the animator jumps to its end: the bubble is at its edge at once.
      */
-    private void moveToLeft(final int x_cord_now) {
-        // the same rebound as before, against the left edge of the usable area (0 when no bar is on the left)
-        final int edge = bounds.leftX();
-        final int x = bounds.right() - x_cord_now;
-        animateX(step -> edge - (int) bounceValue(step, x), edge, 500, 100);
-    }
-
-    /**
-     * Move to right.
-     *
-     * @param x_cord_now the x cord now
-     */
-    private void moveToRight(final int x_cord_now) {
-        // the same rebound as before, against the right edge of the usable area (the screen's when no bar is there)
-        final int edge = bounds.right();
-        final int x = x_cord_now - bounds.leftX();
-        animateX(step -> edge + (int) bounceValue(step, x) - bubbleRoot.getWidth(),
-                bounds.rightX(bubbleRoot.getWidth()), 500, 100);
-    }
-
-    /**
-     * Anime l'abscisse de la bulle, une animation à la fois.
-     *
-     * <p>Chaque pas met la fenêtre à jour au rythme de l'affichage (et non cent fois en une demi-seconde)
-     * et seulement si elle existe encore : le service peut s'arrêter pendant un rebond. Une nouvelle
-     * animation, ou le retrait de la bulle, annule la précédente.
-     *
-     * @param xAtStep l'abscisse pour un pas de 0 à {@code steps}
-     * @param xEnd    l'abscisse posée à la fin, sauf si l'animation a été annulée
-     */
-    private void animateX(@NonNull IntUnaryOperator xAtStep, int xEnd, long durationMs, int steps) {
+    private void springTo(int xEnd) {
         cancelMoveAnimation();
         if (!added) return;
 
         final WindowManager.LayoutParams mParams = (WindowManager.LayoutParams) bubbleRoot.getLayoutParams();
-        final ValueAnimator animator = ValueAnimator.ofInt(0, steps);
-        animator.setDuration(durationMs);
+        final int xStart = mParams.x;
+        final ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        animator.setDuration(SpringCurve.DURATION_MS);
         animator.setInterpolator(new LinearInterpolator());
         animator.addUpdateListener(a -> {
-            mParams.x = xAtStep.applyAsInt((Integer) a.getAnimatedValue());
+            mParams.x = xStart + Math.round((xEnd - xStart) * SpringCurve.at((Float) a.getAnimatedValue()));
             updateBubble(mParams);
         });
         animator.addListener(new AnimatorListenerAdapter() {
@@ -998,9 +1003,5 @@ public class bubbleMainChat {
         });
         moveAnimator = animator;
         animator.start();
-    }
-
-    private double bounceValue(long step, long scale) {
-        return scale * Math.exp(-0.055 * step) * Math.cos(0.08 * step);
     }
 }

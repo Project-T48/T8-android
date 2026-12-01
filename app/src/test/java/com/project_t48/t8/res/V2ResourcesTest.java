@@ -473,6 +473,28 @@ public class V2ResourcesTest {
     }
 
     /**
+     * The motion of part 5 (BULLE-V2 C6, G6): the head says the connection by its ring instead of the notices, a tap on
+     * a cut head says « Flux coupé » instead of a silent tremble, the spring replaces the rebound computed by hand, and a
+     * group opens with a short fade instead of the circle.
+     */
+    @Test
+    public void laTeteDitLaConnexionEtLaBulleBougeEnRessort() throws Exception {
+        final String bubble = javaText("bubble/bubbleMainChat.java");
+        for (String gone : List.of("shake()", "bounceValue", "animateX(", "IntUnaryOperator")) {
+            assertFalse(gone, bubble.contains(gone));
+        }
+        assertTrue(bubble.contains("head.state(blocked ? HeadState.of(true, streamState()) : HeadState.CONNECTED);"));
+        assertTrue(bubble.contains("SpringCurve.at("));
+        assertTrue(bubble.contains("R.string.bubble_stream_cut"));
+        final String head = javaText("bubble/BubbleHead.java");
+        assertTrue(head.contains("look.dashedRing(look.color(R.color.v2_error_edge))"));
+        assertTrue(head.contains("Motion.animationsEnabled()"));
+        final String chat = javaText("chat/ChatController.java");
+        assertFalse(chat.contains("playCircleAnimation"));
+        assertTrue(chat.contains("R.integer.motion_short"));
+    }
+
+    /**
      * The departures of part 5 (BULLE-V2 C7, owner Q2: « les départs deviennent des lignes du fil »): a line of the
      * feed of the group, drawn as a centred micro-card, never counted as a message.
      */

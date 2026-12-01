@@ -115,6 +115,10 @@
         <item quantity="other">%1$s, %2$d messages non lus</item>
     </plurals>
     <string name="group_pill_typing">%1$s, quelqu’un écrit</string>
+    <!-- the head of the bubble says the connection (UI v2 part 5, BULLE-V2 C6, G6) -->
+    <string name="bubble_head_connecting">Bulle de discussion, connexion en cours</string>
+    <string name="bubble_head_cut">Bulle de discussion, flux coupé</string>
+    <string name="bubble_stream_cut">Flux coupé : la discussion revient quand le flux reprend</string>
     <string name="camera_photo_title">La photo</string>
     <string name="camera_video_title">La vidéo</string>
     <string name="camera_send_now">Envoyer maintenant</string>

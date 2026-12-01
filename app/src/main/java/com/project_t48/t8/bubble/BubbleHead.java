@@ -1,7 +1,9 @@
 package com.project_t48.t8.bubble;
 
+import android.animation.ValueAnimator;
 import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.RotateDrawable;
 import android.util.Log;
 import android.widget.ImageView;
 
@@ -18,6 +20,10 @@ import com.project_t48.t8.instances.InstanceProfiles;
  * ambiance, holding the logo of the instance shown last in the opened bubble (the main server or a favourite), the
  * logo of T8 for an instance without one. When someone writes or begins to type, their avatar passes on the head for a
  * moment ({@link #FLASH_MS}), then the logo comes back.
+ *
+ * <p>Its ring says the connection ({@link HeadState}, BULLE-V2 C6 and G6): the ambiance, still, once the groups are
+ * joined; the ambiance dashed and turning while they join; the error colour dashed when the stream is cut. The turn is a
+ * {@link ValueAnimator}: cut with the animations of the device, the ring stays still.
  */
 final class BubbleHead {
 
@@ -32,6 +38,13 @@ final class BubbleHead {
     private String address = "";
     private boolean main = true;
     private final Runnable backToLogo = this::showLogo;
+    @NonNull
+    private HeadState state = HeadState.CONNECTED;
+    /** The turn of the dashed ring while the connection comes; {@code null} otherwise. */
+    @Nullable
+    private ValueAnimator turn;
+    /** How long the dashed ring takes to turn once. */
+    private static final long TURN_MS = 1600;
 
     BubbleHead(@NonNull ImageView head) {
         this.head = head;
@@ -59,9 +72,57 @@ final class BubbleHead {
         head.postDelayed(backToLogo, FLASH_MS);
     }
 
-    /** Stops the return to the logo: the bubble leaves the screen. */
+    /** The ring of {@code next}: still, turning or cut. */
+    void state(@NonNull HeadState next) {
+        if (next == state && (next == HeadState.CONNECTED || head.getForeground() != null)) return;
+        Log.i(TAG, "tête de la bulle : " + state.name() + " → " + next.name());
+        state = next;
+        stopTurn();
+        final Look look = Look.of(head.getContext());
+        switch (next) {
+            case CONNECTED -> {
+                head.setBackground(look.head());
+                head.setForeground(null);
+            }
+            case CONNECTING -> {
+                head.setBackground(look.headBare());
+                final RotateDrawable ring = new RotateDrawable();
+                ring.setDrawable(look.dashedRing(look.ambiance().accent()));
+                ring.setFromDegrees(0f);
+                ring.setToDegrees(360f);
+                head.setForeground(ring);
+                if (com.project_t48.t8.fonction.Motion.animationsEnabled()) {
+                    final ValueAnimator animator = ValueAnimator.ofInt(0, 10_000);
+                    animator.setDuration(TURN_MS);
+                    animator.setRepeatCount(ValueAnimator.INFINITE);
+                    animator.setInterpolator(new android.view.animation.LinearInterpolator());
+                    animator.addUpdateListener(a -> ring.setLevel((Integer) a.getAnimatedValue()));
+                    turn = animator;
+                    animator.start();
+                }
+            }
+            case CUT -> {
+                head.setBackground(look.headBare());
+                head.setForeground(look.dashedRing(look.color(R.color.v2_error_edge)));
+            }
+        }
+    }
+
+    @NonNull
+    HeadState state() {
+        return state;
+    }
+
+    private void stopTurn() {
+        final ValueAnimator animator = turn;
+        turn = null;
+        if (animator != null) animator.cancel();
+    }
+
+    /** Stops the return to the logo and the turn of the ring: the bubble leaves the screen. */
     void release() {
         head.removeCallbacks(backToLogo);
+        stopTurn();
     }
 
     private void showLogo() {

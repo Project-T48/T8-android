@@ -439,9 +439,13 @@ public class ChatController {
             final Context ctx = context;
             if (released || ctx == null) return;
 
-            new fonctionModificationInterface(ctx, null).playCircleAnimation(parent, parent.getBackground(), null, false, true, () -> {
-
-            });
+            // a short transition instead of the circle drawn at each group opened (BULLE-V2 C6): the messages of the
+            // group fade in; an animator, cut with the animations of the device
+            parent.setVisibility(View.VISIBLE);
+            messagesContainer.animate().cancel();
+            messagesContainer.setAlpha(0f);
+            messagesContainer.animate().alpha(1f)
+                    .setDuration(ctx.getResources().getInteger(R.integer.motion_short)).start();
             currentModelGroup = group;
             // the pill of the group shown in the opened bubble (UI v2 part 5)
             final java.util.function.Consumer<modelGroup> shown = onGroupShown;

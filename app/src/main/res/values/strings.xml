@@ -413,20 +413,17 @@
 
 
     <string name="vote_disabled_autor">Vous ne pouvez pas voter vos propres messages</string>
-    <string name="report_disabled_autor">Vous ne pouvez pas signaler vos propres messages</string>
+    <string name="report_disabled_autor">Vous ne pouvez pas signaler vos propres messages.</string>
     <string name="report_message_enable">Signaler ce message</string>
-    <string name="report_disabled_friend_true_request">signalement déjà enregistré, vous ne
-        pouvez plus signalé ce message</string>
+    <string name="report_disabled_friend_true_request">Signalement déjà enregistré : vous ne pouvez plus signaler ce message.</string>
 
-    <string name="report_user_enable">Signaler cet utilisateur</string>
-    <string name="report_user_disabled_autor">Vous ne pouvez pas vous signalé vous même </string>
-    <string name="report_user_disabled_true_request">signalement déjà enregistré, vous ne
-        pouvez plus signalé pour 24 heures cet utilisateur</string>
+    <string name="report_user_enable">Signaler ce compte</string>
+    <string name="report_user_disabled_autor">Vous ne pouvez pas vous signaler vous-même.</string>
+    <string name="report_user_disabled_true_request">Signalement déjà enregistré : vous ne pouvez plus signaler ce compte pendant 24 heures.</string>
 
-    <string name="report_group_enable">Signaler ce group</string>
-    <string name="report_group_disabled_autor">Vous ne pouvez pas  signaler votre propre group</string>
-    <string name="report_group_disabled_friend_request">signalement déjà enregistré, vous ne
-        pouvez plus signalé ce group</string>
+    <string name="report_group_enable">Signaler ce groupe</string>
+    <string name="report_group_disabled_autor">Vous ne pouvez pas signaler votre propre groupe.</string>
+    <string name="report_group_disabled_friend_request">Signalement déjà enregistré : vous ne pouvez plus signaler ce groupe.</string>
 
     <string name="list_user_group">Liste des utilisateur connecté a ce group ( si ce group
         est Private , liste complete des utilisteur avec leurs status acess )</string>
@@ -583,29 +580,21 @@
     <string name="user_status_other">pas membre du groupe</string>
     <!-- Le dialogue de signalement. Chaque phrase de confirmation ou de refus nomme le contenu signalé
          (%1$s…), puis son auteur ; le refus vaut quand l'auteur a un cercle supérieur au signaleur -->
-    <string name="report_dialog_warning">Attention tous signalement est publique (ici pas de delation anonyme) ,tous
-        signalement vous coute 10 points , de plus vous ne pouvez pas signalez un membre
-        possedant un cercle superieur au votre .</string>
-    <string name="report_dialog_validate">validez l\'ordre</string>
-    <string name="report_dialog_warning_cost">Attention, tout signalement est public (ici pas de délation anonyme). Ce signalement vous coûte %1$s points, pris dans vos points dépensables. Vous ne pouvez pas signaler un membre d\'un cercle supérieur au vôtre.</string>
+    <string name="report_dialog_warning">Attention : tout signalement est public (pas de délation anonyme ici) et se paie en points dépensables. Vous ne pouvez pas signaler un membre d’un cercle supérieur au vôtre.</string>
+    <string name="report_dialog_warning_cost">Attention : tout signalement est public (pas de délation anonyme ici). Ce signalement vous coûte %1$s points, pris dans vos points dépensables. Vous ne pouvez pas signaler un membre d’un cercle supérieur au vôtre.</string>
+    <string name="report_dialog_title_user">Signaler un compte</string>
+    <string name="report_dialog_title_group">Signaler un groupe</string>
+    <string name="report_dialog_title_message">Signaler un message</string>
+    <string name="report_dialog_send">Signaler</string>
     <string name="report_dialog_refused_points">Pas assez de points dépensables pour ce signalement.</string>
-    <string name="report_dialog_confirm_group">Vous vous aprétez a signaler le groupe %1$s possédant comme id %2$s
-        appartenant a l\'utilisateur %3$s possédant comme id %4$s</string>
-    <string name="report_dialog_refused_group">signalement impossible , ce group appartient a un utilisateur qui
-        possede un cercle qui vous est superieur .Le group\n%1$s possédant comme id %2$s
-        appartenant a l\'utilisateur %3$s possédant comme id %4$s</string>
-    <string name="report_dialog_confirm_message">Vous vous aprétez a signaler le message possédant comme id %1$s
-        appartenant a l\'utilisateur %2$s possédant comme id %3$s</string>
-    <string name="report_dialog_refused_message">signalement impossible , ce message appartient a un utilisateur
-        qui possede un cercle qui vous est superieur .Le message possédant comme id %1$s
-        appartenant a l\'utilisateur %2$s possédant comme id %3$s</string>
-    <string name="report_dialog_confirm_user">Vous vous aprétez a signaler l\'utilisateur %1$s possédant comme id %2$s</string>
-    <string name="report_dialog_refused_user">signalement impossible ,cet utilisateur possede un cercle qui vous est
-        superieur .L\'utilisateur %1$s possédant comme id %2$s</string>
-    <string name="report_dialog_already_content">signalement impossible ,le signalement de ce group / message a déja eu lieu .vous ne
-        pouvez signaler qu\'une seule fois un tel contenue</string>
-    <string name="report_dialog_already_user">signalement impossible ,le signalement de l\'utilisateur a déja eu lieu ces
-        derniere 24 heures par un membre de T8</string>
+    <string name="report_dialog_confirm_group">Vous allez signaler le groupe « %1$s » (identifiant %2$s), créé par %3$s (identifiant %4$s).</string>
+    <string name="report_dialog_refused_group">Signalement impossible : le groupe « %1$s » (identifiant %2$s) appartient à %3$s (identifiant %4$s), dont le cercle est supérieur au vôtre.</string>
+    <string name="report_dialog_confirm_message">Vous allez signaler le message d’identifiant %1$s, écrit par %2$s (identifiant %3$s).</string>
+    <string name="report_dialog_refused_message">Signalement impossible : le message d’identifiant %1$s a été écrit par %2$s (identifiant %3$s), dont le cercle est supérieur au vôtre.</string>
+    <string name="report_dialog_confirm_user">Vous allez signaler %1$s (identifiant %2$s).</string>
+    <string name="report_dialog_refused_user">Signalement impossible : %1$s (identifiant %2$s) a un cercle supérieur au vôtre.</string>
+    <string name="report_dialog_already_content">Signalement impossible : ce groupe ou ce message a déjà été signalé. Un contenu ne se signale qu’une fois.</string>
+    <string name="report_dialog_already_user">Signalement impossible : ce compte a déjà été signalé par un membre de T8 ces dernières 24 heures.</string>
     <!-- Le décompte avant la fermeture de T8 : %1$d secondes -->
     <string name="timer_remaining_start">%1$d\nsecondes restantes</string>
     <string name="timer_remaining">%1$ds\nrestantes</string>

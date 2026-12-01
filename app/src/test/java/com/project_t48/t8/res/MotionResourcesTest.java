@@ -136,7 +136,7 @@ public class MotionResourcesTest {
     public void lesDeplacementsEtLesFonduxOntUneCourbe() throws Exception {
         final List<String> found = new ArrayList<>();
         for (String name : new String[]{"enter_by_left", "enter_by_right", "appearance", "fromtop", "slide_down", "slide_up",
-                "slide_start", "slide_end", "glass_enter", "glass_exit"}) {
+                "slide_start", "slide_end"}) {
             if (!read(main().resolve("res/anim/" + name + ".xml")).contains("android:interpolator=\"@android:interpolator/fast_out_")) {
                 found.add(name);
             }
@@ -187,19 +187,20 @@ public class MotionResourcesTest {
         if (!found.isEmpty()) fail("AnimationUtils.loadAnimation hors de Motion : " + found);
     }
 
+    /**
+     * Every window is a wave window and opens with the fade of the v2 theme (themes_v2.xml): the glass zoom of the
+     * dialogs built by hand went with the last of them, the report window (UI v2 part 9).
+     */
     @Test
-    public void lesDialoguesOuvrentEnFonduEtLeZoomDuVerre() throws IOException {
+    public void lesFenetresOuvrentEnFonduDuThemeV2() throws IOException {
         final String styles = read(main().resolve("res/values/styles.xml"));
-        assertTrue(styles.contains("name=\"WindowAnimation.Glass\""));
-        assertTrue(styles.contains("@anim/glass_enter") && styles.contains("@anim/glass_exit"));
         assertFalse("l'ancien glissement n'est plus utilisé", styles.contains("WindowAnimation.Slide"));
+        assertFalse("le zoom de verre des boîtes à la main non plus", styles.contains("WindowAnimation.Glass"));
+        assertFalse(Files.exists(main().resolve("res/anim/glass_enter.xml")));
+        assertFalse(Files.exists(main().resolve("res/anim/glass_exit.xml")));
 
         final String dialogs = read(main().resolve("java/com/project_t48/t8/fonction/fonctionT8Dialog.java"));
-        assertFalse(dialogs.contains("WindowAnimation_Slide"));
-        assertTrue(dialogs.contains("WindowAnimation_Glass"));
-
-        final String enter = read(main().resolve("res/anim/glass_enter.xml"));
-        assertTrue("un fondu", enter.contains("<alpha"));
-        assertTrue("et un très léger zoom", enter.contains("android:fromXScale=\"0.96\""));
+        assertFalse(dialogs.contains("WindowAnimation_Slide") || dialogs.contains("WindowAnimation_Glass"));
+        assertTrue(read(main().resolve("res/values/themes_v2.xml")).contains("@style/WindowAnimation.V2.Fade"));
     }
 }

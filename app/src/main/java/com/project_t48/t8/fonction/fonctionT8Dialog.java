@@ -17,15 +17,12 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Color;
 import android.graphics.Matrix;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.CountDownTimer;
 import android.util.Log;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -73,7 +70,6 @@ import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
@@ -99,17 +95,9 @@ public class fonctionT8Dialog extends AppCompatActivity {
         return pane != null ? pane : T8Context.session();
     }
     /**
-     * The Builder.
-     */
-    private AlertDialog.Builder builder;
-    /**
      * The Alert dialog.
      */
     private AlertDialog alertDialog;
-    /**
-     * The Vi.
-     */
-    private LayoutInflater vi;
     /**
      * The Image logo popup.
      */
@@ -308,135 +296,124 @@ public class fonctionT8Dialog extends AppCompatActivity {
         window.show("fiche publique");
     }
 
+    /**
+     * Reports an account, a group or a message (UI v2 part 9; owner, 2026-12-01: « Fenêtre à vague, Signaler en
+     * rouge »): a wave window naming what is reported and its author, the warning and the cost in a micro-card,
+     * « Signaler » in the error colour and « Annuler ». A report that cannot be made (the author's circle is above the
+     * reporter's) shows its reason alone, with no button to send it. The server's refusals are said in the micro-card.
+     */
     public void actionReport(@NonNull modelPublicInfo info) {
-//on verifie que l'user ne tente pas de signaler le group / media / user ayant un cercle superieur a lui
-        // on on recupere le cercle de chague user puis on verifie le lawn level des users
+        // a member does not report the content of an author whose circle is above theirs (law levels compared)
         final int lawUserRequest = new fonctionCompilCircleRule(session, info.getUserWs().getIdUser()).getLawnLevel();
         final int lawUserReport = new fonctionCompilCircleRule(session, info.getUserInfo().getIdUser()).getLawnLevel();
+        final boolean circleAccept = lawUserReport <= lawUserRequest;
 
-        String idReport;
-        enumRefReport nameOfModule;
-        boolean circleAccept = true;
+        final WaveWindow window = WaveWindow.create(context);
+        final View content = window.content(R.layout.content_report);
+        final TextView infoReport = content.findViewById(R.id.report_info);
+        final TextView warningReport = content.findViewById(R.id.report_warning);
+        warningReport.setBackground(com.project_t48.t8.design.Look.of(content.getContext()).micro(false));
 
-        builder = new AlertDialog.Builder(context);
-        alertDialog = builder.create();
-        alertDialog.setCancelable(true);
-        Objects.requireNonNull(alertDialog.getWindow()).getAttributes().windowAnimations = R.style.WindowAnimation_Glass; //style id
-        alertDialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        vi = (LayoutInflater) this.context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-        assert vi != null;
-        View customView = vi.inflate(R.layout.content_block_report, null);
-
-        ViewGroup parentLayout = customView.findViewById(R.id.parentReport);
-        TextView warningReport = parentLayout.findViewById(R.id.warningReport);
-        TextView infoReport = parentLayout.findViewById(R.id.infoReport);
-        Button send = parentLayout.findViewById(R.id.validationReport);
-
-        warningReport.setText(R.string.report_dialog_warning);
-        send.setText(R.string.report_dialog_validate);
-
-        // un membre ne signale pas un contenu dont l'auteur a un cercle supérieur au sien : le dialogue le dit
-        // au lieu de demander confirmation, et le bouton reste éteint
-        if (lawUserReport > lawUserRequest) circleAccept = false;
-
-        // la page dit ce qu'elle signale : celle du message porte aussi le groupe, et testé en premier celui-ci
-        // l'emportait, le bouton « signaler le message » signalait le groupe
+        // the page says what it reports: the message's page carries the group too, and tested first the group won,
+        // the « report the message » button reported the group
+        final String idReport;
+        final enumRefReport nameOfModule;
         final boolean reportsGroup = info.getType() == modelPublicInfo.Group && info.getGroup() != null;
         final boolean reportsMessage = info.getType() == modelPublicInfo.Message && info.getMessageGroup() != null;
         if (reportsGroup) {
             nameOfModule = enumRefReport.group;
             idReport = info.getGroup().getIdGroup();
+            window.title(R.string.report_dialog_title_group);
             infoReport.setText(context.getString(
                     circleAccept ? R.string.report_dialog_confirm_group : R.string.report_dialog_refused_group,
                     info.getGroup().getName(), info.getGroup().getIdGroup(),
                     info.getUserInfo().getName(), info.getUserInfo().getIdUser()));
-
         } else if (reportsMessage) {
             nameOfModule = enumRefReport.media;
             idReport = info.getMessageGroup().getIdMessage();
+            window.title(R.string.report_dialog_title_message);
             infoReport.setText(context.getString(
                     circleAccept ? R.string.report_dialog_confirm_message : R.string.report_dialog_refused_message,
                     info.getMessageGroup().getIdMessage(),
                     info.getUserInfo().getName(), info.getUserInfo().getIdUser()));
-
         } else {
             nameOfModule = user;
             idReport = "";
+            window.title(R.string.report_dialog_title_user);
             infoReport.setText(context.getString(
                     circleAccept ? R.string.report_dialog_confirm_user : R.string.report_dialog_refused_user,
                     info.getUserInfo().getName(), info.getUserInfo().getIdUser()));
         }
+
+        if (!circleAccept) {
+            // impossible: the reason alone, nothing to send
+            warningReport.setVisibility(View.GONE);
+            window.action(R.string.close, WaveWindow.Kind.NEUTRAL, null);
+            alertDialog = window.show("signaler : impossible");
+            return;
+        }
+
         // a report is a purchase (HiF APRES-TESTS.md §10): its cost for this account, when HiF gave it
         final double reportCost = PointCosts.of(AppAccount.state().rights(), PointCosts.report(nameOfModule));
-        if (reportCost >= 0) {
-            warningReport.setText(context.getString(R.string.report_dialog_warning_cost,
-                    PointsText.number(context.getResources(), reportCost)));
-        }
-        if (circleAccept) {
-            final AlertDialog dialog = alertDialog;
-            send.setOnClickListener(v -> {
-                // un second appui pendant l'appel enverrait le signalement deux fois
-                send.setEnabled(false);
-                long currentTime = System.currentTimeMillis();
-                // reported on the server of the content (an instance's pane: HiF DISCUSSION.md phase 3)
-                final com.project_t48.t8.chat.ChatServer reportServer = com.project_t48.t8.chat.ChatServers.of(context);
-                reportServer.call(client -> client.reports().report(idReport,
-                                info.getUserInfo().getIdUser(), info.getUserWs().getIdUser(),
-                                nameOfModule, currentTime),
-                        new t8Call.onResult<String>() {
-                            @Override
-                            public void onSuccess(String reportRequest) {
-                                // la boîte ne se ferme que sur un signalement parti : elle se fermait aussi
-                                // dans les deux cas de refus, avant que le message soit lu
-                                if ("reportExist".equals(reportRequest)) {
-                                    warningReport.setText(R.string.report_dialog_already_content);
-                                    warningReport.startAnimation(Motion.load(context, R.anim.vibration_text));
-                                    customView.startAnimation(Motion.load(context, R.anim.vibration_ecran));
-                                } else if ("circle13".equals(reportRequest)) {
-                                    // the thirteenth circle keeps the reporter and the reported apart
-                                    warningReport.setText(R.string.circle13_refused);
-                                    warningReport.startAnimation(Motion.load(context, R.anim.vibration_text));
-                                } else if ("points".equals(reportRequest)) {
-                                    warningReport.setText(R.string.report_dialog_refused_points);
-                                    warningReport.startAnimation(Motion.load(context, R.anim.vibration_text));
-                                    customView.startAnimation(Motion.load(context, R.anim.vibration_ecran));
-                                } else if ("userDate".equals(reportRequest)) {
-                                    warningReport.setText(R.string.report_dialog_already_user);
-                                    warningReport.startAnimation(Motion.load(context, R.anim.vibration_text));
-                                    customView.startAnimation(Motion.load(context, R.anim.vibration_ecran));
-                                } else //si le report est passer on envoi au server l'ordre d'update .
-                                {
-                                    if (idReport != null) {
-                                        modelReportedWsRequest reported = new modelReportedWsRequest();
-                                        reported.setDate(currentTime);
-                                        reported.setIdExtra(idReport);
-                                        reported.setIdUserExecuteRequest(info.getUserWs().getIdUser());
-                                        reported.setIdUserReported(info.getUserInfo().getIdUser());
-                                        reported.setKeyContentReport(nameOfModule);
-                                        // the main stream tells the members at once; an instance's members read it there
-                                        if (reportServer.address().isEmpty()) webSocketHiF.sendMsgReport(reported);
-                                    }
-                                    dialog.dismiss();
-                                }
-                            }
+        warningReport.setText(reportCost >= 0
+                ? context.getString(R.string.report_dialog_warning_cost, PointsText.number(context.getResources(), reportCost))
+                : context.getString(R.string.report_dialog_warning));
 
-                            @Override
-                            public void onFailure(@Nullable String reason) {
-                                // l'échec réseau ne disait rien et le bouton restait sans effet visible
-                                warningReport.setText(R.string.error_text_url_server);
-                                warningReport.startAnimation(Motion.load(context, R.anim.vibration_text));
-                                send.setEnabled(true);
+        final Button[] send = new Button[1];
+        send[0] = window.action(R.string.report_dialog_send, WaveWindow.Kind.DESTRUCTIVE, dialog -> {
+            // a second touch during the call would send the report twice
+            send[0].setEnabled(false);
+            final long currentTime = System.currentTimeMillis();
+            // reported on the server of the content (an instance's pane: HiF DISCUSSION.md phase 3)
+            final com.project_t48.t8.chat.ChatServer reportServer = com.project_t48.t8.chat.ChatServers.of(context);
+            reportServer.call(client -> client.reports().report(idReport,
+                            info.getUserInfo().getIdUser(), info.getUserWs().getIdUser(),
+                            nameOfModule, currentTime),
+                    new t8Call.onResult<String>() {
+                        @Override
+                        public void onSuccess(String reportRequest) {
+                            // the window only closes on a report sent: a refusal is read in it first
+                            if ("reportExist".equals(reportRequest)) {
+                                refused(warningReport, content, R.string.report_dialog_already_content, true);
+                            } else if ("circle13".equals(reportRequest)) {
+                                // the thirteenth circle keeps the reporter and the reported apart
+                                refused(warningReport, content, R.string.circle13_refused, false);
+                            } else if ("points".equals(reportRequest)) {
+                                refused(warningReport, content, R.string.report_dialog_refused_points, true);
+                            } else if ("userDate".equals(reportRequest)) {
+                                refused(warningReport, content, R.string.report_dialog_already_user, true);
+                            } else {
+                                // the report is made: the main stream tells the members at once
+                                modelReportedWsRequest reported = new modelReportedWsRequest();
+                                reported.setDate(currentTime);
+                                reported.setIdExtra(idReport);
+                                reported.setIdUserExecuteRequest(info.getUserWs().getIdUser());
+                                reported.setIdUserReported(info.getUserInfo().getIdUser());
+                                reported.setKeyContentReport(nameOfModule);
+                                // an instance's members read it there
+                                if (reportServer.address().isEmpty()) webSocketHiF.sendMsgReport(reported);
+                                dialog.dismiss();
                             }
-                        });
-            });
-        } else {
-            send.setEnabled(false);
-            send.setClickable(false);
-        }
+                        }
 
-        alertDialog.setView(customView);
-        applyWindowType(alertDialog);
-        alertDialog.show();
+                        @Override
+                        public void onFailure(@Nullable String reason) {
+                            // a network failure says so, and the report can be tried again
+                            refused(warningReport, content, R.string.error_text_url_server, false);
+                            send[0].setEnabled(true);
+                        }
+                    });
+        });
+        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        alertDialog = window.show("signaler");
+    }
+
+    /** Says in the micro-card why the report did not leave; the whole window shakes when {@code shake}. */
+    private void refused(@NonNull TextView warning, @NonNull View content, int reason, boolean shake) {
+        warning.setText(reason);
+        warning.setTextColor(ContextCompat.getColor(warning.getContext(), R.color.v2_error));
+        warning.startAnimation(Motion.load(context, R.anim.vibration_text));
+        if (shake) content.startAnimation(Motion.load(context, R.anim.vibration_ecran));
     }
 
     /**

@@ -728,10 +728,10 @@ public class V2ResourcesTest {
     // ---- the windows (part 1, piece 4) ----
 
     /**
-     * The windows still built by hand, with the reason: the three of the chat whose content is redone with their part
-     * (INTERFACE-V2-PARTIES.md §7): the report, the photo preview and the video preview of the camera.
+     * The windows still built by hand, with the reason. None left: the report window was the last, made a wave window
+     * with part 9 (INTERFACE-V2-PARTIES.md §15).
      */
-    private static final Map<String, Integer> OWN_WINDOWS = Map.of("fonctionT8Dialog.java", 1);
+    private static final Map<String, Integer> OWN_WINDOWS = Map.of();
 
     @Test
     public void chaqueFenetreEstUneFenetreAVague() throws Exception {
@@ -1207,6 +1207,35 @@ public class V2ResourcesTest {
                 && java.contains("T9Switch.dress(joinLog)"));
         assertTrue("les faits en puces", java.contains("GlassViews.chips("));
         assertTrue("le champ de T9", java.contains("EdgeField.dress(description)"));
+    }
+
+    /**
+     * The report window of part 9 (owner, 2026-12-01: « Fenêtre à vague, Signaler en rouge »): a wave window, its
+     * content in v2, « Signaler » in the error colour; the old dialog and its orphan copy are gone, the texts rewritten.
+     */
+    @Test
+    public void signalerEstUneFenetreAVagueEtSignalerEnRouge() throws Exception {
+        assertNoV1("layout/content_report.xml");
+        assertFalse("l'ancienne boîte", Files.exists(res().resolve("layout/content_block_report.xml")));
+        assertFalse("sa copie orpheline", Files.exists(res().resolve("layout/content_block_report_2.xml")));
+        final String dialogs = javaText("fonction/fonctionT8Dialog.java");
+        final int start = dialogs.indexOf("public void actionReport(");
+        final String report = dialogs.substring(start, dialogs.indexOf("private void refused(", start));
+        assertTrue(report.contains("WaveWindow.create(context)"));
+        assertTrue(report.contains("window.content(R.layout.content_report)"));
+        assertTrue("Signaler en rouge",
+                report.contains("window.action(R.string.report_dialog_send, WaveWindow.Kind.DESTRUCTIVE"));
+        assertFalse("plus de boîte v1", report.contains("AlertDialog.Builder") || report.contains("inflate("));
+        // the texts of a report only (others wait for their own part)
+        final StringBuilder reports = new StringBuilder();
+        final java.util.regex.Matcher each = java.util.regex.Pattern.compile(
+                "<string name=\"report_[^\"]*\">(.*?)</string>", java.util.regex.Pattern.DOTALL)
+                .matcher(read("values/strings.xml"));
+        while (each.find()) reports.append(each.group(1)).append('\n');
+        for (String wrong : new String[]{"aprétez", "possede ", "superieur", "contenue", "derniere ", "ce group\n",
+                "ce group ", "signalé vous", "signalez un", "validez l", "tous signalement"}) {
+            assertFalse("faute : " + wrong, reports.toString().contains(wrong));
+        }
     }
 
     /** How many items the string array {@code name} has. */

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The content of the report window (HiF INTERFACE-V2-PARTIES.md, part 9; owner 2026-12-01 « Fenêtre à vague,
+     Signaler en rouge »): what is reported and by whom it was made, then the warning and the cost in a micro-card, which
+     also says why the server refused. A report that cannot be made shows its reason alone. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/report_info"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="@dimen/v2_space_s"
+        android:paddingBottom="@dimen/v2_space_s"
+        android:textAppearance="@style/TextAppearance.T8.V2.Body" />
+
+    <TextView
+        android:id="@+id/report_warning"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/v2_space_s"
+        android:accessibilityLiveRegion="polite"
+        android:padding="@dimen/v2_space_m"
+        android:textAppearance="@style/TextAppearance.T8.V2.Small"
+        android:textColor="@color/v2_text" />
+</LinearLayout>

@@ -1351,8 +1351,8 @@
     <string name="emergency_start">Passer en urgence sur ce serveur</string>
     <string name="emergency_missing_email">Tapez une adresse e-mail : la copie du compte n’en a pas.</string>
     <string name="emergency_confirm">%1$s deviendra le serveur principal de votre compte. Ce qui a changé sur l’ancien serveur depuis votre dernière connexion sera perdu. Continuer ?</string>
-    <string name="emergency_step_offer">1/2 · Le nouveau serveur vérifie la fiche gardée…</string>
-    <string name="emergency_step_emergency">2/2 · Ce téléphone signe son accord, le nouveau serveur crée votre compte…</string>
+    <string name="emergency_step_offer">Le nouveau serveur vérifie la fiche gardée…</string>
+    <string name="emergency_step_emergency">Ce téléphone signe son accord, le nouveau serveur crée votre compte…</string>
     <string name="emergency_done">C’est fait : %1$s est le serveur principal de votre compte. Connectez-vous-y avec le mot de passe choisi.</string>
     <string name="emergency_refused_other">La migration d’urgence a échoué (%1$s).</string>
     <string name="emergency_refused_no_kept">T8 n’a pas de fiche d’identité gardée sur ce téléphone : connectez-vous une fois par mot de passe sur votre serveur principal.</string>
@@ -1468,6 +1468,26 @@
         <item>Compte créé sur le nouveau</item>
         <item>Départ signé</item>
         <item>Nouveau serveur principal</item>
+    </string-array>
+    <string-array name="emergency_steps">
+        <item>Fiche gardée vérifiée</item>
+        <item>Compte créé sur le nouveau</item>
+    </string-array>
+    <string-array name="former_steps_return">
+        <item>Connexion à l’ancien serveur</item>
+        <item>Remplacement appris</item>
+        <item>Retour signé</item>
+    </string-array>
+    <string-array name="former_steps_final">
+        <item>Connexion à l’ancien serveur</item>
+        <item>Remplacement appris</item>
+        <item>Copie finale prise</item>
+        <item>Accusé reçu, données effacées</item>
+    </string-array>
+    <string-array name="former_steps_delete">
+        <item>Connexion à l’ancien serveur</item>
+        <item>Remplacement appris</item>
+        <item>Identité effacée</item>
     </string-array>
     <string-array name="entry_steps">
         <item>Votre compte ici</item>

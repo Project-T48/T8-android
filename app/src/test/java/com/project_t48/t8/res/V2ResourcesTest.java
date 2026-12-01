@@ -1159,4 +1159,40 @@ public class V2ResourcesTest {
         assertFalse("l'identité d'une instance en v2", identity.contains("SurveyViews"));
         assertTrue("le logo rond", identity.contains("Look.round(logo)"));
     }
+
+    /**
+     * « Migration d'urgence » of part 9 (owner, 2026-12-01: « Cartes + étapes cochées »): a layout of its own, the
+     * emergency and the old master in glass cards, T9 fields, « Tout effacer » in red, each path's steps as T9's timeline
+     * with as many names as the flow has steps; nothing of v1 left.
+     */
+    @Test
+    public void lUrgenceEstEnCartesEtEtapesCochees() throws Exception {
+        assertNoV1("layout/activity_emergency.xml");
+        final String layout = read("layout/activity_emergency.xml");
+        assertEquals("deux parcours, chacun ses étapes", 2, countOf(layout, "<com.project_t48.t8.design.StepList"));
+        assertEquals("neuf champs", 9, countOf(layout, "<EditText"));
+        final String java = javaText("identity/activityEmergency.java");
+        assertTrue(java.contains("setContentView(R.layout.activity_emergency)"));
+        assertTrue(java.contains("Backdrop.install(this, false)"));
+        assertFalse("plus de page v1", java.contains("SurveyViews"));
+        assertTrue("chaque champ est un champ T9",
+                java.contains("new EditText[]{address, email, name, password, confirmation}) EdgeField.dress(field)")
+                        && java.contains("new EditText[]{formerAddress, formerEmail, formerPassword, formerOtp}) EdgeField.dress(field)"));
+        assertTrue("Tout effacer en rouge",
+                java.contains("choice(R.id.former_delete, RuinFlow.Choice.DELETE, WaveWindow.Kind.DESTRUCTIVE)"));
+        final String strings = read("values/strings.xml");
+        assertEquals("OFFER, EMERGENCY", 2, itemsOf(strings, "emergency_steps"));
+        assertEquals("LOGIN, STATE, RETURN", 3, itemsOf(strings, "former_steps_return"));
+        assertEquals("LOGIN, STATE, COPY, RECEIPT", 4, itemsOf(strings, "former_steps_final"));
+        assertEquals("LOGIN, STATE, DELETE", 3, itemsOf(strings, "former_steps_delete"));
+        assertFalse("la liste dit déjà où on en est", strings.contains("1/2 · ") || strings.contains("2/2 · "));
+    }
+
+    /** How many items the string array {@code name} has. */
+    private static int itemsOf(String strings, String name) {
+        final int start = strings.indexOf("<string-array name=\"" + name + "\">");
+        assertTrue(name, start >= 0);
+        final int end = strings.indexOf("</string-array>", start);
+        return countOf(strings.substring(start, end), "<item>");
+    }
 }

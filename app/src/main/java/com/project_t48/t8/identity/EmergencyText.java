@@ -1,5 +1,6 @@
 package com.project_t48.t8.identity;
 
+import androidx.annotation.ArrayRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -24,6 +25,30 @@ public final class EmergencyText {
             case COPY -> texts.string(R.string.former_step_copy);
             case RECEIPT -> texts.string(R.string.former_step_receipt);
             case DELETE -> texts.string(R.string.former_step_delete);
+        };
+    }
+
+    /**
+     * Where a step on the old master stands among the steps of the choice made (RuinRun's order): the login, the old
+     * master learning it was replaced, then the choice's own steps (the return; the copy, then its receipt; the
+     * deletion).
+     */
+    public static int position(@NonNull RuinFlow.Step step) {
+        return switch (step) {
+            case LOGIN -> 0;
+            case STATE -> 1;
+            case RETURN, COPY, DELETE -> 2;
+            case RECEIPT -> 3;
+        };
+    }
+
+    /** The names of the steps of a choice on the old master, in {@link #position} order. */
+    @ArrayRes
+    public static int steps(@NonNull RuinFlow.Choice choice) {
+        return switch (choice) {
+            case RETURN -> R.array.former_steps_return;
+            case FINAL -> R.array.former_steps_final;
+            case DELETE -> R.array.former_steps_delete;
         };
     }
 

@@ -5,6 +5,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.design.ActionButton;
 import com.project_t48.t8.design.Backdrop;
 import com.project_t48.t8.design.EdgeField;
+import com.project_t48.t8.design.FoldCard;
 import com.project_t48.t8.design.GlassViews;
 import com.project_t48.t8.design.Look;
 import com.project_t48.t8.design.StepList;
@@ -15,7 +16,6 @@ import com.project_t48.t8.client.AppAccount;
 import com.projectt48.T7.temple.ShrineRules;
 import android.content.Context;
 import android.content.Intent;
-import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -25,11 +25,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
-import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
-import androidx.core.view.ViewCompat;
 import androidx.core.widget.NestedScrollView;
 
 import com.project_t48.t8.R;
@@ -139,7 +137,7 @@ public class activityServers extends activityBase {
         entryCard.setBackground(look.card(false));
         entryBody = findViewById(R.id.servers_entry_body);
         entryChevron = findViewById(R.id.servers_entry_chevron);
-        unfoldable(R.id.servers_entry_header, entryBody, entryChevron);
+        FoldCard.wire(findViewById(R.id.servers_entry_header), entryBody, entryChevron, false);
         entryAddress = findViewById(R.id.servers_entry_address);
         EdgeField.dress(entryAddress);
         entryStart = findViewById(R.id.servers_entry_start);
@@ -154,7 +152,7 @@ public class activityServers extends activityBase {
         moveCard.setBackground(look.card(false));
         moveBody = findViewById(R.id.servers_move_body);
         moveChevron = findViewById(R.id.servers_move_chevron);
-        unfoldable(R.id.servers_move_header, moveBody, moveChevron);
+        FoldCard.wire(findViewById(R.id.servers_move_header), moveBody, moveChevron, false);
         moveForm = findViewById(R.id.servers_move_form);
         address = findViewById(R.id.servers_move_address);
         password = findViewById(R.id.servers_move_password);
@@ -222,21 +220,8 @@ public class activityServers extends activityBase {
 
     // ------------------------------------------------------------------ the cards that unfold
 
-    /** The header unfolds or folds the card; TalkBack says which it will do. */
-    private void unfoldable(@IdRes int header, @NonNull View body, @NonNull ImageView chevron) {
-        final View row = findViewById(header);
-        row.setBackground(Look.of(this).pressable(new android.graphics.drawable.ColorDrawable(
-                android.graphics.Color.TRANSPARENT)));
-        chevron.setImageTintList(ColorStateList.valueOf(Look.of(this).color(R.color.v2_text)));
-        row.setOnClickListener(v -> unfold(body, chevron, body.getVisibility() != View.VISIBLE));
-        unfold(body, chevron, body.getVisibility() == View.VISIBLE);
-    }
-
     private void unfold(@NonNull View body, @NonNull ImageView chevron, boolean open) {
-        body.setVisibility(open ? View.VISIBLE : View.GONE);
-        chevron.setImageResource(open ? R.drawable.expand_less : R.drawable.expand_more);
-        final View header = (View) chevron.getParent();
-        ViewCompat.setStateDescription(header, getString(open ? R.string.servers_fold : R.string.servers_unfold));
+        FoldCard.set((View) chevron.getParent(), body, chevron, open);
     }
 
     // ------------------------------------------------------------------ the servers

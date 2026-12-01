@@ -288,6 +288,8 @@ public class fonctionT8Dialog extends AppCompatActivity {
         }
 
         vpPager.setAdapter(new PublicInfoAdapter(infos, listenerActionButtonChat, session));
+        // every page as wide as the pager, even when the window was laid out narrower first (owner, 2026-12-01)
+        com.project_t48.t8.design.FullPages.keep(vpPager, "fiche publique");
         final TabLayout tabLayout = sheet.findViewById(R.id.tabLayout);
         PillTabs.dress(tabLayout);
         new TabLayoutMediator(tabLayout, vpPager, (tab, position) -> tab.setText(names.get(position))).attach();

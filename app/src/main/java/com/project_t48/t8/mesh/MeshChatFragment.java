@@ -74,14 +74,15 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         invite = view.findViewById(R.id.mesh_chat_invite);
         rename = view.findViewById(R.id.mesh_chat_rename);
         remove = view.findViewById(R.id.mesh_chat_remove);
-        text = view.findViewById(R.id.mesh_chat_text);
+        text = view.findViewById(R.id.message_user);
         list = view.findViewById(R.id.mesh_chat_messages);
+        dress(view);
         final LinearLayoutManager layout = new LinearLayoutManager(requireContext());
         layout.setStackFromEnd(true);
         list.setLayoutManager(layout);
         adapter = new adapter();
         list.setAdapter(adapter);
-        view.findViewById(R.id.mesh_chat_send).setOnClickListener(v -> send());
+        view.findViewById(R.id.send_message).setOnClickListener(v -> send());
         invite.setOnClickListener(v -> askInvite());
         rename.setOnClickListener(v -> askRename());
         remove.setOnClickListener(v -> askRemove());
@@ -89,6 +90,31 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         leave.setOnClickListener(v -> askLeave());
         return view;
     }
+
+    /**
+     * UI v2 part 5 (the decisions of the discussion of 2026-12-01 applied to the serverless group): the group in a glass
+     * card, its actions as micro-cards (« Inviter » main, « Fermer » and « Retirer » destructive), the input capsule of
+     * the discussions without « + », a serverless group carrying text only.
+     */
+    private void dress(@NonNull View view) {
+        final com.project_t48.t8.design.Look look = com.project_t48.t8.design.Look.of(view.getContext());
+        view.findViewById(R.id.mesh_chat_card).setBackground(look.card(false));
+        com.project_t48.t8.design.ActionButton.dress(leave(view), WaveWindow.Kind.DESTRUCTIVE);
+        com.project_t48.t8.design.ActionButton.dress(view.findViewById(R.id.mesh_chat_invite), WaveWindow.Kind.MAIN);
+        com.project_t48.t8.design.ActionButton.dress(view.findViewById(R.id.mesh_chat_rename), WaveWindow.Kind.NEUTRAL);
+        com.project_t48.t8.design.ActionButton.dress(view.findViewById(R.id.mesh_chat_remove), WaveWindow.Kind.DESTRUCTIVE);
+        com.project_t48.t8.chat.ComposerCapsule.dress(view.findViewById(R.id.mesh_chat_composer), false);
+        text.setHint(R.string.mesh_write);
+        text.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(MAX_TEXT)});
+    }
+
+    @NonNull
+    private static Button leave(@NonNull View view) {
+        return view.findViewById(R.id.mesh_chat_leave);
+    }
+
+    /** The longest message a serverless group carries, as before part 5. */
+    private static final int MAX_TEXT = 4000;
 
     @Override
     public void onStart() {
@@ -291,9 +317,13 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         @Override
         public void onBindViewHolder(@NonNull holder holder, int position) {
             final modelMeshMessage message = messages.get(position);
-            holder.author.setText(MeshTexts.user(message.author()) + " · "
-                    + DateFormat.getTimeFormat(holder.itemView.getContext()).format(new Date(message.iat())));
+            final Vigil host = MeshHost.get();
+            final boolean mine = host != null && host.me().equals(message.author());
+            final String time = DateFormat.getTimeFormat(holder.itemView.getContext()).format(new Date(message.iat()));
+            // one's own message says its time alone, as in the discussion with a server; the others their author too
+            holder.author.setText(mine ? time : MeshTexts.user(message.author()) + " · " + time);
             holder.body.setText(message.body());
+            holder.dress(mine);
         }
 
         @Override
@@ -305,11 +335,31 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
     private static final class holder extends RecyclerView.ViewHolder {
         final TextView author;
         final TextView body;
+        final android.widget.LinearLayout row;
+        final View bubble;
 
         holder(View view) {
             super(view);
             author = view.findViewById(R.id.mesh_message_author);
             body = view.findViewById(R.id.mesh_message_body);
+            row = view.findViewById(R.id.mesh_message_row);
+            bubble = view.findViewById(R.id.mesh_message_bubble);
+            author.setBackground(com.project_t48.t8.design.Look.of(view.getContext()).micro(true));
+        }
+
+        /**
+         * A bubble of glass (part 5, « Bulle de verre + pastilles »): one's own on the right, touched by the ambiance; the
+         * others on the left; the far side keeps a margin, as in the discussion with a server.
+         */
+        void dress(boolean mine) {
+            bubble.setBackground(com.project_t48.t8.design.Look.of(bubble.getContext()).bubble(mine));
+            row.setGravity(mine ? android.view.Gravity.END : android.view.Gravity.START);
+            final android.widget.LinearLayout.LayoutParams params =
+                    (android.widget.LinearLayout.LayoutParams) bubble.getLayoutParams();
+            final int far = bubble.getResources().getDimensionPixelSize(R.dimen.message_far_side);
+            params.setMarginStart(mine ? far : 0);
+            params.setMarginEnd(mine ? 0 : far);
+            bubble.setLayoutParams(params);
         }
     }
 }

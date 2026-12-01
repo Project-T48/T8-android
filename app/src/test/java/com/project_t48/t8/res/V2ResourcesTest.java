@@ -473,6 +473,21 @@ public class V2ResourcesTest {
     }
 
     /**
+     * The serverless discussion of part 5 (the decisions of the discussion applied to it): its group in a glass card,
+     * its actions as micro-cards, its messages as bubbles of glass, the input capsule without « + ».
+     */
+    @Test
+    public void laDiscussionSansServeurALesBullesEtLaCapsule() throws Exception {
+        assertNoV1("layout/fragment_mesh_chat.xml");
+        assertNoV1("layout/item_mesh_message.xml");
+        assertTrue(read("layout/fragment_mesh_chat.xml").contains("layout=\"@layout/send_message_div\""));
+        final String mesh = javaText("mesh/MeshChatFragment.java");
+        assertTrue(mesh.contains("ComposerCapsule.dress(view.findViewById(R.id.mesh_chat_composer), false);"));
+        assertTrue(mesh.contains("Look.of(bubble.getContext()).bubble(mine)"));
+        assertEquals("quatre actions en micro-cartes", 4, countOf(mesh, "ActionButton.dress("));
+    }
+
+    /**
      * The motion of part 5 (BULLE-V2 C6, G6): the head says the connection by its ring instead of the notices, a tap on
      * a cut head says « Flux coupé » instead of a silent tremble, the spring replaces the rebound computed by hand, and a
      * group opens with a short fade instead of the circle.

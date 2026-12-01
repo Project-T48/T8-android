@@ -389,6 +389,33 @@ public class V2ResourcesTest {
     }
 
     /**
+     * The contents of a message in part 5: the media line is one bubble of glass as the text lines; a media is a frame
+     * of glass without shadow (no CardView), chosen in the gallery by the ambiance, its page marks in the ambiance.
+     */
+    @Test
+    public void lesMediasSontDansDesCadresDeVerre() throws Exception {
+        for (String layout : List.of("layout/item_message_group_media_content.xml", "layout/item_media_tile.xml",
+                "layout/item_media_video.xml")) {
+            assertNoV1(layout);
+        }
+        final String row = read("layout/item_message_group_media_content.xml");
+        final int bubble = row.indexOf("android:id=\"@+id/media_message_bubble\"");
+        for (String inside : List.of("layout_text_media_content", "recyclerView_creator_for_media_content",
+                "txtInfo_creator_for_media_content", "text_number_friend_for_media_content")) {
+            assertTrue(inside + " dans la bulle", row.indexOf("android:id=\"@+id/" + inside + "\"") > bubble && bubble > 0);
+        }
+        final String holder = javaText("adapterFragment/MediaMessageHolder.java");
+        assertTrue(holder.contains("setBackground(look.bubble(mine))"));
+        assertFalse(holder.contains("R.color.color_"));
+        final String tile = javaText("adapter/MediaTileHolder.java");
+        assertTrue(tile.contains("look.frame(radiusPx, chosen)"));
+        assertFalse(tile.contains("CardView") || tile.contains("setCardElevation"));
+        final String picker = javaText("adapter/adapterPicker.java");
+        assertTrue(picker.contains("holder.showChosen(pickerItem.isSelected());"));
+        assertFalse(picker.contains("R.color.color_"));
+    }
+
+    /**
      * One's own bubble is touched by the ambiance more than a chosen card; the text of the mode still reads on it at
      * 4.5:1, for the 48 colours of today and the 4 proposals, in both modes.
      */

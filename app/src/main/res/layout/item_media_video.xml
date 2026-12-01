@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Le dessus d'une tuile de vidéo dans un message.
+    Le dessus d'une tuile de vidéo dans un message. UI v2 part 5: the neutral ground of a media, no v1 shape; the
+    texts stay white, on the video or on the dark ground of the sound.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/media_video"
@@ -11,8 +12,7 @@
         android:id="@+id/media_player"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/bg_solid_type1"
-        android:backgroundTint="@color/media_placeholder" />
+        android:background="@color/media_placeholder" />
 
     <ImageView
         android:id="@+id/media_kind"

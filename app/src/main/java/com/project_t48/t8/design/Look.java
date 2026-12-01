@@ -161,6 +161,18 @@ public final class Look {
                 px(R.dimen.v2_hairline));
     }
 
+    /**
+     * The frame of a media (part 5, « un encadrement vitré propre » of the boards): the dense glass of a micro-card,
+     * its neutral hairline, {@code radiusPx}; a chosen one (in the gallery) touched by the ambiance and bordered by it,
+     * thicker, so the choice never rests on the colour alone (its badge changes too).
+     */
+    @NonNull
+    public GlassDrawable frame(float radiusPx, boolean chosen) {
+        return new GlassDrawable(color(R.color.v2_micro), chosen ? ambiance.glassTint() : 0, null,
+                chosen ? ambiance.hairline() : color(R.color.v2_hairline),
+                px(chosen ? R.dimen.v2_edge : R.dimen.v2_hairline), radiusPx);
+    }
+
     /** A micro-card: a title pill, a label, an identifier. Dense, without grain (too small to show it). */
     @NonNull
     public GlassDrawable micro(boolean pill) {

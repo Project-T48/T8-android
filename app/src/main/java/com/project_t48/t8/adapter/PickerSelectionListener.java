@@ -3,7 +3,7 @@ package com.project_t48.t8.adapter;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.cardview.widget.CardView;
+import android.view.View;
 
 import com.projectt48.T6.model.modelMedia;
 
@@ -21,5 +21,5 @@ public interface PickerSelectionListener {
      * @param tile     la carte de la tuile
      * @param badge    le badge de taille ou de durée
      */
-    void onMediaClicked(@NonNull modelMedia item, int position, @NonNull CardView tile, @NonNull TextView badge);
+    void onMediaClicked(@NonNull modelMedia item, int position, @NonNull View tile, @NonNull TextView badge);
 }

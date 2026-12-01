@@ -14,13 +14,12 @@ import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
-import androidx.cardview.widget.CardView;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.RequestBuilder;
 import com.project_t48.t8.R;
+import com.project_t48.t8.design.Look;
 import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionCommonDownloadBitmap;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
@@ -35,14 +34,24 @@ import java.io.File;
  * vignette ; la tuile s'écrit maintenant une fois.
  *
  * <p>Chaque liste règle sa tuile à la création, par les méthodes qui se chaînent ({@link #size},
- * {@link #corners}, {@link #titled}, {@link #badged}) : la taille de la carte, ses coins et son ombre
- * appartiennent à l'écran qui l'utilise. À la liaison, elle donne la vignette, le badge, le nom et le
+ * {@link #corners}, {@link #titled}, {@link #badged}) : la taille de la carte et ses coins
+ * appartiennent à l'écran qui l'utilise. UI v2 part 5: the card is a frame of glass ({@link Look#frame}),
+ * without shadow, the media clipped inside it to the same curve; a chosen tile of the gallery is bordered
+ * by the ambiance ({@link #showChosen}). À la liaison, elle donne la vignette, le badge, le nom et le
  * clic ; au recyclage, {@link #clearThumbnail()} rend le bitmap.
  */
 public class MediaTileHolder extends RecyclerView.ViewHolder {
 
     @NonNull
-    private final CardView tile;
+    private final ViewGroup tile;
+    /** What the frame holds (the media, its badge, its name), clipped to the frame's inner curve. */
+    @NonNull
+    private final View frame;
+    /** The radius of the frame, in pixels: the micro-card's until {@link #corners} says otherwise. */
+    private int radiusPx;
+    /** The glass shown around the media, in pixels: none until {@link #corners} asks for a frame. */
+    private int insetPx;
+    private boolean chosen;
     @NonNull
     private final ImageView thumb;
     @NonNull
@@ -55,10 +64,33 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     public MediaTileHolder(@NonNull ViewGroup parent) {
         super(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_media_tile, parent, false));
         tile = itemView.findViewById(R.id.media_tile);
+        frame = itemView.findViewById(R.id.media_frame);
+        radiusPx = itemView.getResources().getDimensionPixelSize(R.dimen.v2_radius_micro);
         thumb = itemView.findViewById(R.id.media_thumb);
         badge = itemView.findViewById(R.id.media_badge);
         title = itemView.findViewById(R.id.media_title);
         progress = itemView.findViewById(R.id.media_progress);
+        dressFrame();
+        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(
+                Look.of(itemView.getContext()).ambiance().accent()));
+    }
+
+    /**
+     * Lays the frame: its glass (chosen or not), answering the touch, and the media clipped to the inner curve.
+     */
+    private void dressFrame() {
+        final Look look = Look.of(itemView.getContext());
+        tile.setBackground(look.pressable(look.frame(radiusPx, chosen)));
+        tile.setClipToOutline(true);
+        tile.setPadding(insetPx, insetPx, insetPx, insetPx);
+        final int inner = Math.max(0, radiusPx - insetPx);
+        frame.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), inner);
+            }
+        });
+        frame.setClipToOutline(true);
     }
 
     private int px(int dp) {
@@ -78,16 +110,30 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Les coins et l'ombre de la carte, en dp. {@code compatPadding} réserve la place de l'ombre
-     * autour de la carte, comme sur les anciennes versions d'Android.
+     * Les coins de la carte, en dp. {@code framed} montre le verre autour du média (les médias d'un
+     * message : « un encadrement vitré propre » des planches) ; sans lui, le média touche le liseré.
+     * There is no shadow any more (v2: clean contours, no halo).
      */
     @NonNull
-    public MediaTileHolder corners(int radiusDp, int elevationDp, boolean compatPadding) {
-        tile.setRadius(px(radiusDp));
-        tile.setCardElevation(px(elevationDp));
-        tile.setUseCompatPadding(compatPadding);
-        tile.setPreventCornerOverlap(true);
+    public MediaTileHolder corners(int radiusDp, boolean framed) {
+        radiusPx = px(radiusDp);
+        insetPx = framed ? px(FRAME_DP) : 0;
+        dressFrame();
         return this;
+    }
+
+    /** The glass shown around a framed media, in dp. */
+    private static final int FRAME_DP = 4;
+
+    /**
+     * Shows whether the tile is chosen (the gallery): the frame bordered by the ambiance and its badge a chip of the
+     * ambiance when it is, the neutral glass otherwise. One look per binding, a recycled tile included.
+     */
+    public void showChosen(boolean chosen) {
+        this.chosen = chosen;
+        dressFrame();
+        final Look look = Look.of(itemView.getContext());
+        badge.setBackground(chosen ? look.chip() : look.micro(true));
     }
 
     /**
@@ -101,11 +147,11 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Montre le badge (taille ou durée) en haut de la vignette, en blanc.
+     * Montre le badge (taille ou durée) en haut de la vignette, dans une micro-carte ronde.
      */
     @NonNull
     public MediaTileHolder badged() {
-        badge.setTextColor(ContextCompat.getColor(itemView.getContext(), R.color.color_White));
+        badge.setBackground(Look.of(itemView.getContext()).micro(true));
         Views.setVisible(badge, true);
         return this;
     }
@@ -153,7 +199,7 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     @NonNull
-    public CardView tile() {
+    public View tile() {
         return tile;
     }
 

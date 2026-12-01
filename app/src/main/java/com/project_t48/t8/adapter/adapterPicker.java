@@ -1,14 +1,10 @@
 package com.project_t48.t8.adapter;
 
-import android.content.Context;
-import android.content.res.ColorStateList;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.cardview.widget.CardView;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
@@ -34,7 +30,7 @@ public class adapterPicker extends RecyclerView.Adapter<MediaTileHolder> {
      */
     private static final int PHOTO_WIDTH_DP = 95, PHOTO_HEIGHT_DP = 125, PHOTO_TITLE_DP = 30;
     private static final int VIDEO_WIDTH_DP = 125, VIDEO_HEIGHT_DP = 175, VIDEO_TITLE_DP = 50,
-            VIDEO_RADIUS_DP = 25;
+            VIDEO_RADIUS_DP = 12;
     /**
      * Les deux types de tuile.
      */
@@ -80,7 +76,7 @@ public class adapterPicker extends RecyclerView.Adapter<MediaTileHolder> {
                         .titled(PHOTO_TITLE_DP).badged();
             case VID:
                 return new MediaTileHolder(parent).size(VIDEO_WIDTH_DP, VIDEO_HEIGHT_DP)
-                        .corners(VIDEO_RADIUS_DP, 0, false).titled(VIDEO_TITLE_DP).badged();
+                        .corners(VIDEO_RADIUS_DP, false).titled(VIDEO_TITLE_DP).badged();
 
             default:
                 throw new IllegalStateException("type de ligne inconnu : " + viewType);
@@ -131,19 +127,6 @@ public class adapterPicker extends RecyclerView.Adapter<MediaTileHolder> {
         });
         holder.setTitle(item.getName());
         holder.setBadge(String.valueOf(item.getSize()));
-        applySelection(holder.tile(), holder.badge(), pickerItem.isSelected());
-    }
-
-    /**
-     * Colore la carte et la taille selon que la ligne est choisie ou non : une seule couleur par vue et par
-     * liaison (AD-216). Ces couleurs sont les mêmes en clair et en sombre, le thème n'y a rien à dire ; un
-     * état activé et un sélecteur ne conviennent pas ici, car activer la carte activerait aussi ses vues, et
-     * le layout de la tuile sert à deux autres listes qui n'ont pas de sélection.
-     */
-    private static void applySelection(@NonNull CardView cardView, @NonNull TextView size, boolean selected) {
-        final Context context = cardView.getContext();
-        cardView.setCardBackgroundColor(ContextCompat.getColor(context, selected ? R.color.color_Red_Light : R.color.color_Blue_Grey_var_3));
-        size.setBackgroundTintList(ColorStateList.valueOf(
-                ContextCompat.getColor(context, selected ? R.color.color_light_Blue : R.color.color_Blue_Grey_var_3)));
+        holder.showChosen(pickerItem.isSelected());
     }
 }

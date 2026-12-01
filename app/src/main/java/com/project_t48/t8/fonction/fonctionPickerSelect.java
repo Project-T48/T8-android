@@ -3,10 +3,10 @@ package com.project_t48.t8.fonction;
 import android.content.Context;
 import android.util.Log;
 import android.util.TypedValue;
+import android.view.View;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.cardview.widget.CardView;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -216,7 +216,7 @@ public class fonctionPickerSelect implements PickerSelectionListener {
      * deux photos dans un choix unique, ou lever une exception de modification concurrente.
      */
     @Override
-    public void onMediaClicked(@NonNull modelMedia item, int position, @NonNull CardView cardView, @NonNull TextView size) {
+    public void onMediaClicked(@NonNull modelMedia item, int position, @NonNull View tile, @NonNull TextView size) {
         JUDGE.execute(() -> {
             final Verdict verdict;
             try {

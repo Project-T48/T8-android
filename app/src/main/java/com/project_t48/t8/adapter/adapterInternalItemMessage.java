@@ -70,7 +70,7 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
     /**
      * Les coins et l'ombre de la tuile d'un média, en dp.
      */
-    private static final int CORNER_DP = 25, ELEVATION_DP = 4;
+    private static final int CORNER_DP = 12;
 
     private final inflaterContentMedia inflaterContentMedia;
     private final Context context;
@@ -175,8 +175,8 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
 
         mediaHolder(@NonNull ViewGroup parent) {
             super(parent);
-            // la carte arrondie et ombrée des médias d'un message
-            corners(CORNER_DP, ELEVATION_DP, true);
+            // the media of a message in a frame of glass (v2 part 5), without shadow
+            corners(CORNER_DP, true);
         }
 
         void bind(@NonNull modelMediaContentRead item) {

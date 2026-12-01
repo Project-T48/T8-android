@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    La tuile d'un média.
+    La tuile d'un média. UI v2 part 5: a frame of glass (Look.frame, laid by MediaTileHolder), round, without shadow;
+    the media inside it clipped to the same curve; the badge and the name in v2 type.
 -->
-<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/media_tile"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -10,6 +11,7 @@
     android:focusable="true">
 
     <LinearLayout
+        android:id="@+id/media_frame"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical">
@@ -38,8 +40,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="top|end"
-                android:layout_margin="4dp"
-                android:background="@drawable/shadow_type1"
+                android:layout_margin="@dimen/v2_space_xs"
+                android:paddingStart="6dp"
+                android:paddingTop="1dp"
+                android:paddingEnd="6dp"
+                android:paddingBottom="1dp"
+                android:textColor="@color/v2_text"
+                android:textSize="@dimen/v2_text_xs"
                 android:visibility="gone" />
 
             <ProgressBar
@@ -58,9 +65,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:textSize="13sp"
+            android:paddingStart="@dimen/v2_space_xs"
+            android:paddingEnd="@dimen/v2_space_xs"
+            android:textAppearance="@style/TextAppearance.T8.V2.Small"
             android:visibility="gone" />
 
     </LinearLayout>
 
-</androidx.cardview.widget.CardView>
+</FrameLayout>

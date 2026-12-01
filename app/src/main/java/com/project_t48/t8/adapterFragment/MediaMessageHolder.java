@@ -5,12 +5,12 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.adapter.adapterInternalItemMessage;
+import com.project_t48.t8.design.Look;
 import com.project_t48.t8.fonction.TimeFormat;
 import com.project_t48.t8.fonction.Views;
 import com.project_t48.t8.fonction.fonctionPagerIndicator;
@@ -28,6 +28,10 @@ import com.projectt48.T6.model.modelMessageGroup;
  *
  * <p>Son layout porte les deux côtés (avatar et compteur de chacun) ; la ligne n'en garde qu'un, celui
  * de son type (à droite pour l'utilisateur courant), et referme l'autre une fois pour toutes.
+ *
+ * <p>UI v2 part 5: one bubble of glass holds the text, the media and the pills of the hour and the points, as
+ * the text lines (one's own touched by the ambiance and without avatar); the page marks of the media are the
+ * ambiance.
  */
 public final class MediaMessageHolder extends MessageRowHolder {
 
@@ -65,6 +69,13 @@ public final class MediaMessageHolder extends MessageRowHolder {
                 : R.id.text_number_creator_for_media_content), false);
         pointsView.setVisibility(View.VISIBLE);
 
+        final Look look = Look.of(context);
+        itemView.findViewById(R.id.media_message_bubble).setBackground(look.bubble(mine));
+        dayView.setBackground(look.micro(true));
+        infoView.setBackground(look.micro(true));
+        pointsView.setBackground(look.micro(true));
+        Look.round(avatarView);
+
         // le gestionnaire et le repère de page ne dépendent pas du message : ils sont posés une fois,
         // sans quoi chaque liaison ajoutait un repère de plus
         mediaList = itemView.findViewById(R.id.recyclerView_creator_for_media_content);
@@ -73,14 +84,9 @@ public final class MediaMessageHolder extends MessageRowHolder {
         layoutManager.setReverseLayout(false);
         layoutManager.setExtraLayoutSpace(context.getResources().getDisplayMetrics().widthPixels);
         mediaList.setLayoutManager(layoutManager);
-        mediaList.addItemDecoration(new fonctionPagerIndicator(
-                ContextCompat.getColor(context, R.color.color_Red_Dark), ContextCompat.getColor(context, R.color.color_Blue_Dark)));
-    }
-
-    @Override
-    protected int hiddenAvatarVisibility() {
-        // la place de l'avatar masqué est rendue au bandeau de texte, qui s'étend jusqu'au bord
-        return View.GONE;
+        // the marks of the other pages in the secondary text, the shown one in the ambiance
+        mediaList.addItemDecoration(new fonctionPagerIndicator(look.color(R.color.v2_text_secondary),
+                look.ambiance().accent()));
     }
 
     @NonNull
@@ -120,6 +126,6 @@ public final class MediaMessageHolder extends MessageRowHolder {
         mediaList.setAdapter(medias);
         mediaList.scrollToPosition(0);
 
-        infoView.setText(TimeFormat.sentAt(context, item.getDate()));
+        infoView.setText(TimeFormat.clock(context, item.getDate()));
     }
 }

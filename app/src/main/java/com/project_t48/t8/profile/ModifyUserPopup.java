@@ -1,26 +1,20 @@
 package com.project_t48.t8.profile;
 
 import android.content.Context;
-import android.graphics.Color;
-import android.graphics.Rect;
-import android.graphics.drawable.ColorDrawable;
-import android.view.Gravity;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.PopupWindow;
+import android.text.InputType;
+import android.widget.Button;
+import android.widget.EditText;
 
-import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
+import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
-import com.project_t48.t8.databinding.ContentBlockModifUserBinding;
-import com.project_t48.t8.fonction.fonctionModificationInterface;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
@@ -30,56 +24,55 @@ import com.projectt48.T6.enums.enumRefUserUpdate;
 import com.projectt48.T6.model.modelUserUpdate;
 
 /**
- * La fenêtre qui modifie le nom, la signature ou la lecture des contenus signalés (13ème cercle) de
- * l'utilisateur connecté. Seul l'onglet Compte l'ouvre.
+ * The window that changes the name, the signature or the reading of the reported contents (13th circle) of the user
+ * logged in. Only the page Compte opens it.
  *
- * <p>Elle se pose en haut de la vue qui la porte ({@code anchor}) et vit avec elle : l'onglet la ferme
- * en perdant sa vue. Le nom et la signature se saisissent ({@link #editText}), la lecture se coche
- * ({@link #editCheck}) ; le bouton envoie la modification au serveur par HTTP, puis la diffuse aux autres
- * sessions par le flux. L'affichage du profil ne change pas ici : il suit la confirmation que le flux
- * renvoie (voir {@code ProfileViewModel}).
+ * <p>A window with the wave of v2 (HiF INTERFACE-V2-PARTIES.md, part 6; owner, 2026-12-01: « Fenêtre à vague »): the
+ * name and the signature are typed in a T9 field and saved by « Enregistrer » ({@link #editText}); the reading is a
+ * switch of the page, and this window asks before sending it ({@link #confirmCheck}). The change goes to the server by
+ * HTTP, then to the other sessions by the stream. The profile shown does not change here: it follows the confirmation
+ * that the stream sends back (see {@code ProfileViewModel}).
  *
- * <p>Sans service global prêt l'envoi échouerait : la fenêtre ne s'ouvre pas, un dialogue le dit. Un
- * refus du serveur ou une panne laisse la fenêtre ouverte pour un nouvel essai, et le dit par un toast
- * (un {@code Snackbar} serait caché derrière cette fenêtre, qui prend le focus).
+ * <p>Without the global service ready the sending would fail: the window does not open, a dialog says so. A refusal
+ * of the server or a failure leaves the window open for another try, and says so by a toast (a {@code Snackbar} would
+ * be hidden behind the window, which takes the focus).
  */
 public final class ModifyUserPopup {
 
     /**
-     * Les retours par lesquels le serveur nomme ce qu'il a refusé ; tout autre retour vaut acceptation.
+     * The replies by which the server names what it refused; any other reply counts as accepted.
      */
     private static final String REFUSED_REF = "refNoExist", REFUSED_USER = "userNoExist", REFUSED_INTERNAL = "internal";
 
     @NonNull
-    private final View anchor;
+    private final Context context;
     /**
-     * La session de chat : elle dit si le flux est ouvert, sans quoi la modification ne partirait pas.
+     * The chat session: it says whether the stream is open, without which the change would not leave.
      */
     @NonNull
     private final ChatSession session;
+    /** The window open, or {@code null}. */
     @Nullable
-    private PopupWindow window;
-    @Nullable
-    private ContentBlockModifUserBinding views;
+    private AlertDialog window;
 
     /**
-     * @param anchor  la vue qui porte la fenêtre : elle se pose à son angle haut-gauche
-     * @param session la session de chat du processus
+     * @param context the screen that opens the window
+     * @param session the chat session of the process
      */
-    public ModifyUserPopup(@NonNull View anchor, @NonNull ChatSession session) {
-        this.anchor = anchor;
+    public ModifyUserPopup(@NonNull Context context, @NonNull ChatSession session) {
+        this.context = context;
         this.session = session;
     }
 
     /**
-     * Le retour du serveur à une modification est-il un refus ?
+     * Is the reply of the server to a change a refusal?
      */
     static boolean isRefused(@Nullable String reply) {
         return REFUSED_REF.equals(reply) || REFUSED_USER.equals(reply) || REFUSED_INTERNAL.equals(reply);
     }
 
     /**
-     * Le texte qui nomme ce que la fenêtre modifie, ou 0 pour une modification qu'elle ne propose pas.
+     * The text that names what the window changes, or 0 for a change it does not offer.
      */
     @StringRes
     static int label(@NonNull enumRefUserUpdate ref) {
@@ -96,65 +89,84 @@ public final class ModifyUserPopup {
     }
 
     /**
-     * Ferme la fenêtre si elle est ouverte.
+     * Closes the window if it is open.
      */
     public void dismiss() {
         if (window != null && window.isShowing()) window.dismiss();
+        window = null;
     }
 
     /**
-     * Propose de saisir le nom ou la signature.
+     * Offers to type the name or the signature, in a T9 field, saved by « Enregistrer ».
      *
-     * @param ref      {@code name} ou {@code signature}
-     * @param idUser   l'utilisateur modifié
-     * @param oldValue la valeur actuelle, proposée dans le champ
+     * @param ref      {@code name} or {@code signature}
+     * @param idUser   the user changed
+     * @param oldValue the current value, offered in the field
      */
     public void editText(@NonNull enumRefUserUpdate ref, @NonNull String idUser, @Nullable String oldValue) {
-        final ContentBlockModifUserBinding form = open();
-        if (form == null) return;
-        form.modifText.setVisibility(View.VISIBLE);
-        form.modifText.setText(oldValue != null ? oldValue : "");
-        form.modifCheckbox.setVisibility(View.GONE);
-        setLabel(form, ref, R.id.modifText);
-
-        final modelUserUpdate update = update(ref, idUser);
-        form.buttonModif.setText(R.string.button_submit);
-        form.buttonModif.setOnClickListener(v -> {
-            update.setValueUpdate(form.modifText.getText().toString());
-            send(update);
-        });
-    }
-
-    /**
-     * Propose de cocher ou décocher la lecture des contenus signalés.
-     *
-     * @param ref      {@code read13Circle}
-     * @param idUser   l'utilisateur modifié
-     * @param oldValue la valeur actuelle, proposée dans la case
-     */
-    public void editCheck(@NonNull enumRefUserUpdate ref, @NonNull String idUser, boolean oldValue) {
-        final ContentBlockModifUserBinding form = open();
-        if (form == null) return;
-        form.modifText.setVisibility(View.GONE);
-        form.modifCheckbox.setVisibility(View.VISIBLE);
-        form.modifCheckbox.setChecked(oldValue);
-        setLabel(form, ref, R.id.modifCheckbox);
-
-        final modelUserUpdate update = update(ref, idUser);
-        form.buttonModif.setText(R.string.button_submit);
-        form.buttonModif.setOnClickListener(v -> {
-            update.setValueUpdate(String.valueOf(form.modifCheckbox.isChecked()));
-            send(update);
-        });
-    }
-
-    /**
-     * Nomme la modification et relie ce libellé au champ qu'il décrit (pour les lecteurs d'écran).
-     */
-    private static void setLabel(@NonNull ContentBlockModifUserBinding form, @NonNull enumRefUserUpdate ref, @IdRes int field) {
+        if (!canOpen()) return;
+        dismiss();
+        final WaveWindow wave = WaveWindow.create(context);
         final int label = label(ref);
-        if (label != 0) form.labelModifView.setText(label);
-        form.labelModifView.setLabelFor(field);
+        if (label != 0) wave.title(label);
+        final int kind = ref == enumRefUserUpdate.signature
+                ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                : InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS;
+        final EditText field = wave.field(0, oldValue != null ? oldValue : "", kind);
+        if (label != 0) field.setContentDescription(context.getText(label));
+        final modelUserUpdate update = update(ref, idUser);
+        final Button[] save = new Button[1];
+        save[0] = wave.action(R.string.profile_edit_save, WaveWindow.Kind.MAIN, shown -> {
+            update.setValueUpdate(field.getText().toString());
+            send(update, save[0], null);
+        });
+        wave.action(R.string.profile_edit_cancel, WaveWindow.Kind.NEUTRAL, null);
+        window = wave.show("profil, " + ref.name());
+    }
+
+    /**
+     * Asks before sending the reading of the reported contents that the switch of the page now shows.
+     *
+     * @param idUser    the user changed
+     * @param wanted    the reading asked by the switch
+     * @param abandoned run when the window closes without the change accepted (cancelled, refused, closed by the
+     *                  page): the page puts its switch back on the account
+     */
+    public void confirmCheck(@NonNull String idUser, boolean wanted, @NonNull Runnable abandoned) {
+        if (!canOpen()) {
+            abandoned.run();
+            return;
+        }
+        dismiss();
+        final WaveWindow wave = WaveWindow.create(context)
+                .title(R.string.profile_read13_label)
+                .message(wanted ? R.string.profile_read13_confirm_on : R.string.profile_read13_confirm_off);
+        final modelUserUpdate update = update(enumRefUserUpdate.read13Circle, idUser);
+        update.setValueUpdate(String.valueOf(wanted));
+        final boolean[] accepted = new boolean[1];
+        final Button[] confirm = new Button[1];
+        confirm[0] = wave.action(wanted ? R.string.profile_read13_confirm_yes_on : R.string.profile_read13_confirm_yes_off,
+                WaveWindow.Kind.MAIN, shown -> send(update, confirm[0], () -> accepted[0] = true));
+        wave.action(R.string.profile_edit_cancel, WaveWindow.Kind.NEUTRAL, null);
+        final AlertDialog shown = wave.show("profil, lecture du 13ème cercle");
+        if (shown == null) {
+            abandoned.run();
+            return;
+        }
+        shown.setOnDismissListener(d -> {
+            if (!accepted[0]) abandoned.run();
+        });
+        window = shown;
+    }
+
+    /**
+     * The window can open: the stream is open, or a dialog says that the service is missing.
+     */
+    private boolean canOpen() {
+        if (session.isStreamOpen()) return true;
+        new fonctionT8Dialog(context).popupInfo(R.string.error_service_missing_title,
+                R.string.error_service_missing_profile, false).show();
+        return false;
     }
 
     @NonNull
@@ -166,68 +178,42 @@ public final class ModifyUserPopup {
     }
 
     /**
-     * Ouvre la fenêtre si elle ne l'est pas, ou rend celle qui l'est. {@code null} quand elle ne peut pas
-     * s'ouvrir : la vue qui la porte n'est plus à l'écran, ou le service global n'est pas prêt.
+     * Sends the change. The action is off while the request runs (one change at a time). The application context is
+     * taken here: the reply comes later, when the screen may already be gone.
+     *
+     * @param accepted run once the server accepted, before the window closes
      */
-    @Nullable
-    private ContentBlockModifUserBinding open() {
-        if (!anchor.isAttachedToWindow()) return null;
-        if (!session.isStreamOpen()) {
-            new fonctionT8Dialog(anchor.getContext()).popupInfo(R.string.error_service_missing_title,
-                    R.string.error_service_missing_profile, false).show();
-            return null;
-        }
-        if (window != null && window.isShowing() && views != null) return views;
-
-        final Rect where = fonctionModificationInterface.locateView(anchor);
-        if (where == null) return null;
-        final ContentBlockModifUserBinding form = ContentBlockModifUserBinding.inflate(LayoutInflater.from(anchor.getContext()));
-        final PopupWindow popup = new PopupWindow(form.getRoot(), ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        popup.setOutsideTouchable(true);
-        popup.setFocusable(true);
-        // chaque ouverture choisit ce qu'elle montre : ni le champ ni la case ne sont là d'avance
-        form.modifCheckbox.setVisibility(View.GONE);
-        form.modifText.setVisibility(View.GONE);
-        popup.showAtLocation(anchor, Gravity.TOP | Gravity.START, where.left, where.top);
-        window = popup;
-        views = form;
-        return form;
-    }
-
-    /**
-     * Envoie la modification. Le contexte d'application est pris ici : la réponse arrive plus tard, quand
-     * l'écran peut déjà être parti.
-     */
-    private void send(@NonNull modelUserUpdate update) {
-        final Context application = anchor.getContext().getApplicationContext();
-
+    private void send(@NonNull modelUserUpdate update, @NonNull Button action, @Nullable Runnable accepted) {
+        final Context application = context.getApplicationContext();
+        action.setEnabled(false);
         t8Call.run(() -> t8Client.get(application).users().updateProfile(
                         update.getIdUser(), update.getRefUpdate(), update.getValueUpdate()),
                 new t8Call.onResult<String>() {
                     @Override
                     public void onSuccess(String reply) {
-                        // seule une modification acceptée mérite d'être diffusée aux autres sessions
+                        // only an accepted change deserves to go to the other sessions
                         if (isRefused(reply)) {
-                            failed(application);
+                            failed(application, action);
                             return;
                         }
                         update.setKeyForUpdate(fonctionUserPreferences.getPrivateKeyUser().getKeyUpdate());
                         webSocketHiF.sendMsgUpdateUser(update);
+                        if (accepted != null) accepted.run();
                         dismiss();
                     }
 
                     @Override
                     public void onFailure(@Nullable String reason) {
-                        failed(application);
+                        failed(application, action);
                     }
                 });
     }
 
     /**
-     * La modification n'est pas passée : la fenêtre reste ouverte pour un nouvel essai.
+     * The change did not pass: the window stays open for another try.
      */
-    private static void failed(@NonNull Context context) {
+    private static void failed(@NonNull Context context, @NonNull Button action) {
+        action.setEnabled(true);
         fonctionSnackBarService.make(context, R.string.error_text_inconnue, Snackbar.LENGTH_LONG).show();
     }
 }

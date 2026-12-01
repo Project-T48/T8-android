@@ -30,6 +30,9 @@ import com.projectt48.T6.model.modelUserUpdate;
  * nom, cercle, points »): the avatar in a ring of the ambiance, the name, then two micro-cards, the circle held and
  * the points. Display only: no rule of the circles changes here.
  *
+ * <p>The same header tops the profile (part 6; owner, 2026-12-01: « comme l'en-tête de Moi »), both laid from
+ * {@code include_user_header}.
+ *
  * <p>Everything happens on the UI thread: the screen sends the stream's and the timer's callbacks there first.
  */
 public final class UserHeader {
@@ -48,7 +51,7 @@ public final class UserHeader {
     /**
      * Wires the header and writes what is known.
      *
-     * @param header  the view of {@code fragment_me}
+     * @param header  the view holding {@code include_user_header} (« Moi », the profile)
      * @param session the chat session of the process
      */
     public UserHeader(@NonNull View header, @NonNull ChatSession session) {

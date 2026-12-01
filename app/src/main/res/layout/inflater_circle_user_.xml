@@ -1,113 +1,71 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!--
+    The page Cercle of the profile (HiF INTERFACE-V2-PARTIES.md, part 6): the circle held in a glass card, its name as a
+    chip of the ambiance (the points are in the header of the profile, above); then its advantages (and a warning of
+    reports) in a second card. The glass is laid by CircleRulesFragment.
+-->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:fillViewport="true">
 
-    <androidx.cardview.widget.CardView
-        android:id="@+id/cardView_item_service"
-        style="@style/Widget.T8.Panel"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        app:cardCornerRadius="@dimen/radius_card"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="@dimen/v2_space_l">
 
-        <androidx.core.widget.NestedScrollView
-            android:id="@+id/scrollView7"
+        <LinearLayout
+            android:id="@+id/layout_circle"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:fillViewport="true">
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/v2_space_l">
 
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:id="@+id/layout_circle"
+            <TextView
+                android:id="@+id/label_info_circle_Bienvenue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.T8.V2.Label" />
+
+            <TextView
+                android:id="@+id/name_of_circle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/v2_space_s"
+                android:paddingStart="@dimen/v2_space_m"
+                android:paddingTop="@dimen/v2_space_xs"
+                android:paddingEnd="@dimen/v2_space_m"
+                android:paddingBottom="@dimen/v2_space_xs"
+                android:textAppearance="@style/TextAppearance.T8.V2.Action"
+                android:textColor="@color/v2_text"
+                tools:text="L'origine" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/circle_advantages_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/v2_space_s"
+            android:orientation="vertical"
+            android:padding="@dimen/v2_space_l">
+
+            <TextView
+                android:id="@+id/label_avantage_circle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.T8.V2.Label" />
+
+            <TextView
+                android:id="@+id/avantage_circle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:elevation="15dp"
-                android:padding="16dp">
+                android:layout_marginTop="@dimen/v2_space_s"
+                android:lineSpacingExtra="@dimen/v2_space_xs"
+                android:textAppearance="@style/TextAppearance.T8.V2.Body"
+                android:textColor="@color/v2_text" />
+        </LinearLayout>
 
-                <TextView
-                    android:id="@+id/label_info_circle_Bienvenue"
-                    style="@style/Main_label"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/shadow_type2"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    tools:text="TextView" />
-
-                <TextView
-                    android:id="@+id/name_of_circle_label"
-                    style="@style/Menu_label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    app:layout_constraintBaseline_toBaselineOf="@+id/name_of_circle"
-                    app:layout_constraintStart_toStartOf="parent"
-                    tools:text="TextView" />
-
-                <TextView
-                    android:id="@+id/name_of_circle"
-                    style="@style/Menu_label"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/shadow_type2"
-                    android:elevation="5dp"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toEndOf="@+id/name_of_circle_label"
-                    app:layout_constraintTop_toBottomOf="@+id/label_info_circle_Bienvenue"
-                    tools:text="TextView" />
-
-                <TextView
-                    android:id="@+id/nb_point_user"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/shadow_type2"
-                    android:elevation="5dp"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/name_of_circle"
-                    tools:text="TextView" />
-
-                <TextView
-                    android:id="@+id/label_avantage_circle"
-                    style="@style/Menu_label"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/nb_point_user"
-                    tools:text="TextView" />
-
-                <TextView
-                    android:id="@+id/avantage_circle"
-                    style="@style/div_message_chat"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/shadow_type2"
-                    android:elevation="5dp"
-                    android:inputType="textLongMessage|textMultiLine"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/label_avantage_circle"
-                    tools:text="TextView" />
-
-            </androidx.constraintlayout.widget.ConstraintLayout>
-
-        </androidx.core.widget.NestedScrollView>
-
-    </androidx.cardview.widget.CardView>
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

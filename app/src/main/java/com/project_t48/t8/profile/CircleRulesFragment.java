@@ -12,16 +12,19 @@ import androidx.fragment.app.Fragment;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.databinding.InflaterCircleUserBinding;
-import com.project_t48.t8.fonction.PointsText;
+import com.project_t48.t8.design.Look;
 import com.project_t48.t8.fonction.StringSource;
 
 /**
- * L'onglet Cercle du profil : le nom du cercle, les avantages du cercle courant et de l'ancien, et le
- * solde de points.
+ * L'onglet Cercle du profil : le nom du cercle et les avantages du cercle courant.
  *
  * <p>Il écrit ce que {@link ProfileViewModel#circle()} lui donne, à l'ouverture comme à chaque changement
  * de cercle : le même remplissage sert aux deux, et aucune autre classe n'atteint ses vues (le rappel
  * d'achat de l'onglet Achats passait par une vue que cet onglet n'avait pas : AD-134).
+ *
+ * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 6): the circle in a glass card, its name as a chip of the ambiance, the
+ * advantages in a second card. The balance of points left this page for the header of the profile, above the pills,
+ * as on « Moi ».
  */
 public class CircleRulesFragment extends Fragment {
 
@@ -46,6 +49,10 @@ public class CircleRulesFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        final Look look = Look.of(view.getContext());
+        views.layoutCircle.setBackground(look.card(false));
+        views.circleAdvantagesCard.setBackground(look.card(false));
+        views.nameOfCircle.setBackground(look.chip());
         views.labelInfoCircleBienvenue.setText(R.string.bienvenue_cercle);
         ProfileViewModel.of(this).circle().observe(getViewLifecycleOwner(), this::bind);
     }
@@ -57,7 +64,7 @@ public class CircleRulesFragment extends Fragment {
     }
 
     /**
-     * Remplit l'écran (nom, avantages, points). Le bloc d'avantages est remontré avant d'être éventuellement
+     * Remplit l'écran (nom, avantages). Le bloc d'avantages est remontré avant d'être éventuellement
      * masqué, puisqu'un nouvel achat peut le remplir.
      */
     private void bind(@NonNull ProfileCircle circle) {
@@ -66,7 +73,6 @@ public class CircleRulesFragment extends Fragment {
                 StringSource.of(views.getRoot().getContext()), circle.rules());
         views.nameOfCircle.setText(summary.circleName());
         showBlock(views.labelAvantageCircle, views.avantageCircle, summary.current());
-        views.nbPointUser.setText(PointsText.format(views.nbPointUser.getResources(), circle.points()));
     }
 
     /**

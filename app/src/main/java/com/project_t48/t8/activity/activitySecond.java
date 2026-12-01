@@ -402,7 +402,10 @@ public class activitySecond extends activityBase implements
      */
     private void updateUserPoints() {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            if (shown() instanceof MeFragment me) me.refreshPoints();
+            final Fragment f = shown();
+            if (f instanceof MeFragment me) me.refreshPoints();
+            // the profile shows the same header (part 6)
+            if (f instanceof fragmentUser user) user.refreshPoints();
         });
     }
 

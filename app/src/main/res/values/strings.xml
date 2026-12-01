@@ -64,9 +64,9 @@
     <string name="group_tab_public">Public</string>
     <string name="group_tab_protected">Protégé</string>
     <string name="group_tab_private">Privé</string>
-    <string name="profile_tab_account">Resume User</string>
-    <string name="profile_tab_circle">Resume circle</string>
-    <string name="profile_tab_purchase">purchase circle</string>
+    <string name="profile_tab_account">Compte</string>
+    <string name="profile_tab_circle">Cercle</string>
+    <string name="profile_tab_purchase">Achats</string>
     <string name="news_tab_t8">T8</string>
     <string name="news_tab_server">Serveur</string>
     <string name="intro_skip">Passer</string>
@@ -126,7 +126,18 @@
     <string name="media_preview_title">L\'image</string>
     <string name="profile_edit_name">Modifier le nom</string>
     <string name="profile_edit_signature">Modifier la signature</string>
-    <string name="profile_edit_read13">Modifier la lecture des contenus signalés</string>
+    <!-- the page Compte of the profile (part 6): a label above each value, the edit window, the reading switch -->
+    <string name="profile_name_label">Nom</string>
+    <string name="profile_signature_label">Signature</string>
+    <string name="profile_email_label">Adresse de connexion</string>
+    <string name="profile_id_label">Identifiant</string>
+    <string name="profile_edit_save">Enregistrer</string>
+    <string name="profile_edit_cancel">Annuler</string>
+    <string name="profile_read13_label">Lire les contenus signalés par la communauté</string>
+    <string name="profile_read13_confirm_on">Vous lirez les contenus signalés par la communauté : ceux des comptes du 13ᵉ cercle et des groupes signalés.</string>
+    <string name="profile_read13_confirm_off">Vous ne lirez plus les contenus signalés par la communauté.</string>
+    <string name="profile_read13_confirm_yes_on">Les lire</string>
+    <string name="profile_read13_confirm_yes_off">Ne plus les lire</string>
     <string name="color_selected">Couleur choisie</string>
     <string name="group_purge">Supprimer les médias enregistrés de ce groupe</string>
     <string name="group_leave">Quitter ce groupe</string>
@@ -225,8 +236,6 @@
 
     <string name="bienvenue_date_naissance">Votre date de naissance </string>
     <string name="bienvenue_date_inscription">Votre durée d\'appartenance à T8 </string>
-    <string name="bienvenue_read13_circle">Votre volonté à lire les contenus signalé par la
-        communauté</string>
 
     <string name="change_name">Votre nouveau nom</string>
     <string name="change_signe">Votre nouvelle signature</string>

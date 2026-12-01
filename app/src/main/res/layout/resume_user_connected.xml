@@ -1,53 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+    The profile (HiF INTERFACE-V2-PARTIES.md, part 6; owner 2026-12-01: « En-tête + pastilles », the purchases pill
+    hidden by default as before): the header of the account in a glass card, as on « Moi », then the pages Compte ·
+    Cercle · Achats as pills at the top, as Groupes and Fil; each page scrolls in itself. Laid by fragmentUser.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_panel"
-    android:elevation="24dp">
+    android:orientation="vertical"
+    android:paddingStart="@dimen/v2_space_l"
+    android:paddingEnd="@dimen/v2_space_l">
 
-    <FrameLayout
-        android:id="@+id/layoutUserImageResume"
-        style="@style/Widget.T8.Panel"
-        android:layout_width="0dp"
-        android:layout_height="130dp"
-        android:elevation="12dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <ImageView
-            android:id="@+id/imageView_user"
-            android:layout_width="100dp"
-            android:layout_height="100dp"
-            android:layout_gravity="center"
-            android:contentDescription="@string/profile_photo"
-            android:scaleType="centerCrop" />
-
-    </FrameLayout>
-
-    <androidx.viewpager2.widget.ViewPager2
-        android:id="@+id/pager_user"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        app:layout_constraintBottom_toTopOf="@+id/tabLayout"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/layoutUserImageResume" />
+    <include
+        android:id="@+id/me_header"
+        layout="@layout/include_user_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabLayout"
-        android:layout_width="0dp"
-        android:layout_height="50dp"
-        android:layout_marginStart="4dp"
-        android:layout_marginEnd="4dp"
-        android:background="@drawable/bg_bar"
-        android:elevation="15dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:tabIndicatorColor="@color/t8_tab_accent"
-        app:tabSelectedTextColor="@color/t8_tab_accent"
-        app:tabTextAppearance="@style/other_label" />
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="@dimen/v2_space_s"
+        app:tabMode="scrollable"
+        app:tabTextAppearance="@style/TextAppearance.T8.V2.Action" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <androidx.viewpager2.widget.ViewPager2
+        android:id="@+id/pager_user"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="@dimen/v2_space_s"
+        android:layout_weight="1" />
+
+</LinearLayout>

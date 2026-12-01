@@ -821,4 +821,57 @@ public class V2ResourcesTest {
         assertTrue(read("anim/v2_fade_in.xml").contains("@integer/motion_short"));
         assertTrue(read("anim/v2_fade_out.xml").contains("@integer/motion_short"));
     }
+
+    /**
+     * The profile of part 6 (owner, 2026-12-01: « En-tête + pastilles », « Fenêtre à vague »): the header of « Moi »
+     * shared by both screens, the pages as pills of text with the purchases pill still hidden on the first page, the
+     * account in glass cards, its changes in a wave window, the reading of the 13th circle as a T9 switch that asks.
+     */
+    @Test
+    public void leProfilALEnTeteDeMoiEtSesPagesEnPastilles() throws Exception {
+        for (String layout : List.of("layout/include_user_header.xml", "layout/fragment_me.xml",
+                "layout/resume_user_connected.xml", "layout/inflater_compte_user.xml",
+                "layout/inflater_circle_user_.xml")) {
+            assertNoV1(layout);
+        }
+        assertTrue(read("layout/fragment_me.xml").contains("layout=\"@layout/include_user_header\""));
+        assertTrue(read("layout/resume_user_connected.xml").contains("layout=\"@layout/include_user_header\""));
+        final String profile = javaText("fragment/fragmentUser.java");
+        assertTrue(profile.contains("new UserHeader("));
+        assertTrue(profile.contains("PillTabs.dress(views.tabLayout)"));
+        assertFalse("des pastilles de texte", profile.contains("setIcon("));
+        assertTrue("l'achat caché sur la première page", profile.contains("selected == 0 ? View.GONE : View.VISIBLE"));
+
+        final String popup = javaText("profile/ModifyUserPopup.java");
+        assertTrue(popup.contains("WaveWindow.create("));
+        assertFalse(popup.contains("PopupWindow"));
+        assertTrue(popup.contains("R.string.profile_edit_save"));
+        assertFalse(Files.exists(res().resolve("layout/content_block_modif_user.xml")));
+        final String account = read("layout/inflater_compte_user.xml");
+        assertFalse("plus de crayon pour la lecture", account.contains("modifRead_13_circle"));
+        assertTrue(account.contains("androidx.appcompat.widget.SwitchCompat"));
+        assertTrue(javaText("profile/ProfileFragment.java").contains("T9Switch.dress(views.Read13Circle)"));
+        final String strings = read("values/strings.xml");
+        assertTrue(strings.contains("<string name=\"profile_tab_account\">Compte</string>"));
+        assertTrue(strings.contains("<string name=\"profile_edit_save\">Enregistrer</string>"));
+    }
+
+    /** The switch of T9 (form.css): a pill of 44 × 24 dp, a white knob of 18 dp, 2 dp from the edge, in both modes. */
+    @Test
+    public void lInterrupteurEstCeluiDeT9() throws Exception {
+        final String toggle = javaText("design/T9Switch.java");
+        assertTrue(toggle.contains("TRACK_WIDTH_DP = 44"));
+        assertTrue(toggle.contains("TRACK_HEIGHT_DP = 24"));
+        assertTrue(toggle.contains("KNOB_DP = 18"));
+        assertTrue(toggle.contains("KNOB_INSET_DP = 2"));
+        for (String folder : List.of("values", "values-night")) {
+            final Map<String, Integer> colors = colors(folder);
+            for (String name : List.of("v2_switch_track", "v2_switch_track_border", "v2_switch_knob")) {
+                assertTrue(folder + " : " + name, colors.containsKey(name));
+            }
+            assertEquals(0xFFFFFFFF, (int) colors.get("v2_switch_knob"));
+        }
+        assertEquals(0xFFCBD5E1, (int) colors("values").get("v2_switch_track"));
+        assertEquals(0xFF94A3B8, (int) colors("values").get("v2_switch_track_border"));
+    }
 }

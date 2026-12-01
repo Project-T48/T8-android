@@ -30,4 +30,8 @@
     <color name="v2_camera_glass">#8C000000</color>
     <color name="v2_camera_line">#4DFFFFFF</color>
     <color name="v2_camera_icon">#FFFFFFFF</color>
+    <!-- the switch of T9 (part 6): its track off, its border, its knob (the switch tokens of tokens.css) -->
+    <color name="v2_switch_track">#2EFFFFFF</color>
+    <color name="v2_switch_track_border">#47FFFFFF</color>
+    <color name="v2_switch_knob">#FFFFFFFF</color>
 </resources>

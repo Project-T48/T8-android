@@ -1,6 +1,5 @@
 package com.project_t48.t8.fragment;
 
-import android.graphics.PorterDuff;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -8,7 +7,6 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -17,20 +15,26 @@ import com.google.android.material.tabs.TabLayoutMediator;
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.databinding.ResumeUserConnectedBinding;
-import com.project_t48.t8.fonction.UserAvatarLoader;
+import com.project_t48.t8.design.Look;
+import com.project_t48.t8.design.PillTabs;
 import com.project_t48.t8.fonction.fonctionUser;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.profile.ProfilePagerAdapter;
 import com.project_t48.t8.profile.ProfileViewModel;
 import com.project_t48.t8.session.ChatSession;
+import com.project_t48.t8.shell.UserHeader;
 import com.projectt48.T6.enums.enumRefUserUpdate;
 import com.projectt48.T6.model.modelUserUpdate;
 
 /**
- * L'écran du profil : la photo de l'utilisateur et, dessous, les onglets Compte, Cercle et Achats.
+ * L'écran du profil : l'en-tête du compte et, dessous, les onglets Compte, Cercle et Achats.
  *
  * <p>Il pose l'état qu'ils partagent ({@link ProfileViewModel}), le relit à chaque création de sa vue et lui
  * transmet les modifications que le flux annonce ; les onglets l'observent.
+ *
+ * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 6; owner, 2026-12-01: « En-tête + pastilles »): the header of « Moi »
+ * (avatar ringed by the ambiance, name, circle, points) in a glass card, then the pages as pills of text, the purchases
+ * pill hidden while the first page is shown, as before.
  */
 public class fragmentUser extends Fragment {
 
@@ -40,11 +44,10 @@ public class fragmentUser extends Fragment {
     private final ChatSession session = T8Context.session();
 
     /**
-     * Le nom et l'icône des onglets, dans l'ordre des pages. Le troisième (les achats) n'existe que
-     * pour un utilisateur non signalé.
+     * Le nom des onglets, dans l'ordre des pages. Le troisième (les achats) n'existe que pour un
+     * utilisateur non signalé.
      */
     private static final int[] TAB_NAMES = {R.string.profile_tab_account, R.string.profile_tab_circle, R.string.profile_tab_purchase};
-    private static final int[] TAB_ICONS = {R.drawable.account_box, R.drawable.circle, R.drawable.circle};
     private static final int PURCHASE_TAB = 2;
     /** Argument: open on the purchases tab (G8, the button of the complex contents without the purchase). */
     private static final String ARG_PURCHASES = "purchases";
@@ -69,6 +72,9 @@ public class fragmentUser extends Fragment {
      */
     @Nullable
     private TabLayoutMediator tabMediator;
+    /** The header of the account, with the view. */
+    @Nullable
+    private UserHeader header;
 
     /**
      * Custom instance fragment user.
@@ -81,25 +87,24 @@ public class fragmentUser extends Fragment {
     }
 
     /**
-     * Relaie au profil une modification annoncée par le flux. Celle de la photo ne concerne pas les
-     * onglets : seul l'avatar du haut change. Les autres vont à l'état partagé, qui ne retient que celles
-     * de l'utilisateur connecté : le flux annonce aussi les modifications des autres membres.
+     * Relaie au profil une modification annoncée par le flux. L'en-tête prend le nom et la photo de
+     * l'utilisateur connecté ; la photo ne concerne pas les onglets. Les autres vont à l'état partagé, qui
+     * ne retient que celles de l'utilisateur connecté : le flux annonce aussi les modifications des autres
+     * membres.
      *
      * @param modelUserUpdate the model user update
      */
     public void notifyUserChange(modelUserUpdate modelUserUpdate) {
-        if (modelUserUpdate.getRefUpdate() == enumRefUserUpdate.photo) {
-            // le profil et le bitmap en mémoire sont déjà à jour, init() retélécharge l'image de la
-            // nouvelle adresse
-            if (views != null && isAdded()
-                    && fonctionUserPreferences.getIdUserCurrent().equals(modelUserUpdate.getIdUser())) {
-                init();
-            }
-            return;
-        }
-        if (views != null && isAdded()) {
-            new ViewModelProvider(this).get(ProfileViewModel.class).onUserUpdate(modelUserUpdate);
-        }
+        if (views == null || !isAdded()) return;
+        // the profile and the bitmap in memory are already up to date: the header reads them again
+        if (header != null) header.onUserUpdate(modelUserUpdate);
+        if (modelUserUpdate.getRefUpdate() == enumRefUserUpdate.photo) return;
+        new ViewModelProvider(this).get(ProfileViewModel.class).onUserUpdate(modelUserUpdate);
+    }
+
+    /** The balance of points was read again (the poll of the server): the header shows it, as on « Moi ». */
+    public void refreshPoints() {
+        if (header != null) header.refreshPoints();
     }
 
     /**
@@ -109,6 +114,10 @@ public class fragmentUser extends Fragment {
      */
     public void notifyCircleChange() {
         if (views != null && isAdded()) {
+            if (header != null) {
+                header.refreshCircle();
+                header.refreshPoints();
+            }
             new ViewModelProvider(this).get(ProfileViewModel.class).circleChanged();
         }
     }
@@ -127,7 +136,9 @@ public class fragmentUser extends Fragment {
         // l'état partagé des onglets est relu à chaque vue : revenu sur l'écran, il n'a pas reçu ce que le
         // flux a annoncé entre-temps, alors que les préférences, elles, sont à jour
         new ViewModelProvider(this).get(ProfileViewModel.class).reload();
-        init();
+        final View card = views.meHeader.getRoot();
+        card.setBackground(Look.of(card.getContext()).card(false));
+        header = new UserHeader(card, session);
         return views.getRoot();
     }
 
@@ -161,12 +172,9 @@ public class fragmentUser extends Fragment {
 
         });
 
-        final int blue = ContextCompat.getColor(requireContext(), R.color.color_Blue_Dark);
-        tabMediator = new TabLayoutMediator(views.tabLayout, views.pagerUser, (tab, position) -> {
-            tab.setText(TAB_NAMES[position]);
-            tab.setIcon(TAB_ICONS[position]);
-            if (tab.getIcon() != null) tab.getIcon().setColorFilter(blue, PorterDuff.Mode.SRC_IN);
-        });
+        PillTabs.dress(views.tabLayout);
+        tabMediator = new TabLayoutMediator(views.tabLayout, views.pagerUser,
+                (tab, position) -> tab.setText(TAB_NAMES[position]));
         tabMediator.attach();
         // asked once: a view rebuilt later (back from another screen) opens on the first tab again
         final Bundle args = getArguments();
@@ -199,18 +207,8 @@ public class fragmentUser extends Fragment {
         tabMediator = null;
         if (views != null) views.pagerUser.setAdapter(null);
         views = null;
+        header = null;
         super.onDestroyView();
-    }
-
-    /**
-     * Init.
-     */
-    private void init() {
-        if (views == null) return;
-        // le profil peut ne pas être chargé : l'avatar reste vide au lieu d'ajouter un élément nul à la liste.
-        // La bordure est celle de tous les avatars : le cyan du seul cas « photo en cache » n'avait pas de pendant
-        // quand la photo se téléchargeait (voir la Javadoc de UserAvatarLoader).
-        UserAvatarLoader.load(session.avatars(), views.imageViewUser, session.users().await(fonctionUserPreferences.getIdUserCurrent()), 100);
     }
 
 }

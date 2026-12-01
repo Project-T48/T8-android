@@ -266,16 +266,18 @@ public class fonctionModificationInterface implements CameraCapture.Result {
         root = parent.findViewById(R.id.include_camera);
         close = root.findViewById(R.id.close_camera);
         ImageButton MainAction = root.findViewById(R.id.selected_media_button);
-        ImageButton other_media_button = root.findViewById(R.id.other_media_button);
+        // the pills Photo / Vidéo replace the button that switched the mode (UI v2 part 5)
+        final View photoPill = root.findViewById(R.id.camera_mode_photo);
+        final View videoPill = root.findViewById(R.id.camera_mode_video);
         ImageButton other_media_position = root.findViewById(R.id.selected_media_button_return);
-        other_media_position.setBackground(context.getDrawable(R.drawable.camera_front));
+        other_media_position.setImageResource(R.drawable.camera_front);
         ImageButton other_media_flash = root.findViewById(R.id.selected_media_buttonlight);
         PreviewView preview = root.findViewById(R.id.camera_preview);
-        TextView timeRecord = root.findViewById(R.id.action_text);
         cameraCapture = new CameraCapture(context, preview, this);
 
-        timeRecord.setTextColor(context.getResources().getColor(R.color.color_Blue_Grey_var_4, null));
-        timeRecord.setText(context.getResources().getString(R.string.camera_fonction_capture));
+        // the controls of UI v2 part 5 (owner, 2026-12-01: « Commandes en micro-cartes »), in photo mode
+        final View controls = root;
+        com.project_t48.t8.camera.CameraControls.dress(controls, displayNoImageMedia);
 
         root.findViewById(R.id.camera_header).setAlpha(1);
         // Le fond flouté se calcule une fois par panneau : il est gardé par la vue et repris quand le panneau
@@ -295,9 +297,8 @@ public class fonctionModificationInterface implements CameraCapture.Result {
             referenceAction = false;
             VideoTurn = false;
             startingVideo = false;
-            timeRecord.setText(context.getResources().getString(R.string.camera_fonction_capture));
-            MainAction.setBackground(context.getDrawable(R.drawable.camera_alt));
-            other_media_button.setBackground(context.getDrawable(R.drawable.videocam));
+            com.project_t48.t8.camera.CameraControls.mode(controls, false);
+            com.project_t48.t8.camera.CameraControls.recording(controls, false);
         };
         // La fermeture complète, par le bouton « fermer », à la disparition de l'écran ou quand le
         // système reprend la caméra.
@@ -358,7 +359,7 @@ public class fonctionModificationInterface implements CameraCapture.Result {
                     cameraCapture.startRecordingVideo(started -> {
                         startingVideo = false;
                         if (started) {
-                            MainAction.setBackground(context.getDrawable(R.drawable.rec));
+                            com.project_t48.t8.camera.CameraControls.recording(controls, true);
                             VideoTurn = true;
                         } else {
                             // le micro tenu par un appel ou une autre application fait échouer
@@ -369,31 +370,32 @@ public class fonctionModificationInterface implements CameraCapture.Result {
                     });
                 } else {
                     cameraCapture.stopRecordingVideo();
-                    MainAction.setBackground(context.getResources().getDrawable(R.drawable.videocam, null));
+                    com.project_t48.t8.camera.CameraControls.recording(controls, false);
                     VideoTurn = false;
                 }
             }
         });
         if (displayNoImageMedia) {
-            other_media_button.setOnClickListener(v -> {
+            final Runnable switchMode = () -> {
                 // pendant un enregistrement (ou son démarrage), le mode ne change pas : la vidéo se couperait
                 if (VideoTurn || startingVideo) return;
                 if (!referenceAction) {
-                    timeRecord.setText(context.getResources().getString(R.string.camera_fonction_video));
-                    MainAction.setBackground(context.getDrawable(R.drawable.videocam));
-                    other_media_button.setBackground(context.getDrawable(R.drawable.camera_alt));
+                    com.project_t48.t8.camera.CameraControls.mode(controls, true);
                     cameraCapture.open(true);
                     referenceAction = true;
                 } else {
-                    timeRecord.setText(context.getResources().getString(R.string.camera_fonction_capture));
-                    MainAction.setBackground(context.getDrawable(R.drawable.camera_alt));
-                    other_media_button.setBackground(context.getDrawable(R.drawable.videocam));
+                    com.project_t48.t8.camera.CameraControls.mode(controls, false);
                     cameraCapture.open(false);
                     referenceAction = false;
                 }
+            };
+            // a pill changes the mode only when it is not the mode shown
+            photoPill.setOnClickListener(v -> {
+                if (referenceAction) switchMode.run();
             });
-        } else {
-            other_media_button.setVisibility(View.GONE);
+            videoPill.setOnClickListener(v -> {
+                if (!referenceAction) switchMode.run();
+            });
         }
 
         other_media_flash.setOnClickListener(v -> {
@@ -409,7 +411,7 @@ public class fonctionModificationInterface implements CameraCapture.Result {
                 case on -> R.drawable.flash_on;
                 case off -> R.drawable.flash_off;
             };
-            other_media_flash.setBackground(context.getDrawable(icon));
+            other_media_flash.setImageResource(icon);
             cameraCapture.setFlash(flashCamera);
         });
 
@@ -418,7 +420,7 @@ public class fonctionModificationInterface implements CameraCapture.Result {
             // attend la fin de la vidéo
             if (!cameraCapture.setCameraBack(frontCamera)) return;
             frontCamera = !frontCamera;
-            other_media_position.setBackground(context.getDrawable(frontCamera ? R.drawable.camera_front : R.drawable.camera_rear));
+            other_media_position.setImageResource(frontCamera ? R.drawable.camera_front : R.drawable.camera_rear);
         });
 
         viewParentListener.setOnClickListener(v -> {
@@ -664,6 +666,8 @@ public class fonctionModificationInterface implements CameraCapture.Result {
 
         this.color = color;
         root = parentView.findViewById(R.id.include_media_picker);
+        // the sheet of glass of UI v2 part 5 (owner, 2026-12-01: « Panneau du bas en verre »)
+        com.project_t48.t8.chat.PickerSheet.dress(root);
         close = root.findViewById(R.id.close_picker);
         parent = root.findViewById(R.id.mediaContentView);
         close.setOnClickListener(v -> {

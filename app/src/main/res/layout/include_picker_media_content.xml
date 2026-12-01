@@ -1,25 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+    The gallery (UI v2 part 5, owner 2026-12-01: « Panneau du bas en verre »): a sheet of strong glass rising from the
+    bottom over about half of what it covers, the screen above it dimmed (a touch there closes it); its title in a pill,
+    the grid of square tiles, « Fermer ». Laid by PickerSheet; the tiles by adapterPicker. Used by the discussion, the
+    creation of a group and the creation of an account.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/popup_select_media"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:elevation="@dimen/elevation_card"
-    android:orientation="vertical">
+    android:layout_height="match_parent">
 
-    <ImageButton
-        android:id="@+id/close_picker"
-        android:layout_width="50dp"
-        android:layout_height="50dp"
-        android:layout_gravity="end"
-        android:background="@drawable/close"
-        android:backgroundTint="@color/color_Red_Light"
-        android:contentDescription="@string/close" />
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/mediaContentView"
+    <View
+        android:id="@+id/picker_scrim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/shadow_type2"
-        android:visibility="visible" />
+        android:background="@color/v2_scrim"
+        android:contentDescription="@string/close" />
 
-</LinearLayout>
+    <LinearLayout
+        android:id="@+id/picker_sheet"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="bottom"
+        android:clickable="true"
+        android:focusable="false"
+        android:orientation="vertical"
+        android:padding="@dimen/v2_space_m">
+
+        <TextView
+            android:id="@+id/picker_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="@dimen/v2_space_s"
+            android:paddingStart="@dimen/v2_space_l"
+            android:paddingTop="@dimen/v2_space_xs"
+            android:paddingEnd="@dimen/v2_space_l"
+            android:paddingBottom="@dimen/v2_space_xs"
+            android:text="@string/attach_gallery"
+            android:textAppearance="@style/TextAppearance.T8.V2.Title" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/mediaContentView"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:scrollbars="vertical" />
+
+        <Button
+            android:id="@+id/close_picker"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/v2_space_s"
+            android:text="@string/close" />
+    </LinearLayout>
+
+</FrameLayout>

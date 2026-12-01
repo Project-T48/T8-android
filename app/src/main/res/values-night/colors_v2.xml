@@ -26,4 +26,8 @@
     <color name="v2_name_red">#F87171</color>
     <color name="v2_violet">#7C3AED</color>
     <color name="v2_accent_default">#1ABC9C</color>
+    <!-- the controls laid on the image of the camera (part 5): dark glass, a light line, white icons, in both modes -->
+    <color name="v2_camera_glass">#8C000000</color>
+    <color name="v2_camera_line">#4DFFFFFF</color>
+    <color name="v2_camera_icon">#FFFFFFFF</color>
 </resources>

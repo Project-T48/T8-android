@@ -173,6 +173,18 @@ public final class Look {
                 px(chosen ? R.dimen.v2_edge : R.dimen.v2_hairline), radiusPx);
     }
 
+    /**
+     * A control laid on the image of the camera (part 5, « Commandes en micro-cartes »): a round micro-card of dark
+     * glass, the same in both modes (it is read on a photo, not on the page); the chosen pill of the mode touched by the
+     * ambiance and bordered by it.
+     */
+    @NonNull
+    public GlassDrawable overCamera(boolean chosen) {
+        return new GlassDrawable(color(R.color.v2_camera_glass), chosen ? ambiance.glassTint() : 0, null,
+                chosen ? ambiance.hairline() : color(R.color.v2_camera_line),
+                px(chosen ? R.dimen.v2_edge : R.dimen.v2_hairline), px(R.dimen.v2_radius_pill));
+    }
+
     /** A micro-card: a title pill, a label, an identifier. Dense, without grain (too small to show it). */
     @NonNull
     public GlassDrawable micro(boolean pill) {

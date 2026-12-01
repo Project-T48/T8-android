@@ -122,6 +122,9 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
         return this;
     }
 
+    /** The side of the tick of a chosen tile, in dp. */
+    private static final int TICK_DP = 12;
+
     /** The glass shown around a framed media, in dp. */
     private static final int FRAME_DP = 4;
 
@@ -134,6 +137,19 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
         dressFrame();
         final Look look = Look.of(itemView.getContext());
         badge.setBackground(chosen ? look.chip() : look.micro(true));
+        // a tick says the choice too: never the colour alone
+        android.graphics.drawable.Drawable tick = null;
+        if (chosen) {
+            tick = androidx.appcompat.content.res.AppCompatResources.getDrawable(itemView.getContext(), R.drawable.check);
+            if (tick != null) {
+                tick = tick.mutate();
+                tick.setTint(look.color(R.color.v2_text));
+                final int side = px(TICK_DP);
+                tick.setBounds(0, 0, side, side);
+            }
+        }
+        badge.setCompoundDrawablesRelative(tick, null, null, null);
+        badge.setCompoundDrawablePadding(px(2));
     }
 
     /**

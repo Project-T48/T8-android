@@ -25,12 +25,10 @@ public class adapterPicker extends RecyclerView.Adapter<MediaTileHolder> {
      */
     private static final int THUMBNAIL_SIZE = 100;
     /**
-     * La tuile d'une photo et celle d'une vidéo : leur taille en dp, dont la ligne du nom sous la
-     * vignette. La vidéo est plus grande et plus arrondie.
+     * The space around a tile, in dp. UI v2 part 5 (owner, 2026-12-01: « Panneau du bas en verre »): every tile is a
+     * square of the same size, a photo as a video, without its name; its badge says its size or its duration.
      */
-    private static final int PHOTO_WIDTH_DP = 95, PHOTO_HEIGHT_DP = 125, PHOTO_TITLE_DP = 30;
-    private static final int VIDEO_WIDTH_DP = 125, VIDEO_HEIGHT_DP = 175, VIDEO_TITLE_DP = 50,
-            VIDEO_RADIUS_DP = 12;
+    private static final int GAP_DP = 3;
     /**
      * Les deux types de tuile.
      */
@@ -70,17 +68,32 @@ public class adapterPicker extends RecyclerView.Adapter<MediaTileHolder> {
     @NonNull
     @Override
     public MediaTileHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        switch (viewType) {
-            case IMG:
-                return new MediaTileHolder(parent).size(PHOTO_WIDTH_DP, PHOTO_HEIGHT_DP)
-                        .titled(PHOTO_TITLE_DP).badged();
-            case VID:
-                return new MediaTileHolder(parent).size(VIDEO_WIDTH_DP, VIDEO_HEIGHT_DP)
-                        .corners(VIDEO_RADIUS_DP, false).titled(VIDEO_TITLE_DP).badged();
+        if (viewType != IMG && viewType != VID) throw new IllegalStateException("type de ligne inconnu : " + viewType);
+        final float density = parent.getResources().getDisplayMetrics().density;
+        final int gap = Math.round(GAP_DP * density);
+        final int side = squareSide(parent) - 2 * gap;
+        final MediaTileHolder holder = new MediaTileHolder(parent).badged();
+        final ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) holder.itemView.getLayoutParams();
+        params.width = side;
+        params.height = side;
+        params.setMargins(gap, gap, gap, gap);
+        return holder;
+    }
 
-            default:
-                throw new IllegalStateException("type de ligne inconnu : " + viewType);
+    /**
+     * The side of a cell of the grid, in pixels: its width shared by its columns (the selector chooses them by the
+     * width); a grid not measured yet gives the side of 95 dp, as the selector counts its columns.
+     */
+    static int squareSide(@NonNull ViewGroup parent) {
+        final float density = parent.getResources().getDisplayMetrics().density;
+        int columns = 0;
+        if (parent instanceof RecyclerView grid
+                && grid.getLayoutManager() instanceof androidx.recyclerview.widget.GridLayoutManager layout) {
+            columns = layout.getSpanCount();
         }
+        final int width = parent.getWidth() - parent.getPaddingLeft() - parent.getPaddingRight();
+        if (columns <= 0 || width <= 0) return Math.round(95 * density);
+        return width / columns;
     }
 
     /**
@@ -125,8 +138,19 @@ public class adapterPicker extends RecyclerView.Adapter<MediaTileHolder> {
             if (position != RecyclerView.NO_POSITION)
                 listener.onMediaClicked(item, position, holder.tile(), holder.badge());
         });
-        holder.setTitle(item.getName());
-        holder.setBadge(String.valueOf(item.getSize()));
+        holder.thumb().setContentDescription(item.getName());
+        holder.setBadge(badge(holder.itemView.getResources(), item));
         holder.showChosen(pickerItem.isSelected());
+    }
+
+    /**
+     * The badge of a tile: the size of a photo in MB, the duration of a video in minutes (as the selector reads them,
+     * fonctionUser.readImage / readVideo).
+     */
+    @NonNull
+    static String badge(@NonNull android.content.res.Resources resources, @NonNull modelMedia item) {
+        final long value = item.getSize() != null ? item.getSize() : 0L;
+        return resources.getString(item.getMediaType() == enumRefMedia.simpleVideo ? R.string.picker_badge_minutes
+                : R.string.picker_badge_size, value);
     }
 }

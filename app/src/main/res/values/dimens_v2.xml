@@ -54,4 +54,6 @@
     <dimen name="preview_max_height">420dp</dimen>
     <dimen name="preview_min_height">160dp</dimen>
     <dimen name="preview_video_height">300dp</dimen>
+    <!-- the shutter of the camera -->
+    <dimen name="camera_shutter">72dp</dimen>
 </resources>

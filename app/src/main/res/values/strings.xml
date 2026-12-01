@@ -99,6 +99,11 @@
     <string name="attach_event">Événement</string>
     <string name="attach_location">Localisation</string>
     <string name="attachment_remove">Retirer la pièce jointe</string>
+    <string name="picker_badge_size">%1$d Mo</string>
+    <string name="picker_badge_minutes">%1$d min</string>
+    <string name="camera_mode_photo">Photo</string>
+    <string name="camera_mode_video">Vidéo</string>
+    <string name="camera_recording">● %1$s</string>
     <string name="camera_photo_title">La photo</string>
     <string name="camera_video_title">La vidéo</string>
     <string name="camera_send_now">Envoyer maintenant</string>
@@ -129,8 +134,6 @@
     <string name="back_info_exit">Tu t\'apprêtes à me laisser seul es tu sûr de vouloir me quitter
         ?</string>
 
-    <string name="camera_fonction_capture">mode capture</string>
-    <string name="camera_fonction_video">mode vidéo</string>
 
     <string name="setting_reload_title">Redémarrage de T8 nécessaire</string>
     <string name="setting_reload_message_theme">L\'application de ce paramètre requiert le

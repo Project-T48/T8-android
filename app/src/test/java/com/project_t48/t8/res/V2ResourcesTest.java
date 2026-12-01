@@ -443,6 +443,36 @@ public class V2ResourcesTest {
     }
 
     /**
+     * The gallery and the camera of part 5 (owner, 2026-12-01): the gallery a sheet of glass from the bottom with its
+     * title pill and « Fermer », square tiles without names; the camera's controls as micro-cards on the image, the
+     * pills Photo / Vidéo instead of the button that switched the mode.
+     */
+    @Test
+    public void laGalerieEstUnPanneauDuBasEtLaCameraADesMicroCartes() throws Exception {
+        for (String layout : List.of("layout/include_picker_media_content.xml", "layout/include_camera_interne.xml")) {
+            assertNoV1(layout);
+        }
+        final String gallery = read("layout/include_picker_media_content.xml");
+        for (String id : List.of("picker_scrim", "picker_sheet", "picker_title", "mediaContentView", "close_picker")) {
+            assertTrue(id, gallery.contains("android:id=\"@+id/" + id + "\""));
+        }
+        assertTrue(javaText("fonction/fonctionModificationInterface.java")
+                .contains("com.project_t48.t8.chat.PickerSheet.dress(root);"));
+        final String picker = javaText("adapter/adapterPicker.java");
+        assertFalse("plus de nom sous les tuiles", picker.contains(".titled("));
+        assertTrue(picker.contains("squareSide(parent)"));
+        final String camera = read("layout/include_camera_interne.xml");
+        assertFalse(camera.contains("other_media_button"));
+        assertFalse("les icônes sont des images, plus des fonds", camera.contains("android:background=\"@drawable/"));
+        for (String id : List.of("camera_mode_photo", "camera_mode_video", "selected_media_button", "action_text")) {
+            assertTrue(id, camera.contains("android:id=\"@+id/" + id + "\""));
+        }
+        final String wiring = javaText("fonction/fonctionModificationInterface.java");
+        assertTrue(wiring.contains("CameraControls.dress(controls, displayNoImageMedia);"));
+        assertFalse(wiring.contains("other_media_flash.setBackground(") || wiring.contains("MainAction.setBackground("));
+    }
+
+    /**
      * One's own bubble is touched by the ambiance more than a chosen card; the text of the mode still reads on it at
      * 4.5:1, for the 48 colours of today and the 4 proposals, in both modes.
      */

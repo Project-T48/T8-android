@@ -61,12 +61,6 @@
     <!-- l'entrée du tiroir qui désigne la page affichée : le bleu clair du thème, en transparence -->
     <color name="drawer_item_checked">#3300B0FF</color>
 
-
-    <!-- le voile de gradient_camera, posé sur l'aperçu de la caméra : ses teintes ne suivent pas le thème -->
-    <color name="camera_gradient_start">#809A0E32</color>
-    <color name="camera_gradient_center">#8042959A</color>
-    <color name="camera_gradient_end">#8023729A</color>
-
     <!-- couleurs auparavant écrites en dur dans les layouts et les styles -->
     <color name="media_placeholder">#2D2D2D</color>
     <color name="splash_text">#00B0EA</color>
@@ -163,6 +157,5 @@
         <item>#847545</item>
         <item>#7E735F</item>
     </array>
-
 
 </resources>

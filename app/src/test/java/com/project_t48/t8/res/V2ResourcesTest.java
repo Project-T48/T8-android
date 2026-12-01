@@ -990,4 +990,26 @@ public class V2ResourcesTest {
         assertTrue(java.contains("GlassViews.chips("));
         assertTrue("un événement passé est pâle", java.contains("PAST_ALPHA"));
     }
+
+    /**
+     * One event of part 7 (owner, 2026-12-01: « Cartes par section », « Comme les Demandes »): a layout of its own on
+     * the page of the web, a glass card per section under its pill, the mini-map of the place, the registrants as the
+     * requests of a group, the QR on white; nothing of v1 left.
+     */
+    @Test
+    public void unEvenementEstEnCartesParSection() throws Exception {
+        assertNoV1("layout/activity_event.xml");
+        final String java = javaText("event/activityEvent.java");
+        assertTrue(java.contains("setContentView(R.layout.activity_event)"));
+        assertFalse("plus de page v1", java.contains("SurveyViews.page") || java.contains("SurveyViews.button")
+                || java.contains("SurveyViews.quietButton") || java.contains("SurveyViews.heading"));
+        for (String section : List.of("R.string.event_section_when", "R.string.event_section_description",
+                "R.string.event_registrations_label", "R.string.event_arrival_label")) {
+            assertTrue(section, java.contains("section(" + section + ")"));
+        }
+        assertTrue("la mini-carte du lieu", java.contains("MiniMap.showPlace("));
+        assertTrue("les avatars ronds", java.contains("Look.round(avatar)"));
+        assertTrue(java.contains("WaveWindow.Kind.DESTRUCTIVE"));
+        assertFalse("plus le rond rouge v1", javaText("map/MiniMap.java").contains("color_Red_Light"));
+    }
 }

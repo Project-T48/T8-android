@@ -74,8 +74,26 @@ public final class MiniMap {
             image.setImageDrawable(null);
             return;
         }
-        // the view may be recycled meanwhile: the image goes only where this city is still wanted
-        final String wanted = city.getLatitude() + "," + city.getLongitude();
+        styled(image, city.getLatitude(), city.getLongitude(), zoom, pin);
+    }
+
+    /**
+     * The mini-map of a precise place with its pin at the centre, without a name (the rendezvous of an event, part 7);
+     * nothing while the map is off or for a place off the earth.
+     */
+    public static void showPlace(@NonNull ImageView image, double latitude, double longitude) {
+        if (!InstanceContents.mapOffered(image.getContext()) || !MapRules.onEarth(latitude, longitude)) {
+            image.setVisibility(View.GONE);
+            image.setImageDrawable(null);
+            return;
+        }
+        styled(image, latitude, longitude, MessageLocationRules.FINE_ZOOM, true);
+    }
+
+    /** Reads the style off the main thread, then draws the snapshot where it is still wanted. */
+    private static void styled(@NonNull ImageView image, double latitude, double longitude, double zoom, boolean pin) {
+        // the view may be recycled meanwhile: the image goes only where this place is still wanted
+        final String wanted = latitude + "," + longitude;
         image.setTag(wanted);
         image.setVisibility(View.VISIBLE);
         image.setImageDrawable(null);
@@ -87,7 +105,7 @@ public final class MiniMap {
                     if (style == null) image.setVisibility(View.GONE);
                     return;
                 }
-                draw(image, style, city.getLatitude(), city.getLongitude(), wanted, zoom, pin);
+                draw(image, style, latitude, longitude, wanted, zoom, pin);
             });
         });
     }
@@ -116,20 +134,18 @@ public final class MiniMap {
         });
     }
 
-    /** A copy of the snapshot with a pin at its centre: the precise position. */
+    /**
+     * A copy of the snapshot with a pin at its centre: the precise position. The pin of the big map (part 7, « comme la
+     * carte du web »): a drop of the ambiance bordered with white, its tip on the place.
+     */
     @NonNull
     private static android.graphics.Bitmap pinned(@NonNull android.graphics.Bitmap snapshot, @NonNull Context context) {
         final android.graphics.Bitmap copy = snapshot.copy(android.graphics.Bitmap.Config.ARGB_8888, true);
         if (copy == null) return snapshot;
-        final float density = context.getResources().getDisplayMetrics().density;
+        final android.graphics.Bitmap pin = MapPin.bitmap(context,
+                com.project_t48.t8.design.Look.of(context).ambiance().accent());
         final android.graphics.Canvas canvas = new android.graphics.Canvas(copy);
-        final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        final float x = copy.getWidth() / 2f;
-        final float y = copy.getHeight() / 2f;
-        paint.setColor(android.graphics.Color.WHITE);
-        canvas.drawCircle(x, y, 9 * density, paint);
-        paint.setColor(androidx.core.content.ContextCompat.getColor(context, com.project_t48.t8.R.color.color_Red_Light));
-        canvas.drawCircle(x, y, 6 * density, paint);
+        canvas.drawBitmap(pin, (copy.getWidth() - pin.getWidth()) / 2f, copy.getHeight() / 2f - pin.getHeight(), null);
         return copy;
     }
 }

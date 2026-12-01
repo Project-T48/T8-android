@@ -1013,6 +1013,11 @@
     <string name="event_private_survey_none">Ce groupe n\'a pas d\'enquête ouverte.</string>
     <string name="event_private_survey_choose">Choisissez l\'enquête :</string>
     <string name="event_registrations_label">Inscriptions</string>
+    <!-- the sections of an event (part 7, « Cartes par section ») -->
+    <string name="event_section_when">Quand et où</string>
+    <string name="event_section_description">Description</string>
+    <string name="event_place_map_description">Mini-carte du lieu de rendez-vous ; la toucher ouvre la carte</string>
+    <string name="event_member_unknown">Un membre</string>
     <string name="event_request_help">L\'organisateur accepte ou refuse les demandes ; un refus est définitif.</string>
     <string name="event_request">Demander à m\'inscrire</string>
     <string name="event_request_sent">Demande envoyée à l\'organisateur.</string>

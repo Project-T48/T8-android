@@ -87,6 +87,26 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
         tagsAdapter = new adapterGroupTag();
         views.tags.setLayoutManager(new LinearLayoutManager(itemView.getContext(), LinearLayoutManager.HORIZONTAL, false));
         views.tags.setAdapter(tagsAdapter);
+        // bug of 2026-12-01 (« la bubble ne s'affiche pas en cliquant sur un groupe, problème lié au click »): the row of
+        // tags is a list, which takes every touch for its scrolling, so a tap on it never reached the card. A tap
+        // there is the card's; a swipe still scrolls the tags.
+        final android.view.GestureDetector tap = new android.view.GestureDetector(itemView.getContext(),
+                new android.view.GestureDetector.SimpleOnGestureListener() {
+                    @Override
+                    public boolean onSingleTapUp(@NonNull android.view.MotionEvent e) {
+                        android.util.Log.i(com.project_t48.t8.bubble.BubbleLaunch.TAG,
+                                "toucher sur les étiquettes d'un groupe : rendu à sa carte");
+                        itemView.performClick();
+                        return true;
+                    }
+                });
+        views.tags.addOnItemTouchListener(new RecyclerView.SimpleOnItemTouchListener() {
+            @Override
+            public boolean onInterceptTouchEvent(@NonNull RecyclerView list, @NonNull android.view.MotionEvent e) {
+                tap.onTouchEvent(e);
+                return false;
+            }
+        });
     }
 
     /**

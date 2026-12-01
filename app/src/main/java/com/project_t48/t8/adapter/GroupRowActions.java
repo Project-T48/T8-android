@@ -90,27 +90,51 @@ public final class GroupRowActions {
      * the bubble (HiF DISCUSSION.md phase 3).
      */
     public void open(@NonNull modelGroup group, @NonNull String server) {
+        // bug of 2026-12-01 (« la bubble ne s'affiche pas en cliquant sur un groupe »): every way out of the touch is
+        // written in Logcat (T8Bubble), and none is silent any more
+        final String tag = com.project_t48.t8.bubble.BubbleLaunch.TAG;
+        final String id = group.getIdGroup();
         if (!Settings.canDrawOverlays(activity)) {
+            android.util.Log.i(tag, "toucher du groupe " + id + " : permission de superposition absente, expliquée");
             activityPermission.explainOverlay(activity);
+            return;
+        }
+        if (id == null) {
+            android.util.Log.w(tag, "toucher d'un groupe sans identifiant : rien à ouvrir");
             return;
         }
         if (!server.isEmpty()) {
             // its own stream decides, not the main server's: a favourite's group opens while the main server is away
-            if (com.project_t48.t8.instances.InstanceStreams.isOpen(server) && group.getIdGroup() != null) {
+            if (com.project_t48.t8.instances.InstanceStreams.isOpen(server)) {
+                android.util.Log.i(tag, "toucher du groupe " + id + " du favori " + server + " : bulle demandée");
                 T8Context.getAppContext().startService(new Intent(T8Context.getAppContext(), serviceGroup.class)
                         .putExtra(serviceGroup.EXTRA_SERVER, server)
-                        .putExtra(fragmentGroup.EXTRA_ID_GROUP, group.getIdGroup()));
+                        .putExtra(fragmentGroup.EXTRA_ID_GROUP, id));
+            } else {
+                android.util.Log.i(tag, "toucher du groupe " + id + " du favori " + server + " : son flux est fermé");
+                fonctionSnackBarService.make(activity, activity.getString(R.string.bubble_stream_cut),
+                        Snackbar.LENGTH_SHORT).show();
             }
             return;
         }
-        if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext()) && session.isStreamOpen()) {
-            if (!fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, T8Context.getAppContext())) {
-                final Intent start = new Intent(T8Context.getAppContext(), serviceGroup.class);
-                if (group.getIdGroup() != null) start.putExtra(fragmentGroup.EXTRA_ID_GROUP, group.getIdGroup());
-                T8Context.getAppContext().startService(start);
-            } else if (group.getIdGroup() != null) {
-                host.openGroup(group.getIdGroup());
-            }
+        final boolean streamService = fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class,
+                T8Context.getAppContext());
+        if (!streamService || !session.isStreamOpen()) {
+            // it returned without a word: the touch seemed lost
+            android.util.Log.i(tag, "toucher du groupe " + id + " : flux " + (streamService ? "pas encore ouvert"
+                    : "arrêté") + ", pas de bulle");
+            fonctionSnackBarService.make(activity, activity.getString(R.string.bubble_stream_cut),
+                    Snackbar.LENGTH_SHORT).show();
+            return;
+        }
+        if (!fonctionProtectedUser.isMyServiceRunning(serviceGroup.class, T8Context.getAppContext())) {
+            android.util.Log.i(tag, "toucher du groupe " + id + " : la bulle est posée, puis s'ouvrira sur lui");
+            final Intent start = new Intent(T8Context.getAppContext(), serviceGroup.class);
+            start.putExtra(fragmentGroup.EXTRA_ID_GROUP, id);
+            T8Context.getAppContext().startService(start);
+        } else {
+            android.util.Log.i(tag, "toucher du groupe " + id + " : la bulle posée s'ouvre sur lui");
+            host.openGroup(id);
         }
     }
 

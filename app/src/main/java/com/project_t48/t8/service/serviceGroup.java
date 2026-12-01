@@ -37,6 +37,7 @@ import com.project_t48.t8.fonction.fonctionLoadMessages;
 import com.project_t48.t8.fonction.fonctionLoadUsers;
 import com.project_t48.t8.bubble.BubbleTheme;
 import com.project_t48.t8.bubble.GroupRefusals;
+import com.project_t48.t8.bubble.GroupTouch;
 import com.project_t48.t8.bubble.bubbleMainChat;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
@@ -142,6 +143,10 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         }
         // un clic dans la liste des groupes arrive ici avec l'identifiant à ouvrir dans la bulle
         final String idGroup = intent != null ? intent.getStringExtra(fragmentGroup.EXTRA_ID_GROUP) : null;
+        if (idGroup != null) {
+            Log.i(com.project_t48.t8.bubble.BubbleLaunch.TAG, "groupe " + idGroup + " demandé au service"
+                    + (bubbleMainChat == null ? " (pas de bulle)" : ""));
+        }
         // a group of a favourite: the bubble opens on that server's pane, never on a main group of the same id
         final String server = intent != null ? intent.getStringExtra(EXTRA_SERVER) : null;
         if (server != null) {
@@ -153,14 +158,34 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         return START_NOT_STICKY;
     }
 
-    public void displayServiceGroup(String idGroup) {
+    /**
+     * The group touched in a list that the bubble could not open yet (its groups not joined, the group not in the
+     * session, its key not there): opened by the next answer to the registration (bug of 2026-12-01). Empty otherwise.
+     */
+    private final AtomicReference<String> touchedIdGroup = new AtomicReference<>();
 
-        if (fonctionUserPreferences.getCommonKey(idGroup) != null) {
-            // si inflater est null cela signifie que le service n'est pas fonctionnel  alors on redemare le service
-            final bubbleMainChat bubble = bubbleMainChat;
-            if (inflater == null || bubble == null) {
+    /**
+     * A group of the main server was touched (a list, the search, an instance, a notification): the bubble opens on it.
+     *
+     * <p>Bug of 2026-12-01 (« la bubble ne s'affiche pas en cliquant sur un groupe »): the group was only shown in the
+     * chat behind the closed head, so nothing could be seen; a group not joined yet, or a bubble still blocked, did
+     * nothing, and the answer to the registration then showed the first group instead. Each way is written in Logcat
+     * ({@link com.project_t48.t8.bubble.BubbleLaunch#TAG}).
+     */
+    public void displayServiceGroup(String idGroup) {
+        final String tag = com.project_t48.t8.bubble.BubbleLaunch.TAG;
+        // si inflater est null cela signifie que le service n'est pas fonctionnel  alors on redemare le service
+        final bubbleMainChat bubble = inflater == null ? null : bubbleMainChat;
+        final modelGroup group = session.groups().get(idGroup);
+        final boolean keyed = fonctionUserPreferences.getCommonKey(idGroup) != null;
+        final GroupTouch.Step step = GroupTouch.of(bubble != null, group != null, keyed,
+                bubble != null && bubble.isBlocked(), bubble != null && isDisplayedGroup(bubble, idGroup));
+        switch (step) {
+            case RESTART_SERVICE -> {
+                Log.w(tag, "groupe " + idGroup + " touché sans bulle : le service repart, avec le groupe");
                 Intent display = new Intent(T8Context.getAppContext(), serviceGroup.class);
                 T8Context.getAppContext().stopService(display);
+                display.putExtra(fragmentGroup.EXTRA_ID_GROUP, idGroup);
                 try {
                     // le service prend le premier plan dans onCreate : startService lève une exception
                     // dès que l'application n'est plus au premier plan
@@ -168,20 +193,60 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 } catch (RuntimeException e) {
                     Log.w(TAG, "redémarrage du service de groupe refusé : " + e);
                 }
-            } else {
+            }
+            case WAIT_FOR_ANSWER -> {
+                // the registration of a bubble just posed, or the one of the stream's return, brings it
+                touchedIdGroup.set(idGroup);
+                bubble.showMain();
+                Log.i(tag, "groupe " + idGroup + " touché : bulle bloquée (inscription en cours ou flux coupé), il "
+                        + "s'ouvrira quand les groupes seront rejoints");
+            }
+            case REGISTER_THEN_WAIT -> {
+                touchedIdGroup.set(idGroup);
+                bubble.showMain();
+                Log.i(tag, "groupe " + idGroup + " touché : " + (group != null ? "sa clé n'est pas encore là"
+                        : "pas encore rejoint") + ", inscrit, il s'ouvrira à la réponse");
+                newGroup();
+            }
+            case SHOW_AND_OPEN, RELOAD_AND_OPEN -> {
                 // a group of the main server: its pane comes in front (HiF DISCUSSION.md phase 3)
                 bubble.showMain();
-                if (!isDisplayedGroup(bubble, idGroup)) {
-                    final modelGroup group = session.groups().get(idGroup);
-                    if (group != null) bubble.getChat().displayGroup(group);
-                } else {
-                    if (session.groups().isConnected(idGroup) && session.groups().get(idGroup) != null) {
-                        InsertNewGroupSuivi(Objects.requireNonNull(session.groups().get(idGroup)));
-                    }
-                }
+                if (step == GroupTouch.Step.SHOW_AND_OPEN) bubble.getChat().displayGroup(group);
+                else InsertNewGroupSuivi(group);
+                bubble.open("groupe " + idGroup + " touché");
             }
-        } else newGroup();
+        }
+    }
 
+    /**
+     * The group touched while the bubble could not open, if this answer to the registration connected it: it is taken,
+     * to be shown and opened. A first answer forgets a group it did not connect (HiF refused it: its state is told).
+     */
+    @Nullable
+    private modelGroup takeTouched(@Nullable ArrayList<modelGroup> registeredGroups, boolean firstAnswer) {
+        final String touched = touchedIdGroup.get();
+        if (touched == null) return null;
+        final modelGroup group = session.groups().get(touched);
+        boolean answered = false;
+        if (registeredGroups != null) {
+            for (modelGroup registered : registeredGroups) {
+                if (registered != null && touched.equals(registered.getIdGroup())) answered = true;
+            }
+        }
+        switch (GroupTouch.answer(group != null, answered, firstAnswer)) {
+            case OPEN -> {
+                touchedIdGroup.compareAndSet(touched, null);
+                return group;
+            }
+            case FORGET -> {
+                touchedIdGroup.compareAndSet(touched, null);
+                Log.i(com.project_t48.t8.bubble.BubbleLaunch.TAG, "groupe touché " + touched
+                        + " non connecté par HiF : la bulle ne s'ouvre pas sur lui");
+            }
+            case KEEP -> Log.i(com.project_t48.t8.bubble.BubbleLaunch.TAG, "groupe touché " + touched
+                    + " toujours attendu : cette réponse est celle d'une autre inscription");
+        }
+        return null;
     }
 
     public void InsertNewGroupSuivi(@NonNull final modelGroup groupSuivi) {
@@ -532,11 +597,45 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             Log.i(GroupRefusals.TAG, "inscription : " + groupSuivis.size() + " groupe(s) suivi(s) sur l'appareil, "
                     + groupSuivisToSend.size() + " demandé(s) à HiF " + idsOf(groupSuivisToSend) + ", " + held.size()
                     + " déjà dans la session " + held);
-            webSocketHiF.sendMsgRegisteredGroup(groupSuivisToSend);
+            if (GroupTouch.onlyHeld(groupSuivisToSend.size(), held.size())) {
+                showHeldGroups(held.size());
+            } else {
+                webSocketHiF.sendMsgRegisteredGroup(groupSuivisToSend);
+            }
         } else {
             Log.i(GroupRefusals.TAG, "inscription : aucun groupe suivi sur l'appareil");
         }
 
+    }
+
+    /**
+     * Nothing to ask of HiF: every followed group is in the session already (registered while no bubble lived, a group
+     * followed from the list for instance). T7 sends no empty registration and HiF would answer none, so the bubble
+     * waited for an answer that never came: blocked, its head hidden, a touch on a group opened nothing (bug of
+     * 2026-12-01). It now takes what the session holds, as from an answer.
+     */
+    private void showHeldGroups(int held) {
+        final bubbleMainChat bubble = bubbleMainChat;
+        final String current = fonctionUserPreferences.getIdUserCurrent();
+        if (destroyed || bubble == null || current == null || current.isEmpty()) return;
+        if (!session.isStreamOpen()) {
+            Log.i(GroupRefusals.TAG, "rien à demander à HiF, mais le flux n'est pas ouvert : la bulle attend sa reprise");
+            return;
+        }
+        Log.i(GroupRefusals.TAG, "rien à demander à HiF : les " + held
+                + " groupe(s) suivi(s) sont déjà sur ce flux, la bulle les montre sans attendre de réponse");
+        try {
+            wsEvents.execute(() -> {
+                try {
+                    final bubbleMainChat shown = bubbleMainChat;
+                    if (!destroyed && shown != null) onGroupsRegistered(shown, current, current, new ArrayList<>());
+                } catch (Exception e) {
+                    Log.e(TAG, "groupes déjà inscrits : " + e, e);
+                }
+            });
+        } catch (RejectedExecutionException ignored) {
+            // le service est arrêté
+        }
     }
 
     @NonNull
@@ -735,9 +834,19 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             // notices, the sound, the list redone and the first group shown again with the circle animation. Only the
             // group joins now.
             tellStatuses(resources, idUser, registeredGroups);
+            // a group touched before it was joined opens now (bug of 2026-12-01)
+            final modelGroup touched = takeTouched(registeredGroups, false);
             fonctionCallHandlerSecure.runOnUiThread(() -> {
                 if (registeredGroups != null) bubble.getAdapterViewPagerGroupMessage().refresh();
                 final ChatController view = bubble.getChat();
+                if (touched != null && view != null) {
+                    Log.i(com.project_t48.t8.bubble.BubbleLaunch.TAG, "groupe touché " + touched.getIdGroup()
+                            + " rejoint : la bulle s'ouvre sur lui");
+                    bubble.showMain();
+                    view.displayGroup(touched);
+                    bubble.open("groupe touché, rejoint");
+                    return;
+                }
                 final modelGroup first = bubble.getAdapterViewPagerGroupMessage().getItemFirst();
                 // a bubble that showed no group yet shows the first one
                 if (view != null && view.getCurrentGroup() == null && first != null) view.displayGroup(first);
@@ -763,13 +872,21 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             }
         });
 
-        // après une perte, l'écran revient au groupe que l'utilisateur regardait, s'il est toujours suivi
+        // a group touched while the bubble could not open comes first, then opens (bug of 2026-12-01); après une perte,
+        // l'écran revient au groupe que l'utilisateur regardait, s'il est toujours suivi
+        final modelGroup touched = takeTouched(registeredGroups, true);
         final String resumed = resumeIdGroup.getAndSet(null);
-        final modelGroup back = resumed != null ? session.groups().get(resumed) : null;
-        final modelGroup first = back != null ? back : bubble.getAdapterViewPagerGroupMessage().getItemFirst();
+        final modelGroup back = touched == null && resumed != null ? session.groups().get(resumed) : null;
+        final modelGroup first = touched != null ? touched
+                : back != null ? back : bubble.getAdapterViewPagerGroupMessage().getItemFirst();
         final ChatController view = bubble.getChat();
         if (first != null && view != null) view.displayGroup(first);
         if (back != null) reloadDisplayedGroup(resumed);
+        if (touched != null) {
+            Log.i(com.project_t48.t8.bubble.BubbleLaunch.TAG, "groupe touché " + touched.getIdGroup()
+                    + " rejoint : la bulle s'ouvre sur lui");
+            bubble.open("groupe touché, rejoint");
+        }
     }
 
     /** The refusals of HiF already told by a short message, so that each is told once (bug of 2026-12-01). */

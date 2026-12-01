@@ -395,6 +395,28 @@ public class bubbleMainChat {
     }
 
     /**
+     * Opens the bubble, on the pane in front (bug of 2026-12-01, « la bubble ne s'affiche pas en cliquant sur un
+     * groupe »: a touch on a group of the list only changed the group shown behind the closed head, and nothing was
+     * seen). A blocked bubble cannot open: the service opens it when the groups are joined. On any thread.
+     */
+    public void open(@NonNull String why) {
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            if (!added) return;
+            if (clearAndBlock) {
+                Log.i(TAG, "bulle non ouverte (" + why + ") : bloquée tant que les groupes ne sont pas rejoints");
+                return;
+            }
+            if (expanded) {
+                show(shownKey);
+                Log.i(TAG, "bulle déjà ouverte (" + why + ")");
+                return;
+            }
+            Log.i(TAG, "bulle ouverte (" + why + ")");
+            ExpanseView();
+        });
+    }
+
+    /**
      * Opens the bubble on the pane of the favourite {@code server} (a notification of its messages was touched), the
      * group {@code idGroup} shown as soon as that server's stream connected it.
      */

@@ -655,8 +655,9 @@ public class V2ResourcesTest {
 
     // ---- the v2 window (rule §6 of INTERFACE-V2-PARTIES.md) ----
 
+    /** The file's text, its line ends as LF: a copy made with core.autocrlf (git archive on Windows) has CRLF. */
     private static String read(String relative) throws IOException {
-        return new String(Files.readAllBytes(res().resolve(relative)), StandardCharsets.UTF_8);
+        return new String(Files.readAllBytes(res().resolve(relative)), StandardCharsets.UTF_8).replace("\r\n", "\n");
     }
 
     @Test
@@ -801,9 +802,10 @@ public class V2ResourcesTest {
                 list.contains("<com.project_t48.t8.design.StateBanner"));
     }
 
+    /** The source's text, its line ends as LF (see {@link #read}). */
     private static String javaText(String relative) throws IOException {
         return new String(Files.readAllBytes(res().getParent().resolve("java/com/project_t48/t8/" + relative)),
-                StandardCharsets.UTF_8);
+                StandardCharsets.UTF_8).replace("\r\n", "\n");
     }
 
     private static int countOf(String text, String part) {

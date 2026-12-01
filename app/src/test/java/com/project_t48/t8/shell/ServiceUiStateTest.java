@@ -104,6 +104,41 @@ public class ServiceUiStateTest {
         assertEquals(ServiceUiState.FAILED, of(false, false, false, enumWs.failureExitWs, true));
     }
 
+    /** Owner, 2026-12-01: on a very weak connection T8 stayed « Connexion… » for ever, with no way to try again. */
+    @Test
+    public void uneAttenteTropLongueProposeDeReessayer() {
+        final long stall = ServiceUiState.STALL_MS;
+        assertEquals(ServiceUiState.CONNECTING, ServiceUiState.of(
+                new ServiceUiState.Facts(false, false, false, null, true, stall - 1)));
+        assertEquals(ServiceUiState.STALLED, ServiceUiState.of(
+                new ServiceUiState.Facts(false, false, false, null, true, stall)));
+        assertEquals("T7 qui reprend sans fin aussi", ServiceUiState.STALLED, ServiceUiState.of(
+                new ServiceUiState.Facts(false, false, true, enumWs.failureExitWs, true, stall)));
+        assertTrue(ServiceUiState.STALLED.offersRestart());
+        // what is not awaited never stalls
+        assertEquals(ServiceUiState.CONNECTED, ServiceUiState.of(
+                new ServiceUiState.Facts(true, false, false, null, true, stall * 2)));
+        assertEquals(ServiceUiState.FAILED, ServiceUiState.of(
+                new ServiceUiState.Facts(false, false, false, enumWs.failureExitWs, true, stall * 2)));
+        assertEquals(ServiceUiState.STOPPED, ServiceUiState.of(
+                new ServiceUiState.Facts(false, false, false, null, false, stall * 2)));
+        assertEquals(ServiceUiState.KEYS_UNAVAILABLE, ServiceUiState.of(
+                new ServiceUiState.Facts(false, true, true, null, true, stall * 2)));
+    }
+
+    @Test
+    public void lAttenteCommenceALaPremiereLectureEtRepartALEssaiSuivant() {
+        ServiceWait.restart();
+        assertEquals(0, ServiceWait.read(true, 1_000));
+        assertEquals(29_000, ServiceWait.read(true, 30_000));
+        assertEquals("ouvert, arrêté ou en échec : l'attente finit", 0, ServiceWait.read(false, 31_000));
+        assertEquals(0, ServiceWait.read(true, 40_000));
+        assertEquals(5_000, ServiceWait.read(true, 45_000));
+        ServiceWait.restart();
+        assertEquals("réessayer : elle repart", 0, ServiceWait.read(true, 50_000));
+        ServiceWait.restart();
+    }
+
     @Test
     public void seulsLesEtatsArretesProposentDeRelancer() {
         assertTrue(ServiceUiState.FAILED.offersRestart());

@@ -305,11 +305,15 @@ public class bubbleMainChat {
     /** The state of the stream, read as the state pill of part 3 reads it, without its side effects. */
     @NonNull
     private com.project_t48.t8.shell.ServiceUiState streamState() {
-        return com.project_t48.t8.shell.ServiceUiState.of(new com.project_t48.t8.shell.ServiceUiState.Facts(
+        final com.project_t48.t8.shell.ServiceUiState.Facts facts = new com.project_t48.t8.shell.ServiceUiState.Facts(
                 session.isStreamOpen(), com.project_t48.t8.webSocket.webSocketHiF.keysRefused(),
                 com.project_t48.t8.webSocket.webSocketHiF.isRetrying(), com.project_t48.t8.shell.ServiceEnds.last(),
                 fonctionProtectedUser.isMyServiceRunning(com.project_t48.t8.service.serviceStartWebSocket.class,
-                        T8Context.getAppContext())));
+                        T8Context.getAppContext()));
+        // the same wait as the pill: a connection stalled on a weak network is not awaited for ever
+        return com.project_t48.t8.shell.ServiceUiState.of(new com.project_t48.t8.shell.ServiceUiState.Facts(
+                facts.ready(), facts.keysRefused(), facts.retrying(), facts.lastEnd(), facts.serviceRunning(),
+                com.project_t48.t8.shell.ServiceWait.read(facts.waiting(), android.os.SystemClock.elapsedRealtime())));
     }
 
     /**

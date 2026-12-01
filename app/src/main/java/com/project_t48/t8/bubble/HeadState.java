@@ -34,7 +34,8 @@ public enum HeadState {
         if (!blocked) return CONNECTED;
         return switch (stream) {
             case CONNECTED, CONNECTING, RECONNECTING -> CONNECTING;
-            case KEYS_UNAVAILABLE, FAILED, STOPPED -> CUT;
+            // a connection stalled on a weak network is no longer awaited: the pill offers to try again
+            case KEYS_UNAVAILABLE, STALLED, FAILED, STOPPED -> CUT;
         };
     }
 }

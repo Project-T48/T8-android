@@ -84,8 +84,11 @@ public final class ServiceStatePill {
         if (ready) ServiceEnds.forget();
         // closing the stream follows an end announced, never the display of the pill; a retried loss is no end (D7)
         if (ServiceUiState.mustCloseStream(ready, exit, retrying)) webSocketHiF.disconnect();
-        final ServiceUiState.Facts facts = new ServiceUiState.Facts(ready, webSocketHiF.keysRefused(), retrying,
+        final ServiceUiState.Facts awaited = new ServiceUiState.Facts(ready, webSocketHiF.keysRefused(), retrying,
                 ServiceEnds.last(), serviceRunning());
+        final ServiceUiState.Facts facts = new ServiceUiState.Facts(awaited.ready(), awaited.keysRefused(),
+                awaited.retrying(), awaited.lastEnd(), awaited.serviceRunning(),
+                ServiceWait.read(awaited.waiting(), android.os.SystemClock.elapsedRealtime()));
         bind(ServiceUiState.of(facts), facts, exit);
     }
 
@@ -94,7 +97,7 @@ public final class ServiceStatePill {
             Log.i(TAG, "pastille : " + (shown == null ? "—" : shown.name()) + " → " + state.name() + " (fin annoncée "
                     + exit + ", gardée " + facts.lastEnd() + ", flux prêt " + facts.ready() + ", reprise "
                     + facts.retrying() + ", clés refusées " + facts.keysRefused() + ", service " + facts.serviceRunning()
-                    + ")");
+                    + ", attente " + facts.waitingMs() / 1000 + " s, flux T7 ouvert " + session.isStreamOpen() + ")");
         }
         shown = state;
         pill.setText(label(state));
@@ -109,7 +112,7 @@ public final class ServiceStatePill {
         final int color = switch (state) {
             case CONNECTED -> look.color(R.color.v2_wave_green);
             case CONNECTING, RECONNECTING -> look.ambiance().accent();
-            case KEYS_UNAVAILABLE, FAILED -> look.color(R.color.v2_error_edge);
+            case KEYS_UNAVAILABLE, STALLED, FAILED -> look.color(R.color.v2_error_edge);
             case STOPPED -> look.color(R.color.v2_text_secondary);
         };
         final int size = pill.getResources().getDimensionPixelSize(R.dimen.v2_space_s);
@@ -126,6 +129,7 @@ public final class ServiceStatePill {
             case CONNECTED -> R.string.state_pill_connected;
             case CONNECTING -> R.string.state_pill_connecting;
             case RECONNECTING -> R.string.state_pill_reconnecting;
+            case STALLED -> R.string.state_pill_stalled;
             case KEYS_UNAVAILABLE -> R.string.state_pill_keys;
             case FAILED -> R.string.state_pill_failed;
             case STOPPED -> R.string.state_pill_stopped;
@@ -138,6 +142,7 @@ public final class ServiceStatePill {
             case CONNECTED -> R.string.state_detail_connected;
             case CONNECTING -> R.string.state_detail_connecting;
             case RECONNECTING -> R.string.state_detail_reconnecting;
+            case STALLED -> R.string.state_detail_stalled;
             case KEYS_UNAVAILABLE -> R.string.state_detail_keys;
             case FAILED -> R.string.state_detail_failed;
             case STOPPED -> R.string.state_detail_stopped;
@@ -152,7 +157,8 @@ public final class ServiceStatePill {
         final Context context = pill.getContext();
         final WaveWindow window = WaveWindow.sheet(context).title(label(state)).message(detail(state));
         if (state.offersRestart()) {
-            window.action(R.string.state_action_restart, WaveWindow.Kind.MAIN, dialog -> {
+            window.action(state == ServiceUiState.STALLED ? R.string.state_action_retry : R.string.state_action_restart,
+                    WaveWindow.Kind.MAIN, dialog -> {
                 dialog.dismiss();
                 restart();
             });
@@ -169,17 +175,20 @@ public final class ServiceStatePill {
     }
 
     /**
-     * Starts the service of the stream. The end kept is forgotten: the pill says « Connexion… » until the stream
-     * opens, fails again or stops. The guard avoids a second start while the service starts.
+     * Starts the service of the stream; when it already runs (a connection stuck on a weak network, or a failure the
+     * service outlived), T7 opens the stream again at once instead of nothing happening. The end kept and the wait are
+     * forgotten: the pill says « Connexion… » until the stream opens, fails again, stops or stalls again.
      */
     private void restart() {
         ServiceEnds.forget();
+        ServiceWait.restart();
         final Context app = T8Context.getAppContext();
         if (!fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, app)) {
-            Log.i(TAG, "relance demandée depuis la pastille");
+            Log.i(TAG, "relance demandée depuis la pastille : démarrage du service");
             app.startService(new Intent(app, serviceStartWebSocket.class));
         } else {
-            Log.i(TAG, "relance demandée depuis la pastille : le service tourne déjà");
+            Log.i(TAG, "relance demandée depuis la pastille : le service tourne déjà, T7 rouvre le flux");
+            webSocketHiF.restart();
         }
         show(null);
     }

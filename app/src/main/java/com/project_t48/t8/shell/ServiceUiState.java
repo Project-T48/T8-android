@@ -34,6 +34,13 @@ public enum ServiceUiState {
     RECONNECTING,
 
     /**
+     * The stream has been awaited (connecting or T7 retrying) for more than {@link #STALL_MS}: the connection is
+     * probably too weak; the pill offers to try again (owner, 2026-12-01: « reste constamment en connexion, aucun
+     * timeout et aucune possibilité de retenter »).
+     */
+    STALLED,
+
+    /**
      * HiF refuses the stream because the keys of the account are unavailable (the key lock, HiF beta-83): T8 reconnects
      * by itself; the pill offers to start the service, like a failure.
      */
@@ -73,8 +80,22 @@ public enum ServiceUiState {
      * @param serviceRunning le service du flux tourne
      */
     public record Facts(boolean ready, boolean keysRefused, boolean retrying, @Nullable enumWs lastEnd,
-                        boolean serviceRunning) {
+                        boolean serviceRunning, long waitingMs) {
+
+        /** Without the time the stream has been awaited ({@link ServiceWait}): never stalled. */
+        public Facts(boolean ready, boolean keysRefused, boolean retrying, @Nullable enumWs lastEnd,
+                     boolean serviceRunning) {
+            this(ready, keysRefused, retrying, lastEnd, serviceRunning, 0L);
+        }
+
+        /** True while the stream is awaited: connecting, or T7 retrying. */
+        public boolean waiting() {
+            return !ready && !keysRefused && (retrying || (lastEnd != enumWs.failureExitWs && serviceRunning));
+        }
     }
+
+    /** How long the stream may be awaited before the pill says the connection is too slow and offers to try again. */
+    public static final long STALL_MS = 30_000L;
 
     /**
      * L'état à afficher. Un échec annoncé le reste tant que rien ne reprend le flux ; un service qui tourne sans flux
@@ -84,6 +105,7 @@ public enum ServiceUiState {
     public static ServiceUiState of(@NonNull Facts facts) {
         if (facts.ready()) return CONNECTED;
         if (facts.keysRefused()) return KEYS_UNAVAILABLE;
+        if (facts.waiting() && facts.waitingMs() >= STALL_MS) return STALLED;
         if (facts.retrying()) return RECONNECTING;
         if (facts.lastEnd() == enumWs.failureExitWs) return FAILED;
         if (facts.serviceRunning()) return CONNECTING;
@@ -92,7 +114,7 @@ public enum ServiceUiState {
 
     /** Vrai quand la pastille propose de relancer le flux ; dans les autres états, on attend ou on arrête. */
     public boolean offersRestart() {
-        return this == KEYS_UNAVAILABLE || this == FAILED || this == STOPPED;
+        return this == KEYS_UNAVAILABLE || this == STALLED || this == FAILED || this == STOPPED;
     }
 
     /**

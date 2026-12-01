@@ -1589,16 +1589,19 @@
     <string name="state_pill_connected">Connecté</string>
     <string name="state_pill_connecting">Connexion…</string>
     <string name="state_pill_reconnecting">Reconnexion…</string>
+    <string name="state_pill_stalled">Connexion lente</string>
     <string name="state_pill_keys">Clés indisponibles</string>
     <string name="state_pill_failed">Échec</string>
     <string name="state_pill_stopped">Arrêté</string>
     <string name="state_detail_connected">Le service est connecté au serveur : les messages et les alertes arrivent.</string>
     <string name="state_detail_connecting">Le service démarre et ouvre sa connexion au serveur.</string>
     <string name="state_detail_reconnecting">La connexion au serveur a été perdue : T8 la reprend tout seul.</string>
+    <string name="state_detail_stalled">T8 n’arrive pas à joindre le serveur depuis plus de 30 secondes : la connexion est sans doute trop faible. « Réessayer » relance la connexion.</string>
     <string name="state_detail_keys">Le serveur refuse la connexion : les clés du compte sont indisponibles. T8 réessaie tout seul ; vous pouvez aussi relancer.</string>
     <string name="state_detail_failed">La connexion au serveur a échoué, et rien ne la reprend.</string>
     <string name="state_detail_stopped">Le service est arrêté : aucun message ni alerte n\'arrive.</string>
     <string name="state_action_restart">Relancer</string>
+    <string name="state_action_retry">Réessayer</string>
     <string name="state_action_stop">Arrêter</string>
     <!-- the errors of T8, kept with the alerts (owner, 2026-11-30) -->
     <string name="alerts_errors_page">Erreurs</string>

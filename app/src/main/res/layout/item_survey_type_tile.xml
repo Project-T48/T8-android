@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A kind of question as a tile (part 8; owner 2026-12-01 « Tuiles à icône »): its icon and its name; the chosen one
+     is bordered by the ambiance (activitySurveyCreate). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="84dp"
+    android:layout_height="wrap_content"
+    android:gravity="center_horizontal"
+    android:minHeight="72dp"
+    android:orientation="vertical"
+    android:padding="@dimen/v2_space_s">
+
+    <ImageView
+        android:id="@+id/survey_type_icon"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:importantForAccessibility="no" />
+
+    <TextView
+        android:id="@+id/survey_type_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/v2_space_xs"
+        android:gravity="center"
+        android:maxLines="2"
+        android:textAppearance="@style/TextAppearance.T8.V2.Small"
+        android:textColor="@color/v2_text" />
+</LinearLayout>

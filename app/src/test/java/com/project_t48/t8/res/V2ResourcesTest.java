@@ -1095,4 +1095,35 @@ public class V2ResourcesTest {
         assertTrue("les barres de l'ambiance", java.contains("AmbianceBar.dress(bar, leading)"));
         assertTrue("la barre graduée de T9", java.contains("new GradedBar("));
     }
+
+    /**
+     * The creation of a survey of part 8 (owner, 2026-12-01: « Tuiles à icône », « des include checkbox + label,
+     * radioButton + label », « Comme les événements »): a layout of its own, the kinds in tiles, each option a row with
+     * the include of its kind and its own field instead of « une option par ligne », steppers and pills; no v1 widget.
+     */
+    @Test
+    public void laCreationDUneEnqueteEstEnTuilesEtIncludes() throws Exception {
+        for (String layout : List.of("layout/activity_survey_create.xml", "layout/item_survey_question_edit.xml",
+                "layout/item_survey_option_edit.xml", "layout/item_survey_type_tile.xml", "layout/include_stepper.xml")) {
+            assertNoV1(layout);
+        }
+        final String question = read("layout/item_survey_question_edit.xml");
+        assertFalse("plus de Spinner", question.contains("Spinner"));
+        assertTrue("l'interrupteur T9 de la nouvelle page", question.contains("SwitchCompat"));
+        assertTrue("les bornes de l'échelle en compteurs", question.contains("@layout/include_stepper"));
+        assertTrue(read("layout/item_survey_option_edit.xml").contains("@+id/survey_option_mark\""));
+        final String java = javaText("survey/activitySurveyCreate.java");
+        assertTrue(java.contains("setContentView(R.layout.activity_survey_create)"));
+        assertTrue(java.contains("Backdrop.install(this, false)"));
+        assertFalse("plus de page v1", java.contains("SurveyViews."));
+        assertFalse("plus de sélecteurs v1", java.contains("NumberPicker") || java.contains("RadioGroup")
+                || java.contains("Spinner") || java.contains("bg_survey_card"));
+        assertFalse("plus d'options « une par ligne »", java.contains("optionsOf(")
+                || javaText("survey/SurveyRules.java").contains("optionsOf("));
+        assertTrue("les options en includes", java.contains("OptionRow.mark(row, type")
+                && java.contains("R.layout.item_survey_option_edit"));
+        assertTrue("les tuiles à icône", java.contains("R.layout.item_survey_type_tile"));
+        assertTrue("comme les événements", java.contains("PillTabs.dress(") && java.contains("Stepper.of(")
+                && java.contains("CheckChip.dress(") && java.contains("T9Switch.dress("));
+    }
 }

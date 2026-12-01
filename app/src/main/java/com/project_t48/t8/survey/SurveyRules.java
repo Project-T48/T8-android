@@ -56,16 +56,53 @@ public final class SurveyRules {
 
     // ------------------------------------------------------------------ the survey
 
-    /** The options typed one per line: blank lines dropped, each trimmed, repeats kept (to be refused). */
+    /**
+     * The options typed one per field (part 8, the includes of the creation; they were typed one per line): blank ones
+     * dropped, each trimmed, repeats kept (to be refused).
+     */
     @NonNull
-    public static List<String> optionsOf(@Nullable CharSequence lines) {
+    public static List<String> optionsFrom(@NonNull List<? extends CharSequence> fields) {
         final List<String> options = new ArrayList<>();
-        if (lines == null) return options;
-        for (String line : lines.toString().split("\n")) {
-            final String option = line.strip();
+        for (CharSequence field : fields) {
+            final String option = field == null ? "" : field.toString().strip();
             if (!option.isEmpty()) options.add(option);
         }
         return options;
+    }
+
+    /** May one more option be added to a question that has {@code count}? */
+    public static boolean canAddOption(int count) {
+        return count < MAX_OPTIONS;
+    }
+
+    /** May an option be taken from a question that has {@code count}? Never below the two a question needs. */
+    public static boolean canRemoveOption(int count) {
+        return count > MIN_OPTIONS;
+    }
+
+    /** The usual durations offered in chips, in days (part 8, « Comme les événements »), that the circle allows. */
+    @NonNull
+    public static List<Integer> dayChips(int maxDays) {
+        final List<Integer> chips = new ArrayList<>();
+        for (int days : new int[]{1, 3, 7, 14, 30}) if (days <= maxDays) chips.add(days);
+        return chips;
+    }
+
+    /** The bounds of the scale's upper value once its lower one is {@code min}: two values at least, eleven at most. */
+    @NonNull
+    public static int[] scaleMaxBounds(int min) {
+        return new int[]{min + 1, min + MAX_SCALE_STEPS - 1};
+    }
+
+    /**
+     * The places after a touch on « − » or « + »: one by one under 10, then by 5 up to 50, by 10 up to 200, by 50 up to
+     * 1 000, by 100 beyond, landing on round numbers; within 1 and {@link #MAX_PLACES}.
+     */
+    public static int nextPlaces(int value, boolean up) {
+        final int from = up ? value : value - 1;
+        final int step = from < 10 ? 1 : from < 50 ? 5 : from < 200 ? 10 : from < 1000 ? 50 : 100;
+        final int next = up ? (Math.floorDiv(value, step) + 1) * step : Math.floorDiv(value - 1, step) * step;
+        return Math.max(1, Math.min(MAX_PLACES, next));
     }
 
     /** What is wrong with a question, as a sentence; 0 when it is complete. */

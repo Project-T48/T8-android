@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An option being written (part 8; owner 2026-12-01 « des include checkbox + label, radioButton + label »): the mark
+     of its kind at the start (the same include as to answer, put in survey_option_mark by OptionRow), its label in a T9
+     field, ✕ to take it away. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/survey_option"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <FrameLayout
+        android:id="@+id/survey_option_mark"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content" />
+
+    <EditText
+        android:id="@+id/survey_option_field"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/v2_space_s"
+        android:layout_weight="1"
+        android:importantForAutofill="no"
+        android:inputType="text|textCapSentences" />
+
+    <ImageButton
+        android:id="@+id/survey_option_remove"
+        android:layout_width="@dimen/v2_touch"
+        android:layout_height="@dimen/v2_touch"
+        android:background="@null"
+        android:contentDescription="@string/survey_create_remove_option"
+        android:src="@drawable/close" />
+</LinearLayout>

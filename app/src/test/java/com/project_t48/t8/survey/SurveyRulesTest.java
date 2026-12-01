@@ -82,9 +82,48 @@ public class SurveyRulesTest {
     }
 
     @Test
-    public void optionsAreTypedOnePerLine() {
-        assertEquals(List.of("Pizza", "Sushi"), SurveyRules.optionsOf(" Pizza \n\n Sushi\n"));
-        assertTrue(SurveyRules.optionsOf(null).isEmpty());
+    public void optionsAreTypedOnePerField() {
+        assertEquals(List.of("Pizza", "Sushi"), SurveyRules.optionsFrom(List.of(" Pizza ", "", " Sushi")));
+        assertTrue(SurveyRules.optionsFrom(List.of()).isEmpty());
+        assertEquals("les doublons restent, pour être refusés", List.of("A", "A"),
+                SurveyRules.optionsFrom(List.of("A", " A ")));
+    }
+
+    /** The options of the creation: from two to ten fields (part 8, the includes). */
+    @Test
+    public void lesOptionsVontDeDeuxADix() {
+        assertTrue(SurveyRules.canAddOption(2));
+        assertTrue(SurveyRules.canAddOption(9));
+        assertFalse(SurveyRules.canAddOption(10));
+        assertFalse(SurveyRules.canRemoveOption(2));
+        assertTrue(SurveyRules.canRemoveOption(3));
+    }
+
+    /** The days in chips and the bounds of a scale (part 8, « Comme les événements »). */
+    @Test
+    public void lesJoursEnPucesEtLesBornesDeLEchelle() {
+        assertEquals(List.of(), SurveyRules.dayChips(0));
+        assertEquals(List.of(1, 3), SurveyRules.dayChips(5));
+        assertEquals(List.of(1, 3, 7, 14, 30), SurveyRules.dayChips(48));
+        assertEquals(List.of(2, 11), List.of(SurveyRules.scaleMaxBounds(1)[0], SurveyRules.scaleMaxBounds(1)[1]));
+        assertEquals(List.of(1, 10), List.of(SurveyRules.scaleMaxBounds(0)[0], SurveyRules.scaleMaxBounds(0)[1]));
+    }
+
+    /** « − 10 + »: one by one, then by 5, 10, 50 and 100, on round numbers (part 8). */
+    @Test
+    public void lesPlacesAvancentParPasRonds() {
+        assertEquals(10, SurveyRules.nextPlaces(9, true));
+        assertEquals(15, SurveyRules.nextPlaces(10, true));
+        assertEquals(15, SurveyRules.nextPlaces(12, true));
+        assertEquals(9, SurveyRules.nextPlaces(10, false));
+        assertEquals(10, SurveyRules.nextPlaces(12, false));
+        assertEquals(45, SurveyRules.nextPlaces(50, false));
+        assertEquals(60, SurveyRules.nextPlaces(50, true));
+        assertEquals(1000, SurveyRules.nextPlaces(950, true));
+        assertEquals(1100, SurveyRules.nextPlaces(1000, true));
+        assertEquals(950, SurveyRules.nextPlaces(1000, false));
+        assertEquals("jamais sous une place", 1, SurveyRules.nextPlaces(1, false));
+        assertEquals("jamais plus que permis", SurveyRules.MAX_PLACES, SurveyRules.nextPlaces(SurveyRules.MAX_PLACES, true));
     }
 
     @Test

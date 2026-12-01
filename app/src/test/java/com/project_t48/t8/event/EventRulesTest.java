@@ -149,4 +149,37 @@ public class EventRulesTest {
         assertTrue(com.project_t48.t8.map.MapRules.inside(zone, 45.76, 4.84));
         assertFalse(com.project_t48.t8.map.MapRules.inside(zone, 40, -74));
     }
+
+    /** The card of an event (part 7, « Cartes avec la date »): its phase and this account's registration in chips. */
+    @Test
+    public void theChipsOfACardSayThePhaseAndTheRegistration() {
+        final modelGroupEvent coming = event("bob", enumEventRegistration.none, NOW + HOUR, NOW + 2 * HOUR);
+        assertEquals(EventRules.Phase.coming, EventRules.phase(coming, NOW));
+        assertEquals(EventRules.Phase.ongoing, EventRules.phase(coming, NOW + HOUR));
+        assertEquals("the end is past", EventRules.Phase.past, EventRules.phase(coming, NOW + 2 * HOUR));
+        assertEquals(R.string.event_chip_coming, EventRules.phaseChip(EventRules.Phase.coming));
+        assertEquals(R.string.event_chip_past, EventRules.phaseChip(EventRules.Phase.past));
+
+        assertEquals(0, EventRules.chipOf(coming));
+        assertEquals(R.string.event_chip_requested, EventRules.chipOf(event("bob", enumEventRegistration.requested, NOW, NOW)));
+        final modelGroupEvent accepted = event("bob", enumEventRegistration.accepted, NOW, NOW);
+        assertEquals(R.string.event_chip_accepted, EventRules.chipOf(accepted));
+        accepted.setMyArrived(true);
+        assertEquals(R.string.event_chip_arrived, EventRules.chipOf(accepted));
+        assertEquals(R.string.event_chip_refused, EventRules.chipOf(event("bob", enumEventRegistration.refused, NOW, NOW)));
+        assertEquals(R.string.event_chip_withdrawn, EventRules.chipOf(event("bob", enumEventRegistration.withdrawn, NOW, NOW)));
+    }
+
+    /** The date column and the hours of a card, in the phone's zone and language. */
+    @Test
+    public void theDateColumnAndTheHours() {
+        final java.time.ZoneId paris = java.time.ZoneId.of("Europe/Paris");
+        final java.util.Locale french = java.util.Locale.FRANCE;
+        // 2026-12-12 18:00 in Paris
+        final long start = java.time.ZonedDateTime.of(2026, 12, 12, 18, 0, 0, 0, paris).toInstant().toEpochMilli();
+        assertEquals("12", EventTexts.day(start, paris));
+        assertEquals("déc.", EventTexts.month(start, paris, french));
+        assertEquals("18:00 \u2013 21:00", EventTexts.hours(start, start + 3 * HOUR, paris, french));
+        assertEquals("18:00 \u2013 13 déc. 02:00", EventTexts.hours(start, start + 8 * HOUR, paris, french));
+    }
 }

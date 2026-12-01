@@ -124,6 +124,40 @@ public final class EventRules {
         };
     }
 
+    /** Where an event stands at an instant: not started, under way, over. */
+    public enum Phase {
+        coming, ongoing, past
+    }
+
+    /** The phase of {@code event} at {@code now}, as {@link EventTexts#state} tells it. */
+    @NonNull
+    public static Phase phase(@NonNull modelGroupEvent event, long now) {
+        if (event.isPast(now)) return Phase.past;
+        return now >= event.getStartsAt() ? Phase.ongoing : Phase.coming;
+    }
+
+    /** The chip of a phase (part 7, « Cartes avec la date »): « À venir », « En cours », « Passé ». */
+    @StringRes
+    public static int phaseChip(@NonNull Phase phase) {
+        return switch (phase) {
+            case coming -> R.string.event_chip_coming;
+            case ongoing -> R.string.event_chip_ongoing;
+            case past -> R.string.event_chip_past;
+        };
+    }
+
+    /** This account's registration in a chip (the short form of {@link #stateOf}); 0 when it has none. */
+    @StringRes
+    public static int chipOf(@NonNull modelGroupEvent event) {
+        return switch (event.getMyState()) {
+            case none -> 0;
+            case requested -> R.string.event_chip_requested;
+            case accepted -> event.isMyArrived() ? R.string.event_chip_arrived : R.string.event_chip_accepted;
+            case refused -> R.string.event_chip_refused;
+            case withdrawn -> R.string.event_chip_withdrawn;
+        };
+    }
+
     // ------------------------------------------------------------------ refusals
 
     /** The sentence of a refusal of HiF; 0 when it is not one of the events. */

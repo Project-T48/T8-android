@@ -1052,6 +1052,19 @@
         <item quantity="one">%1$d inscrit</item>
         <item quantity="other">%1$d inscrits</item>
     </plurals>
+    <!-- the chips of an event's card (part 7, « Cartes avec la date »): its phase, this account's registration -->
+    <string name="event_chip_coming">À venir</string>
+    <string name="event_chip_ongoing">En cours</string>
+    <string name="event_chip_past">Passé</string>
+    <string name="event_chip_requested">Demande envoyée</string>
+    <string name="event_chip_accepted">Inscrit</string>
+    <string name="event_chip_arrived">Arrivé sur place</string>
+    <string name="event_chip_refused">Inscription refusée</string>
+    <string name="event_chip_withdrawn">Inscription retirée</string>
+    <plurals name="event_chip_requests">
+        <item quantity="one">%1$d demande à traiter</item>
+        <item quantity="other">%1$d demandes à traiter</item>
+    </plurals>
     <plurals name="event_requests_waiting">
         <item quantity="one">%1$d demande d\'inscription attend votre réponse.</item>
         <item quantity="other">%1$d demandes d\'inscription attendent votre réponse.</item>

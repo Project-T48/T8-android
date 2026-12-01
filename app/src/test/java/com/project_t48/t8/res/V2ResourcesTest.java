@@ -973,4 +973,21 @@ public class V2ResourcesTest {
         assertTrue(java.contains("StateBanner.Kind."));
         assertTrue(javaText("design/Look.java").contains("public GlassDrawable control()"));
     }
+
+    /**
+     * The events of a group of part 7 (owner, 2026-12-01: « Cartes avec la date »): a layout of its own on the page of
+     * the web, one glass card per event with its date in a column, chips, the state banner; nothing of v1 left.
+     */
+    @Test
+    public void lesEvenementsSontEnCartesAvecLaDate() throws Exception {
+        assertNoV1("layout/activity_events.xml");
+        final String java = javaText("event/activityEvents.java");
+        assertTrue(java.contains("setContentView(R.layout.activity_events)"));
+        assertTrue(java.contains("Backdrop.install(this, false)"));
+        assertFalse("plus de carte v1", java.contains("bg_survey_card"));
+        assertFalse("plus de page v1", java.contains("SurveyViews.page") || java.contains("SurveyViews.button"));
+        assertTrue("la date en colonne", java.contains("EventTexts.day(") && java.contains("EventTexts.month("));
+        assertTrue(java.contains("GlassViews.chips("));
+        assertTrue("un événement passé est pâle", java.contains("PAST_ALPHA"));
+    }
 }

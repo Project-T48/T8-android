@@ -45,4 +45,8 @@
     <dimen name="message_avatar">36dp</dimen>
     <dimen name="message_far_side">48dp</dimen>
     <dimen name="message_author_max">140dp</dimen>
+    <!-- the input capsule: its height, its round buttons, the strip of the attachments chosen above it -->
+    <dimen name="composer_height">52dp</dimen>
+    <dimen name="composer_button">44dp</dimen>
+    <dimen name="composer_strip">64dp</dimen>
 </resources>

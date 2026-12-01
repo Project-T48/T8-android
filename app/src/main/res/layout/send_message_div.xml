@@ -1,56 +1,71 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!--
+    The input bar (UI v2 part 5, owner 2026-12-01: « +, champ, envoi seulement »): one capsule of glass with « + » on
+    the left (gallery, camera and the complex contents, in a window of tiles: AttachmentComposer), the field, and the
+    round send button in the ambiance. Above it, the texts the offline queue still holds, in a micro-card. The glass is
+    laid by ComposerCapsule. Also the editor of one's own message in the public sheet, without « + ».
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/layout_redac_message"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:padding="4dp">
+    android:orientation="vertical"
+    android:padding="@dimen/v2_space_xs">
 
     <!-- the texts the offline send queue still holds for this group (T8 beta55): tap to send again or give up -->
     <TextView
         android:id="@+id/pending_messages"
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="4dp"
-        android:background="?attr/selectableItemBackground"
+        android:layout_marginBottom="@dimen/v2_space_xs"
         android:drawablePadding="6dp"
         android:gravity="center_vertical"
         android:minHeight="32dp"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:textAppearance="?attr/textAppearanceBodySmall"
-        android:visibility="gone"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        android:paddingStart="@dimen/v2_space_m"
+        android:paddingEnd="@dimen/v2_space_m"
+        android:textAppearance="@style/TextAppearance.T8.V2.Small"
+        android:visibility="gone" />
 
-    <EditText
-        android:id="@+id/message_user"
-        android:layout_width="0dp"
+    <LinearLayout
+        android:id="@+id/composer_capsule"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="8dp"
-        android:background="@drawable/shadow_type1"
-        android:hint="@string/message_hint"
-        android:imeOptions="flagNoExtractUi"
-        android:importantForAutofill="no"
-        android:inputType="textMultiLine|textCapSentences"
-        android:maxLines="5"
-        android:minHeight="48dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/send_message"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/pending_messages" />
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/composer_height"
+        android:orientation="horizontal"
+        android:padding="@dimen/v2_space_xs">
 
-    <ImageButton
-        android:id="@+id/send_message"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/send_message"
-        android:src="@drawable/send"
-        app:layout_constraintBottom_toBottomOf="@+id/message_user"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="@+id/message_user"
-        app:tint="@color/tint_send_button" />
+        <ImageButton
+            android:id="@+id/add_content"
+            android:layout_width="@dimen/composer_button"
+            android:layout_height="@dimen/composer_button"
+            android:contentDescription="@string/attach_content"
+            android:src="@drawable/add"
+            android:visibility="gone" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <EditText
+            android:id="@+id/message_user"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@null"
+            android:hint="@string/message_hint"
+            android:imeOptions="flagNoExtractUi"
+            android:importantForAutofill="no"
+            android:inputType="textMultiLine|textCapSentences"
+            android:maxLines="5"
+            android:minHeight="@dimen/composer_button"
+            android:paddingStart="@dimen/v2_space_m"
+            android:paddingEnd="@dimen/v2_space_s"
+            android:textAppearance="@style/TextAppearance.T8.V2.Body"
+            android:textColorHint="@color/v2_text_secondary" />
+
+        <ImageButton
+            android:id="@+id/send_message"
+            android:layout_width="@dimen/composer_button"
+            android:layout_height="@dimen/composer_button"
+            android:contentDescription="@string/send_message"
+            android:src="@drawable/send" />
+    </LinearLayout>
+
+</LinearLayout>

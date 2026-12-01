@@ -91,6 +91,13 @@
     <string name="camera_switch_mode">Changer de mode : photo ou vidéo</string>
     <string name="attach_from_gallery">Joindre une photo ou une vidéo de la galerie</string>
     <string name="attach_from_camera">Joindre une prise de vue de la caméra</string>
+    <string name="attach_content">Joindre une photo, une vidéo ou un contenu</string>
+    <string name="attach_title">Joindre</string>
+    <string name="attach_gallery">Galerie</string>
+    <string name="attach_camera">Caméra</string>
+    <string name="attach_survey">Enquête</string>
+    <string name="attach_event">Événement</string>
+    <string name="attach_location">Localisation</string>
     <string name="profile_edit_name">Modifier le nom</string>
     <string name="profile_edit_signature">Modifier la signature</string>
     <string name="profile_edit_read13">Modifier la lecture des contenus signalés</string>
@@ -735,7 +742,6 @@
     <string name="complex_content_title">Contenu complexe</string>
     <string name="complex_content_close">Fermer</string>
     <string name="complex_content_open_purchases">Ouvrir les achats</string>
-    <string name="complex_content_none">Ce groupe n\'autorise ni enquête, ni événement, ni localisation.</string>
     <string name="complex_content_unknown">Contenus complexes : le prix n\'est pas encore connu, réessayez plus tard.</string>
     <!-- %1$s est le prix en points, déjà divisé par le poids du cercle -->
     <string name="complex_content_offer">Contenus complexes : créer des événements et des enquêtes demande un achat unique de %1$s points.</string>

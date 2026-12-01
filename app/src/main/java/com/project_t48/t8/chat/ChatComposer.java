@@ -141,6 +141,8 @@ public final class ChatComposer {
         this.adapterSource = adapter;
         this.listener = listener;
         final View rootInclude = chatPanel.findViewById(R.id.include);
+        // the input capsule of UI v2 part 5: « + », the field, the round send button
+        ComposerCapsule.dress(rootInclude, true);
         this.sendButton = rootInclude.findViewById(R.id.send_message);
         this.input = rootInclude.findViewById(R.id.message_user);
         this.pendingStrip = rootInclude.findViewById(R.id.pending_messages);

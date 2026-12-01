@@ -1,145 +1,108 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    The discussion of a group (UI v2 part 5): the messages, the line « is typing » under them, the gallery and the
+    camera laid over them when open; at the bottom the strip of the attachments chosen, then the input capsule
+    (send_message_div). The separate row of gallery / camera / + is gone: « + » is in the capsule (owner, 2026-12-01).
+-->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/layout_principal"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/Layout_GroupMessage"
+    <FrameLayout
+        android:id="@+id/frameLayout"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:background="@drawable/shadow_type3"
-        app:layout_constraintBottom_toTopOf="@+id/layoutIncludeMedia"
+        app:layout_constraintBottom_toTopOf="@+id/layout_bottom"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <FrameLayout
-            android:id="@+id/frameLayout"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:background="@drawable/shadow_type1"
-            android:backgroundTint="@android:color/transparent"
-            app:layout_constraintBottom_toTopOf="@+id/layout_bottom"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/dynamic"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:nestedScrollingEnabled="false"
-                android:overScrollMode="never"
-                android:paddingTop="10dp"
-                android:paddingBottom="20dp" />
-
-            <!-- "is typing": one line per group under the messages, naming everyone typing there (defect D15) -->
-            <LinearLayout
-                android:id="@+id/typing_bar"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom|start"
-                android:layout_marginStart="@dimen/v2_space_m"
-                android:layout_marginEnd="@dimen/v2_space_m"
-                android:layout_marginBottom="@dimen/v2_space_xs"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="@dimen/v2_space_s"
-                android:paddingTop="@dimen/v2_space_xs"
-                android:paddingEnd="@dimen/v2_space_m"
-                android:paddingBottom="@dimen/v2_space_xs"
-                android:visibility="gone">
-
-                <com.project_t48.t8.fonction.TypingIndicatorView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:contentDescription="@string/chat_typing_indicator" />
-
-                <TextView
-                    android:id="@+id/typing_line"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/v2_space_s"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textAppearance="@style/TextAppearance.T8.V2.Small" />
-            </LinearLayout>
-
-            <include
-                android:id="@+id/include_media_picker"
-                layout="@layout/include_picker_media_content"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_gravity="bottom|end"
-                android:visibility="gone" />
-
-            <include
-                android:id="@+id/include_camera"
-                layout="@layout/include_camera_interne"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_gravity="bottom|start"
-                android:visibility="gone" />
-
-        </FrameLayout>
-
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/layout_bottom"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:background="@drawable/shadow_type1"
-            android:backgroundTint="@android:color/transparent"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/recyclerSendMediaContentMessage"
-                android:layout_width="0dp"
-                android:layout_height="50dp"
-                android:background="@drawable/shadow_type1"
-                app:layout_constraintBottom_toTopOf="@+id/include"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <include
-                android:id="@+id/include"
-                layout="@layout/send_message_div"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/recyclerSendMediaContentMessage" />
-        </androidx.constraintlayout.widget.ConstraintLayout>
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/layoutIncludeMedia"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="5dp"
-        android:layout_marginEnd="6dp"
-        android:background="@drawable/bg_bar"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/Layout_GroupMessage">
-
-        <include
-            android:id="@+id/include_media"
-            layout="@layout/include_media_list"
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/dynamic"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:visibility="visible"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
-    </androidx.constraintlayout.widget.ConstraintLayout>
+            android:clipToPadding="false"
+            android:nestedScrollingEnabled="false"
+            android:overScrollMode="never"
+            android:paddingTop="@dimen/v2_space_s"
+            android:paddingBottom="@dimen/v2_space_xl"
+            android:scrollbars="vertical" />
+
+        <!-- "is typing": one line per group under the messages, naming everyone typing there (defect D15) -->
+        <LinearLayout
+            android:id="@+id/typing_bar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_marginStart="@dimen/v2_space_m"
+            android:layout_marginEnd="@dimen/v2_space_m"
+            android:layout_marginBottom="@dimen/v2_space_xs"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/v2_space_s"
+            android:paddingTop="@dimen/v2_space_xs"
+            android:paddingEnd="@dimen/v2_space_m"
+            android:paddingBottom="@dimen/v2_space_xs"
+            android:visibility="gone">
+
+            <com.project_t48.t8.fonction.TypingIndicatorView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/chat_typing_indicator" />
+
+            <TextView
+                android:id="@+id/typing_line"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/v2_space_s"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.T8.V2.Small" />
+        </LinearLayout>
+
+        <include
+            android:id="@+id/include_media_picker"
+            layout="@layout/include_picker_media_content"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="bottom|end"
+            android:visibility="gone" />
+
+        <include
+            android:id="@+id/include_camera"
+            layout="@layout/include_camera_interne"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="bottom|start"
+            android:visibility="gone" />
+
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/layout_bottom"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <!-- the attachments chosen, before they are sent -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/recyclerSendMediaContentMessage"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/composer_strip"
+            android:paddingStart="@dimen/v2_space_xs"
+            android:paddingEnd="@dimen/v2_space_xs"
+            android:clipToPadding="false" />
+
+        <include
+            android:id="@+id/include"
+            layout="@layout/send_message_div"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

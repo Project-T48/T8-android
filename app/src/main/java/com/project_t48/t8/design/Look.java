@@ -150,6 +150,17 @@ public final class Look {
                 px(R.dimen.v2_radius_card)).highlight(color(R.color.v2_highlight), px(R.dimen.v2_hairline));
     }
 
+    /**
+     * The input capsule of a discussion (part 5, the « Input bar » of the boards): the strong glass, read over the
+     * messages, grained, its neutral hairline, round.
+     */
+    @NonNull
+    public GlassDrawable capsule() {
+        return new GlassDrawable(color(R.color.v2_glass_strong), 0, grain(), color(R.color.v2_hairline),
+                px(R.dimen.v2_hairline), px(R.dimen.v2_radius_pill)).highlight(color(R.color.v2_highlight),
+                px(R.dimen.v2_hairline));
+    }
+
     /** A micro-card: a title pill, a label, an identifier. Dense, without grain (too small to show it). */
     @NonNull
     public GlassDrawable micro(boolean pill) {

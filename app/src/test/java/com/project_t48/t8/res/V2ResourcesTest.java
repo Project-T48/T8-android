@@ -358,6 +358,37 @@ public class V2ResourcesTest {
     }
 
     /**
+     * The input of part 5 (owner, 2026-12-01: « +, champ, envoi seulement »): one capsule holding « + », the field and
+     * the send button; the separate row of gallery / camera / + is gone from the discussion, and « + » opens one window
+     * of tiles with the gallery, the camera and the complex contents.
+     */
+    @Test
+    public void laSaisieEstUneCapsuleAvecPlusEtEnvoi() throws Exception {
+        for (String layout : List.of("layout/send_message_div.xml", "layout/fragment_list_message.xml")) {
+            assertNoV1(layout);
+        }
+        final String capsule = read("layout/send_message_div.xml");
+        final int box = capsule.indexOf("android:id=\"@+id/composer_capsule\"");
+        final int add = capsule.indexOf("android:id=\"@+id/add_content\"");
+        final int field = capsule.indexOf("android:id=\"@+id/message_user\"");
+        final int send = capsule.indexOf("android:id=\"@+id/send_message\"");
+        assertTrue("+, champ, envoi, dans cet ordre, dans la capsule", box > 0 && box < add && add < field && field < send);
+        final String panel = read("layout/fragment_list_message.xml");
+        assertFalse("plus de rangée séparée", panel.contains("include_media_list"));
+        assertFalse(panel.contains("android:background="));
+        final String attach = javaText("chat/AttachmentComposer.java");
+        assertTrue(attach.contains("addContent.setOnClickListener(view -> askAttachment());"));
+        for (String tile : List.of("R.string.attach_gallery", "R.string.attach_camera", "R.string.attach_survey",
+                "R.string.attach_event", "R.string.attach_location")) {
+            assertTrue(tile, attach.contains(tile));
+        }
+        assertFalse(attach.contains("add_media_content_by_"));
+        assertTrue(javaText("chat/ChatComposer.java").contains("ComposerCapsule.dress(rootInclude, true);"));
+        assertTrue(javaText("adapter/publicinfo/PublicInfoMessageHolder.java")
+                .contains("ComposerCapsule.dress(views.includeInDialog.getRoot(), false);"));
+    }
+
+    /**
      * One's own bubble is touched by the ambiance more than a chosen card; the text of the mode still reads on it at
      * 4.5:1, for the 48 colours of today and the 4 proposals, in both modes.
      */

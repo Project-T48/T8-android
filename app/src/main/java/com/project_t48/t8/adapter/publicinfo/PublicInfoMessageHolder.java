@@ -55,8 +55,9 @@ final class PublicInfoMessageHolder extends PublicInfoHolder {
         this.listener = listener;
         this.session = session;
         // v2 (part 4): the changes in a glass card, the vote in a micro-card with its « + » in the ambiance, « Signaler »
-        // in the error colour; the editor is the discussion's, redone with it (part 5)
+        // in the error colour; the editor is the input capsule of the discussion (part 5), without « + »
         final Look look = Look.of(itemView.getContext());
+        com.project_t48.t8.chat.ComposerCapsule.dress(views.includeInDialog.getRoot(), false);
         views.cardMessagePublic.setBackground(look.card(false));
         views.voteMessage.setBackground(look.micro(false));
         views.friendPlusForMediaContent.setBackground(look.pressable(look.action(WaveWindow.Kind.MAIN)));

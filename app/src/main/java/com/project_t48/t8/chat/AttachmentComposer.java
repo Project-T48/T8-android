@@ -88,7 +88,13 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
      */
     private final View parent;
     private final RecyclerView strip;
-    private final ImageView addMedia, addCamera, addLocation;
+    /** « + » of the input capsule: the window of the gallery, the camera and the complex contents. */
+    private final ImageView addContent;
+    /**
+     * What the tile of the camera touches: never on screen, the camera is wired to it once (with the permission
+     * asked first), as it was to the camera button of the row that the capsule replaced.
+     */
+    private final View cameraTrigger;
     private final adapterSendMediaContent tiles;
     /**
      * La règle du cercle relevée à l'ouverture du groupe : le bouton des photos la consulte au clic.
@@ -110,8 +116,8 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
 
     /**
      * @param session      la session de chat
-     * @param parent       le panneau du chat : la bande de vignettes, les boutons photos et caméra, le
-     *                     sélecteur et la caméra s'y trouvent
+     * @param parent       le panneau du chat : la bande de vignettes, « + » de la capsule, le sélecteur et
+     *                     la caméra s'y trouvent
      * @param currentGroup le groupe affiché, ou {@code null}
      */
     public AttachmentComposer(@NonNull Context context, @NonNull ChatSession session, @NonNull View parent,
@@ -124,16 +130,12 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         this.currentGroup = currentGroup;
         this.listener = listener;
         this.strip = parent.findViewById(R.id.recyclerSendMediaContentMessage);
-        final View mediaInclude = parent.findViewById(R.id.include_media);
-        this.addMedia = mediaInclude.findViewById(R.id.add_media_content_by_gallery);
-        this.addCamera = mediaInclude.findViewById(R.id.add_media_content_by_camera);
-        this.addLocation = mediaInclude.findViewById(R.id.add_media_content_by_location);
+        this.addContent = parent.findViewById(R.id.include).findViewById(R.id.add_content);
+        this.cameraTrigger = new View(context);
         this.tiles = new adapterSendMediaContent(context);
         strip.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false));
         strip.setAdapter(tiles);
-        addMedia.setOnClickListener(view -> openPicker());
-        // G8 (tests of 2026-11-24): the button of the location became the one of every complex content
-        addLocation.setOnClickListener(view -> askComplex());
+        addContent.setOnClickListener(view -> askAttachment());
     }
 
     /**
@@ -145,7 +147,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
 
     /**
      * Un groupe s'ouvre : les pièces jointes de l'ancien ne le suivent pas, la bande se cache, et la règle
-     * du cercle est relevée. Elle décide du bouton des photos, au clic, et de la caméra, câblée une seule
+     * du cercle est relevée. Elle décide de la tuile de la galerie, au clic, et de la caméra, câblée une seule
      * fois au premier groupe où elle est autorisée. Sans l'autorisation, un bandeau le dit.
      */
     public void onGroupOpened() {
@@ -153,7 +155,6 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         if (ctx == null) return;
 
         clear();
-        addLocation.setVisibility(offersComplex(ctx, currentGroup.get()) ? View.VISIBLE : View.GONE);
 
         final fonctionCompilCircleRule current = new fonctionCompilCircleRule(session, server.get().idUser());
         rule = current;
@@ -161,7 +162,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             if (!cameraWired) {
                 // la caméra ne s'ouvre qu'avec son autorisation, demandée au clic
                 new fonctionModificationInterface(ctx, null).camera(parent.findViewById(R.id.include_camera),
-                        activityPermission.gate(addCamera, activityPermission.Kind.CAMERA), null, true, this);
+                        activityPermission.gate(cameraTrigger, activityPermission.Kind.CAMERA), null, true, this);
                 cameraWired = true;
             }
         } else {
@@ -170,7 +171,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     }
 
     /**
-     * Le bouton des photos : la galerie s'ouvre si le cercle l'autorise, avec l'accès aux photos et aux
+     * La tuile de la galerie : la galerie s'ouvre si le cercle l'autorise, avec l'accès aux photos et aux
      * vidéos demandé à ce moment-là. Rien ne se passe tant qu'aucun groupe n'a été ouvert.
      */
     private void openPicker() {
@@ -194,12 +195,10 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     }
 
     /**
-     * Active ou bloque les boutons photos et caméra : ils se bloquent le temps d'un envoi.
+     * Active ou bloque « + » de la capsule : il se bloque le temps d'un envoi.
      */
     public void setEnabled(boolean enabled) {
-        addMedia.setEnabled(enabled);
-        addCamera.setEnabled(enabled);
-        addLocation.setEnabled(enabled);
+        addContent.setEnabled(enabled);
     }
 
     // ------------------------------------------------------------------ the location (HiF CARTE.md §4.1)
@@ -213,66 +212,69 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     // ------------------------------------------------------------------ the complex contents (G8)
 
     /**
-     * The button of the complex contents shows wherever the group allows one of them (a survey, an event, a location),
-     * with or without the purchase « contenus complexes » (G8, tests of 2026-11-24: no action of the chat led to them,
-     * and the location button hid itself without the purchase, without saying why).
+     * « + » of the input capsule (UI v2 part 5, owner 2026-12-01: « +, champ, envoi seulement »): one window of tiles,
+     * the gallery and the camera, then what the group allows of the complex contents (a survey, an event, a location).
+     * A complex content without the purchase « contenus complexes » (owner's rule of 2026-11-14) shows its price and
+     * the way to the purchases instead. From the bubble the window is an overlay, or Android kills T8 (defect D20).
      */
-    private static boolean offersComplex(@NonNull Context context, @Nullable modelGroup group) {
-        return group != null && (GroupContentRules.allows(group, enumGroupContent.survey)
-                || GroupContentRules.allows(group, enumGroupContent.event) || offersLocation(context, group));
-    }
-
-    /**
-     * What may be created in the group shown: a survey, an event, a location. Without the purchase « contenus
-     * complexes » (owner's rule of 2026-11-14), its price and the way to the purchases instead.
-     */
-    private void askComplex() {
+    private void askAttachment() {
         final Context ctx = context;
         final modelGroup group = currentGroup.get();
         if (ctx == null || group == null || group.getIdGroup() == null) return;
-        final com.projectt48.T6.model.modelCircleRights rights = server.get().rights();
-        if (rights == null || !rights.complexContent()) {
-            askPurchase(ctx, rights);
-            return;
-        }
         final String idGroup = group.getIdGroup();
-        final java.util.List<Integer> labels = new ArrayList<>();
-        final java.util.List<Integer> icons = new ArrayList<>();
-        final java.util.List<Runnable> actions = new ArrayList<>();
+        final WaveWindow menu = WaveWindow.create(ctx).title(R.string.attach_title);
+        tile(menu, R.drawable.perm_media, R.string.attach_gallery, this::openPicker);
+        tile(menu, R.drawable.camera_alt, R.string.attach_camera, this::openCamera);
         if (GroupContentRules.allows(group, enumGroupContent.survey)) {
-            labels.add(R.string.survey_new);
-            icons.add(R.drawable.poll);
             // from the bubble the screen would open underneath it: the bubble folds first (G9)
-            actions.add(() -> BubbleLaunch.open(ctx, com.project_t48.t8.survey.activitySurveyCreate.intent(ctx, idGroup),
-                    "création d'un sondage"));
+            tile(menu, R.drawable.poll, R.string.attach_survey, complex(ctx, () -> BubbleLaunch.open(ctx,
+                    com.project_t48.t8.survey.activitySurveyCreate.intent(ctx, idGroup), "création d'un sondage")));
         }
         if (GroupContentRules.allows(group, enumGroupContent.event)) {
-            labels.add(R.string.event_new);
-            icons.add(R.drawable.event);
-            actions.add(() -> BubbleLaunch.open(ctx, com.project_t48.t8.event.activityEventCreate.intent(ctx, idGroup),
-                    "création d'un événement"));
+            tile(menu, R.drawable.event, R.string.attach_event, complex(ctx, () -> BubbleLaunch.open(ctx,
+                    com.project_t48.t8.event.activityEventCreate.intent(ctx, idGroup), "création d'un événement")));
         }
         if (offersLocation(ctx, group)) {
-            labels.add(R.string.location_send_title);
-            icons.add(R.drawable.location_on);
-            actions.add(this::askLocation);
-        }
-        if (labels.isEmpty()) {
-            showError(R.string.complex_content_none, Snackbar.LENGTH_LONG);
-            return;
-        }
-        // a menu of actions as tiles (« New Chat / Action » of the boards, part 1 of HiF INTERFACE-V2-PARTIES.md); from
-        // the bubble it is an overlay window, or Android kills T8 (defect D20)
-        final WaveWindow menu = WaveWindow.create(ctx).title(R.string.complex_content_title);
-        for (int i = 0; i < labels.size(); i++) {
-            final Runnable action = actions.get(i);
-            menu.tile(icons.get(i), labels.get(i), WaveWindow.Kind.NEUTRAL, shown -> {
-                shown.dismiss();
-                action.run();
-            });
+            tile(menu, R.drawable.location_on, R.string.attach_location, complex(ctx, this::askLocation));
         }
         menu.action(R.string.complex_content_close, WaveWindow.Kind.NEUTRAL, null);
-        menu.show("contenu complexe : choix");
+        menu.show("pièces jointes : choix");
+    }
+
+    /** A tile of the window of « + »: the window closes, then {@code action} runs. */
+    private static void tile(@NonNull WaveWindow menu, int icon, int label, @NonNull Runnable action) {
+        menu.tile(icon, label, WaveWindow.Kind.NEUTRAL, shown -> {
+            shown.dismiss();
+            action.run();
+        });
+    }
+
+    /** {@code action}, when the account holds the purchase « contenus complexes »; its price and the purchases if not. */
+    @NonNull
+    private Runnable complex(@NonNull Context ctx, @NonNull Runnable action) {
+        return () -> {
+            final com.projectt48.T6.model.modelCircleRights rights = server.get().rights();
+            if (rights == null || !rights.complexContent()) askPurchase(ctx, rights);
+            else action.run();
+        };
+    }
+
+    /**
+     * The tile of the camera: it opens where the circle allows images (it was wired when the group opened) and the
+     * group allows photos or videos, as the gallery; otherwise a short message says why.
+     */
+    private void openCamera() {
+        final modelGroup group = currentGroup.get();
+        if (!GroupContentRules.allows(group, enumGroupContent.image) && !GroupContentRules.allows(group, enumGroupContent.video)) {
+            showError(R.string.group_content_forbidden_media, Snackbar.LENGTH_LONG);
+            return;
+        }
+        if (!cameraWired) {
+            showError(R.string.picker_image_no_authorise, Snackbar.LENGTH_LONG);
+            return;
+        }
+        // the trigger asks for the camera permission first, then opens the camera over the messages
+        cameraTrigger.callOnClick();
     }
 
     /** The purchase « contenus complexes » is missing: its price, and the purchases tab of the profile. */

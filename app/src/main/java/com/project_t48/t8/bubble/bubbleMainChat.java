@@ -360,6 +360,29 @@ public class bubbleMainChat {
         return chat;
     }
 
+    /** True while the bubble is opened. On the main thread. */
+    public boolean isExpanded() {
+        return expanded;
+    }
+
+    /** True while the bubble is blocked (the stream is cut, or its groups are not joined yet). */
+    public boolean isBlocked() {
+        return clearAndBlock;
+    }
+
+    /** True once the head was shown (the first answer to the registration of the groups shows it). */
+    public boolean isHeadShown() {
+        return minimalView.getVisibility() == View.VISIBLE;
+    }
+
+    /** Told on the main thread each time the bubble folds: the service builds it again then if its look changed. */
+    @Nullable
+    private Runnable onFolded;
+
+    public void setOnFolded(@Nullable Runnable onFolded) {
+        this.onFolded = onFolded;
+    }
+
     /**
      * The main server's pane comes in front (a group of the main server is being opened: from the list of groups or a
      * notification of the panel).
@@ -761,6 +784,8 @@ public class bubbleMainChat {
                 cancelMoveAnimation();
                 applyKeyboardMargin(0);
                 updateBubble(params);
+                final Runnable folded = onFolded;
+                if (folded != null && added) folded.run();
             });
         }
 

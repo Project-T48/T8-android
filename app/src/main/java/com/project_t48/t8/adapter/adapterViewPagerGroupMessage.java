@@ -302,6 +302,20 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
         return unread.total();
     }
 
+    /** The counts per group, for a bubble built again (its look changed); on the main thread. */
+    @NonNull
+    public java.util.Map<String, Integer> unreadCounts() {
+        return unread.snapshot();
+    }
+
+    /** Takes back the counts of a former bubble (its look changed, bug of 2026-12-01); on the main thread. */
+    public void restoreUnread(@Nullable java.util.Map<String, Integer> former) {
+        if (former == null || former.isEmpty()) return;
+        unread.restore(former);
+        if (!items.isEmpty()) notifyItemRangeChanged(0, items.size(), BADGES);
+        countsChanged();
+    }
+
     private void countsChanged() {
         final Runnable listener = onCountsChanged;
         if (listener != null) listener.run();

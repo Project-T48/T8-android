@@ -35,6 +35,7 @@ import com.project_t48.t8.fragment.fragmentGroup;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.fonction.fonctionLoadMessages;
 import com.project_t48.t8.fonction.fonctionLoadUsers;
+import com.project_t48.t8.bubble.BubbleTheme;
 import com.project_t48.t8.bubble.bubbleMainChat;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
@@ -307,13 +308,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             return;
         }
         fonctionCallHandlerSecure.runOnUiThread(() -> displayNotification(getString(R.string.notification_group_connected)));
-        WindowManager mWindowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
-        //Init LayoutInflater : au thème choisi par l'utilisateur, pas à celui du système (un service
-        // n'a pas l'AppCompat d'une activité)
-        inflater = LayoutInflater.from(NightMode.themed(this));
         try {
-            bubbleRemoveChat = new bubbleRemoveChat(inflater, mWindowManager);
-            bubbleMainChat = new bubbleMainChat(T8Context.getAppContext(), session, inflater, mWindowManager, bubbleRemoveChat, serviceGroup.this);
+            buildBubble(getResources().getConfiguration().uiMode, "pose");
         } catch (RuntimeException e) {
             // onDestroy n'est pas appelé après une exception d'onCreate : la première fenêtre posée
             // resterait à l'écran jusqu'à la mort du processus
@@ -328,21 +324,130 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         // l'écouteur ne s'attache qu'une fois la bulle posée : un événement reçu avant elle était perdu,
         // et c'est « groupes inscrits », celui qui affiche la bulle, qui arrive dans cet intervalle
         webSocketHiF.attachListenerWsGroup(this);
+        // the theme or the ambiance changed in the settings: the bubble reads its look again (bug of 2026-12-01)
+        BubbleTheme.listen(() -> fonctionCallHandlerSecure.runOnUiThread(
+                () -> checkTheme(getResources().getConfiguration().uiMode, "réglage")));
 
         start();
         newGroup();
 
     }
 
+    /** What the bubble posed now was drawn with: its mode and its ambiance (bug of 2026-12-01). */
+    @Nullable
+    private BubbleTheme.Signature drawnTheme;
+    /** Why the bubble must be built again at its next folding (its look changed while it was open), or {@code null}. */
+    @Nullable
+    private String themePending;
+
+    /**
+     * Poses the bubble and its remove target, both drawn from one context whose day/night mode is frozen now (bug of
+     * 2026-12-01, HiF BUGS-2026-12-01.md §2: the bubble was drawn half in the application context, whose mode is the
+     * system's, half in the user's choice). On the main thread.
+     *
+     * @param systemUiMode the {@code uiMode} of the system's configuration
+     */
+    private void buildBubble(int systemUiMode, @NonNull String why) {
+        final WindowManager mWindowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
+        final Context themed = NightMode.frozen(this, systemUiMode);
+        final BubbleTheme.Signature signature = signatureOf(themed);
+        //Init LayoutInflater : au thème choisi par l'utilisateur, pas à celui du système (un service
+        // n'a pas l'AppCompat d'une activité) ; the same context for every view and every glass of the bubble
+        inflater = LayoutInflater.from(themed);
+        bubbleRemoveChat = new bubbleRemoveChat(inflater, mWindowManager);
+        final bubbleMainChat bubble = new bubbleMainChat(themed, session, inflater, mWindowManager, bubbleRemoveChat,
+                serviceGroup.this);
+        bubble.setOnFolded(this::themeAfterFolding);
+        bubbleMainChat = bubble;
+        drawnTheme = signature;
+        Log.i(BubbleTheme.TAG, "bulle dessinée (" + why + ") : " + signature.describe() + " ; réglage "
+                + fonctionUserPreferences.getThemeChoice() + ", système "
+                + ((systemUiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES ? "sombre" : "clair"));
+    }
+
+    @NonNull
+    private static BubbleTheme.Signature signatureOf(@NonNull Context themed) {
+        final com.project_t48.t8.design.Look look = com.project_t48.t8.design.Look.of(themed);
+        return new BubbleTheme.Signature(look.dark(), look.ambiance().accent());
+    }
+
+    /**
+     * The look wanted now (the system's mode, the user's choice, the ambiance) against the one the bubble was drawn
+     * with: a different one builds the bubble again, at once when it is folded, at its next folding when it is open (the
+     * text being written is not lost under the finger). On the main thread.
+     */
+    private void checkTheme(int systemUiMode, @NonNull String why) {
+        final bubbleMainChat bubble = bubbleMainChat;
+        if (destroyed || bubble == null) return;
+        final BubbleTheme.Signature wanted = signatureOf(NightMode.frozen(this, systemUiMode));
+        if (!BubbleTheme.stale(drawnTheme, wanted)) return;
+        final String drawn = drawnTheme == null ? "?" : drawnTheme.describe();
+        if (bubble.isExpanded()) {
+            themePending = why;
+            Log.i(BubbleTheme.TAG, "thème changé (" + why + ") : " + drawn + " → " + wanted.describe()
+                    + " ; la bulle ouverte sera redessinée à sa fermeture");
+            return;
+        }
+        Log.i(BubbleTheme.TAG, "thème changé (" + why + ") : " + drawn + " → " + wanted.describe()
+                + " ; la bulle est redessinée");
+        rebuildBubble(systemUiMode, why);
+    }
+
+    /** The bubble folded: a look changed while it was open is applied now. */
+    private void themeAfterFolding() {
+        final String why = themePending;
+        if (why == null) return;
+        themePending = null;
+        checkTheme(getResources().getConfiguration().uiMode, why + ", à la fermeture");
+    }
+
+    /**
+     * Builds the bubble again in the look of now. What it showed comes back: the head if it was shown, the blocked state,
+     * the group shown, the counters of the messages not read. Its position is kept in its file (C5). On the main thread.
+     */
+    private void rebuildBubble(int systemUiMode, @NonNull String why) {
+        final bubbleMainChat old = bubbleMainChat;
+        if (old == null) return;
+        final boolean blocked = old.isBlocked();
+        final boolean headShown = old.isHeadShown();
+        final modelGroup shown = old.getChat().getCurrentGroup();
+        final java.util.Map<String, Integer> unread = old.getAdapterViewPagerGroupMessage().unreadCounts();
+        old.remove();
+        if (bubbleRemoveChat != null) bubbleRemoveChat.remove();
+        bubbleMainChat = null;
+        bubbleRemoveChat = null;
+        try {
+            buildBubble(systemUiMode, "nouveau thème : " + why);
+        } catch (RuntimeException e) {
+            Log.e(BubbleTheme.TAG, "bulle non redessinée : " + e, e);
+            stopSelf();
+            return;
+        }
+        final bubbleMainChat bubble = bubbleMainChat;
+        if (bubble == null) return;
+        bubble.getAdapterViewPagerGroupMessage().restoreUnread(unread);
+        if (!blocked) bubble.setBlocked(false);
+        if (headShown) {
+            bubble.getMinimalView().setVisibility(View.VISIBLE);
+            bubble.getWidget().setVisibility(View.VISIBLE);
+        }
+        if (shown != null && session.groups().get(shown.getIdGroup()) != null) bubble.getChat().displayGroup(shown);
+        Log.i(BubbleTheme.TAG, "bulle redessinée : " + (blocked ? "bloquée" : "débloquée") + ", tête "
+                + (headShown ? "visible" : "cachée") + ", groupe " + (shown == null ? "aucun" : shown.getIdGroup()));
+    }
+
     /**
      * The screen turned or changed size (C5 of HiF BULLE-V2.md): the closed bubble goes back to its edge. It was only
-     * read again at the next gesture before, and could stay off the screen meanwhile.
+     * read again at the next gesture before, and could stay off the screen meanwhile. The system's mode may have
+     * changed too: the bubble is drawn again in it when the user follows the system (bug of 2026-12-01).
      */
     @Override
     public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         final bubbleMainChat bubble = bubbleMainChat;
         if (bubble != null) bubble.onScreenChanged();
+        checkTheme(newConfig.uiMode, "configuration du système");
     }
 
     /**
@@ -352,6 +457,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     public void onDestroy() {
         super.onDestroy();
         destroyed = true;
+        BubbleTheme.listen(null);
         webSocketHiF.detachListenerWsGroup(this);
         wsEvents.shutdownNow();
         if (bubbleMainChat != null) {

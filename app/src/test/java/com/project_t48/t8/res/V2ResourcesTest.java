@@ -1061,4 +1061,38 @@ public class V2ResourcesTest {
         assertTrue(java.contains("GlassViews.chips(") && java.contains("StateBanner.Kind.EMPTY"));
         assertTrue("une enquête close est pâle", java.contains("CLOSED_ALPHA"));
     }
+
+    /**
+     * One survey of part 8 (owner, 2026-12-01: « des vrais composants graphiques à la place du texte 1 par ligne »,
+     * « des include checkbox + label, radioButton + label », « Micro-cartes + pastilles », « Glisser pour classer »,
+     * « Barres de l'ambiance »): a layout of its own, the marks of the options as includes of real radio buttons and
+     * boxes, a ranking dragged, the results drawn; no line of text per result left.
+     */
+    @Test
+    public void uneEnqueteADeVraisComposants() throws Exception {
+        assertNoV1("layout/activity_survey.xml");
+        assertNoV1("layout/item_survey_option.xml");
+        assertTrue("un vrai bouton radio", read("layout/include_survey_mark_single.xml").contains("<RadioButton"));
+        assertTrue("une vraie case", read("layout/include_survey_mark_multiple.xml").contains("<CheckBox"));
+        assertTrue(read("layout/include_survey_mark_rank.xml").contains("@+id/survey_mark\""));
+        final String rows = javaText("survey/OptionRow.java");
+        for (String include : List.of("R.layout.include_survey_mark_single", "R.layout.include_survey_mark_multiple",
+                "R.layout.include_survey_mark_rank")) {
+            assertTrue(include, rows.contains(include));
+        }
+        final String java = javaText("survey/activitySurvey.java");
+        assertTrue(java.contains("setContentView(R.layout.activity_survey)"));
+        assertTrue(java.contains("Backdrop.install(this, false)"));
+        assertFalse("plus de page v1", java.contains("SurveyViews.page") || java.contains("SurveyViews.button")
+                || java.contains("SurveyViews.quietButton") || java.contains("SurveyViews.heading")
+                || java.contains("SurveyViews.text(") || java.contains("SurveyViews.column("));
+        assertFalse("plus de RadioGroup ni de flèches d'Android", java.contains("RadioGroup")
+                || java.contains("arrow_up_float") || java.contains("HorizontalScrollView"));
+        assertFalse("plus de résultat en texte « Option : 3 (25 %) »", java.contains("SurveyTexts.share("));
+        assertTrue("les options en includes", java.contains("OptionRow.mark("));
+        assertTrue("glisser pour classer", java.contains("RankingList.of(")
+                && javaText("survey/RankingList.java").contains("ItemTouchHelper"));
+        assertTrue("les barres de l'ambiance", java.contains("AmbianceBar.dress(bar, leading)"));
+        assertTrue("la barre graduée de T9", java.contains("new GradedBar("));
+    }
 }

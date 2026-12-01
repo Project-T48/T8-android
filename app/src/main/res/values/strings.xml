@@ -737,7 +737,6 @@
     <string name="survey_list_empty">Aucune enquête dans ce groupe pour l\'instant.</string>
     <string name="survey_state_open">Ouverte jusqu\'au %1$s</string>
     <string name="survey_state_closed">Close</string>
-    <string name="survey_state_answered">Vous avez répondu</string>
     <!-- the cards of the surveys of a group (part 8, « Cartes + barre des places ») -->
     <string name="survey_chip_answered">Répondue</string>
     <string name="survey_places_description">%1$d places prises sur %2$d</string>
@@ -811,6 +810,18 @@
     <string name="survey_answer_cost">Répondre coûte %1$.2f points.</string>
     <string name="survey_answer_send">Envoyer mes réponses</string>
     <string name="survey_answer_text_hint">Votre réponse</string>
+    <!-- one survey (part 8, « Micro-cartes + pastilles », « Glisser pour classer », « Barres de l'ambiance ») -->
+    <string name="survey_answer_drag">Faire glisser pour changer la place</string>
+    <string name="survey_option_ranked">%1$s, à la place %2$d sur %3$d</string>
+    <string name="survey_scale_bounds">De %1$d à %2$d</string>
+    <string name="survey_scale_value">Valeur %1$d</string>
+    <string name="survey_result_option">%1$s : %2$d sur %3$d, %4$d %%</string>
+    <string name="survey_result_share">%1$d · %2$d %%</string>
+    <string name="survey_result_value">%1$d : %2$d réponses</string>
+    <string name="survey_result_mean">Moyenne : %1$s</string>
+    <string name="survey_result_mean_rank">Rang moyen %1$s</string>
+    <string name="survey_result_ranked">%1$d. %2$s, rang moyen %3$s</string>
+    <string name="survey_result_no_text">Aucune réponse libre.</string>
     <string name="survey_answer_ranking_hint">Classez de la préférée à la moins aimée.</string>
     <string name="survey_answer_move_up">Monter</string>
     <string name="survey_answer_move_down">Descendre</string>

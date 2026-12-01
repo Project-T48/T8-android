@@ -18,11 +18,22 @@ import com.project_t48.t8.R;
  */
 public final class AmbianceBar {
 
+    /** Half the ambiance, for what is not in the lead. */
+    public static final int HALF_ALPHA = 0x80;
+
     private AmbianceBar() {
     }
 
     /** Dresses {@code bar} (a horizontal, determinate {@code ProgressBar}); any tint the theme gave it is removed. */
     public static void dress(@NonNull ProgressBar bar) {
+        dress(bar, true);
+    }
+
+    /**
+     * The same; {@code strong} false paints what is done with half the ambiance, for the bars beside the leading one
+     * (part 8, the results: « l'option en tête en ambiance pleine »).
+     */
+    public static void dress(@NonNull ProgressBar bar, boolean strong) {
         final Context context = bar.getContext();
         final Look look = Look.of(context);
         final float radius = context.getResources().getDimensionPixelSize(R.dimen.v2_radius_pill);
@@ -34,7 +45,7 @@ public final class AmbianceBar {
 
         final GradientDrawable done = new GradientDrawable();
         done.setCornerRadius(radius);
-        done.setColor(look.ambiance().accent());
+        done.setColor(strong ? look.ambiance().accent() : Ambiance.withAlpha(look.ambiance().accent(), HALF_ALPHA));
 
         final LayerDrawable layers = new LayerDrawable(new Drawable[]{track,
                 new ClipDrawable(done, Gravity.START, ClipDrawable.HORIZONTAL)});

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An option to answer (part 8, « Micro-cartes + pastilles », « Glisser pour classer »): a micro-card over the whole
+     width, the mark of its kind at the start (an include put in survey_option_mark by OptionRow), its label, the tick
+     of the ambiance once chosen; for a ranking, the small arrows (TalkBack, and who does not drag) and the handle. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/survey_option"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/v2_touch"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/v2_space_m"
+    android:paddingTop="@dimen/v2_space_xs"
+    android:paddingEnd="@dimen/v2_space_s"
+    android:paddingBottom="@dimen/v2_space_xs">
+
+    <FrameLayout
+        android:id="@+id/survey_option_mark"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content" />
+
+    <TextView
+        android:id="@+id/survey_option_label"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/v2_space_s"
+        android:layout_weight="1"
+        android:textAppearance="@style/TextAppearance.T8.V2.Body"
+        android:textColor="@color/v2_text" />
+
+    <ImageView
+        android:id="@+id/survey_option_tick"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:layout_marginStart="@dimen/v2_space_s"
+        android:importantForAccessibility="no"
+        android:src="@drawable/check"
+        android:visibility="invisible" />
+
+    <ImageButton
+        android:id="@+id/survey_option_up"
+        android:layout_width="36dp"
+        android:layout_height="@dimen/v2_touch"
+        android:background="@null"
+        android:contentDescription="@string/survey_answer_move_up"
+        android:src="@drawable/expand_less"
+        android:visibility="gone" />
+
+    <ImageButton
+        android:id="@+id/survey_option_down"
+        android:layout_width="36dp"
+        android:layout_height="@dimen/v2_touch"
+        android:background="@null"
+        android:contentDescription="@string/survey_answer_move_down"
+        android:src="@drawable/expand_more"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/survey_option_handle"
+        android:layout_width="@dimen/v2_touch"
+        android:layout_height="@dimen/v2_touch"
+        android:contentDescription="@string/survey_answer_drag"
+        android:padding="@dimen/v2_space_s"
+        android:src="@drawable/drag_handle"
+        android:visibility="gone" />
+</LinearLayout>

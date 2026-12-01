@@ -145,8 +145,6 @@ public class SurveyRulesTest {
         assertEquals(R.string.survey_refused_forbidden, SurveyRules.refusalOf("forbidden_survey"));
         assertEquals(0, SurveyRules.refusalOf("network"));
         assertEquals(R.string.survey_results_at_closing, SurveyTexts.hiddenBecause(enumSurveyResults.atClose));
-        assertEquals("2 (67 %)", SurveyTexts.share(2, 3));
-        assertEquals("0 (0 %)", SurveyTexts.share(0, 0));
     }
 
     private static modelSurveyQuestion text(String label) {

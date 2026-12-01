@@ -272,6 +272,7 @@ public class PurchasesFragment extends Fragment {
         switch (offer) {
             case BLOCKED -> toast(PurchaseLabels.refusal("status"));
             case SHORT -> toast(PurchaseLabels.refusal("points"));
+            case CLOSED -> toast(PurchaseLabels.refusal("circle"));
             case BUY -> confirm(circle, item);
             default -> {
             }

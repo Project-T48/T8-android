@@ -564,7 +564,7 @@
     <string name="purchase_confirm_cancel">Annuler</string>
     <string name="purchase_done">Article acheté</string>
     <string name="purchase_refused_status">Votre statut (Maître ou compte déchu) ne permet pas d\'acheter</string>
-    <string name="purchase_refused_circle">Ce cercle ne propose pas d\'article</string>
+    <string name="purchase_refused_circle">Ce cercle ne vend pas d’article.</string>
     <string name="purchase_refused_above">Ce cercle est au-dessus du vôtre</string>
     <string name="purchase_refused_owned">Cet article est déjà acheté dans ce cercle</string>
     <string name="purchase_refused_points">Pas assez de points dépensables</string>

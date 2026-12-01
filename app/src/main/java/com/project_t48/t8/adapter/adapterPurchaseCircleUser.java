@@ -223,7 +223,9 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
         public void onBindViewHolder(@NonNull ItemRow holder, int position) {
             final enumRefCircleCommon item = items[position];
             final double price = circle.getPriceArticle();
-            final ItemOffer offer = ItemOffer.of(PurchaseLabels.owned(flags, item), wallet, price);
+            // a circle below 0 (the fallen, the Masters) sells nothing, as HiF refuses there (owner, 2026-12-01)
+            final ItemOffer offer = ItemOffer.of(PurchaseLabels.owned(flags, item), circle.getPointEntry(), wallet,
+                    price);
             final String name = context.getString(PurchaseLabels.item(item));
 
             holder.title.setText(name);
@@ -231,9 +233,11 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
             holder.itemView.setClickable(false);
             holder.buy.setOnClickListener(null);
             final boolean owned = offer == ItemOffer.OWNED;
-            final boolean locked = offer == ItemOffer.SHORT || offer == ItemOffer.BLOCKED;
+            final boolean locked = offer == ItemOffer.SHORT || offer == ItemOffer.BLOCKED
+                    || offer == ItemOffer.CLOSED;
             holder.done.setVisibility(owned ? View.VISIBLE : View.GONE);
-            holder.price.setVisibility(owned ? View.GONE : View.VISIBLE);
+            // a circle that sells nothing has no price to show
+            holder.price.setVisibility(owned || offer == ItemOffer.CLOSED ? View.GONE : View.VISIBLE);
             holder.price.setText(PointsText.format(context.getResources(), (float) price));
             holder.buy.setVisibility(offer == ItemOffer.BUY ? View.VISIBLE : View.GONE);
             holder.lock.setVisibility(locked ? View.VISIBLE : View.GONE);
@@ -246,7 +250,7 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
                 holder.buy.setOnClickListener(v -> onItemTap.onItem(circle, item, offer));
                 holder.itemView.setOnClickListener(v -> onItemTap.onItem(circle, item, offer));
             } else if (locked) {
-                // a touch says why it cannot be bought (points short, status)
+                // a touch says why it cannot be bought (points short, status, a circle that sells nothing)
                 holder.itemView.setOnClickListener(v -> onItemTap.onItem(circle, item, offer));
             }
         }

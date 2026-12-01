@@ -8,25 +8,30 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Bundle;
-import android.text.InputFilter;
-import android.text.InputType;
-import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.SwitchCompat;
 
+import com.google.android.material.chip.ChipGroup;
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.activity.activityBase;
+import com.project_t48.t8.design.ActionButton;
+import com.project_t48.t8.design.Backdrop;
+import com.project_t48.t8.design.EdgeField;
+import com.project_t48.t8.design.GlassViews;
+import com.project_t48.t8.design.Look;
+import com.project_t48.t8.design.T9Switch;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.survey.SurveyViews;
+import com.project_t48.t8.settings.ServerAddress;
 
 import java.io.File;
 import java.io.IOException;
@@ -38,17 +43,20 @@ import java.util.List;
  * « Signaler un problème » (owner, 2026-11-16): the screenshot taken by a shake (if any), what happened, the end of
  * T8's log with its secrets masked, and the facts a bug needs (version, device, server, time). Everything leaves by
  * Android's share sheet, to the application and the person the user chooses: T8 itself sends nothing.
+ *
+ * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 9; owner, 2026-12-01: « Capture encadrée + interrupteurs »): on the page of
+ * the web, a glass card: the screenshot in a glass frame, what happened in a T9 field, what is joined as T9 switches,
+ * the facts the report says as chips; « Partager le rapport » under it. What leaves does not change.
  */
 public class activityBugReport extends activityBase {
 
     private static final String EXTRA_SCREENSHOT = "screenshot";
-    private static final int MAX_DESCRIPTION = 4000;
 
     @Nullable
     private File screenshot;
     @Nullable
-    private CheckBox joinScreenshot;
-    private CheckBox joinLog;
+    private SwitchCompat joinScreenshot;
+    private SwitchCompat joinLog;
     private EditText description;
     private Button share;
     private TextView status;
@@ -70,51 +78,62 @@ public class activityBugReport extends activityBase {
         // yesterday's reports go; today's screenshot is newer than that
         new Thread(() -> ReportFiles.purgeOld(getApplicationContext()), "t8-report-purge").start();
 
-        final LinearLayout page = SurveyViews.page(this);
-        page.addView(SurveyViews.title(this, getString(R.string.report_title)));
-        page.addView(SurveyViews.text(this, getString(R.string.report_help)), SurveyViews.wide(this, 4));
+        Backdrop.install(this, false);
+        setContentView(R.layout.activity_bug_report);
+        final Look look = Look.of(this);
+        findViewById(R.id.report_title).setBackground(look.micro(true));
+        ((TextView) findViewById(R.id.report_help)).setTextColor(look.color(R.color.v2_text_secondary));
+        findViewById(R.id.report_card).setBackground(look.card(false));
 
         if (screenshot != null) {
-            final ImageView preview = new ImageView(this);
-            preview.setAdjustViewBounds(true);
-            preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            preview.setMaxHeight(SurveyViews.dp(this, 320));
-            preview.setContentDescription(getString(R.string.report_screenshot_description));
+            final ImageView preview = findViewById(R.id.report_screenshot);
+            preview.setBackground(look.frame(getResources().getDimension(R.dimen.v2_radius_card), false));
+            preview.setClipToOutline(true);
             final Bitmap picture = preview(screenshot);
             if (picture != null) preview.setImageBitmap(picture);
-            final LinearLayout.LayoutParams params = SurveyViews.wide(this, 12);
-            params.gravity = Gravity.CENTER_HORIZONTAL;
-            page.addView(preview, params);
-            joinScreenshot = new CheckBox(this);
-            joinScreenshot.setText(R.string.report_join_screenshot);
-            joinScreenshot.setChecked(true);
-            page.addView(joinScreenshot, SurveyViews.wide(this, 4));
+            preview.setVisibility(View.VISIBLE);
+            joinScreenshot = findViewById(R.id.report_join_screenshot);
+            T9Switch.dress(joinScreenshot);
+            joinScreenshot.setVisibility(View.VISIBLE);
         } else {
-            page.addView(SurveyViews.text(this, getString(fonctionUserPreferences.isShakeReport()
-                    ? R.string.report_no_screenshot_shake : R.string.report_no_screenshot_setting)), SurveyViews.wide(this, 12));
+            final TextView none = findViewById(R.id.report_no_screenshot);
+            none.setBackground(look.micro(false));
+            none.setText(fonctionUserPreferences.isShakeReport() ? R.string.report_no_screenshot_shake
+                    : R.string.report_no_screenshot_setting);
+            none.setVisibility(View.VISIBLE);
         }
 
-        description = new EditText(this);
-        description.setHint(R.string.report_description_hint);
-        description.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        description.setMinLines(4);
-        description.setGravity(Gravity.TOP | Gravity.START);
-        description.setFilters(new InputFilter[]{new InputFilter.LengthFilter(MAX_DESCRIPTION)});
-        page.addView(description, SurveyViews.wide(this, 12));
+        description = findViewById(R.id.report_description);
+        EdgeField.dress(description);
+        joinLog = findViewById(R.id.report_join_log);
+        T9Switch.dress(joinLog);
 
-        joinLog = new CheckBox(this);
-        joinLog.setText(R.string.report_join_log);
-        joinLog.setChecked(true);
-        page.addView(joinLog, SurveyViews.wide(this, 8));
-
-        share = SurveyViews.button(this, R.string.report_share);
+        share = findViewById(R.id.report_share);
+        ActionButton.dress(share, WaveWindow.Kind.MAIN);
         share.setOnClickListener(view -> prepare());
-        page.addView(share, SurveyViews.wide(this, 12));
 
-        status = SurveyViews.text(this, "");
-        status.setVisibility(View.GONE);
-        page.addView(status, SurveyViews.wide(this, 8));
+        status = findViewById(R.id.report_status);
+        status.setBackground(look.micro(false));
+
+        showFacts();
+    }
+
+    /** The facts the report says (the settings file is read off the main thread), as chips. */
+    private void showFacts() {
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            final BugReport.Facts facts = ReportFacts.collect(app);
+            T8Context.getHandler().post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                final ChipGroup chips = GlassViews.chips(this, List.of(
+                        getString(R.string.report_fact_version, facts.versionName(), facts.versionCode()),
+                        getString(R.string.report_fact_device, facts.device(), facts.sdk()),
+                        ServerAddress.authority(facts.server())));
+                if (chips == null) return;
+                ((ViewGroup) findViewById(R.id.report_facts)).addView(chips);
+                findViewById(R.id.report_facts_label).setVisibility(View.VISIBLE);
+            });
+        }, "t8-report-facts").start();
     }
 
     /** Only a screenshot of T8's own report folder is taken from the extra. */

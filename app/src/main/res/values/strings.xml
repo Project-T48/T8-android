@@ -1231,7 +1231,7 @@
     <string name="setting_shake_report">Secouer pour signaler un problème</string>
     <string name="setting_shake_report_summary">Secouer le téléphone prend une capture de l’écran affiché et ouvre le rapport</string>
     <string name="report_title">Signaler un problème</string>
-    <string name="report_help">Le rapport part par la feuille de partage d’Android, vers l’application et la personne que vous choisissez : T8 n’envoie rien de lui-même. Il dit la version de T8, l’appareil, le serveur et l’heure ; et, si vous le laissez coché, la fin du journal de T8, secrets masqués.</string>
+    <string name="report_help">Le rapport part par la feuille de partage d’Android, vers l’application et la personne que vous choisissez : T8 n’envoie rien de lui-même. Il dit la version de T8, l’appareil, le serveur et l’heure ; et, si vous laissez son interrupteur activé, la fin du journal de T8, secrets masqués.</string>
     <string name="report_screenshot_description">Capture de l’écran où le problème a été vu</string>
     <string name="report_join_screenshot">Joindre la capture d’écran</string>
     <string name="report_no_screenshot_shake">Pas de capture : secouez le téléphone sur l’écran du problème pour en joindre une.</string>
@@ -1239,6 +1239,9 @@
     <string name="report_description_hint">Ce qui s’est passé, et ce que vous attendiez</string>
     <string name="report_join_log">Joindre la fin du journal de T8 (secrets masqués)</string>
     <string name="report_share">Partager le rapport</string>
+    <string name="report_facts">Le rapport dit aussi :</string>
+    <string name="report_fact_version">T8 %1$s (%2$d)</string>
+    <string name="report_fact_device">%1$s · API %2$d</string>
     <string name="report_preparing">Préparation du rapport…</string>
     <string name="report_unwritable">Le rapport n’a pas pu être écrit sur le téléphone.</string>
     <string name="report_no_application">Aucune application ne peut recevoir le rapport.</string>

@@ -1188,6 +1188,27 @@ public class V2ResourcesTest {
         assertFalse("la liste dit déjà où on en est", strings.contains("1/2 · ") || strings.contains("2/2 · "));
     }
 
+    /**
+     * « Signaler un problème » of part 9 (owner, 2026-12-01: « Capture encadrée + interrupteurs »): a layout of its own,
+     * the screenshot in a glass frame, what is joined as T9 switches, the facts as chips; nothing of v1 left.
+     */
+    @Test
+    public void leRapportDeProblemeEstUneCaptureEncadreeEtDesInterrupteurs() throws Exception {
+        assertNoV1("layout/activity_bug_report.xml");
+        final String layout = read("layout/activity_bug_report.xml");
+        assertEquals("deux interrupteurs", 2, countOf(layout, "<androidx.appcompat.widget.SwitchCompat"));
+        assertFalse("plus de cases à cocher", layout.contains("<CheckBox"));
+        final String java = javaText("report/activityBugReport.java");
+        assertTrue(java.contains("setContentView(R.layout.activity_bug_report)"));
+        assertTrue(java.contains("Backdrop.install(this, false)"));
+        assertFalse("plus de page v1", java.contains("SurveyViews") || java.contains("CheckBox"));
+        assertTrue("la capture encadrée", java.contains("preview.setBackground(look.frame("));
+        assertTrue("les interrupteurs de T9", java.contains("T9Switch.dress(joinScreenshot)")
+                && java.contains("T9Switch.dress(joinLog)"));
+        assertTrue("les faits en puces", java.contains("GlassViews.chips("));
+        assertTrue("le champ de T9", java.contains("EdgeField.dress(description)"));
+    }
+
     /** How many items the string array {@code name} has. */
     private static int itemsOf(String strings, String name) {
         final int start = strings.indexOf("<string-array name=\"" + name + "\">");

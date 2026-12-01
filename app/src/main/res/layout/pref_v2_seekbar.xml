@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    A slider of the settings (part 6): the row of pref_v2_row, the slider under it in the ambiance (tinted by
+    SettingsFragment). The ids of the slider and of its value are those SeekBarPreference looks for.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settings_row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/v2_space_l"
+    android:paddingTop="@dimen/v2_space_m"
+    android:paddingEnd="@dimen/v2_space_l"
+    android:paddingBottom="@dimen/v2_space_s">
+
+    <TextView
+        android:id="@android:id/title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:labelFor="@+id/seekbar"
+        android:textAppearance="@style/TextAppearance.T8.V2.Body"
+        android:textColor="@color/v2_pref_title" />
+
+    <TextView
+        android:id="@android:id/summary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:maxLines="4"
+        android:textAppearance="@style/TextAppearance.T8.V2.Small"
+        android:textColor="@color/v2_pref_summary" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/v2_touch"
+        android:orientation="horizontal">
+
+        <SeekBar
+            android:id="@+id/seekbar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@null"
+            android:paddingTop="15dp"
+            android:paddingBottom="15dp" />
+
+        <TextView
+            android:id="@+id/seekbar_value"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="36dp"
+            android:paddingStart="@dimen/v2_space_s"
+            android:gravity="end"
+            android:singleLine="true"
+            android:textAppearance="@style/TextAppearance.T8.V2.Small"
+            android:textColor="@color/v2_pref_title" />
+    </LinearLayout>
+
+</LinearLayout>

@@ -110,6 +110,8 @@ public class AlertsFragment extends Fragment implements HeraldInbox.Listener {
         look = Look.of(requireContext());
         tabs = view.findViewById(R.id.alerts_tabs);
         receive = view.findViewById(R.id.alerts_receive);
+        // the switch of T9, as everywhere (part 6)
+        com.project_t48.t8.design.T9Switch.dress(receive);
         receiveNote = view.findViewById(R.id.alerts_receive_note);
         empty = view.findViewById(R.id.alerts_empty);
         kept = view.findViewById(R.id.alerts_kept);

@@ -61,6 +61,8 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
         final TextView server = view.findViewById(R.id.mesh_server);
         server.setText(getString(R.string.mesh_server, serverName()));
         final SwitchCompat direct = view.findViewById(R.id.mesh_direct);
+        // the switch of T9, as everywhere (part 6)
+        com.project_t48.t8.design.T9Switch.dress(direct);
         direct.setChecked(MeshHost.allowDirect(requireContext()));
         direct.setOnCheckedChangeListener((button, checked) -> MeshHost.allowDirect(requireContext(), checked));
         final Button create = view.findViewById(R.id.mesh_create);

@@ -5,4 +5,6 @@
     <item name="avatar_user_id" type="id" />
     <!-- La boucle de reprise de l'image qu'une vue montre (MediaImage) : une vue recyclée arrête celle d'avant -->
     <item name="media_image_loop" type="id" />
+    <!-- a view of the settings already dressed in v2 (part 6): a recycled row is not dressed twice -->
+    <item name="settings_dressed" type="id" />
 </resources>

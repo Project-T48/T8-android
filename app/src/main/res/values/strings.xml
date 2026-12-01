@@ -299,6 +299,9 @@
     <string name="setting_server_custom_help">L\'adresse d\'un serveur HiF que vous hébergez, en HTTPS : par
         exemple hif.mon-domaine.fr ou hif.mon-domaine.fr:8443. Le certificat doit être reconnu par ce téléphone.</string>
     <string name="setting_server_custom_none">Aucune adresse saisie</string>
+    <!-- a list of the settings in a bottom panel (part 6): the current choice, read by screen readers -->
+    <string name="setting_choice_current">%1$s, choix actuel</string>
+    <string name="setting_text_save">Enregistrer</string>
     <string name="setting_server_custom_hint">hif.mon-domaine.fr</string>
     <string name="setting_server_needs_address">Saisissez d\'abord l\'adresse de votre serveur, puis choisissez-le.</string>
     <string name="setting_server_custom_in_use">C\'est le serveur que vous utilisez : choisissez-en un autre avant

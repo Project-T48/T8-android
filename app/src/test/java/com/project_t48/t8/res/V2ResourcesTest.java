@@ -898,4 +898,30 @@ public class V2ResourcesTest {
         assertFalse(page.contains("playCircleAnimation"));
         assertTrue("la confirmation reste à vague", page.contains("WaveWindow.create("));
     }
+
+    /**
+     * The settings of part 6 (owner, 2026-12-01: « Cartes par section »): one glass card per section under the pill of
+     * its title, every switch of T8 the switch of T9, the lists in a bottom panel with the wave, the text in a wave
+     * window; nothing of v1 left in the rows.
+     */
+    @Test
+    public void lesReglagesSontDesCartesParSectionEtLesInterrupteursCeuxDeT9() throws Exception {
+        for (String layout : List.of("layout/pref_v2_row.xml", "layout/pref_v2_category.xml",
+                "layout/pref_v2_seekbar.xml")) {
+            assertNoV1(layout);
+        }
+        assertTrue(read("layout/pref_v2_category.xml").contains("android:id=\"@+id/settings_category\""));
+        assertTrue(read("layout/pref_v2_row.xml").contains("@android:id/widget_frame"));
+        final String settings = javaText("settings/SettingsFragment.java");
+        assertTrue(settings.contains("new SettingsCards("));
+        assertTrue(settings.contains("R.layout.pref_v2_row"));
+        assertTrue(settings.contains("public void onDisplayPreferenceDialog("));
+        assertTrue("les listes en panneau du bas", settings.contains("WaveWindow.sheet("));
+        assertFalse("plus de surface v1", settings.contains("t8_surface"));
+        assertTrue(settings.contains("T9Switch.dress("));
+        for (String java : List.of("alerts/AlertsFragment.java", "mesh/MeshFragment.java",
+                "fragment/fragmentCreateCompte.java", "profile/ProfileFragment.java")) {
+            assertTrue(java + " : interrupteur de T9", javaText(java).contains("T9Switch.dress("));
+        }
+    }
 }

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    A row of the settings (HiF INTERFACE-V2-PARTIES.md, part 6; owner, 2026-12-01: « Cartes par section »): the title,
+    the summary under it, the widget at the end (the switch of T9, a swatch). The glass card of its section is drawn
+    behind the rows by SettingsCards; a disabled row fades (v2_pref_title, v2_pref_summary).
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settings_row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/v2_touch"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/v2_space_l"
+    android:paddingTop="@dimen/v2_space_m"
+    android:paddingEnd="@dimen/v2_space_l"
+    android:paddingBottom="@dimen/v2_space_m">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@android:id/title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.T8.V2.Body"
+            android:textColor="@color/v2_pref_title" />
+
+        <TextView
+            android:id="@android:id/summary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:maxLines="4"
+            android:textAppearance="@style/TextAppearance.T8.V2.Small"
+            android:textColor="@color/v2_pref_summary" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@android:id/widget_frame"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/v2_space_m"
+        android:gravity="center_vertical"
+        android:orientation="horizontal" />
+
+</LinearLayout>

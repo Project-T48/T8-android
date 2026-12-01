@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The title of a section of the settings (HiF INTERFACE-V2-PARTIES.md, part 6; owner, 2026-12-01: « Cartes par
+    section »): a pill, as the titles of the windows, above the glass card of its rows. Its micro-card is laid by
+    SettingsFragment; its root id tells SettingsCards where a section begins.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settings_category"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingBottom="@dimen/v2_space_s">
+
+    <TextView
+        android:id="@android:id/title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/v2_space_m"
+        android:paddingTop="@dimen/v2_space_xs"
+        android:paddingEnd="@dimen/v2_space_m"
+        android:paddingBottom="@dimen/v2_space_xs"
+        android:textAppearance="@style/TextAppearance.T8.V2.Label"
+        android:textColor="@color/v2_text" />
+
+</FrameLayout>

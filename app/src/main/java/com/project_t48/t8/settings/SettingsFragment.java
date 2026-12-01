@@ -3,23 +3,33 @@ package com.project_t48.t8.settings;
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.client.AppAccount;
 import android.app.Activity;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.format.DateUtils;
 import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.SeekBar;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
+import androidx.appcompat.widget.SwitchCompat;
 import androidx.preference.EditTextPreference;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
+import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceGroup;
 import androidx.preference.SeekBarPreference;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.client.sessionLogout;
+import com.project_t48.t8.design.Look;
+import com.project_t48.t8.design.T9Switch;
+import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.enumClass.enumUrlBase;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
@@ -38,6 +48,10 @@ import com.project_t48.t8.interfaces.interfacePickerColor;
  * <p>Ce que l'écran garde en propre : la fenêtre « relancer l'application » quand le thème ou la couleur
  * d'accent changent (ils ne s'appliquent qu'au prochain lancement), et les deux titres qui disent leur
  * valeur (la fréquence d'actualisation et la taille d'importation).
+ *
+ * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 6; owner, 2026-12-01: « Cartes par section »): each section is a glass card
+ * under the pill of its title ({@link SettingsCards}), every switch is the switch of T9, a list opens as a bottom panel
+ * with the wave and a text to type as a wave window; no dialog of the preference library is left.
  */
 public class SettingsFragment extends PreferenceFragmentCompat {
 
@@ -50,7 +64,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         getPreferenceManager().setPreferenceDataStore(store);
         setPreferencesFromResource(R.xml.preferences, rootKey);
 
-        dropIconSpace(getPreferenceScreen());
+        dress(getPreferenceScreen());
         askRestartWhenChanged(SettingsDataStore.THEME_MODE);
         bindAccentColor();
         bindRefreshPeriod();
@@ -187,20 +201,116 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        // l'écran principal est blanc dans les deux thèmes (bg_panel) : sans surface à lui, le texte clair
-        // du thème sombre s'y lirait blanc sur blanc ; l'ancien écran posait une surface teintée sous ses cases
-        view.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.t8_surface));
+        // the page of the web shows behind the cards, as on every v2 screen: no surface of its own any more
+        setDivider(null);
+        final RecyclerView list = getListView();
+        list.setClipToPadding(false);
+        list.addItemDecoration(new SettingsCards(view.getContext()));
+        list.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
+            @Override
+            public void onChildViewAttachedToWindow(@NonNull View row) {
+                dressRow(row);
+            }
+
+            @Override
+            public void onChildViewDetachedFromWindow(@NonNull View row) {
+            }
+        });
     }
 
     /**
-     * Aucune ligne n'a d'icône : la place qu'une grande largeur d'écran leur réserve irait en marge vide.
+     * Dresses a row once (a recycled row keeps its dress): the pill of a title, the switch of T9, a slider in the
+     * ambiance.
      */
-    private static void dropIconSpace(@NonNull PreferenceGroup group) {
+    private static void dressRow(@NonNull View row) {
+        if (row.getTag(R.id.settings_dressed) != null) return;
+        row.setTag(R.id.settings_dressed, Boolean.TRUE);
+        final Look look = Look.of(row.getContext());
+        if (SettingsCards.isTitle(row)) {
+            final TextView title = row.findViewById(android.R.id.title);
+            if (title != null) title.setBackground(look.micro(true));
+            return;
+        }
+        final View toggle = row.findViewById(androidx.preference.R.id.switchWidget);
+        if (toggle instanceof SwitchCompat switchCompat) T9Switch.dress(switchCompat);
+        final View slider = row.findViewById(androidx.preference.R.id.seekbar);
+        if (slider instanceof SeekBar seekBar) {
+            final ColorStateList accent = ColorStateList.valueOf(look.ambiance().accent());
+            seekBar.setProgressTintList(accent);
+            seekBar.setThumbTintList(accent);
+        }
+    }
+
+    /**
+     * Aucune ligne n'a d'icône : la place qu'une grande largeur d'écran leur réserve irait en marge vide. Each row takes
+     * the layout of v2: a section its pill, a slider its own, every other row {@code pref_v2_row}.
+     */
+    private static void dress(@NonNull PreferenceGroup group) {
         for (int i = 0; i < group.getPreferenceCount(); i++) {
             final Preference preference = group.getPreference(i);
             preference.setIconSpaceReserved(false);
-            if (preference instanceof PreferenceGroup) dropIconSpace((PreferenceGroup) preference);
+            if (preference instanceof PreferenceCategory) {
+                preference.setLayoutResource(R.layout.pref_v2_category);
+            } else if (preference instanceof SeekBarPreference) {
+                preference.setLayoutResource(R.layout.pref_v2_seekbar);
+            } else {
+                preference.setLayoutResource(R.layout.pref_v2_row);
+            }
+            if (preference instanceof PreferenceGroup) dress((PreferenceGroup) preference);
         }
+    }
+
+    /**
+     * The choices of a list in a bottom panel with the wave, the current one bordered by the ambiance; a text to type
+     * in a wave window. The change goes through the preference's listener first, as the dialogs of the library did:
+     * the screen may refuse it (a change of server asks first and writes itself).
+     */
+    @Override
+    public void onDisplayPreferenceDialog(@NonNull Preference preference) {
+        if (preference instanceof ListPreference list) {
+            choose(list);
+        } else if (preference instanceof EditTextPreference text) {
+            type(text);
+        } else {
+            super.onDisplayPreferenceDialog(preference);
+        }
+    }
+
+    private void choose(@NonNull ListPreference list) {
+        final CharSequence[] entries = list.getEntries();
+        final CharSequence[] values = list.getEntryValues();
+        if (entries == null || values == null) return;
+        final CharSequence title = list.getDialogTitle() != null ? list.getDialogTitle() : list.getTitle();
+        final WaveWindow sheet = WaveWindow.sheet(requireContext()).title(title != null ? title : "");
+        final String current = list.getValue();
+        for (int i = 0; i < Math.min(entries.length, values.length); i++) {
+            final String value = values[i].toString();
+            final boolean chosen = value.equals(current);
+            final Button choice = sheet.action(entries[i], chosen ? WaveWindow.Kind.MAIN : WaveWindow.Kind.NEUTRAL,
+                    shown -> {
+                        shown.dismiss();
+                        if (!value.equals(list.getValue()) && list.callChangeListener(value)) list.setValue(value);
+                    });
+            if (chosen) choice.setContentDescription(getString(R.string.setting_choice_current, entries[i]));
+        }
+        sheet.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        sheet.show("réglages : " + list.getKey());
+    }
+
+    private void type(@NonNull EditTextPreference text) {
+        final CharSequence title = text.getDialogTitle() != null ? text.getDialogTitle() : text.getTitle();
+        final WaveWindow window = WaveWindow.create(requireContext()).title(title != null ? title : "");
+        if (text.getDialogMessage() != null) window.message(text.getDialogMessage());
+        // the only text of the settings is the address of a server of one's own
+        final EditText field = window.field(R.string.setting_server_custom_hint, text.getText(),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        window.action(R.string.setting_text_save, WaveWindow.Kind.MAIN, shown -> {
+            shown.dismiss();
+            final String typed = field.getText().toString();
+            if (text.callChangeListener(typed)) text.setText(typed);
+        });
+        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.show("réglages : " + text.getKey());
     }
 
     /**
@@ -295,13 +405,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         final EditTextPreference custom = findPreference(SettingsDataStore.SERVER_CUSTOM);
         if (server == null || custom == null) return;
 
+        // typed in a wave window (onDisplayPreferenceDialog): an address, its hint, one line
         showCustomAddress(custom);
-        custom.setOnBindEditTextListener(edit -> {
-            edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-            edit.setHint(R.string.setting_server_custom_hint);
-            edit.setSingleLine(true);
-            edit.setSelection(edit.getText().length());
-        });
         server.setOnPreferenceChangeListener((changed, value) -> chooseServer((String) value));
         custom.setOnPreferenceChangeListener((changed, value) -> typeAddress(custom, (String) value));
     }

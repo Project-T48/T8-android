@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the summary of a row of the settings (part 6): faded when the row is disabled -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="0.5" android:color="@color/v2_text_secondary" android:state_enabled="false" />
+    <item android:color="@color/v2_text_secondary" />
+</selector>

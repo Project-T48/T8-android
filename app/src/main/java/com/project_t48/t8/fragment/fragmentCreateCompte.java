@@ -139,6 +139,8 @@ public class fragmentCreateCompte extends Fragment {
         switchRead_13_circle.setShowText(false);
         switchRead_13_circle.setTextOn("");
         switchRead_13_circle.setTextOff("");
+        // the switch of T9, as everywhere (part 6)
+        com.project_t48.t8.design.T9Switch.dress(switchRead_13_circle);
 
         photo_edit = rootView.findViewById(R.id.photo);
         // the T9 fields of the web (HiF INTERFACE-V2-PARTIES.md, part 2); the photo on a micro-card

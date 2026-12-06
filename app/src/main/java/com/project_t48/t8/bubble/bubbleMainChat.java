@@ -598,6 +598,10 @@ public class bubbleMainChat {
                 closeButton.setVisibility(View.VISIBLE);
                 // one bubble per server in the column, the pane opened last in front
                 syncPanes();
+                // every band reads its groups again (bug of 2026-12-06, owner: « la 1ère bubble n'indique pas les
+                // groupes, dès qu'une action est faite cela se corrige »): a band is filled when the stream tells a
+                // change, and a bubble posed or built again (theme) before any change opened on an empty band
+                for (Pane pane : panes.values()) pane.tabs.refresh();
                 show(shownKey);
                 // which band the opened bubble shows (bug of 2026-12-01, « n'affiche qu'un seul groupe »): a favourite
                 // opened last shows its own groups, not the main server's

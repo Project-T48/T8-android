@@ -40,7 +40,6 @@ public class SettingChangeTest {
                 {enumSetting.son, "Son"},
                 {enumSetting.notificationExterne, "notificationExterne"},
                 {enumSetting.autoTime, "autoTime"},
-                {enumSetting.reselect, "Reselect"},
                 {enumSetting.compressImage, "CompressImage"},
                 {enumSetting.startAutoWebSocket, "startWebSocket"},
         };

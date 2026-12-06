@@ -1296,14 +1296,6 @@ public class fonctionUserPreferences {
         }
     }
 
-    public static boolean getReselect() {
-        ModelSetting setting = readSettingCached();
-        if (setting != null) {
-            return setting.isReselect();
-        } else {
-            return false;
-        }
-    }
 
     @NonNull
     public static String getIdUserCurrent() {

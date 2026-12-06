@@ -58,9 +58,10 @@ public final class SettingsDataStore extends PreferenceDataStore {
     public static final String AUTO_TIME = "setting_auto_time";
     /** La taille d'importation (entier, {@link enumSetting#sizeImport}). */
     public static final String SIZE_IMPORT = "setting_size_import";
-    /** La resélection de groupes (booléen, {@link enumSetting#reselect}). */
-    public static final String RESELECT = "setting_reselect";
-    /** Le serveur appelé (texte : le nom d'un {@link enumUrlBase}, {@link enumSetting#urlBase}). */
+    /**
+     * Le serveur appelé (texte : le nom d'un {@link enumUrlBase}, {@link enumSetting#urlBase}). Written by the
+     * master-server screen and the migration; no longer on the screen (owner, 2026-12-06).
+     */
     public static final String SERVER = "setting_server";
     /** L'adresse du serveur de l'utilisateur (texte, {@link enumSetting#customServer}). */
     public static final String SERVER_CUSTOM = "setting_server_custom";
@@ -82,7 +83,6 @@ public final class SettingsDataStore extends PreferenceDataStore {
         BOOLEANS.put(SHARE_DRAFTS, enumSetting.shareDrafts);
         BOOLEANS.put(SHAKE_REPORT, enumSetting.shakeReport);
         BOOLEANS.put(AUTO_TIME, enumSetting.autoTime);
-        BOOLEANS.put(RESELECT, enumSetting.reselect);
         INTS.put(SIZE_IMPORT, enumSetting.sizeImport);
         STRINGS.put(REFRESH_PERIOD, enumSetting.timeSpinner);
         STRINGS.put(THEME_MODE, enumSetting.themeMode);
@@ -129,6 +129,12 @@ public final class SettingsDataStore extends PreferenceDataStore {
     }
 
     /**
+     * The keys the store keeps that the screen no longer shows: the master server and its address, chosen on the
+     * master-server screen and changed by moving the account (owner, 2026-12-06: the list of servers doubled them).
+     */
+    static final Set<String> NOT_ON_SCREEN = Set.of(SERVER, SERVER_CUSTOM);
+
+    /**
      * Toutes les clés que l'écran des réglages peut employer.
      */
     @NonNull
@@ -136,6 +142,7 @@ public final class SettingsDataStore extends PreferenceDataStore {
         final Set<String> keys = new TreeSet<>(BOOLEANS.keySet());
         keys.addAll(INTS.keySet());
         keys.addAll(STRINGS.keySet());
+        keys.removeAll(NOT_ON_SCREEN);
         return keys;
     }
 
@@ -262,8 +269,6 @@ public final class SettingsDataStore extends PreferenceDataStore {
                     return fonctionUserPreferences.isShakeReport();
                 case autoTime:
                     return fonctionUserPreferences.getAutoTime();
-                case reselect:
-                    return fonctionUserPreferences.getReselect();
                 default:
                     throw new IllegalArgumentException("pas un réglage booléen de l'écran : " + key);
             }

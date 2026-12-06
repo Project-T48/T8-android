@@ -25,7 +25,6 @@ public class SettingsDataStoreTest {
         settings.model.setCompressImage(false);
         settings.model.setStartWebSocket(false);
         settings.model.setAutoTime(false);
-        settings.model.setReselect(true);
         settings.model.setColorTheme(-16711936);
         settings.model.setTimeRefresh(90);
         settings.model.setSizeImport(20);
@@ -38,7 +37,6 @@ public class SettingsDataStoreTest {
         assertFalse(store.getBoolean(SettingsDataStore.COMPRESS_IMAGE, true));
         assertFalse(store.getBoolean(SettingsDataStore.AUTO_START_WEB_SOCKET, true));
         assertFalse(store.getBoolean(SettingsDataStore.AUTO_TIME, true));
-        assertTrue(store.getBoolean(SettingsDataStore.RESELECT, false));
         assertEquals("90", store.getString(SettingsDataStore.REFRESH_PERIOD, null));
         assertEquals(20, store.getInt(SettingsDataStore.SIZE_IMPORT, 0));
     }
@@ -53,7 +51,6 @@ public class SettingsDataStoreTest {
                 {SettingsDataStore.SHARE_DRAFTS, "shareDrafts"},
                 {SettingsDataStore.SHAKE_REPORT, "shakeReport"},
                 {SettingsDataStore.AUTO_TIME, "autoTime"},
-                {SettingsDataStore.RESELECT, "Reselect"},
         };
         for (Object[] oneCase : cases) {
             final FakeSettings settings = new FakeSettings();
@@ -170,7 +167,11 @@ public class SettingsDataStoreTest {
     @Test
     public void lesReglagesDeLEcranOntChacunUneCleDifferente() {
         // the accent colour of before left the store with the couple of the ambiance (part 6), written by its window
-        assertEquals(13, SettingsDataStore.keys().size());
+        // 2026-12-06: the switch « resélection » (it did nothing) and the list of servers (it doubled the master-server
+        // screen and the migration) left the screen; the store still keeps the server for those two
+        assertEquals(10, SettingsDataStore.keys().size());
+        assertFalse(SettingsDataStore.keys().contains(SettingsDataStore.SERVER));
+        assertFalse(SettingsDataStore.keys().contains(SettingsDataStore.SERVER_CUSTOM));
     }
 
     @Test

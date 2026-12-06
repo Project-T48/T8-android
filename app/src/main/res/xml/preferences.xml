@@ -69,10 +69,6 @@
             app:key="setting_size_import"
             app:min="5" />
 
-        <SwitchPreferenceCompat
-            app:key="setting_reselect"
-            app:title="@string/setting_label_reselect" />
-
     </PreferenceCategory>
 
     <!-- the localisation (HiF CARTE.md §3.1): kept by HiF, not on the phone; off by default -->
@@ -93,21 +89,10 @@
 
     </PreferenceCategory>
 
+    <!-- the server: the master is chosen on the master-server screen and changed only by moving the account (owner,
+         2026-11-13, HiF APRES-TESTS.md §7); the list of servers that stood here doubled both and is gone (owner,
+         2026-12-06) -->
     <PreferenceCategory app:title="@string/setting_title_server">
-
-        <ListPreference
-            app:key="setting_server"
-            app:title="@string/setting_label_server"
-            app:dialogTitle="@string/setting_label_server"
-            app:entries="@array/setting_server_entries"
-            app:entryValues="@array/setting_server_values"
-            app:useSimpleSummaryProvider="true" />
-
-        <EditTextPreference
-            app:key="setting_server_custom"
-            app:title="@string/setting_label_server_custom"
-            app:dialogTitle="@string/setting_label_server_custom"
-            app:dialogMessage="@string/setting_server_custom_help" />
 
         <!-- moving the account to another HiF (owner, 2026-11-16; HiF IDENTITY.md §5.4) -->
         <Preference

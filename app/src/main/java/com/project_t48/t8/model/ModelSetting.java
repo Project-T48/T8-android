@@ -46,8 +46,6 @@ public class ModelSetting {
     private boolean notificationExterne = false;
     private boolean firstRead = false;
     private boolean autoTime = true;
-    @SerializedName("Reselect")
-    private boolean reselect = false;
     @SerializedName("CompressImage")
     private boolean compressImage = true;
     @SerializedName("time_Refresh")
@@ -161,14 +159,6 @@ public class ModelSetting {
 
     public void setAutoTime(boolean autoTime) {
         this.autoTime = autoTime;
-    }
-
-    public boolean isReselect() {
-        return reselect;
-    }
-
-    public void setReselect(boolean reselect) {
-        this.reselect = reselect;
     }
 
     public boolean isCompressImage() {

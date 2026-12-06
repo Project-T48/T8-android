@@ -2,21 +2,17 @@ package com.project_t48.t8.settings;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.client.AppAccount;
-import android.app.Activity;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
-import android.text.InputType;
 import android.text.format.DateUtils;
 import android.view.View;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.SwitchCompat;
-import androidx.preference.EditTextPreference;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
@@ -26,12 +22,9 @@ import androidx.preference.SeekBarPreference;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.client.sessionLogout;
 import com.project_t48.t8.design.Look;
 import com.project_t48.t8.design.T9Switch;
 import com.project_t48.t8.design.WaveWindow;
-import com.project_t48.t8.enumClass.enumUrlBase;
-import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 
@@ -68,7 +61,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         bindAmbiance();
         bindRefreshPeriod();
         bindSizeImport();
-        bindServer();
         bindWeakAlerts();
         bindCity();
         bindReport();
@@ -299,16 +291,13 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     }
 
     /**
-     * The choices of a list in a bottom panel with the wave, the current one bordered by the ambiance; a text to type
-     * in a wave window. The change goes through the preference's listener first, as the dialogs of the library did:
-     * the screen may refuse it (a change of server asks first and writes itself).
+     * The choices of a list in a bottom panel with the wave, the current one bordered by the ambiance. The change goes
+     * through the preference's listener first, as the dialogs of the library did.
      */
     @Override
     public void onDisplayPreferenceDialog(@NonNull Preference preference) {
         if (preference instanceof ListPreference list) {
             choose(list);
-        } else if (preference instanceof EditTextPreference text) {
-            type(text);
         } else {
             super.onDisplayPreferenceDialog(preference);
         }
@@ -333,22 +322,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         }
         sheet.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
         sheet.show("réglages : " + list.getKey());
-    }
-
-    private void type(@NonNull EditTextPreference text) {
-        final CharSequence title = text.getDialogTitle() != null ? text.getDialogTitle() : text.getTitle();
-        final WaveWindow window = WaveWindow.create(requireContext()).title(title != null ? title : "");
-        if (text.getDialogMessage() != null) window.message(text.getDialogMessage());
-        // the only text of the settings is the address of a server of one's own
-        final EditText field = window.field(R.string.setting_server_custom_hint, text.getText(),
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        window.action(R.string.setting_text_save, WaveWindow.Kind.MAIN, shown -> {
-            shown.dismiss();
-            final String typed = field.getText().toString();
-            if (text.callChangeListener(typed)) text.setText(typed);
-        });
-        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
-        window.show("réglages : " + text.getKey());
     }
 
     /**
@@ -412,114 +385,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         period.setTitle(text);
         // la boîte de choix a été créée sans titre, avant que la phrase existe
         period.setDialogTitle(text);
-    }
-
-    /**
-     * Le choix du serveur : l'un des serveurs de T8, ou celui que l'utilisateur héberge lui-même.
-     *
-     * <p>Changer de serveur déconnecte : un jeton de session n'a de sens que pour le serveur qui l'a émis, et
-     * l'envoyer à un autre le lui remettrait. Le changement passe donc par une confirmation, et ne s'écrit
-     * qu'une fois la session fermée ; les préférences ne l'écrivent jamais d'elles-mêmes (leurs écouteurs rendent
-     * {@code false}) — c'est ce fragment qui écrit, dans l'ordre : déconnexion, nouveau serveur, retour à
-     * l'écran de connexion.
-     *
-     * <p>L'adresse personnalisée se vérifie avant d'être gardée ({@link ServerAddress}) et se garde ramenée à
-     * {@code https://hôte[:port]/}. Tant qu'elle n'est pas le serveur en service, elle se modifie sans rien
-     * demander ; quand elle l'est, elle se change comme un changement de serveur.
-     */
-    private void bindServer() {
-        final ListPreference server = findPreference(SettingsDataStore.SERVER);
-        final EditTextPreference custom = findPreference(SettingsDataStore.SERVER_CUSTOM);
-        if (server == null || custom == null) return;
-
-        // typed in a wave window (onDisplayPreferenceDialog): an address, its hint, one line
-        showCustomAddress(custom);
-        server.setOnPreferenceChangeListener((changed, value) -> chooseServer((String) value));
-        custom.setOnPreferenceChangeListener((changed, value) -> typeAddress(custom, (String) value));
-    }
-
-    private void showCustomAddress(@NonNull EditTextPreference custom) {
-        final String address = store.customServer();
-        custom.setSummary(address == null || address.isEmpty()
-                ? getString(R.string.setting_server_custom_none) : ServerAddress.authority(address));
-    }
-
-    /**
-     * Le serveur choisi dans la liste. Toujours {@code false} : l'écriture, s'il y en a une, est faite par
-     * {@link #signOutThen}.
-     */
-    private boolean chooseServer(@NonNull String value) {
-        final enumUrlBase target = enumUrlBase.valueOf(value);
-        if (target == store.server()) return false;
-
-        String customUrl = null;
-        if (target == enumUrlBase.custom) {
-            customUrl = ServerAddress.check(store.customServer()).url();
-            if (customUrl == null) {
-                // un serveur à soi sans adresse : on dit où la saisir, on ne change rien
-                fonctionSnackBarService.make(requireContext(), R.string.setting_server_needs_address, Snackbar.LENGTH_LONG).show();
-                return false;
-            }
-        }
-        confirmSwitch(customUrl, () -> store.putString(SettingsDataStore.SERVER, target.name()));
-        return false;
-    }
-
-    /**
-     * L'adresse saisie pour le serveur personnalisé. Toujours {@code false} : elle est gardée ici, ramenée à sa
-     * forme (le texte affiché par la boîte est mis à jour avec).
-     */
-    private boolean typeAddress(@NonNull EditTextPreference custom, @NonNull String typed) {
-        final boolean inUse = store.server() == enumUrlBase.custom;
-
-        if (typed.trim().isEmpty()) {
-            if (inUse) {
-                fonctionSnackBarService.make(requireContext(), R.string.setting_server_custom_in_use, Snackbar.LENGTH_LONG).show();
-                return false;
-            }
-            custom.setText("");
-            showCustomAddress(custom);
-            return false;
-        }
-
-        final ServerAddress.Result address = ServerAddress.check(typed);
-        if (!address.valid()) {
-            fonctionSnackBarService.make(requireContext(), ServerProblemText.of(address.problem()), Snackbar.LENGTH_LONG).show();
-            return false;
-        }
-        if (address.url().equals(store.customServer())) return false;
-
-        if (inUse) {
-            confirmSwitch(address.url(), () -> store.putString(SettingsDataStore.SERVER_CUSTOM, address.url()));
-        } else {
-            custom.setText(address.url());
-            showCustomAddress(custom);
-        }
-        return false;
-    }
-
-    /**
-     * Demande confirmation avant de changer de serveur. Le message dit qu'on sera déconnecté, et, pour un serveur
-     * personnalisé ({@code customUrl} non nul), lequel et ce que cela suppose.
-     */
-    private void confirmSwitch(@Nullable String customUrl, @NonNull Runnable save) {
-        final Activity activity = requireActivity();
-        final CharSequence message = customUrl == null
-                ? getString(R.string.setting_server_switch_message)
-                : getString(R.string.setting_server_switch_message_custom, ServerAddress.authority(customUrl));
-        fonctionModificationInterface.DisplayDialog(activity, new fonctionT8Dialog(activity).Popup_QuitteAction(
-                activity, R.string.setting_server_switch_title, message, R.string.setting_server_switch_yes,
-                R.string.setting_server_switch_no, () -> signOutThen(activity, save)));
-    }
-
-    /**
-     * Ferme la session, écrit le réglage, puis rend la main à l'écran de connexion. Dans cet ordre : la session
-     * du serveur quitté ne doit plus exister quand le suivant devient celui qu'on appelle.
-     */
-    private void signOutThen(@NonNull Activity activity, @NonNull Runnable save) {
-        sessionLogout.run(activity);
-        save.run();
-        sessionLogout.returnToLogin(activity);
     }
 
     /**

@@ -21,10 +21,6 @@ public enum enumSetting {
      */
     autoTime,
     /**
-     * The Reselect.
-     */
-    reselect,
-    /**
      * The Compress image.
      */
     compressImage,

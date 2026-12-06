@@ -21,7 +21,7 @@ import org.junit.Test;
  * {@code Son}, {@code Reselect}, {@code CompressImage}, {@code time_Refresh}, et deux champs que rien ne
  * lit : {@code modeFriend} et {@code notificationExterne}). Les champs du modèle sont en camelCase mais
  * gardent ces clés ({@code @SerializedName}) ; {@code modeFriend}, retiré parce que personne ne le lisait,
- * se lit encore sans erreur et ne s'écrit plus.
+ * se lit encore sans erreur et ne s'écrit plus ; {@code Reselect} de même (owner, 2026-12-06: the switch did nothing).
  */
 public class ModelSettingJsonTest {
 
@@ -52,7 +52,6 @@ public class ModelSettingJsonTest {
         assertTrue(setting.isNotificationExterne());
         assertTrue(setting.isFirstRead());
         assertFalse(setting.isAutoTime());
-        assertTrue(setting.isReselect());
         assertFalse(setting.isCompressImage());
         assertEquals(60, setting.getTimeRefresh());
         assertEquals(20, setting.getSizeImport());
@@ -70,7 +69,6 @@ public class ModelSettingJsonTest {
         assertFalse(setting.isNotificationExterne());
         assertFalse(setting.isFirstRead());
         assertTrue(setting.isAutoTime());
-        assertFalse(setting.isReselect());
         assertTrue(setting.isCompressImage());
         assertEquals(300, setting.getTimeRefresh());
         assertEquals(45, setting.getSizeImport());
@@ -106,7 +104,7 @@ public class ModelSettingJsonTest {
     @Test
     public void lesCleDuFichierSontCellesDAvant() {
         // la liste complète, dans l'ordre où le modèle d'origine les écrit : un champ renommé ou ajouté se voit
-        assertEquals("[Design, startWebSocket, weakAlerts, Son, notificationExterne, firstRead, autoTime, Reselect,"
+        assertEquals("[Design, startWebSocket, weakAlerts, Son, notificationExterne, firstRead, autoTime,"
                         + " CompressImage, time_Refresh, sizeImport, colorTheme, urlBase]",
                 json(new Gson().toJson(new ModelSetting())).keySet().toString());
     }
@@ -131,6 +129,7 @@ public class ModelSettingJsonTest {
         final ModelSetting setting = gson.fromJson(STORED_ALL_CHANGED, ModelSetting.class);
 
         assertFalse(json(gson.toJson(setting)).has("modeFriend"));
+        assertFalse("the switch that did nothing is gone (2026-12-06)", json(gson.toJson(setting)).has("Reselect"));
     }
 
     @Test
@@ -172,6 +171,7 @@ public class ModelSettingJsonTest {
     private static JsonObject withoutModeFriend(String text) {
         final JsonObject object = json(text);
         object.remove("modeFriend");
+        object.remove("Reselect");
         return object;
     }
 }

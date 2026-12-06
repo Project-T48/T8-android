@@ -36,8 +36,6 @@ final class FakeSettings implements SettingsDataStore.Source {
                 return model.isShakeReport();
             case autoTime:
                 return model.isAutoTime();
-            case reselect:
-                return model.isReselect();
             default:
                 throw new AssertionError(key);
         }

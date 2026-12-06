@@ -47,9 +47,6 @@ public final class SettingChange {
             case autoTime:
                 if (!value.equals(setting.isAutoTime())) setting.setAutoTime((Boolean) value);
                 return false;
-            case reselect:
-                if (!value.equals(setting.isReselect())) setting.setReselect((Boolean) value);
-                return false;
             case compressImage:
                 if (!value.equals(setting.isCompressImage())) setting.setCompressImage((Boolean) value);
                 return false;

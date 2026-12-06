@@ -149,6 +149,19 @@ public class ServiceUiStateTest {
         assertFalse(ServiceUiState.RECONNECTING.offersRestart());
     }
 
+    /** Bug of 2026-12-06: « aucun mécanisme n'existe hormis le fait de couper puis redémarrer le service ». */
+    @Test
+    public void seulUnEchecQueRienNeReprendSeRelanceAuRetourAuPremierPlan() {
+        assertTrue(ServiceUiState.restartsInFront(ServiceUiState.FAILED, true));
+        assertFalse("le flux ne démarre pas avec T8 : rien ne part seul",
+                ServiceUiState.restartsInFront(ServiceUiState.FAILED, false));
+        assertFalse("arrêté exprès : il le reste", ServiceUiState.restartsInFront(ServiceUiState.STOPPED, true));
+        for (ServiceUiState waiting : new ServiceUiState[]{ServiceUiState.CONNECTED, ServiceUiState.CONNECTING,
+                ServiceUiState.RECONNECTING, ServiceUiState.STALLED, ServiceUiState.KEYS_UNAVAILABLE}) {
+            assertFalse(waiting + " : T7 s'en occupe", ServiceUiState.restartsInFront(waiting, true));
+        }
+    }
+
     @Test
     public void laFinGardeeSEffaceALOuvertureOuAuRelancement() {
         ServiceEnds.forget();

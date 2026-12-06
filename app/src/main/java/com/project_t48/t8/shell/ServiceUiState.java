@@ -112,6 +112,18 @@ public enum ServiceUiState {
         return STOPPED;
     }
 
+    /**
+     * True when T8, back in front, restarts the stream by itself (bug of 2026-12-06: « lorsque le système se met en
+     * dysfonctionnel aucun mécanisme n'existe hormis le fait de couper puis redémarrer le service »). Only a failure
+     * nothing takes back, and only for an account that starts its stream with T8: a stream stopped on purpose stays
+     * stopped, and T7 already tries again in every waiting state.
+     *
+     * @param startsWithT8 the setting « start the stream with T8 »
+     */
+    public static boolean restartsInFront(@NonNull ServiceUiState state, boolean startsWithT8) {
+        return startsWithT8 && state == FAILED;
+    }
+
     /** Vrai quand la pastille propose de relancer le flux ; dans les autres états, on attend ou on arrête. */
     public boolean offersRestart() {
         return this == KEYS_UNAVAILABLE || this == STALLED || this == FAILED || this == STOPPED;

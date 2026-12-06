@@ -61,10 +61,26 @@ public final class ServiceStatePill {
         pill.setOnClickListener(v -> openPanel());
     }
 
-    /** The screen is shown: the state is followed. */
+    /** The screen is shown: the state is followed, and a failure nothing took back is restarted. */
     public void start() {
         handler.removeCallbacks(refresh);
+        restartAfterFailure();
         handler.post(refresh);
+    }
+
+    /**
+     * Back in front on a failure nothing takes back: the stream restarts by itself, as the button « Relancer » does
+     * (bug of 2026-12-06). T7 1.14.0 tries again in every other case; this is the net for what is left.
+     */
+    private void restartAfterFailure() {
+        final ServiceUiState.Facts facts = facts(session);
+        final ServiceUiState state = ServiceUiState.of(facts);
+        if (!ServiceUiState.restartsInFront(state, com.project_t48.t8.fonction.fonctionUserPreferences.isStartWebSocket())) {
+            return;
+        }
+        Log.i(TAG, "retour au premier plan sur un échec que rien ne reprend (fin gardée " + facts.lastEnd()
+                + ", service " + facts.serviceRunning() + ") : relance automatique du flux");
+        restartService("le retour au premier plan");
     }
 
     /** The screen is hidden: nothing is read any more. */

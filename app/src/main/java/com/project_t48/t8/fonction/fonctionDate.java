@@ -35,37 +35,63 @@ public class fonctionDate {
     }
 
     /**
-     * Date dynamique for tex view.
-     *
-     * @param milseconds the milseconds
-     * @param textView   the text view
-     * @param TimeIs     the time is
+     * Shows the time since {@code milseconds} (or until it, {@code TimeIs}) in {@code textView}, kept current while the
+     * view is on screen when the dynamic time is on (« Il y a 2 h 05 min »); the date of the phone otherwise.
      */
     public void DateDynamiqueForTexView(final long milseconds, @NonNull TextView textView, boolean TimeIs) {
+        DateDynamiqueForTexView(milseconds, textView, TimeIs, true);
+    }
+
+    /**
+     * The same; {@code sentence} false shows the bare duration (« 24 ans 120 jours », an age), without « Il y a ».
+     * Owner, 2026-12-06 (« le système de dynamique time est extrêmement buggé »): the text was read again every
+     * second whatever it showed, and a view bound again kept the timer of its earlier binding until its rank was read.
+     */
+    public void DateDynamiqueForTexView(final long milseconds, @NonNull TextView textView, boolean TimeIs,
+                                        boolean sentence) {
         // Le rang change à chaque demande : les minuteurs d'une liaison précédente de cette vue s'arrêtent.
         final int rank = TICKERS.merge(textView, 1, Integer::sum);
 
-        // Les millisecondes passent telles quelles : elles étaient divisées par 1000 ici, puis encore
-        // dans convertMilisecond (un âge de 1970, « 56 ans »), et new Date(secondes) donnait janvier 1970.
-        if (fonctionUserPreferences.getAutoTime()) {
-            textView.setText(convertMilisecond(milseconds, TimeIs));
-            textView.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    // un minuteur qui se relançait sans fin retenait la vue, donc l'écran, après sa fermeture
-                    final Integer current = TICKERS.get(textView);
-                    if (current == null || current != rank || !textView.isAttachedToWindow()) return;
-
-                    textView.setText(convertMilisecond(milseconds, TimeIs));
-                    textView.postDelayed(this, 1000);
-                }
-            }, 1000);
-
-        } else {
-            // la date à la façon du téléphone (langue, ordre jour/mois), plus « dd.MM.yyyy » imposé
-            textView.setText(DateFormat.getMediumDateFormat(context).format(new Date(milseconds)));
+        if (!fonctionUserPreferences.getAutoTime() || milseconds <= 0) {
+            textView.setText(text(milseconds, TimeIs, sentence));
+            return;
         }
+        textView.setText(text(milseconds, TimeIs, sentence));
+        textView.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                // un minuteur qui se relançait sans fin retenait la vue, donc l'écran, après sa fermeture
+                final Integer current = TICKERS.get(textView);
+                if (current == null || current != rank || !textView.isAttachedToWindow()) return;
 
+                textView.setText(text(milseconds, TimeIs, sentence));
+                textView.postDelayed(this, ElapsedText.refreshMs(milseconds, TimeIs, System.currentTimeMillis()));
+            }
+        }, ElapsedText.refreshMs(milseconds, TimeIs, System.currentTimeMillis()));
+    }
+
+    /**
+     * The text of a date as the setting wants it, once: the dynamic time (« Il y a 2 h 05 min ») when it is on, the
+     * date of the phone (its language, its order of day and month) otherwise. For a text built into a longer one, which
+     * is not kept current.
+     */
+    @NonNull
+    public final String text(final long milseconds, final boolean countdown) {
+        return text(milseconds, countdown, true);
+    }
+
+    @NonNull
+    private String text(final long milseconds, final boolean countdown, final boolean sentence) {
+        if (milseconds <= 0) return context.getString(com.project_t48.t8.R.string.time_unspecified);
+        if (!fonctionUserPreferences.getAutoTime()) {
+            // la date à la façon du téléphone (langue, ordre jour/mois), plus « dd.MM.yyyy » imposé
+            return DateFormat.getMediumDateFormat(context).format(new Date(milseconds));
+        }
+        if (!sentence) {
+            final long seconds = Math.abs(System.currentTimeMillis() - milseconds) / 1000;
+            return ElapsedText.duration(StringSource.of(context), seconds);
+        }
+        return convertMilisecond(milseconds, countdown);
     }
 
     /**

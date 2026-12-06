@@ -83,7 +83,7 @@ public class adapterExtraNew extends RecyclerView.Adapter<adapterExtraNew.extraN
             item = getItem(position);
             holder.textViewTitre.setText(item.getNameExtraNew());
             holder.textViewinfo.setText(item.getDescriptifExtraNew());
-            holder.textViewDate.setText(new fonctionDate(activityContext).convertMilisecond(item.getDateExtraNew(), false));
+            new fonctionDate(activityContext).DateDynamiqueForTexView(item.getDateExtraNew(), holder.textViewDate, false);
 
         }
     }

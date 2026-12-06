@@ -9,11 +9,9 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 /**
- * Le temps écrit en toutes lettres. L'ancien code de {@code fonctionDate} a été comparé à celui-ci
- * sur plus de cinq millions d'instants (chaque seconde sur six jours, puis des pas de sept minutes
- * jusqu'à cinq ans, puis le hasard) : mêmes textes, aux accords (« ans », « jours ») et aux deux fautes
- * (« une heures », « mimute ») près. Les cas ci-dessous gardent les formes qui comptent. Les textes
- * sont ceux de {@code strings.xml} (voir {@link TestStrings}).
+ * Le temps écrit en toutes lettres. Owner, 2026-12-06: the forms of the old code (glued pieces, trailing spaces,
+ * approximate phrases inside a duration, negative countdowns) are gone; the two largest units, « Il y a » or « Dans ».
+ * Les textes sont ceux de {@code strings.xml} (voir {@link TestStrings}).
  */
 public class ElapsedTextTest {
 
@@ -41,61 +39,57 @@ public class ElapsedTextTest {
         assertEquals("Il y a quelques secondes", ago(29));
     }
 
+    /** Owner, 2026-12-06: « le système de dynamique time est extrêmement buggé ». */
     @Test
-    public void lesSecondesSeulesPortentLeurUnite() {
-        assertEquals("40 sec", ago(40));
+    public void theTwoLargestUnitsSpacedWithIlYA() {
+        assertEquals("Il y a 40 sec", ago(40));
+        assertEquals("Il y a 57 sec", ago(57));
+        assertEquals("Il y a 2 min 05 sec", ago(125));
+        assertEquals("Il y a 12 min", ago(12 * 60));
+        assertEquals("Il y a 2 h 05 min", ago(2 * 3600 + 5 * 60 + 3));
+        assertEquals("Il y a 2 h", ago(2 * 3600 + 30));
+        assertEquals("Il y a 23 h", ago(23 * 3600));
+        assertEquals("Il y a 1 jour 4 h", ago(86400 + 4 * 3600));
+        assertEquals("Il y a 3 jours 4 h", ago(3 * 86400 + 4 * 3600 + 5 * 60 + 6));
+        assertEquals("Il y a 1 an", ago(31536000L + 4 * 3600));
+        assertEquals("Il y a 2 ans 3 jours", ago(2 * 31536000L + 3 * 86400));
     }
 
     @Test
-    public void presDUneMinuteDitUneMinuteEnviron() {
-        assertEquals("Il y a 1 minute environ", ago(57));
-    }
-
-    @Test
-    public void minutesEtSecondes() {
-        assertEquals("2 min 05 sec", ago(125));
-        assertEquals("12 min 30 sec", ago(12 * 60 + 30));
-    }
-
-    @Test
-    public void heuresMinutesEtSecondes() {
-        assertEquals("2 h 05 min 03 sec", ago(2 * 3600 + 5 * 60 + 3));
-        assertEquals("2 h 15 min 30 sec", ago(2 * 3600 + 15 * 60 + 30));
-        // heure pleine à la seconde près : les minutes sont écrites seules, comme avant
-        assertEquals("2 h 05 ", ago(2 * 3600 + 5 * 60));
-    }
-
-    @Test
-    public void presDUneHeureEtPresDUnJourSeDisentEnToutesLettres() {
-        // les espaces de fin sont ceux de l'ancien code
-        assertEquals("Il y a moins d'une heure", ago(55 * 60).trim());
-        assertEquals("Il y a moins d'un jour", ago(23 * 3600).trim());
-    }
-
-    @Test
-    public void lesAnsEtLesJoursSAccordent() {
-        assertTrue(ago(86400 + 4 * 3600).startsWith("1 jour4 h"));
-        assertTrue(ago(2 * 86400 + 4 * 3600).startsWith("2 jours4 h"));
-        assertTrue(ago(31536000L + 4 * 3600).startsWith("1 an"));
-        assertTrue(ago(2 * 31536000L + 4 * 3600).startsWith("2 ans"));
-    }
-
-    @Test
-    public void lesMorceauxSontAccolesCommeAvant() {
-        // pas d'espace entre les jours et les heures (ni entre les années et les jours) : l'ancien
-        // texte était déjà ainsi ; ce test le dit, pour qu'un changement soit voulu
-        assertEquals("3 jours4 h 05 min 06 sec", ago(3 * 86400 + 4 * 3600 + 5 * 60 + 6));
+    public void neverAGluedPieceNorATrailingSpace() {
+        for (long seconds = 0; seconds < 3L * 86400; seconds += 37) {
+            final String text = ago(seconds);
+            assertEquals(seconds + " s", text.trim(), text);
+            assertTrue(seconds + " s : " + text, !text.contains("  ") && !text.matches(".*[a-z][0-9].*"));
+        }
     }
 
     @Test
     public void unCompteAReboursCompteVersLeFutur() {
-        assertEquals("1 min 30 sec", ElapsedText.elapsed(texts, NOW + 90 * 1000, true, NOW));
-        assertEquals("40 sec", ElapsedText.elapsed(texts, NOW + 40 * 1000, true, NOW));
+        assertEquals("Dans 1 min 30 sec", ElapsedText.elapsed(texts, NOW + 90 * 1000, true, NOW));
+        assertEquals("Dans 40 sec", ElapsedText.elapsed(texts, NOW + 40 * 1000, true, NOW));
+        assertEquals("Dans 23 h", ElapsedText.elapsed(texts, NOW + 23 * 3600 * 1000L, true, NOW));
+        assertEquals("Dans quelques secondes", ElapsedText.elapsed(texts, NOW + 10 * 1000, true, NOW));
+        // passed: never negative numbers
+        assertEquals("Maintenant", ElapsedText.elapsed(texts, NOW - 90 * 1000, true, NOW));
     }
 
     @Test
-    public void sansCompteAReboursLePasseEtLeFuturSeDisentPareil() {
-        assertEquals(ago(7000), ElapsedText.elapsed(texts, NOW + 7000 * 1000, false, NOW));
+    public void aDateALittleAheadIsNowAndAnUnknownDateSaysSo() {
+        assertEquals("Il y a quelques secondes", ElapsedText.elapsed(texts, NOW + 7000 * 1000, false, NOW));
+        assertEquals("Temps non spécifié", ElapsedText.elapsed(texts, 0, false, NOW));
+    }
+
+    @Test
+    public void theTextIsReadAgainAsOftenAsItChanges() {
+        assertEquals(1000, ElapsedText.refreshMs(NOW - 50 * 1000, false, NOW));
+        assertEquals(60_000, ElapsedText.refreshMs(NOW - 2 * 3600 * 1000L, false, NOW));
+        assertEquals(600_000, ElapsedText.refreshMs(NOW - 3 * 86400 * 1000L, false, NOW));
+    }
+
+    @Test
+    public void anAgeIsABareDuration() {
+        assertEquals("24 ans 120 jours", ElapsedText.duration(texts, 24 * 31536000L + 120 * 86400L + 3600));
     }
 
     @Test
@@ -139,6 +133,5 @@ public class ElapsedTextTest {
     public void laTrancheEtLeTempsEcouleSeDisentPareilQuandCEstLeMemeSens() {
         // la même phrase (« Il y a quelques secondes ») sort des deux, sans faute de frappe
         assertEquals(bucket(10), ago(10));
-        assertEquals(bucket(57), ago(57));
     }
 }

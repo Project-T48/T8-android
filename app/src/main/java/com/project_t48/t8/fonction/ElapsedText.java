@@ -12,67 +12,74 @@ import com.project_t48.t8.R;
  * {@code strings.xml} par un {@link StringSource}, ce qui rend le calcul vérifiable sur la JVM : l'heure
  * courante est un paramètre.
  *
- * <p>Le découpage en années, jours, heures, minutes et secondes, l'ordre des morceaux et leurs
- * espaces sont ceux de l'ancien code, volontairement : seuls les mots ont changé de place.
+ * <p>Owner, 2026-12-06: the cutting of the old code (its glued pieces and its approximate phrases inside an exact
+ * duration) is gone, see {@link #elapsed}.
  */
 public final class ElapsedText {
 
     private static final long SECONDS_PER_YEAR = 31536000L;
     private static final long SECONDS_PER_DAY = 86400L;
+    /** Below this, the time is « quelques secondes ». */
+    private static final long FEW_SECONDS = 30;
 
     private ElapsedText() {
     }
 
     /**
-     * Le temps entre {@code millis} et {@code nowMillis}, par exemple « 2 h 05 min 03 sec ».
+     * The time since {@code millis}, or until it ({@code countdown}), as a sentence: « Il y a 2 h 05 min », « Dans
+     * 3 jours 4 h », « Il y a quelques secondes ». Owner, 2026-12-06: « le système de dynamique time est extrêmement
+     * buggé » — the pieces were glued (« 3 jours4 h »), a trailing space stayed (« 2 h 05 »), « Il y a moins d'un
+     * jour » came inside a countdown or after the years, a countdown already passed gave negative numbers, an unknown
+     * date (0) gave « 56 ans ». Now: the two largest units only, spaced, the second left out when nil; « Il y a » for the
+     * past, « Dans » for a countdown; an unknown date says so.
      *
-     * @param countdown {@code true} : {@code millis} est dans le futur et on compte ce qui reste ;
-     *                  {@code false} : on compte ce qui s'est écoulé, quel que soit le sens
+     * @param countdown {@code true}: {@code millis} is ahead, what is left is told (« Maintenant » once passed);
+     *                  {@code false}: what has passed is told (a date a little ahead, two clocks apart, is « now »)
      */
     @NonNull
     public static String elapsed(@NonNull StringSource texts, long millis, boolean countdown, long nowMillis) {
-        long seconds = millis;
-        if (countdown) {
-            seconds = (seconds / 1000) - (nowMillis / 1000);
-        } else {
-            seconds = Math.abs(nowMillis / 1000 - seconds / 1000);
+        if (millis <= 0) return texts.string(R.string.time_unspecified);
+        final long seconds = countdown ? (millis - nowMillis) / 1000 : Math.max(0, (nowMillis - millis) / 1000);
+        if (countdown && seconds <= 0) return texts.string(R.string.time_now);
+        if (seconds < FEW_SECONDS) {
+            return texts.string(countdown ? R.string.time_in_few_seconds : R.string.time_few_seconds);
         }
-        final long years = seconds / SECONDS_PER_YEAR;
-        final long day = (seconds % SECONDS_PER_YEAR) / SECONDS_PER_DAY;
-        final long hours = ((seconds % SECONDS_PER_YEAR) % SECONDS_PER_DAY) / 3600;
-        final long minute = (((seconds % SECONDS_PER_YEAR) % SECONDS_PER_DAY) % 3600) / 60;
-        final long second = ((((seconds % SECONDS_PER_YEAR) % SECONDS_PER_DAY) % 3600) % 60);
+        return texts.string(countdown ? R.string.time_in : R.string.time_ago, duration(texts, seconds));
+    }
 
-        final String sy = years > 0 ? texts.quantity(R.plurals.time_years, (int) years, years) : "";
-        String ss = "";
-        final String sd;
-        String sh = "";
-        String sm = "";
-        if (day < 1 && hours >= 23) {
-            sd = texts.string(R.string.time_less_than_day) + " ";
-        } else {
-            sd = day > 0 ? texts.quantity(R.plurals.time_days, (int) day, day) : "";
-            if (hours < 1 && minute >= 55) {
-                sh = texts.string(R.string.time_less_than_hour) + " ";
-            } else {
-                sh = hours > 0 ? texts.string(R.string.time_hours_short, hours) : "";
-                if (minute < 1 && second >= 55) {
-                    sm = texts.string(R.string.time_about_minute);
-                } else {
-                    sm = (minute < 10 && minute > 0 && hours > 0 ? "0" : "")
-                            + (minute > 0 ? (hours > 0 && second == 0 ? String.valueOf(minute)
-                            : texts.string(R.string.time_minutes_short, minute)) : "");
-                    if (second < 30 && minute == 0 && hours == 0 && day == 0 && years == 0) {
-                        ss = texts.string(R.string.time_few_seconds);
-                    } else {
-                        ss = second == 0 && (hours > 0 || minute > 0) ? ""
-                                : (second < 10 && (hours > 0 || minute > 0) ? "0" : "")
-                                + texts.string(R.string.time_seconds_short, second);
-                    }
-                }
-            }
-        }
-        return sy + sd + sh + (hours > 0 ? " " : "") + sm + (minute > 0 ? " " : "") + ss;
+    /** {@code seconds} as its two largest units: « 2 h 05 min », « 3 jours 4 h », « 1 an », « 40 sec ». */
+    @NonNull
+    public static String duration(@NonNull StringSource texts, long seconds) {
+        final long s = Math.max(0, seconds);
+        final long years = s / SECONDS_PER_YEAR;
+        final long days = (s % SECONDS_PER_YEAR) / SECONDS_PER_DAY;
+        final long hours = (s % SECONDS_PER_DAY) / 3600;
+        final long minutes = (s % 3600) / 60;
+        final long secs = s % 60;
+        if (years > 0) return join(texts.quantity(R.plurals.time_years, (int) years, years),
+                days > 0 ? texts.quantity(R.plurals.time_days, (int) days, days) : null);
+        if (days > 0) return join(texts.quantity(R.plurals.time_days, (int) days, days),
+                hours > 0 ? texts.string(R.string.time_hours_short, hours) : null);
+        if (hours > 0) return join(texts.string(R.string.time_hours_short, hours),
+                minutes > 0 ? texts.string(R.string.time_minutes_padded, minutes) : null);
+        if (minutes > 0) return join(texts.string(R.string.time_minutes_short, minutes),
+                secs > 0 ? texts.string(R.string.time_seconds_padded, secs) : null);
+        return texts.string(R.string.time_seconds_short, secs);
+    }
+
+    /**
+     * How often a text of {@link #elapsed} changes, for a screen that keeps it current: every second while seconds
+     * show, every minute with the hours, every ten minutes beyond a day.
+     */
+    public static long refreshMs(long millis, boolean countdown, long nowMillis) {
+        final long seconds = Math.abs(countdown ? millis - nowMillis : nowMillis - millis) / 1000;
+        if (seconds < 3600) return 1000;
+        if (seconds < SECONDS_PER_DAY) return 60_000;
+        return 600_000;
+    }
+
+    private static String join(@NonNull String first, @androidx.annotation.Nullable String second) {
+        return second == null ? first : first + " " + second;
     }
 
     /**

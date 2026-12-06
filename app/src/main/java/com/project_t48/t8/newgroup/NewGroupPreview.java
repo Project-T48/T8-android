@@ -33,7 +33,7 @@ final class NewGroupPreview {
 
         // le profil peut ne pas être chargé : l'avatar attend alors, plutôt que de planter le téléchargement
         UserAvatarLoader.load(session.avatars(), row.PhotoUser, session.users().await(fonctionUserPreferences.getIdUserCurrent()), 50);
-        row.Date.setText(new fonctionDate(context).convertMilisecond(System.currentTimeMillis(), true));
+        row.Date.setText(new fonctionDate(context).text(System.currentTimeMillis(), false));
 
         // le nom et les étiquettes n'apparaissent qu'avec la saisie ; le bandeau de signalement n'a pas lieu d'être
         row.Connected.setVisibility(View.INVISIBLE);

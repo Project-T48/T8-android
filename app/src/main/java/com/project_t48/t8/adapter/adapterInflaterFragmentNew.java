@@ -260,7 +260,7 @@ public class adapterInflaterFragmentNew extends Fragment {
             holder.Title.setText(item.getIdNew());
             holder.subtitle.setText(context.getString(
                     item.isDeprecated() ? R.string.news_subtitle_deprecated : R.string.news_subtitle_maintained,
-                    item.getIdNew(), new fonctionDate(context).convertMilisecond(item.getDate(), false)));
+                    item.getIdNew(), new fonctionDate(context).text(item.getDate(), false)));
             holder.descriptif_courts.setText(item.getDescGlobalNew());
             holder.layoutExpense.setVisibility(expanded.contains(position) ? View.VISIBLE : View.GONE);
             // a glass card on a time line of the ambiance (part 3 of the v2 interface); the details in a micro-card

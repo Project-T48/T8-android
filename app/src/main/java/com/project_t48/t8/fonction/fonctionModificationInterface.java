@@ -676,34 +676,77 @@ public class fonctionModificationInterface implements CameraCapture.Result {
         close = root.findViewById(R.id.close_picker);
         parent = root.findViewById(R.id.mediaContentView);
         close.setOnClickListener(v -> {
-            if (root.isShown()) {
-                playCircleAnimation(root, root.getBackground(), null, false, false, new interfaceCircleAnimFinish() {
-                    @Override
-                    public void animateFinish() {
-                        root.setVisibility(View.GONE);
-                        close.setVisibility(View.GONE);
-                    }
-                });
-
-            }
+            if (root.isShown()) closeSheet(root, close);
         });
         if (!root.isShown() && displayIfClose) {
             new fonctionPickerSelect().getTypeSelect(context, parent, IsMultipleSelect,
                     displayNoImageMedia, result, () -> {
 
-                        if (root != null && close != null)
-                            playCircleAnimation(root, root.getBackground(), null, false,
-                                    true, () -> close.setVisibility(View.VISIBLE));
+                        if (root != null && close != null) openSheet(root, close);
                     });
         }
-        if (root.isShown()) {
-            playCircleAnimation(root, root.getBackground(), null, false, false, () -> {
-                root.setVisibility(View.GONE);
-                close.setVisibility(View.GONE);
-            });
-
-        }
+        if (root.isShown()) closeSheet(root, close);
     }
+
+    /**
+     * Opens the gallery: its frame takes the place at once, the dimmed screen fades in, and the circle plays on the
+     * sheet of glass itself, from its own centre (owner, 2026-12-06: « le système de la galerie joue son animation sur la
+     * parent View au lieu de racine view » — since part 5 the circle played on the frame that holds the scrim and the
+     * sheet, the whole place, from its middle). The sheet is measured first: a circle on a sheet never laid out has no
+     * size.
+     */
+    private void openSheet(@NonNull View frame, @NonNull View closeButton) {
+        final View sheet = frame.findViewById(R.id.picker_sheet);
+        final View scrim = frame.findViewById(R.id.picker_scrim);
+        if (sheet == null || scrim == null) {
+            // an older layout: the frame is the gallery
+            playCircleAnimation(frame, frame.getBackground(), null, false, true,
+                    () -> closeButton.setVisibility(View.VISIBLE));
+            return;
+        }
+        sheet.setVisibility(View.INVISIBLE);
+        scrim.setAlpha(0f);
+        frame.setVisibility(View.VISIBLE);
+        scrim.animate().alpha(1f).setDuration(SCRIM_MS).start();
+        sheet.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+            @Override
+            public void onGlobalLayout() {
+                if (sheet.getWidth() == 0 || sheet.getHeight() == 0) return;
+                sheet.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                Log.i(GALLERY_TAG, "galerie ouverte : cercle sur le panneau " + sheet.getWidth() + "×"
+                        + sheet.getHeight() + " px, dans un cadre de " + frame.getWidth() + "×" + frame.getHeight());
+                playCircleAnimation(sheet, sheet.getBackground(), null, false, true,
+                        () -> closeButton.setVisibility(View.VISIBLE));
+            }
+        });
+        frame.requestLayout();
+    }
+
+    /** Closes the gallery: the circle closes on the sheet, the dimmed screen fades out, then the frame goes. */
+    private void closeSheet(@NonNull View frame, @NonNull View closeButton) {
+        final View sheet = frame.findViewById(R.id.picker_sheet);
+        final View scrim = frame.findViewById(R.id.picker_scrim);
+        if (sheet == null || scrim == null) {
+            playCircleAnimation(frame, frame.getBackground(), null, false, false, () -> {
+                frame.setVisibility(View.GONE);
+                closeButton.setVisibility(View.GONE);
+            });
+            return;
+        }
+        scrim.animate().alpha(0f).setDuration(SCRIM_MS).start();
+        playCircleAnimation(sheet, sheet.getBackground(), null, false, false, () -> {
+            frame.setVisibility(View.GONE);
+            closeButton.setVisibility(View.GONE);
+            // ready for the next opening
+            sheet.setVisibility(View.VISIBLE);
+            scrim.setAlpha(1f);
+        });
+    }
+
+    /** How long the dimmed screen takes to come or go. */
+    private static final long SCRIM_MS = 300;
+    /** Logcat tag of the gallery. */
+    private static final String GALLERY_TAG = "T8Gallery";
 
     /**
      * Play circle animation animator.

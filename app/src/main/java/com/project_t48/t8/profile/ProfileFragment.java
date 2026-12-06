@@ -144,7 +144,7 @@ public class ProfileFragment extends Fragment {
         if (account.hasBirthDate()) {
             views.dateNaissance.setVisibility(View.VISIBLE);
             views.dateNaissanceLabel.setVisibility(View.VISIBLE);
-            dates.DateDynamiqueForTexView(account.birthDate(), views.dateNaissance, false);
+            dates.DateDynamiqueForTexView(account.birthDate(), views.dateNaissance, false, false);
         } else {
             views.dateNaissance.setVisibility(View.GONE);
             views.dateNaissanceLabel.setVisibility(View.GONE);

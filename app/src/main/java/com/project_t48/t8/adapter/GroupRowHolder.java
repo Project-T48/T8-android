@@ -168,7 +168,7 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
 
         views.getRoot().setVisibility(View.VISIBLE);
         views.Connected.setText(item.getName());
-        final String date = new fonctionDate(itemView.getContext()).convertMilisecond(item.getDate(), false);
+        final String date = new fonctionDate(itemView.getContext()).text(item.getDate(), false);
         // the instance it belongs to, by the name it gave itself (its host otherwise)
         views.Date.setText(instance ? date + " · " + com.project_t48.t8.instances.InstanceIdentityView.title(server) : date);
 

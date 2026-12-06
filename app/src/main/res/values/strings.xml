@@ -702,6 +702,13 @@
     <string name="time_about_minute">Il y a 1 minute environ</string>
     <string name="time_few_seconds">Il y a quelques secondes</string>
     <string name="time_unspecified">Temps non spécifié</string>
+    <!-- the dynamic time (owner, 2026-12-06): « Il y a 2 h 05 min », « Dans 3 jours 4 h » -->
+    <string name="time_ago">Il y a %1$s</string>
+    <string name="time_in">Dans %1$s</string>
+    <string name="time_now">Maintenant</string>
+    <string name="time_in_few_seconds">Dans quelques secondes</string>
+    <string name="time_minutes_padded">%1$02d min</string>
+    <string name="time_seconds_padded" tools:ignore="PluralsCandidate">%1$02d sec</string>
     <!-- motifs d'échec d'un appel au serveur (CallFailureText) -->
     <string name="call_failure_network">Serveur injoignable : vérifiez la connexion internet.</string>
     <string name="call_failure_session">Session expirée : reconnectez-vous.</string>

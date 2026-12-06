@@ -70,7 +70,7 @@ public class activityCreateConnectionCompte extends activityBase
         // v2 (HiF INTERFACE-V2-PARTIES.md, part 2): an entry screen over the page of the web, its bubbles drifting; the
         // tabs are pills, the form a glass card, the button a micro-card. No full screen any more: the window shrinks
         // with the keyboard, so the button stays above it and the form scrolls.
-        Backdrop.install(this, true);
+        Backdrop.install(this,this.getWindow().getDecorView(), true);
         final View root = findViewById(R.id.New_compte);
         SystemBars.padContent(root, root);
         vpPager = findViewById(R.id.view_pager_connection_create_compte);

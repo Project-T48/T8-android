@@ -61,7 +61,7 @@ public class activityMasterServer extends activityBase {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_master_server);
-        Backdrop.install(this, true);
+        Backdrop.install(this,this.getWindow().getDecorView(), true);
         final View root = findViewById(R.id.master_server_root);
         SystemBars.padContent(root, root);
         final Look look = Look.of(this);

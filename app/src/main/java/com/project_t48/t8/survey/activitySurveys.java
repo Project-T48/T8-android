@@ -48,9 +48,13 @@ public class activitySurveys extends activityBase {
     private static final String EXTRA_CREATOR = "idCreator";
     private static final String EXTRA_ALLOWED = "surveysAllowed";
 
-    /** A closed survey, as a past event (T9's faded steps, {@code opacity: .6}). */
+    /**
+     * A closed survey, as a past event (T9's faded steps, {@code opacity: .6}).
+     */
     static final float CLOSED_ALPHA = 0.6f;
-    /** The height of the bar of the places, in dp. */
+    /**
+     * The height of the bar of the places, in dp.
+     */
     private static final int BAR_DP = 8;
 
     private static final Gson GSON = new Gson();
@@ -60,7 +64,9 @@ public class activitySurveys extends activityBase {
     private ProgressBar progress;
     private StateBanner status;
 
-    /** The screen of this group's surveys. */
+    /**
+     * The screen of this group's surveys.
+     */
     @NonNull
     public static Intent intent(@NonNull Context context, @NonNull modelGroup group) {
         // the server of the screen that opens it (HiF DISCUSSION.md, one path for every server)
@@ -82,7 +88,7 @@ public class activitySurveys extends activityBase {
         final String name = getIntent().getStringExtra(EXTRA_NAME);
         final boolean allowed = getIntent().getBooleanExtra(EXTRA_ALLOWED, true);
 
-        Backdrop.install(this, false);
+        Backdrop.install(this, this.getWindow().getDecorView(), true);
         setContentView(R.layout.activity_surveys);
         final Look look = Look.of(this);
         final TextView title = findViewById(R.id.surveys_title);
@@ -108,7 +114,9 @@ public class activitySurveys extends activityBase {
         list = findViewById(R.id.surveys_list);
     }
 
-    /** Why no survey can be created here, in a micro-card where the action would be. */
+    /**
+     * Why no survey can be created here, in a micro-card where the action would be.
+     */
     private static void showReason(@NonNull TextView reason, @NonNull Look look, int text) {
         reason.setText(text);
         reason.setBackground(look.micro(false));
@@ -145,7 +153,8 @@ public class activitySurveys extends activityBase {
     private void show(@NonNull List<modelSurvey> surveys) {
         progress.setVisibility(View.GONE);
         list.removeAllViews();
-        if (surveys.isEmpty()) status.show(StateBanner.Kind.EMPTY, getString(R.string.survey_list_empty));
+        if (surveys.isEmpty())
+            status.show(StateBanner.Kind.EMPTY, getString(R.string.survey_list_empty));
         else status.hide();
         final long now = System.currentTimeMillis();
         for (modelSurvey survey : surveys) {
@@ -155,7 +164,9 @@ public class activitySurveys extends activityBase {
         }
     }
 
-    /** One survey: its title, its state, the bar of its places, « Répondue ». */
+    /**
+     * One survey: its title, its state, the bar of its places, « Répondue ».
+     */
     @NonNull
     private LinearLayout card(@NonNull modelSurvey survey, long now) {
         final Look look = Look.of(this);

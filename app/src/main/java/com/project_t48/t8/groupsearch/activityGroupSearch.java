@@ -91,7 +91,7 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
         actions = new GroupRowActions(this, this, T8Context.session());
 
         // v2 (HiF INTERFACE-V2-PARTIES.md, part 4): a layout of its own on the page of the web, its bubbles still
-        Backdrop.install(this, false);
+        Backdrop.install(this,this.getWindow().getDecorView(), true);
         setContentView(R.layout.activity_group_search);
         final Look look = Look.of(this);
         findViewById(R.id.group_search_title).setBackground(look.micro(true));

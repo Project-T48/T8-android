@@ -116,7 +116,7 @@ public class activitySurveyCreate extends activityBase {
         }
         maxDays = SurveyRules.maxDays(server().rights());
 
-        Backdrop.install(this, false);
+        Backdrop.install(this,this.getWindow().getDecorView(), true);
         setContentView(R.layout.activity_survey_create);
         final Look look = Look.of(this);
         findViewById(R.id.survey_create_title).setBackground(look.micro(true));

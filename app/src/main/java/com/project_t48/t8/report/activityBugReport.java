@@ -78,7 +78,7 @@ public class activityBugReport extends activityBase {
         // yesterday's reports go; today's screenshot is newer than that
         new Thread(() -> ReportFiles.purgeOld(getApplicationContext()), "t8-report-purge").start();
 
-        Backdrop.install(this, false);
+        Backdrop.install(this,this.getWindow().getDecorView(), true);
         setContentView(R.layout.activity_bug_report);
         final Look look = Look.of(this);
         findViewById(R.id.report_title).setBackground(look.micro(true));

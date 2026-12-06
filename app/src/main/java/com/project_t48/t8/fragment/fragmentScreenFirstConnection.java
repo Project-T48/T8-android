@@ -71,7 +71,7 @@ public class fragmentScreenFirstConnection extends activityBase {
         setContentView(R.layout.splash_screen_first_load);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
         // the page of the web, its bubbles drifting (an entry screen); the bar of the buttons on glass
-        Backdrop.install(this, true);
+        Backdrop.install(this,this.getWindow().getDecorView(), false);
         final View root = findViewById(R.id.relativeLayout2);
         SystemBars.padContent(root, root);
         look = Look.of(this);

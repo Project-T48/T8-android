@@ -110,7 +110,7 @@ public class activitySurvey extends activityBase {
             return;
         }
         idUser = server().idUser();
-        Backdrop.install(this, false);
+        Backdrop.install(this,this.getWindow().getDecorView(), true);
         setContentView(R.layout.activity_survey);
         final TextView title = findViewById(R.id.survey_title);
         title.setText(survey.getTitle());

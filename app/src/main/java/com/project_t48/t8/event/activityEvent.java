@@ -109,7 +109,7 @@ public class activityEvent extends activityBase {
             return;
         }
         idGroupCreator = getIntent().getStringExtra(EXTRA_GROUP_CREATOR);
-        Backdrop.install(this, false);
+        Backdrop.install(this,this.getWindow().getDecorView(), false);
         setContentView(R.layout.activity_event);
         title = findViewById(R.id.event_title);
         title.setBackground(Look.of(this).micro(true));

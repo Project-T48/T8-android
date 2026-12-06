@@ -1,6 +1,7 @@
 package com.project_t48.t8.adapter;
 
 import android.content.Context;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -251,7 +252,13 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
     @Override
     public void onBindViewHolder(@NonNull item holder, int position, @NonNull List<Object> payloads) {
         final modelGroup group = getItem(position);
+        Log.w("testingHeader", "test 0 " +payloads.isEmpty() );
+        Log.w("testingHeader", "test 1 " +group.getIdGroup() );
+
+        holder.badges(group);
         if (!payloads.isEmpty() && payloads.stream().allMatch(BADGES::equals) && group != null) {
+            Log.w("testingHeader", "test 2");
+
             holder.badges(group);
             return;
         }
@@ -464,6 +471,7 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
         }
 
         public void lancement(@NonNull modelGroup group) {
+
             modelUserWs userGroup = session.users().await(group.getIdUser());
             // UI v2 part 5: a pill, the group shown chosen; the name in the text of the mode
             final com.project_t48.t8.design.Look look = com.project_t48.t8.design.Look.of(context);
@@ -474,8 +482,6 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
             if (group.getName() != null && !group.getName().isEmpty())
                 title_service.setText(group.getName());
             else title_service.setText(group.getIdGroup());
-            // la ligne recyclée est vidée, puis montre l'avatar du créateur du groupe (en cache ou
-            // téléchargé) ; un créateur sans photo montre l'image par défaut, comme dans les autres listes
             UserAvatarLoader.load(session.avatars(), img_service, userGroup, AVATAR_DP);
 
             img_service.setOnClickListener(v -> {

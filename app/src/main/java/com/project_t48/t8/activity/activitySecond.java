@@ -220,7 +220,7 @@ public class activitySecond extends activityBase implements
         setContentView(R.layout.activity_second_panel);
         final View root = findViewById(R.id.layoutSecondPanel);
         // the page of the web, its bubbles still (they drift on the entry screens only: owner, 2026-11-30)
-        Backdrop.install(this, false);
+        Backdrop.install(this,this.getWindow().getDecorView(), false);
         // le contenu s'écarte des barres, de l'encoche et du clavier ; les onglets se cachent clavier ouvert
         SystemBars.padContent(root, root, findViewById(R.id.main_tabs));
 

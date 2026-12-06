@@ -172,7 +172,7 @@ public class V2ResourcesTest {
         for (String layout : layouts) assertNoV1(layout);
         for (Map.Entry<String, String> screen : ENTRY.entrySet()) {
             final String java = javaText(screen.getValue());
-            assertTrue(screen.getValue(), java.contains("Backdrop.install(this, true)"));
+            assertTrue(screen.getValue(), installsBackdrop(java));
             assertTrue(screen.getValue(), java.contains("protected boolean drawsBehindSystemBars()"));
             assertTrue(screen.getValue(), java.contains("SystemBars.padContent("));
         }
@@ -227,7 +227,7 @@ public class V2ResourcesTest {
         assertFalse(Files.exists(res().resolve("menu/drawer_menu.xml")));
         assertFalse(Files.exists(res().resolve("layout/header_menu.xml")));
         final String java = javaText("activity/activitySecond.java");
-        assertTrue("les bulles immobiles hors de l'entrée", java.contains("Backdrop.install(this, false)"));
+        assertTrue("la page du web derrière l'écran", installsBackdrop(java));
         assertTrue(java.contains("SystemBars.padContent(root, root, findViewById(R.id.main_tabs))"));
         assertFalse("les erreurs vont aux alertes", java.contains("InfoBannerController"));
     }
@@ -302,7 +302,7 @@ public class V2ResourcesTest {
                 countOf(java.substring(java.indexOf("new android.widget.CompoundButton[]{"),
                         java.indexOf("}) {", java.indexOf("new android.widget.CompoundButton[]{"))), "screen."));
         assertTrue(javaText("newgroup/GroupTypePills.java").contains("PillTabs.dress(tabs)"));
-        assertTrue(javaText("identity/activityServerAction.java").contains("Backdrop.install(this, false)"));
+        assertTrue(installsBackdrop(javaText("identity/activityServerAction.java")));
     }
 
     /**
@@ -321,7 +321,7 @@ public class V2ResourcesTest {
         for (Map.Entry<String, String> screen : screens.entrySet()) {
             final String java = javaText(screen.getKey());
             assertTrue(screen.getKey(), java.contains("setContentView(" + screen.getValue() + ")"));
-            assertTrue(screen.getKey(), java.contains("Backdrop.install(this, false)"));
+            assertTrue(screen.getKey(), installsBackdrop(java));
             assertFalse(screen.getKey() + " : plus de page v1", java.contains("SurveyViews.page(")
                     || java.contains("SurveyViews.button(") || java.contains("SurveyViews.quietButton(")
                     || java.contains("SurveyViews.heading(") || java.contains("SurveyViews.text("));
@@ -995,7 +995,7 @@ public class V2ResourcesTest {
         assertNoV1("layout/activity_events.xml");
         final String java = javaText("event/activityEvents.java");
         assertTrue(java.contains("setContentView(R.layout.activity_events)"));
-        assertTrue(java.contains("Backdrop.install(this, false)"));
+        assertTrue(installsBackdrop(java));
         assertFalse("plus de carte v1", java.contains("bg_survey_card"));
         assertFalse("plus de page v1", java.contains("SurveyViews.page") || java.contains("SurveyViews.button"));
         assertTrue("la date en colonne", java.contains("EventTexts.day(") && java.contains("EventTexts.month("));
@@ -1039,7 +1039,7 @@ public class V2ResourcesTest {
         assertTrue("l'interrupteur T9", layout.contains("SwitchCompat"));
         final String java = javaText("event/activityEventCreate.java");
         assertTrue(java.contains("setContentView(R.layout.activity_event_create)"));
-        assertTrue(java.contains("Backdrop.install(this, false)"));
+        assertTrue(installsBackdrop(java));
         assertFalse("plus de page v1", java.contains("SurveyViews.page") || java.contains("SurveyViews.button")
                 || java.contains("SurveyViews.quietButton") || java.contains("SurveyViews.heading"));
         assertFalse("plus de sélecteurs v1", java.contains("NumberPicker") || java.contains("RadioGroup")
@@ -1064,7 +1064,7 @@ public class V2ResourcesTest {
         assertNoV1("layout/activity_surveys.xml");
         final String java = javaText("survey/activitySurveys.java");
         assertTrue(java.contains("setContentView(R.layout.activity_surveys)"));
-        assertTrue(java.contains("Backdrop.install(this, false)"));
+        assertTrue(installsBackdrop(java));
         assertFalse("plus de carte v1", java.contains("bg_survey_card"));
         assertFalse("plus de page v1", java.contains("SurveyViews.page") || java.contains("SurveyViews.button")
                 || java.contains("SurveyViews.heading") || java.contains("SurveyViews.text("));
@@ -1093,7 +1093,7 @@ public class V2ResourcesTest {
         }
         final String java = javaText("survey/activitySurvey.java");
         assertTrue(java.contains("setContentView(R.layout.activity_survey)"));
-        assertTrue(java.contains("Backdrop.install(this, false)"));
+        assertTrue(installsBackdrop(java));
         assertFalse("plus de page v1", java.contains("SurveyViews.page") || java.contains("SurveyViews.button")
                 || java.contains("SurveyViews.quietButton") || java.contains("SurveyViews.heading")
                 || java.contains("SurveyViews.text(") || java.contains("SurveyViews.column("));
@@ -1125,7 +1125,7 @@ public class V2ResourcesTest {
         assertTrue(read("layout/item_survey_option_edit.xml").contains("@+id/survey_option_mark\""));
         final String java = javaText("survey/activitySurveyCreate.java");
         assertTrue(java.contains("setContentView(R.layout.activity_survey_create)"));
-        assertTrue(java.contains("Backdrop.install(this, false)"));
+        assertTrue(installsBackdrop(java));
         assertFalse("plus de page v1", java.contains("SurveyViews."));
         assertFalse("plus de sélecteurs v1", java.contains("NumberPicker") || java.contains("RadioGroup")
                 || java.contains("Spinner") || java.contains("bg_survey_card"));
@@ -1156,7 +1156,7 @@ public class V2ResourcesTest {
         assertEquals("deux parcours, chacun ses étapes", 2, countOf(layout, "<com.project_t48.t8.design.StepList"));
         final String java = javaText("identity/activityServers.java");
         assertTrue(java.contains("setContentView(R.layout.activity_servers)"));
-        assertTrue(java.contains("Backdrop.install(this, false)"));
+        assertTrue(installsBackdrop(java));
         assertFalse("plus de page v1", java.contains("SurveyViews.page") || java.contains("SurveyViews.button")
                 || java.contains("SurveyViews.quietButton") || java.contains("SurveyViews.text(")
                 || java.contains("SurveyViews.title(") || java.contains("selectableItemBackground"));
@@ -1184,7 +1184,7 @@ public class V2ResourcesTest {
         assertEquals("neuf champs", 9, countOf(layout, "<EditText"));
         final String java = javaText("identity/activityEmergency.java");
         assertTrue(java.contains("setContentView(R.layout.activity_emergency)"));
-        assertTrue(java.contains("Backdrop.install(this, false)"));
+        assertTrue(installsBackdrop(java));
         assertFalse("plus de page v1", java.contains("SurveyViews"));
         assertTrue("chaque champ est un champ T9",
                 java.contains("new EditText[]{address, email, name, password, confirmation}) EdgeField.dress(field)")
@@ -1211,7 +1211,7 @@ public class V2ResourcesTest {
         assertFalse("plus de cases à cocher", layout.contains("<CheckBox"));
         final String java = javaText("report/activityBugReport.java");
         assertTrue(java.contains("setContentView(R.layout.activity_bug_report)"));
-        assertTrue(java.contains("Backdrop.install(this, false)"));
+        assertTrue(installsBackdrop(java));
         assertFalse("plus de page v1", java.contains("SurveyViews") || java.contains("CheckBox"));
         assertTrue("la capture encadrée", java.contains("preview.setBackground(look.frame("));
         assertTrue("les interrupteurs de T9", java.contains("T9Switch.dress(joinScreenshot)")
@@ -1256,5 +1256,14 @@ public class V2ResourcesTest {
         assertTrue(name, start >= 0);
         final int end = strings.indexOf("</string-array>", start);
         return countOf(strings.substring(start, end), "<item>");
+    }
+
+    /**
+     * The screen lays the page of the web behind its window. Owner, 2026-12-06: {@code Backdrop.install(context, view,
+     * animated)} lays it on a view (the window's decor view for a screen, the panel for the bubble), and each screen
+     * chooses whether its bubbles drift: the animation is the screen's choice, not checked here.
+     */
+    private static boolean installsBackdrop(String java) {
+        return java.matches("(?s).*Backdrop\\.install\\(this,\\s*this\\.getWindow\\(\\)\\.getDecorView\\(\\),\\s*(true|false)\\).*");
     }
 }

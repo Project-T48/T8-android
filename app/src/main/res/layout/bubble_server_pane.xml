@@ -2,9 +2,12 @@
 <!-- The pane of a favourite instance in the opened bubble (HiF DISCUSSION.md phase 3): its groups and its chat, laid
      out as the main server's pane in custom_widget.xml. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/layoutBaseBubble"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    tools:visibility="visible">
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/paneTabs"

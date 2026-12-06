@@ -97,7 +97,8 @@ public class callDownloadImageUrl {
                         final Bitmap shown = resize.getResizedBitmap(bitmap, witch, height);
                         if (shown == null) {
                             Log.w(GroupBackground.TAG, "groupe " + idGroup + " : fond « " + urlRelative
-                                    + " » reçu mais pas redimensionné : pas d'image");
+                                    + " » reçu mais pas redimensionné : pas d'image, le fond de l'écran reste");
+                            keepEmpty();
                             return;
                         }
                         view.setBackground(new BitmapDrawable(context.getResources(), shown));
@@ -109,8 +110,19 @@ public class callDownloadImageUrl {
                     public void onFailed(@NonNull MediaFailure failure) {
                         Log.w(GroupBackground.TAG, "groupe " + idGroup + " (" + where + ") : fond « " + urlRelative
                                 + " » pas affiché : " + GroupBackground.failure(failure)
-                                + " ; l'ambiance de l'écran reste");
+                                + " ; le fond de l'écran (Backdrop de la bulle) reste");
+                        keepEmpty();
                     }
                 });
+    }
+
+    /**
+     * A picture that did not come (an answer other than 200, a file not there, a picture not decoded) leaves the view's
+     * own background — in the bubble, nothing, so that its Backdrop shows (owner, 2026-12-06: « laisser le fond
+     * lorsque [l'image] est != 200 ou non présente »). Put back explicitly, in case anything drew on the view while the
+     * picture was being asked again; only while this group is still shown.
+     */
+    private void keepEmpty() {
+        if (stillWanted.getAsBoolean() && view.getBackground() != empty) view.setBackground(empty);
     }
 }

@@ -45,6 +45,7 @@ import com.project_t48.t8.adapter.adapterViewPagerGroupMessage;
 import com.project_t48.t8.chat.ChatController;
 import com.project_t48.t8.chat.ServerContext;
 import com.project_t48.t8.client.MainOrigin;
+import com.project_t48.t8.design.Backdrop;
 import com.project_t48.t8.instances.AppInstances;
 import com.project_t48.t8.instances.FavouriteChat;
 import com.project_t48.t8.instances.InstanceIdentityView;
@@ -225,7 +226,7 @@ public class bubbleMainChat {
         head.showInstance(MainOrigin.address(), true);
         // the opened bubble: its panel of glass, « Fermer » (BULLE-V2 C10)
         final com.project_t48.t8.design.Look look = com.project_t48.t8.design.Look.of(context);
-        bubbleRoot.findViewById(R.id.LinearViewService).setBackground(look.window());
+        Backdrop.install(context,bubbleRoot.findViewById(R.id.LinearViewService), false);
         closeButton = bubbleRoot.findViewById(R.id.bubble_close);
         com.project_t48.t8.design.ActionButton.dress(closeButton, com.project_t48.t8.design.WaveWindow.Kind.NEUTRAL);
         closeButton.setOnClickListener(v -> {
@@ -235,7 +236,7 @@ public class bubbleMainChat {
 
         recyclerview = bubbleRoot.findViewById(R.id.tabService);
 
-        chat = ChatController.create(context, bubbleRoot.findViewById(R.id.include_activity_message), session);
+        chat = ChatController.create(context, bubbleRoot.findViewById(R.id.LinearViewService), session);
 
         recyclerview.setVisibility(View.GONE);
         adapterViewPagerGroupMessage = new adapterViewPagerGroupMessage(context, session,
@@ -243,6 +244,7 @@ public class bubbleMainChat {
                 minimalView);
 
         recyclerview.setAdapter(adapterViewPagerGroupMessage);
+        BandCheck.dress(recyclerview);
         chat.setOnGroupShown(group -> adapterViewPagerGroupMessage.showChosen(group.getIdGroup()));
         adapterViewPagerGroupMessage.setOnCountsChanged(this::showUnreadTotal);
         LinearLayoutManager linearLayoutManager = new LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false);
@@ -363,6 +365,7 @@ public class bubbleMainChat {
         return adapterViewPagerGroupMessage;
     }
 
+    @NonNull
     public ChatController getChat() {
         return chat;
     }
@@ -533,6 +536,7 @@ public class bubbleMainChat {
         final RecyclerView tabsView = view.findViewById(R.id.paneTabs);
         tabsView.setLayoutManager(new LinearLayoutManager(paneContext, LinearLayoutManager.HORIZONTAL, false));
         tabsView.setAdapter(paneTabs);
+        BandCheck.dress(tabsView);
         feed.attach(paneChat, paneTabs);
         paneChat.setOnGroupShown(group -> paneTabs.showChosen(group.getIdGroup()));
         paneTabs.setOnCountsChanged(this::showUnreadTotal);
@@ -615,6 +619,15 @@ public class bubbleMainChat {
                 minimalView.requestLayout();
                 if (added) mWindowManager.updateViewLayout(bubbleRoot, layoutParams);
                 ViewCompat.requestApplyInsets(bubbleRoot);
+                // the band shown is checked once the opened bubble is laid out (owner, 2026-12-06: no groups until
+                // the keyboard or a message changed the sizes)
+                final Pane front = panes.get(shownKey);
+                if (front != null) {
+                    final RecyclerView band = front.view.findViewById(
+                            MAIN_KEY.equals(front.key) ? R.id.tabService : R.id.paneTabs);
+                    if (band != null) BandCheck.afterOpening(bubbleRoot, band,
+                            MAIN_KEY.equals(front.key) ? "serveur principal" : front.key);
+                }
             }
         }
     }

@@ -81,7 +81,7 @@ public class activityEmergency extends activityBase {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        Backdrop.install(this, false);
+        Backdrop.install(this,this.getWindow().getDecorView(), true);
         setContentView(R.layout.activity_emergency);
         final Look look = Look.of(this);
         findViewById(R.id.emergency_title).setBackground(look.micro(true));

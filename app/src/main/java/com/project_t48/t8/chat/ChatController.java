@@ -175,18 +175,19 @@ public class ChatController {
         this.context = context;
         this.session = session;
         this.chatServer = chatServer;
+        this.parent = parent;
         this.expiry = MessageExpiry.create(idUser -> {
             // durée calculée par HiF ; tant qu'il ne l'a pas dite, rien n'est caché
             final long display = fonctionCompilCircleRule.timeDisplayOf(session, idUser);
             return display > 0 ? new MessageExpiry.Limit(display, true) : new MessageExpiry.Limit(Long.MAX_VALUE, false);
         }, ChatState.clock());
         this.messagesContainer = parent.findViewById(R.id.dynamic);
-        this.listBackground = messagesContainer.getBackground();
+        this.listBackground = parent.getBackground();
         this.typingBar = parent.findViewById(R.id.typing_bar);
         // the line "is typing" is a round micro-card under the messages (UI v2 part 5)
         typingBar.setBackground(com.project_t48.t8.design.Look.of(context).micro(true));
         this.typingLine = parent.findViewById(R.id.typing_line);
-        this.parent = parent;
+
         actions = new MessageActions(context, this::getCurrentGroup, this::server);
         attachments = new AttachmentComposer(context, session, parent, this::getCurrentGroup, this::server,
                 (idGroup, idUser, idMessage) -> actions.record(idGroup, idUser, idMessage, "", true, Snackbar.LENGTH_SHORT));
@@ -483,7 +484,7 @@ public class ChatController {
         final String wanted = GroupBackground.key(group.getIdGroup(), path);
         backgroundWanted = wanted;
         final int size = fonctionModificationInterface.convertDpToPx(ctx, 300);
-        new callDownloadImageUrl(ctx, group.getIdGroup(), path, size, size, messagesContainer, listBackground,
+        new callDownloadImageUrl(ctx, group.getIdGroup(), path, size, size, parent, listBackground,
                 () -> !released && wanted.equals(backgroundWanted),
                 chatServer.address().isEmpty() ? "serveur principal" : chatServer.address()).executeOrder();
     }

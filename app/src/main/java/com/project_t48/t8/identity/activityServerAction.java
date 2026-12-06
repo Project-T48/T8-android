@@ -46,7 +46,7 @@ public class activityServerAction extends activityBase {
         final boolean ephemeral = EPHEMERAL.equals(getIntent().getStringExtra(EXTRA_ACTION));
         // v2 (HiF INTERFACE-V2-PARTIES.md, part 4): on the page of the web, its bubbles still, the title in a pill as
         // the top bar of the main screen, then the screen
-        Backdrop.install(this, false);
+        Backdrop.install(this,this.getWindow().getDecorView(), true);
         final LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         final TextView title = new TextView(this);

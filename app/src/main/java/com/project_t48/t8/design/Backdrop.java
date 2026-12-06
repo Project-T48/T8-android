@@ -14,6 +14,7 @@ import android.graphics.Shader;
 import android.graphics.drawable.Animatable;
 import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
+import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -89,13 +90,13 @@ public final class Backdrop extends Drawable implements Animatable, Runnable {
     }
 
     /**
-     * Lays the page behind the whole screen of {@code activity} (its window's background: under the bars too, and in
+     * Lays the page behind the whole screen of {@code context} (its window's background: under the bars too, and in
      * the frozen copy a v2 window blurs). The screen's own views stay transparent over it.
      */
     @NonNull
-    public static Backdrop install(@NonNull Activity activity, boolean animated) {
-        final Backdrop backdrop = of(activity, animated);
-        activity.getWindow().setBackgroundDrawable(backdrop);
+    public static Backdrop install(@NonNull Context context, @NonNull View parent, boolean animated) {
+        final Backdrop backdrop = of(context, animated);
+        parent.setBackground(backdrop);
         if (backdrop.animated) backdrop.start();
         return backdrop;
     }

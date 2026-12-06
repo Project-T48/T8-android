@@ -88,7 +88,7 @@ public class activityFirst extends activityBase {
         if (lancemen()) return;
         // the page of the web behind the start, its bubbles drifting (owner, 2026-11-30: « des interfaces proches et
         // le plus possible unifiées »); the logo, the triangle and the loading line open over it in a circle
-        Backdrop.install(this, true);
+        Backdrop.install(this,this.getWindow().getDecorView(), true);
         SystemBars.padContent(layout, layout);
         final Look look = Look.of(this);
         info_chargement.setBackground(look.micro(false));

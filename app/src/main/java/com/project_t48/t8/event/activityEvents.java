@@ -93,7 +93,7 @@ public class activityEvents extends activityBase {
         final String name = getIntent().getStringExtra(EXTRA_NAME);
         final boolean allowed = getIntent().getBooleanExtra(EXTRA_ALLOWED, true);
 
-        Backdrop.install(this, false);
+        Backdrop.install(this,this.getWindow().getDecorView(), false);
         setContentView(R.layout.activity_events);
         final Look look = Look.of(this);
         final TextView title = findViewById(R.id.events_title);

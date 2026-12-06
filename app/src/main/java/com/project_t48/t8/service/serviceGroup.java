@@ -76,6 +76,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicReference;
+
 import com.projectt48.T7.chat.MurmurFrames;
 import com.project_t48.t8.chat.ChatState;
 
@@ -125,7 +126,9 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     private LayoutInflater inflater;
     @Nullable
     private bubbleRemoveChat bubbleRemoveChat;
-    /** True once this service holds the single permanent notification (part 10). */
+    /**
+     * True once this service holds the single permanent notification (part 10).
+     */
     private volatile boolean foreground;
 
     public serviceGroup() {
@@ -241,8 +244,9 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 Log.i(com.project_t48.t8.bubble.BubbleLaunch.TAG, "groupe touché " + touched
                         + " non connecté par HiF : la bulle ne s'ouvre pas sur lui");
             }
-            case KEEP -> Log.i(com.project_t48.t8.bubble.BubbleLaunch.TAG, "groupe touché " + touched
-                    + " toujours attendu : cette réponse est celle d'une autre inscription");
+            case KEEP ->
+                    Log.i(com.project_t48.t8.bubble.BubbleLaunch.TAG, "groupe touché " + touched
+                            + " toujours attendu : cette réponse est celle d'une autre inscription");
         }
         return null;
     }
@@ -325,7 +329,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             // on verifie que l'id n'est pas contenue dans finalList
             final Set<String> knownIds = new HashSet<>();
             for (modelMessageGroup known : finalList) {
-                if (known != null && known.getIdMessage() != null) knownIds.add(known.getIdMessage());
+                if (known != null && known.getIdMessage() != null)
+                    knownIds.add(known.getIdMessage());
             }
             modelMessageGroups.removeIf(received -> knownIds.contains(received.getIdMessage()));
             // seuls les messages nouveaux s'ajoutent : finalList est une copie de la liste déjà en
@@ -383,7 +388,9 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         }
     };
 
-    /** Restarts the foreground with the types of the bubble's camera, or without them; false when Android refused. */
+    /**
+     * Restarts the foreground with the types of the bubble's camera, or without them; false when Android refused.
+     */
     private boolean foregroundTypes(boolean camera, boolean microphone) {
         if (destroyed || !foreground) return false;
         final int types = CameraForeground.types(Build.VERSION.SDK_INT, camera, microphone);
@@ -441,10 +448,14 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
     }
 
-    /** What the bubble posed now was drawn with: its mode and its ambiance (bug of 2026-12-01). */
+    /**
+     * What the bubble posed now was drawn with: its mode and its ambiance (bug of 2026-12-01).
+     */
     @Nullable
     private BubbleTheme.Signature drawnTheme;
-    /** Why the bubble must be built again at its next folding (its look changed while it was open), or {@code null}. */
+    /**
+     * Why the bubble must be built again at its next folding (its look changed while it was open), or {@code null}.
+     */
     @Nullable
     private String themePending;
 
@@ -502,7 +513,9 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         rebuildBubble(systemUiMode, why);
     }
 
-    /** The bubble folded: a look changed while it was open is applied now. */
+    /**
+     * The bubble folded: a look changed while it was open is applied now.
+     */
     private void themeAfterFolding() {
         final String why = themePending;
         if (why == null) return;
@@ -540,7 +553,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             bubble.getMinimalView().setVisibility(View.VISIBLE);
             bubble.getWidget().setVisibility(View.VISIBLE);
         }
-        if (shown != null && session.groups().get(shown.getIdGroup()) != null) bubble.getChat().displayGroup(shown);
+        if (shown != null && session.groups().get(shown.getIdGroup()) != null)
+            bubble.getChat().displayGroup(shown);
         Log.i(BubbleTheme.TAG, "bulle redessinée : " + (blocked ? "bloquée" : "débloquée") + ", tête "
                 + (headShown ? "visible" : "cachée") + ", groupe " + (shown == null ? "aucun" : shown.getIdGroup()));
     }
@@ -646,7 +660,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         final java.util.Set<String> kept = new java.util.HashSet<>(idsOf(groupSuivis));
         final ArrayList<String> unkept = new ArrayList<>();
         for (com.projectt48.T6.model.modelRequestGroup row : fonctionUserPreferences.getRequestGroup(suivi)) {
-            if (row != null && row.getIdGroup() != null && !kept.contains(row.getIdGroup())) unkept.add(row.getIdGroup());
+            if (row != null && row.getIdGroup() != null && !kept.contains(row.getIdGroup()))
+                unkept.add(row.getIdGroup());
         }
         if (!unkept.isEmpty()) {
             Log.w(GroupRefusals.TAG, "inscription : " + unkept.size() + " groupe(s) suivi(s) sans fiche sur l'appareil, "
@@ -664,7 +679,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     private void showHeldGroups(int held) {
         final bubbleMainChat bubble = bubbleMainChat;
         final String current = fonctionUserPreferences.getIdUserCurrent();
-        if (destroyed || bubble == null || current == null || current.isEmpty()) return;
+        if (destroyed || bubble == null || current.isEmpty()) return;
         if (!session.isStreamOpen()) {
             Log.i(GroupRefusals.TAG, "rien à demander à HiF, mais le flux n'est pas ouvert : la bulle attend sa reprise");
             return;
@@ -675,7 +690,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             wsEvents.execute(() -> {
                 try {
                     final bubbleMainChat shown = bubbleMainChat;
-                    if (!destroyed && shown != null) onGroupsRegistered(shown, current, current, new ArrayList<>());
+                    if (!destroyed && shown != null)
+                        onGroupsRegistered(shown, current, current, new ArrayList<>());
                 } catch (Exception e) {
                     Log.e(TAG, "groupes déjà inscrits : " + e, e);
                 }
@@ -688,7 +704,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     @NonNull
     private static List<String> idsOf(@Nullable List<modelGroup> groups) {
         final List<String> ids = new ArrayList<>();
-        if (groups != null) for (modelGroup group : groups) if (group != null) ids.add(group.getIdGroup());
+        if (groups != null)
+            for (modelGroup group : groups) if (group != null) ids.add(group.getIdGroup());
         return ids;
     }
 
@@ -769,16 +786,19 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         if (current == null || current.isEmpty()) return;
 
         if (wsEnum == enumWs.notificationUpdateUser) {
-            if (userUpdate != null && userUpdate.getRefUpdate() != null) onUserUpdated(bubble, current, userUpdate);
+            if (userUpdate != null && userUpdate.getRefUpdate() != null)
+                onUserUpdated(bubble, current, userUpdate);
 
         } else if (wsEnum == enumWs.registeredGroupsAndKeysWs) {
             if (idUser != null) onGroupsRegistered(bubble, current, idUser, registeredGroups);
 
         } else if (wsEnum == enumWs.notificationPointMessageAddWs || wsEnum == enumWs.notificationUpdateMessageWs) {
-            if (message != null && message.getIdUser() != null) onMessageChanged(bubble, current, wsEnum, idGroup, message);
+            if (message != null && message.getIdUser() != null)
+                onMessageChanged(bubble, current, wsEnum, idGroup, message);
 
         } else if (wsEnum == enumWs.presCallMessageWs || wsEnum == enumWs.removePresCallMessageWs) {
-            if (message != null && message.getIdUser() != null) onPresCall(bubble, current, wsEnum, message);
+            if (message != null && message.getIdUser() != null)
+                onPresCall(bubble, current, wsEnum, message);
 
         } else if (wsEnum == enumWs.notificationMessageWs) {
             onNewMessage(bubble, current, idGroup, message);
@@ -788,7 +808,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
         } else if (wsEnum == enumWs.notificationDisconnectToGroups) {
             // a member who leaves the group types there no more (D15)
-            if (idUser != null && idGroup != null) ChatState.murmurs().ended(ChatServers.main().address(), idGroup, idUser);
+            if (idUser != null && idGroup != null)
+                ChatState.murmurs().ended(ChatServers.main().address(), idGroup, idUser);
             if (idUser != null && idGroup != null && extraGroupUser != null && !idUser.equals(current)) {
                 final modelGroup connected = session.groups().get(idGroup);
                 // the list of notifications of the bubble is gone (BULLE-V2 C7): a departure becomes a line of the
@@ -851,7 +872,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         final String who = update.getIdUser();
         switch (update.getRefUpdate()) {
             // a name or a signature changes in place, without a notice (BULLE-V2 C7)
-            case name, signature -> Log.i(TAG, "profil de " + who + " changé : " + update.getRefUpdate());
+            case name, signature ->
+                    Log.i(TAG, "profil de " + who + " changé : " + update.getRefUpdate());
             case read13Circle -> {
                 // a short message of the bubble (BULLE-V2 C7)
                 if (current.equals(who)) {
@@ -896,7 +918,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 }
                 final modelGroup first = bubble.getAdapterViewPagerGroupMessage().getItemFirst();
                 // a bubble that showed no group yet shows the first one
-                if (view != null && view.getCurrentGroup() == null && first != null) view.displayGroup(first);
+                if (view != null && view.getCurrentGroup() == null && first != null)
+                    view.displayGroup(first);
             });
             return;
         }
@@ -936,7 +959,9 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         }
     }
 
-    /** The refusals of HiF already told by a short message, so that each is told once (bug of 2026-12-01). */
+    /**
+     * The refusals of HiF already told by a short message, so that each is told once (bug of 2026-12-01).
+     */
     private final GroupRefusals refusals = new GroupRefusals();
 
     /**
@@ -1078,7 +1103,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         if (ChatState.frames().received(ChatServers.main().address(), current, wsEnum, message)) {
             session.users().await(message.getIdUser());
             final Bitmap image = session.avatars().get(message.getIdUser());
-            if (image != null) fonctionCallHandlerSecure.runOnUiThread(() -> bubble.flashAuthor(image));
+            if (image != null)
+                fonctionCallHandlerSecure.runOnUiThread(() -> bubble.flashAuthor(image));
         }
         final ChatController view = bubble.getChat();
         if (view != null) view.includeMessageGroup(message);

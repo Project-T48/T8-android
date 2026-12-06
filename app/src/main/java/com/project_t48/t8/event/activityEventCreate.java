@@ -131,7 +131,7 @@ public class activityEventCreate extends activityBase {
             finish();
             return;
         }
-        Backdrop.install(this, false);
+        Backdrop.install(this,this.getWindow().getDecorView(), false);
         setContentView(R.layout.activity_event_create);
         final Look look = Look.of(this);
         findViewById(R.id.event_create_title).setBackground(look.micro(true));

@@ -145,8 +145,7 @@ public class activityInstanceContent extends activityBase implements InstanceStr
                 this::upload);
         // v2 (HiF INTERFACE-V2-PARTIES.md, part 4): a layout of its own on the page of the web, its bubbles still; the
         // instance chosen in a round micro-card, its list on the strong glass; what the view says in a micro-card
-        Backdrop.install(this, false);
-        setContentView(R.layout.activity_instance_content);
+        Backdrop.install(this,this.getWindow().getDecorView(), true);        setContentView(R.layout.activity_instance_content);
         final Look look = Look.of(this);
         findViewById(R.id.instance_title).setBackground(look.micro(true));
         select = findViewById(R.id.instance_select);

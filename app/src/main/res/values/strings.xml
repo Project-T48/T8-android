@@ -511,7 +511,6 @@
 
     <!-- Le transfert de fichiers (serviceUploadFile) : le canal de notification, puis la notification ;
          %1$s est le nom du fichier -->
-    <string name="upload_channel_name">Service de transfert de fichier</string>
     <string name="upload_notification_title">Service</string>
     <string name="upload_notification_text">transfert en cours de\n%1$s</string>
     <!-- Le transfert a échoué : %1$s est le fichier, %2$s la raison -->
@@ -525,7 +524,6 @@
 
     <!-- Les services de T8 : le titre et le canal de leur notification permanente, puis son texte et ses actions -->
     <string name="notification_title_websocket">T8 Service WebSocket</string>
-    <string name="notification_channel_websocket">WebSocket Service</string>
     <string name="notification_title_group">T8 Service group</string>
     <string name="notification_global_searching">recherche de connectivité au service global</string>
     <string name="notification_global_connected">reussite de connection au service global</string>
@@ -925,8 +923,6 @@
     <string name="server_maintenance_over">Le serveur est de nouveau disponible.</string>
     <string name="server_maintenance_until">Serveur en maintenance jusqu\'à %1$s : T8 réessaie seul.</string>
     <string name="server_maintenance_longer">La maintenance du serveur se prolonge : T8 réessaie seul.</string>
-    <string name="notification_channel_maintenance">Maintenance du serveur</string>
-    <string name="notification_channel_instances">Autres instances</string>
     <string name="server_maintenance_notice_title">Maintenance du serveur</string>
     <string name="server_maintenance_notice_at">Le serveur sera en maintenance à partir de %1$s.</string>
     <string name="server_maintenance_notice_at_until">Le serveur sera en maintenance de %1$s à %2$s.</string>
@@ -1130,9 +1126,7 @@
         <item quantity="one">%1$d demande d\'inscription attend votre réponse.</item>
         <item quantity="other">%1$d demandes d\'inscription attendent votre réponse.</item>
     </plurals>
-    <string name="notification_channel_events">Événements</string>
     <!-- Les annonces en direct sur les groupes privés (défaut D3 des tests du 2026-11-23) -->
-    <string name="notification_channel_groups">Groupes privés</string>
     <string name="group_request_notification_title">Demande d\'entrée : %1$s</string>
     <string name="group_request_notification_text">%1$s demande à entrer dans le groupe.</string>
     <string name="group_request_notification_someone">Un compte demande à entrer dans le groupe.</string>
@@ -1597,6 +1591,19 @@
         <item quantity="other">Le serveur garde les alertes %d jours.</item>
     </plurals>
     <!-- the main screen, part 3 of the v2 interface (HiF INTERFACE-V2-PARTIES.md): four tabs, the top bar -->
+    <!-- the channels of the notification bar (part 10, owner 2026-12-06) -->
+    <string name="channel_presence">Présence de T8</string>
+    <string name="channel_presence_about">La notification permanente : l’état de la connexion, la bulle et leurs boutons.</string>
+    <string name="channel_messages">Messages</string>
+    <string name="channel_messages_about">Les messages des instances favorites et du groupe éphémère.</string>
+    <string name="channel_requests">Demandes et groupes</string>
+    <string name="channel_requests_about">Les demandes pour vos groupes privés et leurs réponses.</string>
+    <string name="channel_events">Événements</string>
+    <string name="channel_events_about">Les rappels des événements, les inscriptions demandées et décidées.</string>
+    <string name="channel_server">Serveur</string>
+    <string name="channel_server_about">La maintenance et la capacité du serveur.</string>
+    <string name="channel_uploads">Envois</string>
+    <string name="channel_uploads_about">Les fichiers en cours d’envoi et les envois qui ont échoué.</string>
     <string name="tab_groups">Groupes</string>
     <string name="tab_ephemeral">Éphémère</string>
     <string name="tab_news">Fil</string>

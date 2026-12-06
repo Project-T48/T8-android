@@ -32,11 +32,6 @@ public class NotificationRecever extends BroadcastReceiver {
      */
     public static final String ACTION_Restart_serviceStartWebSocket = "ACTION_Restart_serviceStartWebSocket";
     /**
-     * The constant Service_Running_Notification_ID.
-     */
-    private static final String Service_Running_Notification_ID = "t8_936";
-
-    /**
      * On receive.
      *
      * @param context the context

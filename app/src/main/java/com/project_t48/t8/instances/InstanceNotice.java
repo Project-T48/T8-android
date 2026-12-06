@@ -1,8 +1,6 @@
 package com.project_t48.t8.instances;
 
 import android.annotation.SuppressLint;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -26,7 +24,9 @@ import com.projectt48.T7.chat.TempleKey;
  */
 public final class InstanceNotice {
 
-    static final String CHANNEL = "instances";
+    // the channel of its sort (HiF INTERFACE-V2-PARTIES.md §16, part 10)
+    static final String CHANNEL = com.project_t48.t8.notify.T8Channel.of(
+            com.project_t48.t8.notify.T8Channel.Kind.INSTANCE_MESSAGE).id();
 
     private InstanceNotice() {
     }
@@ -69,11 +69,7 @@ public final class InstanceNotice {
                                @NonNull String title, @NonNull String text, @Nullable String more) {
         final NotificationManagerCompat manager = NotificationManagerCompat.from(app);
         if (!manager.areNotificationsEnabled()) return;
-        final NotificationManager system = app.getSystemService(NotificationManager.class);
-        if (system != null && system.getNotificationChannel(CHANNEL) == null) {
-            system.createNotificationChannel(new NotificationChannel(CHANNEL,
-                    app.getString(R.string.notification_channel_instances), NotificationManager.IMPORTANCE_DEFAULT));
-        }
+        com.project_t48.t8.notify.Channels.id(app, com.project_t48.t8.notify.T8Channel.Kind.INSTANCE_MESSAGE);
         final Intent open = activityInstanceContent.intent(app, server, idGroup).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         final NotificationCompat.Builder builder = new NotificationCompat.Builder(app, CHANNEL)
                 .setSmallIcon(R.drawable.message_friend)

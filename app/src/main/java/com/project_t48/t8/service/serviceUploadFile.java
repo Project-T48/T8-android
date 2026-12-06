@@ -1,6 +1,5 @@
 package com.project_t48.t8.service;
 
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.util.Log;
@@ -96,7 +95,9 @@ public class serviceUploadFile extends Worker {
      */
     public static final String OUTPUT_PATH = "path";
 
-    private static final String NOTIFICATION_CHANNEL_ID = "t8_upload";
+    // the channel « Envois » (HiF INTERFACE-V2-PARTIES.md §16, part 10)
+    private static final String NOTIFICATION_CHANNEL_ID = com.project_t48.t8.notify.T8Channel.of(
+            com.project_t48.t8.notify.T8Channel.Kind.UPLOAD).id();
     private static final AtomicInteger NOTIFICATION_IDS = new AtomicInteger(2000);
 
     /**
@@ -618,13 +619,7 @@ public class serviceUploadFile extends Worker {
     }
 
     private void ensureChannel(@NonNull NotificationManager notifications) {
-        if (notifications.getNotificationChannel(NOTIFICATION_CHANNEL_ID) != null) return;
-
-        final NotificationChannel channel = new NotificationChannel(NOTIFICATION_CHANNEL_ID,
-                getApplicationContext().getString(R.string.upload_channel_name),
-                NotificationManager.IMPORTANCE_LOW);
-        channel.enableVibration(false);
-        notifications.createNotificationChannel(channel);
+        com.project_t48.t8.notify.Channels.id(getApplicationContext(), com.project_t48.t8.notify.T8Channel.Kind.UPLOAD);
     }
 
     /**

@@ -3,8 +3,6 @@ package com.project_t48.t8.service;
 import static android.app.PendingIntent.FLAG_IMMUTABLE;
 
 import android.annotation.SuppressLint;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
@@ -76,7 +74,9 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
      * La session de chat du processus : les signalements reçus du flux y sont rangés, les profils lus.
      */
     private final ChatSession session = T8Context.session();
-    private final String Service_Running_Notification_ID = "t8_937";
+    // the permanent channel « Présence de T8 » (HiF INTERFACE-V2-PARTIES.md §16, part 10)
+    private final String Service_Running_Notification_ID = com.project_t48.t8.notify.T8Channel.of(
+            com.project_t48.t8.notify.T8Channel.Kind.STREAM).id();
     /**
      * The Final id service.
      */
@@ -207,10 +207,7 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
      */
     private void createNotificationChannel() {
         manager = NotificationManagerCompat.from(T8Context.getAppContext());
-        if (manager.getNotificationChannel(Service_Running_Notification_ID) == null) {
-            NotificationChannel serviceChannel = new NotificationChannel(Service_Running_Notification_ID, getString(R.string.notification_channel_websocket), NotificationManager.IMPORTANCE_LOW);
-            manager.createNotificationChannel(serviceChannel);
-        }
+        com.project_t48.t8.notify.Channels.id(this, com.project_t48.t8.notify.T8Channel.Kind.STREAM);
     }
 
     /**

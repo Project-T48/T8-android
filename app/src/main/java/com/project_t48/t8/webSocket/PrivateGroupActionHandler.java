@@ -2,8 +2,6 @@ package com.project_t48.t8.webSocket;
 
 import com.projectt48.T7.temple.GroupActions;
 import android.annotation.SuppressLint;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -39,7 +37,9 @@ import java.util.List;
 final class PrivateGroupActionHandler {
 
     private static final String TAG = "PrivateGroupAction";
-    private static final String CHANNEL = "t8.groups";
+    // the channel of its sort (HiF INTERFACE-V2-PARTIES.md §16, part 10)
+    private static final String CHANNEL = com.project_t48.t8.notify.T8Channel.of(
+            com.project_t48.t8.notify.T8Channel.Kind.GROUP_REQUEST).id();
 
     private PrivateGroupActionHandler() {
     }
@@ -217,11 +217,7 @@ final class PrivateGroupActionHandler {
     private static void notify(@NonNull Context app, @NonNull String id, @NonNull String title, @NonNull String text) {
         final NotificationManagerCompat manager = NotificationManagerCompat.from(app);
         if (!manager.areNotificationsEnabled()) return;
-        final NotificationManager system = app.getSystemService(NotificationManager.class);
-        if (system != null && system.getNotificationChannel(CHANNEL) == null) {
-            system.createNotificationChannel(new NotificationChannel(CHANNEL,
-                    app.getString(R.string.notification_channel_groups), NotificationManager.IMPORTANCE_DEFAULT));
-        }
+        com.project_t48.t8.notify.Channels.id(app, com.project_t48.t8.notify.T8Channel.Kind.GROUP_REQUEST);
         final NotificationCompat.Builder builder = new NotificationCompat.Builder(app, CHANNEL)
                 .setSmallIcon(R.drawable.question_answer)
                 .setContentTitle(title)

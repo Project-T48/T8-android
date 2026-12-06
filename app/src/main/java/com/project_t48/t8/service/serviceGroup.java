@@ -5,8 +5,6 @@ import static com.projectt48.T6.enums.enumRefActionGroupSuivi.suivi;
 import static com.project_t48.t8.webSocket.webSocketHiF.interfaceMessageGroup;
 
 import android.annotation.SuppressLint;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
@@ -96,7 +94,9 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
      * {@link fragmentGroup#EXTRA_ID_GROUP} naming a group of that server.
      */
     public static final String EXTRA_SERVER = "EXTRA_SERVER";
-    private static final String Service_Running_Notification_ID = "t8_003";
+    // the permanent channel « Présence de T8 » (HiF INTERFACE-V2-PARTIES.md §16, part 10)
+    private static final String Service_Running_Notification_ID = com.project_t48.t8.notify.T8Channel.of(
+            com.project_t48.t8.notify.T8Channel.Kind.BUBBLE).id();
     private static final String TAG = "serviceGroup";
     private final int FINAL_ID_Service = 33;
 
@@ -409,10 +409,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
     private void createNotificationChannel() {
         manager = NotificationManagerCompat.from(T8Context.getAppContext());
-        if (manager.getNotificationChannel(Service_Running_Notification_ID) == null) {
-            NotificationChannel serviceChannel = new NotificationChannel(Service_Running_Notification_ID, getString(R.string.notification_title_group), NotificationManager.IMPORTANCE_DEFAULT);
-            manager.createNotificationChannel(serviceChannel);
-        }
+        com.project_t48.t8.notify.Channels.id(this, com.project_t48.t8.notify.T8Channel.Kind.BUBBLE);
     }
 
     @Override

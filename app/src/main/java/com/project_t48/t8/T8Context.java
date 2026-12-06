@@ -77,6 +77,8 @@ public class T8Context extends Application {
         // ce que l'application, ses services et la bulle gonflent suit le réglage, pas le thème du système
         appContext = NightMode.themed(appContext);
         handler = new Handler(getMainLooper());
+        // the six channels of part 10, before any service shows a notification; those of earlier versions go
+        com.project_t48.t8.notify.Channels.install(this);
         // « Secouer pour signaler un problème »: listens only while a screen of T8 is in front
         com.project_t48.t8.report.ShakeToReport.install(this);
         // a change of server stopped after the old server let the account go: its last step is carried again

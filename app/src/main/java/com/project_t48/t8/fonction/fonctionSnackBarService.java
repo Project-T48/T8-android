@@ -9,7 +9,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
-import android.widget.Toast;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -20,6 +20,10 @@ import androidx.core.view.ViewCompat;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.design.Notice;
+import com.project_t48.t8.notify.BriefRoute;
+import com.project_t48.t8.notify.Channels;
+import com.project_t48.t8.notify.FrontActivity;
+import com.project_t48.t8.notify.PresenceNotice;
 
 /**
  * The one short message of T8 (HiF INTERFACE-V2-PARTIES.md, part 1): every screen, the bubble and the services say a
@@ -100,22 +104,27 @@ public class fonctionSnackBarService {
     /**
      * Show.
      *
-     * <p>Trois voies, de la plus simple à la plus pauvre : le message se pose dans l'écran de l'activité
-     * quand le contexte en est une (aucune permission), sinon dans une fenêtre de superposition si
-     * l'utilisateur l'a autorisée, sinon c'est un {@code Toast}. Sans cela, {@code addView} lève une
-     * {@code BadTokenException} sans la permission de superposition, et l'application se ferme à la
-     * première erreur à signaler.
+     * <p>Where it shows ({@link BriefRoute}; owner, 2026-12-06, part 10: « Bulle seulement »): in the screen of T8 in
+     * front as a Material snackbar, whatever context asked (else in the screen that asked, while it lives); over the
+     * other applications only while the bubble runs, and only with the overlay permission (without it {@code addView}
+     * throws a {@code BadTokenException}); otherwise nowhere, written to Logcat ({@value Channels#TAG}). Never a
+     * {@code Toast}.
      */
     public void show() {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            if (appplicationContext instanceof Activity activity
-                    && !activity.isFinishing() && !activity.isDestroyed()
-                    && showInActivity(activity)) {
-                return;
+            Activity screen = FrontActivity.get();
+            if (screen == null && appplicationContext instanceof Activity asking
+                    && !asking.isFinishing() && !asking.isDestroyed()) {
+                screen = asking;
             }
-            if (!Settings.canDrawOverlays(appplicationContext) || !showOverlay()) {
-                showToast();
-            }
+            final BriefRoute route = BriefRoute.of(screen != null, PresenceNotice.bubbleRuns(),
+                    Settings.canDrawOverlays(appplicationContext));
+            final boolean shown = switch (route) {
+                case SCREEN -> showInActivity(screen);
+                case BUBBLE -> showOverlay();
+                case NONE -> false;
+            };
+            if (!shown) Log.i(Channels.TAG, "message court non montré (" + route + ") : " + text);
         });
     }
 
@@ -164,11 +173,6 @@ public class fonctionSnackBarService {
         }
     }
 
-    private void showToast() {
-        Toast.makeText(appplicationContext, text,
-                duration == Snackbar.LENGTH_SHORT ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
-    }
-
     /**
      * On root view available.
      *
@@ -188,13 +192,13 @@ public class fonctionSnackBarService {
         try {
             windowManager.addView(snackbarContainer, createDefaultLayoutParams(WindowManager.LayoutParams.TYPE_APPLICATION_PANEL, rootView.getWindowToken()));
         } catch (RuntimeException e) {
-            // la fenêtre racine est déjà posée : on la retire, et le message passe par un Toast
+            // the root window is already laid: it is removed, and the message is only written down (no Toast)
             try {
                 windowManager.removeView(rootView);
             } catch (RuntimeException ignored) {
                 // déjà retirée
             }
-            showToast();
+            Log.w(Channels.TAG, "message court par-dessus les autres applications impossible : " + e);
         }
     }
 

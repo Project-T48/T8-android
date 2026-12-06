@@ -57,6 +57,11 @@ public final class PresenceNotice {
     private PresenceNotice() {
     }
 
+    /** True while the bubble's service runs: a short message may then show over the other applications. */
+    public static synchronized boolean bubbleRuns() {
+        return bubble;
+    }
+
     /** The stream's service takes the foreground: the notification it starts it with. */
     @NonNull
     public static synchronized Notification streamUp(@NonNull Context context) {

@@ -783,6 +783,8 @@ public class V2ResourcesTest {
             }
         }
         assertTrue("messages courts hors de fonctionSnackBarService : " + found, found.isEmpty());
+        // part 10 (owner, 2026-12-06: « Bulle seulement »): no Toast any more, even as the last way out
+        assertFalse("plus de Toast", javaText("fonction/fonctionSnackBarService.java").contains("Toast.makeText("));
         assertTrue("le message court prend le verre v2 dans l'écran et par-dessus les autres applications",
                 countOf(javaText("fonction/fonctionSnackBarService.java"), "Notice.dress(") == 2);
     }

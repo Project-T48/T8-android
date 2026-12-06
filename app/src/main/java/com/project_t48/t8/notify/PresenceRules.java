@@ -21,6 +21,11 @@ public final class PresenceRules {
     public enum Action {
         /** The bubble runs: show it again. */
         SHOW_BUBBLE,
+        /**
+         * The stream runs, the bubble was closed: open it again (owner, 2026-12-06: « rien ne permet de réouvrir la
+         * popup une fois fermée hormis le fait de redémarrer une connexion »).
+         */
+        OPEN_BUBBLE,
         /** The connection is too slow: open it again. */
         RETRY,
         /** The stream is down (failed, keys refused, stopped): start it again. */
@@ -48,15 +53,25 @@ public final class PresenceRules {
                 ? bubbleLine : null, actions(state, bubble));
     }
 
-    /** At most three buttons, the bubble first: what is shown, what repairs, what stops. */
+    /**
+     * At most three buttons, the bubble first: what is shown, what repairs, what stops. Without the bubble, the
+     * notification only stands for the stream: it offers to open the bubble while the stream lives (connected, awaited,
+     * slow), not when it is down.
+     */
     @NonNull
     public static List<Action> actions(@NonNull ServiceUiState state, boolean bubble) {
         final List<Action> actions = new ArrayList<>(3);
         if (bubble) actions.add(Action.SHOW_BUBBLE);
+        else if (opensBubble(state)) actions.add(Action.OPEN_BUBBLE);
         if (state == ServiceUiState.STALLED) actions.add(Action.RETRY);
         else if (state.offersRestart()) actions.add(Action.RESTART);
         actions.add(Action.STOP);
         return actions;
+    }
+
+    /** The stream lives (connected, awaited or slow): a closed bubble can be opened again. */
+    public static boolean opensBubble(@NonNull ServiceUiState state) {
+        return state == ServiceUiState.STALLED || !state.offersRestart();
     }
 
     /**
@@ -71,6 +86,7 @@ public final class PresenceRules {
     public static int label(@NonNull Action action) {
         return switch (action) {
             case SHOW_BUBBLE -> R.string.notification_group_show_bubble;
+            case OPEN_BUBBLE -> R.string.notification_open_bubble;
             case RETRY -> R.string.state_action_retry;
             case RESTART -> R.string.state_action_restart;
             case STOP -> R.string.state_action_stop;

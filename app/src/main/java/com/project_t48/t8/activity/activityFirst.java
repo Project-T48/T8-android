@@ -3,6 +3,7 @@ package com.project_t48.t8.activity;
 import com.project_t48.t8.client.AppAccount;
 import android.app.ActivityOptions;
 import android.content.Intent;
+import android.util.Log;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
@@ -24,6 +25,7 @@ import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.design.Backdrop;
 import com.project_t48.t8.design.Look;
 import com.project_t48.t8.fonction.fonctionCallHandlerSecure;
+import com.project_t48.t8.fonction.StartupRelay;
 import com.project_t48.t8.fonction.fonctionFirstActivityCallNetwork;
 import com.project_t48.t8.fonction.fonctionModificationInterface;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
@@ -95,7 +97,48 @@ public class activityFirst extends activityBase implements fonctionFirstActivity
         // aucune permission n'est exigée ici : la caméra, la galerie et le micro se demandent à
         // l'ouverture de la fonction, la superposition à l'ouverture d'un groupe. Un chat texte démarre
         // sans rien accorder.
-        new fonctionFirstActivityCallNetwork(session, this, this, null).callNetwork();
+        // the sequence lives with the process (bug of 2026-12-06): a screen created again, or back from the background,
+        // watches the one that runs instead of starting a second one
+        new fonctionFirstActivityCallNetwork(session).callNetwork();
+        // Back leaves T8 from here, as before; every other way out of this screen opens the next one
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                Log.i(StartupRelay.TAG, "retour pendant le démarrage : T8 se ferme");
+                leftByBack = true;
+                finishAndRemoveTask();
+            }
+        });
+    }
+
+    /** True when the user left this screen with Back: only then does it close the task. */
+    private boolean leftByBack;
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        // shown: the last loading line now, and the end of the sequence when it waits for a screen
+        fonctionFirstActivityCallNetwork.RELAY.attach(this);
+    }
+
+    @Override
+    protected void onStop() {
+        // stopped (home, another application, the next screen): the sequence goes on and keeps its end for later
+        fonctionFirstActivityCallNetwork.RELAY.detach(this);
+        if (!isFinishing()) {
+            Log.i(StartupRelay.TAG, "écran de démarrage en arrière-plan"
+                    + (fonctionFirstActivityCallNetwork.RELAY.running() ? " : la séquence continue, sa fin attendra" : ""));
+        }
+        super.onStop();
+    }
+
+    @Override
+    public void openConnection(@Nullable String why) {
+        if (isFinishing() || isDestroyed()) return;
+        final Intent login = new Intent(this, activityCreateConnectionCompte.class);
+        if (why != null) login.putExtra(why, true);
+        startActivity(login);
+        finish();
     }
 
     /** The start lays its page under the bars and keeps its views clear of them. */
@@ -150,13 +193,12 @@ public class activityFirst extends activityBase implements fonctionFirstActivity
      */
     @Override
     public void onDestroy() {
+        // the task closed here at every destruction but a rotation: « Réessayer », « Changer de serveur maître », the
+        // reload of the circles open the next screen and finish this one, and that closed the task under them; a
+        // screen the system removed in the background closed T8 too. Only Back closes it now (bug of 2026-12-06).
+        fonctionFirstActivityCallNetwork.RELAY.detach(this);
         super.onDestroy();
-        // une rotation détruit l'écran pour le recréer aussitôt : fermer la tâche ici fermait l'application
-        // pendant le démarrage
-        if (isChangingConfigurations()) return;
-        this.finishAffinity();
-        this.finishAndRemoveTask();
-        this.finish();
+        if (leftByBack) Log.i(StartupRelay.TAG, "écran de démarrage fermé par le retour");
     }
 
     private void completeSplash() {

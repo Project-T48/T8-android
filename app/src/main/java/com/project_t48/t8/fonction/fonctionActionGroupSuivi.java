@@ -134,14 +134,20 @@ public final class fonctionActionGroupSuivi {
 
     /**
      * Enregistre le suivi et fait connaître le nouveau membre.
+     *
+     * <p>Bug of 2026-12-06 (« les groupes publics ne peuvent pas être suivis, uniquement invité »): the row was written
+     * over every other kept request, the group was not added to the groups kept on the device (the bubble registers
+     * only those: closed then opened again, it lost the group), and the message said « en tant qu'invité ».
      */
     private void announceJoin() {
-        final ArrayList<modelRequestGroup> suivis =
-                fonctionUserPreferences.getRequestGroup(enumRefActionGroupSuivi.suivi);
-        suivis.add(GroupActions.joinRow(group, date));
-        fonctionUserPreferences.setRequestGroup(suivis);
+        fonctionUserPreferences.setRequestGroup(RequestRows.withJoin(fonctionUserPreferences.getRequestGroup(null),
+                GroupActions.joinRow(group, date)));
+        fonctionUserPreferences.setGroupByType(new ArrayList<>(java.util.List.of(group)),
+                com.project_t48.t8.enumClass.enumRefKeyCommon.All);
+        android.util.Log.i(com.project_t48.t8.bubble.GroupRefusals.TAG, "groupe " + group.getIdGroup() + " ("
+                + group.getTypeGroup() + ") suivi : gardé sur l'appareil, la bulle l'inscrira à chaque ouverture");
 
-        fonctionSnackBarService.make(context, context.getString(R.string.group_connect_invit),
+        fonctionSnackBarService.make(context, context.getString(R.string.group_followed_now),
                 Snackbar.LENGTH_SHORT).show();
 
         webSocketHiF.sendMsgRegisteredGroup(new ArrayList<>(java.util.List.of(GroupActions.joinAnnouncement(group, date))));
@@ -151,14 +157,9 @@ public final class fonctionActionGroupSuivi {
      * Met à jour la demande conservée, puis prévient les deux seules sessions concernées.
      */
     private void announcePrivateAction() {
-        final ArrayList<modelRequestGroup> suivis =
-                fonctionUserPreferences.getRequestGroup(enumRefActionGroupSuivi.suivi);
-        for (modelRequestGroup suivi : suivis) {
-            if (group.getIdGroup() != null && group.getIdGroup().equals(suivi.getIdGroup())) {
-                suivi.setRefActionGroupSuivi(refActionGroupSuivi);
-            }
-        }
-        fonctionUserPreferences.setRequestGroup(suivis);
+        // every kept row stays: only the « suivi » rows of this group change (bug of 2026-12-06, the others were lost)
+        fonctionUserPreferences.setRequestGroup(RequestRows.withAction(fonctionUserPreferences.getRequestGroup(null),
+                group.getIdGroup(), refActionGroupSuivi));
 
         webSocketHiF.sendActionSpecialGroup(GroupActions.privateAction(group.getIdGroup(), idUserRequestOrder,
                 idUserInserted, refActionGroupSuivi,

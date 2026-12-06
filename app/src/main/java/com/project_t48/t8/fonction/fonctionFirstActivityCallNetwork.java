@@ -1,17 +1,14 @@
 package com.project_t48.t8.fonction;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
-import com.project_t48.t8.activity.activityCreateConnectionCompte;
 import com.project_t48.t8.client.AppAccount;
 import com.project_t48.t8.client.AppStoreFormat;
 import com.project_t48.t8.client.LogcatJournal;
@@ -55,31 +52,36 @@ public class fonctionFirstActivityCallNetwork {
 
     private static final String TAG = Startup.TAG;
 
-    private final Activity activity;
-    private final AlertDialog dialog;
+    /**
+     * Between the sequence and the screen shown (bug of 2026-12-06): the sequence lives with the process, the first
+     * screen watches it from {@code onStart} to {@code onStop}.
+     */
+    public static final StartupRelay<update> RELAY = new StartupRelay<>(fonctionCallHandlerSecure::runOnUiThread);
+
     /**
      * La session de chat : la séquence y range les signalements reçus et y déclare les utilisateurs suivis.
      */
     @NonNull
     private final ChatSession session;
 
-    @Nullable
-    private final update u;
-
-    public fonctionFirstActivityCallNetwork(@NonNull ChatSession session, update u, Activity activity, AlertDialog dialog) {
+    public fonctionFirstActivityCallNetwork(@NonNull ChatSession session) {
         this.session = session;
-        this.u = u;
-        this.activity = activity;
-        this.dialog = dialog;
     }
 
     /**
-     * Lance la séquence. Rend la main immédiatement ; l'écran est prévenu par {@link update}.
+     * Lance la séquence, sauf si une tourne déjà ou si sa fin attend un écran ({@link #RELAY}). Rend la main
+     * immédiatement ; l'écran montré est prévenu par {@link update}.
      */
     public void callNetwork() {
+        if (!RELAY.begin()) {
+            Log.i(StartupRelay.TAG, "démarrage déjà en cours" + (RELAY.waiting() ? ", sa fin attend l'écran" : "")
+                    + " : pas de seconde séquence");
+            return;
+        }
+        Log.i(StartupRelay.TAG, "séquence de démarrage lancée");
         t8Call.run(() -> {
             // the format of what T7 keeps (M4, phase 8), before anything reads it: a change logs the account out
-            if (AppStoreFormat.resetIfChanged(activity)) {
+            if (AppStoreFormat.resetIfChanged(T8Context.getAppContext())) {
                 connectionScreen(AppStoreFormat.EXTRA_FORMAT_CHANGED);
                 return;
             }
@@ -247,8 +249,15 @@ public class fonctionFirstActivityCallNetwork {
     }
 
     private void display(@Nullable String title, String message) {
-        if (u == null) return;
-        activity.runOnUiThread(() -> u.updateActivity(title, message));
+        // a loading line is a step; a window with a title (an obsolete T8) is where the sequence ends
+        if (title == null) RELAY.progress(screen -> screen.updateActivity(null, message));
+        else end("fenêtre « " + title + " »", screen -> screen.updateActivity(title, message));
+    }
+
+    /** The end of the sequence, told to the screen shown or kept for the next one (Logcat {@value StartupRelay#TAG}). */
+    private static void end(@NonNull String what, @NonNull java.util.function.Consumer<update> end) {
+        Log.i(StartupRelay.TAG, "fin du démarrage : " + what);
+        RELAY.end(end);
     }
 
     /**
@@ -256,7 +265,6 @@ public class fonctionFirstActivityCallNetwork {
      * l'erreur de déchiffrement, exception de la séquence…).
      */
     private void fail(@NonNull Map<StartupStep, StartupResult.Failure> failures) {
-        if (u == null) return;
         final ConcurrentHashMap<String, String> errorBlocks = new ConcurrentHashMap<>();
         for (Map.Entry<StartupStep, StartupResult.Failure> failure : failures.entrySet()) {
             final String reason = failure.getValue().reason();
@@ -265,12 +273,11 @@ public class fonctionFirstActivityCallNetwork {
             errorBlocks.put(failure.getKey().key(),
                     CallFailureText.of(T8Context.getAppContext().getResources(), reason, detail));
         }
-        activity.runOnUiThread(() -> u.displayMapError(errorBlocks));
+        end("échec " + errorBlocks.keySet(), screen -> screen.displayMapError(errorBlocks));
     }
 
     private void ending() {
-        if (u == null) return;
-        activity.runOnUiThread(u::ending);
+        end("prêt", update::ending);
     }
 
     /**
@@ -278,13 +285,7 @@ public class fonctionFirstActivityCallNetwork {
      *            {@code null} when there is nothing to say
      */
     private void connectionScreen(@Nullable String why) {
-        activity.runOnUiThread(() -> {
-            final Intent login = new Intent(T8Context.getAppContext(), activityCreateConnectionCompte.class)
-                    .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            if (why != null) login.putExtra(why, true);
-            T8Context.getAppContext().startActivity(login);
-            activity.finish();
-        });
+        end("connexion" + (why != null ? " (" + why + ")" : ""), screen -> screen.openConnection(why));
     }
 
     public interface update {
@@ -293,5 +294,12 @@ public class fonctionFirstActivityCallNetwork {
         void ending();
 
         void displayMapError(ConcurrentHashMap<String, String> map);
+
+        /**
+         * The sequence ends on the login screen.
+         *
+         * @param why the extra that makes it say why it opens, or {@code null}
+         */
+        void openConnection(@Nullable String why);
     }
 }

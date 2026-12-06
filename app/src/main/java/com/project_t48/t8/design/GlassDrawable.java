@@ -39,6 +39,12 @@ public final class GlassDrawable extends Drawable {
     private final boolean hasGrain;
     private final int fillAlpha, tintAlpha, strokeAlpha;
     private int alpha = 255;
+    /** What the glass was built from, for its copies ({@link #getConstantState}). */
+    private final int fillColor, tintColor, strokeColor;
+    private final float rawStrokeWidth;
+    @Nullable
+    private final Shader grainShader;
+    private int highlightColor;
 
     /**
      * @param fillColor   the glass
@@ -50,6 +56,11 @@ public final class GlassDrawable extends Drawable {
      */
     GlassDrawable(int fillColor, int tintColor, @Nullable Shader grainShader, int strokeColor, float strokeWidth,
                   float radius) {
+        this.fillColor = fillColor;
+        this.tintColor = tintColor;
+        this.strokeColor = strokeColor;
+        this.rawStrokeWidth = strokeWidth;
+        this.grainShader = grainShader;
         fill.setColor(fillColor);
         tint.setColor(tintColor);
         stroke.setColor(strokeColor);
@@ -71,6 +82,7 @@ public final class GlassDrawable extends Drawable {
      */
     @NonNull
     GlassDrawable highlight(int color, float width) {
+        highlightColor = color;
         highlight.setColor(color);
         highlightAlpha = highlight.getAlpha();
         highlightWidth = color != 0 ? width : 0f;
@@ -155,5 +167,33 @@ public final class GlassDrawable extends Drawable {
     @Override
     public int getOpacity() {
         return PixelFormat.TRANSLUCENT;
+    }
+
+    /**
+     * A copy of this glass: a ripple around it is copied when a view tints its background, and a glass without a copy
+     * made Android write « Invalid drawable added to LayerDrawable! » for each action of a window (bug of 2026-12-06).
+     */
+    @NonNull
+    @Override
+    public ConstantState getConstantState() {
+        return new Copy();
+    }
+
+    private final class Copy extends ConstantState {
+
+        @NonNull
+        @Override
+        public Drawable newDrawable() {
+            final GlassDrawable copy = new GlassDrawable(fillColor, tintColor, grainShader, strokeColor, rawStrokeWidth,
+                    radius);
+            if (highlightWidth > 0f) copy.highlight(highlightColor, highlightWidth);
+            copy.setAlpha(alpha);
+            return copy;
+        }
+
+        @Override
+        public int getChangingConfigurations() {
+            return 0;
+        }
     }
 }

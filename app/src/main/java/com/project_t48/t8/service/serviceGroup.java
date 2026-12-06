@@ -136,6 +136,9 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             T8Context.getAppContext().stopService(new Intent(T8Context.getAppContext(), serviceGroup.class));
             return START_NOT_STICKY;
         }
+        if (intent != null && intent.getBooleanExtra(com.project_t48.t8.notify.PresenceNotice.EXTRA_FROM_NOTICE, false)) {
+            android.util.Log.i(com.project_t48.t8.notify.Channels.TAG, "bulle rouverte par « Ouvrir la bulle »");
+        }
         // un clic dans la liste des groupes arrive ici avec l'identifiant à ouvrir dans la bulle
         final String idGroup = intent != null ? intent.getStringExtra(fragmentGroup.EXTRA_ID_GROUP) : null;
         if (idGroup != null) {
@@ -636,6 +639,17 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             }
         } else {
             Log.i(GroupRefusals.TAG, "inscription : aucun groupe suivi sur l'appareil");
+        }
+        // a followed row whose group is not kept on the device is not registered (bug of 2026-12-06: the tabs of the
+        // bubble stayed empty); said, so that the gap shows in Logcat
+        final java.util.Set<String> kept = new java.util.HashSet<>(idsOf(groupSuivis));
+        final ArrayList<String> unkept = new ArrayList<>();
+        for (com.projectt48.T6.model.modelRequestGroup row : fonctionUserPreferences.getRequestGroup(suivi)) {
+            if (row != null && row.getIdGroup() != null && !kept.contains(row.getIdGroup())) unkept.add(row.getIdGroup());
+        }
+        if (!unkept.isEmpty()) {
+            Log.w(GroupRefusals.TAG, "inscription : " + unkept.size() + " groupe(s) suivi(s) sans fiche sur l'appareil, "
+                    + "non inscrit(s) avant le prochain démarrage de T8 " + unkept);
         }
 
     }

@@ -139,8 +139,12 @@ public final class PresenceNotice {
         }
         shown = now;
         final String detail = context.getString(now.detail());
-        final String text = now.bubbleLine() != null ? now.bubbleLine() : detail;
-        final String big = now.bubbleLine() != null ? now.bubbleLine() + "\n" + detail : detail;
+        // the bubble closed while the stream lives: said under the state, with its button to open it again
+        final String line = now.bubbleLine() != null ? now.bubbleLine()
+                : now.actions().contains(PresenceRules.Action.OPEN_BUBBLE)
+                ? context.getString(R.string.notification_bubble_closed) : null;
+        final String text = line != null ? line : detail;
+        final String big = line != null ? line + "\n" + detail : detail;
         if (largeIcon == null) largeIcon = BitmapFactory.decodeResource(context.getResources(), R.drawable.t8);
         final NotificationCompat.Builder builder = new NotificationCompat.Builder(context,
                 Channels.id(context, T8Channel.Kind.STREAM))
@@ -167,7 +171,7 @@ public final class PresenceNotice {
 
     private static int icon(@NonNull PresenceRules.Action action) {
         return switch (action) {
-            case SHOW_BUBBLE -> R.drawable.send;
+            case SHOW_BUBBLE, OPEN_BUBBLE -> R.drawable.send;
             case RETRY, RESTART -> R.drawable.update;
             case STOP -> R.drawable.exit_app;
         };
@@ -176,12 +180,23 @@ public final class PresenceNotice {
     /** Each button its broadcast: they differ by their action, hence distinct intents with one request code. */
     @NonNull
     private static PendingIntent intent(@NonNull Context context, @NonNull PresenceRules.Action action) {
+        if (action == PresenceRules.Action.OPEN_BUBBLE) {
+            // the bubble's service itself, started in the foreground: a touch on a notification may start one even
+            // with T8 in the background; it stops at once if the stream no longer runs
+            return PendingIntent.getForegroundService(context, ID,
+                    new Intent(context, com.project_t48.t8.service.serviceGroup.class)
+                            .putExtra(EXTRA_FROM_NOTICE, true), FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        }
         final Intent intent = new Intent(context, NotificationRecever.class);
         intent.setAction(switch (action) {
             case SHOW_BUBBLE -> NotificationRecever.ACTION_Display;
             case RETRY, RESTART -> serviceStartWebSocket.ACTION_Restart;
             case STOP -> serviceStartWebSocket.ACTION_Stop;
+            case OPEN_BUBBLE -> throw new IllegalStateException("handled above");
         });
         return PendingIntent.getBroadcast(context, 0, intent, FLAG_IMMUTABLE);
     }
+
+    /** Set on the bubble's start that comes from « Ouvrir la bulle » (Logcat). */
+    public static final String EXTRA_FROM_NOTICE = "t8.presence.openBubble";
 }

@@ -22,7 +22,9 @@ public class PresenceRulesTest {
     public void laBulleAjouteSonBoutonEnPremier() {
         assertEquals(List.of(PresenceRules.Action.SHOW_BUBBLE, PresenceRules.Action.STOP),
                 PresenceRules.actions(ServiceUiState.CONNECTED, true));
-        assertEquals(List.of(PresenceRules.Action.STOP), PresenceRules.actions(ServiceUiState.CONNECTED, false));
+        assertEquals("bulle fermée, flux vivant : on peut la rouvrir",
+                List.of(PresenceRules.Action.OPEN_BUBBLE, PresenceRules.Action.STOP),
+                PresenceRules.actions(ServiceUiState.CONNECTED, false));
     }
 
     @Test
@@ -34,14 +36,18 @@ public class PresenceRulesTest {
             assertEquals(down.name(), List.of(PresenceRules.Action.RESTART, PresenceRules.Action.STOP),
                     PresenceRules.actions(down, false));
         }
-        assertEquals("on attend : rien à réparer", List.of(PresenceRules.Action.STOP),
+        assertEquals("on attend : rien à réparer, la bulle peut se rouvrir",
+                List.of(PresenceRules.Action.OPEN_BUBBLE, PresenceRules.Action.STOP),
                 PresenceRules.actions(ServiceUiState.CONNECTING, false));
+        assertEquals(List.of(PresenceRules.Action.OPEN_BUBBLE, PresenceRules.Action.RETRY, PresenceRules.Action.STOP),
+                PresenceRules.actions(ServiceUiState.STALLED, false));
     }
 
     @Test
     public void jamaisPlusDeTroisBoutons() {
         for (ServiceUiState state : ServiceUiState.values()) {
             assertTrue(state.name(), PresenceRules.actions(state, true).size() <= 3);
+            assertTrue(state.name(), PresenceRules.actions(state, false).size() <= 3);
         }
     }
 
@@ -67,6 +73,7 @@ public class PresenceRulesTest {
         assertEquals("Connecté", texts.string(PresenceRules.title(ServiceUiState.CONNECTED)));
         assertEquals("Connexion lente", texts.string(PresenceRules.title(ServiceUiState.STALLED)));
         assertEquals("Afficher la bulle", texts.string(PresenceRules.label(PresenceRules.Action.SHOW_BUBBLE)));
+        assertEquals("Ouvrir la bulle", texts.string(PresenceRules.label(PresenceRules.Action.OPEN_BUBBLE)));
         assertEquals("Réessayer", texts.string(PresenceRules.label(PresenceRules.Action.RETRY)));
         assertEquals("Relancer", texts.string(PresenceRules.label(PresenceRules.Action.RESTART)));
         assertEquals("Arrêter", texts.string(PresenceRules.label(PresenceRules.Action.STOP)));

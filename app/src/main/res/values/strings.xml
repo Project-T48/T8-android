@@ -526,6 +526,9 @@
     <string name="notification_group_waiting">Bulle : en attente des groupes</string>
     <string name="notification_group_connected">Bulle ouverte</string>
     <string name="notification_group_show_bubble">Afficher la bulle</string>
+    <!-- The permanent notification while the stream runs and the bubble is closed (owner, 2026-12-06) -->
+    <string name="notification_open_bubble">Ouvrir la bulle</string>
+    <string name="notification_bubble_closed">Service actif, bulle fermée</string>
 
 
     <!-- La boutique de cercles (voir PurchaseLabels) : ce que débloque un cercle, une ligne par droit -->
@@ -571,6 +574,8 @@
     <string name="purchase_circle_masters">Le cercle des Maîtres : ils sont désignés par l’administration, il ne s’atteint pas avec des points. Il ne vend aucun article.</string>
 
     <string name="group_connect_invit">connexion au groupe en tant qu\'invité</string>
+    <!-- Following an open group (bug of 2026-12-06: it said « en tant qu'invité ») -->
+    <string name="group_followed_now">Groupe suivi : il rejoint l’onglet « Suivi » et la bulle</string>
     <string name="banned_user">bannir ou rejeter la request cet utilisateur</string>
     <string name="accept_user">Accepter la request de cet utilisateur</string>
     <string name="user_status_suivi">membre du groupe</string>

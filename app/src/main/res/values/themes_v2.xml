@@ -17,6 +17,9 @@
         <item name="android:textColorPrimary">@color/v2_text</item>
         <item name="android:textColorSecondary">@color/v2_text_secondary</item>
         <item name="colorOnSurface">@color/v2_text</item>
+        <!-- read by the buttons of Material 1.14 (the dialog's own buttons, hidden behind the actions of the window);
+             missing, Android wrote « Failed to inflate ColorStateList » at each window (bug of 2026-12-06) -->
+        <item name="colorContainer">@android:color/transparent</item>
     </style>
 
     <!-- the window fades in and out as a whole (the frozen screen with it); its card zooms in by itself -->

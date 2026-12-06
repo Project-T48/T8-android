@@ -19,7 +19,6 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
 import android.graphics.drawable.Drawable;
-import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.CountDownTimer;
 import android.util.Log;
@@ -123,10 +122,6 @@ public class fonctionT8Dialog extends AppCompatActivity {
      * The Label external storage.
      */
     label_external_storage;
-    /**
-     * The Player.
-     */
-    private MediaPlayer player;
     /**
      * The Layout content popup.
      */
@@ -816,20 +811,6 @@ public class fonctionT8Dialog extends AppCompatActivity {
         alertDialog.show();
     }
 
-    /**
-     * Notification sonore media player.
-     *
-     * @param ressource the ressource
-     * @return the media player
-     */
-    public MediaPlayer NotificationSonore(int ressource) {
-        if (fonctionUserPreferences.getSon()) {
-            player = MediaPlayer.create(context, ressource);
-            player.start();
-        }
-
-        return player;
-    }
 
     /**
      * The interface Action camera.

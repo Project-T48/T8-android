@@ -1588,7 +1588,7 @@
     <string name="channel_presence">Présence de T8</string>
     <string name="channel_presence_about">La notification permanente : l’état de la connexion, la bulle et leurs boutons.</string>
     <string name="channel_messages">Messages</string>
-    <string name="channel_messages_about">Les messages des instances favorites et du groupe éphémère.</string>
+    <string name="channel_messages_about">Les messages des groupes, des instances favorites et du groupe éphémère.</string>
     <string name="channel_requests">Demandes et groupes</string>
     <string name="channel_requests_about">Les demandes pour vos groupes privés et leurs réponses.</string>
     <string name="channel_events">Événements</string>

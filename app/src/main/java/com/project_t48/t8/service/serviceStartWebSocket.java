@@ -4,7 +4,6 @@ package com.project_t48.t8.service;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
-import android.media.MediaPlayer;
 import android.os.IBinder;
 
 
@@ -20,7 +19,6 @@ import com.project_t48.t8.fonction.NightMode;
 import com.project_t48.t8.fonction.ReportedText;
 import com.projectt48.T6.model.modelReportedUser;
 import com.project_t48.t8.fonction.StringSource;
-import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.interfaces.interfaceNotificationWs;
 import com.project_t48.t8.session.ChatSession;
@@ -31,7 +29,6 @@ import com.project_t48.t8.webSocket.webSocketHiF;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Objects;
 
 /**
  * The type Service start web socket.
@@ -46,10 +43,6 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
      */
     public static final String ACTION_Restart = "ACTION_Restart_serviceStartWebSocket";
 
-    /**
-     * The constant idUserReported24h.
-     */
-    public static MediaPlayer player;
 
     /**
      * Le service lui-même, retenu par commodité.
@@ -150,18 +143,6 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
     }
 
     /**
-     * Joue un son de notification. Le lecteur précédent est libéré et le suivant créé sur le même fil, celui de
-     * l'affichage : libéré depuis le fil du flux pendant qu'un son se créait, un lecteur pouvait rester sans
-     * jamais être libéré.
-     */
-    public static void playSound(@NotNull Context context, int raw) {
-        fonctionCallHandlerSecure.runOnUiThread(() -> {
-            if (player != null) player.release();
-            player = new fonctionT8Dialog(context, null).NotificationSonore(raw);
-        });
-    }
-
-    /**
      * Display notification.
      *
      * @param message the message
@@ -188,11 +169,12 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
     public void notificationWs(@NotNull enumWs wsEnum, @Nullable modelReportedWsResponse report, @Nullable modelUserUpdate update) {
         if (wsEnum == enumWs.failureExitWs || wsEnum == enumWs.normalExitWs) {
             displayNotification();
-            playSound(Objects.requireNonNull(context), R.raw.echec_ws);
+            // the only place sounds play, muted with their channel (part 10)
+            com.project_t48.t8.notify.Sounds.play(this, com.project_t48.t8.notify.Sounds.Sound.LOST);
         } else if (wsEnum == enumWs.registeredPrivateKeyWs) {
             // the only « connecté » sound of a connection (C9 of HiF BULLE-V2.md): the bubble no longer plays its own
             android.util.Log.i("T8Sound", "son « connecté » : session du flux ouverte");
-            playSound(Objects.requireNonNull(context), R.raw.connexion_ws);
+            com.project_t48.t8.notify.Sounds.play(this, com.project_t48.t8.notify.Sounds.Sound.CONNECTED);
             displayNotification();
         } else if (wsEnum == enumWs.notificationReportWs) {
             // un signalement sans contenu, ou sans utilisateur signalé, n'a rien à afficher

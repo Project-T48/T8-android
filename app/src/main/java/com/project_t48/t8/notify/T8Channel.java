@@ -19,7 +19,7 @@ public enum T8Channel {
     /** The permanent notification: the state of the connection, the bubble, their buttons. Silent. */
     PRESENCE("t8_presence", R.string.channel_presence, R.string.channel_presence_about,
             NotificationManager.IMPORTANCE_LOW),
-    /** The messages of the favourite instances and of the ephemeral group. */
+    /** The messages of the groups, of the favourite instances and of the ephemeral group. */
     MESSAGES("t8_messages", R.string.channel_messages, R.string.channel_messages_about,
             NotificationManager.IMPORTANCE_DEFAULT),
     /** The requests for the private groups and their answers. */
@@ -40,6 +40,8 @@ public enum T8Channel {
         STREAM,
         /** The bubble running, its groups. */
         BUBBLE,
+        /** A message in a group of the bubble (only its sound: the bubble shows the message itself). */
+        GROUP_MESSAGE,
         /** A message of a favourite instance. */
         INSTANCE_MESSAGE,
         /** A message of the ephemeral group. */
@@ -83,7 +85,7 @@ public enum T8Channel {
     public static T8Channel of(@NonNull Kind kind) {
         return switch (kind) {
             case STREAM, BUBBLE -> PRESENCE;
-            case INSTANCE_MESSAGE, EPHEMERAL_MESSAGE -> MESSAGES;
+            case GROUP_MESSAGE, INSTANCE_MESSAGE, EPHEMERAL_MESSAGE -> MESSAGES;
             case GROUP_REQUEST -> REQUESTS;
             case EVENT -> EVENTS;
             case MAINTENANCE, CAPACITY -> SERVER;

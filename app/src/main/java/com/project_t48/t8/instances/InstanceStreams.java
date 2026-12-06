@@ -489,7 +489,7 @@ public final class InstanceStreams {
                 return result.success(true);
             });
             final android.content.Context app = T8Context.getAppContext();
-            com.project_t48.t8.service.serviceStartWebSocket.playSound(app, com.project_t48.t8.R.raw.reception_ws);
+            com.project_t48.t8.notify.Sounds.play(app, com.project_t48.t8.notify.Sounds.Sound.INSTANCE_RECEIVED);
             if (shown(server, message.getIdGroup())) return;
             InstanceNotice.message(app, server, message.getIdGroup(), TEMPLES.groupName(server, message.getIdGroup()),
                     AppInstances.name(server, author), message.getMessage());

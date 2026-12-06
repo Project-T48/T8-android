@@ -1079,7 +1079,9 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         if (idGroup != null && !idGroup.isEmpty()) {
             final boolean mine = current.equals(message.getIdUser());
 
-            serviceStartWebSocket.playSound(context, mine ? R.raw.sendmessage : R.raw.reception_ws);
+            // the only place sounds play, muted with the channel « Messages » (part 10)
+            com.project_t48.t8.notify.Sounds.play(context, mine ? com.project_t48.t8.notify.Sounds.Sound.SENT
+                    : com.project_t48.t8.notify.Sounds.Sound.RECEIVED);
 
             // someone else's message counts on the pill of its group, unless it is read right now (BULLE-V2 C7); the
             // account's own (written on another device) does not count: the congratulation for the number of messages

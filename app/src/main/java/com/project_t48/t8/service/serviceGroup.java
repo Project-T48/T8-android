@@ -38,6 +38,7 @@ import com.project_t48.t8.fonction.fonctionLoadUsers;
 import com.project_t48.t8.bubble.BubbleTheme;
 import com.project_t48.t8.bubble.GroupRefusals;
 import com.project_t48.t8.bubble.GroupTouch;
+import com.project_t48.t8.chat.DatedMerge;
 import com.project_t48.t8.bubble.bubbleMainChat;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
@@ -331,9 +332,22 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             modelMessageGroups.removeIf(received -> knownIds.contains(received.getIdMessage()));
             // seuls les messages nouveaux s'ajoutent : finalList est une copie de la liste déjà en
             // place, la lui rajouter dupliquait tous les messages à chaque rechargement
-            if (!modelMessageGroups.isEmpty() && session.groups().get(id_group) != null) {
-                session.groups().addMessages(id_group, false, modelMessageGroups);
+            if (modelMessageGroups.isEmpty() || session.groups().get(id_group) == null) return;
+            // bug of 2026-12-01 (the order of the messages): they were put at the end of the list, unsorted, and the
+            // list on screen was not told; each now goes at the place of its date, told when the group is shown
+            final bubbleMainChat bubble = bubbleMainChat;
+            final ChatController view = bubble != null ? bubble.getChat() : null;
+            final MessageListAdapter adapter = view != null && isDisplayedGroup(bubble, id_group)
+                    ? view.getAdapter(null) : null;
+            if (adapter != null) {
+                adapter.addAll(modelMessageGroups, false);
+                return;
             }
+            final ArrayList<modelMessageGroup> list = session.groups().messages(id_group);
+            if (list == null) return;
+            final DatedMerge.Result merged = DatedMerge.merge(list, modelMessageGroups);
+            Log.i(DatedMerge.TAG, "messages chargés du groupe " + id_group + " (pas à l'écran) : "
+                    + merged.placed().describe());
         }
     }
 
@@ -534,6 +548,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             bubbleRemoveChat.remove();
             bubbleRemoveChat = null;
         }
+        // bug of 2026-12-01: the groups left by the target are no longer joined, the session says so now
+        forgetLeftGroups();
         if (manager != null) manager.cancel(FINAL_ID_Service);
     }
 
@@ -1071,7 +1087,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     private void onExit(@NonNull bubbleMainChat bubble, @Nullable String idUser) {
         connectionShown = false;
         bubble.setBlocked(true);
-        disconnectFromAllGroup();
+        // the stream is gone: the groups are not left on purpose, the bubble keeps them for the stream's return
+        leaveAllGroups(false);
 
         // the stream is closed: whoever was typing is not known any more (D15)
         ChatState.murmurs().clearServer(ChatServers.main().address());
@@ -1096,8 +1113,30 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         return displayed != null && displayed.getIdGroup() != null && displayed.getIdGroup().equals(idGroup);
     }
 
+    /**
+     * The groups the bubble left on purpose (the remove target, or the stop of the stream), forgotten by the session
+     * when the service ends. Bug of 2026-12-01: HiF forgot them, the session kept them, with their lists as they were.
+     */
+    private final java.util.List<String> leftGroups = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /**
+     * Leaves every group of the bubble (the remove target, the stop of the stream): HiF is told, and the session forgets
+     * them when the service ends.
+     *
+     * <p>Bug of 2026-12-01 (« bulle fermée puis réouverture… seulement quand les deux conditions sont présentes : bulle
+     * fermée et enregistrement d'un nouveau groupe »): the session kept the groups left by the target. The next bubble
+     * did not register them again (they seemed joined): with nothing else to register it waited for nothing (the touch
+     * on a group, fixed with that bug); with a new group registered meanwhile, the answer of that one unblocked it and
+     * the old groups came back as they were left: their lists without the messages written since, nothing more coming
+     * live (HiF no longer counted this device in them), and the history then put those newer messages above the old
+     * ones.
+     */
     @Override
     public synchronized void disconnectFromAllGroup() {
+        leaveAllGroups(true);
+    }
+
+    private synchronized void leaveAllGroups(boolean forget) {
         // la bulle n'existe pas encore, ou n'existe plus : il n'y a aucun groupe à quitter
         final bubbleMainChat bubble = bubbleMainChat;
         if (bubble == null || bubble.getAdapterViewPagerGroupMessage() == null) return;
@@ -1111,7 +1150,23 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             }
             if (bubble.getChat() != null) bubble.getChat().refreshMessages();
             webSocketHiF.sendMsgDisconnectGroup(idList);
+            if (forget) {
+                leftGroups.addAll(idList);
+                Log.i(DatedMerge.TAG, "groupes quittés " + idList + " : la session les oubliera à la fin de la bulle");
+            }
         }
+    }
+
+    /**
+     * The service ends: the groups the bubble left on purpose go from the session (after the bubble, whose list read
+     * them), so that the next bubble registers them again and HiF gives them back with their messages of now.
+     */
+    private void forgetLeftGroups() {
+        if (leftGroups.isEmpty()) return;
+        final List<String> left = new ArrayList<>(leftGroups);
+        leftGroups.clear();
+        for (String idGroup : left) session.groups().remove(idGroup);
+        Log.i(DatedMerge.TAG, "groupes quittés oubliés par la session : " + left);
     }
 
     @Override

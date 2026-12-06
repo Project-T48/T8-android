@@ -683,6 +683,7 @@
     <!-- « sec » est une abréviation : elle ne s'accorde pas, pas de <plurals> -->
     <string name="time_seconds_short" tools:ignore="PluralsCandidate">%1$d sec</string>
     <string name="time_less_than_month">Il y a moins d\'un mois</string>
+    <string name="time_more_than_month">Il y a plus d\'un mois</string>
     <string name="time_less_than_day">Il y a moins d\'un jour</string>
     <string name="time_less_than_hour">Il y a moins d\'une heure</string>
     <string name="time_about_minute">Il y a 1 minute environ</string>

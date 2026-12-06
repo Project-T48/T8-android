@@ -527,7 +527,12 @@ public class ChatController {
         final modelGroup shown = getCurrentGroup();
         final MessageListAdapter messages = adapter;
         if (messages != null && shown != null && idGroup.equals(shown.getIdGroup())) messages.addAll(missing, false);
-        else session.groups().addMessages(idGroup, false, missing);
+        else {
+            // each at the place of its date, not at the end (bug of 2026-12-01: the order of the messages)
+            final DatedMerge.Result merged = DatedMerge.merge(current, missing);
+            android.util.Log.i(DatedMerge.TAG, "messages du groupe " + idGroup + " (pas à l'écran) : "
+                    + merged.placed().describe());
+        }
     }
 
     /**

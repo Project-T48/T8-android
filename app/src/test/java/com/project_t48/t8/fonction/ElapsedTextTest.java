@@ -107,6 +107,27 @@ public class ElapsedTextTest {
         assertEquals("Il y a moins d'un mois", bucket(3 * 86400));
     }
 
+    /** Bug of 2026-12-01 (« l'erreur temps inconnu »): the holes of the slices said « Temps non spécifié ». */
+    @Test
+    public void chaqueInstantTombeDansUneTranche() {
+        assertEquals("Il y a moins d'un mois", bucket(86400 + 3600));
+        assertEquals("Il y a moins d'un jour", bucket(3600 + 60));
+        assertEquals("Il y a moins d'une heure", bucket(90));
+        assertEquals("Il y a 1 minute environ", bucket(55));
+        assertEquals("Il y a plus d'un mois", bucket(40L * 86400));
+        for (long seconds = 0; seconds < 3L * 86400; seconds += 7) {
+            assertTrue(seconds + " s", !"Temps non spécifié".equals(bucket(seconds)));
+        }
+        for (long days = 0; days < 4000; days++) {
+            assertTrue(days + " j", !"Temps non spécifié".equals(bucket(days * 86400)));
+        }
+    }
+
+    @Test
+    public void seuleUneDateInconnueResteNonSpecifiee() {
+        assertEquals("Temps non spécifié", ElapsedText.bucket(texts, 0, NOW));
+    }
+
     @Test
     public void deuxInstantsDeLaMemeTrancheDonnentLaMemeCle() {
         // MessageRowHolder compare ces textes pour savoir si un séparateur de date s'impose

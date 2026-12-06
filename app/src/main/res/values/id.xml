@@ -7,4 +7,6 @@
     <item name="media_image_loop" type="id" />
     <!-- a view of the settings already dressed in v2 (part 6): a recycled row is not dressed twice -->
     <item name="settings_dressed" type="id" />
+    <!-- the space a screen keeps from the system bars, last written to Logcat (SystemBars, T8Bars) -->
+    <item name="system_bars_pad" type="id" />
 </resources>

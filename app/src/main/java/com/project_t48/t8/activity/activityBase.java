@@ -2,6 +2,8 @@ package com.project_t48.t8.activity;
 
 import android.content.Context;
 import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -31,6 +33,7 @@ import com.project_t48.t8.shell.SystemBars;
  * Depuis Android 15 le système dessine toute application sous ses barres (RS-34). Un écran qui s'en
  * écarte lui-même le dit par {@link #drawsBehindSystemBars} ; la déclaration se fait ici parce qu'elle
  * a sa place dans le cycle de vie : après le thème, avant la construction de la fenêtre.
+ * Every other screen has the root of its layout kept away from the bars here ({@link #onContentChanged}).
  *
  * <h2>Le dialogue</h2>
  * Un dialogue retient son activité. Celle-ci en garde donc un seul, remplace l'ancien par le suivant
@@ -51,6 +54,9 @@ public abstract class activityBase extends AppCompatActivity implements ServerSc
     private ChatServer server;
     @Nullable
     private ServerContext serverContext;
+    /** The root already kept away from the bars: padding it twice would count its first space as its own. */
+    @Nullable
+    private View paddedRoot;
 
     @Override
     protected void attachBaseContext(@NonNull Context newBase) {
@@ -61,8 +67,29 @@ public abstract class activityBase extends AppCompatActivity implements ServerSc
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
-        if (drawsBehindSystemBars()) SystemBars.enable(this);
+        // every screen goes edge to edge with transparent bars and icons that follow its theme: since Android 15 the
+        // system imposes it anyway, and a screen that did not ask kept the icons of the theme over its own colours
+        SystemBars.enable(this);
         super.onCreate(savedInstanceState);
+    }
+
+    /**
+     * The layout is laid ({@code setContentView}): a screen that does not keep itself away from the bars has its root
+     * kept away from them, the notch and the keyboard here (bug of 2026-12-06: « en mode plein écran les contenus
+     * header ne possèdent pas de margin visible » — since Android 15 the window goes under the status bar, and thirteen
+     * screens laid their title under it).
+     */
+    @Override
+    public void onContentChanged() {
+        super.onContentChanged();
+        if (drawsBehindSystemBars()) return;
+        final View frame = findViewById(android.R.id.content);
+        if (!(frame instanceof ViewGroup group) || group.getChildCount() == 0) return;
+        final View root = group.getChildAt(0);
+        // addContentView calls this again with the same first child
+        if (root == paddedRoot) return;
+        paddedRoot = root;
+        SystemBars.padContent(root, root);
     }
 
     /** The server this screen was opened for (the main server when its intent names none). */
@@ -86,8 +113,9 @@ public abstract class activityBase extends AppCompatActivity implements ServerSc
     }
 
     /**
-     * Vrai si cet écran s'écarte lui-même des barres système (voir {@link SystemBars#padContent}). Faux
-     * par défaut : les écrans qui ne s'en occupent pas restent comme ils sont.
+     * True when this screen keeps its content away from the system bars itself ({@link SystemBars#padContent}: the map
+     * under the bars, the main screen and its tabs, the entry screens). False by default: the base keeps the root of
+     * the layout away from them ({@link #onContentChanged}).
      */
     protected boolean drawsBehindSystemBars() {
         return false;

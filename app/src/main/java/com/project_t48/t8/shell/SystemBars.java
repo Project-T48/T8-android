@@ -68,9 +68,22 @@ public final class SystemBars {
                     windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout()),
                     windowInsets.getInsets(WindowInsetsCompat.Type.ime()));
             content.setPadding(left + pad.left, top + pad.top, right + pad.right, bottom + pad.bottom);
+            journal(content, pad);
             return windowInsets;
         });
         ViewCompat.requestApplyInsets(root);
+    }
+
+    /** Logcat tag of the space kept from the bars. */
+    public static final String TAG = "T8Bars";
+
+    /** Writes the space a screen keeps from the bars, each time it changes (the keyboard, a rotation, a notch). */
+    private static void journal(@NonNull View content, @NonNull Insets pad) {
+        final String now = pad.left + "/" + pad.top + "/" + pad.right + "/" + pad.bottom;
+        if (now.equals(content.getTag(com.project_t48.t8.R.id.system_bars_pad))) return;
+        content.setTag(com.project_t48.t8.R.id.system_bars_pad, now);
+        android.util.Log.i(TAG, content.getContext().getClass().getSimpleName()
+                + " : écart des barres gauche/haut/droite/bas = " + now + " px");
     }
 
     /**
@@ -93,6 +106,7 @@ public final class SystemBars {
                         windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout()),
                         windowInsets.getInsets(WindowInsetsCompat.Type.ime()));
                 content.setPadding(left + pad.left, top + pad.top, right + pad.right, bottom + pad.bottom);
+                journal(content, pad);
             }
             return windowInsets;
         });

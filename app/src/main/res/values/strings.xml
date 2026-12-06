@@ -295,6 +295,15 @@
     <string name="setting_label_switch_auto_time">Activer le temps dynamique .</string>
     <!-- %1$s est la période, déjà écrite (voir DateUtils.formatElapsedTime) -->
     <string name="setting_label_refresh">Fréquence d\'actualisation définie sur %1$s</string>
+    <string name="setting_delivery">Notifications en retard ?</string>
+    <string name="setting_delivery_ok">Rien sur ce téléphone ne retient les notifications de T8.</string>
+    <string name="setting_delivery_found">Ce qui peut les retarder : %1$s. Touchez pour ouvrir la page d\'Android.</string>
+    <string name="setting_delivery_notifications_off">notifications de T8 coupées</string>
+    <string name="setting_delivery_messages_off">canal « Messages » coupé</string>
+    <string name="setting_delivery_battery">batterie optimisée pour T8 (choisir « Non optimisée »)</string>
+    <string name="setting_delivery_background">T8 restreint en arrière-plan</string>
+    <string name="setting_delivery_bucket">T8 mis en veille par Android (peu utilisé)</string>
+    <string name="setting_delivery_data_saver">économiseur de données</string>
     <string name="setting_label_reconnect">Reconnexion au serveur : une tentative toutes les %1$s</string>
     <string name="setting_summary_reconnect">Quand la connexion en direct est perdue, après les premières tentatives rapprochées (2, 4, 8 s…), qui n\'attendent jamais plus longtemps</string>
     <string name="setting_title_eco_internet">Paramètres d\'économie d\'internet</string>
@@ -1160,6 +1169,8 @@
     <string name="mesh_not_started">Les groupes sans serveur démarrent avec la connexion au groupe de discussion.</string>
     <string name="mesh_invitation_from">Invitation de %1$s</string>
     <string name="mesh_group_of">Groupe de %1$s</string>
+    <!-- a text of another member of the ephemeral group, in the channel « Messages » (owner, 2026-12-06) -->
+    <string name="mesh_notice_title">%1$s · groupe éphémère</string>
     <string name="mesh_members_count">%1$d membre(s) · %2$s</string>
     <string name="mesh_accept">Rejoindre</string>
     <string name="mesh_decline">Refuser</string>

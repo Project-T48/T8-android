@@ -43,7 +43,7 @@ public final class InstanceNotice {
         // the members of another instance: their names as that instance gave them, never this phone's main directory
         final AlertText.Line line = AlertText.line(StringSource.of(app), filed, System.currentTimeMillis(),
                 idUser -> AppInstances.name(server, idUser));
-        notify(app, server, null, filed.id(), title(server, line), line.detail(), null);
+        notify(app, server, null, filed.id(), title(server, line), line.detail(), null, false);
     }
 
     /** The title of a message notification: the instance, then the group. */
@@ -56,19 +56,30 @@ public final class InstanceNotice {
     /** A new message of a group of a favourite: one notification per group, the next replacing it. */
     public static void message(@NonNull Context context, @NonNull String server, @Nullable String idGroup,
                                @Nullable String groupName, @NonNull String author, @Nullable String text) {
+        message(context, server, idGroup, groupName, author, text, false);
+    }
+
+    /** The same; {@code quiet}: it only corrects the one shown (the author's name learnt since), without alerting. */
+    public static void message(@NonNull Context context, @NonNull String server, @Nullable String idGroup,
+                               @Nullable String groupName, @NonNull String author, @Nullable String text,
+                               boolean quiet) {
         if (idGroup == null) return;
         final Context app = context.getApplicationContext();
         final String who = author.isEmpty() ? app.getString(R.string.instance_message_someone) : author;
         final String group = groupName == null || groupName.isEmpty() ? idGroup : groupName;
         notify(app, server, idGroup, TempleKey.of(server, idGroup), messageTitle(server, groupName),
-                app.getString(R.string.group_event_new_message, who, group), text);
+                app.getString(R.string.group_event_new_message, who, group), text, quiet);
     }
 
     @SuppressLint("MissingPermission")
     private static void notify(@NonNull Context app, @NonNull String server, @Nullable String idGroup, @NonNull String id,
-                               @NonNull String title, @NonNull String text, @Nullable String more) {
+                               @NonNull String title, @NonNull String text, @Nullable String more, boolean quiet) {
         final NotificationManagerCompat manager = NotificationManagerCompat.from(app);
-        if (!manager.areNotificationsEnabled()) return;
+        if (!manager.areNotificationsEnabled()) {
+            android.util.Log.w(com.project_t48.t8.notify.DeliveryCheck.TAG, "notification de " + server
+                    + " non montrée : notifications de T8 coupées dans Android");
+            return;
+        }
         com.project_t48.t8.notify.Channels.id(app, com.project_t48.t8.notify.T8Channel.Kind.INSTANCE_MESSAGE);
         final Intent open = activityInstanceContent.intent(app, server, idGroup).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         final NotificationCompat.Builder builder = new NotificationCompat.Builder(app, CHANNEL)
@@ -78,6 +89,8 @@ public final class InstanceNotice {
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(more == null || more.isEmpty() ? text
                         : text + "\n" + more))
                 .setAutoCancel(true)
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .setOnlyAlertOnce(quiet)
                 .setContentIntent(PendingIntent.getActivity(app, id.hashCode(), open,
                         PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         manager.notify(CHANNEL, id.hashCode(), builder.build());

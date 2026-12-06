@@ -237,6 +237,11 @@ public final class MeshHost {
         public void eraseFiles() {
             erase(app);
         }
+
+        @Override
+        public void heard(@NonNull String server, @NonNull com.projectt48.T6.model.mesh.modelMeshMessage message) {
+            MeshNotice.heard(app, server, message);
+        }
     }
 
     /** The device seed is sealed by the Keystore. */

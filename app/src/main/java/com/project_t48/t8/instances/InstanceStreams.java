@@ -483,16 +483,28 @@ public final class InstanceStreams {
         final String author = message.getIdUser();
         final AppInstances.Entry entry = AppInstances.existing(server);
         if (author == null || entry == null || author.equals(entry.link().idUser())) return;
+        // the sound and the notification at once, with the name known now: they waited for a call to that server
+        // (its name lookup) behind every other call of the single worker of the instances (owner, 2026-12-06:
+        // « parfois les notifications Android sont très en retard »)
+        final android.content.Context app = T8Context.getAppContext();
+        com.project_t48.t8.notify.Sounds.play(app, com.project_t48.t8.notify.Sounds.Sound.INSTANCE_RECEIVED);
+        final boolean tell = !shown(server, message.getIdGroup());
+        final String before = AppInstances.name(server, author);
+        if (tell) {
+            InstanceNotice.message(app, server, message.getIdGroup(), TEMPLES.groupName(server, message.getIdGroup()),
+                    before, message.getMessage(), false);
+        }
         AppInstances.worker().execute(() -> {
             AppInstances.callNow(server, (client, idUser) -> {
                 AppInstances.learnNames(server, client, List.of(author));
                 return result.success(true);
             });
-            final android.content.Context app = T8Context.getAppContext();
-            com.project_t48.t8.notify.Sounds.play(app, com.project_t48.t8.notify.Sounds.Sound.INSTANCE_RECEIVED);
-            if (shown(server, message.getIdGroup())) return;
-            InstanceNotice.message(app, server, message.getIdGroup(), TEMPLES.groupName(server, message.getIdGroup()),
-                    AppInstances.name(server, author), message.getMessage());
+            final String after = AppInstances.name(server, author);
+            // the name learnt since: the same notification again, without a second sound
+            if (tell && !after.equals(before) && !shown(server, message.getIdGroup())) {
+                InstanceNotice.message(app, server, message.getIdGroup(),
+                        TEMPLES.groupName(server, message.getIdGroup()), after, message.getMessage(), true);
+            }
         });
     }
 

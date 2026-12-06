@@ -171,6 +171,8 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
             displayNotification();
             // the only place sounds play, muted with their channel (part 10)
             com.project_t48.t8.notify.Sounds.play(this, com.project_t48.t8.notify.Sounds.Sound.LOST);
+            // what on the phone may have cut it, and holds back the notifications meanwhile (owner, 2026-12-06)
+            com.project_t48.t8.notify.DeliveryCheck.report(this, "flux perdu (" + wsEnum + ")");
         } else if (wsEnum == enumWs.registeredPrivateKeyWs) {
             // the only « connecté » sound of a connection (C9 of HiF BULLE-V2.md): the bubble no longer plays its own
             android.util.Log.i("T8Sound", "son « connecté » : session du flux ouverte");

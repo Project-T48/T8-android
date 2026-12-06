@@ -99,5 +99,7 @@ public class T8Context extends Application {
         fonctionUserPreferences.migrateSecrets();
         // the wait between two tries to reach the server again, chosen in the settings (owner, 2026-12-06)
         com.project_t48.t8.settings.ReconnectDelay.apply();
+        // what on the phone can make a notification late or never shown (owner, 2026-12-06), Logcat T8Delivery
+        com.project_t48.t8.notify.DeliveryCheck.report(this, "démarrage");
     }
 }

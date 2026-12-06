@@ -62,6 +62,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         bindAmbiance();
         bindRefreshPeriod();
         bindReconnectDelay();
+        bindDelivery();
         bindSizeImport();
         bindWeakAlerts();
         bindCity();
@@ -374,6 +375,54 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             showRefresh(period, (String) value);
             return true;
         });
+    }
+
+    /** What holds back the notifications of T8 on this phone: read again each time the screen comes back. */
+    @Override
+    public void onResume() {
+        super.onResume();
+        showDelivery();
+    }
+
+    private void bindDelivery() {
+        final Preference delivery = findPreference("setting_delivery");
+        if (delivery == null) return;
+        delivery.setOnPreferenceClickListener(clicked -> {
+            final java.util.List<com.project_t48.t8.notify.DeliveryCheck.Cause> causes =
+                    com.project_t48.t8.notify.DeliveryCheck.lasting(
+                            com.project_t48.t8.notify.DeliveryCheck.causes(requireContext()));
+            try {
+                startActivity(com.project_t48.t8.notify.DeliveryCheck.settings(requireContext(), causes));
+            } catch (android.content.ActivityNotFoundException e) {
+                // a phone without that page: the page of T8 in Android's settings
+                startActivity(com.project_t48.t8.notify.DeliveryCheck.settings(requireContext(), java.util.List.of()));
+            }
+            return true;
+        });
+    }
+
+    private void showDelivery() {
+        final Preference delivery = findPreference("setting_delivery");
+        if (delivery == null || getContext() == null) return;
+        final java.util.List<com.project_t48.t8.notify.DeliveryCheck.Cause> causes =
+                com.project_t48.t8.notify.DeliveryCheck.lasting(
+                        com.project_t48.t8.notify.DeliveryCheck.causes(requireContext()));
+        if (causes.isEmpty()) {
+            delivery.setSummary(R.string.setting_delivery_ok);
+            return;
+        }
+        final java.util.List<String> names = new java.util.ArrayList<>();
+        for (com.project_t48.t8.notify.DeliveryCheck.Cause cause : causes) {
+            names.add(getString(switch (cause) {
+                case NOTIFICATIONS_OFF -> R.string.setting_delivery_notifications_off;
+                case MESSAGES_OFF -> R.string.setting_delivery_messages_off;
+                case BATTERY_OPTIMISED -> R.string.setting_delivery_battery;
+                case BACKGROUND_RESTRICTED -> R.string.setting_delivery_background;
+                case RARE_BUCKET -> R.string.setting_delivery_bucket;
+                default -> R.string.setting_delivery_data_saver;
+            }));
+        }
+        delivery.setSummary(getString(R.string.setting_delivery_found, String.join(", ", names)));
     }
 
     /** The wait between two tries to reach the server again: its title carries its value, like the period. */

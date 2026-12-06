@@ -381,6 +381,16 @@ public class activitySecond extends activityBase implements
     /** What the screen opens on, when not the groups (G8: the purchases tab, from the bubble). */
     private static final String EXTRA_OPEN = "t8.open";
     private static final String OPEN_PURCHASES = "purchases";
+    private static final String OPEN_EPHEMERAL = "ephemeral";
+
+    /** The main screen opened on the tab of the ephemeral group: its notification leads there (owner, 2026-12-06). */
+    @NonNull
+    public static Intent ephemeral(@NonNull android.content.Context context) {
+        return new Intent(context, activitySecond.class)
+                .putExtra(EXTRA_OPEN, OPEN_EPHEMERAL)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    }
 
     /**
      * The main screen opened on the purchases tab of the profile (G8, tests of 2026-11-24): the button of the complex
@@ -403,7 +413,15 @@ public class activitySecond extends activityBase implements
 
     /** Opens what the intent asks for; true when it asked for something. */
     private boolean openAsked(@Nullable Intent intent) {
-        if (intent == null || !OPEN_PURCHASES.equals(intent.getStringExtra(EXTRA_OPEN))) return false;
+        if (intent == null) return false;
+        if (OPEN_EPHEMERAL.equals(intent.getStringExtra(EXTRA_OPEN))) {
+            intent.removeExtra(EXTRA_OPEN);
+            // the group may be gone since the notification: the groups then
+            if (com.project_t48.t8.mesh.MeshHost.held(this)) showRoot(Tab.EPHEMERAL);
+            else showRoot(Tab.GROUPS);
+            return true;
+        }
+        if (!OPEN_PURCHASES.equals(intent.getStringExtra(EXTRA_OPEN))) return false;
         intent.removeExtra(EXTRA_OPEN);
         // the account is a page of « Moi »
         showPage(Tab.ME, fragmentUser.purchases(), "FragmentResumeUser", R.string.item_menu_compte);

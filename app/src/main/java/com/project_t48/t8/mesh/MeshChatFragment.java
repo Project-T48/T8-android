@@ -124,6 +124,19 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        // its texts are on screen: no notification for them meanwhile (owner, 2026-12-06)
+        MeshNotice.showing(group);
+    }
+
+    @Override
+    public void onPause() {
+        MeshNotice.showing(null);
+        super.onPause();
+    }
+
+    @Override
     public void onStop() {
         MeshHost.forget(this);
         super.onStop();

@@ -46,6 +46,13 @@
             app:key="setting_auto_start_web_socket"
             app:title="@string/setting_label_switch_web_socket" />
 
+        <!-- what on the phone holds back the notifications of T8 (owner, 2026-12-06): the summary says it, a tap opens
+             Android's page -->
+        <Preference
+            android:persistent="false"
+            app:key="setting_delivery"
+            app:title="@string/setting_delivery" />
+
         <!-- the wait between two tries to reach the server again (owner, 2026-12-06): its title carries its value -->
         <ListPreference
             app:key="setting_reconnect_delay"

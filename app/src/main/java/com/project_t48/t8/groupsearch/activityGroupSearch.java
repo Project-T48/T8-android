@@ -239,6 +239,11 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
 
                         @Override
                         public void onFailure(@Nullable String reason) {
+                            // the search by city of a server whose map switched off since the start
+                            if (com.project_t48.t8.fonction.InstanceContents.REASON_DISABLED.equals(reason)) {
+                                com.project_t48.t8.fonction.InstanceContents.mapRefused(activityGroupSearch.this,
+                                        server.address(), "searchGroups (ville)");
+                            }
                             if (isFinishing() || isDestroyed()) return;
                             final String why = failureText(reason);
                             if (several) {
@@ -283,6 +288,7 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
         return "var".equals(reason) ? getString(R.string.group_search_too_long)
                 : "complex".equals(reason) ? getString(R.string.search_city_complex)
                 : "located".equals(reason) ? getString(R.string.search_city_located)
+                : com.project_t48.t8.fonction.InstanceContents.REASON_DISABLED.equals(reason) ? getString(R.string.map_disabled)
                 : CallFailureText.of(getResources(), reason, null);
     }
 

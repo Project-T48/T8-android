@@ -264,6 +264,8 @@ public class activityMap extends activityBase {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (!zone.successful() && InstanceContents.REASON_DISABLED.equals(zone.reason())) {
+                    // switched off since the start: the screens that lead here stop offering it
+                    InstanceContents.mapRefused(app, "", "selectMapZone");
                     status.show(StateBanner.Kind.EMPTY, getString(R.string.map_disabled));
                     return;
                 }

@@ -163,6 +163,13 @@ public class ChatController {
     @NonNull
     private final ChatServer chatServer;
 
+    /** The list's own background (none in its layout): shown wherever a group has no picture of its own. */
+    @Nullable
+    private final android.graphics.drawable.Drawable listBackground;
+    /** The background asked for last ({@link GroupBackground#key}): a picture of any other one is dropped. */
+    @Nullable
+    private volatile String backgroundWanted;
+
     private ChatController(Context context, @NonNull View parent, @NonNull ChatSession session,
                            @NonNull ChatServer chatServer) {
         this.context = context;
@@ -174,6 +181,7 @@ public class ChatController {
             return display > 0 ? new MessageExpiry.Limit(display, true) : new MessageExpiry.Limit(Long.MAX_VALUE, false);
         }, ChatState.clock());
         this.messagesContainer = parent.findViewById(R.id.dynamic);
+        this.listBackground = messagesContainer.getBackground();
         this.typingBar = parent.findViewById(R.id.typing_bar);
         // the line "is typing" is a round micro-card under the messages (UI v2 part 5)
         typingBar.setBackground(com.project_t48.t8.design.Look.of(context).micro(true));
@@ -454,7 +462,7 @@ public class ChatController {
             actualizeList();
             session.users().await(chatServer.idUser());
 
-            new callDownloadImageUrl(ctx, getCurrentGroup().getBackground(), fonctionModificationInterface.convertDpToPx(ctx, 300), fonctionModificationInterface.convertDpToPx(ctx, 300), messagesContainer).executeOrder();
+            showBackground(ctx, group);
 
             final MessageListAdapter shownAdapter = getAdapter(messagesContainer);
             messagesContainer.setAdapter(shownAdapter);
@@ -463,6 +471,21 @@ public class ChatController {
             // the typists of the group, heard while it was not shown (D15)
             renderTyping();
         });
+    }
+
+    /**
+     * The background of the group shown (HiF BUGS-2026-12-01.md §2): its picture when it has one and it arrives while
+     * the group is still shown; the list's own background otherwise — never the picture of the group shown before, nor
+     * the « image introuvable » one. Logcat: {@code T8Background}.
+     */
+    private void showBackground(@NonNull Context ctx, @NonNull modelGroup group) {
+        final String path = group.getBackground();
+        final String wanted = GroupBackground.key(group.getIdGroup(), path);
+        backgroundWanted = wanted;
+        final int size = fonctionModificationInterface.convertDpToPx(ctx, 300);
+        new callDownloadImageUrl(ctx, group.getIdGroup(), path, size, size, messagesContainer, listBackground,
+                () -> !released && wanted.equals(backgroundWanted),
+                chatServer.address().isEmpty() ? "serveur principal" : chatServer.address()).executeOrder();
     }
 
     /**

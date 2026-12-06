@@ -32,6 +32,7 @@ import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.project_t48.t8.fonction.fonctionT8Dialog;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.map.LocationMessages;
+import com.project_t48.t8.map.LocationOffer;
 import com.project_t48.t8.model.PickerItem;
 import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.enums.enumGroupContent;
@@ -204,10 +205,28 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
 
     // ------------------------------------------------------------------ the location (HiF CARTE.md §4.1)
 
-    /** A location may be sent where HiF offers the map and the group allows locations. HiF checks it again. */
-    private static boolean offersLocation(@NonNull Context context, @Nullable modelGroup group) {
-        return group != null && InstanceContents.mapOffered(context)
-                && GroupContentRules.allows(group, enumGroupContent.location);
+    /**
+     * A location may be sent where the group's own server offers the map, the group allows locations and the account
+     * holds « contenus complexes » there ({@link LocationOffer}; owner, 2026-12-06: without the purchase the tile is
+     * hidden); HiF checks it again. The verdict and what it was made of go to Logcat ({@code T8Location}): the owner's
+     * rule of 2026-11-23, every step of the chain journalised.
+     */
+    private boolean offersLocation(@NonNull Context context, @Nullable modelGroup group) {
+        final ChatServer here = server.get();
+        final boolean mapOffered = InstanceContents.mapOffered(context, here.address());
+        final LocationOffer.ComplexRight right = LocationOffer.complexRight(here.rights());
+        final LocationOffer.Verdict verdict = LocationOffer.of(group, mapOffered, right);
+        android.util.Log.i(InstanceContents.TAG, "« + » du groupe " + (group == null ? "?" : group.getIdGroup())
+                + " sur " + serverName(here) + " : localisation " + LocationOffer.describe(verdict)
+                + " (carte du serveur " + (mapOffered ? "proposée" : "coupée") + ", achat « contenus complexes » "
+                + right + ")");
+        return verdict.offered();
+    }
+
+    /** A server for the log: « le serveur principal » or the instance's address. */
+    @NonNull
+    private static String serverName(@NonNull ChatServer server) {
+        return server.address().isEmpty() ? "le serveur principal" : "l'instance " + server.address();
     }
 
     // ------------------------------------------------------------------ the complex contents (G8)
@@ -215,8 +234,9 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     /**
      * « + » of the input capsule (UI v2 part 5, owner 2026-12-01: « +, champ, envoi seulement »): one window of tiles,
      * the gallery and the camera, then what the group allows of the complex contents (a survey, an event, a location).
-     * A complex content without the purchase « contenus complexes » (owner's rule of 2026-11-14) shows its price and
-     * the way to the purchases instead. From the bubble the window is an overlay, or Android kills T8 (defect D20).
+     * A survey or an event without the purchase « contenus complexes » (owner's rule of 2026-11-14) shows its price and
+     * the way to the purchases instead; the location is not offered at all without it (owner, 2026-12-06). From the
+     * bubble the window is an overlay, or Android kills T8 (defect D20).
      */
     private void askAttachment() {
         final Context ctx = context;
@@ -250,14 +270,32 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         });
     }
 
-    /** {@code action}, when the account holds the purchase « contenus complexes »; its price and the purchases if not. */
+    /**
+     * {@code action}, when the account holds the purchase « contenus complexes »; its price and the purchases if not,
+     * or why there is nothing to buy when the account's circle sells nothing (HiF would refuse the purchase).
+     */
     @NonNull
     private Runnable complex(@NonNull Context ctx, @NonNull Runnable action) {
         return () -> {
             final com.projectt48.T6.model.modelCircleRights rights = server.get().rights();
-            if (rights == null || !rights.complexContent()) askPurchase(ctx, rights);
-            else action.run();
+            final LocationOffer.ComplexRight right = LocationOffer.complexRight(rights);
+            if (right == LocationOffer.ComplexRight.HELD) {
+                action.run();
+                return;
+            }
+            android.util.Log.i(InstanceContents.TAG, "contenu complexe demandé sur " + serverName(server.get())
+                    + " sans l'achat « contenus complexes » : " + right);
+            if (right == LocationOffer.ComplexRight.CLOSED) showClosed(ctx);
+            else askPurchase(ctx, rights);
         };
+    }
+
+    /** The account's circle sells nothing (a fallen account): no price, no way to the purchases, only why. */
+    private static void showClosed(@NonNull Context ctx) {
+        final WaveWindow window = WaveWindow.create(ctx).title(R.string.complex_content_title)
+                .message(R.string.complex_content_closed);
+        window.action(R.string.complex_content_close, WaveWindow.Kind.NEUTRAL, null);
+        window.show("contenu complexe : le cercle ne vend rien");
     }
 
     /**
@@ -295,21 +333,34 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
 
     /**
      * Asks what to send: always the city HiF reads from the address of the phone, and, when the user ticks it, the
-     * precise position, asked for this message only.
+     * precise position, asked for this message only. Where the server found no city for the phone's address during
+     * this run ({@code located}), the precise position comes ticked, and the window says why.
      */
     private void askLocation() {
         final Context ctx = context;
         final modelGroup group = currentGroup.get();
         if (ctx == null || group == null) return;
+        final ChatServer here = server.get();
+        // the map may have been switched off since « + » opened (a « disabled » heard in between); the purchase was
+        // checked by the tile itself (complex)
+        final LocationOffer.Verdict verdict = LocationOffer.of(group, InstanceContents.mapOffered(ctx, here.address()),
+                LocationOffer.complexRight(here.rights()));
+        if (verdict == LocationOffer.Verdict.MAP_OFF) {
+            android.util.Log.i(InstanceContents.TAG, "localisation " + LocationOffer.describe(verdict));
+            showError(R.string.map_disabled, Snackbar.LENGTH_LONG);
+            return;
+        }
         if (!GroupContentRules.allows(group, enumGroupContent.location)) {
             showError(GroupContentRules.refusal(enumGroupContent.location), Snackbar.LENGTH_LONG);
             return;
         }
+        final boolean preciseFirst = LocationOffer.preciseFirst(here.address());
         final WaveWindow window = WaveWindow.create(ctx).title(R.string.location_send_title)
-                .message(R.string.location_send_message);
+                .message(preciseFirst ? R.string.location_send_message_precise_first : R.string.location_send_message);
         // the box takes the v2 theme of the window (its texts, its tint)
         final CheckBox fine = new CheckBox(window.inflater().getContext());
         fine.setText(R.string.location_send_fine);
+        fine.setChecked(preciseFirst);
         androidx.core.widget.TextViewCompat.setTextAppearance(fine, R.style.TextAppearance_T8_V2_Body);
         window.add(fine);
         window.action(R.string.location_send, WaveWindow.Kind.MAIN, dialog -> {
@@ -324,6 +375,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     private void sendFineLocation(@NonNull Context ctx) {
         activityPermission.ensure(ctx, activityPermission.Kind.LOCATION, () -> PreciseLocation.current(ctx, location -> {
             if (location == null) {
+                android.util.Log.w(InstanceContents.TAG, "position précise introuvable (GPS) : rien n'est envoyé");
                 showError(R.string.event_place_failed, Snackbar.LENGTH_LONG);
                 return;
             }
@@ -376,17 +428,29 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         here.relay(message);
         listener.onMediaMessageSent(idGroup, userId, idMessage);
 
+        final boolean fine = latitude != null;
         here.call(client -> client.maps().sendLocation(userId, idGroup, idMessage, idMedia, latitude, longitude),
                 new t8Call.onResult<>() {
                     @Override
                     public void onSuccess(modelMessageLocation location) {
                         LocationMessages.keep(here.address(), location);
+                        final boolean changed = LocationOffer.heard(here.address(), fine, null);
+                        android.util.Log.i(InstanceContents.TAG, "localisation " + idMessage + " gardée par "
+                                + serverName(here) + (fine ? " (position précise)" : " (ville lue d'après l'adresse)")
+                                + (changed ? " ; la position précise n'est plus cochée d'office" : ""));
                     }
 
                     @Override
                     public void onFailure(@Nullable String reason) {
+                        final boolean changed = LocationOffer.heard(here.address(), fine, reason);
+                        android.util.Log.w(InstanceContents.TAG, "localisation " + idMessage + " refusée par "
+                                + serverName(here) + " : « " + reason + " »" + (fine ? " (position précise)" : "")
+                                + (changed ? " ; la position précise sera cochée d'office" : ""));
                         final Context current = context;
                         if (current == null) return;
+                        if (maps.REASON_DISABLED.equals(reason)) {
+                            InstanceContents.mapRefused(current, here.address(), "insertMessageLocation");
+                        }
                         fonctionSnackBarService.make(current, locationRefusal(current, reason), Snackbar.LENGTH_LONG).show();
                     }
                 });

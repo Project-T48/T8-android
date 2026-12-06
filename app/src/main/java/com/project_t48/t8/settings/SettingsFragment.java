@@ -138,6 +138,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             cityWorker.execute(() -> {
                 final com.projectt48.T7.records.result<com.projectt48.T6.model.modelCity> done = com.project_t48.t8.client.t8Client
                         .get(app).maps().shareMyCity(com.project_t48.t8.fonction.fonctionUserPreferences.getIdUserCurrent(), wanted);
+                if (cityRefused(app, share, done, "updateMyCity")) return;
                 showCity(share, mine, done.successful() ? done.value() : null, !done.successful());
             });
             // written once HiF answered
@@ -147,8 +148,46 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         cityWorker.execute(() -> {
             final com.projectt48.T7.records.result<com.projectt48.T6.model.modelCity> read = com.project_t48.t8.client.t8Client
                     .get(app).maps().myCity(com.project_t48.t8.fonction.fonctionUserPreferences.getIdUserCurrent());
+            if (cityRefused(app, share, read, "selectMyCity")) return;
             showCity(share, mine, read.successful() ? read.value() : null, false);
         });
+    }
+
+    /**
+     * HiF refused « Partager ma ville » for a reason of its own: its map switched off since the start ({@code disabled},
+     * kept so that nothing leads to the map any more), or the purchase « contenus complexes » missing ({@code complex}).
+     * The switch then stays off and says why, as when T8 knew it before asking (BUGS-2026-12-01.md §2, Logcat
+     * {@code T8Location}).
+     *
+     * @return true when the answer was one of those refusals, shown here
+     */
+    private boolean cityRefused(@NonNull android.content.Context app,
+                                @NonNull androidx.preference.SwitchPreferenceCompat share,
+                                @NonNull com.projectt48.T7.records.result<com.projectt48.T6.model.modelCity> answer,
+                                @NonNull String route) {
+        if (answer.successful()) return false;
+        final String reason = answer.reason();
+        final int why;
+        if (com.project_t48.t8.fonction.InstanceContents.REASON_DISABLED.equals(reason)) {
+            com.project_t48.t8.fonction.InstanceContents.mapRefused(app, "", route);
+            why = R.string.setting_share_city_disabled;
+        } else if (com.projectt48.T7.api.maps.REASON_COMPLEX.equals(reason)) {
+            why = R.string.setting_share_city_complex;
+        } else {
+            android.util.Log.w(com.project_t48.t8.fonction.InstanceContents.TAG,
+                    "« " + route + " » (Partager ma ville) refusé : « " + reason + " »");
+            return false;
+        }
+        android.util.Log.i(com.project_t48.t8.fonction.InstanceContents.TAG,
+                "« " + route + " » (Partager ma ville) refusé : « " + reason + " » : l'interrupteur reste coupé");
+        if (!isAdded()) return true;
+        requireActivity().runOnUiThread(() -> {
+            if (!isAdded()) return;
+            share.setChecked(false);
+            share.setEnabled(false);
+            share.setSummary(why);
+        });
+        return true;
     }
 
     private void showCity(@NonNull androidx.preference.SwitchPreferenceCompat share, @NonNull Preference mine,

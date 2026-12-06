@@ -3,10 +3,12 @@ package com.project_t48.t8.map;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.project_t48.t8.fonction.InstanceContents;
 import com.projectt48.T6.model.modelMessageLocation;
 
 import java.util.HashMap;
@@ -54,11 +56,12 @@ public final class LocationMessages {
                 return;
             }
         }
-        ask(server, idMessage, then, 0);
+        ask(context.getApplicationContext(), server, idMessage, then, 0);
     }
 
-    private static void ask(@NonNull com.project_t48.t8.chat.ChatServer server, @NonNull String idMessage,
-                            @NonNull BiConsumer<modelMessageLocation, String> then, int attempt) {
+    private static void ask(@NonNull Context app, @NonNull com.project_t48.t8.chat.ChatServer server,
+                            @NonNull String idMessage, @NonNull BiConsumer<modelMessageLocation, String> then,
+                            int attempt) {
         server.callAs((client, idUser) -> client.maps().messageLocation(idUser, idMessage),
                 new com.project_t48.t8.client.t8Call.onResult<>() {
                     @Override
@@ -70,9 +73,16 @@ public final class LocationMessages {
                     @Override
                     public void onFailure(@Nullable String reason) {
                         if (MessageLocationRules.retries(reason, attempt)) {
-                            MAIN.postDelayed(() -> ask(server, idMessage, then, attempt + 1),
+                            MAIN.postDelayed(() -> ask(app, server, idMessage, then, attempt + 1),
                                     MessageLocationRules.RETRIES_MS[attempt]);
                             return;
+                        }
+                        Log.w(InstanceContents.TAG, "localisation du message " + idMessage + " non lue sur "
+                                + (server.address().isEmpty() ? "le serveur principal" : server.address()) + " : « "
+                                + reason + " »" + (attempt > 0 ? " après " + attempt + " nouvel(s) essai(s)" : ""));
+                        // the map switched off since the start: T8 stops offering it (BUGS-2026-12-01.md §2)
+                        if (InstanceContents.REASON_DISABLED.equals(reason)) {
+                            InstanceContents.mapRefused(app, server.address(), "selectMessageLocation");
                         }
                         then.accept(null, reason);
                     }

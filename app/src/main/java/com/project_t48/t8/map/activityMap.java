@@ -291,12 +291,19 @@ public class activityMap extends activityBase {
                     () -> retry(map));
             return;
         }
-        if (zone != null && !zone.isTiles()) {
-            status.show(StateBanner.Kind.EMPTY, getString(R.string.map_no_tiles));
-        } else if (picking) {
-            status.show(StateBanner.Kind.EMPTY, getString(R.string.map_pick_help));
-        } else {
-            status.hide();
+        // what HiF's map covers, said in words (owner, 2026-12-06): never an empty map that looks like a failure
+        final MapNotice.Kind notice = MapNotice.of(zone, asked(), picking);
+        final String served = MapNotice.served(zone, getString(R.string.map_zone_unnamed));
+        android.util.Log.i(MapNotice.class.getSimpleName(), "carte ouverte : " + notice + " ; zone de HiF « " + served
+                + " », ville " + MapNotice.here(zone, "?"));
+        switch (notice) {
+            case NO_TILES -> status.show(StateBanner.Kind.EMPTY, getString(R.string.map_no_tiles));
+            case OUTSIDE_PLACE -> status.show(StateBanner.Kind.EMPTY, getString(R.string.map_outside_place, served));
+            case OUTSIDE_PICK -> status.show(StateBanner.Kind.EMPTY, getString(R.string.map_outside_pick, served));
+            case OUTSIDE_HERE -> status.show(StateBanner.Kind.EMPTY, getString(R.string.map_outside_here,
+                    MapNotice.here(zone, getString(R.string.map_here_unnamed)), served));
+            case PICK_HELP -> status.show(StateBanner.Kind.EMPTY, getString(R.string.map_pick_help));
+            case NONE -> status.hide();
         }
         // as on the web, the attributions HiF gives are the only ones; MapLibre's stay when HiF gave none
         final UiSettings settings = map.getUiSettings();
@@ -382,12 +389,30 @@ public class activityMap extends activityBase {
                     getResources().getDimensionPixelSize(R.dimen.v2_touch)));
         } else if (placed.size() == 1) {
             map.moveCamera(CameraUpdateFactory.newLatLngZoom(placed.get(0), 13));
-        } else if (zone != null && zone.isLocated()) {
+        } else if (zone != null && zone.isLocated() && !MapNotice.awayFromHere(zone)) {
             map.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng(zone.getLatitude(), zone.getLongitude()), 10));
         } else if (zone != null) {
             map.moveCamera(CameraUpdateFactory.newLatLngZoom(new LatLng((zone.getSouth() + zone.getNorth()) / 2,
                     (zone.getWest() + zone.getEast()) / 2), MapRules.ZONE_ZOOM));
         }
+    }
+
+    /** The places the map was opened on: its centre with a radius, or its points; empty when none. */
+    @NonNull
+    private List<double[]> asked() {
+        final List<double[]> asked = new ArrayList<>();
+        final double latitude = getIntent().getDoubleExtra(EXTRA_LATITUDE, 0);
+        final double longitude = getIntent().getDoubleExtra(EXTRA_LONGITUDE, 0);
+        if (getIntent().getIntExtra(EXTRA_RADIUS, 0) > 0 && MapRules.onEarth(latitude, longitude)) {
+            asked.add(new double[]{latitude, longitude});
+            return asked;
+        }
+        // a place being chosen is not a place asked: the start of the choice is only where the map opens
+        if (picking) return asked;
+        for (MapPoint point : points) {
+            if (MapRules.onEarth(point.latitude, point.longitude)) asked.add(new double[]{point.latitude, point.longitude});
+        }
+        return asked;
     }
 
     private boolean tapped(@NonNull MapLibreMap map, @NonNull LatLng where) {

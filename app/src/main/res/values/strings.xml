@@ -1114,6 +1114,13 @@
     <string name="map_retry">Réessayer</string>
     <string name="map_disabled">La carte est désactivée sur ce serveur.</string>
     <string name="map_no_tiles">Ce serveur n\'a pas encore de fond de carte : seuls les points sont montrés.</string>
+    <!-- what HiF's map covers (owner, 2026-12-06): never an empty map that looks like a failure -->
+    <string name="map_outside_here">Ce serveur ne couvre pas votre zone (%1$s) : sa carte ne couvre que %2$s. Ce n\'est pas une panne.</string>
+    <string name="map_outside_pick">Ce serveur ne couvre que %1$s : placez le lieu dans cette zone.</string>
+    <string name="map_outside_place">Ce lieu est hors de la carte de ce serveur, qui ne couvre que %1$s : rien n\'y est dessiné. Ce n\'est pas une panne.</string>
+    <string name="map_zone_unnamed">ses propres zones</string>
+    <string name="map_here_unnamed">votre ville</string>
+    <string name="city_uncovered">%1$s · hors de la carte de ce serveur</string>
     <!-- the zoom of the map, read by screen readers (part 7, as T9's map) -->
     <string name="map_zoom_in">Rapprocher</string>
     <string name="map_zoom_out">Éloigner</string>

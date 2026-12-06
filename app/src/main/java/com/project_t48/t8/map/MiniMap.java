@@ -67,10 +67,13 @@ public final class MiniMap {
             image.setImageDrawable(null);
             return;
         }
-        final String name = CityRules.label(city);
+        final boolean offered = InstanceContents.mapOffered(image.getContext());
+        // a city HiF does not serve says so, instead of a mini-map that seems not to load (owner, 2026-12-06)
+        final String name = CityRules.uncovered(city, offered)
+                ? image.getContext().getString(com.project_t48.t8.R.string.city_uncovered, CityRules.label(city)) : CityRules.label(city);
         label.setText(prefix == null ? name : prefix + " " + name);
         label.setVisibility(View.VISIBLE);
-        if (!CityRules.drawsMap(city, InstanceContents.mapOffered(image.getContext()))) {
+        if (!CityRules.drawsMap(city, offered)) {
             image.setVisibility(View.GONE);
             image.setImageDrawable(null);
             return;

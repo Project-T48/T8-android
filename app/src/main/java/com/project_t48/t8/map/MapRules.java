@@ -72,8 +72,7 @@ public final class MapRules {
      * zone)? A zone without a rectangle lets everything through: HiF decides.
      */
     public static boolean inside(@NonNull modelMapZone zone, double latitude, double longitude) {
-        if (zone.getWest() == 0 && zone.getSouth() == 0 && zone.getEast() == 0 && zone.getNorth() == 0) return true;
-        return latitude >= zone.getSouth() && latitude <= zone.getNorth() && longitude >= zone.getWest()
-                && longitude <= zone.getEast();
+        // T7's rule since T7 1.17.0 (CityRules.inside)
+        return com.projectt48.T7.map.CityRules.inside(zone, latitude, longitude);
     }
 }

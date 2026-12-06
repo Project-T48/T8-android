@@ -82,6 +82,9 @@ public final class SettingChange {
                     setting.setDeclinedAlert(alertChoice.type(), alertChoice.declined());
                 }
                 return false;
+            case reconnectDelay:
+                if (!value.equals(setting.getReconnectSeconds())) setting.setReconnectSeconds((Integer) value);
+                return false;
             case shakeReport:
                 if (!value.equals(setting.isShakeReport())) setting.setShakeReport((Boolean) value);
                 return false;

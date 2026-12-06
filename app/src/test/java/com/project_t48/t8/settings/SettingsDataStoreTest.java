@@ -110,6 +110,25 @@ public class SettingsDataStoreTest {
         assertEquals(30, settings.model.getTimeRefresh());
     }
 
+    /** Owner, 2026-12-06: the wait between two tries to reach the server again is a setting; one minute until chosen. */
+    @Test
+    public void theReconnectDelayShowsOneMinuteUntilChosen() {
+        final FakeSettings settings = new FakeSettings();
+        settings.model.setReconnectSeconds(0);
+        final SettingsDataStore store = new SettingsDataStore(settings);
+
+        assertEquals("60", store.getString(SettingsDataStore.RECONNECT_DELAY, null));
+        store.putString(SettingsDataStore.RECONNECT_DELAY, "60");
+        assertTrue(settings.saves.isEmpty());
+
+        store.putString(SettingsDataStore.RECONNECT_DELAY, "120");
+        assertEquals(120, settings.model.getReconnectSeconds());
+        assertEquals(60, ReconnectDelay.effectiveSeconds(-1));
+        // the period of the refresh keeps its own default
+        settings.model.setTimeRefresh(0);
+        assertEquals("300", store.getString(SettingsDataStore.REFRESH_PERIOD, null));
+    }
+
     @Test
     public void leThemeSEcritSousLaCleThemeModeEtSuitLeChoix() {
         final FakeSettings settings = new FakeSettings();
@@ -169,7 +188,9 @@ public class SettingsDataStoreTest {
         // the accent colour of before left the store with the couple of the ambiance (part 6), written by its window
         // 2026-12-06: the switch « resélection » (it did nothing) and the list of servers (it doubled the master-server
         // screen and the migration) left the screen; the store still keeps the server for those two
-        assertEquals(10, SettingsDataStore.keys().size());
+        // 2026-12-06: the wait between two tries to reach the server again came in
+        assertEquals(11, SettingsDataStore.keys().size());
+        assertTrue(SettingsDataStore.keys().contains(SettingsDataStore.RECONNECT_DELAY));
         assertFalse(SettingsDataStore.keys().contains(SettingsDataStore.SERVER));
         assertFalse(SettingsDataStore.keys().contains(SettingsDataStore.SERVER_CUSTOM));
     }

@@ -97,5 +97,7 @@ public class T8Context extends Application {
         com.project_t48.t8.identity.AppMigration.resumeAtStart();
         // les clés du flux écrites en clair par une version précédente sont chiffrées dès le lancement
         fonctionUserPreferences.migrateSecrets();
+        // the wait between two tries to reach the server again, chosen in the settings (owner, 2026-12-06)
+        com.project_t48.t8.settings.ReconnectDelay.apply();
     }
 }

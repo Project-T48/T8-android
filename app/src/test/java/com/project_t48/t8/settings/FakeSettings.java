@@ -66,6 +66,8 @@ final class FakeSettings implements SettingsDataStore.Source {
                 return model.getColorTheme();
             case timeSpinner:
                 return model.getTimeRefresh();
+            case reconnectDelay:
+                return model.getReconnectSeconds();
             case sizeImport:
                 return model.getSizeImport();
             default:

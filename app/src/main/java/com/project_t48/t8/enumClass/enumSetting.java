@@ -66,6 +66,11 @@ public enum enumSetting {
      * « Secouer pour signaler un problème » : {@code ModelSetting.shakeReport}; on by default in debug builds only.
      */
     shakeReport,
+    /**
+     * The wait between two tries to reach the server again, in seconds: {@code ModelSetting.reconnectSeconds} (owner,
+     * 2026-12-06); 0 is one minute.
+     */
+    reconnectDelay,
 
     /**
      * Le serveur appelé : {@code ModelSetting.urlBase}.

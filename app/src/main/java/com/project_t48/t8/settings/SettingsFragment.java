@@ -61,6 +61,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         applyWhenChanged(SettingsDataStore.THEME_MODE);
         bindAmbiance();
         bindRefreshPeriod();
+        bindReconnectDelay();
         bindSizeImport();
         bindWeakAlerts();
         bindCity();
@@ -373,6 +374,30 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             showRefresh(period, (String) value);
             return true;
         });
+    }
+
+    /** The wait between two tries to reach the server again: its title carries its value, like the period. */
+    private void bindReconnectDelay() {
+        final ListPreference delay = findPreference(SettingsDataStore.RECONNECT_DELAY);
+        if (delay == null) return;
+        showReconnect(delay, delay.getValue());
+        delay.setOnPreferenceChangeListener((changed, value) -> {
+            showReconnect(delay, (String) value);
+            return true;
+        });
+    }
+
+    private void showReconnect(@NonNull ListPreference delay, @Nullable String seconds) {
+        if (seconds == null) return;
+        final long value;
+        try {
+            value = Long.parseLong(seconds.trim());
+        } catch (NumberFormatException e) {
+            return;
+        }
+        final String text = getString(R.string.setting_label_reconnect, DateUtils.formatElapsedTime(value));
+        delay.setTitle(text);
+        delay.setDialogTitle(text);
     }
 
     private void showRefresh(@NonNull ListPreference period, @Nullable String seconds) {

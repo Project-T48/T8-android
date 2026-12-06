@@ -295,6 +295,8 @@
     <string name="setting_label_switch_auto_time">Activer le temps dynamique .</string>
     <!-- %1$s est la période, déjà écrite (voir DateUtils.formatElapsedTime) -->
     <string name="setting_label_refresh">Fréquence d\'actualisation définie sur %1$s</string>
+    <string name="setting_label_reconnect">Reconnexion au serveur : une tentative toutes les %1$s</string>
+    <string name="setting_summary_reconnect">Quand la connexion en direct est perdue, après les premières tentatives rapprochées (2, 4, 8 s…), qui n\'attendent jamais plus longtemps</string>
     <string name="setting_title_eco_internet">Paramètres d\'économie d\'internet</string>
     <string name="setting_title_resize_img">Compresser l\'image lors de l\'envoi \n
         (si sa taille est trop importante)</string>
@@ -448,6 +450,23 @@
     <!-- Les périodes de rafraîchissement que propose l'écran des réglages : un libellé et sa valeur, en
          secondes, à la même position dans les deux tableaux (SettingsDataStore lit la valeur, l'écran
          montre le libellé) ; 300 est la période par défaut de ModelSetting. -->
+    <!-- the wait between two tries to reach the server again (owner, 2026-12-06), the same position in both -->
+    <string-array name="setting_reconnect_entries">
+        <item>15 s</item>
+        <item>30 s</item>
+        <item>1 min</item>
+        <item>2 min</item>
+        <item>5 min</item>
+        <item>10 min</item>
+    </string-array>
+    <string-array name="setting_reconnect_values" translatable="false">
+        <item>15</item>
+        <item>30</item>
+        <item>60</item>
+        <item>120</item>
+        <item>300</item>
+        <item>600</item>
+    </string-array>
     <string-array name="setting_refresh_entries">
         <item>30 s</item>
         <item>1 min</item>

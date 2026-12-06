@@ -46,6 +46,11 @@ public final class SettingsDataStore extends PreferenceDataStore {
     public static final String COMPRESS_IMAGE = "setting_compress_image";
     /** La période de rafraîchissement, en secondes écrites en texte ({@link enumSetting#timeSpinner}). */
     public static final String REFRESH_PERIOD = "setting_refresh_period";
+    /**
+     * The wait between two tries to reach the server again, in seconds written as text ({@link
+     * enumSetting#reconnectDelay}; owner, 2026-12-06).
+     */
+    public static final String RECONNECT_DELAY = "setting_reconnect_delay";
     /** Le démarrage automatique du service de groupe (booléen, {@link enumSetting#startAutoWebSocket}). */
     public static final String AUTO_START_WEB_SOCKET = "setting_auto_start_web_socket";
     /** Recevoir les alertes faibles (booléen, {@link enumSetting#weakAlerts}). */
@@ -85,6 +90,7 @@ public final class SettingsDataStore extends PreferenceDataStore {
         BOOLEANS.put(AUTO_TIME, enumSetting.autoTime);
         INTS.put(SIZE_IMPORT, enumSetting.sizeImport);
         STRINGS.put(REFRESH_PERIOD, enumSetting.timeSpinner);
+        STRINGS.put(RECONNECT_DELAY, enumSetting.reconnectDelay);
         STRINGS.put(THEME_MODE, enumSetting.themeMode);
         STRINGS.put(SERVER, enumSetting.urlBase);
         STRINGS.put(SERVER_CUSTOM, enumSetting.customServer);
@@ -169,6 +175,12 @@ public final class SettingsDataStore extends PreferenceDataStore {
         return stored == 0 ? DEFAULT_REFRESH_SECONDS : stored;
     }
 
+    /** The seconds the screen shows for a setting kept as seconds written as text. */
+    private static int effectiveSeconds(@NonNull enumSetting setting, int stored) {
+        return setting == enumSetting.reconnectDelay ? ReconnectDelay.effectiveSeconds(stored)
+                : effectiveRefreshSeconds(stored);
+    }
+
     @Override
     public boolean getBoolean(String key, boolean defValue) {
         return source.getBoolean(setting(BOOLEANS, key));
@@ -203,7 +215,7 @@ public final class SettingsDataStore extends PreferenceDataStore {
             case customServer:
                 return source.getCustomServer();
             default:
-                return String.valueOf(effectiveRefreshSeconds(source.getInt(setting)));
+                return String.valueOf(effectiveSeconds(setting, source.getInt(setting)));
         }
     }
 
@@ -229,7 +241,7 @@ public final class SettingsDataStore extends PreferenceDataStore {
         }
         final int seconds = Integer.parseInt(value);
         // comparée à ce que l'écran affiche : une période conservée à zéro et affichée « 300 » n'est pas réécrite
-        if (effectiveRefreshSeconds(source.getInt(setting)) != seconds) source.save(setting, seconds);
+        if (effectiveSeconds(setting, source.getInt(setting)) != seconds) source.save(setting, seconds);
     }
 
     @NonNull
@@ -297,6 +309,8 @@ public final class SettingsDataStore extends PreferenceDataStore {
             switch (key) {
                 case timeSpinner:
                     return fonctionUserPreferences.getTimeRefresh();
+                case reconnectDelay:
+                    return fonctionUserPreferences.getReconnectSeconds();
                 case sizeImport:
                     return fonctionUserPreferences.getSizeImport();
                 default:

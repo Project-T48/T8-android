@@ -46,6 +46,13 @@
             app:key="setting_auto_start_web_socket"
             app:title="@string/setting_label_switch_web_socket" />
 
+        <!-- the wait between two tries to reach the server again (owner, 2026-12-06): its title carries its value -->
+        <ListPreference
+            app:key="setting_reconnect_delay"
+            app:entries="@array/setting_reconnect_entries"
+            app:entryValues="@array/setting_reconnect_values"
+            app:summary="@string/setting_summary_reconnect" />
+
         <SwitchPreferenceCompat
             app:key="setting_weak_alerts"
             app:title="@string/setting_label_weak_alerts"

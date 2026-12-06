@@ -1028,6 +1028,8 @@ public class fonctionUserPreferences {
         if (purge) purgeGroupSuivi(context);
         // the theme or the ambiance changed: a bubble posed reads its look again (bug of 2026-12-01)
         com.project_t48.t8.bubble.BubbleTheme.settingSaved(key);
+        // the wait between two tries to reach the server again applies from the next try
+        if (key == enumSetting.reconnectDelay) com.project_t48.t8.settings.ReconnectDelay.apply();
     }
 
     /**
@@ -1241,6 +1243,12 @@ public class fonctionUserPreferences {
         } else {
             return appContext().getResources().getIntArray(R.array.array_color_accent)[0];
         }
+    }
+
+    /** The wait between two tries to reach the server again, in seconds; 0 when nothing was chosen. */
+    public static int getReconnectSeconds() {
+        ModelSetting setting = readSettingCached();
+        return setting == null ? 0 : setting.getReconnectSeconds();
     }
 
     public static int getTimeRefresh() {

@@ -181,14 +181,18 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         final modelMeshCharter charter = host == null ? null : host.group(group);
         if (charter == null) return;
         // the people the application met (members of the groups shown), then an identifier typed by hand
-        final List<String> ids = new ArrayList<>();
-        final List<String> names = new ArrayList<>();
         // the members of the server the group lives on: an id of another server means nothing there
-        for (modelUserWs user : MeshTexts.session().users().known()) {
-            if (user.getIdUser() == null || charter.members().contains(user.getIdUser())) continue;
-            ids.add(user.getIdUser());
-            names.add(MeshTexts.user(user.getIdUser()));
-        }
+        final List<String> known = new ArrayList<>();
+        for (modelUserWs user : MeshTexts.session().users().known()) known.add(user.getIdUser());
+        // never the phone's own account: the directory holds its profile too (owner, 2026-12-06)
+        final List<String> mine = MeshInvitees.mine(host.me(), host.server().isEmpty()
+                ? com.project_t48.t8.fonction.fonctionUserPreferences.getIdUserCurrent() : null);
+        final List<String> ids = MeshInvitees.of(known, charter.members(), mine);
+        final List<String> names = new ArrayList<>();
+        for (String id : ids) names.add(MeshTexts.user(id));
+        android.util.Log.i(MeshInvitees.TAG, "inviter dans " + group + " (serveur « " + host.server() + " ») : "
+                + known.size() + " profil(s) connu(s), " + charter.members().size() + " membre(s), moi " + mine
+                + ", proposés " + ids + " " + names);
         // a bottom panel of choices (part 1 of HiF INTERFACE-V2-PARTIES.md): each person met, then an identifier
         final WaveWindow sheet = WaveWindow.sheet(requireContext()).title(R.string.mesh_invite);
         for (int i = 0; i < ids.size(); i++) {

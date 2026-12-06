@@ -51,6 +51,11 @@ public class ModelSetting {
     @SerializedName("time_Refresh")
     private int timeRefresh = 300;
     private int sizeImport = 45;
+    /**
+     * The wait between two tries to reach the server again, in seconds (owner, 2026-12-06). Absent (so not written in
+     * the file) until chosen once: one minute then.
+     */
+    private Integer reconnectSeconds;
     private int colorTheme = 0;
     /**
      * The couple of the ambiance (HiF INTERFACE-V2-PARTIES.md, part 6; owner, 2026-12-01): the colour of the light mode
@@ -178,6 +183,15 @@ public class ModelSetting {
 
     public void setTimeRefresh(int timeRefresh) {
         this.timeRefresh = timeRefresh;
+    }
+
+    /** @return the wait chosen, in seconds; 0 when it never was (one minute) */
+    public int getReconnectSeconds() {
+        return reconnectSeconds == null ? 0 : reconnectSeconds;
+    }
+
+    public void setReconnectSeconds(int reconnectSeconds) {
+        this.reconnectSeconds = reconnectSeconds;
     }
 
     public int getSizeImport() {

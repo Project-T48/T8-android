@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * « Dépendances de T8 », opened from the settings (owner, 2026-12-06): every library the application carries, in a
+ * « Dépendances de T8 », an entry of « Moi » under the settings (owner, 2026-12-06): every library the application carries, in a
  * card that unfolds — its name and version when folded; its Maven coordinates, its copyright, its licence and what it
  * does in T8 when unfolded. The list and the texts are {@link Dependencies}; the versions come from the build. The
  * unfolded cards are kept across a rotation. Logcat {@value Dependencies#TAG}.

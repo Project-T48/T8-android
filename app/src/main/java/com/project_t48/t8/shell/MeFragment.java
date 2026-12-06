@@ -40,6 +40,8 @@ public class MeFragment extends Fragment {
         INSTANCES(R.drawable.favorite, R.string.item_menu_instances),
         SERVERS(R.drawable.device_information, R.string.item_menu_servers),
         SETTINGS(R.drawable.build, R.string.item_menu_setting),
+        /** « Dépendances de T8 », under the settings (owner, 2026-12-06: « un button sous settings dans mon compte »). */
+        DEPENDENCIES(R.drawable.info, R.string.setting_dependencies),
         LOGOUT(R.drawable.exit_app, R.string.item_menu_logout);
 
         @DrawableRes

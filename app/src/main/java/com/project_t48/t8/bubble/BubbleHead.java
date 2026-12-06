@@ -12,7 +12,6 @@ import androidx.annotation.Nullable;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.design.Look;
-import com.project_t48.t8.instances.InstanceIdentityView;
 import com.project_t48.t8.instances.InstanceProfiles;
 
 /**
@@ -68,7 +67,7 @@ final class BubbleHead {
     void flash(@Nullable Bitmap avatar) {
         if (avatar == null) return;
         head.removeCallbacks(backToLogo);
-        head.setImageDrawable(new BitmapDrawable(head.getResources(), avatar));
+        head.setImageDrawable(circle(avatar));
         head.postDelayed(backToLogo, FLASH_MS);
     }
 
@@ -125,9 +124,33 @@ final class BubbleHead {
         stopTurn();
     }
 
+    /**
+     * The logo, cut round inside the ring (owner, 2026-12-06: « l'icône de la bulle n'est pas rounded »): the view is
+     * clipped to a circle, but its padding left a square picture inside the ring.
+     */
     private void showLogo() {
         final String logo = address.isEmpty() ? "" : InstanceProfiles.of(address).logoUrl();
-        if (logo.isEmpty()) head.setImageResource(R.drawable.t8);
-        else InstanceIdentityView.showLogo(head, logo);
+        if (logo.isEmpty()) {
+            final android.graphics.Bitmap t8 = android.graphics.BitmapFactory.decodeResource(head.getResources(),
+                    R.drawable.t8);
+            if (t8 != null) head.setImageDrawable(circle(t8));
+            else head.setImageResource(R.drawable.t8);
+            return;
+        }
+        head.setVisibility(android.view.View.VISIBLE);
+        new com.project_t48.t8.fonction.fonctionCommonDownloadBitmap(head.getContext().getApplicationContext())
+                .glide(logo, com.project_t48.t8.client.ClientVersion.with(null))
+                .circleCrop()
+                .into(head);
+    }
+
+    /** A picture cut round, as the ring around it. */
+    @NonNull
+    private android.graphics.drawable.Drawable circle(@NonNull Bitmap picture) {
+        final androidx.core.graphics.drawable.RoundedBitmapDrawable round =
+                androidx.core.graphics.drawable.RoundedBitmapDrawableFactory.create(head.getResources(), picture);
+        round.setCircular(true);
+        round.setAntiAlias(true);
+        return round;
     }
 }

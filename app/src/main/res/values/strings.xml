@@ -1660,9 +1660,8 @@
     <string name="group_followed">Groupe suivi</string>
     <!-- Interface v2, partie 4 : la création d'un groupe -->
     <string name="new_group_create">Créer le groupe</string>
-    <!-- the screen « Dépendances de T8 » of the settings (owner, 2026-12-06): settings/activityDependencies -->
+    <!-- the screen « Dépendances de T8 », an entry of « Moi » under the settings (owner, 2026-12-06): settings/activityDependencies -->
     <string name="setting_dependencies">Dépendances de T8</string>
-    <string name="setting_dependencies_summary">Les bibliothèques de l’application : version, copyright et rôle</string>
     <string name="dependencies_title">Dépendances de T8</string>
     <string name="dependencies_help">T8 %1$s s’appuie sur ces bibliothèques. Touchez une carte pour la déplier.</string>
     <string name="dependencies_version">Version %1$s</string>

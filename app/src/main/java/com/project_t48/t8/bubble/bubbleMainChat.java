@@ -226,7 +226,12 @@ public class bubbleMainChat {
         head.showInstance(MainOrigin.address(), true);
         // the opened bubble: its panel of glass, « Fermer » (BULLE-V2 C10)
         final com.project_t48.t8.design.Look look = com.project_t48.t8.design.Look.of(context);
-        Backdrop.install(context,bubbleRoot.findViewById(R.id.LinearViewService), false);
+        final View panel = bubbleRoot.findViewById(R.id.LinearViewService);
+        Backdrop.install(context, panel, false);
+        // the Backdrop and a group's picture are cut to the corners of the window glass they replaced (owner,
+        // 2026-12-06: « idem pour le linearLayout »)
+        com.project_t48.t8.design.Look.roundCorners(panel,
+                context.getResources().getDimension(R.dimen.v2_radius_window));
         closeButton = bubbleRoot.findViewById(R.id.bubble_close);
         com.project_t48.t8.design.ActionButton.dress(closeButton, com.project_t48.t8.design.WaveWindow.Kind.NEUTRAL);
         closeButton.setOnClickListener(v -> {

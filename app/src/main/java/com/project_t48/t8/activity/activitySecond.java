@@ -374,6 +374,7 @@ public class activitySecond extends activityBase implements
             case INSTANCES -> startActivity(com.project_t48.t8.instances.activityInstanceContent.intent(this, null));
             case SERVERS -> startActivity(com.project_t48.t8.identity.activityServers.intent(this));
             case SETTINGS -> showPage(Tab.ME, new SettingsFragment(), "SettingsFragment", entry.label);
+            case DEPENDENCIES -> startActivity(com.project_t48.t8.settings.activityDependencies.intent(this));
             case LOGOUT -> confirmLogout();
         }
     }

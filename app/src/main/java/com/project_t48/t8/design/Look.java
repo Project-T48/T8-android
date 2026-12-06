@@ -293,6 +293,20 @@ public final class Look {
     private static final int PRESS_ALPHA = 0x40;
 
     /** Clips {@code view} (an avatar) to the circle its size draws, as on the boards of 2026-11-30. */
+    /**
+     * Clips {@code view} and all it draws (its background: the Backdrop or a group's picture) to rounded corners of
+     * {@code radiusPx}, as the glass it replaced (owner, 2026-12-06: the panel of the bubble « n'est pas rounded »).
+     */
+    public static void roundCorners(@NonNull android.view.View view, float radiusPx) {
+        view.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(android.view.View shape, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, shape.getWidth(), shape.getHeight(), radiusPx);
+            }
+        });
+        view.setClipToOutline(true);
+    }
+
     public static void round(@NonNull android.view.View view) {
         view.setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override

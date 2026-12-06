@@ -89,6 +89,25 @@ public final class UnreadCounts {
         return counts.keySet().retainAll(followed);
     }
 
+    /** A copy of the counts, per group: what a bubble built again takes back (its look changed). */
+    @NonNull
+    public Map<String, Integer> snapshot() {
+        return new HashMap<>(counts);
+    }
+
+    /**
+     * Takes back the counts of a former bubble (its look changed, bug of 2026-12-01), added to those counted meanwhile;
+     * a count of zero or less is not kept.
+     */
+    public void restore(@Nullable Map<String, Integer> former) {
+        if (former == null) return;
+        for (Map.Entry<String, Integer> entry : former.entrySet()) {
+            if (entry.getKey() != null && entry.getValue() != null && entry.getValue() > 0) {
+                counts.merge(entry.getKey(), entry.getValue(), Integer::sum);
+            }
+        }
+    }
+
     /** What a counter shows: the number, « 99+ » past {@link #SHOWN_MAX}; nothing for zero. */
     @NonNull
     public static String label(int count) {

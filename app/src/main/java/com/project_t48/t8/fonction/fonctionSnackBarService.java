@@ -175,8 +175,10 @@ public class fonctionSnackBarService {
      * @param rootView the root view
      */
     private void onRootViewAvailable(@NonNull final FrameLayout rootView) {
-        // toujours sombre, quel que soit le réglage « Design » : le message est posé par-dessus d'autres écrans
-        final CoordinatorLayout snackbarContainer = new CoordinatorLayout(NightMode.themed(appplicationContext, true)) {
+        // the mode of the user's choice, as the bubble it is mostly laid over (bug of 2026-12-01: always dark, it brought
+        // the dark ambiance over a light bubble, « les 2 couleurs d'ambiance »)
+        final CoordinatorLayout snackbarContainer = new CoordinatorLayout(NightMode.frozen(appplicationContext,
+                appplicationContext.getResources().getConfiguration().uiMode)) {
             @Override
             public void onAttachedToWindow() {
                 super.onAttachedToWindow();

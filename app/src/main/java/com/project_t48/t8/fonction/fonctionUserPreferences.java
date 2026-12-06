@@ -1026,6 +1026,8 @@ public class fonctionUserPreferences {
         }
         // la purge touche au disque public : elle n'a pas à tenir le verrou des préférences
         if (purge) purgeGroupSuivi(context);
+        // the theme or the ambiance changed: a bubble posed reads its look again (bug of 2026-12-01)
+        com.project_t48.t8.bubble.BubbleTheme.settingSaved(key);
     }
 
     /**

@@ -104,6 +104,20 @@ public final class NightMode {
     }
 
     /**
+     * A context of T8's theme whose day/night mode is the one wanted now (the user's choice, or the system's for
+     * « follow the system »), frozen: unlike {@link #themed(Context)}, it is forced even for « follow the system ».
+     * The bubble is drawn from it alone (bug of 2026-12-01: two contexts drew it in two modes), and a later change of
+     * the system's mode can no longer reach half of its views; the bubble is built again instead.
+     *
+     * @param systemUiMode the {@code uiMode} of the system's configuration, read by the caller (a service reads it in
+     *                     {@code onConfigurationChanged})
+     */
+    @NonNull
+    public static Context frozen(@NonNull Context base, int systemUiMode) {
+        return themed(base, isDark(fonctionUserPreferences.getThemeChoice(), systemUiMode));
+    }
+
+    /**
      * Comme {@link #themed(Context)}, avec le thème donné au lieu du réglage (la barre d'information
      * est toujours sombre).
      */

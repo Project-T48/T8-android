@@ -177,9 +177,13 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
                 notifyItemRangeInserted(start, items.size() - start);
             }
             // a group left, or deleted, takes its counter with it
-            final java.util.Set<String> followed = new java.util.HashSet<>();
+            final java.util.Set<String> followed = new java.util.LinkedHashSet<>();
             for (modelGroup group : items) followed.add(group.getIdGroup());
             if (unread.retain(followed)) countsChanged();
+            // the end of the chain of the band (bug of 2026-12-01, « n'affiche qu'un seul groupe »): one pill per group
+            // the stream connected
+            android.util.Log.i(com.project_t48.t8.bubble.GroupRefusals.TAG, "bandeau de « " + serverAddress() + " » : "
+                    + items.size() + " case(s) " + followed);
         });
 
     }
@@ -300,6 +304,20 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
     /** The messages not read in every group of this server; on the main thread. */
     public int unreadTotal() {
         return unread.total();
+    }
+
+    /** The counts per group, for a bubble built again (its look changed); on the main thread. */
+    @NonNull
+    public java.util.Map<String, Integer> unreadCounts() {
+        return unread.snapshot();
+    }
+
+    /** Takes back the counts of a former bubble (its look changed, bug of 2026-12-01); on the main thread. */
+    public void restoreUnread(@Nullable java.util.Map<String, Integer> former) {
+        if (former == null || former.isEmpty()) return;
+        unread.restore(former);
+        if (!items.isEmpty()) notifyItemRangeChanged(0, items.size(), BADGES);
+        countsChanged();
     }
 
     private void countsChanged() {

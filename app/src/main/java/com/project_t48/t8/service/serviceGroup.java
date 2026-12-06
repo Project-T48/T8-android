@@ -38,6 +38,10 @@ import com.project_t48.t8.fragment.fragmentGroup;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.fonction.fonctionLoadMessages;
 import com.project_t48.t8.fonction.fonctionLoadUsers;
+import com.project_t48.t8.bubble.BubbleTheme;
+import com.project_t48.t8.bubble.GroupRefusals;
+import com.project_t48.t8.bubble.GroupTouch;
+import com.project_t48.t8.chat.DatedMerge;
 import com.project_t48.t8.bubble.bubbleMainChat;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.client.t8Client;
@@ -143,6 +147,10 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         }
         // un clic dans la liste des groupes arrive ici avec l'identifiant à ouvrir dans la bulle
         final String idGroup = intent != null ? intent.getStringExtra(fragmentGroup.EXTRA_ID_GROUP) : null;
+        if (idGroup != null) {
+            Log.i(com.project_t48.t8.bubble.BubbleLaunch.TAG, "groupe " + idGroup + " demandé au service"
+                    + (bubbleMainChat == null ? " (pas de bulle)" : ""));
+        }
         // a group of a favourite: the bubble opens on that server's pane, never on a main group of the same id
         final String server = intent != null ? intent.getStringExtra(EXTRA_SERVER) : null;
         if (server != null) {
@@ -154,14 +162,34 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         return START_NOT_STICKY;
     }
 
-    public void displayServiceGroup(String idGroup) {
+    /**
+     * The group touched in a list that the bubble could not open yet (its groups not joined, the group not in the
+     * session, its key not there): opened by the next answer to the registration (bug of 2026-12-01). Empty otherwise.
+     */
+    private final AtomicReference<String> touchedIdGroup = new AtomicReference<>();
 
-        if (fonctionUserPreferences.getCommonKey(idGroup) != null) {
-            // si inflater est null cela signifie que le service n'est pas fonctionnel  alors on redemare le service
-            final bubbleMainChat bubble = bubbleMainChat;
-            if (inflater == null || bubble == null) {
+    /**
+     * A group of the main server was touched (a list, the search, an instance, a notification): the bubble opens on it.
+     *
+     * <p>Bug of 2026-12-01 (« la bubble ne s'affiche pas en cliquant sur un groupe »): the group was only shown in the
+     * chat behind the closed head, so nothing could be seen; a group not joined yet, or a bubble still blocked, did
+     * nothing, and the answer to the registration then showed the first group instead. Each way is written in Logcat
+     * ({@link com.project_t48.t8.bubble.BubbleLaunch#TAG}).
+     */
+    public void displayServiceGroup(String idGroup) {
+        final String tag = com.project_t48.t8.bubble.BubbleLaunch.TAG;
+        // si inflater est null cela signifie que le service n'est pas fonctionnel  alors on redemare le service
+        final bubbleMainChat bubble = inflater == null ? null : bubbleMainChat;
+        final modelGroup group = session.groups().get(idGroup);
+        final boolean keyed = fonctionUserPreferences.getCommonKey(idGroup) != null;
+        final GroupTouch.Step step = GroupTouch.of(bubble != null, group != null, keyed,
+                bubble != null && bubble.isBlocked(), bubble != null && isDisplayedGroup(bubble, idGroup));
+        switch (step) {
+            case RESTART_SERVICE -> {
+                Log.w(tag, "groupe " + idGroup + " touché sans bulle : le service repart, avec le groupe");
                 Intent display = new Intent(T8Context.getAppContext(), serviceGroup.class);
                 T8Context.getAppContext().stopService(display);
+                display.putExtra(fragmentGroup.EXTRA_ID_GROUP, idGroup);
                 try {
                     // le service prend le premier plan dans onCreate : startService lève une exception
                     // dès que l'application n'est plus au premier plan
@@ -169,20 +197,60 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 } catch (RuntimeException e) {
                     Log.w(TAG, "redémarrage du service de groupe refusé : " + e);
                 }
-            } else {
+            }
+            case WAIT_FOR_ANSWER -> {
+                // the registration of a bubble just posed, or the one of the stream's return, brings it
+                touchedIdGroup.set(idGroup);
+                bubble.showMain();
+                Log.i(tag, "groupe " + idGroup + " touché : bulle bloquée (inscription en cours ou flux coupé), il "
+                        + "s'ouvrira quand les groupes seront rejoints");
+            }
+            case REGISTER_THEN_WAIT -> {
+                touchedIdGroup.set(idGroup);
+                bubble.showMain();
+                Log.i(tag, "groupe " + idGroup + " touché : " + (group != null ? "sa clé n'est pas encore là"
+                        : "pas encore rejoint") + ", inscrit, il s'ouvrira à la réponse");
+                newGroup();
+            }
+            case SHOW_AND_OPEN, RELOAD_AND_OPEN -> {
                 // a group of the main server: its pane comes in front (HiF DISCUSSION.md phase 3)
                 bubble.showMain();
-                if (!isDisplayedGroup(bubble, idGroup)) {
-                    final modelGroup group = session.groups().get(idGroup);
-                    if (group != null) bubble.getChat().displayGroup(group);
-                } else {
-                    if (session.groups().isConnected(idGroup) && session.groups().get(idGroup) != null) {
-                        InsertNewGroupSuivi(Objects.requireNonNull(session.groups().get(idGroup)));
-                    }
-                }
+                if (step == GroupTouch.Step.SHOW_AND_OPEN) bubble.getChat().displayGroup(group);
+                else InsertNewGroupSuivi(group);
+                bubble.open("groupe " + idGroup + " touché");
             }
-        } else newGroup();
+        }
+    }
 
+    /**
+     * The group touched while the bubble could not open, if this answer to the registration connected it: it is taken,
+     * to be shown and opened. A first answer forgets a group it did not connect (HiF refused it: its state is told).
+     */
+    @Nullable
+    private modelGroup takeTouched(@Nullable ArrayList<modelGroup> registeredGroups, boolean firstAnswer) {
+        final String touched = touchedIdGroup.get();
+        if (touched == null) return null;
+        final modelGroup group = session.groups().get(touched);
+        boolean answered = false;
+        if (registeredGroups != null) {
+            for (modelGroup registered : registeredGroups) {
+                if (registered != null && touched.equals(registered.getIdGroup())) answered = true;
+            }
+        }
+        switch (GroupTouch.answer(group != null, answered, firstAnswer)) {
+            case OPEN -> {
+                touchedIdGroup.compareAndSet(touched, null);
+                return group;
+            }
+            case FORGET -> {
+                touchedIdGroup.compareAndSet(touched, null);
+                Log.i(com.project_t48.t8.bubble.BubbleLaunch.TAG, "groupe touché " + touched
+                        + " non connecté par HiF : la bulle ne s'ouvre pas sur lui");
+            }
+            case KEEP -> Log.i(com.project_t48.t8.bubble.BubbleLaunch.TAG, "groupe touché " + touched
+                    + " toujours attendu : cette réponse est celle d'une autre inscription");
+        }
+        return null;
     }
 
     public void InsertNewGroupSuivi(@NonNull final modelGroup groupSuivi) {
@@ -267,9 +335,22 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             modelMessageGroups.removeIf(received -> knownIds.contains(received.getIdMessage()));
             // seuls les messages nouveaux s'ajoutent : finalList est une copie de la liste déjà en
             // place, la lui rajouter dupliquait tous les messages à chaque rechargement
-            if (!modelMessageGroups.isEmpty() && session.groups().get(id_group) != null) {
-                session.groups().addMessages(id_group, false, modelMessageGroups);
+            if (modelMessageGroups.isEmpty() || session.groups().get(id_group) == null) return;
+            // bug of 2026-12-01 (the order of the messages): they were put at the end of the list, unsorted, and the
+            // list on screen was not told; each now goes at the place of its date, told when the group is shown
+            final bubbleMainChat bubble = bubbleMainChat;
+            final ChatController view = bubble != null ? bubble.getChat() : null;
+            final MessageListAdapter adapter = view != null && isDisplayedGroup(bubble, id_group)
+                    ? view.getAdapter(null) : null;
+            if (adapter != null) {
+                adapter.addAll(modelMessageGroups, false);
+                return;
             }
+            final ArrayList<modelMessageGroup> list = session.groups().messages(id_group);
+            if (list == null) return;
+            final DatedMerge.Result merged = DatedMerge.merge(list, modelMessageGroups);
+            Log.i(DatedMerge.TAG, "messages chargés du groupe " + id_group + " (pas à l'écran) : "
+                    + merged.placed().describe());
         }
     }
 
@@ -347,13 +428,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             return;
         }
         fonctionCallHandlerSecure.runOnUiThread(() -> displayNotification(getString(R.string.notification_group_connected)));
-        WindowManager mWindowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
-        //Init LayoutInflater : au thème choisi par l'utilisateur, pas à celui du système (un service
-        // n'a pas l'AppCompat d'une activité)
-        inflater = LayoutInflater.from(NightMode.themed(this));
         try {
-            bubbleRemoveChat = new bubbleRemoveChat(inflater, mWindowManager);
-            bubbleMainChat = new bubbleMainChat(T8Context.getAppContext(), session, inflater, mWindowManager, bubbleRemoveChat, serviceGroup.this);
+            buildBubble(getResources().getConfiguration().uiMode, "pose");
         } catch (RuntimeException e) {
             // onDestroy n'est pas appelé après une exception d'onCreate : la première fenêtre posée
             // resterait à l'écran jusqu'à la mort du processus
@@ -370,21 +446,130 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         webSocketHiF.attachListenerWsGroup(this);
         // the bubble's camera may now ask this service for the foreground type « camera »
         CameraForeground.register(cameraHold);
+        // the theme or the ambiance changed in the settings: the bubble reads its look again (bug of 2026-12-01)
+        BubbleTheme.listen(() -> fonctionCallHandlerSecure.runOnUiThread(
+                () -> checkTheme(getResources().getConfiguration().uiMode, "réglage")));
 
         start();
         newGroup();
 
     }
 
+    /** What the bubble posed now was drawn with: its mode and its ambiance (bug of 2026-12-01). */
+    @Nullable
+    private BubbleTheme.Signature drawnTheme;
+    /** Why the bubble must be built again at its next folding (its look changed while it was open), or {@code null}. */
+    @Nullable
+    private String themePending;
+
+    /**
+     * Poses the bubble and its remove target, both drawn from one context whose day/night mode is frozen now (bug of
+     * 2026-12-01, HiF BUGS-2026-12-01.md §2: the bubble was drawn half in the application context, whose mode is the
+     * system's, half in the user's choice). On the main thread.
+     *
+     * @param systemUiMode the {@code uiMode} of the system's configuration
+     */
+    private void buildBubble(int systemUiMode, @NonNull String why) {
+        final WindowManager mWindowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
+        final Context themed = NightMode.frozen(this, systemUiMode);
+        final BubbleTheme.Signature signature = signatureOf(themed);
+        //Init LayoutInflater : au thème choisi par l'utilisateur, pas à celui du système (un service
+        // n'a pas l'AppCompat d'une activité) ; the same context for every view and every glass of the bubble
+        inflater = LayoutInflater.from(themed);
+        bubbleRemoveChat = new bubbleRemoveChat(inflater, mWindowManager);
+        final bubbleMainChat bubble = new bubbleMainChat(themed, session, inflater, mWindowManager, bubbleRemoveChat,
+                serviceGroup.this);
+        bubble.setOnFolded(this::themeAfterFolding);
+        bubbleMainChat = bubble;
+        drawnTheme = signature;
+        Log.i(BubbleTheme.TAG, "bulle dessinée (" + why + ") : " + signature.describe() + " ; réglage "
+                + fonctionUserPreferences.getThemeChoice() + ", système "
+                + ((systemUiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES ? "sombre" : "clair"));
+    }
+
+    @NonNull
+    private static BubbleTheme.Signature signatureOf(@NonNull Context themed) {
+        final com.project_t48.t8.design.Look look = com.project_t48.t8.design.Look.of(themed);
+        return new BubbleTheme.Signature(look.dark(), look.ambiance().accent());
+    }
+
+    /**
+     * The look wanted now (the system's mode, the user's choice, the ambiance) against the one the bubble was drawn
+     * with: a different one builds the bubble again, at once when it is folded, at its next folding when it is open (the
+     * text being written is not lost under the finger). On the main thread.
+     */
+    private void checkTheme(int systemUiMode, @NonNull String why) {
+        final bubbleMainChat bubble = bubbleMainChat;
+        if (destroyed || bubble == null) return;
+        final BubbleTheme.Signature wanted = signatureOf(NightMode.frozen(this, systemUiMode));
+        if (!BubbleTheme.stale(drawnTheme, wanted)) return;
+        final String drawn = drawnTheme == null ? "?" : drawnTheme.describe();
+        if (bubble.isExpanded()) {
+            themePending = why;
+            Log.i(BubbleTheme.TAG, "thème changé (" + why + ") : " + drawn + " → " + wanted.describe()
+                    + " ; la bulle ouverte sera redessinée à sa fermeture");
+            return;
+        }
+        Log.i(BubbleTheme.TAG, "thème changé (" + why + ") : " + drawn + " → " + wanted.describe()
+                + " ; la bulle est redessinée");
+        rebuildBubble(systemUiMode, why);
+    }
+
+    /** The bubble folded: a look changed while it was open is applied now. */
+    private void themeAfterFolding() {
+        final String why = themePending;
+        if (why == null) return;
+        themePending = null;
+        checkTheme(getResources().getConfiguration().uiMode, why + ", à la fermeture");
+    }
+
+    /**
+     * Builds the bubble again in the look of now. What it showed comes back: the head if it was shown, the blocked state,
+     * the group shown, the counters of the messages not read. Its position is kept in its file (C5). On the main thread.
+     */
+    private void rebuildBubble(int systemUiMode, @NonNull String why) {
+        final bubbleMainChat old = bubbleMainChat;
+        if (old == null) return;
+        final boolean blocked = old.isBlocked();
+        final boolean headShown = old.isHeadShown();
+        final modelGroup shown = old.getChat().getCurrentGroup();
+        final java.util.Map<String, Integer> unread = old.getAdapterViewPagerGroupMessage().unreadCounts();
+        old.remove();
+        if (bubbleRemoveChat != null) bubbleRemoveChat.remove();
+        bubbleMainChat = null;
+        bubbleRemoveChat = null;
+        try {
+            buildBubble(systemUiMode, "nouveau thème : " + why);
+        } catch (RuntimeException e) {
+            Log.e(BubbleTheme.TAG, "bulle non redessinée : " + e, e);
+            stopSelf();
+            return;
+        }
+        final bubbleMainChat bubble = bubbleMainChat;
+        if (bubble == null) return;
+        bubble.getAdapterViewPagerGroupMessage().restoreUnread(unread);
+        if (!blocked) bubble.setBlocked(false);
+        if (headShown) {
+            bubble.getMinimalView().setVisibility(View.VISIBLE);
+            bubble.getWidget().setVisibility(View.VISIBLE);
+        }
+        if (shown != null && session.groups().get(shown.getIdGroup()) != null) bubble.getChat().displayGroup(shown);
+        Log.i(BubbleTheme.TAG, "bulle redessinée : " + (blocked ? "bloquée" : "débloquée") + ", tête "
+                + (headShown ? "visible" : "cachée") + ", groupe " + (shown == null ? "aucun" : shown.getIdGroup()));
+    }
+
     /**
      * The screen turned or changed size (C5 of HiF BULLE-V2.md): the closed bubble goes back to its edge. It was only
-     * read again at the next gesture before, and could stay off the screen meanwhile.
+     * read again at the next gesture before, and could stay off the screen meanwhile. The system's mode may have
+     * changed too: the bubble is drawn again in it when the user follows the system (bug of 2026-12-01).
      */
     @Override
     public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         final bubbleMainChat bubble = bubbleMainChat;
         if (bubble != null) bubble.onScreenChanged();
+        checkTheme(newConfig.uiMode, "configuration du système");
     }
 
     /**
@@ -395,6 +580,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         super.onDestroy();
         destroyed = true;
         CameraForeground.unregister(cameraHold);
+        BubbleTheme.listen(null);
         webSocketHiF.detachListenerWsGroup(this);
         wsEvents.shutdownNow();
         if (bubbleMainChat != null) {
@@ -405,6 +591,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             bubbleRemoveChat.remove();
             bubbleRemoveChat = null;
         }
+        // bug of 2026-12-01: the groups left by the target are no longer joined, the session says so now
+        forgetLeftGroups();
         if (manager != null) manager.cancel(FINAL_ID_Service);
     }
 
@@ -454,15 +642,66 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     public void newGroup() {
         ArrayList<modelGroup> groupSuivis = fonctionUserPreferences.getListModelGroupByRequest(suivi);
         ArrayList<modelGroup> groupSuivisToSend = new ArrayList<>();
+        // the chain of the band (bug of 2026-12-01, « n'affiche qu'un seul groupe »): what the device follows, what is
+        // asked of HiF, what the session already holds
+        final ArrayList<String> held = new ArrayList<>();
         if (!groupSuivis.isEmpty()) {
             for (com.projectt48.T6.model.modelGroup modelGroupSuivi : groupSuivis) {
                 if (!session.groups().isConnected(modelGroupSuivi.getIdGroup())) {
                     groupSuivisToSend.add(modelGroupSuivi);
+                } else {
+                    held.add(modelGroupSuivi.getIdGroup());
                 }
             }
-            webSocketHiF.sendMsgRegisteredGroup(groupSuivisToSend);
+            Log.i(GroupRefusals.TAG, "inscription : " + groupSuivis.size() + " groupe(s) suivi(s) sur l'appareil, "
+                    + groupSuivisToSend.size() + " demandé(s) à HiF " + idsOf(groupSuivisToSend) + ", " + held.size()
+                    + " déjà dans la session " + held);
+            if (GroupTouch.onlyHeld(groupSuivisToSend.size(), held.size())) {
+                showHeldGroups(held.size());
+            } else {
+                webSocketHiF.sendMsgRegisteredGroup(groupSuivisToSend);
+            }
+        } else {
+            Log.i(GroupRefusals.TAG, "inscription : aucun groupe suivi sur l'appareil");
         }
 
+    }
+
+    /**
+     * Nothing to ask of HiF: every followed group is in the session already (registered while no bubble lived, a group
+     * followed from the list for instance). T7 sends no empty registration and HiF would answer none, so the bubble
+     * waited for an answer that never came: blocked, its head hidden, a touch on a group opened nothing (bug of
+     * 2026-12-01). It now takes what the session holds, as from an answer.
+     */
+    private void showHeldGroups(int held) {
+        final bubbleMainChat bubble = bubbleMainChat;
+        final String current = fonctionUserPreferences.getIdUserCurrent();
+        if (destroyed || bubble == null || current == null || current.isEmpty()) return;
+        if (!session.isStreamOpen()) {
+            Log.i(GroupRefusals.TAG, "rien à demander à HiF, mais le flux n'est pas ouvert : la bulle attend sa reprise");
+            return;
+        }
+        Log.i(GroupRefusals.TAG, "rien à demander à HiF : les " + held
+                + " groupe(s) suivi(s) sont déjà sur ce flux, la bulle les montre sans attendre de réponse");
+        try {
+            wsEvents.execute(() -> {
+                try {
+                    final bubbleMainChat shown = bubbleMainChat;
+                    if (!destroyed && shown != null) onGroupsRegistered(shown, current, current, new ArrayList<>());
+                } catch (Exception e) {
+                    Log.e(TAG, "groupes déjà inscrits : " + e, e);
+                }
+            });
+        } catch (RejectedExecutionException ignored) {
+            // le service est arrêté
+        }
+    }
+
+    @NonNull
+    private static List<String> idsOf(@Nullable List<modelGroup> groups) {
+        final List<String> ids = new ArrayList<>();
+        if (groups != null) for (modelGroup group : groups) if (group != null) ids.add(group.getIdGroup());
+        return ids;
     }
 
     @Override
@@ -654,9 +893,19 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             // notices, the sound, the list redone and the first group shown again with the circle animation. Only the
             // group joins now.
             tellStatuses(resources, idUser, registeredGroups);
+            // a group touched before it was joined opens now (bug of 2026-12-01)
+            final modelGroup touched = takeTouched(registeredGroups, false);
             fonctionCallHandlerSecure.runOnUiThread(() -> {
                 if (registeredGroups != null) bubble.getAdapterViewPagerGroupMessage().refresh();
                 final ChatController view = bubble.getChat();
+                if (touched != null && view != null) {
+                    Log.i(com.project_t48.t8.bubble.BubbleLaunch.TAG, "groupe touché " + touched.getIdGroup()
+                            + " rejoint : la bulle s'ouvre sur lui");
+                    bubble.showMain();
+                    view.displayGroup(touched);
+                    bubble.open("groupe touché, rejoint");
+                    return;
+                }
                 final modelGroup first = bubble.getAdapterViewPagerGroupMessage().getItemFirst();
                 // a bubble that showed no group yet shows the first one
                 if (view != null && view.getCurrentGroup() == null && first != null) view.displayGroup(first);
@@ -682,40 +931,95 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             }
         });
 
-        // après une perte, l'écran revient au groupe que l'utilisateur regardait, s'il est toujours suivi
+        // a group touched while the bubble could not open comes first, then opens (bug of 2026-12-01); après une perte,
+        // l'écran revient au groupe que l'utilisateur regardait, s'il est toujours suivi
+        final modelGroup touched = takeTouched(registeredGroups, true);
         final String resumed = resumeIdGroup.getAndSet(null);
-        final modelGroup back = resumed != null ? session.groups().get(resumed) : null;
-        final modelGroup first = back != null ? back : bubble.getAdapterViewPagerGroupMessage().getItemFirst();
+        final modelGroup back = touched == null && resumed != null ? session.groups().get(resumed) : null;
+        final modelGroup first = touched != null ? touched
+                : back != null ? back : bubble.getAdapterViewPagerGroupMessage().getItemFirst();
         final ChatController view = bubble.getChat();
         if (first != null && view != null) view.displayGroup(first);
         if (back != null) reloadDisplayedGroup(resumed);
+        if (touched != null) {
+            Log.i(com.project_t48.t8.bubble.BubbleLaunch.TAG, "groupe touché " + touched.getIdGroup()
+                    + " rejoint : la bulle s'ouvre sur lui");
+            bubble.open("groupe touché, rejoint");
+        }
     }
 
-    /** What HiF said of each group registered, when it is not « suivi »: banned, deleted, unknown, level, full,
-     *  request; a followed group is kept. */
+    /** The refusals of HiF already told by a short message, so that each is told once (bug of 2026-12-01). */
+    private final GroupRefusals refusals = new GroupRefusals();
+
+    /**
+     * What HiF said of each group registered, when it is not « suivi »: banned, deleted, unknown, level, full, request;
+     * a followed group is kept.
+     *
+     * <p>Bug of 2026-12-01 (« n'affiche qu'un seul groupe »): a refused group never enters the band, and its state only
+     * rewrote the text of the permanent notification, where the last one alone can be read (BULLE-V2 C8). Each group of
+     * the answer is now written in Logcat ({@link GroupRefusals#TAG}), and the refusals not told yet are said in one
+     * short message.
+     */
     private void tellStatuses(@NonNull Resources resources, @NonNull String idUser,
                               @Nullable ArrayList<modelGroup> registeredGroups) {
-        if (registeredGroups != null) {
-            for (modelGroup group : registeredGroups) {
-                if (group == null || group.getInfoUser() == null) continue;
-
-                final enumRefActionGroupSuivi status = group.getInfoUser().getUserStatus(idUser);
-                if (status == null) continue;
-
-                switch (status) {
-                    // chaque état a le texte qui le dit : le serveur répond lawnLevel quand les niveaux de droit
-                    // diffèrent et tooManyUser quand le groupe est plein
-                    case banned -> displayNotification(resources.getString(R.string.group_register_banned, group.getName()));
-                    case delete -> displayNotification(resources.getString(R.string.group_register_deleted, group.getName()));
-                    case never -> displayNotification(resources.getString(R.string.group_register_unknown, group.getName()));
-                    case lawnLevel -> displayNotification(resources.getString(R.string.group_register_law_level, group.getName()));
-                    case tooManyUser -> displayNotification(resources.getString(R.string.group_register_too_many, group.getName()));
-                    case request -> displayNotification(resources.getString(R.string.group_register_request, group.getName()));
-                    case suivi -> fonctionUserPreferences.updateGroupByType(group);
-                    default -> {
-                    }
-                }
+        if (registeredGroups == null) {
+            Log.w(GroupRefusals.TAG, "réponse d'inscription sans liste de groupes");
+            return;
+        }
+        final java.util.LinkedHashMap<String, enumRefActionGroupSuivi> statuses = new java.util.LinkedHashMap<>();
+        final java.util.HashMap<String, String> texts = new java.util.HashMap<>();
+        for (modelGroup group : registeredGroups) {
+            if (group == null || group.getIdGroup() == null) continue;
+            if (group.getInfoUser() == null) {
+                Log.w(GroupRefusals.TAG, "groupe " + group.getIdGroup() + " : HiF n'a rendu aucun membre, état inconnu");
+                continue;
             }
+
+            final enumRefActionGroupSuivi status = group.getInfoUser().getUserStatus(idUser);
+            if (status == null) {
+                Log.w(GroupRefusals.TAG, "groupe " + group.getIdGroup() + " : HiF ne dit pas l'état du compte");
+                continue;
+            }
+            statuses.put(group.getIdGroup(), status);
+            final String name = group.getName() != null && !group.getName().isEmpty() ? group.getName() : group.getIdGroup();
+
+            final String text = switch (status) {
+                // chaque état a le texte qui le dit : le serveur répond lawnLevel quand les niveaux de droit
+                // diffèrent et tooManyUser quand le groupe est plein
+                case banned -> resources.getString(R.string.group_register_banned, name);
+                case delete -> resources.getString(R.string.group_register_deleted, name);
+                case never -> resources.getString(R.string.group_register_unknown, name);
+                case lawnLevel -> resources.getString(R.string.group_register_law_level, name);
+                case tooManyUser -> resources.getString(R.string.group_register_too_many, name);
+                case request -> resources.getString(R.string.group_register_request, name);
+                case suivi -> {
+                    fonctionUserPreferences.updateGroupByType(group);
+                    yield null;
+                }
+                default -> null;
+            };
+            if (status == enumRefActionGroupSuivi.suivi) {
+                Log.i(GroupRefusals.TAG, "groupe " + group.getIdGroup() + " connecté par HiF");
+            } else {
+                Log.w(GroupRefusals.TAG, "groupe " + group.getIdGroup() + " suivi sur l'appareil mais refusé par HiF : "
+                        + status + " (pas de case dans le bandeau)");
+            }
+            if (text != null) {
+                displayNotification(text);
+                texts.put(group.getIdGroup(), text);
+            }
+        }
+        // every refusal not told yet, in one short message: the notification keeps only the last one
+        final StringBuilder told = new StringBuilder();
+        for (String idGroup : refusals.fresh(statuses)) {
+            final String text = texts.get(idGroup);
+            if (text == null) continue;
+            if (told.length() > 0) told.append('\n');
+            told.append(text);
+        }
+        if (told.length() > 0) {
+            Log.i(GroupRefusals.TAG, "refus dits : " + told.toString().replace('\n', ' '));
+            fonctionSnackBarService.make(T8Context.getAppContext(), told.toString(), Snackbar.LENGTH_LONG).show();
         }
     }
 
@@ -826,7 +1130,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     private void onExit(@NonNull bubbleMainChat bubble, @Nullable String idUser) {
         connectionShown = false;
         bubble.setBlocked(true);
-        disconnectFromAllGroup();
+        // the stream is gone: the groups are not left on purpose, the bubble keeps them for the stream's return
+        leaveAllGroups(false);
 
         // the stream is closed: whoever was typing is not known any more (D15)
         ChatState.murmurs().clearServer(ChatServers.main().address());
@@ -851,8 +1156,30 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         return displayed != null && displayed.getIdGroup() != null && displayed.getIdGroup().equals(idGroup);
     }
 
+    /**
+     * The groups the bubble left on purpose (the remove target, or the stop of the stream), forgotten by the session
+     * when the service ends. Bug of 2026-12-01: HiF forgot them, the session kept them, with their lists as they were.
+     */
+    private final java.util.List<String> leftGroups = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /**
+     * Leaves every group of the bubble (the remove target, the stop of the stream): HiF is told, and the session forgets
+     * them when the service ends.
+     *
+     * <p>Bug of 2026-12-01 (« bulle fermée puis réouverture… seulement quand les deux conditions sont présentes : bulle
+     * fermée et enregistrement d'un nouveau groupe »): the session kept the groups left by the target. The next bubble
+     * did not register them again (they seemed joined): with nothing else to register it waited for nothing (the touch
+     * on a group, fixed with that bug); with a new group registered meanwhile, the answer of that one unblocked it and
+     * the old groups came back as they were left: their lists without the messages written since, nothing more coming
+     * live (HiF no longer counted this device in them), and the history then put those newer messages above the old
+     * ones.
+     */
     @Override
     public synchronized void disconnectFromAllGroup() {
+        leaveAllGroups(true);
+    }
+
+    private synchronized void leaveAllGroups(boolean forget) {
         // la bulle n'existe pas encore, ou n'existe plus : il n'y a aucun groupe à quitter
         final bubbleMainChat bubble = bubbleMainChat;
         if (bubble == null || bubble.getAdapterViewPagerGroupMessage() == null) return;
@@ -866,7 +1193,23 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             }
             if (bubble.getChat() != null) bubble.getChat().refreshMessages();
             webSocketHiF.sendMsgDisconnectGroup(idList);
+            if (forget) {
+                leftGroups.addAll(idList);
+                Log.i(DatedMerge.TAG, "groupes quittés " + idList + " : la session les oubliera à la fin de la bulle");
+            }
         }
+    }
+
+    /**
+     * The service ends: the groups the bubble left on purpose go from the session (after the bubble, whose list read
+     * them), so that the next bubble registers them again and HiF gives them back with their messages of now.
+     */
+    private void forgetLeftGroups() {
+        if (leftGroups.isEmpty()) return;
+        final List<String> left = new ArrayList<>(leftGroups);
+        leftGroups.clear();
+        for (String idGroup : left) session.groups().remove(idGroup);
+        Log.i(DatedMerge.TAG, "groupes quittés oubliés par la session : " + left);
     }
 
     @Override

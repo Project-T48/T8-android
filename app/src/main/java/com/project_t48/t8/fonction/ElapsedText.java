@@ -82,23 +82,27 @@ public final class ElapsedText {
      */
     @NonNull
     public static String bucket(@NonNull StringSource texts, long millis, long nowMillis) {
+        // bug of 2026-12-01 (« l'erreur temps inconnu »): the slices left holes, where « Temps non spécifié » showed as
+        // a separator of the feed — exactly one day (24 to 48 h), one hour (60 to 120 min), one minute (60 to 120 s),
+        // 55 s, and past 30 days. Each instant now falls in a slice; only a date not known (0) stays unspecified.
+        if (millis <= 0) return texts.string(R.string.time_unspecified);
         final long seconds = Math.abs(nowMillis / 1000 - millis / 1000);
         final long minutes = seconds / 60;
         final long hours = minutes / 60;
         final long days = hours / 24;
 
-        if (days < 30 && days > 1) {
+        if (days >= 30) {
+            return texts.string(R.string.time_more_than_month);
+        } else if (days >= 1) {
             return texts.string(R.string.time_less_than_month);
-        } else if (days < 1 && hours > 1) {
+        } else if (hours >= 1) {
             return texts.string(R.string.time_less_than_day);
-        } else if (hours < 1 && minutes > 1) {
+        } else if (minutes >= 1) {
             return texts.string(R.string.time_less_than_hour);
-        } else if (minutes < 1 && seconds > 55) {
+        } else if (seconds >= 55) {
             return texts.string(R.string.time_about_minute);
-        } else if (seconds < 55) {
-            return texts.string(R.string.time_few_seconds);
         } else {
-            return texts.string(R.string.time_unspecified);
+            return texts.string(R.string.time_few_seconds);
         }
     }
 }

@@ -402,10 +402,12 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
-     * Add all.
+     * Adds loaded messages, each at the place of its date ({@link com.project_t48.t8.chat.DatedMerge}), and tells the
+     * list on screen. Bug of 2026-12-01: {@code reverseOrder} put them all at the top (the history) or all at the end;
+     * a list gone stale got its newer messages above the old ones. It only says, now, where the call comes from.
      *
      * @param messageGroups the message groups
-     * @param reverseOrder  the reverse order
+     * @param reverseOrder  true for the history (the older messages, read at the top of the list)
      */
     public void addAll(@Nullable ArrayList<modelMessageGroup> messageGroups, boolean reverseOrder) {
         if (messageGroups == null) return;
@@ -427,10 +429,16 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             final ArrayList<modelMessageGroup> list = session.groups().messages(idGroup);
             if (list != null) {
-                final List<MessageChange> changes = MessageList.addAll(list, toAdd, reverseOrder);
+                final com.project_t48.t8.chat.DatedMerge.Result merged = com.project_t48.t8.chat.DatedMerge.merge(list, toAdd);
+                if (merged.placed().total() > 0 || merged.placed().unknownDates() > 0) {
+                    // a list gone stale shows here: newer messages put « en tête » or « au milieu » of a history
+                    Log.i(com.project_t48.t8.chat.DatedMerge.TAG, (reverseOrder ? "historique" : "messages chargés")
+                            + " du groupe " + idGroup + " : " + toAdd.size() + " reçu(s), "
+                            + merged.placed().describe());
+                }
                 // la liste affichée est celle du groupe courant : si l'écran en montre déjà un autre,
                 // il n'y a rien à annoncer
-                if (idGroup.equals(currentIdGroup())) announce(changes);
+                if (idGroup.equals(currentIdGroup())) announce(merged.changes());
             }
             endReload();
         });

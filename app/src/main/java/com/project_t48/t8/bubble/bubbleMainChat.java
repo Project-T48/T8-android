@@ -367,6 +367,29 @@ public class bubbleMainChat {
         return chat;
     }
 
+    /** True while the bubble is opened. On the main thread. */
+    public boolean isExpanded() {
+        return expanded;
+    }
+
+    /** True while the bubble is blocked (the stream is cut, or its groups are not joined yet). */
+    public boolean isBlocked() {
+        return clearAndBlock;
+    }
+
+    /** True once the head was shown (the first answer to the registration of the groups shows it). */
+    public boolean isHeadShown() {
+        return minimalView.getVisibility() == View.VISIBLE;
+    }
+
+    /** Told on the main thread each time the bubble folds: the service builds it again then if its look changed. */
+    @Nullable
+    private Runnable onFolded;
+
+    public void setOnFolded(@Nullable Runnable onFolded) {
+        this.onFolded = onFolded;
+    }
+
     /**
      * The main server's pane comes in front (a group of the main server is being opened: from the list of groups or a
      * notification of the panel).
@@ -375,6 +398,28 @@ public class bubbleMainChat {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             if (expanded) show(MAIN_KEY);
             else shownKey = MAIN_KEY;
+        });
+    }
+
+    /**
+     * Opens the bubble, on the pane in front (bug of 2026-12-01, « la bubble ne s'affiche pas en cliquant sur un
+     * groupe »: a touch on a group of the list only changed the group shown behind the closed head, and nothing was
+     * seen). A blocked bubble cannot open: the service opens it when the groups are joined. On any thread.
+     */
+    public void open(@NonNull String why) {
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            if (!added) return;
+            if (clearAndBlock) {
+                Log.i(TAG, "bulle non ouverte (" + why + ") : bloquée tant que les groupes ne sont pas rejoints");
+                return;
+            }
+            if (expanded) {
+                show(shownKey);
+                Log.i(TAG, "bulle déjà ouverte (" + why + ")");
+                return;
+            }
+            Log.i(TAG, "bulle ouverte (" + why + ")");
+            ExpanseView();
         });
     }
 
@@ -554,6 +599,12 @@ public class bubbleMainChat {
                 // one bubble per server in the column, the pane opened last in front
                 syncPanes();
                 show(shownKey);
+                // which band the opened bubble shows (bug of 2026-12-01, « n'affiche qu'un seul groupe »): a favourite
+                // opened last shows its own groups, not the main server's
+                final Pane opened = panes.get(shownKey);
+                Log.i(GroupRefusals.TAG, "bulle ouverte sur " + (MAIN_KEY.equals(shownKey) ? "le serveur principal"
+                        : "le favori « " + shownKey + " »") + " : " + (opened == null ? 0 : opened.tabs.getItemCount())
+                        + " case(s), " + panes.size() + " serveur(s) dans la colonne");
                 minimalView.getLayoutParams().height = (int) convertDpToPixel(50, context);
                 minimalView.getLayoutParams().width = (int) convertDpToPixel(50, context);
 
@@ -768,6 +819,8 @@ public class bubbleMainChat {
                 cancelMoveAnimation();
                 applyKeyboardMargin(0);
                 updateBubble(params);
+                final Runnable folded = onFolded;
+                if (folded != null && added) folded.run();
             });
         }
 

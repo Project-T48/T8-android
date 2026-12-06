@@ -218,7 +218,11 @@ public class V2ResourcesTest {
         }
         final String host = read("layout/activity_second_panel.xml");
         assertFalse("plus de tiroir", host.contains("DrawerLayout") || host.contains("NavigationView"));
-        assertEquals("quatre onglets", 4, countOf(host, "layout=\"@layout/item_main_tab\""));
+        // the fifth, the ephemeral group, shows only while the account holds one (owner, 2026-12-06)
+        assertEquals("quatre onglets et celui du groupe éphémère", 5, countOf(host, "layout=\"@layout/item_main_tab\""));
+        final String ephemeral = host.substring(host.indexOf("android:id=\"@+id/main_tab_ephemeral\""));
+        assertTrue("l'onglet éphémère caché d'office",
+                ephemeral.substring(0, ephemeral.indexOf("/>")).contains("android:visibility=\"gone\""));
         assertTrue("la pastille d'état", host.contains("android:id=\"@+id/main_state\""));
         assertFalse(Files.exists(res().resolve("menu/drawer_menu.xml")));
         assertFalse(Files.exists(res().resolve("layout/header_menu.xml")));

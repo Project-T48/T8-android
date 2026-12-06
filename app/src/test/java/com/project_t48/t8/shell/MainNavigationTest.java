@@ -8,16 +8,41 @@ import com.project_t48.t8.shell.MainNavigation.Tab;
 
 import org.junit.Test;
 
-/** The four tabs of the main screen (owner, 2026-11-30) and what the back key does. */
+/** The tabs of the main screen (owner, 2026-11-30; the ephemeral group 2026-12-06) and what the back key does. */
 public class MainNavigationTest {
 
     @Test
-    public void quatreOngletsDansLOrdreDeLaBarre() {
-        assertEquals(4, Tab.values().length);
+    public void lesOngletsDansLOrdreDeLaBarre() {
+        assertEquals(5, Tab.values().length);
         assertEquals(Tab.GROUPS, Tab.values()[0]);
-        assertEquals(Tab.NEWS, Tab.values()[1]);
-        assertEquals(Tab.ALERTS, Tab.values()[2]);
-        assertEquals(Tab.ME, Tab.values()[3]);
+        assertEquals(Tab.EPHEMERAL, Tab.values()[1]);
+        assertEquals(Tab.NEWS, Tab.values()[2]);
+        assertEquals(Tab.ALERTS, Tab.values()[3]);
+        assertEquals(Tab.ME, Tab.values()[4]);
+    }
+
+    /** « gone = pas de groupe, visible = un groupe » (owner, 2026-12-06). */
+    @Test
+    public void lOngletEphemereSuitLeGroupeDuCompte() {
+        final MainNavigation navigation = new MainNavigation();
+        navigation.root(Tab.EPHEMERAL);
+        assertFalse(navigation.leavesEphemeral(true));
+        assertTrue("le groupe n'est plus là : l'onglet disparaît", navigation.leavesEphemeral(false));
+        navigation.root(Tab.NEWS);
+        assertFalse(navigation.leavesEphemeral(false));
+    }
+
+    @Test
+    public void unGroupeEphemereCreeDepuisLePlusDevientSonOnglet() {
+        final MainNavigation navigation = new MainNavigation();
+        navigation.page(Tab.GROUPS);
+        assertTrue(navigation.entersEphemeral(true, true));
+        assertFalse("pas encore de groupe", navigation.entersEphemeral(false, true));
+        assertFalse("une autre page des groupes", navigation.entersEphemeral(true, false));
+        navigation.root(Tab.GROUPS);
+        assertFalse("la liste des groupes reste", navigation.entersEphemeral(true, true));
+        navigation.page(Tab.ME);
+        assertFalse(navigation.entersEphemeral(true, true));
     }
 
     @Test

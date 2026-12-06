@@ -10,10 +10,15 @@ import androidx.annotation.NonNull;
  */
 public final class MainNavigation {
 
-    /** The four tabs, in their order on the bar. */
+    /** The tabs, in their order on the bar. */
     public enum Tab {
         /** The groups (Suivi, Public, Protected, Private, the favourites mixed in); « + » creates. */
         GROUPS,
+        /**
+         * The ephemeral group of the account (one per account, HiF SANS-SERVEUR.md): its tab shows only while the
+         * account holds it (owner, 2026-12-06: « gone = pas de groupe, visible = un groupe »).
+         */
+        EPHEMERAL,
         /** The news of T8 and of the server. */
         NEWS,
         /** The Alerts section, the errors of T8 with them (owner, 2026-11-30). */
@@ -45,6 +50,24 @@ public final class MainNavigation {
 
     public boolean atRoot() {
         return atRoot;
+    }
+
+    /**
+     * True when the screen must leave the tab of the ephemeral group: the account no longer holds it, and the tab is
+     * gone from the bar.
+     */
+    public boolean leavesEphemeral(boolean held) {
+        return tab == Tab.EPHEMERAL && !held;
+    }
+
+    /**
+     * True when the ephemeral group shown as a page of the groups (made or joined from « + ») becomes the tab of the
+     * ephemeral group, chosen on the bar.
+     *
+     * @param showsEphemeral the page shown is the ephemeral group (its creation or its discussion)
+     */
+    public boolean entersEphemeral(boolean held, boolean showsEphemeral) {
+        return held && showsEphemeral && tab == Tab.GROUPS && !atRoot;
     }
 
     /** True when the back key brings the screen back to the root of its tab (instead of the rule to leave). */

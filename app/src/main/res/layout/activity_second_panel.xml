@@ -100,6 +100,12 @@
             android:id="@+id/main_tab_groups"
             layout="@layout/item_main_tab" />
 
+        <!-- the ephemeral group: shown only while the account holds one (MainTabs.ephemeral) -->
+        <include
+            android:id="@+id/main_tab_ephemeral"
+            layout="@layout/item_main_tab"
+            android:visibility="gone" />
+
         <include
             android:id="@+id/main_tab_news"
             layout="@layout/item_main_tab" />

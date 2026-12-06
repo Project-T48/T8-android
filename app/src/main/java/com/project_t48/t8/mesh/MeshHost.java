@@ -118,6 +118,15 @@ public final class MeshHost {
         return vigils(context).holds(server);
     }
 
+    /**
+     * Does the account hold its ephemeral Vigil where it lives? Read from the network when it runs, else from what was
+     * kept, so a reconnection does not hide it: the tab of the bottom bar follows it (owner, 2026-12-06).
+     */
+    public static boolean held(@NonNull Context context) {
+        final Vigils built = vigils(context);
+        return built.holds(built.chosen());
+    }
+
     /** Stops the Vigils (sign out): the links close and every Vigil of the phone is erased (owner, 2026-11-15). */
     public static void stop(@NonNull Context context) {
         vigils(context).stop();

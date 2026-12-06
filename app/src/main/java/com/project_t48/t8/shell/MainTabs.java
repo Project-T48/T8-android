@@ -20,9 +20,10 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * The bar of the four tabs at the bottom of the main screen (HiF INTERFACE-V2-PARTIES.md, part 3; owner, 2026-11-30),
+ * The bar of the tabs at the bottom of the main screen (HiF INTERFACE-V2-PARTIES.md, part 3; owner, 2026-11-30),
  * instead of the drawer: a glass bar, the chosen tab a pill of glass in the ambiance, its icon in the ambiance, the
- * others in the secondary text. The tab of the alerts carries the count of what was not seen.
+ * others in the secondary text. The tab of the alerts carries the count of what was not seen; the tab of the
+ * ephemeral group shows only while the account holds one.
  *
  * <p>The bar only says which tab was touched; the screen shows it. Everything happens on the UI thread.
  */
@@ -46,6 +47,8 @@ public final class MainTabs {
         final View bar = activity.findViewById(R.id.main_tabs);
         bar.setBackground(look.notice());
         add(activity, Tab.GROUPS, R.id.main_tab_groups, R.drawable.question_answer, R.string.tab_groups, listener);
+        add(activity, Tab.EPHEMERAL, R.id.main_tab_ephemeral, R.drawable.hourglass, R.string.tab_ephemeral, listener);
+        ephemeral(false);
         add(activity, Tab.NEWS, R.id.main_tab_news, R.drawable.news, R.string.tab_news, listener);
         add(activity, Tab.ALERTS, R.id.main_tab_alerts, R.drawable.alerts, R.string.tab_alerts, listener);
         add(activity, Tab.ME, R.id.main_tab_me, R.drawable.account_box, R.string.tab_me, listener);
@@ -78,6 +81,12 @@ public final class MainTabs {
         }
     }
 
+    /** The tab of the ephemeral group: shown while the account holds it, gone otherwise (owner, 2026-12-06). */
+    public void ephemeral(boolean held) {
+        final Item item = items.get(Tab.EPHEMERAL);
+        if (item != null) item.view().setVisibility(held ? View.VISIBLE : View.GONE);
+    }
+
     /** The alerts and errors not seen yet, on the tab of the alerts. */
     public void unread(int count) {
         final Item item = items.get(Tab.ALERTS);
@@ -100,6 +109,7 @@ public final class MainTabs {
     public static int name(@NonNull Tab tab) {
         return switch (tab) {
             case GROUPS -> R.string.tab_groups;
+            case EPHEMERAL -> R.string.tab_ephemeral;
             case NEWS -> R.string.tab_news;
             case ALERTS -> R.string.tab_alerts;
             case ME -> R.string.tab_me;

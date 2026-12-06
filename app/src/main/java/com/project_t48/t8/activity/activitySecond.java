@@ -144,6 +144,8 @@ public class activitySecond extends activityBase implements
     /** The tab of the alerts follows the alerts and the errors not seen yet while the screen is shown. */
     private final HeraldInbox.Listener alertCount = this::showUnreadAlerts;
     private final Runnable errorCount = this::showUnreadAlerts;
+    /** The tab of the ephemeral group follows the group while the screen is shown. */
+    private final com.project_t48.t8.mesh.MeshHost.Observer ephemeralTab = this::showEphemeralTab;
 
     @Override
     protected void onStart() {
@@ -154,6 +156,8 @@ public class activitySecond extends activityBase implements
         // the file may hold what the stream filed while the screen was away, or belong to the account now open
         inbox.refresh();
         showUnreadAlerts();
+        com.project_t48.t8.mesh.MeshHost.observe(ephemeralTab);
+        showEphemeralTab();
         if (statePill != null) statePill.start();
     }
 
@@ -161,8 +165,28 @@ public class activitySecond extends activityBase implements
     protected void onStop() {
         AppAlertInbox.get().removeListener(alertCount);
         AppErrors.get().removeListener(errorCount);
+        com.project_t48.t8.mesh.MeshHost.forget(ephemeralTab);
         if (statePill != null) statePill.stop();
         super.onStop();
+    }
+
+    /**
+     * The tab of the ephemeral group: on the bar while the account holds it, gone otherwise (owner, 2026-12-06). Gone
+     * while shown, the screen goes back to the groups; made from « + », the group shown becomes its tab.
+     */
+    private void showEphemeralTab() {
+        if (tabs == null) return;
+        final boolean held = com.project_t48.t8.mesh.MeshHost.held(this);
+        tabs.ephemeral(held);
+        final Fragment page = shown();
+        final boolean showsEphemeral = page instanceof com.project_t48.t8.mesh.MeshFragment
+                || page instanceof com.project_t48.t8.mesh.MeshChatFragment;
+        if (navigation.leavesEphemeral(held)) {
+            showRoot(Tab.GROUPS);
+        } else if (navigation.entersEphemeral(held, showsEphemeral)) {
+            navigation.root(Tab.EPHEMERAL);
+            header(MainTabs.name(Tab.EPHEMERAL));
+        }
     }
 
     private void showUnreadAlerts() {
@@ -284,6 +308,8 @@ public class activitySecond extends activityBase implements
         navigation.root(tab);
         switch (tab) {
             case GROUPS -> show(new fragmentGroup(), "fragmentSelectGroup");
+            // the page opens the group the account holds at once
+            case EPHEMERAL -> show(new com.project_t48.t8.mesh.MeshFragment(), "MeshFragment");
             case NEWS -> show(new fragmentTimeline(), "Timeline_news");
             case ALERTS -> show(new AlertsFragment(), "AlertsFragment");
             case ME -> show(new MeFragment(), "MeFragment");
@@ -330,7 +356,9 @@ public class activitySecond extends activityBase implements
         });
         window.tile(R.drawable.question_answer, R.string.item_menu_mesh, WaveWindow.Kind.NEUTRAL, dialog -> {
             dialog.dismiss();
-            showPage(Tab.GROUPS, new com.project_t48.t8.mesh.MeshFragment(), "MeshFragment", R.string.item_menu_mesh);
+            // the group held already has its tab
+            if (com.project_t48.t8.mesh.MeshHost.held(this)) showRoot(Tab.EPHEMERAL);
+            else showPage(Tab.GROUPS, new com.project_t48.t8.mesh.MeshFragment(), "MeshFragment", R.string.item_menu_mesh);
         });
         window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
         window.show("nouveau groupe");

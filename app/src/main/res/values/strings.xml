@@ -1598,6 +1598,7 @@
     </plurals>
     <!-- the main screen, part 3 of the v2 interface (HiF INTERFACE-V2-PARTIES.md): four tabs, the top bar -->
     <string name="tab_groups">Groupes</string>
+    <string name="tab_ephemeral">Éphémère</string>
     <string name="tab_news">Fil</string>
     <string name="tab_alerts">Alertes</string>
     <string name="tab_me">Moi</string>

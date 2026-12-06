@@ -108,4 +108,14 @@ public class GroupSearchRulesTest {
         assertEquals(R.string.group_search_type_protected, GroupSearchRules.typeLabel(enumTypeGroup.Protected));
         assertEquals(R.string.group_search_type_public, GroupSearchRules.typeLabel(enumTypeGroup.Public));
     }
+
+    /** With a city (HiF CARTE.md §3.2), moved from CityRulesTest when the rules of the city went to T7. */
+    @Test
+    public void withACityTheQueryIsOptionalButOneTypedMustFit() {
+        assertEquals(0, GroupSearchRules.problemOf("", true));
+        assertEquals(0, GroupSearchRules.problemOf(null, true));
+        assertEquals(R.string.group_search_too_short, GroupSearchRules.problemOf("a", true));
+        assertEquals(R.string.group_search_too_short, GroupSearchRules.problemOf("", false));
+        assertEquals(0, GroupSearchRules.problemOf("vélo", true));
+    }
 }

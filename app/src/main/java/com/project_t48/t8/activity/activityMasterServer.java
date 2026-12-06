@@ -22,7 +22,7 @@ import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.CallFailureText;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.settings.MasterServerCard;
-import com.project_t48.t8.settings.ServerAddress;
+import com.projectt48.T7.net.ServerAddress;
 import com.project_t48.t8.settings.ServerProblemText;
 import com.project_t48.t8.shell.SystemBars;
 import com.projectt48.T7.api.clientT7;

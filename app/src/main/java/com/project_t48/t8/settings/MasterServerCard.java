@@ -24,7 +24,7 @@ public record MasterServerCard(@NonNull String name, @NonNull String fingerprint
 
     /**
      * @param card     what the server answered
-     * @param typedUrl the address the user typed, as {@link ServerAddress} gives it
+     * @param typedUrl the address the user typed, as {@link com.projectt48.T7.net.ServerAddress} gives it
      */
     @NonNull
     public static MasterServerCard of(@NonNull serverCard card, @NonNull String typedUrl) {

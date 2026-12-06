@@ -12,7 +12,7 @@ import com.project_t48.t8.client.sessionLogout;
 import com.project_t48.t8.client.t8Client;
 import com.project_t48.t8.enumClass.enumUrlBase;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.settings.ServerAddress;
+import com.projectt48.T7.net.ServerAddress;
 import com.project_t48.t8.settings.SettingsDataStore;
 import com.projectt48.T7.api.clientT7;
 import com.projectt48.T7.api.identity;

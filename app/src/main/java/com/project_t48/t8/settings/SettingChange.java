@@ -9,6 +9,7 @@ import com.project_t48.t8.fonction.ThemeChoice;
 import com.project_t48.t8.model.ModelSetting;
 
 import java.util.Objects;
+import com.projectt48.T7.net.ServerAddress;
 
 /**
  * Applique un changement de réglage à {@link ModelSetting}, sans fichier ni Android : ce que

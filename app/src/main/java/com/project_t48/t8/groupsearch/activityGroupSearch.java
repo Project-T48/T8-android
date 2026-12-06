@@ -110,8 +110,8 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
         ActionButton.dress(go, WaveWindow.Kind.MAIN);
         go.setOnClickListener(view -> search());
         // the city criterion (HiF CARTE.md §3.2): the right « contenus complexes », the map offered by the HiF
-        final com.projectt48.T6.model.modelCircleRights rights = AppAccount.state().rights();
-        if (rights != null && rights.complexContent() && com.project_t48.t8.fonction.InstanceContents.mapOffered(this)) {
+        if (com.projectt48.T7.map.CityRules.allowed(AppAccount.state().rights())
+                && com.project_t48.t8.fonction.InstanceContents.mapOffered(this)) {
             final Button byCity = findViewById(R.id.group_search_city);
             ActionButton.dress(byCity, WaveWindow.Kind.NEUTRAL);
             byCity.setVisibility(View.VISIBLE);
@@ -167,10 +167,10 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
             search();
         });
         for (com.projectt48.T6.model.modelCity known : cities) {
-            sheet.action(getString(R.string.search_city_groups, com.project_t48.t8.map.CityRules.label(known), known.getGroups()),
+            sheet.action(getString(R.string.search_city_groups, com.projectt48.T7.map.CityRules.label(known), known.getGroups()),
                     WaveWindow.Kind.NEUTRAL, shown -> {
                         shown.dismiss();
-                        setCity(known.getCity(), known.getCountry(), com.project_t48.t8.map.CityRules.label(known));
+                        setCity(known.getCity(), known.getCountry(), com.projectt48.T7.map.CityRules.label(known));
                         search();
                     });
         }
@@ -382,7 +382,7 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
         final int members = group.getInfoUser() != null ? group.getInfoUser().getNbUser() : 0;
         final String line = type + " · " + getResources().getQuantityString(R.plurals.group_search_members, members, members);
         // the city where it was created, when its creator gave it and HiF lets this account see it (CARTE.md §3.2)
-        final String created = com.project_t48.t8.map.CityRules.label(group.getCity());
+        final String created = com.projectt48.T7.map.CityRules.label(group.getCity());
         return created.isEmpty() ? line : line + " · " + created;
     }
 

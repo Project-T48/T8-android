@@ -218,8 +218,7 @@ public class NewGroupFragment extends Fragment {
         GroupTypePills.install(views.groupTypeTabs, type -> value_spinner = type);
         // the city of the creation: offered to whoever holds « contenus complexes » where the HiF offers the map
         // only on the main server: T8 knows whether its map is offered; another instance's is not read here
-        final com.projectt48.T6.model.modelCircleRights rights = AppAccount.state().rights();
-        final boolean cityOffered = onMain() && rights != null && rights.complexContent()
+        final boolean cityOffered = onMain() && com.projectt48.T7.map.CityRules.allowed(AppAccount.state().rights())
                 && com.project_t48.t8.fonction.InstanceContents.mapOffered(requireContext());
         views.shareCity.setVisibility(cityOffered ? View.VISIBLE : View.GONE);
         views.shareCityHelp.setVisibility(cityOffered ? View.VISIBLE : View.GONE);

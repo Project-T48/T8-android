@@ -31,7 +31,7 @@ import com.project_t48.t8.design.Look;
 import com.project_t48.t8.design.T9Switch;
 import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
-import com.project_t48.t8.settings.ServerAddress;
+import com.projectt48.T7.net.ServerAddress;
 
 import java.io.File;
 import java.io.IOException;

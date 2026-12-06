@@ -118,8 +118,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             share.setSummary(R.string.setting_share_city_disabled);
             return;
         }
-        final com.projectt48.T6.model.modelCircleRights rights = AppAccount.state().rights();
-        if (rights == null || !rights.complexContent()) {
+        if (!com.projectt48.T7.map.CityRules.allowed(AppAccount.state().rights())) {
             share.setEnabled(false);
             share.setSummary(R.string.setting_share_city_complex);
             return;
@@ -199,12 +198,12 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 share.setSummary(R.string.setting_share_city_summary_off);
             } else if (city.isLocated()) {
                 share.setSummary(getString(R.string.setting_share_city_summary_on,
-                        com.project_t48.t8.map.CityRules.label(city)));
+                        com.projectt48.T7.map.CityRules.label(city)));
             } else {
                 share.setSummary(R.string.setting_share_city_summary_unknown);
             }
-            mine.setVisible(com.project_t48.t8.map.CityRules.shows(city));
-            mine.setSummary(com.project_t48.t8.map.CityRules.label(city));
+            mine.setVisible(com.projectt48.T7.map.CityRules.shows(city));
+            mine.setSummary(com.projectt48.T7.map.CityRules.label(city));
             mine.setOnPreferenceClickListener(clicked -> {
                 com.project_t48.t8.map.CityDialog.show(requireContext(), getString(R.string.setting_my_city), city, null);
                 return true;

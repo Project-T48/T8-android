@@ -26,7 +26,7 @@ import com.project_t48.t8.fonction.PasswordRule;
 import com.project_t48.t8.fonction.StringSource;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.fragment.RestLoginFlow;
-import com.project_t48.t8.settings.ServerAddress;
+import com.projectt48.T7.net.ServerAddress;
 import com.project_t48.t8.settings.ServerProblemText;
 import com.projectt48.T7.identity.EmergencyExodusFlow;
 import com.projectt48.T7.identity.RuinFlow;

@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.project_t48.t8.enumClass.enumUrlBase;
+import com.projectt48.T7.net.ServerAddress;
 
 /**
  * Le serveur que T8 appelle, d'après les réglages : l'un des trois serveurs de T8, ou l'adresse que

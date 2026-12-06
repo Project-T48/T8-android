@@ -5,7 +5,7 @@ import androidx.annotation.Nullable;
 
 import com.project_t48.t8.R;
 import com.project_t48.t8.fonction.StringSource;
-import com.project_t48.t8.settings.ServerAddress;
+import com.projectt48.T7.net.ServerAddress;
 import com.projectt48.T7.api.identity;
 
 import java.util.Locale;

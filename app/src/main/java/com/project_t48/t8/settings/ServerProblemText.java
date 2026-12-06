@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
 
 import com.project_t48.t8.R;
+import com.projectt48.T7.net.ServerAddress;
 
 /**
  * Le texte qui dit à l'utilisateur pourquoi l'adresse de son serveur est refusée.

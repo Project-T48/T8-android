@@ -46,7 +46,7 @@ import com.project_t48.t8.instances.InstanceProfiles;
 import com.project_t48.t8.instances.InstanceText;
 import com.project_t48.t8.instances.activityInstanceContent;
 import com.project_t48.t8.mesh.MeshHost;
-import com.project_t48.t8.settings.ServerAddress;
+import com.projectt48.T7.net.ServerAddress;
 import com.project_t48.t8.settings.ServerProblemText;
 import com.project_t48.t8.survey.SurveyViews;
 

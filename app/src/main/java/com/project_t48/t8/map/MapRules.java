@@ -56,10 +56,15 @@ public final class MapRules {
         return collection.toString();
     }
 
-    /** A position on Earth, and not the « 0, 0 » of a device that knows nothing. */
+    /** The zoom of a mini-map: a city and its surroundings (T8's display; the rules of the city are T7's). */
+    public static final double MINI_MAP_ZOOM = 10;
+
+    /**
+     * A position on Earth, and not the « 0, 0 » of a device that knows nothing: T7's rule
+     * ({@link com.projectt48.T7.map.CityRules#onEarth}, T7 1.16.0).
+     */
     public static boolean onEarth(double latitude, double longitude) {
-        return latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180
-                && !(latitude == 0 && longitude == 0);
+        return com.projectt48.T7.map.CityRules.onEarth(latitude, longitude);
     }
 
     /**

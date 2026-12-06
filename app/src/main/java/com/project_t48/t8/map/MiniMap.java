@@ -25,6 +25,7 @@ import java.util.IdentityHashMap;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import com.projectt48.T7.map.CityRules;
 
 /**
  * The mini-map of the localisation (HiF CARTE.md §3.3): a still image of HiF's map centred on a city, with its name. No
@@ -51,7 +52,7 @@ public final class MiniMap {
      */
     public static void show(@NonNull ImageView image, @NonNull TextView label, @Nullable modelCity city,
                             @Nullable String prefix) {
-        show(image, label, city, prefix, CityRules.MINI_MAP_ZOOM, false);
+        show(image, label, city, prefix, MapRules.MINI_MAP_ZOOM, false);
     }
 
     /**

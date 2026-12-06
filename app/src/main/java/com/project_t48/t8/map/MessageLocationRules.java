@@ -69,6 +69,6 @@ public final class MessageLocationRules {
 
     /** The zoom of the mini-map of this location. */
     public static double zoomOf(@NonNull modelMessageLocation location) {
-        return location.isFine() ? FINE_ZOOM : CityRules.MINI_MAP_ZOOM;
+        return location.isFine() ? FINE_ZOOM : MapRules.MINI_MAP_ZOOM;
     }
 }

@@ -272,7 +272,7 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
             if (!idGroup.equals(views.textGroupCity.getTag())) return;
             com.project_t48.t8.map.MiniMap.show(views.imageGroupCity, views.textGroupCity, city,
                     context.getString(R.string.group_city_created_in));
-            final boolean creator = com.project_t48.t8.map.CityRules.shows(city) && group.getIdUser() != null
+            final boolean creator = com.projectt48.T7.map.CityRules.shows(city) && group.getIdUser() != null
                     && group.getIdUser().equals(server.idUser());
             Views.setVisible(views.buttonRemoveGroupCity, creator);
             if (creator) views.buttonRemoveGroupCity.setOnClickListener(view -> removeCity(context, group));

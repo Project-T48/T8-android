@@ -19,6 +19,7 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.projectt48.T7.map.CityRules;
 
 /** What a location sent in a group shows (HiF CARTE.md §4.1), and how a message carries it. */
 public class MessageLocationRulesTest {
@@ -57,7 +58,7 @@ public class MessageLocationRulesTest {
 
         final modelCity city = MessageLocationRules.asCity(location("Lyon", false), "position précise");
         assertEquals(45.76, city.getLatitude(), 0);
-        assertEquals(CityRules.MINI_MAP_ZOOM, MessageLocationRules.zoomOf(location("Lyon", false)), 0);
+        assertEquals(MapRules.MINI_MAP_ZOOM, MessageLocationRules.zoomOf(location("Lyon", false)), 0);
     }
 
     @Test

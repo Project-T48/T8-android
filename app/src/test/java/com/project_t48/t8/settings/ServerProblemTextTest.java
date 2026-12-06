@@ -7,6 +7,7 @@ import org.junit.Test;
 
 import java.util.HashSet;
 import java.util.Set;
+import com.projectt48.T7.net.ServerAddress;
 
 /**
  * Chaque raison de refus d'une adresse a son texte, et chacun est différent : une raison ajoutée sans son texte

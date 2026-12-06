@@ -780,39 +780,6 @@ public class fonctionT8Dialog extends AppCompatActivity {
     }
 
     /**
-     * La fenêtre « redémarrage de T8 nécessaire » : le thème et la couleur d'accent ne s'appliquent qu'au
-     * lancement suivant. Elle propose de relancer T8 tout de suite ou de le fermer.
-     *
-     * <p>Elle avait aussi une variante « continuer à utiliser T8 », pour des réglages qui ne s'appliquent qu'au
-     * prochain lancement ; aucun appelant ne la demandait (le paramètre valait toujours vrai).
-     *
-     * @param activity l'écran qui la porte, que le choix ferme
-     */
-    public void popupSettingReload(@NonNull Activity activity) {
-        final WaveWindow window = wave(context.getText(R.string.setting_reload_title), true);
-        message = window.content(R.layout.content_block_setting_reload).findViewById(R.id.text_reload);
-        message.setText(R.string.setting_reload_message_theme);
-        window.action(R.string.setting_reload_button_reload, WaveWindow.Kind.MAIN, shown -> {
-            shown.cancel();
-            Intent intent = new Intent(context, activityFirst.class);
-            activity.startActivity(intent);
-            activity.finishAffinity();
-            activity.finishAndRemoveTask();
-            activity.finish();
-        });
-        window.action(R.string.setting_reload_button_exit, WaveWindow.Kind.NEUTRAL, shown -> {
-            shown.cancel();
-            activity.finishAffinity();
-            activity.finishAndRemoveTask();
-            activity.finish();
-            System.exit(0);
-        });
-        alertDialog = window.build();
-        alertDialog.show();
-    }
-
-
-    /**
      * The interface Action camera.
      */
     public interface ActionCamera {

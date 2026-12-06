@@ -14,6 +14,7 @@ import com.project_t48.t8.chat.ChatServer;
 import com.project_t48.t8.chat.ChatServers;
 import com.project_t48.t8.chat.ServerContext;
 import com.project_t48.t8.chat.ServerScreen;
+import com.project_t48.t8.design.LookChange;
 import com.project_t48.t8.fonction.NightMode;
 import com.project_t48.t8.shell.SystemBars;
 
@@ -52,6 +53,8 @@ public abstract class activityBase extends AppCompatActivity implements ServerSc
     private AlertDialog alert;
     @Nullable
     private ChatServer server;
+    /** The generation of the look this screen was drawn at ({@link LookChange}). */
+    private int lookDrawn;
     @Nullable
     private ServerContext serverContext;
     /** The root already kept away from the bars: padding it twice would count its first space as its own. */
@@ -70,7 +73,22 @@ public abstract class activityBase extends AppCompatActivity implements ServerSc
         // every screen goes edge to edge with transparent bars and icons that follow its theme: since Android 15 the
         // system imposes it anyway, and a screen that did not ask kept the icons of the theme over its own colours
         SystemBars.enable(this);
+        lookDrawn = LookChange.generation();
         super.onCreate(savedInstanceState);
+    }
+
+    /**
+     * Back in front after the theme or the ambiance changed behind it (owner, 2026-12-06: no more restart): the screen
+     * is drawn again in the look of now, with its state, as for a rotation.
+     */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (LookChange.stale(lookDrawn) && !isFinishing()) {
+            lookDrawn = LookChange.generation();
+            android.util.Log.i(LookChange.TAG, getClass().getSimpleName() + " revient devant : redessiné au nouveau thème");
+            recreate();
+        }
     }
 
     /**

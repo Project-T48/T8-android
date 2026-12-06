@@ -82,8 +82,8 @@ public final class NightMode {
     /**
      * Pose le mode d'AppCompat d'après le réglage enregistré. Appelée au lancement de l'application et
      * avant la construction de chaque activité : le réglage est donc pris en compte dès l'écran qui
-     * suit un changement (le dialogue « recharger » relance l'application), comme le faisait
-     * {@code setTheme(getThemes())}.
+     * suit un changement, comme le faisait {@code setTheme(getThemes())}. Depuis le 2026-12-06 un choix
+     * s'applique sans relancer : {@code design.LookChange} l'appelle dès que le réglage est écrit.
      *
      * <p>Un mode qui ne change pas ne fait rien. Un mode qui change recrée les activités déjà à
      * l'écran : c'est ce que fait AppCompat, et ce qui les remet au thème choisi.

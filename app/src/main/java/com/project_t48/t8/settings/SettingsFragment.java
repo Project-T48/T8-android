@@ -26,7 +26,8 @@ import com.project_t48.t8.design.Look;
 import com.project_t48.t8.design.T9Switch;
 import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
-import com.project_t48.t8.fonction.fonctionT8Dialog;
+import com.project_t48.t8.T8Context;
+import com.project_t48.t8.design.LookChange;
 
 /**
  * L'écran des réglages : thème, couleur d'accent, son, compression des images, période de
@@ -37,9 +38,9 @@ import com.project_t48.t8.fonction.fonctionT8Dialog;
  * préférence à la fois, sur le fil d'affichage : c'est ce que faisait chaque case de l'ancien écran, et
  * il n'y a donc ni sauvegarde à la sortie ni fil à part.
  *
- * <p>Ce que l'écran garde en propre : la fenêtre « relancer l'application » quand le thème ou l'ambiance
- * changent (ils ne s'appliquent qu'au prochain lancement), et les deux titres qui disent leur
- * valeur (la fréquence d'actualisation et la taille d'importation).
+ * <p>Ce que l'écran garde en propre : le thème et l'ambiance s'appliquent dès qu'ils sont choisis ({@link LookChange} ;
+ * titulaire, 2026-12-06 : plus de redémarrage), et les deux titres qui disent leur valeur (la fréquence d'actualisation
+ * et la taille d'importation).
  *
  * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 6; owner, 2026-12-01: « Cartes par section »): each section is a glass card
  * under the pill of its title ({@link SettingsCards}), every switch is the switch of T9, a list opens as a bottom panel
@@ -57,7 +58,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         setPreferencesFromResource(R.xml.preferences, rootKey);
 
         dress(getPreferenceScreen());
-        askRestartWhenChanged(SettingsDataStore.THEME_MODE);
+        applyWhenChanged(SettingsDataStore.THEME_MODE);
         bindAmbiance();
         bindRefreshPeriod();
         bindSizeImport();
@@ -324,23 +325,27 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     }
 
     /**
-     * Le thème et la couleur d'accent ne s'appliquent qu'au lancement suivant : le changement propose de
-     * relancer, avant d'être écrit (l'écran peut aussi être quitté sans suite).
+     * The theme applies as soon as it is chosen (owner, 2026-12-06: « le rendre vraiment fonctionnel », no more restart).
+     * The listener runs before the value is written: the look is applied once it is.
      */
-    private void askRestartWhenChanged(@NonNull String key) {
+    private void applyWhenChanged(@NonNull String key) {
         final Preference preference = findPreference(key);
-        if (preference != null) preference.setOnPreferenceChangeListener((changed, value) -> askRestart());
+        if (preference == null) return;
+        preference.setOnPreferenceChangeListener((changed, value) -> {
+            T8Context.getHandler().post(() -> applyLook("thème"));
+            return true;
+        });
     }
 
-    private boolean askRestart() {
-        // le sélecteur de couleurs peut se fermer après que l'écran est parti : plus d'activité où poser la fenêtre
-        if (isAdded()) new fonctionT8Dialog(requireContext()).popupSettingReload(requireActivity());
-        return true;
+    private void applyLook(@NonNull String what) {
+        // a window may close after the screen left: no screen to draw again, the next one reads the setting anyway
+        final android.app.Activity activity = getActivity();
+        if (isAdded() && activity != null) LookChange.apply(activity, what);
     }
 
     /**
      * « Ambiance » (part 6, owner 2026-12-01): the couple dark/light in its window; once kept, the row shows it and the
-     * screen offers to restart, as for the accent colour of before.
+     * look applies at once (owner, 2026-12-06: no more restart).
      */
     private void bindAmbiance() {
         final AmbiancePreference ambiance = findPreference("setting_ambiance");
@@ -348,7 +353,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         ambiance.setOnPreferenceClickListener(clicked -> {
             AmbianceWindow.show(requireContext(), () -> {
                 ambiance.show();
-                askRestart();
+                applyLook("ambiance");
             });
             return true;
         });

@@ -686,7 +686,7 @@ public class V2ResourcesTest {
 
     @Test
     public void lesContenusDesFenetresNePortentPlusDeBoutons() throws Exception {
-        for (String layout : new String[]{"content_block_text", "content_block_back", "content_block_setting_reload",
+        for (String layout : new String[]{"content_block_text", "content_block_back",
                 "content_block_timer", "content_block_list_error"}) {
             final String text = read("layout/" + layout + ".xml");
             assertFalse(layout + " : les réponses sont les actions de la fenêtre", text.contains("<Button"));

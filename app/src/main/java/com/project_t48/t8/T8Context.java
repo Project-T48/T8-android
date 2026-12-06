@@ -64,6 +64,16 @@ public class T8Context extends Application {
         return appContext;
     }
 
+    /**
+     * The theme or the ambiance changed while T8 runs ({@code design.LookChange}): what the application, its services
+     * and its notifications inflate from now on follows the new choice.
+     */
+    public static void refreshTheme() {
+        final Context current = appContext;
+        if (current == null) return;
+        appContext = NightMode.themed(current.getApplicationContext());
+    }
+
     public static Handler getHandler() {
         return handler;
     }

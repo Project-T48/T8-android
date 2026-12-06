@@ -202,6 +202,12 @@ public class ChatController {
             public void sendAttachments(@NonNull String idMessage) {
                 attachments.send(idMessage);
             }
+
+            @Override
+            public void typingChanged() {
+                // « Vous écrivez… » follows this field (owner, 2026-12-06)
+                if (!released) fonctionCallHandlerSecure.runOnUiThread(ChatController.this::renderTyping);
+            }
         });
         history = new ChatHistoryLoader(context, session, messagesContainer, this::getCurrentGroup, () -> adapter,
                 this::server);
@@ -243,7 +249,7 @@ public class ChatController {
 
     /**
      * Shows the « il écrit » line of the group shown, or hides it; on the main thread. The account itself counts when
-     * it types there on another device, never for the typing of this field.
+     * it types there on another device, and when it types in this field (owner, 2026-12-06: « Vous écrivez… »).
      */
     private void renderTyping() {
         typingTimer.removeCallbacks(typingTick);
@@ -259,13 +265,14 @@ public class ChatController {
         final List<String> typists = ChatState.murmurs().typists(chatServer.address(), shown.getIdGroup(),
                 System.currentTimeMillis());
         final String own = chatServer.idUser();
-        final boolean you = own != null && typists.remove(own) && !composer.isTypingIn(chatServer, shown.getIdGroup());
+        final boolean here = composer.isTypingIn(chatServer, shown.getIdGroup());
+        final boolean you = own != null && typists.remove(own) && !here;
         final List<String> names = new ArrayList<>();
         for (String idUser : typists) {
             final com.projectt48.T6.model.modelUserWs user = session.users().await(idUser);
             names.add(user != null && user.getName() != null ? user.getName() : ctx.getString(R.string.user_unknown));
         }
-        final String text = TypingLine.text(names, you, typingTexts(ctx));
+        final String text = TypingLine.text(names, you, here, typingTexts(ctx));
         if (text == null) {
             bar.setVisibility(View.GONE);
             return;
@@ -306,6 +313,18 @@ public class ChatController {
             @Override
             public String youToo(@NonNull String others) {
                 return ctx.getString(R.string.typing_you_too, others);
+            }
+
+            @NonNull
+            @Override
+            public String here() {
+                return ctx.getString(R.string.typing_here);
+            }
+
+            @NonNull
+            @Override
+            public String hereToo(@NonNull String others) {
+                return ctx.getString(R.string.typing_here_too, others);
             }
         };
     }

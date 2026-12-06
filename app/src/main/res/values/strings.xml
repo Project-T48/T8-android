@@ -289,6 +289,9 @@
     </plurals>
     <string name="typing_you">Vous écrivez sur un autre appareil…</string>
     <string name="typing_you_too">%1$s · vous aussi, sur un autre appareil</string>
+    <!-- the device that types shows its own typing too (owner, 2026-12-06) -->
+    <string name="typing_here">Vous écrivez…</string>
+    <string name="typing_here_too">%1$s · vous aussi</string>
     <string name="setting_summary_weak_alerts">Changements de cercle des autres comptes. Les alertes fortes (vos droits) arrivent toujours.</string>
     <string name="setting_label_switch_web_socket">Activer le demarrage automatiquement du service
         de Groupe .</string>

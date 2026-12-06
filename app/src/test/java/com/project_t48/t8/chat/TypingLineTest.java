@@ -35,7 +35,27 @@ public class TypingLineTest {
         public String youToo(String others) {
             return others + " · vous aussi, sur un autre appareil";
         }
+
+        @Override
+        public String here() {
+            return "Vous écrivez…";
+        }
+
+        @Override
+        public String hereToo(String others) {
+            return others + " · vous aussi";
+        }
     };
+
+    /** Owner, 2026-12-06: the device that types shows its own typing too. */
+    @Test
+    public void theDeviceThatTypesSeesItsOwnLine() {
+        assertEquals("Vous écrivez…", TypingLine.text(Collections.emptyList(), false, true, TEXTS));
+        // typing here covers the account's other devices
+        assertEquals("Vous écrivez…", TypingLine.text(Collections.emptyList(), true, true, TEXTS));
+        assertEquals("Ana écrit… · vous aussi", TypingLine.text(Collections.singletonList("Ana"), false, true, TEXTS));
+        assertEquals("Ana écrit…", TypingLine.text(Collections.singletonList("Ana"), false, false, TEXTS));
+    }
 
     @Test
     public void theLineNamesEveryone() {

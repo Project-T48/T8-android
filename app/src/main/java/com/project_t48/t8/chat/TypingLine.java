@@ -32,6 +32,14 @@ public final class TypingLine {
         /** « Ana écrit… · vous aussi, sur un autre appareil » */
         @NonNull
         String youToo(@NonNull String others);
+
+        /** « Vous écrivez… »: the account types in this very field (owner, 2026-12-06). */
+        @NonNull
+        String here();
+
+        /** « Ana écrit… · vous aussi » */
+        @NonNull
+        String hereToo(@NonNull String others);
     }
 
     private TypingLine() {
@@ -44,6 +52,18 @@ public final class TypingLine {
      */
     @Nullable
     public static String text(@NonNull List<String> names, boolean you, @NonNull Texts texts) {
+        return text(names, you, false, texts);
+    }
+
+    /**
+     * The same, the device that types showing its own typing too (owner, 2026-12-06: « l'appareil qui écrit ne voit
+     * toujours pas le statut en cours d'écriture » — it replaces the decision of 2026-11-25, IL-ECRIT.md §6, where the
+     * typing device never showed its own line).
+     *
+     * @param here the account types in the field of this screen: « Vous écrivez… », which covers its other devices too
+     */
+    @Nullable
+    public static String text(@NonNull List<String> names, boolean you, boolean here, @NonNull Texts texts) {
         final String others;
         switch (names.size()) {
             case 0 -> others = null;
@@ -51,6 +71,7 @@ public final class TypingLine {
             case 2 -> others = texts.two(names.get(0), names.get(1));
             default -> others = texts.many(names.get(0), names.get(1), names.size() - 2);
         }
+        if (here) return others == null ? texts.here() : texts.hereToo(others);
         if (!you) return others;
         return others == null ? texts.you() : texts.youToo(others);
     }

@@ -60,6 +60,10 @@ public final class ChatComposer {
          * Envoie les pièces jointes dans le message {@code idMessage}.
          */
         void sendAttachments(@NonNull String idMessage);
+
+        /** The typing announced from this field began or ended: the « il écrit » line may change. */
+        default void typingChanged() {
+        }
     }
 
     private final EditText input;
@@ -302,6 +306,7 @@ public final class ChatComposer {
                 typingServer = here;
                 typingIdGroup = idGroup;
                 draftSentAt = now;
+                listener.typingChanged();
             }
             case STOPPED -> {
                 // le texte est vide : l'indicateur de saisie se retire, et le brouillon partout (D15). Effacer un
@@ -436,9 +441,11 @@ public final class ChatComposer {
     }
 
     private void forgetTyping() {
+        final boolean was = typingIdGroup != null;
         presence.reset();
         typingServer = null;
         typingIdGroup = null;
+        if (was) listener.typingChanged();
     }
 
     private void onSend() {

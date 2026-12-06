@@ -23,7 +23,9 @@ import java.util.function.IntSupplier;
 public final class LoadMoreScrollListener extends RecyclerView.OnScrollListener {
 
     /**
-     * En dessous de ce nombre de lignes la liste tient à l'écran : remonter n'apprend rien de plus.
+     * En dessous de ce nombre de lignes la liste tient à l'écran : remonter n'apprend rien de plus — unless the list
+     * scrolls all the same (tall rows, media): then its top asks the older page too (owner, 2026-12-06: pages of 5 to
+     * 100 messages).
      */
     static final int MIN_ITEMS = 15;
 
@@ -62,11 +64,12 @@ public final class LoadMoreScrollListener extends RecyclerView.OnScrollListener 
      *
      * @param scrollState          l'état du défilement ({@code RecyclerView.SCROLL_STATE_*})
      * @param firstCompletelyVisible la position du premier élément entièrement visible
+     * @param scrolls              true when the list is taller than the screen (it can scroll down from its top)
      */
     static boolean shouldLoad(int scrollState, boolean loading, int firstCompletelyVisible, int itemCount,
-                              boolean hasListener) {
+                              boolean hasListener, boolean scrolls) {
         return scrollState == RecyclerView.SCROLL_STATE_IDLE && !loading && firstCompletelyVisible == 0
-                && itemCount >= MIN_ITEMS && hasListener;
+                && (itemCount >= MIN_ITEMS || scrolls) && hasListener;
     }
 
     @Override
@@ -76,7 +79,7 @@ public final class LoadMoreScrollListener extends RecyclerView.OnScrollListener 
 
         final int first = fonctionHelperRecyclerViewPosition.createHelper(recyclerView)
                 .findFirstCompletelyVisibleItemPosition();
-        if (shouldLoad(newState, loading, first, itemCount.getAsInt(), true)) {
+        if (shouldLoad(newState, loading, first, itemCount.getAsInt(), true, recyclerView.canScrollVertically(1))) {
             loading = true;
             listener.onLoadMore();
         }

@@ -304,8 +304,9 @@
     <string name="setting_title_resize_img">Compresser l\'image lors de l\'envoi \n
         (si sa taille est trop importante)</string>
     <string name="setting_title_eco_time">Paramètres d\'économie de l\'appareil</string>
-    <string name="setting_label_size_import">Taille d\'importation par défaut de groupe -
-        messages, actuel : %1$d</string>
+    <string name="setting_label_size_import">Messages chargés à la fois : %1$d</string>
+    <!-- the pages of a group (owner, 2026-12-06: « une vraie pagination ») -->
+    <string name="setting_summary_size_import">À l\'ouverture d\'un groupe, puis à chaque remontée vers les plus anciens</string>
 
     <string name="setting_title_server">Serveur</string>
     <!-- a list of the settings in a bottom panel (part 6): the current choice, read by screen readers -->

@@ -67,7 +67,8 @@
         <SeekBarPreference
             android:max="100"
             app:key="setting_size_import"
-            app:min="5" />
+            app:min="5"
+            app:summary="@string/setting_summary_size_import" />
 
     </PreferenceCategory>
 

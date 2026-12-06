@@ -230,16 +230,20 @@ public final class FavouriteChat implements InstanceStreams.Listener {
         showFirstIfNone();
     }
 
-    /** Reads the messages of a group on that server; those the pane lacks are added. */
+    /**
+     * Reads the latest messages of a group on that server, « Taille d'importation » of them (owner, 2026-12-06); those
+     * the pane lacks are added, and the older ones come when its list is scrolled to the top.
+     */
     private void readMessages(@NonNull String idGroup) {
-        chatServer.call(client -> client.messages().ofGroups(Collections.singletonList(idGroup)),
-                new t8Call.onResult<List<modelMessageGroup>>() {
+        final int size = com.project_t48.t8.fonction.fonctionUserPreferences.getSizeImport();
+        chatServer.call(client -> client.messages().latest(idGroup, size),
+                new t8Call.onResult<com.projectt48.T7.records.messagePage>() {
                     @Override
-                    public void onSuccess(List<modelMessageGroup> messages) {
+                    public void onSuccess(com.projectt48.T7.records.messagePage page) {
                         final ChatController view = chat;
-                        if (view == null || messages == null) return;
+                        if (view == null || page == null) return;
                         final List<modelMessageGroup> ofGroup = new ArrayList<>();
-                        for (modelMessageGroup message : messages) {
+                        for (modelMessageGroup message : page.messages()) {
                             if (message != null && idGroup.equals(message.getIdGroup())) ofGroup.add(message);
                         }
                         view.mergeMessages(idGroup, ofGroup);

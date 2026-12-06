@@ -1323,6 +1323,10 @@ public class fonctionUserPreferences {
 
     }
 
+    /**
+     * « Taille d'importation »: how many messages of a group are read at a time, at its opening and at each scroll to
+     * the top (owner, 2026-12-06: « une vraie pagination »); 5 to 100, as the slider of the settings.
+     */
     public static int getSizeImport() {
 
         ModelSetting setting = readSettingCached();
@@ -1330,7 +1334,7 @@ public class fonctionUserPreferences {
         if (setting == null || setting.getSizeImport() == 0) {
             return 45;
         } else {
-            return setting.getSizeImport();
+            return Math.max(5, Math.min(100, setting.getSizeImport()));
         }
     }
 

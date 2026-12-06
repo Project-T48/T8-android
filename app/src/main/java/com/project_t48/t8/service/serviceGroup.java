@@ -260,7 +260,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
         ArrayList<String> idGroups = new ArrayList<>();
         idGroups.add(id_group);
-        new fonctionLoadMessages(T8Context.getAppContext(), idGroups, hashMapForMessage -> {
+        // the latest page, « Taille d'importation »: the older ones come when the list is scrolled to its top
+        new fonctionLoadMessages(T8Context.getAppContext(), idGroups, fonctionUserPreferences.getSizeImport(), hashMapForMessage -> {
             ArrayList<String> idUserArrayList = new ArrayList<>();
 
             for (Entry<String, ArrayList<modelMessageGroup>> entry : hashMapForMessage.entrySet()) {
@@ -1225,7 +1226,11 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     private void reloadDisplayedGroup(@NonNull String idGroup) {
         final ArrayList<String> idGroups = new ArrayList<>();
         idGroups.add(idGroup);
-        new fonctionLoadMessages(T8Context.getAppContext(), idGroups, received -> {
+        // as many messages as the list holds, for their points and changes: at least one page, at most HiF's
+        final ArrayList<modelMessageGroup> held = session.groups().messages(idGroup);
+        final int size = com.project_t48.t8.chat.HistoryPages.resumeSize(held == null ? 0 : held.size(),
+                fonctionUserPreferences.getSizeImport());
+        new fonctionLoadMessages(T8Context.getAppContext(), idGroups, size, received -> {
             final ArrayList<modelMessageGroup> messages = received.get(idGroup);
             if (messages == null) return;
             // sur l'exécuteur des événements : la fusion touche aux mêmes listes qu'eux

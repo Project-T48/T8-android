@@ -135,6 +135,16 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
+     * Starts a load of older messages that no scroll asked for: the page fits on the screen, there is nothing to scroll
+     * up with. False when a load is already running.
+     */
+    public boolean startReload() {
+        if (loadMore.isLoading()) return false;
+        loadMore.setLoading(true);
+        return true;
+    }
+
+    /**
      * Sets interface on load more listener.
      *
      * @param interfaceOnLoadMoreListener the interface on load more listener

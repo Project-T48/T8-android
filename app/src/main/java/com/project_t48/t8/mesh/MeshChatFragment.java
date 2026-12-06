@@ -197,12 +197,29 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         // the members of the server the group lives on: an id of another server means nothing there
         final List<String> known = new ArrayList<>();
         for (modelUserWs user : MeshTexts.session().users().known()) known.add(user.getIdUser());
-        // never the phone's own account: the directory holds its profile too (owner, 2026-12-06)
-        final List<String> mine = MeshInvitees.mine(host.me(), host.server().isEmpty()
-                ? com.project_t48.t8.fonction.fonctionUserPreferences.getIdUserCurrent() : null);
+        // never the phone's own account: the directory holds its profile too (owner, 2026-12-06). Every identifier of
+        // it counts: the Vigil's, the main account's, and the account on the favourite the group lives on
+        final String mainId = com.project_t48.t8.fonction.fonctionUserPreferences.getIdUserCurrent();
+        String serverId = null;
+        if (!host.server().isEmpty()) {
+            try {
+                serverId = com.project_t48.t8.chat.ChatServers.of(host.server()).idUser();
+            } catch (RuntimeException unknown) {
+                // the favourite is no longer known: the Vigil's identifier is the account there
+            }
+        }
+        final List<String> mine = MeshInvitees.mine(host.me(), mainId, serverId);
         final List<String> ids = MeshInvitees.of(known, charter.members(), mine);
+        // a person of the same name as one of the phone's accounts is another account: its identifier says so
+        final List<String> mineNames = new ArrayList<>();
+        for (String id : mine) mineNames.add(MeshTexts.user(id));
+        final modelUserWs mainProfile = com.project_t48.t8.T8Context.session().users().peek(mainId);
+        if (mainProfile != null) mineNames.add(mainProfile.getName());
         final List<String> names = new ArrayList<>();
-        for (String id : ids) names.add(MeshTexts.user(id));
+        for (String id : ids) {
+            names.add(MeshInvitees.label(MeshTexts.user(id), id, mineNames,
+                    (name, shortId) -> getString(R.string.mesh_invite_other_account, name, shortId)));
+        }
         android.util.Log.i(MeshInvitees.TAG, "inviter dans " + group + " (serveur « " + host.server() + " ») : "
                 + known.size() + " profil(s) connu(s), " + charter.members().size() + " membre(s), moi " + mine
                 + ", proposés " + ids + " " + names);

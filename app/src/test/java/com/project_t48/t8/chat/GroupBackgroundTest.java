@@ -41,8 +41,14 @@ public class GroupBackgroundTest {
         assertTrue(GroupBackground.defined("/RessourceUser/u1/group/g1/background.jpg"));
         assertTrue(GroupBackground.defined("u1/group/g1/background.jpg"));
         assertTrue(GroupBackground.defined("\\RessourceUser\\u1\\background.jpg"));
-        // the default background T7 records for a group created without one
-        assertTrue(GroupBackground.defined("/RessourceDefaultT8/default_group_img.jpg"));
+    }
+
+    @Test
+    public void theDefaultBackgroundOfANewGroupLeavesTheBackdrop() {
+        // T7 records it for a group created without a picture (GroupActions.DEFAULT_BACKGROUND): owner, 2026-12-06
+        assertFalse(GroupBackground.defined("/RessourceDefaultT8/default_group_img.jpg"));
+        assertFalse(GroupBackground.defined("RessourceDefaultT8\\default_group_img.jpg"));
+        assertFalse(GroupBackground.defined("/RessourceDefaultT8/any_other_default.png"));
     }
 
     @Test

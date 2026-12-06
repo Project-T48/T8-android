@@ -1187,6 +1187,8 @@
     <string name="mesh_invite">Inviter</string>
     <string name="mesh_invite_by_id">Par son identifiant…</string>
     <string name="mesh_invite_id_hint">Identifiant du compte</string>
+    <!-- a person of the same name as one of the phone's accounts: another account (owner, 2026-12-06) -->
+    <string name="mesh_invite_other_account">%1$s · autre compte (%2$s)</string>
     <string name="mesh_invited">Invitation envoyée</string>
     <string name="mesh_rename">Nommer</string>
     <string name="mesh_remove">Retirer</string>
@@ -1658,4 +1660,40 @@
     <string name="group_followed">Groupe suivi</string>
     <!-- Interface v2, partie 4 : la création d'un groupe -->
     <string name="new_group_create">Créer le groupe</string>
+    <!-- the screen « Dépendances de T8 » of the settings (owner, 2026-12-06): settings/activityDependencies -->
+    <string name="setting_dependencies">Dépendances de T8</string>
+    <string name="setting_dependencies_summary">Les bibliothèques de l’application : version, copyright et rôle</string>
+    <string name="dependencies_title">Dépendances de T8</string>
+    <string name="dependencies_help">T8 %1$s s’appuie sur ces bibliothèques. Touchez une carte pour la déplier.</string>
+    <string name="dependencies_version">Version %1$s</string>
+    <string name="dependencies_version_unknown">Version non indiquée par la construction</string>
+    <string name="dependencies_coordinates">Maven : %1$s</string>
+    <string name="dependencies_copyright">Copyright : %1$s</string>
+    <string name="dependencies_licence">Licence : %1$s</string>
+    <string name="dependencies_no_notice">Bibliothèque de Project-T48 : aucune licence publiée</string>
+    <string name="dependencies_unfold">Déplier</string>
+    <string name="dependencies_fold">Replier</string>
+    <string name="dependency_t7">L’API cliente de HiF : connexion, flux en temps réel, reconnexion, groupes, messages, cercles et règles de HiF communes aux applications.</string>
+    <string name="dependency_t6">Les modèles de données échangés avec HiF : comptes, groupes, messages, cercles, événements, enquêtes.</string>
+    <string name="dependency_model_unify">La lecture et l’écriture des modèles (JSON, XML, YAML), partagées par HiF et ses clients.</string>
+    <string name="dependency_vector">Le chiffrement des échanges avec HiF : clés de session, clés des groupes, signatures.</string>
+    <string name="dependency_encrypt_core">Le cœur cryptographique sur lequel repose globalEncrypt-vector.</string>
+    <string name="dependency_okhttp">Le client HTTP et WebSocket : tous les appels au serveur, le flux en temps réel, les images et les vidéos.</string>
+    <string name="dependency_webrtc">Les canaux de données pair à pair des groupes éphémères, sans passer par le serveur.</string>
+    <string name="dependency_appcompat">Les écrans et les thèmes clair et sombre sur toutes les versions d’Android prises en charge.</string>
+    <string name="dependency_material">Les composants Material : boutons, interrupteurs, onglets, barres de message.</string>
+    <string name="dependency_constraintlayout">La mise en page des écrans par contraintes.</string>
+    <string name="dependency_recyclerview">Les listes : messages, groupes, membres, alertes.</string>
+    <string name="dependency_viewpager2">Les pages que l’on fait glisser : profil, fiche publique, galeries.</string>
+    <string name="dependency_cardview">Les cartes à coins arrondis.</string>
+    <string name="dependency_swiperefreshlayout">Le geste « tirer pour actualiser » des listes.</string>
+    <string name="dependency_preference">L’écran des réglages.</string>
+    <string name="dependency_lifecycle">L’état des écrans qui survit à une rotation (ViewModel).</string>
+    <string name="dependency_work">Les envois de fichiers qui reprennent seuls quand le réseau revient.</string>
+    <string name="dependency_exifinterface">L’orientation des photos lue dans leurs métadonnées.</string>
+    <string name="dependency_glide">Le chargement, le cache et l’affichage des images et des avatars.</string>
+    <string name="dependency_media3">La lecture des vidéos et des sons des messages.</string>
+    <string name="dependency_camerax">La caméra intégrée : aperçu, photo et vidéo.</string>
+    <string name="dependency_maplibre">La carte : les tuiles vectorielles que sert HiF, les lieux et les événements.</string>
+    <string name="dependency_zxing">Les QR codes de présence des événements, affichés et lus.</string>
 </resources>

@@ -31,18 +31,20 @@ public final class GroupBackground {
     }
 
     /**
-     * Does this recorded path designate a picture? Not when it is empty or a bare folder, the cases where T7 answers
-     * its « missing » image, nor when it designates that image itself. Same reading of the path as T7
-     * ({@code resources.userFileUrl}, {@code defaultImageUrl}): both slashes separate, empty, {@code .} and {@code ..}
-     * segments are dropped.
+     * Does this recorded path designate a picture of the group's own? Not when it is empty or a bare folder, the cases
+     * where T7 answers its « missing » image, nor when it is one of HiF's default images
+     * ({@value resources#DEFAULT_ROOT}): the « missing » one, and the default background T7 records for a group created
+     * without a picture ({@code GroupActions.DEFAULT_BACKGROUND}). That one covered the Backdrop of the bubble for every
+     * group made without a picture (owner, 2026-12-06: « la bubble n'affiche pas par défaut le backdrop »). Same
+     * reading of the path as T7 ({@code resources.userFileUrl}, {@code defaultImageUrl}): both slashes separate, empty,
+     * {@code .} and {@code ..} segments are dropped.
      */
     public static boolean defined(@Nullable String path) {
         final List<String> segments = segmentsOf(path);
         if (segments.isEmpty()) return false;
         final String root = segments.get(0);
-        if (resources.DEFAULT_ROOT.equals(root)) {
-            return segments.size() > 1 && !resources.MISSING_IMAGE.equals(segments.get(segments.size() - 1));
-        }
+        // a default image is never the group's own picture: the screen's Backdrop shows instead
+        if (resources.DEFAULT_ROOT.equals(root)) return false;
         // a user file needs a folder under RessourceUser and a name: « RessourceUser » alone is a bare folder
         return !(resources.USER_ROOT.equals(root) && segments.size() < 2);
     }

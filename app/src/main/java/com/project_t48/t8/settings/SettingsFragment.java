@@ -69,6 +69,17 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         bindReport();
         bindMoveAccount();
         bindExport();
+        bindDependencies();
+    }
+
+    /** « Dépendances de T8 » (owner, 2026-12-06): the libraries of the application, in cards that unfold. */
+    private void bindDependencies() {
+        final Preference dependencies = findPreference("setting_dependencies");
+        if (dependencies == null) return;
+        dependencies.setOnPreferenceClickListener(clicked -> {
+            startActivity(activityDependencies.intent(requireContext()));
+            return true;
+        });
     }
 
     /** « Exporter mes groupes » (owner, 2026-11-30; HiF EXPORT.md): the zip of the account's groups. */

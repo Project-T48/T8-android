@@ -5,7 +5,12 @@ plugins {
 // ==========================================
 // CENTRALISATION DES VERSIONS DES DÉPENDANCES
 // ==========================================
-def t7Version = '1.20.0'
+def t7Version = '1.21.0'
+def t6Version = '1.0.0'
+def modelUnifyVersion = '3.2.1'
+def vectorVersion = '1.10.1'
+def encryptCoreVersion = '2.3.1'
+def webrtcVersion = '1.3.10'
 def okhttpVersion = '5.5.1'
 def appcompatVersion = '1.8.0'
 def viewpager2Version = '1.1.0'
@@ -40,10 +45,22 @@ android {
         applicationId 'com.project_t48.t8.main_class'
         minSdk 29
         targetSdk 37
-        versionCode 215
-        versionName '0.4.2-beta199'
+        versionCode 216
+        versionName '0.4.2-beta200'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         vectorDrawables.useSupportLibrary = true
+        // the versions the screen « Dépendances de T8 » shows (Settings; owner, 2026-12-06), read from the same
+        // variables as the dependencies below: key=version;key=version… (fonction/Dependencies reads them)
+        buildConfigField 'String', 'DEPENDENCY_VERSIONS', '"' + [
+                t7: t7Version, t6: t6Version, modelUnify: modelUnifyVersion, vector: vectorVersion,
+                encryptCore: encryptCoreVersion, webrtc: webrtcVersion, okhttp: okhttpVersion,
+                appcompat: appcompatVersion, viewpager2: viewpager2Version, cardview: cardviewVersion,
+                constraintlayout: constraintlayoutVersion, recyclerview: recyclerviewVersion,
+                preference: preferenceVersion, work: workVersion, lifecycle: lifecycleVersion,
+                material: materialVersion, swiperefreshlayout: swiperefreshlayoutVersion,
+                exifinterface: exifinterfaceVersion, glide: glideVersion, media3: media3Version,
+                camerax: cameraxVersion, maplibre: maplibreVersion, zxing: zxingVersion
+        ].collect { key, value -> key + '=' + value }.join(';') + '"'
     }
 
     buildFeatures {
@@ -127,17 +144,17 @@ dependencies {
     }
     // T7 1.0.0 tire encore T6 0.0.5 (version figée dans son pom) : les points décimaux et le porte-monnaie
     // sont dans T6 1.0.0
-    implementation "com.projectt48:T6:1.0.0"
+    implementation "com.projectt48:T6:${t6Version}"
     // T7 1.0.0 tire encore modelUnify 3.1.0, vector 1.10.0 et core 2.3.0 : le serveur HiF est passé aux
     // versions ci-dessous (modelUnify 3.2.1 : records reconnus sous Android 14 et plus), client et serveur doivent être de la même génération
-    implementation "com.projectt48:modelUnify:3.2.1"
-    implementation "com.projectt48:globalEncrypt-vector:1.10.1"
-    implementation "com.projectt48:globalEncrypt-core:2.3.1"
+    implementation "com.projectt48:modelUnify:${modelUnifyVersion}"
+    implementation "com.projectt48:globalEncrypt-vector:${vectorVersion}"
+    implementation "com.projectt48:globalEncrypt-core:${encryptCoreVersion}"
 
 
     // WebRTC for the serverless groups (HiF SANS-SERVEUR.md): data channels only; downloaded with the owner's
     // approval on 2026-11-15 (Maven Central, Apache 2.0)
-    implementation "io.getstream:stream-webrtc-android:1.3.10"
+    implementation "io.getstream:stream-webrtc-android:${webrtcVersion}"
 
     implementation "com.squareup.okhttp3:okhttp:${okhttpVersion}"
 

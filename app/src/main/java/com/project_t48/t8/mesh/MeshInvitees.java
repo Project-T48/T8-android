@@ -40,6 +40,31 @@ final class MeshInvitees {
         return new ArrayList<>(out);
     }
 
+    /** How many characters of an identifier tell two accounts of the same name apart. */
+    static final int SHORT_ID = 10;
+
+    /**
+     * The words of a person on the sheet: its name, and when the phone's own account has the same name, the start of
+     * its identifier — another account of the same name (owner, 2026-12-06, again: « Alex De Jong est toujours
+     * présent »; the owner has two accounts named so, and only the one logged in is the phone's).
+     *
+     * @param name      the name the directory gives, or the identifier when it has none
+     * @param id        the identifier of the person
+     * @param mineNames the names of the phone's own accounts
+     * @param otherOne  the words of another account: the name and the short identifier
+     */
+    @NonNull
+    static String label(@NonNull String name, @NonNull String id, @NonNull Collection<String> mineNames,
+                        @NonNull java.util.function.BinaryOperator<String> otherOne) {
+        for (String mine : mineNames) {
+            if (mine != null && !mine.isBlank() && mine.trim().equalsIgnoreCase(name.trim())) {
+                final String shortId = id.length() > SHORT_ID ? id.substring(0, SHORT_ID) + "…" : id;
+                return otherOne.apply(name, shortId);
+            }
+        }
+        return name;
+    }
+
     /** The phone's own identifiers, without the absent ones. */
     @NonNull
     static List<String> mine(@Nullable String... ids) {

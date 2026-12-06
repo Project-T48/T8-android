@@ -75,7 +75,7 @@ public class ProfileViewModel extends ViewModel {
      */
     public void reload() {
         account.setValue(source.readAccount());
-        circle.setValue(source.readCircle());
+        circle.setValue(ProfileCircle.keepKnown(circle.getValue(), source.readCircle()));
     }
 
     /**
@@ -98,6 +98,9 @@ public class ProfileViewModel extends ViewModel {
      * sur celui de l'appelant, le résultat est posté à l'écran).
      */
     public void circleChanged() {
-        circle.postValue(source.readCircle());
+        final ProfileCircle read = source.readCircle();
+        // posted: the value shown is read on the display thread, where it is set
+        com.project_t48.t8.fonction.fonctionCallHandlerSecure.runOnUiThread(
+                () -> circle.setValue(ProfileCircle.keepKnown(circle.getValue(), read)));
     }
 }

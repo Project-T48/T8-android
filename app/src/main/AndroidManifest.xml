@@ -95,6 +95,10 @@
         <activity
             android:name=".export.activityGroupExport"
             android:exported="false" />
+        <!-- « Dépendances de T8 » (owner, 2026-12-06): the libraries of the application, from the settings -->
+        <activity
+            android:name=".settings.activityDependencies"
+            android:exported="false" />
         <!-- « Serveurs » (owner, 2026-11-22): every server and its actions, the move to another main server -->
         <activity
             android:name=".identity.activityServers"

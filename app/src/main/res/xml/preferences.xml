@@ -143,6 +143,13 @@
             app:summary="@string/setting_shake_report_summary"
             app:title="@string/setting_shake_report" />
 
+        <!-- « Dépendances de T8 » (owner, 2026-12-06): the libraries, their versions, copyrights and roles -->
+        <Preference
+            android:persistent="false"
+            app:key="setting_dependencies"
+            app:summary="@string/setting_dependencies_summary"
+            app:title="@string/setting_dependencies" />
+
     </PreferenceCategory>
 
 </PreferenceScreen>

@@ -17,6 +17,16 @@ public class MeshInviteesTest {
         assertEquals(List.of("alice", "bob"), MeshInvitees.of(known, members, MeshInvitees.mine("me", null)));
     }
 
+    /** Owner, 2026-12-06 again: his second account « Alex De Jong » looked like his own. */
+    @Test
+    public void anotherAccountOfTheSameNameShowsTheStartOfItsIdentifier() {
+        final java.util.function.BinaryOperator<String> words = (name, id) -> name + " · autre compte (" + id + ")";
+        assertEquals("Alex De Jong · autre compte (hif1jjo6m7…)", MeshInvitees.label("Alex De Jong",
+                "hif1jjo6m7lrswgczyi6u5d2txvr3kfwskdgzlx73pobztsmy2legvsa", List.of("alex de jong "), words));
+        assertEquals("Ana", MeshInvitees.label("Ana", "hif1pp26z4prt6", List.of("Alex De Jong"), words));
+        assertEquals("Bob · autre compte (b1)", MeshInvitees.label("Bob", "b1", Arrays.asList(null, "Bob"), words));
+    }
+
     @Test
     public void theOwnIdentifiersWithoutTheAbsentOnes() {
         assertEquals(List.of("a", "b"), MeshInvitees.mine("a", null, " ", "b"));

@@ -5,6 +5,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Outline;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.widget.ImageView;
@@ -37,6 +38,8 @@ import com.projectt48.T6.model.modelUserUpdate;
  */
 public final class UserHeader {
 
+    /** The Logcat tag of the header. */
+    static final String TAG = "T8Header";
     /** The side of the avatar, for its decoding. */
     private static final int AVATAR_DP = 88;
 
@@ -90,10 +93,17 @@ public final class UserHeader {
         refreshCircle();
     }
 
-    /** Reads the name and the photo of the user logged in again. */
+    /**
+     * Reads the name and the photo of the user logged in again. A profile not in memory (the stream cut, the phone
+     * started again without network) leaves what is shown: a refresh never empties the header (owner, 2026-12-06).
+     */
     public void refreshUser() {
         final var user = session.users().await(fonctionUserPreferences.getIdUserCurrent());
-        name.setText(user != null ? user.getName() : "");
+        if (user == null) {
+            Log.i(TAG, "profil du compte pas en mémoire (flux coupé ?) : le nom et la photo affichés restent");
+            return;
+        }
+        name.setText(user.getName() != null ? user.getName() : "");
         UserAvatarLoader.load(session.avatars(), avatar, user, AVATAR_DP);
     }
 
@@ -102,15 +112,31 @@ public final class UserHeader {
         points.setText(PointsText.format(points.getResources(), (float) AppAccount.state().points()));
     }
 
-    /** Reads the circle held again; hidden while HiF has not said it. */
+    /**
+     * Reads the circle held again; hidden while HiF has never said it. Once shown, a reading that finds nothing (the
+     * connection lost, a refresh before the stream is back) leaves it shown: only another circle replaces it (owner,
+     * 2026-12-06: « perdre la connexion au serveur fait perdre les données (cercle user) lors des réactualisations »).
+     * Logcat {@value #TAG} says why nothing was found.
+     */
     public void refreshCircle() {
-        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session,
-                fonctionUserPreferences.getIdUserCurrent());
+        final String idUser = fonctionUserPreferences.getIdUserCurrent();
+        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, idUser);
         final modelCircle actual = rule.getActualCircle();
         final boolean known = rule.isResolved() && actual != null && actual.getName() != null
                 && !actual.getName().isEmpty();
-        circle.setVisibility(known ? View.VISIBLE : View.GONE);
-        if (known) circle.setText(actual.getName());
+        if (known) {
+            circle.setText(actual.getName());
+            circle.setVisibility(View.VISIBLE);
+            return;
+        }
+        // never shown yet: no empty micro-card
+        final boolean shown = circle.getText() != null && circle.getText().length() > 0;
+        if (!shown) circle.setVisibility(View.GONE);
+        final var rights = AppAccount.state().rights();
+        Log.w(TAG, "cercle tenu introuvable : droits " + (rights == null ? "absents" : "du cercle « " + rights.idCircle()
+                + " »") + ", catalogue de " + AppAccount.state().circles().size() + " cercle(s), profil "
+                + (session.users().peek(idUser) == null ? "pas en mémoire" : "en mémoire")
+                + (shown ? " : le cercle affiché reste" : " : rien à afficher"));
     }
 
     /**

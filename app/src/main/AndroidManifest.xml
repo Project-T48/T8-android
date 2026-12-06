@@ -31,6 +31,10 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING" />
+    <!-- the camera of the bubble (HiF BUGS-2026-12-01.md §2): the bubble's service takes the types « camera » and
+         « microphone » while it runs, Android giving the camera only to what is on screen or holds that type -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
     <application
         android:name=".T8Context"
@@ -140,11 +144,13 @@
             android:description="@string/service_sws"
             android:exported="false"
             android:foregroundServiceType="remoteMessaging" />
+        <!-- the bubble's service also holds « camera » and « microphone » while the camera of the bubble runs
+             (camera/CameraForeground); it starts with « remoteMessaging » only -->
         <service
             android:name=".service.serviceGroup"
             android:description="@string/service_sg"
             android:exported="false"
-            android:foregroundServiceType="remoteMessaging" />
+            android:foregroundServiceType="remoteMessaging|camera|microphone" />
         <receiver
             android:name=".service.NotificationRecever"
             android:exported="false" />

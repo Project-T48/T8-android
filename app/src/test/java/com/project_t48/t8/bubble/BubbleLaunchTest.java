@@ -58,6 +58,28 @@ public class BubbleLaunchTest {
     }
 
     @Test
+    public void aPermissionGrantedOpensTheBubbleItFoldedAgain() {
+        // HiF BUGS-2026-12-01.md §2: the camera granted from the bubble opened out of sight in the folded bubble
+        final AtomicInteger unfolded = new AtomicInteger();
+        final Runnable folds = () -> { };
+        BubbleLaunch.attach(folds, unfolded::incrementAndGet);
+        BubbleLaunch.unfold("autorisation CAMERA");
+        assertEquals(1, unfolded.get());
+        BubbleLaunch.detach(folds);
+        BubbleLaunch.unfold("autorisation CAMERA");
+        assertEquals("a bubble removed opens no more", 1, unfolded.get());
+    }
+
+    @Test
+    public void aBubbleShownWithoutUnfoldingForgetsTheOldOne() {
+        final AtomicInteger unfolded = new AtomicInteger();
+        BubbleLaunch.attach(() -> { }, unfolded::incrementAndGet);
+        BubbleLaunch.attach(none);
+        BubbleLaunch.unfold("autorisation CAMERA");
+        assertEquals("the unfolding of the bubble replaced is not kept", 0, unfolded.get());
+    }
+
+    @Test
     public void theViewsOfTheBubbleOpenTheirScreensThroughBubbleLaunch() throws IOException {
         final List<String> direct = new ArrayList<>();
         for (Path file : javaFiles()) {

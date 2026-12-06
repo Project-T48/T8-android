@@ -13,6 +13,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
+import android.os.Build;
 import android.os.IBinder;
 import android.provider.Settings;
 import android.util.Log;
@@ -31,6 +32,8 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.T8Context;
 import com.project_t48.t8.adapter.MessageListAdapter;
 import com.project_t48.t8.adapter.adapterViewPagerGroupMessage;
+import com.project_t48.t8.camera.CameraFault;
+import com.project_t48.t8.camera.CameraForeground;
 import com.project_t48.t8.fragment.fragmentGroup;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.fonction.fonctionLoadMessages;
@@ -283,7 +286,44 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         notificationPresLaunch = new NotificationCompat.Builder(T8Context.getAppContext(), Service_Running_Notification_ID).setContentTitle(getString(R.string.notification_title_group)).setSmallIcon(R.drawable.question_answer).setStyle(bigTextStyle).setColor(ContextCompat.getColor(T8Context.getAppContext(), R.color.color_Blue_Light)).setWhen(System.currentTimeMillis());
         // Take advantage of MediaStyle features
 
-        startForeground(FINAL_ID_Service, notificationPresLaunch.build());
+        // the type is said: the manifest declares « camera » and « microphone » too (the bubble's camera), and without
+        // a type Android 14 and later would start the service with all of them, refused while the camera is not granted
+        startForeground(FINAL_ID_Service, notificationPresLaunch.build(),
+                CameraForeground.types(Build.VERSION.SDK_INT, false, false));
+    }
+
+    /**
+     * The camera of the bubble holds the foreground type « camera » while it runs (HiF BUGS-2026-12-01.md §2): since
+     * Android 11 the camera only goes to what is on screen or to a foreground service of that type, and T8 is behind
+     * the application the bubble floats over. Asked and given back on the main thread by {@code CameraCapture}.
+     */
+    private final CameraForeground.Holder cameraHold = new CameraForeground.Holder() {
+        @Override
+        public boolean hold(boolean microphone) {
+            return foregroundTypes(true, microphone);
+        }
+
+        @Override
+        public void letGo() {
+            foregroundTypes(false, false);
+        }
+    };
+
+    /** Restarts the foreground with the types of the bubble's camera, or without them; false when Android refused. */
+    private boolean foregroundTypes(boolean camera, boolean microphone) {
+        if (destroyed || notificationPresLaunch == null) return false;
+        final int types = CameraForeground.types(Build.VERSION.SDK_INT, camera, microphone);
+        try {
+            startForeground(FINAL_ID_Service, notificationPresLaunch.build(), types);
+            Log.i(CameraFault.TAG, "service de la bulle au premier plan : " + CameraForeground.describe(types));
+            return true;
+        } catch (RuntimeException e) {
+            // SecurityException (permission missing, T8 not eligible for a « while in use » type),
+            // ForegroundServiceStartNotAllowedException, InvalidForegroundServiceTypeException
+            Log.w(CameraFault.TAG, "Android refuse les types " + CameraForeground.describe(types)
+                    + " au service de la bulle : " + e, e);
+            return false;
+        }
     }
 
     private void createNotificationChannel() {
@@ -328,6 +368,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         // l'écouteur ne s'attache qu'une fois la bulle posée : un événement reçu avant elle était perdu,
         // et c'est « groupes inscrits », celui qui affiche la bulle, qui arrive dans cet intervalle
         webSocketHiF.attachListenerWsGroup(this);
+        // the bubble's camera may now ask this service for the foreground type « camera »
+        CameraForeground.register(cameraHold);
 
         start();
         newGroup();
@@ -352,6 +394,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     public void onDestroy() {
         super.onDestroy();
         destroyed = true;
+        CameraForeground.unregister(cameraHold);
         webSocketHiF.detachListenerWsGroup(this);
         wsEvents.shutdownNow();
         if (bubbleMainChat != null) {

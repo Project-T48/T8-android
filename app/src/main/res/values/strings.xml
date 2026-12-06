@@ -538,19 +538,25 @@
 
 
     <!-- La boutique de cercles (voir PurchaseLabels) : ce que débloque un cercle, une ligne par droit -->
-    <string name="purchase_reward_header">posséder ce cercle vous permettra de debloquer :</string>
-    <string name="purchase_reward_modif_message">-la modification de vos messages</string>
-    <string name="purchase_reward_image">-l\'envoi d\'image dans les group</string>
-    <string name="purchase_reward_sound">-l\'envoi de son dans les group</string>
-    <string name="purchase_reward_video">-l\'envoi de video dans les group</string>
-    <string name="purchase_reward_protected_group">-la creation de group protected</string>
-    <string name="purchase_reward_private_group">-la creation de group private</string>
-    <!-- Les articles d'un cercle acquis -->
-    <string name="purchase_item_size">Taille d\'envoi lié a ce cercle</string>
-    <string name="purchase_item_media_count">Nombre de médias lié par ce cercle</string>
-    <string name="purchase_item_users">Nombre d\'utilisateurs par forum private lié à ce cercle</string>
-    <string name="purchase_item_time">Temps de d\'affichage lié à ce cercle</string>
-    <string name="purchase_item_live">Connexions en temps réel (instances favorites) liées à ce cercle</string>
+    <!-- what a circle not reached adds to the rewards the account already has (owner, 2026-12-06) -->
+    <string name="purchase_reward_header">Ce cercle vous débloquera :</string>
+    <string name="purchase_reward_modif_message">• Modifier vos messages</string>
+    <string name="purchase_reward_image">• Envoyer des images dans les groupes</string>
+    <string name="purchase_reward_sound">• Envoyer des sons dans les groupes</string>
+    <string name="purchase_reward_video">• Envoyer des vidéos dans les groupes</string>
+    <string name="purchase_reward_protected_group">• Créer des groupes protégés</string>
+    <string name="purchase_reward_private_group">• Créer des groupes privés</string>
+    <!-- Les articles d'un cercle acquis : leur nom, puis ce qu'ils donnent dans ce cercle (POINTS-V2.md §6) -->
+    <string name="purchase_item_size">Taille d’un média</string>
+    <string name="purchase_item_media_count">Médias par message</string>
+    <string name="purchase_item_users">Membres d’un groupe privé</string>
+    <string name="purchase_item_time">Durée d’affichage des messages</string>
+    <string name="purchase_item_live">Connexions en temps réel</string>
+    <!-- %1$s = the name of the item, %2$s = what it gives in this circle -->
+    <string name="purchase_item_with_value">%1$s : %2$s</string>
+    <!-- %1$s = a size in MB -->
+    <string name="purchase_item_megabytes">%1$s Mo</string>
+    <string name="purchase_item_covered">Vous avez déjà autant ou mieux : cet achat ne compte que si votre cercle baisse.</string>
     <!-- Onglet Achats (POINTS-V2.md §6) : %1$s = nom de l'article, %2$s = prix -->
     <!-- the page Achats (part 6): the header card, an item bought -->
     <string name="purchase_spendable_title">Points dépensables</string>
@@ -569,7 +575,9 @@
     <string name="purchase_refused_owned">Cet article est déjà acheté dans ce cercle</string>
     <string name="purchase_refused_points">Pas assez de points dépensables</string>
     <string name="purchase_refused_other">L\'achat n\'a pas abouti, réessayez plus tard</string>
-    <string name="purchase_circle_unavailable">Ce cercle n\'est pas encore disponible ,il le sera dans une prochaine update</string>
+    <!-- the circles below 0 (POINTS-V2.md §4–5): not reached with points, they sell nothing -->
+    <string name="purchase_circle_fallen">Le cercle des comptes déchus : on y tombe par les signalements reçus, jamais avec des points. Il ne vend aucun article.</string>
+    <string name="purchase_circle_masters">Le cercle des Maîtres : ils sont désignés par l’administration, il ne s’atteint pas avec des points. Il ne vend aucun article.</string>
 
     <string name="group_connect_invit">connexion au groupe en tant qu\'invité</string>
     <string name="banned_user">bannir ou rejeter la request cet utilisateur</string>

@@ -6,15 +6,18 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
+import com.project_t48.t8.R;
 import com.project_t48.t8.enumClass.enumParamCircle;
 import com.project_t48.t8.res.TestStrings;
 import com.projectt48.T6.enums.enumRefCircleCommon;
-import com.projectt48.T6.model.modelCirclePurchase;
+import com.projectt48.T6.model.modelCircleRights;
 
 import org.junit.BeforeClass;
 import org.junit.Test;
 
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -55,13 +58,11 @@ public class PurchaseLabelsTest {
 
     @Test
     public void chaqueArticleADesLibelleQuiLuiEstPropre() {
-        assertEquals("Taille d'envoi lié a ce cercle", texts.string(PurchaseLabels.item(enumRefCircleCommon.sizeExtraUser)));
-        assertEquals("Nombre de médias lié par ce cercle", texts.string(PurchaseLabels.item(enumRefCircleCommon.numberExtraUser)));
-        assertEquals("Nombre d'utilisateurs par forum private lié à ce cercle",
-                texts.string(PurchaseLabels.item(enumRefCircleCommon.numberUserConvers)));
-        assertEquals("Temps de d'affichage lié à ce cercle", texts.string(PurchaseLabels.item(enumRefCircleCommon.timeDisplay)));
-        assertEquals("Connexions en temps réel (instances favorites) liées à ce cercle",
-                texts.string(PurchaseLabels.item(enumRefCircleCommon.liveConnections)));
+        assertEquals("Taille d’un média", texts.string(PurchaseLabels.item(enumRefCircleCommon.sizeExtraUser)));
+        assertEquals("Médias par message", texts.string(PurchaseLabels.item(enumRefCircleCommon.numberExtraUser)));
+        assertEquals("Membres d’un groupe privé", texts.string(PurchaseLabels.item(enumRefCircleCommon.numberUserConvers)));
+        assertEquals("Durée d’affichage des messages", texts.string(PurchaseLabels.item(enumRefCircleCommon.timeDisplay)));
+        assertEquals("Connexions en temps réel", texts.string(PurchaseLabels.item(enumRefCircleCommon.liveConnections)));
     }
 
     @Test
@@ -82,12 +83,12 @@ public class PurchaseLabelsTest {
 
     @Test
     public void chaqueDroitADeblocageALaLigneQuiLuiEstPropre() {
-        assertEquals("-la modification de vos messages", texts.string(PurchaseLabels.reward("modifMessage")));
-        assertEquals("-l'envoi d'image dans les group", texts.string(PurchaseLabels.reward("imageMedia")));
-        assertEquals("-l'envoi de son dans les group", texts.string(PurchaseLabels.reward("sonMedia")));
-        assertEquals("-l'envoi de video dans les group", texts.string(PurchaseLabels.reward("videoMedia")));
-        assertEquals("-la creation de group protected", texts.string(PurchaseLabels.reward("createProtectedGroup")));
-        assertEquals("-la creation de group private", texts.string(PurchaseLabels.reward("createPrivateGroup")));
+        assertEquals("• Modifier vos messages", texts.string(PurchaseLabels.reward("modifMessage")));
+        assertEquals("• Envoyer des images dans les groupes", texts.string(PurchaseLabels.reward("imageMedia")));
+        assertEquals("• Envoyer des sons dans les groupes", texts.string(PurchaseLabels.reward("sonMedia")));
+        assertEquals("• Envoyer des vidéos dans les groupes", texts.string(PurchaseLabels.reward("videoMedia")));
+        assertEquals("• Créer des groupes protégés", texts.string(PurchaseLabels.reward("createProtectedGroup")));
+        assertEquals("• Créer des groupes privés", texts.string(PurchaseLabels.reward("createPrivateGroup")));
         // the reward went away with HiF beta-24 (the complex-content purchase): no label any more
         assertEquals(0, PurchaseLabels.reward("createSurvey"));
     }
@@ -111,13 +112,26 @@ public class PurchaseLabelsTest {
     }
 
     @Test
-    public void unArticleEstAcheteSelonLeDrapeauDeSonCercle() {
-        final modelCirclePurchase circle = new modelCirclePurchase();
-        circle.setTimeDisplays(true);
-        assertTrue(PurchaseLabels.owned(circle, enumRefCircleCommon.timeDisplay));
-        assertFalse(PurchaseLabels.owned(circle, enumRefCircleCommon.sizeExtraUser));
-        assertFalse("le cercle n'est pas un article", PurchaseLabels.owned(circle, enumRefCircleCommon.circle));
-        assertFalse(PurchaseLabels.owned(null, enumRefCircleCommon.timeDisplay));
+    public void laDureeSeLitEnHeures() {
+        assertEquals("2 h", PurchaseLabels.hours(7_200_000L));
+        assertEquals("48 h", PurchaseLabels.hours(172_800_000L));
+        assertEquals("1 h 30", PurchaseLabels.hours(5_400_000L));
+        assertEquals("1 h 05", PurchaseLabels.hours(3_900_000L));
+        assertEquals("45 min", PurchaseLabels.hours(2_700_000L));
+        assertEquals("0 min", PurchaseLabels.hours(-5));
+    }
+
+    /** « Maître ou déchu » only when the rights say so (T7 ItemOffer.blockedByStatus): HiF refuses others too. */
+    @Test
+    public void unRefusDeStatutNeDitMaitreOuDechuQueSiCEstLeCas() {
+        assertEquals(PurchaseLabels.refusal("status"), PurchaseLabels.blocked(rights(true, false)));
+        assertEquals(PurchaseLabels.refusal("status"), PurchaseLabels.blocked(rights(false, true)));
+        assertEquals(R.string.purchase_spendable_blocked, PurchaseLabels.blocked(rights(false, false)));
+        assertEquals(R.string.purchase_spendable_blocked, PurchaseLabels.blocked(null));
+    }
+
+    private static modelCircleRights rights(boolean master, boolean fallen) {
+        return new modelCircleRights("c", 1, master, fallen, 0, 0, 0, 0, List.of(), Map.of(), false, 0);
     }
 
     @Test

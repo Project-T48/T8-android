@@ -7,7 +7,8 @@ import androidx.annotation.StringRes;
 import com.project_t48.t8.R;
 import com.project_t48.t8.enumClass.enumParamCircle;
 import com.projectt48.T6.enums.enumRefCircleCommon;
-import com.projectt48.T6.model.modelCirclePurchase;
+import com.projectt48.T6.model.modelCircleRights;
+import com.projectt48.T7.account.ItemOffer;
 
 /**
  * Les libellés de la boutique de cercles : ce que débloque un cercle, et ce qu'un cercle acquis
@@ -82,20 +83,6 @@ public final class PurchaseLabels {
         if (reward.equals(enumParamCircle.createPrivateGroup.name())) return R.string.purchase_reward_private_group;
         return 0;
     }
-    /**
-     * Vrai si l'article est déjà acheté dans le cercle de cette ligne (drapeaux rendus par le serveur).
-     */
-    public static boolean owned(@Nullable modelCirclePurchase circle, @Nullable enumRefCircleCommon reference) {
-        if (circle == null || reference == null) return false;
-        return switch (reference) {
-            case sizeExtraUser -> circle.isSizeExtraUser();
-            case numberExtraUser -> circle.isNumberExtraUser();
-            case numberUserConvers -> circle.isNumberUserConvers();
-            case timeDisplay -> circle.isTimeDisplays();
-            case liveConnections -> circle.isLiveConnections();
-            default -> false;
-        };
-    }
 
     /**
      * Le message d'un achat refusé, d'après le code du serveur (route {@code buyItem}) : {@code status} (Maître ou
@@ -119,6 +106,26 @@ public final class PurchaseLabels {
             case "notMaster" -> R.string.purchase_refused_not_master;
             default -> R.string.purchase_refused_other;
         };
+    }
+
+    /**
+     * Why an item cannot be bought while HiF says this account buys nothing (its wallet's {@code canBuy} false): « Maître
+     * ou déchu » only when its rights say so (T7 {@link ItemOffer#blockedByStatus}); HiF also refuses a banished account
+     * and an identity entered from another master, which the wallet does not tell apart (owner, 2026-12-06).
+     */
+    @StringRes
+    public static int blocked(@Nullable modelCircleRights rights) {
+        return ItemOffer.blockedByStatus(rights) ? refusal("status") : R.string.purchase_spendable_blocked;
+    }
+
+    /** A display time in ms as hours, with the minutes when it is not a whole number of hours: « 2 h », « 1 h 30 ». */
+    @NonNull
+    public static String hours(long ms) {
+        final long minutes = Math.max(0, ms) / 60_000L;
+        final long hours = minutes / 60;
+        final long rest = minutes % 60;
+        if (hours == 0) return rest + " min";
+        return rest == 0 ? hours + " h" : hours + " h " + (rest < 10 ? "0" : "") + rest;
     }
 
     /**

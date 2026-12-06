@@ -270,7 +270,9 @@ public class PurchasesFragment extends Fragment {
     private void onItem(@NonNull modelCircle circle, @NonNull enumRefCircleCommon item, @NonNull ItemOffer offer) {
         if (getContext() == null) return;
         switch (offer) {
-            case BLOCKED -> toast(PurchaseLabels.refusal("status"));
+            // HiF also refuses a banished account and an identity entered from another master: « Maître ou déchu »
+            // only when the rights say so
+            case BLOCKED -> toast(PurchaseLabels.blocked(AppAccount.state().rights()));
             case SHORT -> toast(PurchaseLabels.refusal("points"));
             case CLOSED -> toast(PurchaseLabels.refusal("circle"));
             case BUY -> confirm(circle, item);

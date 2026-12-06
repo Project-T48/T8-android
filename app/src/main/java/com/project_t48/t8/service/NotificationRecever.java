@@ -73,8 +73,9 @@ public class NotificationRecever extends BroadcastReceiver {
                 }
                 break;
             case ACTION_Restart_serviceStartWebSocket:
-                // « Relancer le service » : le flux se rouvre, la bulle reste en place
-                webSocketHiF.restart();
+                // « Réessayer » / « Relancer » of the permanent notification: as the pill (part 10), the service
+                // starts again when it stopped, else the stream opens again; the bubble stays
+                com.project_t48.t8.shell.ServiceStatePill.restartService("la notification permanente");
                 break;
         }
     }

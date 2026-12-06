@@ -1,20 +1,12 @@
 package com.project_t48.t8.service;
 
-import static android.app.PendingIntent.FLAG_IMMUTABLE;
 
-import android.annotation.SuppressLint;
-import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.media.MediaPlayer;
 import android.os.IBinder;
 
-import androidx.core.app.NotificationCompat;
-import androidx.core.app.NotificationManagerCompat;
-import androidx.core.content.ContextCompat;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.project_t48.t8.R;
@@ -74,24 +66,11 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
      * La session de chat du processus : les signalements reçus du flux y sont rangés, les profils lus.
      */
     private final ChatSession session = T8Context.session();
-    // the permanent channel « Présence de T8 » (HiF INTERFACE-V2-PARTIES.md §16, part 10)
-    private final String Service_Running_Notification_ID = com.project_t48.t8.notify.T8Channel.of(
-            com.project_t48.t8.notify.T8Channel.Kind.STREAM).id();
-    /**
-     * The Final id service.
-     */
-    private final int FINAL_ID_Service = 44;
-
-    private volatile NotificationCompat.Builder notificationPresLaunch;
     /**
      * Posé par onDestroy : un événement du flux arrivé ensuite ne doit pas reposer la notification
      * de premier plan, qui resterait orpheline.
      */
     private volatile boolean destroyed = false;
-    /**
-     * The Manager.
-     */
-    private NotificationManagerCompat manager;
 
 
     /**
@@ -118,9 +97,9 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
      * Stop service.
      */
     protected void stopService() {
-
-        stopForeground(true);
-        if (manager != null) manager.cancel(FINAL_ID_Service);
+        // the bubble keeps the single permanent notification if it still runs (part 10)
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        com.project_t48.t8.notify.PresenceNotice.streamDown(this);
     }
 
     /**
@@ -133,8 +112,8 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
         webSocketHiF.detachMessageService(this);
         // the streams of the favourite instances live with this service, as the main one
         com.project_t48.t8.instances.InstanceStreams.stopAll();
-        // le service peut être détruit avant tout onStartCommand : le gestionnaire n'existe alors pas
-        if (manager != null) manager.cancel(FINAL_ID_Service);
+        // the single permanent notification stays while the bubble runs (part 10)
+        com.project_t48.t8.notify.PresenceNotice.streamDown(this);
     }
 
     /**
@@ -148,7 +127,6 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         registerForegroundService();
-        displayNotification(getString(R.string.notification_global_searching));
         startWebSocket();
         return START_STICKY;
     }
@@ -188,52 +166,19 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
      *
      * @param message the message
      */
-    @SuppressLint({"RestrictedApi", "MissingPermission"})
-    private synchronized void displayNotification(String message) {
-        // appelé aussi depuis le fil du flux : le constructeur n'est pas fait pour deux fils à la fois,
-        // et le service peut avoir été détruit entre-temps
-        final NotificationCompat.Builder builder = notificationPresLaunch;
-        if (destroyed || builder == null || manager == null) return;
-
-        // les actions sont posées une fois pour toutes à la construction (registerForegroundService) :
-        // le drapeau « premier lancement » qui les ajoutait ici les perdait dès que onStartCommand
-        // reconstruisait le constructeur
-        builder.setContentText(message);
-        manager.notify(FINAL_ID_Service, builder.build());
+    /** The state changed: the single permanent notification reads it again (part 10). */
+    private void displayNotification() {
+        if (destroyed) return;
+        com.project_t48.t8.notify.PresenceNotice.refresh(this);
     }
 
     /**
-     * Create notification channel.
-     */
-    private void createNotificationChannel() {
-        manager = NotificationManagerCompat.from(T8Context.getAppContext());
-        com.project_t48.t8.notify.Channels.id(this, com.project_t48.t8.notify.T8Channel.Kind.STREAM);
-    }
-
-    /**
-     * Register foreground service.
+     * Takes the foreground with the single permanent notification of T8 (HiF INTERFACE-V2-PARTIES.md §16, part 10):
+     * the state of the pill, the bubble's line when it runs, and their buttons, shared with the bubble's service.
      */
     void registerForegroundService() {
-        createNotificationChannel();
-        NotificationCompat.BigTextStyle bigTextStyle = new NotificationCompat.BigTextStyle();
-        Bitmap largeIconBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.t8);
-        final NotificationCompat.Builder builder = new NotificationCompat.Builder(this, Service_Running_Notification_ID).setContentTitle(getString(R.string.notification_title_websocket)).setSmallIcon(R.drawable.question_answer).setStyle(bigTextStyle).setColor(ContextCompat.getColor(this, R.color.color_Blue_Light)).setWhen(System.currentTimeMillis()).setLargeIcon(largeIconBitmap);
-
-        // les deux actions, dès la première notification : startForeground() la publie avant tout
-        // displayNotification(). Les actions diffèrent par leur action d'intention, d'où deux
-        // PendingIntent distincts malgré le même code de requête.
-        Intent stopIntent = new Intent(this, NotificationRecever.class);
-        stopIntent.setAction(ACTION_Stop);
-        builder.addAction(R.drawable.exit_app, getString(R.string.notification_global_stop),
-                PendingIntent.getBroadcast(this, 0, stopIntent, FLAG_IMMUTABLE));
-
-        Intent restartIntent = new Intent(this, NotificationRecever.class);
-        restartIntent.setAction(ACTION_Restart);
-        builder.addAction(R.drawable.update, getString(R.string.notification_global_restart),
-                PendingIntent.getBroadcast(this, 0, restartIntent, FLAG_IMMUTABLE));
-
-        notificationPresLaunch = builder;
-        startForeground(FINAL_ID_Service, builder.build());
+        startForeground(com.project_t48.t8.notify.PresenceNotice.ID,
+                com.project_t48.t8.notify.PresenceNotice.streamUp(this));
     }
 
 // si l'user n'est pas inscrit alors on contacte les serveur HiF pour obtenir l'user grace a un appel blocant hor thread
@@ -242,13 +187,13 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
     @Override
     public void notificationWs(@NotNull enumWs wsEnum, @Nullable modelReportedWsResponse report, @Nullable modelUserUpdate update) {
         if (wsEnum == enumWs.failureExitWs || wsEnum == enumWs.normalExitWs) {
-            displayNotification(getString(R.string.notification_global_lost));
+            displayNotification();
             playSound(Objects.requireNonNull(context), R.raw.echec_ws);
         } else if (wsEnum == enumWs.registeredPrivateKeyWs) {
             // the only « connecté » sound of a connection (C9 of HiF BULLE-V2.md): the bubble no longer plays its own
             android.util.Log.i("T8Sound", "son « connecté » : session du flux ouverte");
             playSound(Objects.requireNonNull(context), R.raw.connexion_ws);
-            displayNotification(getString(R.string.notification_global_connected));
+            displayNotification();
         } else if (wsEnum == enumWs.notificationReportWs) {
             // un signalement sans contenu, ou sans utilisateur signalé, n'a rien à afficher
             if (report != null && report.getRefReport() != null && report.getReportedUser() != null) {

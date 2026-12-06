@@ -115,7 +115,9 @@ public class CameraForegroundTest {
         // without a type, Android 14 and later would start it with every type of the manifest, the camera included
         final String source = new String(Files.readAllBytes(module().resolve(
                 "java/com/project_t48/t8/service/serviceGroup.java")), StandardCharsets.UTF_8);
-        final Matcher call = Pattern.compile("startForeground\\(\\s*FINAL_ID_Service\\s*,\\s*notificationPresLaunch\\.build\\(\\)\\s*([,)])")
+        // the single permanent notification of part 10, shared with the stream's service
+        final Matcher call = Pattern.compile("startForeground\\(\\s*com\\.project_t48\\.t8\\.notify\\.PresenceNotice\\.ID\\s*,"
+                + "\\s*com\\.project_t48\\.t8\\.notify\\.PresenceNotice\\.bubbleUp\\(this\\)\\s*([,)])")
                 .matcher(source);
         int found = 0;
         while (call.find()) {

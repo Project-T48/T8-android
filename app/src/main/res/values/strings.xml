@@ -523,16 +523,9 @@
     <string name="upload_error_refused">Fichier refusé par le serveur</string>
 
     <!-- Les services de T8 : le titre et le canal de leur notification permanente, puis son texte et ses actions -->
-    <string name="notification_title_websocket">T8 Service WebSocket</string>
-    <string name="notification_title_group">T8 Service group</string>
-    <string name="notification_global_searching">recherche de connectivité au service global</string>
-    <string name="notification_global_connected">reussite de connection au service global</string>
-    <string name="notification_global_lost">perte de connection au service global</string>
-    <string name="notification_global_stop">Arreter le service</string>
-    <string name="notification_global_restart">Relancer le service</string>
-    <string name="notification_group_waiting">En attente de connection au service de groupe</string>
-    <string name="notification_group_connected">reussite de connection au service de groupe</string>
-    <string name="notification_group_show_bubble">Afficher le bubble group</string>
+    <string name="notification_group_waiting">Bulle : en attente des groupes</string>
+    <string name="notification_group_connected">Bulle ouverte</string>
+    <string name="notification_group_show_bubble">Afficher la bulle</string>
 
 
     <!-- La boutique de cercles (voir PurchaseLabels) : ce que débloque un cercle, une ligne par droit -->

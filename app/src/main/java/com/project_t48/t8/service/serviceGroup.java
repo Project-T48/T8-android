@@ -1,11 +1,9 @@
 package com.project_t48.t8.service;
 
-import static android.app.PendingIntent.FLAG_IMMUTABLE;
 import static com.projectt48.T6.enums.enumRefActionGroupSuivi.suivi;
 import static com.project_t48.t8.webSocket.webSocketHiF.interfaceMessageGroup;
 
 import android.annotation.SuppressLint;
-import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
@@ -21,8 +19,6 @@ import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.app.NotificationCompat;
-import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.material.snackbar.Snackbar;
@@ -94,11 +90,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
      * {@link fragmentGroup#EXTRA_ID_GROUP} naming a group of that server.
      */
     public static final String EXTRA_SERVER = "EXTRA_SERVER";
-    // the permanent channel « Présence de T8 » (HiF INTERFACE-V2-PARTIES.md §16, part 10)
-    private static final String Service_Running_Notification_ID = com.project_t48.t8.notify.T8Channel.of(
-            com.project_t48.t8.notify.T8Channel.Kind.BUBBLE).id();
     private static final String TAG = "serviceGroup";
-    private final int FINAL_ID_Service = 33;
 
     /**
      * La session de chat du processus : les groupes connectés et leurs messages, les profils, les
@@ -130,12 +122,11 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
     @Nullable
     private volatile bubbleMainChat bubbleMainChat;
-    private boolean firstLaunch = true;
     private LayoutInflater inflater;
     @Nullable
     private bubbleRemoveChat bubbleRemoveChat;
-    private NotificationManagerCompat manager;
-    private NotificationCompat.Builder notificationPresLaunch;
+    /** True once this service holds the single permanent notification (part 10). */
+    private volatile boolean foreground;
 
     public serviceGroup() {
     }
@@ -362,14 +353,12 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     }
 
     void registerForegroundService() {
-        createNotificationChannel();
-        NotificationCompat.BigTextStyle bigTextStyle = new NotificationCompat.BigTextStyle();
-        notificationPresLaunch = new NotificationCompat.Builder(T8Context.getAppContext(), Service_Running_Notification_ID).setContentTitle(getString(R.string.notification_title_group)).setSmallIcon(R.drawable.question_answer).setStyle(bigTextStyle).setColor(ContextCompat.getColor(T8Context.getAppContext(), R.color.color_Blue_Light)).setWhen(System.currentTimeMillis());
-        // Take advantage of MediaStyle features
-
+        // the single permanent notification of T8, shared with the stream's service (part 10)
+        foreground = true;
         // the type is said: the manifest declares « camera » and « microphone » too (the bubble's camera), and without
         // a type Android 14 and later would start the service with all of them, refused while the camera is not granted
-        startForeground(FINAL_ID_Service, notificationPresLaunch.build(),
+        startForeground(com.project_t48.t8.notify.PresenceNotice.ID,
+                com.project_t48.t8.notify.PresenceNotice.bubbleUp(this),
                 CameraForeground.types(Build.VERSION.SDK_INT, false, false));
     }
 
@@ -392,10 +381,11 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
     /** Restarts the foreground with the types of the bubble's camera, or without them; false when Android refused. */
     private boolean foregroundTypes(boolean camera, boolean microphone) {
-        if (destroyed || notificationPresLaunch == null) return false;
+        if (destroyed || !foreground) return false;
         final int types = CameraForeground.types(Build.VERSION.SDK_INT, camera, microphone);
         try {
-            startForeground(FINAL_ID_Service, notificationPresLaunch.build(), types);
+            startForeground(com.project_t48.t8.notify.PresenceNotice.ID,
+                    com.project_t48.t8.notify.PresenceNotice.bubbleUp(this), types);
             Log.i(CameraFault.TAG, "service de la bulle au premier plan : " + CameraForeground.describe(types));
             return true;
         } catch (RuntimeException e) {
@@ -405,11 +395,6 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                     + " au service de la bulle : " + e, e);
             return false;
         }
-    }
-
-    private void createNotificationChannel() {
-        manager = NotificationManagerCompat.from(T8Context.getAppContext());
-        com.project_t48.t8.notify.Channels.id(this, com.project_t48.t8.notify.T8Channel.Kind.BUBBLE);
     }
 
     @Override
@@ -590,7 +575,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         }
         // bug of 2026-12-01: the groups left by the target are no longer joined, the session says so now
         forgetLeftGroups();
-        if (manager != null) manager.cancel(FINAL_ID_Service);
+        // the stream keeps the single permanent notification, without the bubble's line and button (part 10)
+        com.project_t48.t8.notify.PresenceNotice.bubbleDown(this);
     }
 
     /**
@@ -617,20 +603,10 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
     @SuppressLint({"RestrictedApi", "UnspecifiedImmutableFlag", "MissingPermission"})
     private synchronized void displayNotification(String message) {
-        // appelée depuis le fil d'affichage et depuis celui des événements : le Builder n'est pas
-        // fait pour deux fils à la fois. Une notification arrivée après onDestroy réapparaissait,
-        // orpheline, et personne ne la retirait.
-        if (destroyed || manager == null || notificationPresLaunch == null) return;
-        if (firstLaunch) {
-            firstLaunch = false;
-            Intent firstIntent = new Intent(T8Context.getAppContext(), NotificationRecever.class);
-            firstIntent.setAction(ACTION_Display);
-            PendingIntent firstPendingIntent;
-            firstPendingIntent = PendingIntent.getBroadcast(T8Context.getAppContext(), 0, firstIntent, FLAG_IMMUTABLE);
-            notificationPresLaunch.addAction(R.drawable.send, getString(R.string.notification_group_show_bubble), firstPendingIntent);
-        }
-        notificationPresLaunch.setContentText(message);
-        manager.notify(FINAL_ID_Service, notificationPresLaunch.build());
+        // called from the display thread and the events' one; a line told after onDestroy would bring back a
+        // notification nobody removes. The line goes under the state of the single permanent notification (part 10)
+        if (destroyed || !foreground) return;
+        com.project_t48.t8.notify.PresenceNotice.bubbleLine(this, message);
     }
 
     /**

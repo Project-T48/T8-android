@@ -84,12 +84,20 @@ public final class ServiceStatePill {
         if (ready) ServiceEnds.forget();
         // closing the stream follows an end announced, never the display of the pill; a retried loss is no end (D7)
         if (ServiceUiState.mustCloseStream(ready, exit, retrying)) webSocketHiF.disconnect();
-        final ServiceUiState.Facts awaited = new ServiceUiState.Facts(ready, webSocketHiF.keysRefused(), retrying,
-                ServiceEnds.last(), serviceRunning());
-        final ServiceUiState.Facts facts = new ServiceUiState.Facts(awaited.ready(), awaited.keysRefused(),
-                awaited.retrying(), awaited.lastEnd(), awaited.serviceRunning(),
-                ServiceWait.read(awaited.waiting(), android.os.SystemClock.elapsedRealtime()));
+        final ServiceUiState.Facts facts = facts(session);
         bind(ServiceUiState.of(facts), facts, exit);
+    }
+
+    /**
+     * The facts of the state, read without changing anything: the pill and the permanent notification (part 10)
+     * read the same state.
+     */
+    @NonNull
+    public static ServiceUiState.Facts facts(@NonNull ChatSession session) {
+        final ServiceUiState.Facts awaited = new ServiceUiState.Facts(session.isStreamOpen(), webSocketHiF.keysRefused(),
+                webSocketHiF.isRetrying(), ServiceEnds.last(), serviceRunning());
+        return new ServiceUiState.Facts(awaited.ready(), awaited.keysRefused(), awaited.retrying(), awaited.lastEnd(),
+                awaited.serviceRunning(), ServiceWait.read(awaited.waiting(), android.os.SystemClock.elapsedRealtime()));
     }
 
     private void bind(@NonNull ServiceUiState state, @NonNull ServiceUiState.Facts facts, @Nullable enumWs exit) {
@@ -123,30 +131,15 @@ public final class ServiceStatePill {
         return dot;
     }
 
+    /** The word of the pill: the same as the title of the permanent notification. */
     @StringRes
     static int label(@NonNull ServiceUiState state) {
-        return switch (state) {
-            case CONNECTED -> R.string.state_pill_connected;
-            case CONNECTING -> R.string.state_pill_connecting;
-            case RECONNECTING -> R.string.state_pill_reconnecting;
-            case STALLED -> R.string.state_pill_stalled;
-            case KEYS_UNAVAILABLE -> R.string.state_pill_keys;
-            case FAILED -> R.string.state_pill_failed;
-            case STOPPED -> R.string.state_pill_stopped;
-        };
+        return com.project_t48.t8.notify.PresenceRules.title(state);
     }
 
     @StringRes
     static int detail(@NonNull ServiceUiState state) {
-        return switch (state) {
-            case CONNECTED -> R.string.state_detail_connected;
-            case CONNECTING -> R.string.state_detail_connecting;
-            case RECONNECTING -> R.string.state_detail_reconnecting;
-            case STALLED -> R.string.state_detail_stalled;
-            case KEYS_UNAVAILABLE -> R.string.state_detail_keys;
-            case FAILED -> R.string.state_detail_failed;
-            case STOPPED -> R.string.state_detail_stopped;
-        };
+        return com.project_t48.t8.notify.PresenceRules.detail(state);
     }
 
     /** The panel of the pill: what the state means; restart a stream that is down, stop one that runs. */
@@ -180,17 +173,28 @@ public final class ServiceStatePill {
      * forgotten: the pill says « Connexion… » until the stream opens, fails again, stops or stalls again.
      */
     private void restart() {
+        restartService("la pastille");
+        show(null);
+    }
+
+    /**
+     * Starts the service of the stream, or has T7 open the stream again when it runs; the end kept and the wait are
+     * forgotten. The pill and the buttons of the permanent notification (part 10) do the same.
+     *
+     * @param from who asked, for the journal
+     */
+    public static void restartService(@NonNull String from) {
         ServiceEnds.forget();
         ServiceWait.restart();
         final Context app = T8Context.getAppContext();
         if (!fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, app)) {
-            Log.i(TAG, "relance demandée depuis la pastille : démarrage du service");
+            Log.i(TAG, "relance demandée depuis " + from + " : démarrage du service");
             app.startService(new Intent(app, serviceStartWebSocket.class));
         } else {
-            Log.i(TAG, "relance demandée depuis la pastille : le service tourne déjà, T7 rouvre le flux");
+            Log.i(TAG, "relance demandée depuis " + from + " : le service tourne déjà, T7 rouvre le flux");
             webSocketHiF.restart();
         }
-        show(null);
+        com.project_t48.t8.notify.PresenceNotice.refresh(app);
     }
 
     private static boolean serviceRunning() {

@@ -93,6 +93,9 @@ public class StartupFlowTest {
         assertTrue("same state, no second window", first.contains("dialogShown() && state.equals(windowFor)"));
         assertTrue(first.contains("public void finish() {\n        FLOW.reset();"));
         assertFalse("no chain left on the screen", first.contains("completeSplash"));
+        // beta190 drew nothing from onStart: the lifecycle says STARTED only after onStart returns
+        assertFalse(first.contains("isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)"));
+        assertTrue(first.indexOf("shown = true;") < first.indexOf("FLOW.watch(drawer)"));
         final String dialog = Files.readString(Paths.get("src", "main", "java", "com", "project_t48", "t8", "fonction",
                 "fonctionT8Dialog.java"));
         assertTrue("« Réessayer » forgets the error", dialog.contains("fonctionFirstActivityCallNetwork.FLOW.reset();"));

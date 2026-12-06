@@ -63,6 +63,12 @@ public class activityFirst extends activityBase {
     /** The state the window on the screen was shown for: drawn again, the same state shows no second window. */
     @Nullable
     private StartupFlow.State windowFor;
+    /**
+     * True from onStart to onStop. Not the lifecycle's state: it says STARTED only after onStart returns, and the first
+     * drawing, asked from onStart, was ignored — the sequence never started (bug of beta190, owner 2026-12-06: « ton
+     * nouveau système de splash screen a totalement bloqué le système »).
+     */
+    private boolean shown;
     /** Told by the flow while this screen is started. */
     private final java.util.function.Consumer<StartupFlow.State> drawer = this::draw;
 
@@ -109,12 +115,14 @@ public class activityFirst extends activityBase {
     protected void onStart() {
         super.onStart();
         // shown: drawn now, and at each move of the start
+        shown = true;
         if (!isFinishing()) FLOW.watch(drawer);
     }
 
     @Override
     protected void onStop() {
         // stopped (home, another application, the report of a problem): the start goes on, drawn when back
+        shown = false;
         FLOW.unwatch(drawer);
         if (!isFinishing()) {
             Log.i(StartupFlow.TAG, "écran de démarrage en arrière-plan : " + FLOW.state().getClass().getSimpleName());
@@ -149,8 +157,7 @@ public class activityFirst extends activityBase {
      * any number of times and always leads back into the start.
      */
     private void draw(@NonNull StartupFlow.State state) {
-        if (isFinishing() || isDestroyed()
-                || !getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return;
+        if (isFinishing() || isDestroyed() || !shown) return;
         if (state instanceof StartupFlow.Idle) {
             new fonctionFirstActivityCallNetwork(session).callNetwork();
         } else if (state instanceof StartupFlow.Running running) {

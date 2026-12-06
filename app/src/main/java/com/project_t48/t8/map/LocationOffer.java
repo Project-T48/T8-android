@@ -20,8 +20,10 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>the HiF of the group offers the map (its « Contenus » page; {@code disabled} otherwise);</li>
  *   <li>the group allows locations (its creator's restriction, plus what the HiF switched off, which HiF adds to every
  *   group's {@code forbiddenContent});</li>
- *   <li>the account holds « contenus complexes » ({@code complex}): the tile stays, and leads to the purchase (owner's
- *   rule of 2026-11-14, tests G8 of 2026-11-24) — unless the account's circle sells nothing ({@link ComplexRight});</li>
+ *   <li>the account holds « contenus complexes » ({@code complex}): without it the tile is hidden too (owner,
+ *   2026-12-06: « Oui, la masquer », replacing for the location the tile that led to the purchase, rule of 2026-11-14
+ *   and tests G8 of 2026-11-24, which still holds for the surveys and the events); rights not read yet hide it as
+ *   well, since nothing says HiF would take it;</li>
  *   <li>HiF can read a city from the address of the phone, or the user adds the precise position ({@code located}).</li>
  * </ol>
  * HiF checks everything again; this only spares offering what it would refuse.
@@ -39,7 +41,9 @@ public final class LocationOffer {
         /** The HiF of the group switched its map off. */
         MAP_OFF,
         /** The group forbids locations. */
-        GROUP_FORBIDS;
+        GROUP_FORBIDS,
+        /** The account does not hold « contenus complexes » on the group's server, or its rights are not read yet. */
+        NOT_BOUGHT;
 
         public boolean offered() {
             return this == OFFERED;
@@ -68,12 +72,14 @@ public final class LocationOffer {
      * Is a location offered in this group?
      *
      * @param mapOffered whether the server of the group offers the map ({@code fonction.InstanceContents})
+     * @param right      the purchase « contenus complexes » on the server of the group ({@link #complexRight})
      */
     @NonNull
-    public static Verdict of(@Nullable modelGroup group, boolean mapOffered) {
+    public static Verdict of(@Nullable modelGroup group, boolean mapOffered, @NonNull ComplexRight right) {
         if (group == null || group.getIdGroup() == null || group.getIdGroup().isEmpty()) return Verdict.NO_GROUP;
         if (!mapOffered) return Verdict.MAP_OFF;
         if (!GroupContentRules.allows(group, enumGroupContent.location)) return Verdict.GROUP_FORBIDS;
+        if (right != ComplexRight.HELD) return Verdict.NOT_BOUGHT;
         return Verdict.OFFERED;
     }
 
@@ -93,6 +99,7 @@ public final class LocationOffer {
             case NO_GROUP -> "pas proposée : aucun groupe affiché";
             case MAP_OFF -> "pas proposée : le serveur du groupe a coupé sa carte (« disabled »)";
             case GROUP_FORBIDS -> "pas proposée : le groupe n'accepte pas les localisations";
+            case NOT_BOUGHT -> "pas proposée : pas d'achat « contenus complexes » sur ce serveur (ou droits pas encore lus)";
         };
     }
 

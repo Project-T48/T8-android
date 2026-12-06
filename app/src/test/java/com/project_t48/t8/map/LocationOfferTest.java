@@ -39,33 +39,49 @@ public class LocationOfferTest {
         return new modelCircleRights("c1", 1, false, fallen, 0, 0, 0, 0, List.of(), Map.of(), complexContent);
     }
 
+    private static final LocationOffer.ComplexRight HELD = LocationOffer.ComplexRight.HELD;
+
     @Test
-    public void offeredWhereTheMapIsOfferedAndTheGroupAllowsIt() {
-        assertEquals(LocationOffer.Verdict.OFFERED, LocationOffer.of(group(), true));
-        assertTrue(LocationOffer.of(group(enumGroupContent.image), true).offered());
+    public void offeredWhereTheMapIsOfferedTheGroupAllowsItAndThePurchaseIsHeld() {
+        assertEquals(LocationOffer.Verdict.OFFERED, LocationOffer.of(group(), true, HELD));
+        assertTrue(LocationOffer.of(group(enumGroupContent.image), true, HELD).offered());
     }
 
     @Test
     public void notOfferedWhenTheServerSwitchedItsMapOff() {
-        assertEquals(LocationOffer.Verdict.MAP_OFF, LocationOffer.of(group(), false));
-        assertFalse(LocationOffer.of(group(), false).offered());
+        assertEquals(LocationOffer.Verdict.MAP_OFF, LocationOffer.of(group(), false, HELD));
+        assertFalse(LocationOffer.of(group(), false, HELD).offered());
     }
 
     @Test
     public void notOfferedWhenTheGroupForbidsLocations() {
         // HiF adds what it switched off to every group's restriction: a group of a favourite carries its switch
-        assertEquals(LocationOffer.Verdict.GROUP_FORBIDS, LocationOffer.of(group(enumGroupContent.location), true));
+        assertEquals(LocationOffer.Verdict.GROUP_FORBIDS,
+                LocationOffer.of(group(enumGroupContent.location), true, HELD));
     }
 
     @Test
-    public void theMapIsCheckedBeforeTheGroupAsHiFDoes() {
-        assertEquals(LocationOffer.Verdict.MAP_OFF, LocationOffer.of(group(enumGroupContent.location), false));
+    public void notOfferedWithoutThePurchase() {
+        // owner, 2026-12-06: « Oui, la masquer »; rights not read yet do not say HiF would take it either
+        for (LocationOffer.ComplexRight right : new LocationOffer.ComplexRight[]{LocationOffer.ComplexRight.FOR_SALE,
+                LocationOffer.ComplexRight.CLOSED, LocationOffer.ComplexRight.NOT_READ}) {
+            assertEquals(right.name(), LocationOffer.Verdict.NOT_BOUGHT, LocationOffer.of(group(), true, right));
+        }
+    }
+
+    @Test
+    public void theConditionsAreCheckedInHiFsOrder() {
+        // insertMessageLocation: the map, then the group's restriction, then the purchase
+        assertEquals(LocationOffer.Verdict.MAP_OFF, LocationOffer.of(group(enumGroupContent.location), false,
+                LocationOffer.ComplexRight.FOR_SALE));
+        assertEquals(LocationOffer.Verdict.GROUP_FORBIDS, LocationOffer.of(group(enumGroupContent.location), true,
+                LocationOffer.ComplexRight.FOR_SALE));
     }
 
     @Test
     public void nothingIsOfferedWithoutAGroup() {
-        assertEquals(LocationOffer.Verdict.NO_GROUP, LocationOffer.of(null, true));
-        assertEquals(LocationOffer.Verdict.NO_GROUP, LocationOffer.of(new modelGroup(), true));
+        assertEquals(LocationOffer.Verdict.NO_GROUP, LocationOffer.of(null, true, HELD));
+        assertEquals(LocationOffer.Verdict.NO_GROUP, LocationOffer.of(new modelGroup(), true, HELD));
     }
 
     @Test

@@ -206,18 +206,20 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     // ------------------------------------------------------------------ the location (HiF CARTE.md §4.1)
 
     /**
-     * A location may be sent where the group's own server offers the map and the group allows locations
-     * ({@link LocationOffer}); HiF checks it again. The verdict and what it was made of go to Logcat
-     * ({@code T8Location}): the owner's rule of 2026-11-23, every step of the chain journalised.
+     * A location may be sent where the group's own server offers the map, the group allows locations and the account
+     * holds « contenus complexes » there ({@link LocationOffer}; owner, 2026-12-06: without the purchase the tile is
+     * hidden); HiF checks it again. The verdict and what it was made of go to Logcat ({@code T8Location}): the owner's
+     * rule of 2026-11-23, every step of the chain journalised.
      */
     private boolean offersLocation(@NonNull Context context, @Nullable modelGroup group) {
         final ChatServer here = server.get();
         final boolean mapOffered = InstanceContents.mapOffered(context, here.address());
-        final LocationOffer.Verdict verdict = LocationOffer.of(group, mapOffered);
+        final LocationOffer.ComplexRight right = LocationOffer.complexRight(here.rights());
+        final LocationOffer.Verdict verdict = LocationOffer.of(group, mapOffered, right);
         android.util.Log.i(InstanceContents.TAG, "« + » du groupe " + (group == null ? "?" : group.getIdGroup())
                 + " sur " + serverName(here) + " : localisation " + LocationOffer.describe(verdict)
                 + " (carte du serveur " + (mapOffered ? "proposée" : "coupée") + ", achat « contenus complexes » "
-                + LocationOffer.complexRight(here.rights()) + ")");
+                + right + ")");
         return verdict.offered();
     }
 
@@ -232,8 +234,9 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     /**
      * « + » of the input capsule (UI v2 part 5, owner 2026-12-01: « +, champ, envoi seulement »): one window of tiles,
      * the gallery and the camera, then what the group allows of the complex contents (a survey, an event, a location).
-     * A complex content without the purchase « contenus complexes » (owner's rule of 2026-11-14) shows its price and
-     * the way to the purchases instead. From the bubble the window is an overlay, or Android kills T8 (defect D20).
+     * A survey or an event without the purchase « contenus complexes » (owner's rule of 2026-11-14) shows its price and
+     * the way to the purchases instead; the location is not offered at all without it (owner, 2026-12-06). From the
+     * bubble the window is an overlay, or Android kills T8 (defect D20).
      */
     private void askAttachment() {
         final Context ctx = context;
@@ -338,8 +341,10 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         final modelGroup group = currentGroup.get();
         if (ctx == null || group == null) return;
         final ChatServer here = server.get();
-        // the map may have been switched off since « + » opened (a « disabled » heard in between)
-        final LocationOffer.Verdict verdict = LocationOffer.of(group, InstanceContents.mapOffered(ctx, here.address()));
+        // the map may have been switched off since « + » opened (a « disabled » heard in between); the purchase was
+        // checked by the tile itself (complex)
+        final LocationOffer.Verdict verdict = LocationOffer.of(group, InstanceContents.mapOffered(ctx, here.address()),
+                LocationOffer.complexRight(here.rights()));
         if (verdict == LocationOffer.Verdict.MAP_OFF) {
             android.util.Log.i(InstanceContents.TAG, "localisation " + LocationOffer.describe(verdict));
             showError(R.string.map_disabled, Snackbar.LENGTH_LONG);

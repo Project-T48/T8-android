@@ -148,6 +148,11 @@ public abstract class activityBase extends AppCompatActivity implements ServerSc
         if (com.project_t48.t8.fonction.SafeDialog.show(dialog)) alert = dialog;
     }
 
+    /** True while the window shown by {@link #showDialog} is still on the screen. */
+    protected final boolean dialogShown() {
+        return alert != null && alert.isShowing();
+    }
+
     /**
      * Ferme le dialogue affiché, s'il y en a un. Un écran qui passe en pause le fait pour que la fenêtre
      * ne reste pas par-dessus une autre application.

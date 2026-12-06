@@ -742,6 +742,8 @@ public class fonctionT8Dialog extends AppCompatActivity {
 
     /** The startup sequence again, from the first screen. */
     private void relaunchStartup(@Nullable Activity activity) {
+        // a start that failed is forgotten: the first screen runs a new one instead of drawing this error again
+        fonctionFirstActivityCallNetwork.FLOW.reset();
         final Intent intent = new Intent(context, activityFirst.class);
         if (activity == null) {
             // shown by the bubble: it folds first, or the first screen opens underneath it (G9)

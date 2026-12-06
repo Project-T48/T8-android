@@ -24,7 +24,7 @@ dependencyResolutionManagement {
         if (providers.gradleProperty('projectt48User').isPresent()) {
             maven {
                 name = 'projectt48'
-                url = 'https://maven.project-t48.com/repository/projectt48-release'
+                url = uri("https://maven.project-t48.com/repository/projectt48-release")
                 credentials {
                     username = providers.gradleProperty('projectt48User').get()
                     password = providers.gradleProperty('projectt48Password').orNull

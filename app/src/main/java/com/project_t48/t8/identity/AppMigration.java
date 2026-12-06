@@ -41,12 +41,10 @@ import com.project_t48.t8.client.PreferencesStore;
 import com.project_t48.t8.client.LogcatJournal;
 
 /**
- * The application's {@link ExodusFlow}: the current server through this phone's session, the new server through a
  * client of its own (empty session in memory), the signed move in a device file, one thread of its own. When the new
  * server becomes the master, this phone leaves the old one (logout: it closed its sessions anyway) and the new
  * server becomes the one T8 calls (the self-hosted server setting).
  *
- * <p>Also the application's {@link CrossingFlow} (a visit to a secondary). Every identity operation runs on the same
  * thread: one at a time, one server at a time, in order (owner, 2026-11-16).
  */
 public final class AppMigration {
@@ -440,7 +438,6 @@ public final class AppMigration {
         return NARTHEXES;
     }
 
-    /** The device key of this installation (T7 {@link DeviceKey}), made at the first call. */
     @androidx.annotation.WorkerThread
     @NonNull
     private static com.projectt48.T7.part.meshDocument.key deviceKey() {

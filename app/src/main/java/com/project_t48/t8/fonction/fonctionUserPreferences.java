@@ -1325,7 +1325,8 @@ public class fonctionUserPreferences {
 
     /**
      * « Taille d'importation »: how many messages of a group are read at a time, at its opening and at each scroll to
-     * the top (owner, 2026-12-06: « une vraie pagination »); 5 to 100, as the slider of the settings.
+     * the top (owner, 2026-12-06: « une vraie pagination »); 5 to 100, as the slider of the settings. A wish only: each
+     * HiF caps it at its own « Messages par page » (HiF 2.0.0-beta-98; owner, 2026-12-06: « Le garder plafonné »).
      */
     public static int getSizeImport() {
 

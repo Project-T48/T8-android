@@ -306,7 +306,7 @@
     <string name="setting_title_eco_time">Paramètres d\'économie de l\'appareil</string>
     <string name="setting_label_size_import">Messages chargés à la fois : %1$d</string>
     <!-- the pages of a group (owner, 2026-12-06: « une vraie pagination ») -->
-    <string name="setting_summary_size_import">À l\'ouverture d\'un groupe, puis à chaque remontée vers les plus anciens</string>
+    <string name="setting_summary_size_import">À l\'ouverture d\'un groupe, puis à chaque remontée vers les plus anciens. Le serveur peut en envoyer moins : chaque instance fixe son propre plafond</string>
 
     <string name="setting_title_server">Serveur</string>
     <!-- a list of the settings in a bottom panel (part 6): the current choice, read by screen readers -->

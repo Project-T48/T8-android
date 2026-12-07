@@ -104,11 +104,11 @@ public class fonctionSnackBarService {
     /**
      * Show.
      *
-     * <p>Where it shows ({@link BriefRoute}; owner, 2026-12-06, part 10: « Bulle seulement »): in the screen of T8 in
-     * front as a Material snackbar, whatever context asked (else in the screen that asked, while it lives); over the
-     * other applications only while the bubble runs, and only with the overlay permission (without it {@code addView}
-     * throws a {@code BadTokenException}); otherwise nowhere, written to Logcat ({@value Channels#TAG}). Never a
-     * {@code Toast}.
+     * <p>Where it shows ({@link BriefRoute}; owner, 2026-12-06, part 10: « Bulle seulement »): over the bubble while it
+     * runs, with the overlay permission (without it {@code addView} throws a {@code BadTokenException}), even with a
+     * screen of T8 in front, since the bubble floats over it (2026-12-07); else in the screen of T8 in front as a
+     * Material snackbar, whatever context asked (else in the screen that asked, while it lives); otherwise nowhere,
+     * written to Logcat ({@value Channels#TAG}). Never a {@code Toast}.
      */
     public void show() {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
@@ -253,7 +253,8 @@ public class fonctionSnackBarService {
         layoutParams.width = WindowManager.LayoutParams.MATCH_PARENT;
         layoutParams.height = WindowManager.LayoutParams.WRAP_CONTENT;
         layoutParams.gravity = GravityCompat.getAbsoluteGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, ViewCompat.LAYOUT_DIRECTION_LTR);
-        layoutParams.flags = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
+        // never the focus: a message laid over the opened bubble must not take the keyboard from its input bar
+        layoutParams.flags = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
         layoutParams.type = type;
         layoutParams.token = windowToken;
         return layoutParams;

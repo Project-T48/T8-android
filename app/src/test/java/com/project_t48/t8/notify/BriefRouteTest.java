@@ -11,9 +11,17 @@ import org.junit.Test;
 public class BriefRouteTest {
 
     @Test
-    public void unEcranDeT8PasseAvantTout() {
-        assertEquals(BriefRoute.SCREEN, BriefRoute.of(true, true, true));
+    public void unEcranDeT8SansBulleGardeLeMessage() {
         assertEquals(BriefRoute.SCREEN, BriefRoute.of(true, false, false));
+        assertEquals(BriefRoute.SCREEN, BriefRoute.of(true, false, true));
+        assertEquals("sans la permission de superposition, l'écran garde le message", BriefRoute.SCREEN,
+                BriefRoute.of(true, true, false));
+    }
+
+    /** Owner, 2026-12-07: « la snackBar […] est cachée derrière la bubble ». */
+    @Test
+    public void laBulleQuiFlotteNeCacheJamaisLeMessage() {
+        assertEquals(BriefRoute.BUBBLE, BriefRoute.of(true, true, true));
     }
 
     @Test

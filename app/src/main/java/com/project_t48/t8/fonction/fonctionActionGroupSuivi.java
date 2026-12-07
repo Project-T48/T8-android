@@ -53,6 +53,20 @@ public final class fonctionActionGroupSuivi {
     @NonNull
     private final com.project_t48.t8.chat.ChatServer server;
 
+    /** Told once HiF accepted the action and its effects are applied; on the thread of the answer. */
+    @Nullable
+    private Runnable onAccepted;
+
+    /**
+     * What to do once HiF accepted the action: the public card draws itself again (bug of 2026-12-07, owner: « le
+     * système n'indique pas que le groupe est suivi »; « Suivre ce groupe » and « Inviter » stayed after following).
+     */
+    @NonNull
+    public fonctionActionGroupSuivi onAccepted(@Nullable Runnable then) {
+        this.onAccepted = then;
+        return this;
+    }
+
     public fonctionActionGroupSuivi(Context context, String idUserInserted, long time,
                                     modelGroup group, enumRefActionGroupSuivi action,
                                     @Nullable adapterInfoUserInGroup adapterInfoUserInGroup,
@@ -130,6 +144,7 @@ public final class fonctionActionGroupSuivi {
             com.project_t48.t8.fonction.UiExecutors.io().execute(() -> webSocketHiF.groupLeft(left));
         }
         refreshDisplay();
+        if (onAccepted != null) onAccepted.run();
     }
 
     /**

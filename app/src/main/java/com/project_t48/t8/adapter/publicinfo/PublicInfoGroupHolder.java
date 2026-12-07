@@ -234,13 +234,26 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
             final boolean animated = group.getTypeGroup() == enumTypeGroup.Public;
             views.favgroup.setOnClickListener(view -> {
                 if (animated) requestProgress.center();
-                actionOf(context, group, enumRefActionGroupSuivi.suivi, animated ? requestProgress : null).send();
+                actionOf(context, group, enumRefActionGroupSuivi.suivi, animated ? requestProgress : null)
+                        .onAccepted(() -> bindAgain(info, group)).send();
             });
         }
         if (access.canInvite()) {
             views.buttonInvitGroup.setText(R.string.invite_group);
             views.buttonInvitGroup.setOnClickListener(view -> invite(context, group));
         }
+    }
+
+    /**
+     * The action was accepted: the card reads the account's groups again and draws « Groupe suivi », the counts, and no
+     * « Suivre » nor « Inviter » any more (bug of 2026-12-07). A view given meanwhile to another group is left alone.
+     */
+    private void bindAgain(@NonNull modelPublicInfo info, @NonNull modelGroup group) {
+        final String idGroup = group.getIdGroup();
+        if (idGroup == null || !idGroup.equals(views.textGroupCity.getTag())) return;
+        android.util.Log.i(com.project_t48.t8.bubble.GroupRefusals.TAG, "fiche du groupe " + idGroup
+                + " redessinée après l'action acceptée");
+        bind(info);
     }
 
     /** Is this card about a favourite's group (opened from its pane or its row, not from the main server's)? */

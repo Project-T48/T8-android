@@ -40,4 +40,18 @@ public class FeedLinesTest {
         assertFalse(FeedLines.isLine(new modelMessageGroup()));
         assertFalse(FeedLines.isLine(null));
     }
+
+    /** 2026-12-07: the end of stream and the departure from the groups, 22 ms apart, wrote the line twice. */
+    @Test
+    public void leDoubleDepartDUnMembreNEstEcritQuUneFois() {
+        FeedLines.forgetDepartures();
+        assertTrue(FeedLines.fresh("g1", "u7", 1_000L));
+        assertFalse(FeedLines.fresh("g1", "u7", 1_022L));
+        // another member, another group: their own departures
+        assertTrue(FeedLines.fresh("g1", "u8", 1_030L));
+        assertTrue(FeedLines.fresh("g2", "u7", 1_040L));
+        // the member came back and left again later: a new line
+        assertTrue(FeedLines.fresh("g1", "u7", 1_022L + FeedLines.ECHO_MS));
+        FeedLines.forgetDepartures();
+    }
 }

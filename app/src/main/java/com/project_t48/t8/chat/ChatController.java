@@ -589,7 +589,12 @@ public class ChatController {
      */
     public void memberLeft(@NonNull String idGroup, @NonNull String idUser) {
         if (released) return;
-        final modelMessageGroup line = FeedLines.departure(idGroup, idUser, System.currentTimeMillis());
+        final long now = System.currentTimeMillis();
+        if (!FeedLines.fresh(idGroup, idUser, now)) {
+            android.util.Log.i("T8Chat", "départ de " + idUser + " du groupe " + idGroup + " déjà écrit : écho ignoré");
+            return;
+        }
+        final modelMessageGroup line = FeedLines.departure(idGroup, idUser, now);
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             if (released) return;
             final modelGroup shown = getCurrentGroup();

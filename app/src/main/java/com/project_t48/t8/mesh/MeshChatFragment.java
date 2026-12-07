@@ -220,7 +220,8 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
             names.add(MeshInvitees.label(MeshTexts.user(id), id, mineNames,
                     (name, shortId) -> getString(R.string.mesh_invite_other_account, name, shortId)));
         }
-        android.util.Log.i(MeshInvitees.TAG, "inviter dans " + group + " (serveur « " + host.server() + " ») : "
+        android.util.Log.i(MeshInvitees.TAG, "inviter dans " + group + " (serveur « "
+                + (host.server().isEmpty() ? "principal" : host.server()) + " ») : "
                 + known.size() + " profil(s) connu(s), " + charter.members().size() + " membre(s), moi " + mine
                 + ", proposés " + ids + " " + names);
         // a bottom panel of choices (part 1 of HiF INTERFACE-V2-PARTIES.md): each person met, then an identifier

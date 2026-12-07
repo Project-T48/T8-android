@@ -154,14 +154,28 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
                 ? modelMeshCharter.DIRECT : modelMeshCharter.CATCH_UP;
         final boolean levelRule = level.isChecked();
         // creating spends points: said once more before it is done
+        // the price HiF takes (2026-12-07: the confirmation gave the rule, not the number): the price of an event of
+        // the server the group lives on, read from its circle rights
         final WaveWindow window = WaveWindow.create(requireContext()).title(R.string.mesh_create_ephemeral)
-                .message(R.string.mesh_create_cost);
+                .message(priceText(host.server()));
         window.action(R.string.mesh_create_confirm, WaveWindow.Kind.MAIN, dialog -> {
             dialog.dismiss();
             create(host, chosen, levelRule);
         });
         window.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
         window.show("Vigil : créer");
+    }
+
+    /** The words of the price: the number when the server's circle rights say it, else the rule. */
+    private String priceText(String server) {
+        final com.projectt48.T6.model.modelCircleRights rights =
+                com.project_t48.t8.chat.ChatServers.of(server).rights();
+        final double cost = rights == null ? -1 : rights.cost("event");
+        android.util.Log.i(TAG, "créer : prix lu " + (cost < 0 ? "inconnu" : cost) + " sur « "
+                + (server.isEmpty() ? "serveur principal" : server) + " »");
+        return cost < 0 ? getString(R.string.mesh_create_cost)
+                : getString(R.string.mesh_create_cost_known,
+                com.project_t48.t8.fonction.PointsText.number(getResources(), cost));
     }
 
     private void create(Vigil host, String history, boolean levelRule) {

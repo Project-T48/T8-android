@@ -65,12 +65,15 @@ final class MeshInvitees {
         return name;
     }
 
-    /** The phone's own identifiers, without the absent ones. */
+    /**
+     * The phone's own identifiers, without the absent ones and each once (2026-12-07: the Vigil's identifier and the
+     * main account's are the same on the main server, and the journal listed « moi » twice).
+     */
     @NonNull
     static List<String> mine(@Nullable String... ids) {
         final List<String> out = new ArrayList<>();
         if (ids == null) return out;
-        for (String id : ids) if (id != null && !id.isBlank()) out.add(id);
+        for (String id : ids) if (id != null && !id.isBlank() && !out.contains(id)) out.add(id);
         return out;
     }
 }

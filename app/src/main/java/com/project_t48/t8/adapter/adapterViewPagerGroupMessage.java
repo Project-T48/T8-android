@@ -183,7 +183,7 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
             if (unread.retain(followed)) countsChanged();
             // the end of the chain of the band (bug of 2026-12-01, « n'affiche qu'un seul groupe »): one pill per group
             // the stream connected
-            android.util.Log.i(com.project_t48.t8.bubble.GroupRefusals.TAG, "bandeau de « " + serverAddress() + " » : "
+            android.util.Log.i(com.project_t48.t8.bubble.GroupRefusals.TAG, "bandeau de « " + (serverAddress().isEmpty() ? "serveur principal" : serverAddress()) + " » : "
                     + items.size() + " case(s) " + followed);
         });
 

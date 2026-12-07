@@ -31,5 +31,7 @@ public class MeshInviteesTest {
     public void theOwnIdentifiersWithoutTheAbsentOnes() {
         assertEquals(List.of("a", "b"), MeshInvitees.mine("a", null, " ", "b"));
         assertEquals(List.of(), MeshInvitees.mine((String[]) null));
+        // the Vigil's identifier and the main account's are one on the main server: once
+        assertEquals(List.of("a"), MeshInvitees.mine("a", "a", null));
     }
 }

@@ -1169,7 +1169,7 @@
     <!-- the zoom of the map, read by screen readers (part 7, as T9's map) -->
     <string name="map_zoom_in">Rapprocher</string>
     <string name="map_zoom_out">Éloigner</string>
-    <string name="item_menu_mesh">Groupe sans serveur</string>
+    <string name="item_menu_mesh">Groupe éphémère</string>
     <string name="mesh_create_ephemeral">Créer un groupe éphémère</string>
     <string name="mesh_server">Serveur du groupe : %1$s (un seul groupe éphémère pour tout le compte ; il vit sur un seul serveur, choisi dans « Serveurs »)</string>
     <string name="mesh_level">Réservé aux membres de mon niveau de loi ou plus</string>
@@ -1179,6 +1179,7 @@
     <string name="mesh_create">Créer le groupe</string>
     <string name="mesh_create_confirm">Créer</string>
     <string name="mesh_create_cost">Il faut avoir acheté le droit de créer des contenus complexes. Créer un groupe coûte le prix d\'un événement, divisé par le poids de votre cercle. Un seul groupe par compte, créé ou rejoint : il disparaît quand la connexion est fermée.</string>
+    <string name="mesh_create_cost_known">Créer ce groupe coûte %1$s points, pris sur vos points dépensables. Il faut avoir acheté le droit de créer des contenus complexes. Un seul groupe par compte, créé ou rejoint : il disparaît quand la connexion est fermée.</string>
     <string name="mesh_create_exists">HiF tient encore votre groupe, que ce téléphone n\'a plus. Le supprimer pour en créer un autre ?</string>
     <string name="mesh_history_label">Historique du groupe</string>
     <string name="mesh_history_catch_up">Rattrapage entre membres</string>

@@ -235,12 +235,18 @@ public class webSocketHiF {
      * Remet la bulle en place après une reconnexion : les groupes inscrits sur l'ancien flux ne le sont
      * pas sur le nouveau.
      */
-    private static void restoreGroups(boolean bubbleWasAlive) {
-        if (!bubbleWasAlive) return;
+    private static void restoreGroups(boolean announced) {
+        final interfaceNotificationWsGroup group = interfaceMessageGroup;
+        final boolean waits = group != null && group.waitsForStream();
+        final com.project_t48.t8.bubble.StreamReturn.Step step =
+                com.project_t48.t8.bubble.StreamReturn.of(announced, group != null, waits);
+        // bug of 2026-12-07: the bubble stayed blocked when T7 announced nothing; each way is told in Logcat
+        Log.i(TAG, "flux établi : remise en place annoncée " + announced + ", bulle " + (group != null ? "présente"
+                + (waits ? " et en attente de ses groupes" : "") : "absente") + " → " + step);
+        if (step == com.project_t48.t8.bubble.StreamReturn.Step.NOTHING) return;
 
         session().groups().clear();
-        final interfaceNotificationWsGroup group = interfaceMessageGroup;
-        if (group != null) {
+        if (step == com.project_t48.t8.bubble.StreamReturn.Step.REGISTER_AGAIN) {
             group.onStreamRestored();
             return;
         }

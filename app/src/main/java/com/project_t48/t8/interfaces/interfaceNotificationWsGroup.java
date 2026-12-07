@@ -34,4 +34,12 @@ public interface interfaceNotificationWsGroup {
     default void onStreamRestored() {
     }
 
+    /**
+     * The bubble waits for its groups since an end of the stream (bug of 2026-12-07): the next established stream gives
+     * them back even when T7 announced no restoration ({@link com.project_t48.t8.bubble.StreamReturn}).
+     */
+    default boolean waitsForStream() {
+        return false;
+    }
+
 }

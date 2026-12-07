@@ -654,6 +654,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             }
         } else {
             Log.i(GroupRefusals.TAG, "inscription : aucun groupe suivi sur l'appareil");
+            // bug of 2026-12-07: nothing is asked, so no answer would ever unblock the bubble
+            showHeldGroups(0);
         }
         // a followed row whose group is not kept on the device is not registered (bug of 2026-12-06: the tabs of the
         // bubble stayed empty); said, so that the gap shows in Logcat
@@ -681,10 +683,14 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         final String current = fonctionUserPreferences.getIdUserCurrent();
         if (destroyed || bubble == null || current.isEmpty()) return;
         if (!session.isStreamOpen()) {
+            // bug of 2026-12-07: T7 may announce no restoration for this cut; the bubble says itself that it waits
+            waitsForStream = true;
             Log.i(GroupRefusals.TAG, "rien à demander à HiF, mais le flux n'est pas ouvert : la bulle attend sa reprise");
             return;
         }
-        Log.i(GroupRefusals.TAG, "rien à demander à HiF : les " + held
+        Log.i(GroupRefusals.TAG, held == 0
+                ? "aucun groupe suivi : la bulle se débloque sans attendre de réponse de HiF"
+                : "rien à demander à HiF : les " + held
                 + " groupe(s) suivi(s) sont déjà sur ce flux, la bulle les montre sans attendre de réponse");
         try {
             wsEvents.execute(() -> {
@@ -924,6 +930,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             return;
         }
         connectionShown = true;
+        waitsForStream = false;
 
         // the text of the permanent notification goes with the single notification (BULLE-V2 C8, part 10); the
         // notices « Bienvenue » and « Connecté » are gone: the head says the connection (BULLE-V2 §4)
@@ -1150,8 +1157,21 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         }
     }
 
+    /**
+     * The bubble waits for its groups since an end of the stream, or since a registration it could not ask while the
+     * stream was cut (bug of 2026-12-07): the next established stream asks them again, announced by T7 or not.
+     */
+    private volatile boolean waitsForStream;
+
+    @Override
+    public boolean waitsForStream() {
+        return waitsForStream && !destroyed;
+    }
+
     private void onExit(@NonNull bubbleMainChat bubble, @Nullable String idUser) {
         connectionShown = false;
+        waitsForStream = true;
+        Log.i(TAG, "fin du flux : bulle bloquée, ses groupes seront redemandés au retour du flux");
         bubble.setBlocked(true);
         // the stream is gone: the groups are not left on purpose, the bubble keeps them for the stream's return
         leaveAllGroups(false);
@@ -1245,6 +1265,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         final modelGroup shown = view != null ? view.getCurrentGroup() : null;
         resumeIdGroup.set(shown != null ? shown.getIdGroup() : null);
         connectionShown = false;
+        // asked now; set again if the stream is cut before the answer (onExit) or not open yet (showHeldGroups)
+        waitsForStream = false;
         start();
         newGroup();
     }

@@ -73,6 +73,8 @@ public final class modelMediaContentRead {
         for (modelMediaSend send : message.getMediaSends()) {
             final modelMedia media = send != null ? send.getMediaSelectedBrut() : null;
             if (media == null) continue;
+            // a survey, an event or a survey's results is a card of the chat, drawn by its row, not a media tile
+            if (com.project_t48.t8.chat.cards.ChatCard.isCard(media.getMediaType())) continue;
             // a location has no file to read: its tile asks HiF with the id of the message
             if (media.getMediaType() == enumRefMedia.complexMap) {
                 if (!isEmpty(message.getIdMessage())) reads.add(new modelMediaContentRead(message.getIdMessage(), TYPE_LOCATION));

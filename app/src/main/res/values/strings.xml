@@ -1079,6 +1079,14 @@
     <string name="event_request_sent">Demande envoyée à l\'organisateur.</string>
     <string name="event_withdraw">Retirer mon inscription</string>
     <string name="event_withdrawn">Inscription retirée.</string>
+    <!-- The cards of the chat: a survey, an event, a survey's results (HiF CONTENUS-CHAT.md, owner, 2026-12-07) -->
+    <string name="chat_card_survey">Sondage</string>
+    <string name="chat_card_event">Événement</string>
+    <string name="chat_card_results">Résultats du sondage</string>
+    <string name="chat_card_open">Ouvrir</string>
+    <string name="chat_card_loading">Chargement…</string>
+    <string name="chat_card_gone">Ce contenu n\'est plus disponible.</string>
+    <string name="chat_card_retry">Réessayer</string>
     <string name="event_withdraw_confirm">Retirer votre inscription ? Tout retour en arrière sera impossible : vous ne pourrez plus vous inscrire à cet événement.</string>
     <string name="event_my_withdrawn">Vous avez retiré votre inscription : elle ne peut plus être refaite.</string>
     <string name="event_refused_withdrawn">Vous avez retiré votre inscription : comme quitter un groupe, c\'est définitif.</string>

@@ -36,6 +36,8 @@ import com.projectt48.T6.model.modelMessageGroup;
 public final class MediaMessageHolder extends MessageRowHolder {
 
     private final RecyclerView mediaList;
+    /** Where a survey, an event or a survey's results laid by HiF shows, in place of the media (CONTENUS-CHAT.md). */
+    private final android.widget.FrameLayout cardHost;
     private final adapterInternalItemMessage.inflaterContentMedia inflaterContentMedia;
     private final fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat;
     /**
@@ -79,6 +81,7 @@ public final class MediaMessageHolder extends MessageRowHolder {
         // le gestionnaire et le repère de page ne dépendent pas du message : ils sont posés une fois,
         // sans quoi chaque liaison ajoutait un repère de plus
         mediaList = itemView.findViewById(R.id.recyclerView_creator_for_media_content);
+        cardHost = itemView.findViewById(R.id.media_message_card);
         final fonctionPreCachingLayoutManager layoutManager = new fonctionPreCachingLayoutManager(context);
         layoutManager.setOrientation(LinearLayoutManager.HORIZONTAL);
         layoutManager.setReverseLayout(false);
@@ -119,6 +122,12 @@ public final class MediaMessageHolder extends MessageRowHolder {
         bindPoints(item.getPoints());
         bindAvatar(item, previous, day, previousDay);
         bindDay(day, previousDay, position);
+
+        // a card of the chat (owner, 2026-12-07: « une carte où l'on répond »): no media list, the card itself
+        final com.project_t48.t8.chat.cards.ChatCard card = com.project_t48.t8.chat.cards.ChatCard.of(item);
+        Views.setVisible(cardHost, card != null);
+        if (card != null) com.project_t48.t8.chat.cards.ChatCards.show(context, cardHost, card);
+        else cardHost.removeAllViews();
 
         final adapterInternalItemMessage medias = new adapterInternalItemMessage(context, item, inflaterContentMedia);
         // une ligne recyclée repart du premier média, et sans média la zone n'est pas réservée

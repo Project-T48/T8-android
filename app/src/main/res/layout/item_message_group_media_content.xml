@@ -82,6 +82,15 @@
             android:layout_width="match_parent"
             android:layout_height="250dp" />
 
+        <!-- a survey, an event or a survey's results laid by HiF: the card, in place of the media (CONTENUS-CHAT.md) -->
+        <FrameLayout
+            android:id="@+id/media_message_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="@dimen/v2_space_xs"
+            android:paddingEnd="@dimen/v2_space_xs"
+            android:visibility="gone" />
+
         <!-- the hour and the points, in small pills (the points of the other side stay hidden) -->
         <LinearLayout
             android:layout_width="wrap_content"

@@ -1091,9 +1091,14 @@ public class V2ResourcesTest {
                 "R.layout.include_survey_mark_rank")) {
             assertTrue(include, rows.contains(include));
         }
-        final String java = javaText("survey/activitySurvey.java");
-        assertTrue(java.contains("setContentView(R.layout.activity_survey)"));
-        assertTrue(installsBackdrop(java));
+        final String screen = javaText("survey/activitySurvey.java");
+        assertTrue(screen.contains("setContentView(R.layout.activity_survey)"));
+        assertTrue(installsBackdrop(screen));
+        // the survey itself is a panel, drawn by its screen and by its card in the chat (CONTENUS-CHAT.md, 2026-12-07)
+        assertTrue(screen.contains("new SurveyPanel("));
+        assertTrue("la carte du chat répond avec les mêmes composants",
+                javaText("chat/cards/ChatCards.java").contains("new SurveyPanel("));
+        final String java = javaText("survey/SurveyPanel.java");
         assertFalse("plus de page v1", java.contains("SurveyViews.page") || java.contains("SurveyViews.button")
                 || java.contains("SurveyViews.quietButton") || java.contains("SurveyViews.heading")
                 || java.contains("SurveyViews.text(") || java.contains("SurveyViews.column("));

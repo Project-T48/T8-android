@@ -53,6 +53,9 @@ public final class GroupContentRules {
             case simpleVideo -> enumGroupContent.video;
             case simpleSound -> enumGroupContent.sound;
             case complexMap -> enumGroupContent.location;
+            // the cards HiF lays in the chat (CONTENUS-CHAT.md): what the group allows for their content
+            case complexSurvey, complexSurveyResult -> enumGroupContent.survey;
+            case complexEvent -> enumGroupContent.event;
         };
     }
 

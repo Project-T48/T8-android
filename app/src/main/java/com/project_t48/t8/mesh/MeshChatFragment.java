@@ -236,7 +236,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
             dialog.dismiss();
             askIdentifier();
         });
-        sheet.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        sheet.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
         sheet.show("Vigil : inviter");
     }
 
@@ -249,7 +249,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
             dialog.dismiss();
             if (!id.isEmpty()) invite(id);
         });
-        sheet.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        sheet.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
         sheet.show("Vigil : inviter par identifiant");
     }
 
@@ -270,7 +270,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
             dialog.dismiss();
             if (!name.isEmpty()) run(network -> network.rename(group, name), null);
         });
-        sheet.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        sheet.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
         sheet.show("Vigil : renommer");
     }
 
@@ -295,7 +295,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
                 run(network -> network.remove(group, member), null);
             });
         }
-        sheet.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        sheet.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
         sheet.show("Vigil : retirer un membre");
     }
 
@@ -313,7 +313,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
                     dialog.dismiss();
                     run(network -> network.leave(group), null);
                 });
-        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
         window.show(creator ? "Vigil : supprimer" : "Vigil : quitter");
     }
 

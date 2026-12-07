@@ -220,7 +220,7 @@ public class activityEvent extends activityBase {
                     dialog.dismiss();
                     act((client, me) -> client.events().withdraw(me, event.getIdEvent()), R.string.event_withdrawn);
                 });
-                window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+                window.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
                 window.show("événement : se retirer");
             });
             card.addView(withdraw, GlassViews.wide(this, R.dimen.v2_space_m));
@@ -500,7 +500,7 @@ public class activityEvent extends activityBase {
             dialog.dismiss();
             delete();
         });
-        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
         window.show("événement : supprimer");
     }
 

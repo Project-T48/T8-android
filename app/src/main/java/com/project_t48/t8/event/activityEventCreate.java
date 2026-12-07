@@ -391,7 +391,7 @@ public class activityEventCreate extends activityBase {
                     });
             if (chosen) choice.setContentDescription(getString(R.string.setting_choice_current, survey.getTitle()));
         }
-        sheet.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        sheet.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
         sheet.show("événement : enquête remise sur place");
     }
 

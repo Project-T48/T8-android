@@ -160,7 +160,7 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
             dialog.dismiss();
             create(host, chosen, levelRule);
         });
-        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
         window.show("Vigil : créer");
     }
 
@@ -184,7 +184,7 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
                         dialog.dismiss();
                         deleteThen(host, () -> create(host, history, levelRule));
                     });
-                    window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+                    window.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
                     window.show("Vigil : groupe déjà là, le supprimer");
                 } else {
                     // a network failure or a 500: the next try sends the same request, HiF gives the group back if

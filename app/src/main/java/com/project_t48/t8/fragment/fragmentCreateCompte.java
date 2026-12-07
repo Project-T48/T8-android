@@ -430,6 +430,8 @@ public class fragmentCreateCompte extends Fragment {
         Intent intent = new Intent(activity, activityFirst.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(intent);
+        // the first screen opens a new login screen: this one goes, or they pile up (seen 2026-12-07)
+        activity.finish();
     }
 
     /**

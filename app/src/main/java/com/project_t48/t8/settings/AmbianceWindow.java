@@ -97,7 +97,7 @@ final class AmbianceWindow {
             shown.dismiss();
             save();
         });
-        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
         window.show("réglages : ambiance");
     }
 
@@ -176,7 +176,7 @@ final class AmbianceWindow {
         grid.setOrientation(LinearLayout.VERTICAL);
         grid(grid, cells, PALETTE_COLUMNS);
         sheet.add(grid);
-        sheet.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        sheet.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
         opened[0] = sheet.show("réglages : palette " + mode);
     }
 

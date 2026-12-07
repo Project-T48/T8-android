@@ -362,7 +362,7 @@ public final class ChatCards {
                     act(context, server, (client, me) -> client.events().withdraw(me, event.getIdEvent()),
                             R.string.event_withdrawn, reload, () -> { });
                 });
-                window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+                window.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
                 window.show("événement : se retirer depuis sa carte");
             });
             body.addView(withdraw, GlassViews.wide(context, R.dimen.v2_space_s));

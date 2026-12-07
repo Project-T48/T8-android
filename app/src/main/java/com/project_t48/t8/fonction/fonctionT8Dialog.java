@@ -405,7 +405,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
                         }
                     });
         });
-        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
         alertDialog = window.show("signaler");
     }
 

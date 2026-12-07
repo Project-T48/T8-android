@@ -175,10 +175,10 @@
 
     <string name="new_group_title">"ready for your group !"</string>
     <string name="new_group_descriptif">"Le descriptif de votre groupe *"</string>
-    <string name="new_group_statut">"le status d\'accès de votre groupe *"</string>
+    <string name="new_group_statut">"Le statut d\'accès de votre groupe *"</string>
     <string name="new_group_background">"L\'image de fond de votre groupe"</string>
     <string name="new_group_name">"Le nom de votre groupe *"</string>
-    <string name="new_group_tag">"Tag de votre groupe (espace pour créé) *"</string>
+    <string name="new_group_tag">"Tag de votre groupe (espace pour le créer) *"</string>
 
 
     <string name="picker_no_media_error">Votre périphérique ne contient pas de media </string>
@@ -250,8 +250,8 @@
     <string name="news_subtitle_deprecated">%1$s - %2$s\ndeprecated (version non fonctionnelle)</string>
     <string name="news_subtitle_maintained">%1$s - %2$s\nversion maintenue - fonctionnelle</string>
 
-    <string name="item_menu_select_group">Sélection du groupe de discution</string>
-    <string name="item_menu_new_group">Créer un nouveau groupe de discution</string>
+    <string name="item_menu_select_group">Sélection du groupe de discussion</string>
+    <string name="item_menu_new_group">Créer un nouveau groupe de discussion</string>
     <string name="item_menu_new">News by T8</string>
     <string name="item_menu_setting">Paramètres</string>
     <string name="item_menu_compte">Mon compte</string>
@@ -1703,4 +1703,6 @@
     <string name="dependency_camerax">La caméra intégrée : aperçu, photo et vidéo.</string>
     <string name="dependency_maplibre">La carte : les tuiles vectorielles que sert HiF, les lieux et les événements.</string>
     <string name="dependency_zxing">Les QR codes de présence des événements, affichés et lus.</string>
+    <!-- the system's « Cancel » followed the device language (English on api33-big, 2026-12-07) -->
+    <string name="action_cancel">Annuler</string>
 </resources>

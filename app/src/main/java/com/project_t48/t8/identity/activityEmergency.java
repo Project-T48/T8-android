@@ -194,7 +194,7 @@ public class activityEmergency extends activityBase {
             dialog.dismiss();
             runEmergency(target.url(), chosen);
         });
-        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
         window.show("urgence : confirmer");
     }
 
@@ -275,7 +275,7 @@ public class activityEmergency extends activityBase {
                     dialog.dismiss();
                     runFormer(target.url(), choice);
                 });
-        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
         window.show("ancien maître : confirmer");
     }
 

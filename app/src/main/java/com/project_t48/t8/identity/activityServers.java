@@ -329,7 +329,7 @@ public class activityServers extends activityBase {
                 run(action, server, title);
             });
         }
-        sheet.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        sheet.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
         sheet.show("serveurs : actions");
     }
 
@@ -410,7 +410,7 @@ public class activityServers extends activityBase {
             dialog.dismiss();
             then.run();
         });
-        window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
         window.show(what);
     }
 

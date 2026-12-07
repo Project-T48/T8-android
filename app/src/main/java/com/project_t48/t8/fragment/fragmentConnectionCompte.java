@@ -201,6 +201,8 @@ public class fragmentConnectionCompte extends Fragment {
                 Intent intent = new Intent(from, activityFirst.class);
                 intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 from.startActivity(intent);
+                // the login screen stayed under the application (seen 2026-12-07): Back from it came back here, signed in
+                if (getActivity() != null) getActivity().finish();
             }
 
             @Override

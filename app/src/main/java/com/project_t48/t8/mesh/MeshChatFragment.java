@@ -97,6 +97,11 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         remove.setOnClickListener(v -> askRemove());
         leave = view.findViewById(R.id.mesh_chat_leave);
         leave.setOnClickListener(v -> askLeave());
+        // owner, 2026-12-07: « Oui, ajoute-le » — the direct links set without making a new group
+        final androidx.appcompat.widget.SwitchCompat direct = view.findViewById(R.id.mesh_chat_direct);
+        com.project_t48.t8.design.T9Switch.dress(direct);
+        direct.setChecked(MeshHost.allowDirect(requireContext()));
+        direct.setOnCheckedChangeListener((button, checked) -> directChanged(checked));
         return view;
     }
 
@@ -315,6 +320,28 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         } catch (RuntimeException unknown) {
             return null;
         }
+    }
+
+    /**
+     * The setting « direct » changed from the group: it holds for the next links. The links open now stay as they are;
+     * the members not linked are knocked at again, so that the new setting is tried at once.
+     */
+    private void directChanged(boolean allow) {
+        MeshHost.allowDirect(requireContext(), allow);
+        final Vigil host = MeshHost.get();
+        final modelMeshCharter charter = host == null ? null : host.group(group);
+        final meshNetwork network = host == null ? null : host.network();
+        int waiting = 0;
+        if (charter != null) {
+            for (String member : charter.members()) {
+                if (!member.equals(host.me()) && !host.linked(group, member)) waiting++;
+            }
+        }
+        android.util.Log.i("T8Mesh", "direct " + (allow ? "autorisé" : "refusé") + " depuis le groupe " + group
+                + " : " + waiting + " membre(s) non relié(s) à qui on frappe de nouveau");
+        if (network != null && waiting > 0) MeshHost.background(network::online);
+        fonctionSnackBarService.make(requireContext(), allow ? R.string.mesh_direct_on : R.string.mesh_direct_off,
+                Snackbar.LENGTH_LONG).show();
     }
 
     // ------------------------------------------------------------------ actions

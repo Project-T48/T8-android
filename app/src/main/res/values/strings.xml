@@ -1176,6 +1176,8 @@
     <string name="mesh_invitations">Invitations</string>
     <string name="mesh_intro">Les membres sont reliés directement entre eux : les messages vont de téléphone à téléphone, HiF ne fait que les mettre en contact et ne garde rien. Par défaut tout passe par le relais de HiF, qui ne voit que des données chiffrées et cache votre adresse IP aux membres.</string>
     <string name="mesh_allow_direct">Autoriser le direct (montre mon adresse IP aux membres qui l\'autorisent aussi)</string>
+    <string name="mesh_direct_on">Direct autorisé : il sera tenté avec les membres qui l\'autorisent aussi, aux prochains liens. Les liens ouverts restent tels quels.</string>
+    <string name="mesh_direct_off">Direct refusé : les prochains liens passeront par le relais de HiF. Les liens ouverts restent tels quels.</string>
     <string name="mesh_create">Créer le groupe</string>
     <string name="mesh_create_confirm">Créer</string>
     <string name="mesh_create_cost">Il faut avoir acheté le droit de créer des contenus complexes. Créer un groupe coûte le prix d\'un événement, divisé par le poids de votre cercle. Un seul groupe par compte, créé ou rejoint : il disparaît quand la connexion est fermée.</string>

@@ -1220,6 +1220,8 @@
     <string name="mesh_problem_limit">Le cercle du créateur ne permet pas plus de membres.</string>
     <string name="mesh_problem_level">Le niveau de loi d\'un membre est sous celui du créateur.</string>
     <string name="mesh_problem_relay">Le relais du serveur est injoignable ou arrêté : les membres ne peuvent pas être reliés pour le moment.</string>
+    <string name="mesh_problem_disabled">Ce serveur ne propose plus les groupes éphémères : son administration les a coupés.</string>
+    <string name="mesh_problem_port">Le port du relais de ce serveur n\'est pas ouvert ou pas disponible : son administration doit l\'ouvrir avant de nouveaux groupes éphémères.</string>
     <string name="mesh_problem_link">La liaison avec un membre n\'a pas pu s\'ouvrir : le relais du serveur ou le réseau est injoignable.</string>
     <string name="mesh_problem_webrtc">La liaison entre téléphones ne peut pas démarrer sur cet appareil.</string>
     <string name="mesh_problem_network">Pas de connexion au serveur pour le moment.</string>

@@ -33,6 +33,8 @@ final class MeshTexts {
             case LIMIT -> context.getString(R.string.mesh_problem_limit);
             case LEVEL -> context.getString(R.string.mesh_problem_level);
             case RELAY -> context.getString(R.string.mesh_problem_relay);
+            case DISABLED -> context.getString(R.string.mesh_problem_disabled);
+            case PORT -> context.getString(R.string.mesh_problem_port);
             case LINK -> context.getString(R.string.mesh_problem_link);
             case WEBRTC -> context.getString(R.string.mesh_problem_webrtc);
             case NETWORK -> context.getString(R.string.mesh_problem_network);

@@ -38,6 +38,9 @@ public final class InstanceContents {
 
     private static final String FILE = "hif_instance";
     private static final String KEY = "disabledContent";
+    private static final String KEY_MESH = "meshState";
+    /** The state of the main server's ephemeral groups as its card says it (HiF beta-106): « on » when unknown. */
+    private static volatile String meshState;
 
     private static volatile EnumSet<enumGroupContent> disabled;
     /** The favourite instances whose map answered {@code disabled} during this run (their address). */
@@ -54,6 +57,34 @@ public final class InstanceContents {
         prefs(context).edit().putString(KEY, enumGroupContent.join(kept)).apply();
         Log.i(TAG, "contenus coupés par le serveur principal (lus au démarrage) : " + describe(kept)
                 + (kept.contains(enumGroupContent.location) ? " — la carte et la localisation ne sont pas proposées" : ""));
+    }
+
+    /**
+     * Keeps the state of the main server's ephemeral groups (HiF beta-106, owner 2026-12-07): {@code on}, or why a new
+     * group or member is refused now — {@code disabled} (switched off by its administration: the entry is hidden),
+     * {@code port} (its relay port is not open or not available), {@code relay} (the relay cannot be reached).
+     */
+    public static void rememberMesh(@NonNull Context context, @NonNull String state) {
+        meshState = state;
+        prefs(context).edit().putString(KEY_MESH, state).apply();
+        Log.i(TAG, "groupes éphémères du serveur principal (lus au démarrage) : " + state
+                + ("disabled".equals(state) ? " — coupés par l'administration, l'entrée est cachée" : ""));
+    }
+
+    /** The state of the main server's ephemeral groups, as last read: {@code on} when never read. */
+    @NonNull
+    public static String meshState(@NonNull Context context) {
+        String known = meshState;
+        if (known == null) {
+            known = prefs(context).getString(KEY_MESH, "on");
+            meshState = known;
+        }
+        return known;
+    }
+
+    /** Does the main server offer the ephemeral groups at all (not switched off by its administration)? */
+    public static boolean meshOffered(@NonNull Context context) {
+        return !"disabled".equals(meshState(context));
     }
 
     /** Does the HiF offer this kind of content? */

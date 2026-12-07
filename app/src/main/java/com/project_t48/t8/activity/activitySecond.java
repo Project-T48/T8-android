@@ -354,12 +354,16 @@ public class activitySecond extends activityBase implements
             dialog.dismiss();
             showPage(Tab.GROUPS, NewGroupFragment.newInstance(), "NewChatGroupActivity", R.string.tab_new_group);
         });
-        window.tile(R.drawable.question_answer, R.string.item_menu_mesh, WaveWindow.Kind.NEUTRAL, dialog -> {
-            dialog.dismiss();
-            // the group held already has its tab
-            if (com.project_t48.t8.mesh.MeshHost.held(this)) showRoot(Tab.EPHEMERAL);
-            else showPage(Tab.GROUPS, new com.project_t48.t8.mesh.MeshFragment(), "MeshFragment", R.string.item_menu_mesh);
-        });
+        // switched off by the server's administration (HiF beta-106): no entry, unless a group is still held
+        final boolean held = com.project_t48.t8.mesh.MeshHost.held(this);
+        if (held || com.project_t48.t8.fonction.InstanceContents.meshOffered(this)) {
+            window.tile(R.drawable.question_answer, R.string.item_menu_mesh, WaveWindow.Kind.NEUTRAL, dialog -> {
+                dialog.dismiss();
+                // the group held already has its tab
+                if (com.project_t48.t8.mesh.MeshHost.held(this)) showRoot(Tab.EPHEMERAL);
+                else showPage(Tab.GROUPS, new com.project_t48.t8.mesh.MeshFragment(), "MeshFragment", R.string.item_menu_mesh);
+            });
+        }
         window.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
         window.show("nouveau groupe");
     }

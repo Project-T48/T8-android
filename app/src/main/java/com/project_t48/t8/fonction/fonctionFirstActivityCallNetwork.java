@@ -154,6 +154,11 @@ public class fonctionFirstActivityCallNetwork {
         }
 
         @Override
+        public void meshState(@NonNull String state) {
+            InstanceContents.rememberMesh(T8Context.getAppContext(), state);
+        }
+
+        @Override
         public void circlesVersion(int version) {
             final modelActualVersionModule actual = fonctionUserPreferences.getActualVersionModule();
             actual.setVersionCircle(version);

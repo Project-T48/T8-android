@@ -97,6 +97,120 @@ final class MeshWebRtc implements rtcEngine {
         return new link(configuration, events, relayOnly);
     }
 
+    /**
+     * Tests HiF's relay (owner, 2026-12-07): a peer connection through the relay only, a data channel to have something
+     * to describe, an offer; a relay candidate within {@link #GATHERING_SECONDS} means the relay answered. Nothing is
+     * sent to anyone; the connection is thrown away.
+     */
+    @Override
+    public void probe(iceServers ice, Consumer<Boolean> reachable) {
+        final PeerConnectionFactory current = factory;
+        if (current == null || ice == null) {
+            reachable.accept(null);
+            return;
+        }
+        final PeerConnection.RTCConfiguration configuration = new PeerConnection.RTCConfiguration(List.of(
+                PeerConnection.IceServer.builder(ice.urls()).setUsername(ice.username()).setPassword(ice.credential())
+                        .createIceServer()));
+        configuration.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN;
+        configuration.iceTransportsType = PeerConnection.IceTransportsType.RELAY;
+        configuration.continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_ONCE;
+        final AtomicBoolean answered = new AtomicBoolean();
+        final java.util.concurrent.atomic.AtomicInteger relays = new java.util.concurrent.atomic.AtomicInteger();
+        final java.util.concurrent.atomic.AtomicReference<PeerConnection> holder =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        final java.util.concurrent.atomic.AtomicReference<DataChannel> channelHolder =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        final Runnable finish = () -> {
+            if (!answered.compareAndSet(false, true)) return;
+            final boolean found = relays.get() > 0;
+            if (found) {
+                Log.i(TAG, "test du relais : " + relays.get() + " candidat(s) relais, relais atteint");
+            } else {
+                Log.w(TAG, "test du relais : aucun candidat relais en " + GATHERING_SECONDS
+                        + " s, relais TURN injoignable depuis cet appareil");
+            }
+            // never disposed on libwebrtc's own thread
+            TIMERS.execute(() -> {
+                final PeerConnection pc = holder.getAndSet(null);
+                final DataChannel probeChannel = channelHolder.getAndSet(null);
+                if (pc != null) {
+                    try {
+                        if (probeChannel != null) probeChannel.dispose();
+                        pc.dispose();
+                    } catch (RuntimeException failed) {
+                        Log.w(TAG, "test du relais, fermeture : " + failed);
+                    }
+                }
+            });
+            reachable.accept(found);
+        };
+        final PeerConnection pc = current.createPeerConnection(configuration, new PeerConnection.Observer() {
+            @Override
+            public void onIceCandidate(IceCandidate candidate) {
+                if (candidate.sdp != null && candidate.sdp.contains(" typ relay")) {
+                    relays.incrementAndGet();
+                    finish.run();
+                }
+            }
+
+            @Override
+            public void onIceGatheringChange(PeerConnection.IceGatheringState state) {
+                if (state == PeerConnection.IceGatheringState.COMPLETE) finish.run();
+            }
+
+            @Override
+            public void onSignalingChange(PeerConnection.SignalingState state) {
+            }
+
+            @Override
+            public void onIceConnectionChange(PeerConnection.IceConnectionState state) {
+            }
+
+            @Override
+            public void onIceConnectionReceivingChange(boolean receiving) {
+            }
+
+            @Override
+            public void onIceCandidatesRemoved(IceCandidate[] candidates) {
+            }
+
+            @Override
+            public void onAddStream(MediaStream stream) {
+            }
+
+            @Override
+            public void onRemoveStream(MediaStream stream) {
+            }
+
+            @Override
+            public void onDataChannel(DataChannel channel) {
+            }
+
+            @Override
+            public void onRenegotiationNeeded() {
+            }
+
+            @Override
+            public void onAddTrack(RtpReceiver receiver, MediaStream[] streams) {
+            }
+        });
+        if (pc == null) {
+            reachable.accept(null);
+            return;
+        }
+        holder.set(pc);
+        channelHolder.set(pc.createDataChannel("probe", new DataChannel.Init()));
+        TIMERS.schedule(finish, GATHERING_SECONDS, TimeUnit.SECONDS);
+        pc.createOffer(new sdp(reason -> finish.run()) {
+            @Override
+            public void onCreateSuccess(SessionDescription description) {
+                pc.setLocalDescription(new sdp(reason -> finish.run()) {
+                }, description);
+            }
+        }, new MediaConstraints());
+    }
+
     /** One link: a peer connection and its data channel. */
     private static final class link implements peer {
 

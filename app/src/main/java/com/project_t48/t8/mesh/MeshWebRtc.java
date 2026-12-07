@@ -92,7 +92,9 @@ final class MeshWebRtc implements rtcEngine {
         configuration.iceTransportsType = relayOnly
                 ? PeerConnection.IceTransportsType.RELAY : PeerConnection.IceTransportsType.ALL;
         configuration.continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_ONCE;
-        return new link(configuration, events);
+        Log.i(TAG, "lien WebRTC créé : " + (ice == null ? "sans serveur ICE" : ice.urls().size() + " adresse(s) ICE")
+                + (relayOnly ? ", relais seul" : ", direct permis"));
+        return new link(configuration, events, relayOnly);
     }
 
     /** One link: a peer connection and its data channel. */
@@ -104,9 +106,15 @@ final class MeshWebRtc implements rtcEngine {
         private volatile @Nullable Consumer<String> onGathered;
         private final AtomicBoolean closed = new AtomicBoolean();
         private final AtomicBoolean opened = new AtomicBoolean();
+        private final boolean relayOnly;
+        /** Candidates gathered, by type: an empty relay count with « relais seul » means the TURN relay is unreachable. */
+        private final java.util.concurrent.atomic.AtomicInteger relays = new java.util.concurrent.atomic.AtomicInteger();
+        private final java.util.concurrent.atomic.AtomicInteger others = new java.util.concurrent.atomic.AtomicInteger();
+        private final AtomicBoolean told = new AtomicBoolean();
 
-        link(PeerConnection.RTCConfiguration configuration, events events) {
+        link(PeerConnection.RTCConfiguration configuration, events events, boolean relayOnly) {
             this.events = events;
+            this.relayOnly = relayOnly;
             final PeerConnectionFactory current = factory;
             this.connection = current == null ? null : current.createPeerConnection(configuration, new observer());
         }
@@ -201,6 +209,15 @@ final class MeshWebRtc implements rtcEngine {
         private void gathered(PeerConnection pc) {
             final Consumer<String> waiting = onGathered;
             if (waiting == null || closed.get()) return;
+            if (told.compareAndSet(false, true)) {
+                final int relay = relays.get();
+                if (relayOnly && relay == 0) {
+                    Log.w(TAG, "aucun candidat relais rassemblé (état " + pc.iceGatheringState()
+                            + ") : le relais TURN de HiF est injoignable, le lien ne s'ouvrira pas");
+                } else {
+                    Log.i(TAG, "candidats rassemblés : " + relay + " relais, " + others.get() + " autre(s)");
+                }
+            }
             final SessionDescription local = pc.getLocalDescription();
             if (local != null) waiting.accept(local.description);
         }
@@ -216,6 +233,7 @@ final class MeshWebRtc implements rtcEngine {
                 @Override
                 public void onStateChange() {
                     final DataChannel.State state = created.state();
+                    Log.i(TAG, "canal de données : " + state);
                     if (state == DataChannel.State.OPEN && opened.compareAndSet(false, true)) {
                         events.onOpen();
                     } else if (state == DataChannel.State.CLOSED) {
@@ -245,6 +263,7 @@ final class MeshWebRtc implements rtcEngine {
 
             @Override
             public void onConnectionChange(PeerConnection.PeerConnectionState state) {
+                Log.i(TAG, "connexion : " + state);
                 if (state == PeerConnection.PeerConnectionState.FAILED
                         || state == PeerConnection.PeerConnectionState.CLOSED) {
                     close();
@@ -263,6 +282,7 @@ final class MeshWebRtc implements rtcEngine {
 
             @Override
             public void onIceConnectionChange(PeerConnection.IceConnectionState state) {
+                Log.i(TAG, "ICE : " + state);
             }
 
             @Override
@@ -271,7 +291,12 @@ final class MeshWebRtc implements rtcEngine {
 
             @Override
             public void onIceCandidate(IceCandidate candidate) {
-                // no trickle: the candidates travel in the description
+                // no trickle: the candidates travel in the description; only counted, never their addresses
+                if (candidate.sdp != null && candidate.sdp.contains(" typ relay")) {
+                    relays.incrementAndGet();
+                } else {
+                    others.incrementAndGet();
+                }
             }
 
             @Override
@@ -315,11 +340,13 @@ final class MeshWebRtc implements rtcEngine {
 
         @Override
         public void onCreateFailure(String error) {
+            Log.w(TAG, "description non créée : " + error);
             failed.accept("sdp");
         }
 
         @Override
         public void onSetFailure(String error) {
+            Log.w(TAG, "description refusée : " + error);
             failed.accept("sdp");
         }
     }

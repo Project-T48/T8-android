@@ -41,6 +41,8 @@ import java.util.List;
  */
 public class MeshFragment extends Fragment implements MeshHost.Observer {
 
+    private static final String TAG = "T8Mesh";
+
     /** The pill of the history « Direct seulement »; the first one is the catching up between members. */
     private static final int HISTORY_DIRECT = 1;
 
@@ -170,8 +172,11 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
             MeshHost.main(() -> {
                 if (!isAdded()) return;
                 if (created.successful() && created.value() != null) {
+                    android.util.Log.i(TAG, "groupe éphémère créé : " + created.value().group());
                     open(created.value().group());
                 } else if ("exists".equals(created.reason())) {
+                    // HiF answers the same group to the same request (T7 1.23.0): « exists » is another creation
+                    android.util.Log.w(TAG, "création refusée : HiF tient déjà un groupe de ce compte, créé ailleurs");
                     // HiF still holds a group this phone lost: deleting it is offered
                     final WaveWindow window = WaveWindow.create(requireContext())
                             .title(R.string.mesh_create_ephemeral).message(R.string.mesh_create_exists);
@@ -182,6 +187,9 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
                     window.action(android.R.string.cancel, WaveWindow.Kind.NEUTRAL, null);
                     window.show("Vigil : groupe déjà là, le supprimer");
                 } else {
+                    // a network failure or a 500: the next try sends the same request, HiF gives the group back if
+                    // it made it (nothing to delete)
+                    android.util.Log.w(TAG, "création du groupe éphémère en échec : " + created.reason());
                     fonctionSnackBarService.make(requireContext(), MeshTexts.problem(requireContext(), created.reason()),
                             Snackbar.LENGTH_LONG).show();
                 }
@@ -195,6 +203,8 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
         if (network == null) return;
         MeshHost.background(() -> {
             final result<Boolean> deleted = network.delete();
+            android.util.Log.i(TAG, "suppression du groupe éphémère : "
+                    + (deleted.successful() ? "faite" : "en échec (" + deleted.reason() + ")"));
             MeshHost.main(() -> {
                 if (!isAdded()) return;
                 if (deleted.successful()) {

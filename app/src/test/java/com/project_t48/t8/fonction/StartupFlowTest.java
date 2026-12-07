@@ -91,7 +91,13 @@ public class StartupFlowTest {
         assertTrue("a closed window draws again",
                 first.contains("setOnDismissListener(d -> T8Context.getHandler().post(() -> draw(FLOW.state())))"));
         assertTrue("same state, no second window", first.contains("dialogShown() && state.equals(windowFor)"));
-        assertTrue(first.contains("public void finish() {\n        FLOW.reset();"));
+        assertTrue(first.contains("public void finish() {\n        leave();"));
+        // bug of 2026-12-07: the reset told the leaving screen its Idle, which started a second sequence whose end
+        // (« vers LOGIN ») the next login's first screen then followed
+        final String leave = first.substring(first.indexOf("private void leave() {"));
+        assertTrue("stops drawing before the reset",
+                leave.indexOf("FLOW.unwatch(drawer);") < leave.indexOf("FLOW.reset();"));
+        assertTrue(leave.indexOf("shown = false;") < leave.indexOf("FLOW.reset();"));
         assertFalse("no chain left on the screen", first.contains("completeSplash"));
         // beta190 drew nothing from onStart: the lifecycle says STARTED only after onStart returns
         assertFalse(first.contains("isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)"));

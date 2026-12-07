@@ -105,7 +105,7 @@ public class activityFirst extends activityBase {
             public void handleOnBackPressed() {
                 Log.i(StartupFlow.TAG, "retour pendant le démarrage : T8 se ferme");
                 leftByBack = true;
-                FLOW.reset();
+                leave();
                 finishAndRemoveTask();
             }
         });
@@ -147,8 +147,20 @@ public class activityFirst extends activityBase {
      */
     @Override
     public void finish() {
-        FLOW.reset();
+        leave();
         super.finish();
+    }
+
+    /**
+     * This screen stops drawing, then the start is forgotten. Bug of 2026-12-07 (« après la connexion, retour à l'écran
+     * de connexion »): the reset told this screen, not finishing yet, the {@link StartupFlow.Idle} it moved to, and the
+     * drawing started a second sequence. Nobody drew its end (« vers LOGIN »), which stayed in the flow: the first
+     * screen opened by the next login went there at once, and every login came back to the login screen.
+     */
+    private void leave() {
+        shown = false;
+        FLOW.unwatch(drawer);
+        FLOW.reset();
     }
 
     /**

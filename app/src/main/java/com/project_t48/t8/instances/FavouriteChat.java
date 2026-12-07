@@ -157,6 +157,12 @@ public final class FavouriteChat implements InstanceStreams.Listener {
             default -> {
             }
         }
+        // a card whose content changed (an answer, a closing, a registration): read again in place, never unread
+        if (flag == enumWs.notificationUpdateMessageWs
+                && com.project_t48.t8.chat.cards.ChatCard.of(message) != null) {
+            com.project_t48.t8.chat.cards.ChatCards.refresh(message.getIdMessage());
+            return;
+        }
         // someone else's message, or its change, counts on the pill of its group unless it is read right now (UI v2
         // part 5, HiF BULLE-V2.md C7), as on the main server
         final adapterViewPagerGroupMessage list = tabs;

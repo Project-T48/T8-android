@@ -1069,6 +1069,13 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
         if (idGroup.isEmpty()) return;
 
+        // a card whose content changed (HiF CONTENUS-CHAT.md: one message updated as it goes): read again in place,
+        // never counted as unread
+        if (com.project_t48.t8.chat.cards.ChatCard.of(message) != null) {
+            com.project_t48.t8.chat.cards.ChatCards.refresh(message.getIdMessage());
+            return;
+        }
+
         // the change of someone else's message counts on the pill of its group (BULLE-V2 C7); the text changes in place
         if (!current.equals(message.getIdUser())) bubble.countUnread(idGroup);
 

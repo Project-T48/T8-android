@@ -89,4 +89,21 @@ public class ChatCardTest {
         assertEquals(com.project_t48.t8.R.string.chat_card_event, ChatCards.kindOf(enumRefMedia.complexEvent));
         assertEquals(com.project_t48.t8.R.string.chat_card_results, ChatCards.kindOf(enumRefMedia.complexSurveyResult));
     }
+
+    @Test
+    public void aCardIsReadAgainJustAfterTheHourItChangesAtWhenItComesSoon() {
+        final long now = 1_000_000L;
+        final long max = ChatCards.TIMER_MAX_MILLIS;
+        assertEquals(5000 + ChatCardRules.AFTER_MILLIS, ChatCardRules.delayUntil(now + 5000, now, max));
+        assertEquals("past", -1, ChatCardRules.delayUntil(now, now, max));
+        assertEquals("too far: read when shown again", -1, ChatCardRules.delayUntil(now + max + 1, now, max));
+        assertEquals("none", -1, ChatCardRules.delayUntil(0, now, max));
+    }
+
+    @Test
+    public void theNextHourOfAnEventIsItsStartThenItsEnd() {
+        assertEquals(20, ChatCardRules.nextHour(10, 20, 30));
+        assertEquals(30, ChatCardRules.nextHour(25, 20, 30));
+        assertEquals("over", 0, ChatCardRules.nextHour(30, 20, 30));
+    }
 }

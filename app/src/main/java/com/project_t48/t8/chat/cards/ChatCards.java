@@ -1,6 +1,8 @@
 package com.project_t48.t8.chat.cards;
 
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
@@ -48,9 +50,12 @@ import java.util.function.BiFunction;
  * SurveyPanel}, the panel of the survey's screen); an event one registers to or withdraws from in the card; the results
  * of a survey in their bars. « Ouvrir » leads to the full screen.
  *
- * <p>The card reads its content once (T7 {@code surveys().one}, {@code events().one}) when its row first shows it. Its
- * view is kept while the chat scrolls ({@link #KEPT}, the last ones only): an answer being written survives a row
- * recycled. Logcat {@value #TAG}.
+ * <p>The card reads its content (T7 {@code surveys().one}, {@code events().one}) when its row first shows it, then again
+ * each time HiF says it changed ({@link #refresh}: an answer, a closing, a registration; owner 2026-12-07: « un seul
+ * message mis à jour au fur et à mesure »), and at the hours where it changes by itself (a survey's closing, an
+ * event's start and end). A survey closed turns into its results in the same card. Its view is kept while the chat
+ * scrolls ({@link #KEPT}, the last ones only): an answer being written survives a row recycled, and a change of the
+ * content never wipes it. Logcat {@value #TAG}.
  */
 public final class ChatCards {
 
@@ -58,6 +63,8 @@ public final class ChatCards {
     /** Card views kept while the chat scrolls, the least recently shown leaving first. */
     static final int KEPT_VIEWS = 24;
     private static final Gson GSON = new Gson();
+    /** A change by the hour is read again only when it comes within this time (the card is shown again later). */
+    static final long TIMER_MAX_MILLIS = 12L * 3600 * 1000;
 
     private static final Map<String, View> KEPT = new LinkedHashMap<>(KEPT_VIEWS, 0.75f, true) {
         @Override
@@ -92,7 +99,94 @@ public final class ChatCards {
 
     /** The views kept go (the theme changed, an account left). */
     public static void forget() {
+        for (View view : KEPT.values()) {
+            if (view.getTag() instanceof Shown shown) shown.stopTimer();
+        }
         KEPT.clear();
+    }
+
+    /**
+     * HiF says the content of the card carried by this message changed (the card given again,
+     * {@code notificationUpdateMessageWs}): every view kept of it reads it again. Any thread.
+     */
+    public static void refresh(@Nullable String idMessage) {
+        if (idMessage == null) return;
+        new Handler(Looper.getMainLooper()).post(() -> {
+            for (Map.Entry<String, View> kept : KEPT.entrySet()) {
+                if (!kept.getKey().endsWith("|" + idMessage)) continue;
+                if (kept.getValue().getTag() instanceof Shown shown) {
+                    Log.i(TAG, "carte " + shown.card.type() + " " + shown.card.idContent() + " changée chez HiF");
+                    reload(kept.getValue().getContext(), shown);
+                }
+            }
+        });
+    }
+
+    /** What a card's view shows, in its tag: what reading it again needs. */
+    private static final class Shown {
+        final ChatServer server;
+        final ChatCard card;
+        final LinearLayout header;
+        final LinearLayout body;
+        /** The survey drawn, once read. */
+        @Nullable modelSurvey survey;
+        /** The reading planned at the next hour the content changes by itself. */
+        @Nullable Runnable timer;
+
+        Shown(ChatServer server, ChatCard card, LinearLayout header, LinearLayout body) {
+            this.server = server;
+            this.card = card;
+            this.header = header;
+            this.body = body;
+        }
+
+        void stopTimer() {
+            if (timer != null) body.removeCallbacks(timer);
+            timer = null;
+        }
+    }
+
+    /**
+     * Reads the card's content again. A survey whose questions are being answered keeps its form (what was chosen
+     * stays) unless it closed meanwhile: then its results come.
+     */
+    private static void reload(@NonNull Context context, @NonNull Shown shown) {
+        final modelSurvey drawn = shown.survey;
+        final boolean answering = shown.card.survey() && drawn != null && !drawn.isAnswered()
+                && !drawn.isClosed(System.currentTimeMillis()) && shown.card.type() != enumRefMedia.complexSurveyResult;
+        if (!answering) {
+            load(context, shown);
+            return;
+        }
+        shown.server.callAs((client, me) -> client.surveys().one(me, shown.card.idContent()), new t8Call.onResult<>() {
+            @Override
+            public void onSuccess(modelSurvey survey) {
+                if (survey.isClosed(System.currentTimeMillis()) || survey.isAnswered()) {
+                    drawSurvey(context, shown, survey);
+                } else {
+                    Log.d(TAG, "carte " + shown.card.idContent() + " : réponse en cours, formulaire gardé");
+                }
+            }
+
+            @Override
+            public void onFailure(@Nullable String reason) {
+                if (ChatCardRules.gone(reason)) failed(context, shown, reason);
+            }
+        });
+    }
+
+    /** Reads the card again at {@code at}, when it comes soon enough; replaces the reading planned before. */
+    private static void readAt(@NonNull Context context, @NonNull Shown shown, long at) {
+        shown.stopTimer();
+        final long delay = ChatCardRules.delayUntil(at, System.currentTimeMillis(), TIMER_MAX_MILLIS);
+        if (delay < 0) return;
+        final Runnable timer = () -> {
+            shown.timer = null;
+            Log.i(TAG, "carte " + shown.card.type() + " " + shown.card.idContent() + " relue à son heure");
+            reload(context, shown);
+        };
+        shown.timer = timer;
+        shown.body.postDelayed(timer, delay);
     }
 
     // ------------------------------------------------------------------ building
@@ -101,7 +195,6 @@ public final class ChatCards {
     private static View build(@NonNull Context context, @NonNull ChatServer server, @NonNull ChatCard card) {
         final LinearLayout column = new LinearLayout(context);
         column.setOrientation(LinearLayout.VERTICAL);
-        column.setTag(card);
 
         final LinearLayout header = new LinearLayout(context);
         header.setOrientation(LinearLayout.HORIZONTAL);
@@ -113,7 +206,9 @@ public final class ChatCards {
         final LinearLayout body = new LinearLayout(context);
         body.setOrientation(LinearLayout.VERTICAL);
         column.addView(body, GlassViews.wide(context, R.dimen.v2_space_xs));
-        load(context, server, card, header, body);
+        final Shown shown = new Shown(server, card, header, body);
+        column.setTag(shown);
+        load(context, shown);
         return column;
     }
 
@@ -126,59 +221,69 @@ public final class ChatCards {
         };
     }
 
-    private static void load(@NonNull Context context, @NonNull ChatServer server, @NonNull ChatCard card,
-                             @NonNull LinearLayout header, @NonNull LinearLayout body) {
-        body.removeAllViews();
-        body.addView(note(context, context.getString(R.string.chat_card_loading)));
+    private static void load(@NonNull Context context, @NonNull Shown shown) {
+        final ChatCard card = shown.card;
+        final LinearLayout body = shown.body;
+        if (body.getChildCount() == 0) body.addView(note(context, context.getString(R.string.chat_card_loading)));
         if (card.survey()) {
-            server.callAs((client, me) -> client.surveys().one(me, card.idContent()), new t8Call.onResult<>() {
+            shown.server.callAs((client, me) -> client.surveys().one(me, card.idContent()), new t8Call.onResult<>() {
                 @Override
                 public void onSuccess(modelSurvey survey) {
                     Log.i(TAG, "carte " + card.type() + " " + card.idContent() + " lue");
-                    drawSurvey(context, server, card, header, body, survey);
+                    drawSurvey(context, shown, survey);
                 }
 
                 @Override
                 public void onFailure(@Nullable String reason) {
-                    failed(context, server, card, header, body, reason);
+                    failed(context, shown, reason);
                 }
             });
         } else {
-            server.callAs((client, me) -> client.events().one(me, card.idContent()), new t8Call.onResult<>() {
+            shown.server.callAs((client, me) -> client.events().one(me, card.idContent()), new t8Call.onResult<>() {
                 @Override
                 public void onSuccess(modelGroupEvent event) {
                     Log.i(TAG, "carte " + card.type() + " " + card.idContent() + " lue");
-                    drawEvent(context, server, card, header, body, event);
+                    drawEvent(context, shown, event);
                 }
 
                 @Override
                 public void onFailure(@Nullable String reason) {
-                    failed(context, server, card, header, body, reason);
+                    failed(context, shown, reason);
                 }
             });
         }
     }
 
     /** A content HiF refuses (gone, a group left, the thirteenth circle) says so; a failure of the network retries. */
-    private static void failed(@NonNull Context context, @NonNull ChatServer server, @NonNull ChatCard card,
-                               @NonNull LinearLayout header, @NonNull LinearLayout body, @Nullable String reason) {
+    private static void failed(@NonNull Context context, @NonNull Shown shown, @Nullable String reason) {
+        final ChatCard card = shown.card;
+        final LinearLayout body = shown.body;
         Log.w(TAG, "carte " + card.type() + " " + card.idContent() + " non lue : " + reason);
+        shown.stopTimer();
         body.removeAllViews();
         final boolean gone = ChatCardRules.gone(reason);
         body.addView(note(context, gone ? context.getString(R.string.chat_card_gone)
                 : CallFailureText.of(context.getResources(), reason, null)));
         if (!gone) {
             final Button retry = GlassViews.action(context, R.string.chat_card_retry, WaveWindow.Kind.NEUTRAL);
-            retry.setOnClickListener(v -> load(context, server, card, header, body));
+            retry.setOnClickListener(v -> {
+                body.removeAllViews();
+                load(context, shown);
+            });
             body.addView(retry, GlassViews.fitted(context, R.dimen.v2_space_s));
+        } else if (shown.header.getChildCount() > 1) {
+            shown.header.removeViewAt(1);
         }
     }
 
     // ------------------------------------------------------------------ a survey, or its results
 
-    private static void drawSurvey(@NonNull Context context, @NonNull ChatServer server, @NonNull ChatCard card,
-                                   @NonNull LinearLayout header, @NonNull LinearLayout body,
-                                   @NonNull modelSurvey survey) {
+    private static void drawSurvey(@NonNull Context context, @NonNull Shown shown, @NonNull modelSurvey survey) {
+        final ChatServer server = shown.server;
+        final ChatCard card = shown.card;
+        final LinearLayout header = shown.header;
+        final LinearLayout body = shown.body;
+        shown.survey = survey;
         body.removeAllViews();
         final TextView title = GlassViews.text(context, R.style.TextAppearance_T8_V2_Title, survey.getTitle());
         title.setTextColor(Look.of(context).color(R.color.v2_text));
@@ -186,7 +291,6 @@ public final class ChatCards {
         final LinearLayout panelColumn = new LinearLayout(context);
         panelColumn.setOrientation(LinearLayout.VERTICAL);
         body.addView(panelColumn, GlassViews.wide(context, R.dimen.v2_space_xs));
-        final modelSurvey[] shown = {survey};
         new SurveyPanel(context, server, survey, panelColumn, new SurveyPanel.Host() {
             @Override
             public void top() {
@@ -200,19 +304,26 @@ public final class ChatCards {
 
             @Override
             public void changed(@NonNull modelSurvey changed) {
-                shown[0] = changed;
+                shown.survey = changed;
             }
         }, card.type() == enumRefMedia.complexSurveyResult).render();
-        open(context, header, () -> activitySurvey.intent(context, GSON.toJson(shown[0])), "sondage depuis sa carte");
+        open(context, header, () -> activitySurvey.intent(context, GSON.toJson(shown.survey)),
+                "sondage depuis sa carte");
+        // closed at its hour, nobody tells: the card turns into its results by itself
+        if (!survey.isClosed(System.currentTimeMillis())) readAt(context, shown, survey.getClosesAt());
+        else shown.stopTimer();
     }
 
     // ------------------------------------------------------------------ an event
 
-    private static void drawEvent(@NonNull Context context, @NonNull ChatServer server, @NonNull ChatCard card,
-                                  @NonNull LinearLayout header, @NonNull LinearLayout body,
-                                  @NonNull modelGroupEvent event) {
+    private static void drawEvent(@NonNull Context context, @NonNull Shown shown, @NonNull modelGroupEvent event) {
+        final ChatServer server = shown.server;
+        final LinearLayout header = shown.header;
+        final LinearLayout body = shown.body;
         body.removeAllViews();
         final long now = System.currentTimeMillis();
+        // its phase changes at its start and at its end: read again then
+        readAt(context, shown, ChatCardRules.nextHour(now, event.getStartsAt(), event.getEndsAt()));
         final Look look = Look.of(context);
         final TextView title = GlassViews.text(context, R.style.TextAppearance_T8_V2_Title, event.getTitle());
         title.setTextColor(look.color(R.color.v2_text));
@@ -232,7 +343,7 @@ public final class ChatCards {
         if (state != 0 && !event.getIdAuthor().equals(idUser)) {
             body.addView(line(context, context.getString(state), true), GlassViews.wide(context, R.dimen.v2_space_xs));
         }
-        final Runnable reload = () -> load(context, server, card, header, body);
+        final Runnable reload = () -> load(context, shown);
         if (EventRules.canRequest(event, idUser, now)) {
             final Button request = GlassViews.action(context, R.string.event_request, WaveWindow.Kind.MAIN);
             request.setOnClickListener(v -> {

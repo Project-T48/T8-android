@@ -21,4 +21,25 @@ final class ChatCardRules {
             default -> false;
         };
     }
+
+    /** A card is read again this long after the hour it changes at: HiF sees it changed by then. */
+    static final long AFTER_MILLIS = 1000;
+
+    /**
+     * How long before reading a card again at {@code at} (a survey's closing, an event's start or end), or -1 when that
+     * hour is past or further than {@code max} (the card is read again when it is shown again).
+     */
+    static long delayUntil(long at, long now, long max) {
+        if (at <= now || at - now > max) return -1;
+        return at - now + AFTER_MILLIS;
+    }
+
+    /** The first of these hours still to come, or 0 when none is. */
+    static long nextHour(long now, long... hours) {
+        long next = 0;
+        for (long hour : hours) {
+            if (hour > now && (next == 0 || hour < next)) next = hour;
+        }
+        return next;
+    }
 }

@@ -169,6 +169,16 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <!-- « Afficher la bulle » de la notification permanente : sans fenêtre, elle replie le volet, ouvre la
+             bulle et se ferme aussitôt, dans sa propre tâche. -->
+        <activity
+            android:name=".notify.activityShowBubble"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
     </application>
 
 </manifest>

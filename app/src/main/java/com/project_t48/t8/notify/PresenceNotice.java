@@ -187,12 +187,16 @@ public final class PresenceNotice {
                     new Intent(context, com.project_t48.t8.service.serviceGroup.class)
                             .putExtra(EXTRA_FROM_NOTICE, true), FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         }
+        if (action == PresenceRules.Action.SHOW_BUBBLE) {
+            // an activity, the only start of a button that also folds the shade: it opens the bubble (2026-12-07)
+            return PendingIntent.getActivity(context, ID + 1, activityShowBubble.intent(context),
+                    FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        }
         final Intent intent = new Intent(context, NotificationRecever.class);
         intent.setAction(switch (action) {
-            case SHOW_BUBBLE -> NotificationRecever.ACTION_Display;
             case RETRY, RESTART -> serviceStartWebSocket.ACTION_Restart;
             case STOP -> serviceStartWebSocket.ACTION_Stop;
-            case OPEN_BUBBLE -> throw new IllegalStateException("handled above");
+            case OPEN_BUBBLE, SHOW_BUBBLE -> throw new IllegalStateException("handled above");
         });
         return PendingIntent.getBroadcast(context, 0, intent, FLAG_IMMUTABLE);
     }

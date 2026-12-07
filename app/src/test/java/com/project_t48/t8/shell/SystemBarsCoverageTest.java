@@ -28,6 +28,8 @@ public class SystemBarsCoverageTest {
             "activityBase.java",
             // translucent, no content of its own: it only asks Android for a permission
             "activityPermission.java",
+            // no window at all: it opens the bubble from the notification and ends at once (2026-12-07)
+            "activityShowBubble.java",
             // never started (not in the manifest): a holder of dialog helpers
             "fonctionT8Dialog.java");
 

@@ -1283,12 +1283,23 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         }, reason -> Log.w(TAG, "reprise : messages du groupe " + idGroup + " non rechargés : " + reason)).send();
     }
 
+    /**
+     * « Afficher la bulle » of the permanent notification: a hidden head is laid again; a head on screen opens (owner,
+     * 2026-12-07: the button did nothing while the head was shown). A blocked bubble says why in Logcat.
+     */
     @Override
     public void displayBubble() {
-        if (bubbleMainChat != null && bubbleMainChat.getMinimalView() != null && !bubbleMainChat.getMinimalView().isShown()) {
+        final bubbleMainChat bubble = bubbleMainChat;
+        if (bubble == null || bubble.getMinimalView() == null) {
+            Log.w(TAG, "« Afficher la bulle » : pas de bulle construite");
+            return;
+        }
+        if (!bubble.getMinimalView().isShown()) {
             start();
             newGroup();
+            return;
         }
+        bubble.open("notification « Afficher la bulle »");
     }
 }
 

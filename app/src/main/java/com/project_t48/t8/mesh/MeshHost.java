@@ -118,6 +118,12 @@ public final class MeshHost {
         return vigils(context).holds(server);
     }
 
+    /** The invitations to an ephemeral group waiting for an answer (owner, 2026-12-07: a count on the tab). */
+    public static int invitations() {
+        final Vigil running = get();
+        return running == null ? 0 : running.invitations().size();
+    }
+
     /**
      * Does the account hold its ephemeral Vigil where it lives? Read from the network when it runs, else from what was
      * kept, so a reconnection does not hide it: the tab of the bottom bar follows it (owner, 2026-12-06).
@@ -241,6 +247,11 @@ public final class MeshHost {
         @Override
         public void heard(@NonNull String server, @NonNull com.projectt48.T6.model.mesh.modelMeshMessage message) {
             MeshNotice.heard(app, server, message);
+        }
+
+        @Override
+        public void invited(@NonNull String server, @NonNull com.projectt48.T6.model.mesh.modelMeshCharter charter) {
+            MeshNotice.invited(app, server, charter);
         }
     }
 

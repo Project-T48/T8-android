@@ -48,7 +48,7 @@ public final class MainTabs {
         bar.setBackground(look.notice());
         add(activity, Tab.GROUPS, R.id.main_tab_groups, R.drawable.question_answer, R.string.tab_groups, listener);
         add(activity, Tab.EPHEMERAL, R.id.main_tab_ephemeral, R.drawable.hourglass, R.string.tab_ephemeral, listener);
-        ephemeral(false);
+        ephemeral(false, 0);
         add(activity, Tab.NEWS, R.id.main_tab_news, R.drawable.news, R.string.tab_news, listener);
         add(activity, Tab.ALERTS, R.id.main_tab_alerts, R.drawable.alerts, R.string.tab_alerts, listener);
         add(activity, Tab.ME, R.id.main_tab_me, R.drawable.account_box, R.string.tab_me, listener);
@@ -81,10 +81,20 @@ public final class MainTabs {
         }
     }
 
-    /** The tab of the ephemeral group: shown while the account holds it, gone otherwise (owner, 2026-12-06). */
-    public void ephemeral(boolean held) {
+    /**
+     * The tab of the ephemeral group: shown while the account holds it or has invitations waiting, gone otherwise
+     * (owner, 2026-12-06 and 2026-12-07); it carries the count of the invitations waiting.
+     */
+    public void ephemeral(boolean shown, int waiting) {
         final Item item = items.get(Tab.EPHEMERAL);
-        if (item != null) item.view().setVisibility(held ? View.VISIBLE : View.GONE);
+        if (item == null) return;
+        item.view().setVisibility(shown ? View.VISIBLE : View.GONE);
+        item.count().setVisibility(waiting > 0 ? View.VISIBLE : View.GONE);
+        item.count().setText(waiting > 99 ? "99+" : String.valueOf(waiting));
+        final android.content.Context context = item.view().getContext();
+        item.view().setContentDescription(waiting > 0
+                ? context.getString(R.string.tab_waiting, context.getString(item.name()), waiting)
+                : context.getString(item.name()));
     }
 
     /** The alerts and errors not seen yet, on the tab of the alerts. */

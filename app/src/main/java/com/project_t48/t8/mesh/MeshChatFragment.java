@@ -49,6 +49,8 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
     private RecyclerView list;
     private TextView title;
     private TextView members;
+    private android.widget.LinearLayout people;
+    private Button invitations;
     private View invite;
     private View rename;
     private View remove;
@@ -71,6 +73,8 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         final View view = inflater.inflate(R.layout.fragment_mesh_chat, container, false);
         title = view.findViewById(R.id.mesh_chat_title);
         members = view.findViewById(R.id.mesh_chat_members);
+        people = view.findViewById(R.id.mesh_chat_people);
+        invitations = view.findViewById(R.id.mesh_chat_invitations);
         invite = view.findViewById(R.id.mesh_chat_invite);
         rename = view.findViewById(R.id.mesh_chat_rename);
         remove = view.findViewById(R.id.mesh_chat_remove);
@@ -84,6 +88,11 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         list.setAdapter(adapter);
         view.findViewById(R.id.send_message).setOnClickListener(v -> send());
         invite.setOnClickListener(v -> askInvite());
+        invitations.setOnClickListener(v -> {
+            if (requireActivity() instanceof com.project_t48.t8.activity.activitySecond) {
+                ((com.project_t48.t8.activity.activitySecond) requireActivity()).showEphemeralInvitations();
+            }
+        });
         rename.setOnClickListener(v -> askRename());
         remove.setOnClickListener(v -> askRemove());
         leave = view.findViewById(R.id.mesh_chat_leave);
@@ -101,6 +110,8 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         view.findViewById(R.id.mesh_chat_card).setBackground(look.card(false));
         com.project_t48.t8.design.ActionButton.dress(leave(view), WaveWindow.Kind.DESTRUCTIVE);
         com.project_t48.t8.design.ActionButton.dress(view.findViewById(R.id.mesh_chat_invite), WaveWindow.Kind.MAIN);
+        com.project_t48.t8.design.ActionButton.dress(view.findViewById(R.id.mesh_chat_invitations),
+                WaveWindow.Kind.NEUTRAL);
         com.project_t48.t8.design.ActionButton.dress(view.findViewById(R.id.mesh_chat_rename), WaveWindow.Kind.NEUTRAL);
         com.project_t48.t8.design.ActionButton.dress(view.findViewById(R.id.mesh_chat_remove), WaveWindow.Kind.DESTRUCTIVE);
         com.project_t48.t8.chat.ComposerCapsule.dress(view.findViewById(R.id.mesh_chat_composer), false);
@@ -160,14 +171,16 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
             return;
         }
         final String name = host.name(group);
-        title.setText(name != null ? name : getString(R.string.mesh_group_of, MeshTexts.user(charter.creator())));
-        final StringBuilder line = new StringBuilder();
-        for (String member : charter.members()) {
-            if (line.length() > 0) line.append(", ");
-            line.append(MeshTexts.user(member));
-            if (!member.equals(host.me())) line.append(host.linked(group, member) ? " ●" : " ○");
-        }
-        members.setText(line);
+        title.setText(name != null ? name : getString(R.string.mesh_group_of, MeshTexts.person(charter.creator())));
+        // the members, then the people invited and not in yet, apart (owner, 2026-12-07)
+        final List<String> waiting = host.pending(group);
+        members.setText(getString(R.string.mesh_members_summary, charter.members().size() - waiting.size(),
+                waiting.size()));
+        MeshTexts.request(charter.members());
+        showPeople(host, charter, waiting);
+        final int invited = host.invitations().size();
+        invitations.setText(getString(R.string.mesh_invitations_entry, invited));
+        invitations.setVisibility(invited > 0 ? View.VISIBLE : View.GONE);
         final boolean creator = host.me().equals(charter.creator());
         invite.setVisibility(creator ? View.VISIBLE : View.GONE);
         rename.setVisibility(creator ? View.VISIBLE : View.GONE);
@@ -179,6 +192,129 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         final String problem = host.takeProblem();
         if (problem != null) fonctionSnackBarService.make(requireContext(), MeshTexts.problem(requireContext(), problem),
                 Snackbar.LENGTH_SHORT).show();
+    }
+
+    // ------------------------------------------------------------------ the people (owner, 2026-12-07)
+
+    /** The side of a photo on the strip of the people. */
+    private static final int CHIP_AVATAR_DP = 28;
+    /** The side of the photo on a member's sheet. */
+    private static final int SHEET_AVATAR_DP = 56;
+
+    /** One chip per member, then one per person waiting: the photo, the name and the start of the identifier. */
+    private void showPeople(@NonNull Vigil host, @NonNull modelMeshCharter charter, @NonNull List<String> waiting) {
+        people.removeAllViews();
+        final List<String> ordered = new ArrayList<>();
+        for (String member : charter.members()) if (!waiting.contains(member)) ordered.add(member);
+        ordered.addAll(waiting);
+        final com.project_t48.t8.design.Look look = com.project_t48.t8.design.Look.of(requireContext());
+        final int gap = getResources().getDimensionPixelSize(R.dimen.v2_space_xs);
+        final int avatar = com.project_t48.t8.fonction.fonctionModificationInterface.convertDpToPx(requireContext(),
+                CHIP_AVATAR_DP);
+        for (String member : ordered) {
+            final android.widget.LinearLayout chip = new android.widget.LinearLayout(requireContext());
+            chip.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            chip.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            chip.setPadding(gap, gap, gap * 2, gap);
+            chip.setBackground(look.micro(!waiting.contains(member)));
+            final android.widget.ImageView photo = new android.widget.ImageView(requireContext());
+            photo.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            com.project_t48.t8.design.Look.round(photo);
+            photo.setBackground(look.micro(true));
+            chip.addView(photo, new android.widget.LinearLayout.LayoutParams(avatar, avatar));
+            com.project_t48.t8.fonction.UserAvatarLoader.load(MeshTexts.session().avatars(), photo,
+                    MeshTexts.profile(member), CHIP_AVATAR_DP);
+            final TextView label = new TextView(requireContext());
+            label.setTextAppearance(R.style.TextAppearance_T8_V2_Small);
+            label.setTextColor(look.color(R.color.v2_text));
+            label.setText(chipText(host, charter, member, waiting.contains(member)));
+            final android.widget.LinearLayout.LayoutParams text = new android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            text.setMarginStart(gap);
+            chip.addView(label, text);
+            chip.setOnClickListener(v -> showMember(member));
+            chip.setContentDescription(label.getText());
+            final android.widget.LinearLayout.LayoutParams place = new android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            place.setMarginEnd(gap);
+            people.addView(chip, place);
+        }
+    }
+
+    /** The words of a chip: the person, then its state (linked ●, not linked ○, invited). */
+    @NonNull
+    private String chipText(@NonNull Vigil host, @NonNull modelMeshCharter charter, @NonNull String member,
+                            boolean waiting) {
+        final String person = MeshTexts.person(member);
+        if (waiting) return getString(R.string.mesh_chip_invited, person);
+        if (member.equals(host.me())) return person;
+        return person + (host.linked(group, member) ? " ●" : " ○");
+    }
+
+    /**
+     * The sheet of a person of the group (owner, 2026-12-07: « aucun moyen de connaître les informations des
+     * différents utilisateurs »): its photo, its name, the start of its identifier, its circle, its state; « Retirer du
+     * groupe » or « Annuler l'invitation » for the creator.
+     */
+    private void showMember(@NonNull String member) {
+        final Vigil host = MeshHost.get();
+        final modelMeshCharter charter = host == null ? null : host.group(group);
+        if (charter == null) return;
+        final boolean waiting = host.pending(group).contains(member);
+        final boolean creator = host.me().equals(charter.creator());
+        final WaveWindow window = WaveWindow.create(requireContext()).title(MeshTexts.user(member));
+        final android.widget.ImageView photo = new android.widget.ImageView(window.inflater().getContext());
+        photo.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        photo.setContentDescription(getString(R.string.profile_photo));
+        window.portrait(photo, com.project_t48.t8.fonction.fonctionModificationInterface.convertDpToPx(requireContext(),
+                SHEET_AVATAR_DP));
+        com.project_t48.t8.fonction.UserAvatarLoader.load(MeshTexts.session().avatars(), photo,
+                MeshTexts.profile(member), 100);
+        final StringBuilder lines = new StringBuilder();
+        lines.append(getString(R.string.mesh_member_id, MeshPeople.shortId(member)));
+        final com.projectt48.T6.model.modelCircle circle = circleOf(member);
+        lines.append('\n').append(getString(R.string.info_user_circle, circle != null ? circle.getName() : "—"));
+        lines.append('\n');
+        if (member.equals(charter.creator())) {
+            lines.append(getString(R.string.mesh_member_creator));
+        } else if (waiting) {
+            final int hours = MeshPeople.hoursLeft(System.currentTimeMillis(),
+                    host.pendingSince(group, member) <= 0 ? 0
+                            : host.pendingSince(group, member) + meshNetwork.INVITATION_MS);
+            lines.append(hours > 0 ? getString(R.string.mesh_member_pending_expires, hours)
+                    : getString(R.string.mesh_member_pending));
+        } else {
+            lines.append(getString(R.string.mesh_member_in));
+        }
+        if (member.equals(host.me())) {
+            lines.append('\n').append(getString(R.string.mesh_member_me));
+        } else if (!waiting) {
+            lines.append('\n').append(getString(host.linked(group, member) ? R.string.mesh_member_linked
+                    : R.string.mesh_member_not_linked));
+        }
+        window.message(lines.toString());
+        if (creator && !member.equals(host.me())) {
+            window.action(waiting ? R.string.mesh_invitation_cancel : R.string.mesh_member_remove,
+                    WaveWindow.Kind.DESTRUCTIVE, dialog -> {
+                        dialog.dismiss();
+                        android.util.Log.i(MeshInvitees.TAG, (waiting ? "annuler l'invitation de " : "retirer ")
+                                + member + " de " + group + " depuis sa fiche");
+                        run(network -> network.remove(group, member), null);
+                    });
+        }
+        window.action(R.string.close, WaveWindow.Kind.NEUTRAL, null);
+        window.show("Vigil : fiche d'un membre");
+    }
+
+    /** The circle of a person, as the public sheet reads it; {@code null} when not known. */
+    @Nullable
+    private com.projectt48.T6.model.modelCircle circleOf(@NonNull String member) {
+        try {
+            return new com.project_t48.t8.fonction.fonctionCompilCircleRule(MeshTexts.session(), member)
+                    .getActualCircle();
+        } catch (RuntimeException unknown) {
+            return null;
+        }
     }
 
     // ------------------------------------------------------------------ actions
@@ -216,9 +352,11 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         final modelUserWs mainProfile = com.project_t48.t8.T8Context.session().users().peek(mainId);
         if (mainProfile != null) mineNames.add(mainProfile.getName());
         final List<String> names = new ArrayList<>();
+        // the start of the identifier next to every name (owner, 2026-12-07), the phone's own names said apart
         for (String id : ids) {
-            names.add(MeshInvitees.label(MeshTexts.user(id), id, mineNames,
-                    (name, shortId) -> getString(R.string.mesh_invite_other_account, name, shortId)));
+            final String label = MeshInvitees.label(MeshTexts.user(id), id, mineNames,
+                    (name, shortId) -> getString(R.string.mesh_invite_other_account, name, shortId));
+            names.add(label.equals(MeshTexts.user(id)) ? MeshTexts.person(id) : label);
         }
         android.util.Log.i(MeshInvitees.TAG, "inviter dans " + group + " (serveur « "
                 + (host.server().isEmpty() ? "principal" : host.server()) + " ») : "
@@ -281,10 +419,12 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         if (charter == null) return;
         final List<String> ids = new ArrayList<>();
         final List<String> names = new ArrayList<>();
+        final List<String> waiting = host.pending(group);
         for (String member : charter.members()) {
             if (member.equals(host.me())) continue;
             ids.add(member);
-            names.add(MeshTexts.user(member));
+            names.add(waiting.contains(member) ? getString(R.string.mesh_invitation_cancel_of, MeshTexts.person(member))
+                    : MeshTexts.person(member));
         }
         if (ids.isEmpty()) return;
         // a bottom panel of choices: each member, removed at once (destructive)
@@ -356,7 +496,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
             final boolean mine = host != null && host.me().equals(message.author());
             final String time = DateFormat.getTimeFormat(holder.itemView.getContext()).format(new Date(message.iat()));
             // one's own message says its time alone, as in the discussion with a server; the others their author too
-            holder.author.setText(mine ? time : MeshTexts.user(message.author()) + " · " + time);
+            holder.author.setText(mine ? time : MeshTexts.person(message.author()) + " · " + time);
             holder.body.setText(message.body());
             holder.dress(mine);
         }

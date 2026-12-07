@@ -10,11 +10,28 @@
     android:orientation="vertical"
     android:padding="@dimen/v2_space_m">
 
-    <TextView
-        android:id="@+id/mesh_row_title"
+    <!-- the creator's photo, then who invites (owner, 2026-12-07: the photo and the start of the identifier) -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textAppearance="@style/TextAppearance.T8.V2.Action" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/mesh_row_avatar"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="@dimen/v2_space_s"
+            android:contentDescription="@string/profile_photo"
+            android:scaleType="centerCrop" />
+
+        <TextView
+            android:id="@+id/mesh_row_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textAppearance="@style/TextAppearance.T8.V2.Action" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/mesh_row_detail"

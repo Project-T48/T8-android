@@ -27,6 +27,7 @@ final class MeshTexts {
             case STALE -> context.getString(R.string.mesh_problem_stale);
             case REMOVED -> context.getString(R.string.mesh_problem_removed);
             case CLOSED -> context.getString(R.string.mesh_problem_closed);
+            case CANCELLED -> context.getString(R.string.mesh_problem_cancelled);
             case EXISTS -> context.getString(R.string.mesh_problem_exists);
             case ONE -> context.getString(R.string.mesh_problem_one);
             case REVOKED -> context.getString(R.string.mesh_problem_revoked);
@@ -73,5 +74,33 @@ final class MeshTexts {
             if (!name.isEmpty()) return name;
         }
         return idUser;
+    }
+
+    /** The name and the start of the identifier (owner, 2026-12-07: two accounts of the same name told apart). */
+    static String person(@Nullable String idUser) {
+        return MeshPeople.label(user(idUser), idUser);
+    }
+
+    /** The profile of an account when the session of the group's server has it: its photo; else {@code null}. */
+    @Nullable
+    static modelUserWs profile(@Nullable String idUser) {
+        if (idUser == null) return null;
+        try {
+            return session().users().peek(idUser);
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    /** Asks the profiles not known yet (their photos and names come with them); returns at once. */
+    static void request(@NonNull java.util.Collection<String> idUsers) {
+        final java.util.List<String> missing = new java.util.ArrayList<>();
+        for (String id : idUsers) if (id != null && profile(id) == null) missing.add(id);
+        if (missing.isEmpty()) return;
+        try {
+            session().users().request(missing);
+        } catch (RuntimeException ignored) {
+            // the session is being cleared: the identifiers will do
+        }
     }
 }

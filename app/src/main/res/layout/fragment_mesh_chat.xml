@@ -53,6 +53,21 @@
             android:textAppearance="@style/TextAppearance.T8.V2.Small"
             android:textColor="@color/v2_text" />
 
+        <!-- the members, then the people invited and not in yet, each with its photo and the start of its identifier;
+             a touch opens its sheet (owner, 2026-12-07) -->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/v2_space_xs"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/mesh_chat_people"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -63,6 +78,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
+
+                <!-- the invitations this account received, waiting (owner, 2026-12-07): their section -->
+                <Button
+                    android:id="@+id/mesh_chat_invitations"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/v2_space_s"
+                    android:visibility="gone" />
 
                 <Button
                     android:id="@+id/mesh_chat_invite"

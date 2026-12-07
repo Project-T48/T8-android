@@ -177,11 +177,15 @@ public class activitySecond extends activityBase implements
     private void showEphemeralTab() {
         if (tabs == null) return;
         final boolean held = com.project_t48.t8.mesh.MeshHost.held(this);
-        tabs.ephemeral(held);
+        // invitations waiting show the tab too, with their count (owner, 2026-12-07)
+        final int waiting = com.project_t48.t8.mesh.MeshHost.invitations();
+        final boolean tab = held || waiting > 0;
+        tabs.ephemeral(tab, waiting);
         final Fragment page = shown();
         final boolean showsEphemeral = page instanceof com.project_t48.t8.mesh.MeshFragment
-                || page instanceof com.project_t48.t8.mesh.MeshChatFragment;
-        if (navigation.leavesEphemeral(held)) {
+                || page instanceof com.project_t48.t8.mesh.MeshChatFragment
+                || page instanceof com.project_t48.t8.mesh.MeshInvitationsFragment;
+        if (navigation.leavesEphemeral(tab)) {
             showRoot(Tab.GROUPS);
         } else if (navigation.entersEphemeral(held, showsEphemeral)) {
             navigation.root(Tab.EPHEMERAL);
@@ -388,6 +392,28 @@ public class activitySecond extends activityBase implements
     private static final String OPEN_PURCHASES = "purchases";
     private static final String OPEN_EPHEMERAL = "ephemeral";
 
+    private static final String OPEN_INVITATIONS = "ephemeralInvitations";
+
+    /** The main screen opened on the invitations to an ephemeral group: their notification leads there (2026-12-07). */
+    @NonNull
+    public static Intent ephemeralInvitations(@NonNull android.content.Context context) {
+        return new Intent(context, activitySecond.class)
+                .putExtra(EXTRA_OPEN, OPEN_INVITATIONS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    }
+
+    /** The section « Invitations » of the ephemeral tab (owner, 2026-12-07), from its entry or its notification. */
+    public void showEphemeralInvitations() {
+        showPage(Tab.EPHEMERAL, new com.project_t48.t8.mesh.MeshInvitationsFragment(), "MeshInvitationsFragment",
+                R.string.mesh_invitations_title);
+    }
+
+    /** The root of the ephemeral tab: the group held, or the creation (after joining from the invitations). */
+    public void showEphemeral() {
+        showRoot(Tab.EPHEMERAL);
+    }
+
     /** The main screen opened on the tab of the ephemeral group: its notification leads there (owner, 2026-12-06). */
     @NonNull
     public static Intent ephemeral(@NonNull android.content.Context context) {
@@ -419,6 +445,11 @@ public class activitySecond extends activityBase implements
     /** Opens what the intent asks for; true when it asked for something. */
     private boolean openAsked(@Nullable Intent intent) {
         if (intent == null) return false;
+        if (OPEN_INVITATIONS.equals(intent.getStringExtra(EXTRA_OPEN))) {
+            intent.removeExtra(EXTRA_OPEN);
+            showEphemeralInvitations();
+            return true;
+        }
         if (OPEN_EPHEMERAL.equals(intent.getStringExtra(EXTRA_OPEN))) {
             intent.removeExtra(EXTRA_OPEN);
             // the group may be gone since the notification: the groups then

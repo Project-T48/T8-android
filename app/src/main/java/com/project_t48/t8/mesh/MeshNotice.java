@@ -86,4 +86,43 @@ public final class MeshNotice {
         manager.notify(TAG, message.group().hashCode(), builder.build());
         Log.i(TAG, "texte de " + message.author() + " dans " + message.group() + " annoncé (canal " + channel + ")");
     }
+
+    /** The groups whose invitation was told since the application started: an invitation shown again is told once. */
+    private static final java.util.Set<String> invitationsTold =
+            java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+
+    /**
+     * An invitation to an ephemeral group, told in the same channel as its texts (owner, 2026-12-07: « rien ne permet
+     * de savoir que l'on était invité »); a touch opens the section « Invitations ».
+     */
+    @SuppressLint("MissingPermission")
+    static void invited(@NonNull Context context, @NonNull String server,
+                        @NonNull com.projectt48.T6.model.mesh.modelMeshCharter charter) {
+        final Context app = context.getApplicationContext();
+        if (!invitationsTold.add(charter.group())) {
+            Log.d(TAG, "invitation à " + charter.group() + " déjà annoncée");
+            return;
+        }
+        final NotificationManagerCompat manager = NotificationManagerCompat.from(app);
+        if (!manager.areNotificationsEnabled()) {
+            Log.w(TAG, "invitation à " + charter.group() + " non annoncée : notifications de T8 coupées dans Android");
+            return;
+        }
+        final String channel = Channels.id(app, T8Channel.Kind.EPHEMERAL_MESSAGE);
+        final String who = MeshTexts.person(charter.creator());
+        final String text = app.getString(R.string.mesh_notice_invite_text, who);
+        final Intent open = com.project_t48.t8.activity.activitySecond.ephemeralInvitations(app);
+        final NotificationCompat.Builder builder = new NotificationCompat.Builder(app, channel)
+                .setSmallIcon(R.drawable.message_friend)
+                .setContentTitle(app.getString(R.string.mesh_notice_invite_title))
+                .setContentText(text)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+                .setCategory(NotificationCompat.CATEGORY_SOCIAL)
+                .setAutoCancel(true)
+                .setContentIntent(PendingIntent.getActivity(app, ("meshInvite" + charter.group()).hashCode(), open,
+                        PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        manager.notify(TAG + "-invite", charter.group().hashCode(), builder.build());
+        Log.i(TAG, "invitation de " + charter.creator() + " à " + charter.group() + " annoncée (serveur « "
+                + (server.isEmpty() ? "principal" : server) + " », canal " + channel + ")");
+    }
 }

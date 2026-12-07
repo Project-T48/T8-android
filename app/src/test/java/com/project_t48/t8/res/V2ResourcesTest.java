@@ -488,7 +488,8 @@ public class V2ResourcesTest {
         final String mesh = javaText("mesh/MeshChatFragment.java");
         assertTrue(mesh.contains("ComposerCapsule.dress(view.findViewById(R.id.mesh_chat_composer), false);"));
         assertTrue(mesh.contains("Look.of(bubble.getContext()).bubble(mine)"));
-        assertEquals("quatre actions en micro-cartes", 4, countOf(mesh, "ActionButton.dress("));
+        // « Invitations » (owner, 2026-12-07) joins Inviter, Nommer, Retirer and Fermer
+        assertEquals("cinq actions en micro-cartes", 5, countOf(mesh, "ActionButton.dress("));
     }
 
     /**

@@ -46,8 +46,6 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
     /** The pill of the history « Direct seulement »; the first one is the catching up between members. */
     private static final int HISTORY_DIRECT = 1;
 
-    private final List<modelMeshCharter> invitations = new ArrayList<>();
-    private adapter adapter;
     private StateBanner state;
     private TextView invitationsTitle;
     private TabLayout history;
@@ -84,10 +82,13 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
         com.project_t48.t8.design.T9Switch.dress(level);
         ActionButton.dress(create, WaveWindow.Kind.MAIN);
         invitationsTitle.setBackground(look.micro(true));
-        final RecyclerView list = view.findViewById(R.id.mesh_list);
-        list.setLayoutManager(new LinearLayoutManager(requireContext()));
-        adapter = new adapter();
-        list.setAdapter(adapter);
+        // the invitations have their own section (owner, 2026-12-07): this page leads there
+        invitationsTitle.setOnClickListener(v -> {
+            if (requireActivity() instanceof com.project_t48.t8.activity.activitySecond) {
+                ((com.project_t48.t8.activity.activitySecond) requireActivity()).showEphemeralInvitations();
+            }
+        });
+        view.findViewById(R.id.mesh_list).setVisibility(View.GONE);
         return view;
     }
 
@@ -108,7 +109,7 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
     public void meshChanged() {
         if (!isAdded()) return;
         final Vigil host = MeshHost.get();
-        invitations.clear();
+        int waiting = 0;
         if (host == null) {
             show(getString(R.string.mesh_not_started));
         } else {
@@ -118,12 +119,12 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
                 open(groups.get(0).group());
                 return;
             }
-            invitations.addAll(host.invitations());
+            waiting = host.invitations().size();
             final String problem = host.takeProblem();
             show(problem == null ? null : MeshTexts.problem(requireContext(), problem));
         }
-        invitationsTitle.setVisibility(invitations.isEmpty() ? View.GONE : View.VISIBLE);
-        adapter.notifyDataSetChanged();
+        invitationsTitle.setText(getString(R.string.mesh_invitations_entry, waiting));
+        invitationsTitle.setVisibility(waiting == 0 ? View.GONE : View.VISIBLE);
     }
 
     /** What stops the creation (the Vigil not started, a problem it told), in the state banner of part 1. */
@@ -237,73 +238,5 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
         getParentFragmentManager().beginTransaction()
                 .replace(R.id.content_frame, MeshChatFragment.of(group))
                 .commit();
-    }
-
-    private void answer(modelMeshCharter charter, boolean accept) {
-        final Vigil host = MeshHost.get();
-        final meshNetwork network = host == null ? null : host.network();
-        if (network == null) return;
-        MeshHost.background(() -> {
-            if (accept) {
-                final result<modelMeshCharter> joined = network.accept(charter.group());
-                MeshHost.main(() -> {
-                    if (joined.successful()) open(charter.group());
-                    else if (isAdded()) fonctionSnackBarService.make(requireContext(),
-                            MeshTexts.problem(requireContext(), joined.reason()), Snackbar.LENGTH_LONG).show();
-                });
-            } else {
-                network.decline(charter.group());
-                MeshHost.main(this::meshChanged);
-            }
-        });
-    }
-
-    // ------------------------------------------------------------------ the invitations
-
-    private final class adapter extends RecyclerView.Adapter<holder> {
-
-        @NonNull
-        @Override
-        public holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            return new holder(LayoutInflater.from(parent.getContext()).inflate(R.layout.item_mesh_row, parent, false));
-        }
-
-        @Override
-        public void onBindViewHolder(@NonNull holder holder, int position) {
-            final modelMeshCharter charter = invitations.get(position);
-            holder.title.setText(getString(R.string.mesh_invitation_from, MeshTexts.user(charter.creator())));
-            holder.detail.setText(getString(R.string.mesh_members_count, charter.members().size(),
-                    getString(modelMeshCharter.CATCH_UP.equals(charter.history())
-                            ? R.string.mesh_history_catch_up : R.string.mesh_history_direct)));
-            holder.answers.setVisibility(View.VISIBLE);
-            holder.accept.setOnClickListener(v -> answer(charter, true));
-            holder.decline.setOnClickListener(v -> answer(charter, false));
-        }
-
-        @Override
-        public int getItemCount() {
-            return invitations.size();
-        }
-    }
-
-    private static final class holder extends RecyclerView.ViewHolder {
-        final TextView title;
-        final TextView detail;
-        final View answers;
-        final Button accept;
-        final Button decline;
-
-        holder(View view) {
-            super(view);
-            title = view.findViewById(R.id.mesh_row_title);
-            detail = view.findViewById(R.id.mesh_row_detail);
-            answers = view.findViewById(R.id.mesh_row_answers);
-            accept = view.findViewById(R.id.mesh_row_accept);
-            decline = view.findViewById(R.id.mesh_row_decline);
-            // v2: an invitation is a glass card, its two answers micro-cards
-            view.setBackground(Look.of(view.getContext()).card(false));
-            ActionButton.dress(accept, WaveWindow.Kind.MAIN);
-            ActionButton.dress(decline, WaveWindow.Kind.DESTRUCTIVE);
-        }
     }
 }

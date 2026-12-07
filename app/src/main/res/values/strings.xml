@@ -241,8 +241,7 @@
     <string name="bienvenue_avantage">Les avantages liés à votre cercle </string>
     <string name="bienvenue_avantage_none">Aucun avantage lié à votre cercle avez vous
         pensé à en acheter</string>
-    <string name="bienvenue_avantage_purchase">Echangez vos points contre un meilleur cercle ou item
-    ( avantage)</string>
+    <string name="bienvenue_avantage_purchase">Échangez vos points contre un meilleur cercle ou un article (avantage)</string>
     <string name="bienvenue_new_t8">Les news de T8</string>
     <string name="bienvenue_new_server">Les news de HiF </string>
     <string name="bienvenue_new_none">Aucune nouveauté pour le moment</string>

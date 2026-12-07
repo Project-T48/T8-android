@@ -456,7 +456,9 @@ public final class ChatComposer {
         cancelDraft();
         ChatState.drafts().discard(draftKey(idGroup));
 
-        final String text = input.getText().toString();
+        // a line break or spaces left at either end do not leave with the text (seen 2026-12-07: a bubble with an
+        // empty last line); trim() and not strip(), which API 29 lacks
+        final String text = input.getText().toString().trim();
         // the content restriction of the group (HiF APRES-TESTS.md §3): a text it forbids does not leave
         final enumGroupContent refused = GroupContentRules.refusedText(group, text);
         if (listener.hasAttachments()) {

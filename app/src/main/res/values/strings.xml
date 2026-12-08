@@ -1204,6 +1204,8 @@
     <string name="mesh_member_pending_expires">Invité, pas encore entré · l\'invitation expire dans %1$d h</string>
     <string name="mesh_member_me">C\'est vous</string>
     <string name="mesh_member_linked">Relié en ce moment ●</string>
+    <string name="mesh_member_linked_direct">Relié en direct ● (de téléphone à téléphone, rien ne passe par HiF)</string>
+    <string name="mesh_member_linked_relay">Relié par le relais ● (les messages passent chiffrés par le relais de HiF)</string>
     <string name="mesh_member_not_linked">Pas relié en ce moment ○</string>
     <string name="mesh_member_remove">Retirer du groupe</string>
     <string name="mesh_invitation_cancel">Annuler l\'invitation</string>

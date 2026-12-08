@@ -227,6 +227,8 @@ final class MeshWebRtc implements rtcEngine {
         private final java.util.concurrent.atomic.AtomicInteger relays = new java.util.concurrent.atomic.AtomicInteger();
         private final java.util.concurrent.atomic.AtomicInteger others = new java.util.concurrent.atomic.AtomicInteger();
         private final AtomicBoolean told = new AtomicBoolean();
+        /** The path the pair chosen took, once the statistics said it (2026-12-08); {@code null} before. */
+        private volatile @Nullable String route;
 
         link(PeerConnection.RTCConfiguration configuration, events events, boolean relayOnly) {
             this.events = events;
@@ -280,6 +282,11 @@ final class MeshWebRtc implements rtcEngine {
             Log.i(TAG, "réponse reçue, candidats d'en face : " + candidateTypes(answer));
             pc.setRemoteDescription(new sdp(reason -> close()) {
             }, new SessionDescription(SessionDescription.Type.ANSWER, answer));
+        }
+
+        @Override
+        public @Nullable String route() {
+            return route;
         }
 
         @Override
@@ -384,6 +391,11 @@ final class MeshWebRtc implements rtcEngine {
                 final org.webrtc.RTCStats localStats = stats.get(String.valueOf(pair.getMembers().get("localCandidateId")));
                 final Object protocol = localStats == null ? null : localStats.getMembers().get("protocol");
                 final boolean relayed = "relay".equals(local) || "relay".equals(remote);
+                final boolean known = !"?".equals(local) && !"?".equals(remote);
+                final String before = route;
+                if (known) route = relayed ? rtcEngine.ROUTE_RELAY : rtcEngine.ROUTE_DIRECT;
+                // the member's sheet reads it: shown again when it is first known or changes
+                if (known && !route.equals(before)) MeshHost.changed();
                 Log.i(TAG, "chemin du lien (" + when + ") : ici " + local + ", en face " + remote
                         + (protocol == null ? "" : " (" + protocol + ")")
                         + (relayed ? " : par le relais de HiF" : " : direct, de téléphone à téléphone"));

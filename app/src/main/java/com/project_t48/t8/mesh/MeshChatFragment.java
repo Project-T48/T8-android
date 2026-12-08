@@ -273,8 +273,12 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         if (member.equals(host.me())) {
             lines.append('\n').append(getString(R.string.mesh_member_me));
         } else if (!waiting) {
-            lines.append('\n').append(getString(host.linked(group, member) ? R.string.mesh_member_linked
-                    : R.string.mesh_member_not_linked));
+            // the path of an open link (owner, 2026-12-08: « ainsi on couvre tous les cas »)
+            final String route = host.linked(group, member) ? host.route(group, member) : null;
+            lines.append('\n').append(getString(!host.linked(group, member) ? R.string.mesh_member_not_linked
+                    : com.projectt48.T7.interfaces.rtcEngine.ROUTE_DIRECT.equals(route) ? R.string.mesh_member_linked_direct
+                    : com.projectt48.T7.interfaces.rtcEngine.ROUTE_RELAY.equals(route) ? R.string.mesh_member_linked_relay
+                    : R.string.mesh_member_linked));
             // why it is not linked (2026-12-08): the direct that failed, or two phones that ask different paths
             final String trouble = host.linked(group, member) ? null : host.trouble(group, member);
             if (trouble != null) lines.append('\n').append(MeshTexts.problem(requireContext(), trouble));

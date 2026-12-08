@@ -175,6 +175,11 @@ public final class MeshHost {
         OBSERVERS.remove(observer);
     }
 
+    /** Something the screens show changed outside T7 (the path of a link, 2026-12-08): they read again. */
+    static void changed() {
+        MAIN.post(MeshHost::notifyObservers);
+    }
+
     /** Called by T7 on the main thread. */
     private static void notifyObservers() {
         for (Observer observer : OBSERVERS) observer.meshChanged();

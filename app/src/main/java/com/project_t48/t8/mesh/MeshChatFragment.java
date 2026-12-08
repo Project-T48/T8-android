@@ -50,7 +50,6 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
     private TextView title;
     private TextView members;
     private android.widget.LinearLayout people;
-    private Button invitations;
     private View invite;
     private View rename;
     private View remove;
@@ -74,7 +73,6 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         title = view.findViewById(R.id.mesh_chat_title);
         members = view.findViewById(R.id.mesh_chat_members);
         people = view.findViewById(R.id.mesh_chat_people);
-        invitations = view.findViewById(R.id.mesh_chat_invitations);
         invite = view.findViewById(R.id.mesh_chat_invite);
         rename = view.findViewById(R.id.mesh_chat_rename);
         remove = view.findViewById(R.id.mesh_chat_remove);
@@ -88,20 +86,10 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         list.setAdapter(adapter);
         view.findViewById(R.id.send_message).setOnClickListener(v -> send());
         invite.setOnClickListener(v -> askInvite());
-        invitations.setOnClickListener(v -> {
-            if (requireActivity() instanceof com.project_t48.t8.activity.activitySecond) {
-                ((com.project_t48.t8.activity.activitySecond) requireActivity()).showEphemeralInvitations();
-            }
-        });
         rename.setOnClickListener(v -> askRename());
         remove.setOnClickListener(v -> askRemove());
         leave = view.findViewById(R.id.mesh_chat_leave);
         leave.setOnClickListener(v -> askLeave());
-        // owner, 2026-12-07: « Oui, ajoute-le » — the direct links set without making a new group
-        final androidx.appcompat.widget.SwitchCompat direct = view.findViewById(R.id.mesh_chat_direct);
-        com.project_t48.t8.design.T9Switch.dress(direct);
-        direct.setChecked(MeshHost.allowDirect(requireContext()));
-        direct.setOnCheckedChangeListener((button, checked) -> directChanged(checked));
         return view;
     }
 
@@ -115,8 +103,6 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         view.findViewById(R.id.mesh_chat_card).setBackground(look.card(false));
         com.project_t48.t8.design.ActionButton.dress(leave(view), WaveWindow.Kind.DESTRUCTIVE);
         com.project_t48.t8.design.ActionButton.dress(view.findViewById(R.id.mesh_chat_invite), WaveWindow.Kind.MAIN);
-        com.project_t48.t8.design.ActionButton.dress(view.findViewById(R.id.mesh_chat_invitations),
-                WaveWindow.Kind.NEUTRAL);
         com.project_t48.t8.design.ActionButton.dress(view.findViewById(R.id.mesh_chat_rename), WaveWindow.Kind.NEUTRAL);
         com.project_t48.t8.design.ActionButton.dress(view.findViewById(R.id.mesh_chat_remove), WaveWindow.Kind.DESTRUCTIVE);
         com.project_t48.t8.chat.ComposerCapsule.dress(view.findViewById(R.id.mesh_chat_composer), false);
@@ -164,15 +150,11 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         final Vigil host = MeshHost.get();
         final modelMeshCharter charter = host == null ? null : host.group(group);
         if (host == null || charter == null) {
-            // the group is gone (closed, taken out, deleted): the page becomes the creation of an ephemeral group
+            // the group is gone (closed, taken out, deleted): the section shows « Créer » in place of « Groupe »
             final String problem = host == null ? null : host.takeProblem();
             if (problem != null) fonctionSnackBarService.make(requireContext(), MeshTexts.problem(requireContext(), problem),
                     Snackbar.LENGTH_LONG).show();
-            if (!getParentFragmentManager().isStateSaved()) {
-                getParentFragmentManager().beginTransaction()
-                        .replace(R.id.content_frame, new MeshFragment())
-                        .commit();
-            }
+            MeshSectionFragment.refresh(this);
             return;
         }
         final String name = host.name(group);
@@ -183,9 +165,6 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
                 waiting.size()));
         MeshTexts.request(charter.members());
         showPeople(host, charter, waiting);
-        final int invited = host.invitations().size();
-        invitations.setText(getString(R.string.mesh_invitations_entry, invited));
-        invitations.setVisibility(invited > 0 ? View.VISIBLE : View.GONE);
         final boolean creator = host.me().equals(charter.creator());
         invite.setVisibility(creator ? View.VISIBLE : View.GONE);
         rename.setVisibility(creator ? View.VISIBLE : View.GONE);
@@ -320,28 +299,6 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         } catch (RuntimeException unknown) {
             return null;
         }
-    }
-
-    /**
-     * The setting « direct » changed from the group: it holds for the next links. The links open now stay as they are;
-     * the members not linked are knocked at again, so that the new setting is tried at once.
-     */
-    private void directChanged(boolean allow) {
-        MeshHost.allowDirect(requireContext(), allow);
-        final Vigil host = MeshHost.get();
-        final modelMeshCharter charter = host == null ? null : host.group(group);
-        final meshNetwork network = host == null ? null : host.network();
-        int waiting = 0;
-        if (charter != null) {
-            for (String member : charter.members()) {
-                if (!member.equals(host.me()) && !host.linked(group, member)) waiting++;
-            }
-        }
-        android.util.Log.i("T8Mesh", "direct " + (allow ? "autorisé" : "refusé") + " depuis le groupe " + group
-                + " : " + waiting + " membre(s) non relié(s) à qui on frappe de nouveau");
-        if (network != null && waiting > 0) MeshHost.background(network::online);
-        fonctionSnackBarService.make(requireContext(), allow ? R.string.mesh_direct_on : R.string.mesh_direct_off,
-                Snackbar.LENGTH_LONG).show();
     }
 
     // ------------------------------------------------------------------ actions

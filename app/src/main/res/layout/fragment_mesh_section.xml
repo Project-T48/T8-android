@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The section of the ephemeral group (owner, 2026-12-08: « une vraie section dédiée à 4 pages »): the pills « Groupe »
+     or « Créer », « Demandes », « Réglages » on top, as the tabs of the Alerts (PillTabs), and the page below. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <com.google.android.material.tabs.TabLayout
+        android:id="@+id/mesh_section_tabs"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginStart="@dimen/v2_space_l"
+        android:layout_marginEnd="@dimen/v2_space_l"
+        android:contentDescription="@string/mesh_section_pages"
+        app:tabGravity="fill"
+        app:tabMode="fixed"
+        app:tabTextAppearance="@style/TextAppearance.T8.V2.Action" />
+
+    <FrameLayout
+        android:id="@+id/mesh_section_page"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="@dimen/v2_space_xs"
+        android:layout_weight="1" />
+</LinearLayout>

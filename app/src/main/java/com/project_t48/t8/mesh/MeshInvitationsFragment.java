@@ -31,10 +31,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The section « Invitations » of the ephemeral tab (owner, 2026-12-07: « le système de demande de rejoindre mériterait
- * une section dédiée », « une liste […] avec un système de mise en attente »). Every invitation waits here, the oldest
- * first, until it is answered or 24 h passed (T7 {@code meshNetwork.INVITATION_MS}); it stays while the account holds
- * a group, and accepting then leaves that group first (or deletes it, for its creator) after a confirmation.
+ * The page « Demandes » of the ephemeral section (owner, 2026-12-07: « le système de demande de rejoindre mériterait
+ * une section dédiée », « une liste […] avec un système de mise en attente »; 2026-12-08: « Reçues + envoyées »).
+ * Every invitation received waits here, the oldest first, until it is answered or 24 h passed (T7
+ * {@code meshNetwork.INVITATION_MS}); it stays while the account holds a group, and accepting then leaves that group
+ * first (or deletes it, for its creator) after a confirmation. The creator of the group held also finds here the
+ * people invited and not in yet, with « Annuler l'invitation ».
  */
 public class MeshInvitationsFragment extends Fragment implements MeshHost.Observer {
 
@@ -43,8 +45,16 @@ public class MeshInvitationsFragment extends Fragment implements MeshHost.Observ
     private static final int AVATAR_DP = 40;
 
     private final List<modelMeshCharter> invitations = new ArrayList<>();
+    /** The people the account invited to the group it created, not in yet. */
+    private final List<String> sent = new ArrayList<>();
+    /** The group those people are invited to. */
+    @Nullable
+    private String sentGroup;
     private adapter adapter;
+    private sentAdapter sentAdapter;
     private TextView empty;
+    private View sentBlock;
+    private TextView sentEmpty;
 
     @Nullable
     @Override
@@ -57,6 +67,15 @@ public class MeshInvitationsFragment extends Fragment implements MeshHost.Observ
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new adapter();
         list.setAdapter(adapter);
+        final Look look = Look.of(requireContext());
+        view.findViewById(R.id.mesh_invitations_received_title).setBackground(look.micro(true));
+        view.findViewById(R.id.mesh_invitations_sent_title).setBackground(look.micro(true));
+        sentBlock = view.findViewById(R.id.mesh_invitations_sent_block);
+        sentEmpty = view.findViewById(R.id.mesh_invitations_sent_empty);
+        final RecyclerView sentList = view.findViewById(R.id.mesh_invitations_sent);
+        sentList.setLayoutManager(new LinearLayoutManager(requireContext()));
+        sentAdapter = new sentAdapter();
+        sentList.setAdapter(sentAdapter);
         return view;
     }
 
@@ -84,6 +103,19 @@ public class MeshInvitationsFragment extends Fragment implements MeshHost.Observ
         MeshTexts.request(creators);
         empty.setVisibility(invitations.isEmpty() ? View.VISIBLE : View.GONE);
         adapter.notifyDataSetChanged();
+        // the people this account invited, when it created the group it holds
+        sent.clear();
+        sentGroup = null;
+        final List<modelMeshCharter> held = host == null ? List.of() : host.groups();
+        final boolean creator = !held.isEmpty() && host.me().equals(held.get(0).creator());
+        if (creator) {
+            sentGroup = held.get(0).group();
+            sent.addAll(host.pending(sentGroup));
+            MeshTexts.request(sent);
+        }
+        sentBlock.setVisibility(creator ? View.VISIBLE : View.GONE);
+        sentEmpty.setVisibility(creator && sent.isEmpty() ? View.VISIBLE : View.GONE);
+        sentAdapter.notifyDataSetChanged();
         final String problem = host == null ? null : host.takeProblem();
         if (problem != null) fonctionSnackBarService.make(requireContext(), MeshTexts.problem(requireContext(), problem),
                 Snackbar.LENGTH_LONG).show();
@@ -142,14 +174,33 @@ public class MeshInvitationsFragment extends Fragment implements MeshHost.Observ
             MeshHost.main(() -> {
                 if (!isAdded()) return;
                 if (joined.successful()) {
-                    if (requireActivity() instanceof com.project_t48.t8.activity.activitySecond) {
-                        ((com.project_t48.t8.activity.activitySecond) requireActivity()).showEphemeral();
-                    }
+                    // the group joined takes the place of « Créer » in the section, and is shown
+                    MeshSectionFragment.open(this, MeshPages.Page.GROUP);
                 } else {
                     fonctionSnackBarService.make(requireContext(), MeshTexts.problem(requireContext(), joined.reason()),
                             Snackbar.LENGTH_LONG).show();
                     meshChanged();
                 }
+            });
+        });
+    }
+
+    /** Cancels the invitation of {@code member}: its place is freed and its phone no longer shows it (T7 1.28.0). */
+    private void cancel(@NonNull String group, @NonNull String member) {
+        final Vigil host = MeshHost.get();
+        final meshNetwork network = host == null ? null : host.network();
+        if (network == null) return;
+        MeshHost.background(() -> {
+            final result<modelMeshCharter> removed = network.remove(group, member);
+            Log.i(TAG, "invitation de " + member + " à " + group + " annulée depuis « Demandes » : "
+                    + (removed.successful() ? "faite" : "en échec (" + removed.reason() + ")"));
+            MeshHost.main(() -> {
+                if (!isAdded()) return;
+                if (!removed.successful()) {
+                    fonctionSnackBarService.make(requireContext(), MeshTexts.problem(requireContext(), removed.reason()),
+                            Snackbar.LENGTH_LONG).show();
+                }
+                meshChanged();
             });
         });
     }
@@ -186,6 +237,44 @@ public class MeshInvitationsFragment extends Fragment implements MeshHost.Observ
         @Override
         public int getItemCount() {
             return invitations.size();
+        }
+    }
+
+    /** The people invited and not in yet: their photo, their name, the hours left, « Annuler l'invitation ». */
+    private final class sentAdapter extends RecyclerView.Adapter<holder> {
+
+        @NonNull
+        @Override
+        public holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            final holder holder = new holder(LayoutInflater.from(parent.getContext())
+                    .inflate(R.layout.item_mesh_row, parent, false));
+            holder.accept.setVisibility(View.GONE);
+            holder.decline.setText(R.string.mesh_invitation_cancel);
+            return holder;
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull holder holder, int position) {
+            final String member = sent.get(position);
+            final String group = sentGroup;
+            final Vigil host = MeshHost.get();
+            holder.title.setText(MeshTexts.person(member));
+            final long since = host == null || group == null ? 0 : host.pendingSince(group, member);
+            final int hours = MeshPeople.hoursLeft(System.currentTimeMillis(),
+                    since <= 0 ? 0 : since + meshNetwork.INVITATION_MS);
+            holder.detail.setText(hours > 0 ? getString(R.string.mesh_invitation_expires, hours)
+                    : getString(R.string.mesh_sent_waiting));
+            UserAvatarLoader.load(MeshTexts.session().avatars(), holder.avatar, MeshTexts.profile(member), AVATAR_DP);
+            holder.answers.setVisibility(View.VISIBLE);
+            holder.decline.setContentDescription(getString(R.string.mesh_invitation_cancel_of, MeshTexts.person(member)));
+            holder.decline.setOnClickListener(v -> {
+                if (group != null) cancel(group, member);
+            });
+        }
+
+        @Override
+        public int getItemCount() {
+            return sent.size();
         }
     }
 

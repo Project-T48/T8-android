@@ -41,6 +41,12 @@ public final class MeshHost {
 
     private static final String PREFS = "t8_mesh";
     private static final String DIRECT = "allow_direct";
+    /** « Qui peut m'inviter » (owner, 2026-12-08): everyone ({@code true}, the default) or no one. */
+    private static final String INVITABLE = "accept_invitations";
+    /** The texts of the ephemeral group are told in the notification bar (page « Réglages », 2026-12-08). */
+    public static final String NOTIFY_TEXTS = "notify_texts";
+    /** The invitations received are told in the notification bar (page « Réglages », 2026-12-08). */
+    public static final String NOTIFY_INVITATIONS = "notify_invitations";
     /** The server the Vigil lives on: {@code ""} for the main server, else a favourite's address. */
     private static final String SERVER = "server";
     /** The account held a Vigil there when last seen (the stream of that server may not be open yet). */
@@ -183,6 +189,27 @@ public final class MeshHost {
         vigils(context).allowDirect(allow);
     }
 
+    // ------------------------------------------------------------------ the page « Réglages » (owner, 2026-12-08)
+
+    /** « Qui peut m'inviter » : {@code true} for everyone, {@code false} for no one (new invitations declined). */
+    public static boolean acceptInvitations(@NonNull Context context) {
+        return vigils(context).acceptInvitations();
+    }
+
+    public static void acceptInvitations(@NonNull Context context, boolean accept) {
+        vigils(context).acceptInvitations(accept);
+    }
+
+    /** Is {@code what} ({@link #NOTIFY_TEXTS} or {@link #NOTIFY_INVITATIONS}) told in the notification bar? */
+    public static boolean notifies(@NonNull Context context, @NonNull String what) {
+        return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(what, true);
+    }
+
+    public static void notifies(@NonNull Context context, @NonNull String what, boolean tell) {
+        context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(what, tell)
+                .apply();
+    }
+
     // ------------------------------------------------------------------ what T7 asks of Android
 
     /** The clients, the engine, the files and the account. */
@@ -313,6 +340,16 @@ public final class MeshHost {
         @Override
         public void direct(boolean direct) {
             prefs().edit().putBoolean(DIRECT, direct).apply();
+        }
+
+        @Override
+        public boolean invitable() {
+            return prefs().getBoolean(INVITABLE, true);
+        }
+
+        @Override
+        public void invitable(boolean invitable) {
+            prefs().edit().putBoolean(INVITABLE, invitable).apply();
         }
     }
 }

@@ -15,8 +15,9 @@ public final class MainNavigation {
         /** The groups (Suivi, Public, Protected, Private, the favourites mixed in); « + » creates. */
         GROUPS,
         /**
-         * The ephemeral group of the account (one per account, HiF SANS-SERVEUR.md): its tab shows only while the
-         * account holds it (owner, 2026-12-06: « gone = pas de groupe, visible = un groupe »).
+         * The section of the ephemeral group (one per account, HiF SANS-SERVEUR.md): « Groupe » or « Créer »,
+         * « Demandes », « Réglages » (owner, 2026-12-08); its tab shows whenever the server offers the ephemeral groups,
+         * or while the account holds one or has invitations waiting.
          */
         EPHEMERAL,
         /** The news of T8 and of the server. */

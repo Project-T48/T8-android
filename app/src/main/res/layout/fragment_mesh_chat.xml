@@ -68,16 +68,6 @@
                 android:orientation="horizontal" />
         </HorizontalScrollView>
 
-        <!-- the direct links, set from the group too (owner, 2026-12-07): the same setting as on the creation -->
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/mesh_chat_direct"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/v2_space_xs"
-            android:minHeight="@dimen/v2_touch"
-            android:text="@string/mesh_allow_direct"
-            android:textAppearance="@style/TextAppearance.T8.V2.Small" />
-
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -88,14 +78,6 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
-
-                <!-- the invitations this account received, waiting (owner, 2026-12-07): their section -->
-                <Button
-                    android:id="@+id/mesh_chat_invitations"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="@dimen/v2_space_s"
-                    android:visibility="gone" />
 
                 <Button
                     android:id="@+id/mesh_chat_invite"

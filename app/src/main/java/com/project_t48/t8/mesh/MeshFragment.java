@@ -34,10 +34,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The serverless group of the account (HiF SANS-SERVEUR.md; owner, 2026-11-15): one group per account, created or
- * joined. An account that holds one opens its discussion at once ({@link MeshChatFragment}); otherwise this view
- * creates an ephemeral group (history, the optional law-level rule, the server it lives on) or joins one it is invited
- * to.
+ * The page « Créer » of the ephemeral section ({@link MeshSectionFragment}; HiF SANS-SERVEUR.md; owner, 2026-11-15):
+ * one group per account, so the page is there only while the account holds none (owner, 2026-12-08: « Pastille
+ * masquée »). It creates an ephemeral group: its history, the optional law-level rule, the server it lives on.
  */
 public class MeshFragment extends Fragment implements MeshHost.Observer {
 
@@ -47,7 +46,6 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
     private static final int HISTORY_DIRECT = 1;
 
     private StateBanner state;
-    private TextView invitationsTitle;
     private TabLayout history;
     private SwitchCompat level;
 
@@ -57,16 +55,10 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
                              @Nullable Bundle savedInstanceState) {
         final View view = inflater.inflate(R.layout.fragment_mesh, container, false);
         state = view.findViewById(R.id.mesh_state);
-        invitationsTitle = view.findViewById(R.id.mesh_invitations_title);
         history = view.findViewById(R.id.mesh_history);
         level = view.findViewById(R.id.mesh_level);
         final TextView server = view.findViewById(R.id.mesh_server);
         server.setText(getString(R.string.mesh_server, serverName()));
-        final SwitchCompat direct = view.findViewById(R.id.mesh_direct);
-        // the switch of T9, as everywhere (part 6)
-        com.project_t48.t8.design.T9Switch.dress(direct);
-        direct.setChecked(MeshHost.allowDirect(requireContext()));
-        direct.setOnCheckedChangeListener((button, checked) -> MeshHost.allowDirect(requireContext(), checked));
         final Button create = view.findViewById(R.id.mesh_create);
         create.setOnClickListener(v -> askCreate());
         // v2 (HiF INTERFACE-V2-PARTIES.md, part 4): the form in a glass card, the server in a micro-card, « Créer le
@@ -81,14 +73,7 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
         history.addTab(history.newTab().setText(R.string.mesh_history_direct));
         com.project_t48.t8.design.T9Switch.dress(level);
         ActionButton.dress(create, WaveWindow.Kind.MAIN);
-        invitationsTitle.setBackground(look.micro(true));
-        // the invitations have their own section (owner, 2026-12-07): this page leads there
-        invitationsTitle.setOnClickListener(v -> {
-            if (requireActivity() instanceof com.project_t48.t8.activity.activitySecond) {
-                ((com.project_t48.t8.activity.activitySecond) requireActivity()).showEphemeralInvitations();
-            }
-        });
-        view.findViewById(R.id.mesh_list).setVisibility(View.GONE);
+        // the direct links and the invitations have their own pages of the section (owner, 2026-12-08)
         return view;
     }
 
@@ -109,22 +94,18 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
     public void meshChanged() {
         if (!isAdded()) return;
         final Vigil host = MeshHost.get();
-        int waiting = 0;
         if (host == null) {
             show(getString(R.string.mesh_not_started));
         } else {
             final List<modelMeshCharter> groups = host.groups();
             if (!groups.isEmpty()) {
-                // the account holds its group: the page is that group
-                open(groups.get(0).group());
+                // the account holds its group: the section shows « Groupe » in place of « Créer »
+                MeshSectionFragment.refresh(this);
                 return;
             }
-            waiting = host.invitations().size();
             final String problem = host.takeProblem();
             show(problem == null ? null : MeshTexts.problem(requireContext(), problem));
         }
-        invitationsTitle.setText(getString(R.string.mesh_invitations_entry, waiting));
-        invitationsTitle.setVisibility(waiting == 0 ? View.GONE : View.VISIBLE);
     }
 
     /** What stops the creation (the Vigil not started, a problem it told), in the state banner of part 1. */
@@ -188,7 +169,7 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
                 if (!isAdded()) return;
                 if (created.successful() && created.value() != null) {
                     android.util.Log.i(TAG, "groupe éphémère créé : " + created.value().group());
-                    open(created.value().group());
+                    MeshSectionFragment.open(this, MeshPages.Page.GROUP);
                 } else if ("exists".equals(created.reason())) {
                     // HiF answers the same group to the same request (T7 1.23.0): « exists » is another creation
                     android.util.Log.w(TAG, "création refusée : HiF tient déjà un groupe de ce compte, créé ailleurs");
@@ -230,13 +211,5 @@ public class MeshFragment extends Fragment implements MeshHost.Observer {
                 }
             });
         });
-    }
-
-    /** Shows the group in place of this view: no way back to the creation while the group stands. */
-    private void open(String group) {
-        if (!isAdded() || getParentFragmentManager().isStateSaved()) return;
-        getParentFragmentManager().beginTransaction()
-                .replace(R.id.content_frame, MeshChatFragment.of(group))
-                .commit();
     }
 }

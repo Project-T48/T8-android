@@ -489,7 +489,7 @@ public class V2ResourcesTest {
         assertTrue(mesh.contains("ComposerCapsule.dress(view.findViewById(R.id.mesh_chat_composer), false);"));
         assertTrue(mesh.contains("Look.of(bubble.getContext()).bubble(mine)"));
         // « Invitations » (owner, 2026-12-07) joins Inviter, Nommer, Retirer and Fermer
-        assertEquals("cinq actions en micro-cartes", 5, countOf(mesh, "ActionButton.dress("));
+        assertEquals("quatre actions en micro-cartes", 4, countOf(mesh, "ActionButton.dress("));
     }
 
     /**

@@ -82,8 +82,9 @@ public final class MainTabs {
     }
 
     /**
-     * The tab of the ephemeral group: shown while the account holds it or has invitations waiting, gone otherwise
-     * (owner, 2026-12-06 and 2026-12-07); it carries the count of the invitations waiting.
+     * The tab of the ephemeral section: shown whenever the server offers the ephemeral groups, or while the account
+     * holds one or has invitations waiting (owner, 2026-12-06, 2026-12-07 and 2026-12-08); it carries the count of the
+     * invitations waiting.
      */
     public void ephemeral(boolean shown, int waiting) {
         final Item item = items.get(Tab.EPHEMERAL);

@@ -177,14 +177,12 @@ public class activitySecond extends activityBase implements
     private void showEphemeralTab() {
         if (tabs == null) return;
         final boolean held = com.project_t48.t8.mesh.MeshHost.held(this);
-        // invitations waiting show the tab too, with their count (owner, 2026-12-07)
+        // invitations waiting show the tab too, with their count (owner, 2026-12-07); since the section of four pages
+        // the tab is there whenever the server offers the ephemeral groups (owner, 2026-12-08: « Toujours »)
         final int waiting = com.project_t48.t8.mesh.MeshHost.invitations();
-        final boolean tab = held || waiting > 0;
+        final boolean tab = held || waiting > 0 || com.project_t48.t8.fonction.InstanceContents.meshOffered(this);
         tabs.ephemeral(tab, waiting);
-        final Fragment page = shown();
-        final boolean showsEphemeral = page instanceof com.project_t48.t8.mesh.MeshFragment
-                || page instanceof com.project_t48.t8.mesh.MeshChatFragment
-                || page instanceof com.project_t48.t8.mesh.MeshInvitationsFragment;
+        final boolean showsEphemeral = shown() instanceof com.project_t48.t8.mesh.MeshSectionFragment;
         if (navigation.leavesEphemeral(tab)) {
             showRoot(Tab.GROUPS);
         } else if (navigation.entersEphemeral(held, showsEphemeral)) {
@@ -312,8 +310,8 @@ public class activitySecond extends activityBase implements
         navigation.root(tab);
         switch (tab) {
             case GROUPS -> show(new fragmentGroup(), "fragmentSelectGroup");
-            // the page opens the group the account holds at once
-            case EPHEMERAL -> show(new com.project_t48.t8.mesh.MeshFragment(), "MeshFragment");
+            // the section of four pages (owner, 2026-12-08): the group held, else the invitations waiting, else « Créer »
+            case EPHEMERAL -> show(com.project_t48.t8.mesh.MeshSectionFragment.of(null), "MeshSectionFragment");
             case NEWS -> show(new fragmentTimeline(), "Timeline_news");
             case ALERTS -> show(new AlertsFragment(), "AlertsFragment");
             case ME -> show(new MeFragment(), "MeFragment");
@@ -363,9 +361,8 @@ public class activitySecond extends activityBase implements
         if (held || com.project_t48.t8.fonction.InstanceContents.meshOffered(this)) {
             window.tile(R.drawable.question_answer, R.string.item_menu_mesh, WaveWindow.Kind.NEUTRAL, dialog -> {
                 dialog.dismiss();
-                // the group held already has its tab
-                if (com.project_t48.t8.mesh.MeshHost.held(this)) showRoot(Tab.EPHEMERAL);
-                else showPage(Tab.GROUPS, new com.project_t48.t8.mesh.MeshFragment(), "MeshFragment", R.string.item_menu_mesh);
+                // the section of the ephemeral group has its tab (owner, 2026-12-08): « Créer », or the group held
+                showEphemeralPage(com.project_t48.t8.mesh.MeshPages.Page.CREATE);
             });
         }
         window.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
@@ -403,10 +400,16 @@ public class activitySecond extends activityBase implements
                         | Intent.FLAG_ACTIVITY_SINGLE_TOP);
     }
 
-    /** The section « Invitations » of the ephemeral tab (owner, 2026-12-07), from its entry or its notification. */
+    /** The page « Demandes » of the ephemeral section (owner, 2026-12-07 and 2026-12-08), from its notification. */
     public void showEphemeralInvitations() {
-        showPage(Tab.EPHEMERAL, new com.project_t48.t8.mesh.MeshInvitationsFragment(), "MeshInvitationsFragment",
-                R.string.mesh_invitations_title);
+        showEphemeralPage(com.project_t48.t8.mesh.MeshPages.Page.REQUESTS);
+    }
+
+    /** The ephemeral section on {@code page} (a page missing, « Créer » while a group is held, gives the other one). */
+    private void showEphemeralPage(@NonNull com.project_t48.t8.mesh.MeshPages.Page page) {
+        navigation.root(Tab.EPHEMERAL);
+        show(com.project_t48.t8.mesh.MeshSectionFragment.of(page), "MeshSectionFragment");
+        header(MainTabs.name(Tab.EPHEMERAL));
     }
 
     /** The root of the ephemeral tab: the group held, or the creation (after joining from the invitations). */

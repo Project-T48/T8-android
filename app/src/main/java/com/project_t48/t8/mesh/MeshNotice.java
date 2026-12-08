@@ -64,6 +64,10 @@ public final class MeshNotice {
 
     @SuppressLint("MissingPermission")
     private static void post(@NonNull Context app, @NonNull modelMeshMessage message) {
+        if (!MeshHost.notifies(app, MeshHost.NOTIFY_TEXTS)) {
+            Log.d(TAG, "texte de " + message.author() + " non annoncé : coupé dans les réglages du groupe éphémère");
+            return;
+        }
         final NotificationManagerCompat manager = NotificationManagerCompat.from(app);
         if (!manager.areNotificationsEnabled()) {
             Log.w(TAG, "texte de " + message.author() + " non annoncé : notifications de T8 coupées dans Android");
@@ -99,6 +103,10 @@ public final class MeshNotice {
     static void invited(@NonNull Context context, @NonNull String server,
                         @NonNull com.projectt48.T6.model.mesh.modelMeshCharter charter) {
         final Context app = context.getApplicationContext();
+        if (!MeshHost.notifies(app, MeshHost.NOTIFY_INVITATIONS)) {
+            Log.d(TAG, "invitation à " + charter.group() + " non annoncée : coupé dans les réglages du groupe éphémère");
+            return;
+        }
         if (!invitationsTold.add(charter.group())) {
             Log.d(TAG, "invitation à " + charter.group() + " déjà annoncée");
             return;

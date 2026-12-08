@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The section « Invitations » of the ephemeral tab (owner, 2026-12-07): the invitations waiting, the oldest first,
-     each a glass card (item_mesh_row) with the creator's photo, its answers and the hours left. -->
+<!-- The page « Demandes » of the ephemeral section (owner, 2026-12-07 and 2026-12-08: « Reçues + envoyées »): the
+     invitations received, the oldest first, each a glass card (item_mesh_row) with the creator's photo, its answers and
+     the hours left; then, for the creator of the group held, the people invited and not in yet. -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
@@ -23,6 +24,19 @@
             android:textAppearance="@style/TextAppearance.T8.V2.Small" />
 
         <TextView
+            android:id="@+id/mesh_invitations_received_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/v2_space_l"
+            android:accessibilityHeading="true"
+            android:paddingStart="@dimen/v2_space_m"
+            android:paddingTop="@dimen/v2_space_xs"
+            android:paddingEnd="@dimen/v2_space_m"
+            android:paddingBottom="@dimen/v2_space_xs"
+            android:text="@string/mesh_requests_received"
+            android:textAppearance="@style/TextAppearance.T8.V2.Action" />
+
+        <TextView
             android:id="@+id/mesh_invitations_empty"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -38,5 +52,43 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/v2_space_s"
             android:nestedScrollingEnabled="false" />
+
+        <LinearLayout
+            android:id="@+id/mesh_invitations_sent_block"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/mesh_invitations_sent_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/v2_space_l"
+                android:accessibilityHeading="true"
+                android:paddingStart="@dimen/v2_space_m"
+                android:paddingTop="@dimen/v2_space_xs"
+                android:paddingEnd="@dimen/v2_space_m"
+                android:paddingBottom="@dimen/v2_space_xs"
+                android:text="@string/mesh_requests_sent"
+                android:textAppearance="@style/TextAppearance.T8.V2.Action" />
+
+            <TextView
+                android:id="@+id/mesh_invitations_sent_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/v2_space_m"
+                android:gravity="center"
+                android:text="@string/mesh_requests_sent_empty"
+                android:textAppearance="@style/TextAppearance.T8.V2.Small"
+                android:visibility="gone" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/mesh_invitations_sent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/v2_space_s"
+                android:nestedScrollingEnabled="false" />
+        </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

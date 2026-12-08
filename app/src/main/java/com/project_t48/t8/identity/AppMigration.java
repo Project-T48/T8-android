@@ -27,7 +27,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import com.projectt48.T7.chat.TempleKey;
 import com.projectt48.T7.identity.ExodusFlow;
-import com.projectt48.T7.identity.ExodusMove;
 import com.projectt48.T7.identity.CrossingFlow;
 import com.projectt48.T7.identity.EmergencyExodusFlow;
 import com.projectt48.T7.identity.RuinFlow;
@@ -444,26 +443,28 @@ public final class AppMigration {
         return DeviceKey.of(PreferencesStore.get(), JOURNAL);
     }
 
-    /** Finishes a move kept from an earlier attempt, if any; {@code progress} is called on the main thread. */
+    /**
+     * Carries again what an earlier attempt kept, if anything: the move (step 6), or the receipt whose step 5 got no
+     * answer (step 5 asked again, then step 6; review of 2026-12-08); {@code progress} is called on the main thread.
+     */
     public static void finishPending(@NonNull ExodusFlow.Progress progress) {
-        WORKER.execute(() -> {
-            final ExodusFlow flow = flow();
-            final ExodusMove move = flow.pending();
-            if (move != null) flow.finish(move, onMain(progress));
-        });
+        WORKER.execute(() -> flow().resume(onMain(progress)));
     }
 
-    /** Reads the kept move off the main thread and gives it ({@code null} for none) on the main thread. */
-    public static void pending(@NonNull java.util.function.Consumer<ExodusMove> answer) {
+    /**
+     * Gives on the main thread the server of what an earlier attempt kept (a move or a receipt), {@code null} for
+     * none; read off the main thread.
+     */
+    public static void pending(@NonNull java.util.function.Consumer<String> answer) {
         WORKER.execute(() -> {
-            final ExodusMove move = flow().pending();
-            T8Context.getHandler().post(() -> answer.accept(move));
+            final String server = flow().keptServer();
+            T8Context.getHandler().post(() -> answer.accept(server));
         });
     }
 
     /**
-     * At the start of T8: a move left by a migration that could not finish (screen closed, phone off) is carried
-     * again. The old master closed its sessions: the phone may well be on the login screen by now.
+     * At the start of T8: a move or a receipt left by a migration that could not finish (screen closed, phone off) is
+     * carried again. The old master may have closed its sessions: the phone may well be on the login screen by now.
      */
     public static void resumeAtStart() {
         finishPending(new ExodusFlow.Progress() {

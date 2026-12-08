@@ -248,7 +248,8 @@ public final class InstanceStreams {
                 final modelKeyPrivateUser keys = TEMPLES.keys(server);
                 final AppInstances.Entry entry = AppInstances.existing(server);
                 if (keys == null || entry == null) continue;
-                final result<missedAlerts> missed = entry.client().alertHistory().missed(0, type);
+                // through the link: a session that server forgot is entered again (review of 2026-12-08)
+                final result<missedAlerts> missed = entry.link().call(idUser -> entry.client().alertHistory().missed(0, type));
                 if (missed.successful() && missed.value() != null) {
                     merge(server, keys, missed.value(), alert -> alert.type() == type);
                 }
@@ -271,7 +272,7 @@ public final class InstanceStreams {
             final modelKeyPrivateUser keys = TEMPLES.keys(server);
             final AppInstances.Entry entry = AppInstances.existing(server);
             if (keys == null || entry == null) return;
-            final result<missedAlerts> missed = entry.client().alertHistory().missed(after);
+            final result<missedAlerts> missed = entry.link().call(idUser -> entry.client().alertHistory().missed(after));
             if (missed.successful() && missed.value() != null) {
                 merge(server, keys, missed.value(), alert -> AppAlertInbox.receives(alert.type()));
             } else {

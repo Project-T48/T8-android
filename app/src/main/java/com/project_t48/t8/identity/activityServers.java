@@ -197,15 +197,16 @@ public class activityServers extends activityBase {
         AppMigration.masterPoints(points -> showServers());
         readFavourites();
 
-        // a move kept from an earlier attempt: only the last step is left, to that server
-        AppMigration.pending(move -> {
-            if (move == null || gone()) return;
+        // a move or a receipt kept from an earlier attempt: only what is left is asked, to that server (review of
+        // 2026-12-08: the form is never shown again, its fields would not be read)
+        AppMigration.pending(kept -> {
+            if (kept == null || gone()) return;
             pendingMove = true;
             moveForm.setVisibility(View.GONE);
             unfold(moveBody, moveChevron, true);
             // the account is leaving this server: no visit from it until the move is taken
             entryCard.setVisibility(View.GONE);
-            show(getString(R.string.migration_kept, ServerAddress.authority(move.server())));
+            show(getString(R.string.migration_kept, ServerAddress.authority(kept)));
             retry.setVisibility(View.VISIBLE);
             showServers();
         });
@@ -618,12 +619,27 @@ public class activityServers extends activityBase {
                 moveSteps.failed(step.ordinal(), MigrationText.refusal(StringSource.of(getResources()), step, reason));
                 if (step == ExodusFlow.Step.COMPLETE) {
                     // the old server let the account go: only the last step is tried again, never the form
-                    pendingMove = true;
-                    retry.setVisibility(View.VISIBLE);
+                    keptOnly();
+                } else if (step == ExodusFlow.Step.MOVE) {
+                    // the receipt stays kept unless the old server refused it for good (review of 2026-12-08)
+                    AppMigration.pending(kept -> {
+                        if (gone()) return;
+                        if (kept != null) keptOnly();
+                        else formAgain();
+                    });
                 } else {
-                    moveForm.setVisibility(View.VISIBLE);
-                    entryCard.setVisibility(View.VISIBLE);
+                    formAgain();
                 }
+            }
+
+            private void keptOnly() {
+                pendingMove = true;
+                retry.setVisibility(View.VISIBLE);
+            }
+
+            private void formAgain() {
+                moveForm.setVisibility(View.VISIBLE);
+                entryCard.setVisibility(View.VISIBLE);
             }
 
             @Override

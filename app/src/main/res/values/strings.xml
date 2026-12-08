@@ -1410,7 +1410,7 @@
     <string name="migration_login">Se connecter au nouveau serveur</string>
     <string name="migration_missing_password">Tapez votre mot de passe sur ce serveur.</string>
     <string name="migration_passwords_differ">Les deux nouveaux mots de passe ne sont pas les mêmes.</string>
-    <string name="migration_kept">Un changement vers %1$s attend sa dernière étape : l’ancien serveur a déjà laissé partir le compte.</string>
+    <string name="migration_kept">Un changement vers %1$s attend ses dernières étapes : elles seront reprises sans redemander le mot de passe.</string>
     <string name="migration_done">C’est fait : %1$s est le serveur principal de votre compte. Connectez-vous-y avec le mot de passe choisi.</string>
     <string name="migration_step_identity">1/6 · Ce serveur remet votre identité…</string>
     <string name="migration_step_token">2/6 · Le nouveau serveur la vérifie…</string>

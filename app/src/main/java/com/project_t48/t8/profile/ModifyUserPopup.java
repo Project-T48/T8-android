@@ -198,6 +198,8 @@ public final class ModifyUserPopup {
                         }
                         update.setKeyForUpdate(fonctionUserPreferences.getPrivateKeyUser().getKeyUpdate());
                         webSocketHiF.sendMsgUpdateUser(update);
+                        // the public identity the instances show follows (HiF owner, 2026-12-08)
+                        com.project_t48.t8.instances.AppInstances.publicIdentityChanged();
                         if (accepted != null) accepted.run();
                         dismiss();
                     }

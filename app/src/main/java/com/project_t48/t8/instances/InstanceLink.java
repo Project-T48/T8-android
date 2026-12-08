@@ -116,6 +116,23 @@ public final class InstanceLink {
         return idUser != null ? null : open();
     }
 
+    /**
+     * Enters again with a fresh card from the master, the session open there kept until then: the public identity
+     * changed on the master (HiF owner, 2026-12-08), the instance shows the new one at once. Nothing without a session
+     * (the next opening carries it anyway); a refusal keeps the session as it was.
+     *
+     * @return the reason of a refusal, {@code null} when entered again or nothing to do
+     */
+    @WorkerThread
+    @Nullable
+    public synchronized String refresh() {
+        if (idUser == null) return null;
+        final String before = idUser;
+        final String refused = open();
+        if (refused != null) idUser = before;
+        return refused;
+    }
+
     /** The server dropped the session (its stream said so): the next call enters again. */
     public synchronized void lost() {
         if (idUser == null) return;

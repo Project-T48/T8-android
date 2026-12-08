@@ -37,8 +37,9 @@ public class StorageLocationsTest {
             // fonctionUser.ResizeImage : images réduites avant le dépôt ; AccountDataPurge : l'effacement ;
             // ReportFiles : the problem reports (screenshots, logs), erased at logout (AccountData.CACHE_FOLDERS)
             // InstanceFiles: the copy of a file sent to another instance, deleted after it, erased at logout too
+            // InstancePhoto: the photo of the public identity read on the master, deleted once given to the instance
             "getCacheDir()", Set.of("fonctionUser.java", "AccountDataPurge.java", "AccountData.java",
-                    "ReportFiles.java", "InstanceFiles.java"),
+                    "ReportFiles.java", "InstanceFiles.java", "InstancePhoto.java"),
             // serviceUploadFile : les commandes de dépôt, que la déconnexion supprime
             "getNoBackupFilesDir()", Set.of("serviceUploadFile.java"),
             // sessionStorageAndroid : les jetons de T7 (chiffrés) ; activityPermission : « notifications

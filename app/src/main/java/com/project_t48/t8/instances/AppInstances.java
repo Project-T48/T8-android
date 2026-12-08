@@ -154,7 +154,13 @@ public final class AppInstances {
 
                     @Override
                     public result<identityEntry> enter(List<String> bundle) {
-                        return client.identity().enter(bundle);
+                        final result<identityEntry> entered = client.identity().enter(bundle);
+                        // the photo of the public identity, missing there: given once, after this call (HiF owner,
+                        // 2026-12-08)
+                        if (entered.successful() && entered.value() != null && entered.value().photoWanted()) {
+                            WORKER.execute(() -> InstancePhoto.give(instance.server(), client));
+                        }
+                        return entered;
                     }
 
                     @Override
@@ -228,6 +234,23 @@ public final class AppInstances {
             learned = true;
         }
         return learned;
+    }
+
+    /**
+     * The name, the signature or the photo changed on the master: every instance with a session open enters again
+     * with the new card, and shows the new public identity at once (HiF owner, 2026-12-08).
+     */
+    public static void publicIdentityChanged() {
+        final List<Entry> entries = new ArrayList<>(ENTRIES.values());
+        WORKER.execute(() -> {
+            for (Entry entry : entries) {
+                final String refused = entry.link().refresh();
+                if (refused != null) {
+                    android.util.Log.w(com.projectt48.T7.temple.Temples.TAG, "identité publique non renouvelée sur "
+                            + entry.link().server() + " : " + refused);
+                }
+            }
+        });
     }
 
     /** An instance left the list: its stream stops and its session there is closed. */

@@ -90,6 +90,25 @@ public class InstanceLinkTest {
     }
 
     @Test
+    public void aChangedPublicIdentityEntersAgainOnlyWhereASessionIsOpen() {
+        // HiF owner, 2026-12-08: the new card carries the new name or photo at once
+        final InstanceLink link = link("https://b.exemple.org", KEY);
+        assertNull("no session: the next opening carries it", link.refresh());
+        assertTrue(calls.isEmpty());
+        link.call(idUser -> result.success(idUser));
+        calls.clear();
+        assertNull(link.refresh());
+        assertEquals("entered again, nothing forgotten first",
+                List.of("card", "ticket https://b.exemple.org 2", "enter"), calls);
+        assertEquals("u-b2", link.idUser());
+
+        // a refused new entry keeps the session open there
+        ticket = result.failure("unknown");
+        assertEquals("unknown", link.refresh());
+        assertEquals("u-b2", link.idUser());
+    }
+
+    @Test
     public void aSessionStillRefusedAfterANewEntryIsNotTriedAThirdTime() {
         final InstanceLink link = link("https://b.exemple.org", KEY);
         final List<String> seen = new ArrayList<>();

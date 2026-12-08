@@ -142,6 +142,8 @@ public class serviceLinkAvatar extends Worker {
         update.setRefUpdate(enumRefUserUpdate.photo);
         update.setValueUpdate(path);
         fonctionUserPreferences.updateUser(session, idUser, update);
+        // the instances keep the photo of the master only: they get the new one at once (HiF owner, 2026-12-08)
+        com.project_t48.t8.instances.AppInstances.publicIdentityChanged();
 
         final String key = fonctionUserPreferences.getPrivateKeyUser().getKeyUpdate();
         if (session.isStreamOpen() && key != null && !key.isEmpty()) {

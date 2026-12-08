@@ -342,45 +342,129 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         for (String id : mine) mineNames.add(MeshTexts.user(id));
         final modelUserWs mainProfile = com.project_t48.t8.T8Context.session().users().peek(mainId);
         if (mainProfile != null) mineNames.add(mainProfile.getName());
-        final List<String> names = new ArrayList<>();
+        final List<MeshInviteSearch.person> people = new ArrayList<>();
         // the start of the identifier next to every name (owner, 2026-12-07), the phone's own names said apart
         for (String id : ids) {
             final String label = MeshInvitees.label(MeshTexts.user(id), id, mineNames,
                     (name, shortId) -> getString(R.string.mesh_invite_other_account, name, shortId));
-            names.add(label.equals(MeshTexts.user(id)) ? MeshTexts.person(id) : label);
+            people.add(new MeshInviteSearch.person(id, label.equals(MeshTexts.user(id)) ? MeshTexts.person(id) : label));
         }
         android.util.Log.i(MeshInvitees.TAG, "inviter dans " + group + " (serveur « "
                 + (host.server().isEmpty() ? "principal" : host.server()) + " ») : "
                 + known.size() + " profil(s) connu(s), " + charter.members().size() + " membre(s), moi " + mine
-                + ", proposés " + ids + " " + names);
-        // a bottom panel of choices (part 1 of HiF INTERFACE-V2-PARTIES.md): each person met, then an identifier
-        final WaveWindow sheet = WaveWindow.sheet(requireContext()).title(R.string.mesh_invite);
-        for (int i = 0; i < ids.size(); i++) {
-            final String id = ids.get(i);
-            sheet.action(names.get(i), WaveWindow.Kind.NEUTRAL, dialog -> {
-                dialog.dismiss();
-                invite(id);
-            });
-        }
-        sheet.action(R.string.mesh_invite_by_id, WaveWindow.Kind.NEUTRAL, dialog -> {
-            dialog.dismiss();
-            askIdentifier();
-        });
-        sheet.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
-        sheet.show("Vigil : inviter");
+                + ", " + people.size() + " proposé(s)");
+        showInviteSheet(people, charter.members(), mine);
     }
 
-    private void askIdentifier() {
-        // a bottom panel with its field: the keyboard comes up with it
-        final WaveWindow sheet = WaveWindow.sheet(requireContext()).title(R.string.mesh_invite_by_id);
-        final EditText field = sheet.field(R.string.mesh_invite_id_hint, null, InputType.TYPE_CLASS_TEXT);
-        sheet.action(R.string.mesh_invite, WaveWindow.Kind.MAIN, dialog -> {
-            final String id = field.getText().toString().trim();
-            dialog.dismiss();
-            if (!id.isEmpty()) invite(id);
-        });
+    /**
+     * The sheet « Inviter » (owner, 2026-12-08: « que se passe-t-il s'il y a 60 connus ? »): a search field, then the
+     * people found in a list that scrolls — their photo, their name and the start of their identifier — at most
+     * {@link MeshInviteSearch#MAX_ROWS} at once; a whole identifier pasted that the phone does not know is offered as
+     * it is. « Annuler » stays at the bottom, out of the list.
+     */
+    private void showInviteSheet(@NonNull List<MeshInviteSearch.person> people, @NonNull List<String> members,
+                                 @NonNull List<String> mine) {
+        final WaveWindow sheet = WaveWindow.sheet(requireContext()).title(R.string.mesh_invite);
+        final android.content.Context context = sheet.inflater().getContext();
+        final EditText search = new androidx.appcompat.widget.AppCompatEditText(context);
+        com.project_t48.t8.design.EdgeField.dress(search);
+        search.setSingleLine(true);
+        search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        search.setHint(R.string.mesh_invite_search_hint);
+        sheet.add(search);
+        final TextView note = new TextView(context);
+        note.setTextAppearance(R.style.TextAppearance_T8_V2_Small);
+        sheet.add(note);
+        final android.widget.LinearLayout rows = new android.widget.LinearLayout(context);
+        rows.setOrientation(android.widget.LinearLayout.VERTICAL);
+        sheet.add(rows);
         sheet.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
-        sheet.show("Vigil : inviter par identifiant");
+        final androidx.appcompat.app.AlertDialog[] shown = new androidx.appcompat.app.AlertDialog[1];
+        final Runnable fill = () -> fillInviteRows(rows, note, people, members, mine,
+                search.getText() == null ? "" : search.getText().toString(), id -> {
+                    if (shown[0] != null) shown[0].dismiss();
+                    android.util.Log.i(MeshInvitees.TAG, "invité depuis la feuille : " + id);
+                    invite(id);
+                });
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                fill.run();
+            }
+        });
+        fill.run();
+        shown[0] = sheet.show("Vigil : inviter");
+    }
+
+    /** The side of a photo in the list of the sheet « Inviter ». */
+    private static final int INVITE_AVATAR_DP = 36;
+
+    /** Lays the rows matching {@code query}; a touch on one invites its person. */
+    private void fillInviteRows(@NonNull android.widget.LinearLayout rows, @NonNull TextView note,
+                                @NonNull List<MeshInviteSearch.person> people, @NonNull List<String> members,
+                                @NonNull List<String> mine, @NonNull String query,
+                                @NonNull java.util.function.Consumer<String> chosen) {
+        rows.removeAllViews();
+        final List<MeshInviteSearch.person> found = MeshInviteSearch.filter(people, query);
+        final String unknown = MeshInviteSearch.unknownIdentifier(query, people, members, mine);
+        if (unknown != null) {
+            addInviteRow(rows, unknown, getString(R.string.mesh_invite_unknown_id, MeshPeople.shortId(unknown)), chosen);
+        }
+        final int laid = Math.min(found.size(), MeshInviteSearch.MAX_ROWS);
+        for (int i = 0; i < laid; i++) addInviteRow(rows, found.get(i).id(), found.get(i).label(), chosen);
+        if (found.size() > laid) {
+            note.setText(getString(R.string.mesh_invite_more, found.size() - laid));
+        } else if (found.isEmpty() && unknown != null) {
+            note.setText(R.string.mesh_invite_unknown_note);
+        } else if (found.isEmpty()) {
+            note.setText(people.isEmpty() ? R.string.mesh_invite_nobody_known : R.string.mesh_invite_nobody_found);
+        } else {
+            note.setText(getString(R.string.mesh_invite_count, found.size()));
+        }
+    }
+
+    private void addInviteRow(@NonNull android.widget.LinearLayout rows, @NonNull String id, @NonNull String label,
+                              @NonNull java.util.function.Consumer<String> chosen) {
+        final android.content.Context context = rows.getContext();
+        final com.project_t48.t8.design.Look look = com.project_t48.t8.design.Look.of(context);
+        final int gap = getResources().getDimensionPixelSize(R.dimen.v2_space_s);
+        final android.widget.LinearLayout row = new android.widget.LinearLayout(context);
+        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(getResources().getDimensionPixelSize(R.dimen.v2_touch));
+        row.setPadding(gap, gap / 2, gap, gap / 2);
+        row.setBackground(look.micro(false));
+        final android.widget.ImageView photo = new android.widget.ImageView(context);
+        photo.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        com.project_t48.t8.design.Look.round(photo);
+        photo.setBackground(look.micro(true));
+        final int side = com.project_t48.t8.fonction.fonctionModificationInterface.convertDpToPx(context,
+                INVITE_AVATAR_DP);
+        row.addView(photo, new android.widget.LinearLayout.LayoutParams(side, side));
+        com.project_t48.t8.fonction.UserAvatarLoader.load(MeshTexts.session().avatars(), photo, MeshTexts.profile(id),
+                INVITE_AVATAR_DP);
+        final TextView text = new TextView(context);
+        text.setTextAppearance(R.style.TextAppearance_T8_V2_Body);
+        text.setTextColor(look.color(R.color.v2_text));
+        text.setText(label);
+        final android.widget.LinearLayout.LayoutParams words = new android.widget.LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        words.setMarginStart(gap);
+        row.addView(text, words);
+        row.setContentDescription(getString(R.string.mesh_invite_person, label));
+        row.setOnClickListener(v -> chosen.accept(id));
+        final android.widget.LinearLayout.LayoutParams place = new android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        place.topMargin = gap / 2;
+        rows.addView(row, place);
     }
 
     private void invite(String account) {

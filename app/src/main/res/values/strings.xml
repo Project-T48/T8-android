@@ -1210,6 +1210,14 @@
     <string name="mesh_member_remove">Retirer du groupe</string>
     <string name="mesh_invitation_cancel">Annuler l\'invitation</string>
     <string name="mesh_invitation_cancel_of">Annuler l\'invitation de %1$s</string>
+    <string name="mesh_invite_search_hint">Nom ou identifiant…</string>
+    <string name="mesh_invite_unknown_id">%1$s (identifiant collé)</string>
+    <string name="mesh_invite_unknown_note">Cet identifiant est inconnu de ce téléphone : il peut quand même être invité.</string>
+    <string name="mesh_invite_count">%1$d personne(s) connue(s) de ce téléphone</string>
+    <string name="mesh_invite_more">%1$d autre(s) : tapez un nom pour affiner</string>
+    <string name="mesh_invite_nobody_found">Personne de connu ne correspond. Collez l\'identifiant complet de quelqu\'un pour l\'inviter.</string>
+    <string name="mesh_invite_nobody_known">Ce téléphone ne connaît encore personne. Collez l\'identifiant complet de quelqu\'un pour l\'inviter.</string>
+    <string name="mesh_invite_person">Inviter %1$s</string>
     <string name="mesh_page_group">Groupe</string>
     <string name="mesh_page_create">Créer</string>
     <string name="mesh_page_requests">Demandes</string>

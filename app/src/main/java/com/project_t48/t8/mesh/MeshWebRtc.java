@@ -42,6 +42,8 @@ final class MeshWebRtc implements rtcEngine {
 
     private static final String TAG = "MeshWebRtc";
     static final int GATHERING_SECONDS = 10;
+    /** When the path of a link is journaled again, after its opening (2026-12-08). */
+    private static final int PATH_AGAIN_SECONDS = 15;
     private static final String CHANNEL = "mesh";
 
     private static volatile @Nullable PeerConnectionFactory factory;
@@ -257,6 +259,7 @@ final class MeshWebRtc implements rtcEngine {
                 failed.accept("webrtc");
                 return;
             }
+            Log.i(TAG, "offre reçue, candidats d'en face : " + candidateTypes(offer));
             pc.setRemoteDescription(new sdp(failed) {
                 @Override
                 public void onSetSuccess() {
@@ -274,6 +277,7 @@ final class MeshWebRtc implements rtcEngine {
         public void accept(String answer) {
             final PeerConnection pc = connection;
             if (pc == null || closed.get()) return;
+            Log.i(TAG, "réponse reçue, candidats d'en face : " + candidateTypes(answer));
             pc.setRemoteDescription(new sdp(reason -> close()) {
             }, new SessionDescription(SessionDescription.Type.ANSWER, answer));
         }
@@ -336,6 +340,78 @@ final class MeshWebRtc implements rtcEngine {
             if (local != null) waiting.accept(local.description);
         }
 
+        /**
+         * Journals the path the link took (owner, 2026-12-08: « enfin vérifier le mode direct »): the types of the two
+         * candidates of the pair chosen (host, srflx, prflx: direct; relay: HiF's TURN relay) and the protocol; never
+         * the addresses.
+         */
+        private void tellPath(PeerConnection pc, String when) {
+            pc.getStats(report -> {
+                final java.util.Map<String, org.webrtc.RTCStats> stats = report.getStatsMap();
+                String pairId = null;
+                for (org.webrtc.RTCStats entry : stats.values()) {
+                    if ("transport".equals(entry.getType())) {
+                        final Object selected = entry.getMembers().get("selectedCandidatePairId");
+                        if (selected != null) pairId = selected.toString();
+                    }
+                }
+                org.webrtc.RTCStats pair = pairId == null ? null : stats.get(pairId);
+                if (pair == null) {
+                    for (org.webrtc.RTCStats entry : stats.values()) {
+                        if ("candidate-pair".equals(entry.getType())
+                                && Boolean.TRUE.equals(entry.getMembers().get("nominated"))
+                                && "succeeded".equals(String.valueOf(entry.getMembers().get("state")))) {
+                            pair = entry;
+                        }
+                    }
+                }
+                // every pair tried, by the types of its two candidates, and how far its checks went
+                final java.util.Map<String, Integer> tried = new java.util.TreeMap<>();
+                for (org.webrtc.RTCStats entry : stats.values()) {
+                    if (!"candidate-pair".equals(entry.getType())) continue;
+                    final String key = candidateType(stats, entry.getMembers().get("localCandidateId")) + "/"
+                            + candidateType(stats, entry.getMembers().get("remoteCandidateId")) + " "
+                            + entry.getMembers().get("state");
+                    tried.merge(key, 1, Integer::sum);
+                }
+                Log.i(TAG, "paires essayées (" + when + ", ici/en face état) : " + tried);
+                if (pair == null) {
+                    Log.w(TAG, "chemin du lien (" + when + ") : aucune paire de candidats choisie dans les statistiques");
+                    return;
+                }
+                final String local = candidateType(stats, pair.getMembers().get("localCandidateId"));
+                final String remote = candidateType(stats, pair.getMembers().get("remoteCandidateId"));
+                final org.webrtc.RTCStats localStats = stats.get(String.valueOf(pair.getMembers().get("localCandidateId")));
+                final Object protocol = localStats == null ? null : localStats.getMembers().get("protocol");
+                final boolean relayed = "relay".equals(local) || "relay".equals(remote);
+                Log.i(TAG, "chemin du lien (" + when + ") : ici " + local + ", en face " + remote
+                        + (protocol == null ? "" : " (" + protocol + ")")
+                        + (relayed ? " : par le relais de HiF" : " : direct, de téléphone à téléphone"));
+            });
+        }
+
+        @NonNull
+        private static String candidateType(java.util.Map<String, org.webrtc.RTCStats> stats, @Nullable Object id) {
+            final org.webrtc.RTCStats candidate = id == null ? null : stats.get(id.toString());
+            final Object type = candidate == null ? null : candidate.getMembers().get("candidateType");
+            return type == null ? "?" : type.toString();
+        }
+
+        /** The types of the candidates a description carries: what the other phone offers to be reached by. */
+        @NonNull
+        static String candidateTypes(@Nullable String description) {
+            if (description == null) return "{}";
+            final java.util.Map<String, Integer> types = new java.util.TreeMap<>();
+            for (String line : description.split("\r?\n")) {
+                final int at = line.indexOf(" typ ");
+                if (!line.startsWith("a=candidate:") || at < 0) continue;
+                final String rest = line.substring(at + 5);
+                final int end = rest.indexOf(' ');
+                types.merge(end < 0 ? rest : rest.substring(0, end), 1, Integer::sum);
+            }
+            return types.toString();
+        }
+
         private void watch(DataChannel created) {
             channel = created;
             created.registerObserver(new DataChannel.Observer() {
@@ -378,6 +454,14 @@ final class MeshWebRtc implements rtcEngine {
             @Override
             public void onConnectionChange(PeerConnection.PeerConnectionState state) {
                 Log.i(TAG, "connexion : " + state);
+                final PeerConnection pc = connection;
+                if (state == PeerConnection.PeerConnectionState.CONNECTED && pc != null) {
+                    tellPath(pc, "à l'ouverture");
+                    // libwebrtc may open on the relay, then move to a better pair once its checks succeed
+                    TIMERS.schedule(() -> {
+                        if (!closed.get()) tellPath(pc, PATH_AGAIN_SECONDS + " s après");
+                    }, PATH_AGAIN_SECONDS, TimeUnit.SECONDS);
+                }
                 if (state == PeerConnection.PeerConnectionState.FAILED
                         || state == PeerConnection.PeerConnectionState.CLOSED) {
                     close();

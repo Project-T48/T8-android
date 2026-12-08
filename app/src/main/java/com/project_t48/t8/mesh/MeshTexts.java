@@ -37,6 +37,9 @@ final class MeshTexts {
             case DISABLED -> context.getString(R.string.mesh_problem_disabled);
             case PORT -> context.getString(R.string.mesh_problem_port);
             case LINK -> context.getString(R.string.mesh_problem_link);
+            case DIRECT_FAILED -> context.getString(R.string.mesh_problem_direct_failed);
+            case DIRECT_ONLY -> context.getString(R.string.mesh_problem_direct_only);
+            case RELAY_ONLY -> context.getString(R.string.mesh_problem_relay_only);
             case WEBRTC -> context.getString(R.string.mesh_problem_webrtc);
             case NETWORK -> context.getString(R.string.mesh_problem_network);
             case OTHER -> context.getString(R.string.mesh_problem_other, reason == null ? "?" : reason);

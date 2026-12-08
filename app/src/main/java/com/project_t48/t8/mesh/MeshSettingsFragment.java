@@ -44,6 +44,7 @@ public class MeshSettingsFragment extends Fragment {
     private static final int EVERYONE = 0;
 
     private StateBanner channelState;
+    private android.widget.CheckBox fallback;
     private TextView inviteNote;
 
     @Nullable
@@ -58,8 +59,18 @@ public class MeshSettingsFragment extends Fragment {
 
         final SwitchCompat direct = view.findViewById(R.id.mesh_settings_direct);
         T9Switch.dress(direct);
-        direct.setChecked(MeshHost.allowDirect(requireContext()));
-        direct.setOnCheckedChangeListener((button, checked) -> directChanged(checked));
+        final boolean directOn = MeshHost.allowDirect(requireContext());
+        direct.setChecked(directOn);
+        // the small box under the direct (owner, 2026-12-08): the relay when the direct cannot be made, else never
+        fallback = view.findViewById(R.id.mesh_settings_fallback);
+        com.project_t48.t8.design.CheckChip.dress(fallback);
+        fallback.setChecked(MeshHost.relayFallback(requireContext()));
+        fallback.setVisibility(directOn ? View.VISIBLE : View.GONE);
+        fallback.setOnCheckedChangeListener((button, checked) -> fallbackChanged(checked));
+        direct.setOnCheckedChangeListener((button, checked) -> {
+            fallback.setVisibility(checked ? View.VISIBLE : View.GONE);
+            directChanged(checked);
+        });
 
         final TabLayout invite = view.findViewById(R.id.mesh_settings_invite);
         inviteNote = view.findViewById(R.id.mesh_settings_invite_note);
@@ -110,6 +121,21 @@ public class MeshSettingsFragment extends Fragment {
      */
     private void directChanged(boolean allow) {
         MeshHost.allowDirect(requireContext(), allow);
+        knockAgain("direct " + (allow ? "autorisé" : "refusé"));
+        fonctionSnackBarService.make(requireContext(), allow ? R.string.mesh_direct_on : R.string.mesh_direct_off,
+                Snackbar.LENGTH_LONG).show();
+    }
+
+    /** The box under the direct: the relay in reserve, or never the relay. */
+    private void fallbackChanged(boolean fallback) {
+        MeshHost.relayFallback(requireContext(), fallback);
+        knockAgain("relais en secours " + (fallback ? "permis" : "refusé"));
+        fonctionSnackBarService.make(requireContext(), fallback ? R.string.mesh_fallback_on : R.string.mesh_fallback_off,
+                Snackbar.LENGTH_LONG).show();
+    }
+
+    /** The members of the group held that are not linked are knocked at again, with the new setting. */
+    private void knockAgain(@NonNull String why) {
         final Vigil host = MeshHost.get();
         final java.util.List<modelMeshCharter> groups = host == null ? java.util.List.of() : host.groups();
         final meshNetwork network = host == null ? null : host.network();
@@ -122,11 +148,8 @@ public class MeshSettingsFragment extends Fragment {
                 }
             }
         }
-        Log.i(TAG, "direct " + (allow ? "autorisé" : "refusé") + " : " + waiting
-                + " membre(s) non relié(s) à qui on frappe de nouveau");
+        Log.i(TAG, why + " : " + waiting + " membre(s) non relié(s) à qui on frappe de nouveau");
         if (network != null && waiting > 0) MeshHost.background(network::online);
-        fonctionSnackBarService.make(requireContext(), allow ? R.string.mesh_direct_on : R.string.mesh_direct_off,
-                Snackbar.LENGTH_LONG).show();
     }
 
     // ------------------------------------------------------------------ who may invite

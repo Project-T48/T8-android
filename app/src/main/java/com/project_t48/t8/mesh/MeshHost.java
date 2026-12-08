@@ -41,6 +41,8 @@ public final class MeshHost {
 
     private static final String PREFS = "t8_mesh";
     private static final String DIRECT = "allow_direct";
+    /** With the direct allowed, the relay when the direct cannot be made (owner, 2026-12-08); off by default. */
+    private static final String RELAY_FALLBACK = "relay_fallback";
     /** « Qui peut m'inviter » (owner, 2026-12-08): everyone ({@code true}, the default) or no one. */
     private static final String INVITABLE = "accept_invitations";
     /** The texts of the ephemeral group are told in the notification bar (page « Réglages », 2026-12-08). */
@@ -191,6 +193,15 @@ public final class MeshHost {
 
     // ------------------------------------------------------------------ the page « Réglages » (owner, 2026-12-08)
 
+    /** With the direct allowed: the relay of HiF when the direct cannot be made; otherwise never the relay. */
+    public static boolean relayFallback(@NonNull Context context) {
+        return vigils(context).relayFallback();
+    }
+
+    public static void relayFallback(@NonNull Context context, boolean fallback) {
+        vigils(context).relayFallback(fallback);
+    }
+
     /** « Qui peut m'inviter » : {@code true} for everyone, {@code false} for no one (new invitations declined). */
     public static boolean acceptInvitations(@NonNull Context context) {
         return vigils(context).acceptInvitations();
@@ -340,6 +351,16 @@ public final class MeshHost {
         @Override
         public void direct(boolean direct) {
             prefs().edit().putBoolean(DIRECT, direct).apply();
+        }
+
+        @Override
+        public boolean relayFallback() {
+            return prefs().getBoolean(RELAY_FALLBACK, false);
+        }
+
+        @Override
+        public void relayFallback(boolean fallback) {
+            prefs().edit().putBoolean(RELAY_FALLBACK, fallback).apply();
         }
 
         @Override

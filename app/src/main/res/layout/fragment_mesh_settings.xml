@@ -40,6 +40,15 @@
                 android:text="@string/mesh_allow_direct"
                 android:textAppearance="@style/TextAppearance.T8.V2.Body" />
 
+            <!-- the small box under the direct (owner, 2026-12-08): the relay only when the direct cannot be made -->
+            <CheckBox
+                android:id="@+id/mesh_settings_fallback"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/v2_space_xs"
+                android:text="@string/mesh_settings_fallback"
+                android:textAppearance="@style/TextAppearance.T8.V2.Small" />
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

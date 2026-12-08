@@ -1219,7 +1219,7 @@
     <string name="mesh_requests_sent_empty">Aucune personne invitée en attente.</string>
     <string name="mesh_sent_waiting">Invitée, pas encore entrée</string>
     <string name="mesh_settings_direct_title">Liens directs</string>
-    <string name="mesh_settings_direct_note">Les liens ouverts restent tels quels ; le réglage vaut pour les prochains liens, et les membres pas encore reliés sont rappelés aussitôt.</string>
+    <string name="mesh_settings_direct_note">Avec le direct, les messages vont de téléphone à téléphone et ne passent jamais par HiF, sauf si la case ci-dessus est cochée. Les liens ouverts restent tels quels ; les membres pas encore reliés sont rappelés aussitôt.</string>
     <string name="mesh_settings_invite_title">Qui peut m\'inviter</string>
     <string name="mesh_settings_invite_everyone">Tout le monde</string>
     <string name="mesh_settings_invite_no_one">Personne</string>
@@ -1277,6 +1277,12 @@
     <string name="mesh_problem_disabled">Ce serveur ne propose plus les groupes éphémères : son administration les a coupés.</string>
     <string name="mesh_problem_port">Le port du relais de ce serveur n\'est pas ouvert ou pas disponible : son administration doit l\'ouvrir avant de nouveaux groupes éphémères.</string>
     <string name="mesh_problem_link">La liaison avec un membre n\'a pas pu s\'ouvrir : le relais du serveur ou le réseau est injoignable.</string>
+    <string name="mesh_problem_direct_failed">Le direct est impossible avec ce membre (son réseau ou le vôtre le bloque), et le relais n\'est pas permis : pas de liaison.</string>
+    <string name="mesh_problem_direct_only">Ce membre n\'accepte que le direct, et vous n\'acceptez que le relais : pas de liaison.</string>
+    <string name="mesh_problem_relay_only">Ce membre n\'accepte que le relais, et vous n\'acceptez que le direct : pas de liaison.</string>
+    <string name="mesh_settings_fallback">Passer par le relais si le direct est impossible</string>
+    <string name="mesh_fallback_on">Le relais de HiF servira de secours quand le direct est impossible.</string>
+    <string name="mesh_fallback_off">Jamais de relais : un membre que le direct ne joint pas reste sans liaison.</string>
     <string name="mesh_problem_webrtc">La liaison entre téléphones ne peut pas démarrer sur cet appareil.</string>
     <string name="mesh_problem_network">Pas de connexion au serveur pour le moment.</string>
     <string name="mesh_problem_other">Impossible pour le moment (%1$s).</string>

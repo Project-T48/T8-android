@@ -275,6 +275,9 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         } else if (!waiting) {
             lines.append('\n').append(getString(host.linked(group, member) ? R.string.mesh_member_linked
                     : R.string.mesh_member_not_linked));
+            // why it is not linked (2026-12-08): the direct that failed, or two phones that ask different paths
+            final String trouble = host.linked(group, member) ? null : host.trouble(group, member);
+            if (trouble != null) lines.append('\n').append(MeshTexts.problem(requireContext(), trouble));
         }
         window.message(lines.toString());
         if (creator && !member.equals(host.me())) {

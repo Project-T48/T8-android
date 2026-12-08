@@ -10,6 +10,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.conversation.ConversationLook;
+import com.project_t48.t8.conversation.Conversations;
 import com.project_t48.t8.databinding.ItemGroupBinding;
 import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.UserAvatarLoader;
@@ -167,7 +169,9 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
         Views.setVisible(views.infoReportItemGroup, reportShown);
 
         views.getRoot().setVisibility(View.VISIBLE);
-        views.Connected.setText(item.getName());
+        // a conversation shows the other person, their name and photo (owner, 2026-12-08)
+        final String face = instance ? item.getIdUser() : ConversationLook.face(item, meOn(server));
+        views.Connected.setText(instance ? item.getName() : title(item));
         final String date = new fonctionDate(itemView.getContext()).text(item.getDate(), false);
         // the instance it belongs to, by the name it gave itself (its host otherwise)
         views.Date.setText(instance ? date + " · " + com.project_t48.t8.instances.InstanceIdentityView.title(server) : date);
@@ -175,8 +179,8 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
         final android.content.Context avatarContext = instance
                 ? com.project_t48.t8.instances.InstanceSessions.context(itemView.getContext(), server) : itemView.getContext();
         UserAvatarLoader.load(avatarContext, rowSession.avatars(), views.PhotoUser,
-                rowSession.users().await(item.getIdUser()), AVATAR_DP);
-        views.PhotoUser.setOnClickListener(v -> actions.openAuthorSheet(v, item.getIdUser(), item, server));
+                rowSession.users().await(face), AVATAR_DP);
+        views.PhotoUser.setOnClickListener(v -> actions.openAuthorSheet(v, face, item, server));
 
         final ArrayList<String> itemTags = item.getTags();
         final boolean hasTags = itemTags != null && !itemTags.isEmpty();
@@ -196,8 +200,14 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
         views.getRoot().setOnClickListener(v -> actions.open(item, server));
         // defect D18: the creator of a private group deletes it, they do not leave it
         final boolean creator = GroupRowRules.creatorOfPrivate(item, meOn(server));
-        views.groupMore.setContentDescription(itemView.getContext().getString(R.string.group_more_of, item.getName()));
+        views.groupMore.setContentDescription(itemView.getContext().getString(R.string.group_more_of, title(item)));
         views.groupMore.setOnClickListener(v -> askAction(item, server, creator));
+    }
+
+    /** The group's name, or the other person's for a conversation. */
+    @NonNull
+    private String title(@NonNull modelGroup item) {
+        return Conversations.titleOf(itemView.getContext(), item);
     }
 
     /**
@@ -206,7 +216,8 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
      * deleting keep their own confirmation.
      */
     private void askAction(@NonNull modelGroup item, @NonNull String server, boolean creator) {
-        final WaveWindow window = WaveWindow.sheet(itemView.getContext()).title(item.getName() == null ? "" : item.getName());
+        final WaveWindow window = WaveWindow.sheet(itemView.getContext()).title(server.isEmpty() ? title(item)
+                : item.getName() == null ? "" : item.getName());
         if (server.isEmpty()) {
             window.action(R.string.group_purge, WaveWindow.Kind.NEUTRAL, dialog -> {
                 dialog.dismiss();

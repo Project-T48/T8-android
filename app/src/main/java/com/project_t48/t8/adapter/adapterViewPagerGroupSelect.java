@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.project_t48.t8.R;
+import com.project_t48.t8.conversation.ConversationLook;
 import com.project_t48.t8.design.StateBanner;
 import com.projectt48.T6.enums.enumRefActionGroupSuivi;
 import com.project_t48.t8.enumClass.enumRefKeyCommon;
@@ -153,8 +154,15 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
         final GroupListAdapter groups = new GroupListAdapter(activity, host, refName, session);
         if (refName.equals(enumRefKeyCommon.RequestPrivateGroup)) {
             groups.addRequest(fonctionUserPreferences.getRequestGroup(enumRefActionGroupSuivi.request));
-        } else if (refName.equals(enumRefKeyCommon.Suivi)) {
-            groups.addGroup(fonctionUserPreferences.getListModelGroupByRequest(enumRefActionGroupSuivi.suivi));
+        } else if (refName.equals(enumRefKeyCommon.Suivi) || refName.equals(enumRefKeyCommon.Conversations)) {
+            // the conversations with one other person have their own tab (owner, 2026-12-08), out of « Suivi »
+            final boolean conversations = refName.equals(enumRefKeyCommon.Conversations);
+            final ArrayList<com.projectt48.T6.model.modelGroup> mine = new ArrayList<>();
+            for (com.projectt48.T6.model.modelGroup group
+                    : fonctionUserPreferences.getListModelGroupByRequest(enumRefActionGroupSuivi.suivi)) {
+                if (group != null && ConversationLook.is(group) == conversations) mine.add(group);
+            }
+            groups.addGroup(mine);
         } else {
             // G7 (tests of 2026-11-24): a followed group shows in « Suivi » only, not in its type tab as well
             final java.util.Set<String> followed = new java.util.HashSet<>();
@@ -193,6 +201,10 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
          * The state banner of the page: its list's hidden reported groups.
          */
         final StateBanner infoReportGroup;
+        /** The requests of conversations, shown on « Demandes » only. */
+        final android.widget.LinearLayout conversationRequests;
+        @Nullable
+        private com.project_t48.t8.conversation.ConversationRequestsView requestsView;
         /**
          * La liste actuellement posée sur cette page.
          */
@@ -208,6 +220,7 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
             super(viewLayout);
             recyclerView = viewLayout.findViewById(R.id.dynamic);
             infoReportGroup = viewLayout.findViewById(R.id.infoReportGroup);
+            conversationRequests = viewLayout.findViewById(R.id.conversationRequests);
         }
 
         /**
@@ -227,6 +240,9 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
 
             final GroupListAdapter groups = pages.get(refName);
             if (groups == null) return;
+            if (refName.equals(enumRefKeyCommon.RequestPrivateGroup)) {
+                requestsView = com.project_t48.t8.conversation.ConversationRequestsView.show(conversationRequests, activity);
+            }
             groups.attachReportBanner(infoReportGroup);
             recyclerView.setAdapter(groups);
             // D14: a type tab asks for its next page when its list is scrolled near its end
@@ -248,6 +264,10 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
          */
         void detach() {
             recyclerView.clearOnScrollListeners();
+            if (requestsView != null) {
+                requestsView.release();
+                requestsView = null;
+            }
             if (shown != null) {
                 shown.detachReportBanner();
                 recyclerView.setAdapter(null);

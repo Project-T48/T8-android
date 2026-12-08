@@ -50,10 +50,10 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
      * de l'onglet. Les trois tableaux vont de pair ; l'onglet {@code i} est la page {@code i}.
      */
     private static final enumRefKeyCommon[] TAB_TAGS = {
-            enumRefKeyCommon.Suivi, enumRefKeyCommon.RequestPrivateGroup, enumRefKeyCommon.Public,
-            enumRefKeyCommon.Protected, enumRefKeyCommon.Private};
+            enumRefKeyCommon.Conversations, enumRefKeyCommon.Suivi, enumRefKeyCommon.RequestPrivateGroup,
+            enumRefKeyCommon.Public, enumRefKeyCommon.Protected, enumRefKeyCommon.Private};
     private static final int[] TAB_NAMES = {
-            R.string.group_tab_follow, R.string.group_tab_request, R.string.group_tab_public,
+            R.string.group_tab_conversations, R.string.group_tab_follow, R.string.group_tab_request, R.string.group_tab_public,
             R.string.group_tab_protected, R.string.group_tab_private};
 
     /**
@@ -296,8 +296,9 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
             final GroupListAdapter groups = pages.forTag(type);
             if (groups != null) groups.addGroup(group, type);
         } else {
-            final GroupListAdapter groups = pages.forTag(enumRefKeyCommon.Suivi);
-            if (groups != null) groups.addGroup(group, enumRefKeyCommon.Suivi);
+            final enumRefKeyCommon followed = followedTab(group);
+            final GroupListAdapter groups = pages.forTag(followed);
+            if (groups != null) groups.addGroup(group, followed);
         }
     }
 
@@ -309,7 +310,7 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
         // rien pour une liste qui ne le contient pas
         final GroupListAdapter typed = pages.forTag(typeOf(group));
         if (typed != null) typed.updateItem(group);
-        final GroupListAdapter suivi = pages.forTag(enumRefKeyCommon.Suivi);
+        final GroupListAdapter suivi = pages.forTag(followedTab(group));
         if (suivi != null) suivi.updateItem(group);
     }
 
@@ -337,8 +338,9 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
     @Override
     public void groupJoined(@NonNull modelGroup group) {
         final adapterViewPagerGroupSelect pages = adapter;
-        final GroupListAdapter suivi = pages == null ? null : pages.forTag(enumRefKeyCommon.Suivi);
-        if (suivi != null) suivi.addGroup(group, enumRefKeyCommon.Suivi);
+        final enumRefKeyCommon followed = followedTab(group);
+        final GroupListAdapter suivi = pages == null ? null : pages.forTag(followed);
+        if (suivi != null) suivi.addGroup(group, followed);
     }
 
     /** G7 (tests of 2026-11-24): a followed group shows in « Suivi » only. */
@@ -348,8 +350,9 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
         if (pages == null || group.getIdGroup() == null) return;
         final GroupListAdapter typed = pages.forTag(typeOf(group));
         if (typed != null) typed.removeById(group.getIdGroup());
-        final GroupListAdapter suivi = pages.forTag(enumRefKeyCommon.Suivi);
-        if (suivi != null) suivi.addGroup(group, enumRefKeyCommon.Suivi);
+        final enumRefKeyCommon followed = followedTab(group);
+        final GroupListAdapter suivi = pages.forTag(followed);
+        if (suivi != null) suivi.addGroup(group, followed);
     }
 
     /** G7: a group left leaves « Suivi » and comes back to its type tab. */
@@ -357,8 +360,10 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
     public void groupUnfollowed(@NonNull modelGroup group) {
         final adapterViewPagerGroupSelect pages = adapter;
         if (pages == null || group.getIdGroup() == null) return;
-        final GroupListAdapter suivi = pages.forTag(enumRefKeyCommon.Suivi);
+        final GroupListAdapter suivi = pages.forTag(followedTab(group));
         if (suivi != null) suivi.removeById(group.getIdGroup());
+        // a conversation left is in no type tab: HiF keeps it out of the lists of groups
+        if (com.project_t48.t8.conversation.ConversationLook.is(group)) return;
         final enumRefKeyCommon type = typeOf(group);
         final GroupListAdapter typed = pages.forTag(type);
         if (typed != null) typed.addGroup(group, type);
@@ -368,8 +373,11 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
     @Override
     public void groupLeft(@NonNull String idGroup) {
         final adapterViewPagerGroupSelect pages = adapter;
-        final GroupListAdapter suivi = pages == null ? null : pages.forTag(enumRefKeyCommon.Suivi);
-        if (suivi != null) suivi.removeById(idGroup);
+        if (pages == null) return;
+        for (enumRefKeyCommon followed : new enumRefKeyCommon[]{enumRefKeyCommon.Suivi, enumRefKeyCommon.Conversations}) {
+            final GroupListAdapter list = pages.forTag(followed);
+            if (list != null) list.removeById(idGroup);
+        }
     }
 
     @Override
@@ -397,6 +405,13 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
             final GroupListAdapter groups = pages.forTag(key);
             if (groups != null) groups.notifyGroupChanged(idGroup);
         }
+    }
+
+    /** The tab of a followed group: « Conversations » for a conversation with one other person, « Suivi » otherwise. */
+    @NonNull
+    private static enumRefKeyCommon followedTab(@NonNull modelGroup group) {
+        return com.project_t48.t8.conversation.ConversationLook.is(group) ? enumRefKeyCommon.Conversations
+                : enumRefKeyCommon.Suivi;
     }
 
     /**

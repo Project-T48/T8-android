@@ -41,6 +41,9 @@ public final class InstanceContents {
     private static final String KEY_MESH = "meshState";
     /** The state of the main server's ephemeral groups as its card says it (HiF beta-106): « on » when unknown. */
     private static volatile String meshState;
+    private static final String KEY_CONVERSATIONS = "conversationState";
+    /** The state of the main server's conversations between two accounts (HiF beta-110): « disabled » when unknown. */
+    private static volatile String conversationState;
 
     private static volatile EnumSet<enumGroupContent> disabled;
     /** The favourite instances whose map answered {@code disabled} during this run (their address). */
@@ -85,6 +88,27 @@ public final class InstanceContents {
     /** Does the main server offer the ephemeral groups at all (not switched off by its administration)? */
     public static boolean meshOffered(@NonNull Context context) {
         return !"disabled".equals(meshState(context));
+    }
+
+    /**
+     * Keeps the state of the main server's conversations between two accounts (HiF beta-110, CONVERSATIONS.md):
+     * {@code on}, or {@code disabled} (switched off by its administration, or a HiF that does not know them).
+     */
+    public static void rememberConversations(@NonNull Context context, @NonNull String state) {
+        conversationState = state;
+        prefs(context).edit().putString(KEY_CONVERSATIONS, state).apply();
+        Log.i(TAG, "conversations à deux du serveur principal (lues au démarrage) : " + state
+                + ("on".equals(state) ? "" : " — « Écrire » est caché"));
+    }
+
+    /** Does the main server offer the conversations between two accounts? No when never read. */
+    public static boolean conversationsOffered(@NonNull Context context) {
+        String known = conversationState;
+        if (known == null) {
+            known = prefs(context).getString(KEY_CONVERSATIONS, "disabled");
+            conversationState = known;
+        }
+        return "on".equals(known);
     }
 
     /** Does the HiF offer this kind of content? */

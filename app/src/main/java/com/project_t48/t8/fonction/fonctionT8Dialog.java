@@ -289,6 +289,15 @@ public class fonctionT8Dialog extends AppCompatActivity {
         PillTabs.dress(tabLayout);
         new TabLayoutMediator(tabLayout, vpPager, (tab, position) -> tab.setText(names.get(position))).attach();
 
+        // « Écrire » (owner, 2026-12-08): a conversation with this person, on the main server when it offers them
+        if (com.project_t48.t8.chat.ChatServers.of(context).address().isEmpty()
+                && com.project_t48.t8.conversation.Conversations.offered(context, userGroup.getIdUser())) {
+            final String other = userGroup.getIdUser();
+            window.action(R.string.conversation_write, WaveWindow.Kind.MAIN, dialog -> {
+                dialog.dismiss();
+                com.project_t48.t8.conversation.Conversations.open(context, other);
+            });
+        }
         window.action(R.string.close, WaveWindow.Kind.NEUTRAL, null);
         window.show("fiche publique");
     }
@@ -556,7 +565,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
 
         final WaveWindow window = wave(context.getText(R.string.quite_groupe_title), true);
         message = window.content(R.layout.content_block_back).findViewById(R.id.text_explication);
-        message.setText(context.getString(R.string.group_leave_message, group.getName()));
+        message.setText(context.getString(R.string.group_leave_message, com.project_t48.t8.conversation.Conversations.titleOf(context, group)));
         // Le corps de ce bouton était commenté : l'utilisateur confirmait qu'il voulait quitter le
         // groupe, et rien ne se passait. Le départ existe dans T7, c'est le même point d'entrée
         // que visait le code mis de côté.
@@ -613,7 +622,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
                                  @Nullable Consumer<String> onError) {
         final WaveWindow window = wave(context.getText(R.string.group_delete_title), true);
         message = window.content(R.layout.content_block_back).findViewById(R.id.text_explication);
-        message.setText(context.getString(R.string.group_delete_message, group.getName()));
+        message.setText(context.getString(R.string.group_delete_message, com.project_t48.t8.conversation.Conversations.titleOf(context, group)));
         button_yes = window.action(R.string.yes, WaveWindow.Kind.DESTRUCTIVE, shown -> {
             button_yes.setVisibility(View.GONE);
             final com.project_t48.t8.chat.ChatServer deleteServer = com.project_t48.t8.chat.ChatServers.of(context);

@@ -65,7 +65,9 @@ public class GroupListAdapter extends ListAdapter<GroupRows.Row, RecyclerView.Vi
 
         @NonNull
         static Mode of(@NonNull enumRefKeyCommon refName) {
-            if (refName.equals(enumRefKeyCommon.Suivi)) return FOLLOWED;
+            if (refName.equals(enumRefKeyCommon.Suivi) || refName.equals(enumRefKeyCommon.Conversations)) {
+                return FOLLOWED;
+            }
             if (refName.equals(enumRefKeyCommon.RequestPrivateGroup)) return REQUESTS;
             return GROUPS;
         }
@@ -261,11 +263,15 @@ public class GroupListAdapter extends ListAdapter<GroupRows.Row, RecyclerView.Vi
         final ArrayList<modelGroup> known = new ArrayList<>();
         final ArrayList<modelGroup> unknown = new ArrayList<>();
         final ArrayList<String> idUsers = new ArrayList<>();
+        final String me = com.project_t48.t8.fonction.fonctionUserPreferences.getIdUserCurrent();
         for (modelGroup group : incoming) {
             if (group == null || group.getIdUser() == null) continue;
-            if (session.users().peek(group.getIdUser()) == null) {
+            // a conversation shows the other person (owner, 2026-12-08): their profile is the one awaited
+            final String face = com.project_t48.t8.conversation.ConversationLook.face(group, me);
+            if (face == null) continue;
+            if (session.users().peek(face) == null) {
                 unknown.add(group);
-                if (!idUsers.contains(group.getIdUser())) idUsers.add(group.getIdUser());
+                if (!idUsers.contains(face)) idUsers.add(face);
             } else {
                 known.add(group);
             }

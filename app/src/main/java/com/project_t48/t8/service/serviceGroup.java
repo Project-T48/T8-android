@@ -1001,7 +1001,9 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 continue;
             }
             statuses.put(group.getIdGroup(), status);
-            final String name = group.getName() != null && !group.getName().isEmpty() ? group.getName() : group.getIdGroup();
+            final String name = com.project_t48.t8.conversation.ConversationLook.is(group)
+                    ? com.project_t48.t8.conversation.Conversations.titleOf(this, group)
+                    : group.getName() != null && !group.getName().isEmpty() ? group.getName() : group.getIdGroup();
 
             final String text = switch (status) {
                 // chaque état a le texte qui le dit : le serveur répond lawnLevel quand les niveaux de droit

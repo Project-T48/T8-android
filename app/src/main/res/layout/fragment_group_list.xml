@@ -28,6 +28,14 @@
         android:layout_marginBottom="@dimen/v2_space_s"
         android:visibility="gone" />
 
+    <!-- the requests of conversations, on the page « Demandes » only (owner, 2026-12-08), built in code -->
+    <LinearLayout
+        android:id="@+id/conversationRequests"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/dynamic"
         android:layout_width="match_parent"

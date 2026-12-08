@@ -462,7 +462,7 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
                 typingCheck.removeCallbacks(typingRecheck);
                 typingCheck.postDelayed(typingRecheck, com.projectt48.T7.chat.MurmurBoard.MAX_AGE_MS + 1_000);
             }
-            final String name = group.getName() != null && !group.getName().isEmpty() ? group.getName() : id;
+            final String name = title(group);
             String description = count > 0
                     ? context.getResources().getQuantityString(R.plurals.group_pill_unread, count, name, count)
                     : name;
@@ -470,24 +470,33 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
             layout_item.setContentDescription(description);
         }
 
+        /** The group's name (its id when it has none), or the other person's for a conversation. */
+        @NonNull
+        private String title(@NonNull modelGroup group) {
+            return com.project_t48.t8.conversation.ConversationLook.title(group, currentUser.get(), idUser -> {
+                final modelUserWs user = session.users().peek(idUser);
+                return user == null ? null : user.getName();
+            }, context.getString(R.string.conversation_someone));
+        }
+
         public void lancement(@NonNull modelGroup group) {
 
-            modelUserWs userGroup = session.users().await(group.getIdUser());
+            // a conversation shows the other person, their name and photo (owner, 2026-12-08)
+            final String face = com.project_t48.t8.conversation.ConversationLook.face(group, currentUser.get());
+            modelUserWs userGroup = session.users().await(face);
             // UI v2 part 5: a pill, the group shown chosen; the name in the text of the mode
             final com.project_t48.t8.design.Look look = com.project_t48.t8.design.Look.of(context);
             final boolean chosen = group.getIdGroup() != null && group.getIdGroup().equals(shownGroup);
             layout_item.setBackground(look.pressable(chosen ? look.chosenPill() : look.micro(true)));
             layout_item.setSelected(chosen);
             com.project_t48.t8.design.Look.round(img_service);
-            if (group.getName() != null && !group.getName().isEmpty())
-                title_service.setText(group.getName());
-            else title_service.setText(group.getIdGroup());
+            title_service.setText(title(group));
             UserAvatarLoader.load(session.avatars(), img_service, userGroup, AVATAR_DP);
 
             img_service.setOnClickListener(v -> {
                 // sans le profil du visiteur ou celui du créateur, la fiche ne peut pas s'ouvrir
                 final modelUserWs me = session.users().peek(currentUser.get());
-                final modelUserWs author = session.users().peek(group.getIdUser());
+                final modelUserWs author = session.users().peek(face);
                 if (me != null && author != null)
                     new fonctionT8Dialog(context).dialogInfoPublic(itemView.getRootView(), me, author, group, null, null);
             });

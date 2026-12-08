@@ -109,6 +109,22 @@ final class PrivateGroupActionHandler {
     /** Blocking: the group is read again on HiF, with the ties, which are HiF's. */
     private static void accepted(@NonNull Context app, @NonNull String me, @NonNull String idGroup,
                                  @Nullable interfaceActionFragmentGroup fragment) {
+        final modelGroup group = joined(app, me, idGroup, fragment);
+        notify(app, idGroup, app.getString(R.string.group_accepted_notification_title,
+                shown(app, group != null && group.getName() != null ? group.getName() : groupName(idGroup))),
+                app.getString(R.string.group_accepted_notification_text));
+    }
+
+    /**
+     * Blocking: the account is now a member of {@code idGroup} (a private group accepted, or a conversation between two
+     * accounts accepted, HiF CONVERSATIONS.md): the group and the ties are read again on HiF, the group is kept, shown
+     * by the groups screen and connected by the stream.
+     *
+     * @return the group as HiF gave it, {@code null} when it could not be read
+     */
+    @Nullable
+    static modelGroup joined(@NonNull Context app, @NonNull String me, @NonNull String idGroup,
+                             @Nullable interfaceActionFragmentGroup fragment) {
         final result<followedGroups> followed = t8Client.get(app).groups().followedBy(me);
         modelGroup group = null;
         if (followed.successful() && followed.value() != null) {
@@ -137,9 +153,7 @@ final class PrivateGroupActionHandler {
             // the stream connects the group, as for a group followed from the list
             webSocketHiF.sendMsgRegisteredGroup(new ArrayList<>(List.of(joined)));
         }
-        notify(app, idGroup, app.getString(R.string.group_accepted_notification_title,
-                shown(app, group != null && group.getName() != null ? group.getName() : groupName(idGroup))),
-                app.getString(R.string.group_accepted_notification_text));
+        return group;
     }
 
     private static void excluded(@NonNull Context app, @NonNull String me, @NonNull modelRequestGroupUserWs action,

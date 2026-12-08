@@ -98,6 +98,11 @@ public enum enumRefKeyCommon {
      */
     RequestPrivateGroup(Scope.ACCOUNT),
     /**
+     * Label of the « Conversations » page (HiF CONVERSATIONS.md, owner 2026-12-08): the account's conversations with
+     * one other person, out of « Suivi ». No file carries this name; it is erased with the account like the other lists.
+     */
+    Conversations(Scope.ACCOUNT),
+    /**
      * Les versions des modules que le serveur annonce : les mêmes pour tous les comptes.
      */
     versionNewModule(Scope.SHARED),

@@ -159,6 +159,11 @@ public class fonctionFirstActivityCallNetwork {
         }
 
         @Override
+        public void conversationState(@NonNull String state) {
+            InstanceContents.rememberConversations(T8Context.getAppContext(), state);
+        }
+
+        @Override
         public void circlesVersion(int version) {
             final modelActualVersionModule actual = fonctionUserPreferences.getActualVersionModule();
             actual.setVersionCircle(version);

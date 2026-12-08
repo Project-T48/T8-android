@@ -143,7 +143,8 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
      */
     private void bindHeader(@NonNull modelGroup group, @NonNull PublicInfoAccess access) {
         final Context context = itemView.getContext();
-        views.TitleInfoGroup.setText(context.getString(R.string.info_group_name, group.getName()));
+        views.TitleInfoGroup.setText(context.getString(R.string.info_group_name,
+                com.project_t48.t8.conversation.Conversations.titleOf(context, group)));
         views.DescriptifInfoGroupUser.setText(context.getString(R.string.info_group_description, group.getDescriptif()));
         views.idInfoGroup.setText(context.getString(R.string.info_group_id, group.getIdGroup()));
         // la date et l'heure selon la langue et le réglage 12 h / 24 h du téléphone : Date.toString() les

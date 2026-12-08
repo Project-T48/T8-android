@@ -297,6 +297,18 @@ public class webSocketHiF {
      * request to it then showed an empty row, without the buttons to answer. It is kept in the general list, in its type
      * and as followed, and the groups screen shows it in « Suivi ». Nothing changes when it is kept already.
      */
+    /**
+     * Blocking: a conversation between two accounts was accepted, here or by the other person (HiF CONVERSATIONS.md):
+     * it is read again on HiF, kept, shown in « Conversations » and connected by the stream.
+     *
+     * @return the conversation as HiF gave it, {@code null} when it could not be read
+     */
+    @androidx.annotation.Nullable
+    public static modelGroup conversationJoined(@NonNull android.content.Context context, @NonNull String idGroup) {
+        return PrivateGroupActionHandler.joined(context.getApplicationContext(),
+                fonctionUserPreferences.getIdUserCurrent(), idGroup, interfaceFragmentGroup);
+    }
+
     public static void groupCreated(@NonNull modelGroup group) {
         if (group.getIdGroup() == null) return;
         addGroupIfAbsent(enumRefKeyCommon.All, group);

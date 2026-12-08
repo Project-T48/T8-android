@@ -90,6 +90,8 @@ public class AccountDataTest {
                 enumRefKeyCommon.Private, enumRefKeyCommon.groupSuivi, enumRefKeyCommon.groupMessage,
                 enumRefKeyCommon.idUserCurrent, enumRefKeyCommon.requestGroupPrivate,
                 enumRefKeyCommon.RequestPrivateGroup, enumRefKeyCommon.outbox, enumRefKeyCommon.alertInbox,
+                // the label of the « Conversations » page (T8 beta227)
+                enumRefKeyCommon.Conversations,
                 // the instances visited, with the account's points there (T8 beta60)
                 enumRefKeyCommon.instances,
                 // the favourite instances, followed in real time (T8 beta62)

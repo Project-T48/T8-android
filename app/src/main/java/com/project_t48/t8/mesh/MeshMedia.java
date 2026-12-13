@@ -30,10 +30,9 @@ public final class MeshMedia {
 
     /** The cache folder of the sound being played, erased at logout ({@code AccountData.CACHE_FOLDERS}). */
     public static final String PLAYER_DIR = "vigil";
-    /** The largest media T7 carries (T7 {@code VigilMedia.MAX_BYTES}). */
-    static final int MAX_BYTES = 512 * 1024;
-    /** The longest side of a photo sent. */
+    /** The longest side of a photo sent; {@link #PHOTO_SIDE_LARGE} when the HiF allows 1 MB or more. */
     static final int PHOTO_SIDE = 1280;
+    static final int PHOTO_SIDE_LARGE = 1920;
     /** The longest side of a photo in the list. */
     static final int THUMB_SIDE = 480;
 
@@ -70,19 +69,20 @@ public final class MeshMedia {
 
     /**
      * A photo of the gallery, shrunk to {@link #PHOTO_SIDE} and compressed in JPEG, lower and lower until it fits in
-     * {@link #MAX_BYTES}; {@code null} when it cannot be read or does not fit.
+     * {@code max} bytes, the size this HiF chose (owner, 2026-12-13); {@code null} when it cannot be read or does not
+     * fit.
      */
     @Nullable
-    static byte[] photo(@NonNull ContentResolver resolver, @NonNull Uri uri) {
+    static byte[] photo(@NonNull ContentResolver resolver, @NonNull Uri uri, int max) {
         final byte[] original = read(resolver, uri, 40 * 1024 * 1024);
         if (original == null) return null;
-        final Bitmap bitmap = decode(original, PHOTO_SIDE);
+        final Bitmap bitmap = decode(original, max >= 1024 * 1024 ? PHOTO_SIDE_LARGE : PHOTO_SIDE);
         if (bitmap == null) return null;
         try {
             for (int quality = 85; quality >= 35; quality -= 10) {
                 final ByteArrayOutputStream out = new ByteArrayOutputStream();
                 bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out);
-                if (out.size() <= MAX_BYTES) {
+                if (out.size() <= max) {
                     Log.i(TAG, "photo prête : " + out.size() + " octets (qualité " + quality + ")");
                     return out.toByteArray();
                 }
@@ -94,10 +94,19 @@ public final class MeshMedia {
         }
     }
 
-    /** A sound chosen by the person, as it is: {@code null} when it cannot be read or is longer than allowed. */
+    /** A sound chosen by the person, as it is: {@code null} when it cannot be read or is over {@code max} bytes. */
     @Nullable
-    static byte[] sound(@NonNull ContentResolver resolver, @NonNull Uri uri) {
-        return read(resolver, uri, MAX_BYTES);
+    static byte[] sound(@NonNull ContentResolver resolver, @NonNull Uri uri, int max) {
+        return read(resolver, uri, max);
+    }
+
+    /** The text of a notification for a media message ({@code null}: no media). */
+    @Nullable
+    static String noticeText(@NonNull Context context, @Nullable String body) {
+        final Info info = info(body);
+        if (info == null) return null;
+        return context.getString(info.image() ? com.project_t48.t8.R.string.mesh_notice_photo
+                : com.project_t48.t8.R.string.mesh_notice_sound);
     }
 
     /** The format of a sound chosen, {@code audio/…}; {@code audio/mpeg} when the phone does not say. */

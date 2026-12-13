@@ -446,8 +446,11 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
     private void askMedia() {
         final Vigil host = MeshHost.get();
         if (host == null || host.group(group) == null) return;
-        final boolean photo = allows(host.me(), R.integer.IMAGE, false);
-        final boolean sound = allows(host.me(), R.integer.SON, false);
+        // the circle of this account, and what this HiF offers in its ephemeral groups (section contents)
+        final meshNetwork network = host.network();
+        final meshNetwork.mediaRules rules = network == null ? meshNetwork.mediaRules.DEFAULTS : network.mediaRules();
+        final boolean photo = rules.images() && allows(host.me(), R.integer.IMAGE, false);
+        final boolean sound = rules.sounds() && allows(host.me(), R.integer.SON, false);
         final WaveWindow sheet = WaveWindow.sheet(requireContext()).title(R.string.mesh_media_add);
         if (!photo && !sound) sheet.message(R.string.mesh_media_circle);
         if (photo) {
@@ -471,7 +474,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
     private void sendPhoto(@NonNull android.net.Uri uri) {
         final android.content.ContentResolver resolver = requireContext().getContentResolver();
         run(network -> {
-            final byte[] bytes = MeshMedia.photo(resolver, uri);
+            final byte[] bytes = MeshMedia.photo(resolver, uri, network.mediaRules().maxBytes());
             return bytes == null ? result.failure("media-photo")
                     : network.sendMedia(group, "image", "image/jpeg", bytes);
         }, null);
@@ -480,7 +483,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
     private void sendSound(@NonNull android.net.Uri uri) {
         final android.content.ContentResolver resolver = requireContext().getContentResolver();
         run(network -> {
-            final byte[] bytes = MeshMedia.sound(resolver, uri);
+            final byte[] bytes = MeshMedia.sound(resolver, uri, network.mediaRules().maxBytes());
             return bytes == null ? result.failure("media-sound")
                     : network.sendMedia(group, "sound", MeshMedia.soundMime(resolver, uri), bytes);
         }, null);

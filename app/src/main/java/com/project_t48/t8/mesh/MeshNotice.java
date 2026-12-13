@@ -42,9 +42,11 @@ public final class MeshNotice {
         showing = group;
     }
 
-    /** Is this text news to tell? Pure: tested on the JVM. */
+    /** Is this text, photo or sound news to tell? Pure: tested on the JVM. */
     static boolean tells(@NonNull modelMeshMessage message, long now, @Nullable String shown) {
-        if (!modelMeshMessage.TEXT.equals(message.kind())) return false;
+        // a photo or a sound is told too (owner, 2026-12-13: « médias notifiés »); an edit, a name are not
+        final boolean media = "media".equals(message.kind()) && MeshMedia.info(message.body()) != null;
+        if (!modelMeshMessage.TEXT.equals(message.kind()) && !media) return false;
         if (message.group() == null || message.group().equals(shown)) return false;
         // the clocks of two phones differ a little: a text « from the future » is fresh
         return now - message.iat() <= FRESH_MS;
@@ -75,7 +77,8 @@ public final class MeshNotice {
         }
         final String channel = Channels.id(app, T8Channel.Kind.EPHEMERAL_MESSAGE);
         final String who = MeshTexts.user(message.author());
-        final String text = message.body() == null ? "" : message.body();
+        final String media = MeshMedia.noticeText(app, "media".equals(message.kind()) ? message.body() : null);
+        final String text = media != null ? media : message.body() == null ? "" : message.body();
         final Intent open = com.project_t48.t8.activity.activitySecond.ephemeral(app);
         final NotificationCompat.Builder builder = new NotificationCompat.Builder(app, channel)
                 .setSmallIcon(R.drawable.message_friend)

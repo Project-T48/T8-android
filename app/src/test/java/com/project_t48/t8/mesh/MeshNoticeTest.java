@@ -29,5 +29,18 @@ public class MeshNoticeTest {
         assertFalse(MeshNotice.tells(text("g", NOW), NOW, "g"));
         assertFalse(MeshNotice.tells(text("g", NOW - MeshNotice.FRESH_MS - 1), NOW, null));
         assertFalse(MeshNotice.tells(new modelMeshMessage("g", "bob", 2, modelMeshMessage.NAME, "Nom", NOW), NOW, null));
+        assertFalse("an edit stays silent", MeshNotice.tells(new modelMeshMessage("g", "bob", 3, "edit",
+                "{\"seq\":1,\"text\":\"x\"}", NOW), NOW, null));
+    }
+
+    /** Owner, 2026-12-13: « médias notifiés ». */
+    @Test
+    public void aPhotoOrASoundIsToldLikeAText() {
+        final String photo = "{\"type\":\"image\",\"mime\":\"image/jpeg\",\"size\":10,\"sha256\":\"x\"}";
+        assertTrue(MeshNotice.tells(new modelMeshMessage("g", "bob", 4, "media", photo, NOW), NOW, null));
+        assertFalse("not on the screen showing it", MeshNotice.tells(
+                new modelMeshMessage("g", "bob", 4, "media", photo, NOW), NOW, "g"));
+        assertFalse("an unreadable media is no news", MeshNotice.tells(
+                new modelMeshMessage("g", "bob", 5, "media", "?", NOW), NOW, null));
     }
 }

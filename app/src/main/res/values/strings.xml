@@ -1220,9 +1220,12 @@
     <string name="mesh_media_sound_line">🔊 Son · %1$d Ko</string>
     <string name="mesh_media_not_allowed">Média non permis par le cercle de son auteur</string>
     <string name="mesh_media_unplayable">Ce son ne peut pas être lu sur ce téléphone.</string>
-    <string name="mesh_problem_media_photo">Cette photo ne peut pas être lue, ou reste trop lourde même compressée (512 Ko au plus).</string>
-    <string name="mesh_problem_media_sound">Ce son ne peut pas être lu, ou il est trop long (512 Ko au plus, environ une minute).</string>
-    <string name="mesh_problem_media">Ce média n\'est pas transmis : une photo ou un son de 512 Ko au plus.</string>
+    <string name="mesh_problem_media_photo">Cette photo ne peut pas être lue, ou reste trop lourde même compressée pour ce HiF.</string>
+    <string name="mesh_problem_media_sound">Ce son ne peut pas être lu, ou il dépasse la taille que ce HiF permet.</string>
+    <string name="mesh_problem_media">Ce média n\'est pas transmis : une photo ou un son, dans la taille que ce HiF permet.</string>
+    <string name="mesh_problem_media_off">Ce HiF n\'offre pas ce média dans les groupes éphémères.</string>
+    <string name="mesh_notice_photo">📷 Photo</string>
+    <string name="mesh_notice_sound">🔊 Son</string>
     <plurals name="mesh_message_edited">
         <item quantity="one">Modifié %1$d fois :</item>
         <item quantity="other">Modifié %1$d fois :</item>

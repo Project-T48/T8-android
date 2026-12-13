@@ -23,6 +23,7 @@ final class MeshTexts {
         if ("media-photo".equals(reason)) return context.getString(R.string.mesh_problem_media_photo);
         if ("media-sound".equals(reason)) return context.getString(R.string.mesh_problem_media_sound);
         if ("media".equals(reason)) return context.getString(R.string.mesh_problem_media);
+        if ("media-off".equals(reason)) return context.getString(R.string.mesh_problem_media_off);
         return switch (VigilProblem.of(reason)) {
             case COMPLEX -> context.getString(R.string.mesh_problem_complex);
             case POINTS -> context.getString(R.string.mesh_problem_points);

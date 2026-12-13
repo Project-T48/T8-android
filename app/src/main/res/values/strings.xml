@@ -1204,6 +1204,16 @@
     <string name="mesh_member_pending">Invité, pas encore entré</string>
     <string name="mesh_member_pending_expires">Invité, pas encore entré · l\'invitation expire dans %1$d h</string>
     <string name="mesh_member_me">C\'est vous</string>
+    <string name="mesh_message_sheet">Message</string>
+    <string name="mesh_message_author">Auteur : %1$s</string>
+    <string name="mesh_message_date">Écrit le %1$s</string>
+    <string name="mesh_message_original">texte d\'origine</string>
+    <string name="mesh_message_edit">Modifier</string>
+    <string name="mesh_message_copy">Copier le texte</string>
+    <plurals name="mesh_message_edited">
+        <item quantity="one">Modifié %1$d fois :</item>
+        <item quantity="other">Modifié %1$d fois :</item>
+    </plurals>
     <string name="mesh_member_linked">Relié en ce moment ●</string>
     <string name="mesh_member_linked_direct">Relié en direct ● (de téléphone à téléphone, rien ne passe par HiF)</string>
     <string name="mesh_member_linked_relay">Relié par le relais ● (les messages passent chiffrés par le relais de HiF)</string>

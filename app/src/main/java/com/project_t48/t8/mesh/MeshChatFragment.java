@@ -308,6 +308,77 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         }
     }
 
+    /**
+     * The sheet of a message (owner, 2026-12-13: « sélectionner un message n'affiche rien », chosen « Modifier +
+     * historique »): its author, its date, its text and every earlier version with its date; « Modifier » for its
+     * author, a signed edit caught up like the messages (T7 {@code meshNetwork.edit}). No vote and no report in a Vigil.
+     */
+    private void showMessage(@NonNull modelMeshMessage message) {
+        final Vigil host = MeshHost.get();
+        if (host == null) return;
+        final boolean mine = host.me().equals(message.author());
+        final List<modelMeshMessage> versions = host.history(group, message.author(), message.seq());
+        final WaveWindow window = WaveWindow.create(requireContext()).title(R.string.mesh_message_sheet);
+        final StringBuilder lines = new StringBuilder();
+        lines.append(getString(R.string.mesh_message_author, mine ? getString(R.string.mesh_member_me)
+                : MeshTexts.person(message.author())));
+        lines.append('\n').append(getString(R.string.mesh_message_date, when(message.iat())));
+        lines.append("\n\n").append(message.body());
+        if (versions.size() > 1) {
+            lines.append("\n\n").append(getResources().getQuantityString(R.plurals.mesh_message_edited,
+                    versions.size() - 1, versions.size() - 1));
+            // newest first, as the sheet of a message of a server shows its history
+            for (int i = versions.size() - 1; i >= 0; i--) {
+                final modelMeshMessage version = versions.get(i);
+                lines.append("\n• ").append(when(version.iat()))
+                        .append(i == 0 ? " · " + getString(R.string.mesh_message_original) : "")
+                        .append("\n   ").append(version.body());
+            }
+        }
+        window.message(lines.toString());
+        // the text is no longer selectable in its bubble (a touch opens this sheet): it is copied from here
+        window.action(R.string.mesh_message_copy, WaveWindow.Kind.NEUTRAL, dialog -> {
+            dialog.dismiss();
+            final android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
+                    requireContext().getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+            if (clipboard != null) {
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Vigil", message.body()));
+            }
+        });
+        if (mine) {
+            window.action(R.string.mesh_message_edit, WaveWindow.Kind.MAIN, dialog -> {
+                dialog.dismiss();
+                askEdit(message);
+            });
+        }
+        window.action(R.string.close, WaveWindow.Kind.NEUTRAL, null);
+        window.show("Vigil : fiche d'un message");
+    }
+
+    /** A bottom panel holding the text as it reads now; the change is published as a signed edit. */
+    private void askEdit(@NonNull modelMeshMessage message) {
+        final WaveWindow sheet = WaveWindow.sheet(requireContext()).title(R.string.mesh_message_edit);
+        final EditText field = sheet.field(0, message.body(),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        sheet.action(android.R.string.ok, WaveWindow.Kind.MAIN, dialog -> {
+            final String written = field.getText().toString().trim();
+            dialog.dismiss();
+            if (written.isEmpty() || written.equals(message.body())) return;
+            android.util.Log.i(MeshInvitees.TAG, "modifier le message n°" + message.seq() + " de " + group);
+            run(network -> network.edit(group, message.seq(), written), null);
+        });
+        sheet.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
+        sheet.show("Vigil : modifier un message");
+    }
+
+    /** A date with its time, in the device's formats. */
+    @NonNull
+    private String when(long millis) {
+        final Date date = new Date(millis);
+        return DateFormat.getDateFormat(requireContext()).format(date) + " "
+                + DateFormat.getTimeFormat(requireContext()).format(date);
+    }
+
     // ------------------------------------------------------------------ actions
 
     private void send() {
@@ -574,6 +645,8 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
             holder.author.setText(mine ? time : MeshTexts.person(message.author()) + " · " + time);
             holder.body.setText(message.body());
             holder.dress(mine);
+            holder.bubble.setOnClickListener(v -> showMessage(message));
+            holder.body.setOnClickListener(v -> showMessage(message));
         }
 
         @Override

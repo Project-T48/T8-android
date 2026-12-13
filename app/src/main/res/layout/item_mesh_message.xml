@@ -31,6 +31,18 @@
             android:textColor="@color/v2_text"
             tools:text="Camille · 14:32" />
 
+        <!-- a photo of the group (2026-12-13: media from phone to phone) -->
+        <ImageView
+            android:id="@+id/mesh_message_image"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/v2_space_xs"
+            android:adjustViewBounds="true"
+            android:maxWidth="240dp"
+            android:maxHeight="320dp"
+            android:contentDescription="@string/mesh_media_photo"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/mesh_message_body"
             android:layout_width="wrap_content"

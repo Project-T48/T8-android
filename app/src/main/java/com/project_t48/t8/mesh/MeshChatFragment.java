@@ -45,6 +45,23 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
 
     private String group;
     private final List<modelMeshMessage> messages = new ArrayList<>();
+    /** The gallery's photo picker and the sound picker (owner, 2026-12-13: media from phone to phone). */
+    private androidx.activity.result.ActivityResultLauncher<androidx.activity.result.PickVisualMediaRequest> photoPicker;
+    private androidx.activity.result.ActivityResultLauncher<String> soundPicker;
+    /** The sound playing from a message sheet, released when the screen stops. */
+    @Nullable
+    private android.media.MediaPlayer player;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        photoPicker = registerForActivityResult(
+                new androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+                uri -> { if (uri != null) sendPhoto(uri); });
+        soundPicker = registerForActivityResult(
+                new androidx.activity.result.contract.ActivityResultContracts.GetContent(),
+                uri -> { if (uri != null) sendSound(uri); });
+    }
     private adapter adapter;
     private RecyclerView list;
     private TextView title;
@@ -85,6 +102,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         adapter = new adapter();
         list.setAdapter(adapter);
         view.findViewById(R.id.send_message).setOnClickListener(v -> send());
+        view.findViewById(R.id.add_content).setOnClickListener(v -> askMedia());
         invite.setOnClickListener(v -> askInvite());
         rename.setOnClickListener(v -> askRename());
         remove.setOnClickListener(v -> askRemove());
@@ -105,7 +123,8 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         com.project_t48.t8.design.ActionButton.dress(view.findViewById(R.id.mesh_chat_invite), WaveWindow.Kind.MAIN);
         com.project_t48.t8.design.ActionButton.dress(view.findViewById(R.id.mesh_chat_rename), WaveWindow.Kind.NEUTRAL);
         com.project_t48.t8.design.ActionButton.dress(view.findViewById(R.id.mesh_chat_remove), WaveWindow.Kind.DESTRUCTIVE);
-        com.project_t48.t8.chat.ComposerCapsule.dress(view.findViewById(R.id.mesh_chat_composer), false);
+        // « + » since 2026-12-13: a photo or a sound, from phone to phone
+        com.project_t48.t8.chat.ComposerCapsule.dress(view.findViewById(R.id.mesh_chat_composer), true);
         text.setHint(R.string.mesh_write);
         text.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(MAX_TEXT)});
     }
@@ -141,6 +160,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
     @Override
     public void onStop() {
         MeshHost.forget(this);
+        stopSound();
         super.onStop();
     }
 
@@ -317,6 +337,11 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         final Vigil host = MeshHost.get();
         if (host == null) return;
         final boolean mine = host.me().equals(message.author());
+        final MeshMedia.Info media = "media".equals(message.kind()) ? MeshMedia.info(message.body()) : null;
+        if (media != null) {
+            showMedia(host, message, media, mine);
+            return;
+        }
         final List<modelMeshMessage> versions = host.history(group, message.author(), message.seq());
         final WaveWindow window = WaveWindow.create(requireContext()).title(R.string.mesh_message_sheet);
         final StringBuilder lines = new StringBuilder();
@@ -355,6 +380,40 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         window.show("Vigil : fiche d'un message");
     }
 
+    /** The sheet of a media message: its author, its date, the photo whole or « Écouter »; no edit, no copy. */
+    private void showMedia(@NonNull Vigil host, @NonNull modelMeshMessage message, @NonNull MeshMedia.Info media,
+                           boolean mine) {
+        final byte[] bytes = host.media(group, message.author(), message.seq());
+        final boolean allowed = mine || allows(message.author(), media.image() ? R.integer.IMAGE : R.integer.SON, true);
+        final WaveWindow window = WaveWindow.create(requireContext()).title(media.image() ? R.string.mesh_media_photo
+                : R.string.mesh_media_sound);
+        final StringBuilder lines = new StringBuilder();
+        lines.append(getString(R.string.mesh_message_author, mine ? getString(R.string.mesh_member_me)
+                : MeshTexts.person(message.author())));
+        lines.append('\n').append(getString(R.string.mesh_message_date, when(message.iat())));
+        final String line = mediaLine(media, bytes != null, allowed);
+        if (!line.isEmpty()) lines.append("\n\n").append(line);
+        window.message(lines.toString());
+        if (allowed && bytes != null && media.image()) {
+            final android.graphics.Bitmap whole = MeshMedia.full(bytes);
+            if (whole != null) {
+                final android.widget.ImageView image = new android.widget.ImageView(window.inflater().getContext());
+                image.setAdjustViewBounds(true);
+                image.setImageBitmap(whole);
+                image.setContentDescription(getString(R.string.mesh_media_photo));
+                window.add(image);
+            }
+        }
+        if (allowed && bytes != null && !media.image()) {
+            window.action(R.string.mesh_media_listen, WaveWindow.Kind.MAIN, dialog -> play(message, bytes));
+        }
+        window.action(R.string.close, WaveWindow.Kind.NEUTRAL, dialog -> {
+            stopSound();
+            dialog.dismiss();
+        });
+        window.show("Vigil : fiche d'un média");
+    }
+
     /** A bottom panel holding the text as it reads now; the change is published as a signed edit. */
     private void askEdit(@NonNull modelMeshMessage message) {
         final WaveWindow sheet = WaveWindow.sheet(requireContext()).title(R.string.mesh_message_edit);
@@ -369,6 +428,102 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
         });
         sheet.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
         sheet.show("Vigil : modifier un message");
+    }
+
+    // ------------------------------------------------------------------ media (owner, 2026-12-13)
+
+    /** Does the circle of {@code idUser} allow this kind of media ({@code R.integer.IMAGE} or {@code SON})? */
+    private boolean allows(@NonNull String idUser, int kind, boolean whenUnknown) {
+        try {
+            return new com.project_t48.t8.fonction.fonctionCompilCircleRule(MeshTexts.session(), idUser)
+                    .infoCircleWs(kind, whenUnknown);
+        } catch (RuntimeException unknown) {
+            return whenUnknown;
+        }
+    }
+
+    /** « + »: a photo or a sound, as the circle of this account allows (the same rewards as in the server's groups). */
+    private void askMedia() {
+        final Vigil host = MeshHost.get();
+        if (host == null || host.group(group) == null) return;
+        final boolean photo = allows(host.me(), R.integer.IMAGE, false);
+        final boolean sound = allows(host.me(), R.integer.SON, false);
+        final WaveWindow sheet = WaveWindow.sheet(requireContext()).title(R.string.mesh_media_add);
+        if (!photo && !sound) sheet.message(R.string.mesh_media_circle);
+        if (photo) {
+            sheet.action(R.string.mesh_media_photo, WaveWindow.Kind.MAIN, dialog -> {
+                dialog.dismiss();
+                photoPicker.launch(new androidx.activity.result.PickVisualMediaRequest.Builder()
+                        .setMediaType(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                        .build());
+            });
+        }
+        if (sound) {
+            sheet.action(R.string.mesh_media_sound, WaveWindow.Kind.NEUTRAL, dialog -> {
+                dialog.dismiss();
+                soundPicker.launch("audio/*");
+            });
+        }
+        sheet.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
+        sheet.show("Vigil : joindre un média");
+    }
+
+    private void sendPhoto(@NonNull android.net.Uri uri) {
+        final android.content.ContentResolver resolver = requireContext().getContentResolver();
+        run(network -> {
+            final byte[] bytes = MeshMedia.photo(resolver, uri);
+            return bytes == null ? result.failure("media-photo")
+                    : network.sendMedia(group, "image", "image/jpeg", bytes);
+        }, null);
+    }
+
+    private void sendSound(@NonNull android.net.Uri uri) {
+        final android.content.ContentResolver resolver = requireContext().getContentResolver();
+        run(network -> {
+            final byte[] bytes = MeshMedia.sound(resolver, uri);
+            return bytes == null ? result.failure("media-sound")
+                    : network.sendMedia(group, "sound", MeshMedia.soundMime(resolver, uri), bytes);
+        }, null);
+    }
+
+    /** Plays the sound of a message; a second one stops the first. */
+    private void play(@NonNull modelMeshMessage message, @NonNull byte[] bytes) {
+        stopSound();
+        final java.io.File file = MeshMedia.playable(requireContext(),
+                message.author() + "-" + message.seq(), bytes);
+        if (file == null) return;
+        final android.media.MediaPlayer playing = new android.media.MediaPlayer();
+        try {
+            playing.setDataSource(file.getPath());
+            playing.setOnCompletionListener(done -> stopSound());
+            playing.prepare();
+            playing.start();
+            player = playing;
+        } catch (java.io.IOException | RuntimeException unplayable) {
+            playing.release();
+            fonctionSnackBarService.make(requireContext(), R.string.mesh_media_unplayable, Snackbar.LENGTH_LONG).show();
+        }
+    }
+
+    private void stopSound() {
+        final android.media.MediaPlayer playing = player;
+        player = null;
+        if (playing == null) return;
+        try {
+            playing.stop();
+        } catch (IllegalStateException alreadyStopped) {
+            // it ended by itself
+        }
+        playing.release();
+    }
+
+    /** The text a media message shows in the list and on its sheet. */
+    @NonNull
+    private String mediaLine(@NonNull MeshMedia.Info info, boolean arrived, boolean allowed) {
+        if (!allowed) return getString(R.string.mesh_media_not_allowed);
+        final int kilo = Math.max(1, info.size() / 1024);
+        if (info.image()) return arrived ? "" : getString(R.string.mesh_media_photo_coming, kilo);
+        return getString(arrived ? R.string.mesh_media_sound_line : R.string.mesh_media_sound_coming, kilo);
     }
 
     /** A date with its time, in the device's formats. */
@@ -643,7 +798,29 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
             final String time = DateFormat.getTimeFormat(holder.itemView.getContext()).format(new Date(message.iat()));
             // one's own message says its time alone, as in the discussion with a server; the others their author too
             holder.author.setText(mine ? time : MeshTexts.person(message.author()) + " · " + time);
-            holder.body.setText(message.body());
+            final MeshMedia.Info media = "media".equals(message.kind()) ? MeshMedia.info(message.body()) : null;
+            holder.image.setVisibility(View.GONE);
+            holder.image.setImageDrawable(null);
+            holder.body.setVisibility(View.VISIBLE);
+            if (media == null) {
+                holder.body.setText(message.body());
+            } else {
+                final byte[] bytes = host == null ? null : host.media(group, message.author(), message.seq());
+                // the circle of its author must allow it, as HiF checks it in the server's groups
+                final boolean allowed = mine || allows(message.author(),
+                        media.image() ? R.integer.IMAGE : R.integer.SON, true);
+                final String line = mediaLine(media, bytes != null, allowed);
+                holder.body.setText(line);
+                holder.body.setVisibility(line.isEmpty() ? View.GONE : View.VISIBLE);
+                if (allowed && bytes != null && media.image()) {
+                    final android.graphics.Bitmap thumb = MeshMedia.thumb(group + "/" + message.author() + "/"
+                            + message.seq(), bytes);
+                    if (thumb != null) {
+                        holder.image.setImageBitmap(thumb);
+                        holder.image.setVisibility(View.VISIBLE);
+                    }
+                }
+            }
             holder.dress(mine);
             holder.bubble.setOnClickListener(v -> showMessage(message));
             holder.body.setOnClickListener(v -> showMessage(message));
@@ -658,6 +835,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
     private static final class holder extends RecyclerView.ViewHolder {
         final TextView author;
         final TextView body;
+        final android.widget.ImageView image;
         final android.widget.LinearLayout row;
         final View bubble;
 
@@ -665,6 +843,7 @@ public class MeshChatFragment extends Fragment implements MeshHost.Observer {
             super(view);
             author = view.findViewById(R.id.mesh_message_author);
             body = view.findViewById(R.id.mesh_message_body);
+            image = view.findViewById(R.id.mesh_message_image);
             row = view.findViewById(R.id.mesh_message_row);
             bubble = view.findViewById(R.id.mesh_message_bubble);
             author.setBackground(com.project_t48.t8.design.Look.of(view.getContext()).micro(true));

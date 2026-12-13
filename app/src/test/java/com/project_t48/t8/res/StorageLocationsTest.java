@@ -38,8 +38,9 @@ public class StorageLocationsTest {
             // ReportFiles : the problem reports (screenshots, logs), erased at logout (AccountData.CACHE_FOLDERS)
             // InstanceFiles: the copy of a file sent to another instance, deleted after it, erased at logout too
             // InstancePhoto: the photo of the public identity read on the master, deleted once given to the instance
+            // MeshMedia: the sound of a Vigil being played (one at a time), erased at logout (CACHE_FOLDERS)
             "getCacheDir()", Set.of("fonctionUser.java", "AccountDataPurge.java", "AccountData.java",
-                    "ReportFiles.java", "InstanceFiles.java", "InstancePhoto.java"),
+                    "ReportFiles.java", "InstanceFiles.java", "InstancePhoto.java", "MeshMedia.java"),
             // serviceUploadFile : les commandes de dépôt, que la déconnexion supprime
             "getNoBackupFilesDir()", Set.of("serviceUploadFile.java"),
             // sessionStorageAndroid : les jetons de T7 (chiffrés) ; activityPermission : « notifications

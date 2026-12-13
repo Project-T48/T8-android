@@ -19,6 +19,10 @@ final class MeshTexts {
 
     /** What a reason means for the user: T7 gives its code (phase 9 of HiF T8-VERS-T7.md), T8 its words. */
     static String problem(@NonNull Context context, @Nullable String reason) {
+        // the media of the Vigil (2026-12-13): said by T8 before they leave, or refused by T7
+        if ("media-photo".equals(reason)) return context.getString(R.string.mesh_problem_media_photo);
+        if ("media-sound".equals(reason)) return context.getString(R.string.mesh_problem_media_sound);
+        if ("media".equals(reason)) return context.getString(R.string.mesh_problem_media);
         return switch (VigilProblem.of(reason)) {
             case COMPLEX -> context.getString(R.string.mesh_problem_complex);
             case POINTS -> context.getString(R.string.mesh_problem_points);

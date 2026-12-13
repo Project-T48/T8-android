@@ -478,7 +478,8 @@ public class V2ResourcesTest {
 
     /**
      * The serverless discussion of part 5 (the decisions of the discussion applied to it): its group in a glass card,
-     * its actions as micro-cards, its messages as bubbles of glass, the input capsule without « + ».
+     * its actions as micro-cards, its messages as bubbles of glass, the input capsule — with « + » since 2026-12-13
+     * (a photo or a sound from phone to phone).
      */
     @Test
     public void laDiscussionSansServeurALesBullesEtLaCapsule() throws Exception {
@@ -486,7 +487,7 @@ public class V2ResourcesTest {
         assertNoV1("layout/item_mesh_message.xml");
         assertTrue(read("layout/fragment_mesh_chat.xml").contains("layout=\"@layout/send_message_div\""));
         final String mesh = javaText("mesh/MeshChatFragment.java");
-        assertTrue(mesh.contains("ComposerCapsule.dress(view.findViewById(R.id.mesh_chat_composer), false);"));
+        assertTrue(mesh.contains("ComposerCapsule.dress(view.findViewById(R.id.mesh_chat_composer), true);"));
         assertTrue(mesh.contains("Look.of(bubble.getContext()).bubble(mine)"));
         // « Invitations » (owner, 2026-12-07) joins Inviter, Nommer, Retirer and Fermer
         assertEquals("quatre actions en micro-cartes", 4, countOf(mesh, "ActionButton.dress("));

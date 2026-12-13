@@ -45,6 +45,8 @@ final class MeshWebRtc implements rtcEngine {
     /** When the path of a link is journaled again, after its opening (2026-12-08). */
     private static final int PATH_AGAIN_SECONDS = 15;
     private static final String CHANNEL = "mesh";
+    /** Below this many bytes waiting, the data channel says it drained (T7 sends at most 256 KB ahead). */
+    static final long DRAINED = 64 * 1024;
 
     private static volatile @Nullable PeerConnectionFactory factory;
     private static final ScheduledExecutorService TIMERS = Executors.newSingleThreadScheduledExecutor(task -> {
@@ -290,6 +292,12 @@ final class MeshWebRtc implements rtcEngine {
         }
 
         @Override
+        public long buffered() {
+            final DataChannel open = channel;
+            return open == null ? 0 : open.bufferedAmount();
+        }
+
+        @Override
         public boolean send(String text) {
             final DataChannel open = channel;
             if (open == null || open.state() != DataChannel.State.OPEN) return false;
@@ -429,7 +437,8 @@ final class MeshWebRtc implements rtcEngine {
             created.registerObserver(new DataChannel.Observer() {
                 @Override
                 public void onBufferedAmountChange(long previousAmount) {
-                    // nothing waits on it: the texts are small
+                    // the pieces of a media wait for the channel to drain (2026-12-13): T7 sends more then
+                    if (previousAmount >= DRAINED && created.bufferedAmount() < DRAINED) events.onDrained();
                 }
 
                 @Override

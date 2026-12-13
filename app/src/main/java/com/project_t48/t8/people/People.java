@@ -393,6 +393,7 @@ public final class People {
             case "alreadyAsked" -> context.getString(R.string.people_follow_already_asked, name);
             case "accepted", "following" -> context.getString(R.string.people_follow_accepted, name);
             case "waitRetry" -> context.getString(R.string.people_wait_retry, SurveyViews.date(outcome.retryAt()));
+            case "busy" -> context.getString(R.string.people_busy, SurveyViews.date(outcome.retryAt()));
             case "refused" -> context.getString(R.string.people_follow_refused);
             case "withdrawn" -> context.getString(R.string.people_follow_withdrawn);
             case "ended" -> context.getString(R.string.people_follow_ended);
@@ -412,6 +413,7 @@ public final class People {
             case "accepted", "member" -> context.getString(R.string.people_invitation_accepted, name);
             case "banned" -> context.getString(R.string.people_invitation_banned, name);
             case "waitRetry" -> context.getString(R.string.people_wait_retry, SurveyViews.date(outcome.retryAt()));
+            case "busy" -> context.getString(R.string.people_busy, SurveyViews.date(outcome.retryAt()));
             case "refused" -> context.getString(R.string.people_invitation_refused);
             case "withdrawn" -> context.getString(R.string.people_invitation_withdrawn);
             case "notCreator" -> context.getString(R.string.people_invitation_not_creator);

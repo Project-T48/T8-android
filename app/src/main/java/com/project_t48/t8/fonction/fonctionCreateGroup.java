@@ -118,7 +118,12 @@ public final class fonctionCreateGroup {
 
     private void fail(@Nullable String raison) {
         if (errorListener != null) {
-            errorListener.show(context.getString(R.string.error_text_url_server));
+            // HiF Aegis (DEFENSE.md): too many groups created in a short time
+            if (com.projectt48.T7.records.serverResponse.REASON_BUSY.equals(raison)) {
+                errorListener.show(context.getString(R.string.group_create_busy));
+            } else {
+                errorListener.show(context.getString(R.string.error_text_url_server));
+            }
         }
         dispose();
     }

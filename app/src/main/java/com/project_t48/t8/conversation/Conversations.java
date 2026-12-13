@@ -204,6 +204,7 @@ public final class Conversations {
             case "created", "asked" -> context.getString(R.string.conversation_asked, name);
             case "alreadyAsked" -> context.getString(R.string.conversation_already_asked, name);
             case "waitRetry" -> context.getString(R.string.conversation_wait_retry, SurveyViews.date(opening.retryAt()));
+            case "busy" -> context.getString(R.string.people_busy, SurveyViews.date(opening.retryAt()));
             case "circle13" -> context.getString(R.string.circle13_refused);
             case "self" -> context.getString(R.string.conversation_self);
             default -> context.getString(R.string.conversation_unknown_account);

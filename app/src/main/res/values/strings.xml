@@ -1497,6 +1497,8 @@
     <string name="instances_refresh_all">Tout actualiser</string>
     <string name="instances_none">Aucune autre instance visitée : entrez sur un autre serveur plus bas.</string>
     <!-- the content of the other instances and the favourites followed in real time (owner, 2026-11-17) -->
+    <string name="call_failure_busy">Trop de demandes d’un coup : réessayez dans un moment.</string>
+    <string name="group_create_busy">Trop de groupes créés d’un coup : réessayez dans quelques minutes.</string>
     <string name="call_failure_wrong_server">Un autre serveur répond à cette adresse : vérifiez l’adresse du serveur dans les réglages.</string>
     <string name="instances_master_origin">Adresse publique de ce serveur : %1$s (c’est elle qui l’identifie).</string>
     <string name="instances_live_count">Connexions en temps réel : %1$d sur %2$d. Les autres instances sont lues à la demande.</string>
@@ -1844,6 +1846,7 @@
     <string name="people_follow_already_asked">Une demande attend déjà la réponse de %1$s.</string>
     <string name="people_follow_accepted">Suivi en place avec %1$s.</string>
     <string name="people_wait_retry">Refusé récemment : nouvelle demande possible à partir du %1$s.</string>
+    <string name="people_busy">Trop de demandes d’un coup : nouvelle demande possible à partir du %1$s.</string>
     <string name="people_follow_refused">Demande refusée.</string>
     <string name="people_follow_withdrawn">Demande annulée.</string>
     <string name="people_follow_ended">Suivi arrêté.</string>

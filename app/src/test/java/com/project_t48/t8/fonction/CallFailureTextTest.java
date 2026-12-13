@@ -16,6 +16,7 @@ public class CallFailureTextTest {
         assertEquals(R.string.call_failure_malformed, CallFailureText.sentenceId("malformed"));
         assertEquals(R.string.call_failure_unreadable, CallFailureText.sentenceId("unreadable"));
         assertEquals(R.string.call_failure_network, CallFailureText.sentenceId("network"));
+        assertEquals(R.string.call_failure_busy, CallFailureText.sentenceId("busy"));
         assertEquals("an HTTP code is read apart, with its number", 0, CallFailureText.sentenceId("http-502"));
         assertEquals(R.string.call_failure_sql, CallFailureText.sentenceId("sql"));
         assertEquals("another server answers at this address (HiF OriginFilter)",

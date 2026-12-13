@@ -59,7 +59,8 @@ public final class AppOutbox {
     @NonNull
     private static Limbo.Answer record(@NonNull LimboText text) {
         final result<String> answer = t8Client.get(T8Context.getAppContext()).messages()
-                .send(text.idGroup(), text.idUser(), text.idMessage(), text.text(), false, text.date());
+                .send(text.idGroup(), text.idUser(), text.idMessage(), text.text(), java.util.List.of(), text.format(),
+                        text.date());
         return new Limbo.Answer(answer.successful() && answer.value() != null, answer.reason());
     }
 
@@ -67,8 +68,11 @@ public final class AppOutbox {
     private static boolean relay(@NonNull LimboText text) {
         final modelKeyGroupUser key = fonctionUserPreferences.getCommonKey(text.idGroup());
         if (key == null || key.getMessageKey() == null) return false;
-        return webSocketHiF.sendMsgMessage(message(text.idGroup(), text.idUser(), text.idMessage(), text.text(),
-                text.date(), key.getMessageKey()));
+        final modelMessageGroup message = message(text.idGroup(), text.idUser(), text.idMessage(), text.text(),
+                text.date(), key.getMessageKey());
+        // a text card is relayed as a card (HiF FORMATS.md)
+        message.setFormat(text.format());
+        return webSocketHiF.sendMsgMessage(message);
     }
 
     /** A text message as the stream relays it. */

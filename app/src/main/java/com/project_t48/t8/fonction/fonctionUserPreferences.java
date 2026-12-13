@@ -574,6 +574,19 @@ public class fonctionUserPreferences {
         writeObjectFormatJSON(enumRefKeyCommon.mainOrigin, read, false);
     }
 
+    /** The single views opened on this device (HiF FORMATS.md); empty without any. */
+    @NonNull
+    public static java.util.Set<String> getViewOnceSeen() {
+        final java.util.List<String> seen = (java.util.List<String>) readObjectFromModel(enumRefKeyCommon.viewOnceSeen,
+                new TypeToken<java.util.List<String>>() {
+                }.getType());
+        return seen == null ? new java.util.LinkedHashSet<>() : new java.util.LinkedHashSet<>(seen);
+    }
+
+    public static void setViewOnceSeen(@NonNull java.util.Set<String> seen) {
+        writeObjectFormatJSON(enumRefKeyCommon.viewOnceSeen, new java.util.ArrayList<>(seen), true);
+    }
+
     /** The old master an emergency replaced, its address; {@code null} without one. */
     @androidx.annotation.Nullable
     public static String getIdentityFormer() {

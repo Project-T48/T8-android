@@ -177,7 +177,12 @@ public enum enumRefKeyCommon {
      * The number of the format T7 wrote its store in ({@code T7 host.Store.openFormat}, owner's choice M4; HiF
      * T8-VERS-T7.md, phase 8). It describes the installation, not an account: it survives the logout.
      */
-    storeFormat(Scope.DEVICE);
+    storeFormat(Scope.DEVICE),
+    /**
+     * The messages sent in single view this account opened on this device ({@code chat.FormatViews}, HiF FORMATS.md):
+     * a media still in the cache is not shown again. Account data, erased at logout.
+     */
+    viewOnceSeen(Scope.ACCOUNT);
 
     /**
      * À quoi appartient ce qu'un fichier contient : c'est ce qui décide s'il survit à une déconnexion.

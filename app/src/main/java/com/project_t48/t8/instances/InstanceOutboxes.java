@@ -58,10 +58,11 @@ public final class InstanceOutboxes {
     private static Limbo build(@NonNull String id) {
         return Limbo.create(sliceOf(id), new LogcatJournal(), text -> {
             final result<String> answer = AppInstances.callNow(id, (client, idUser) ->
-                    client.messages().send(text.idGroup(), text.idUser(), text.idMessage(), text.text(), false,
-                            text.date()));
+                    client.messages().send(text.idGroup(), text.idUser(), text.idMessage(), text.text(),
+                            java.util.List.of(), text.format(), text.date()));
             return new Limbo.Answer(answer.successful() && answer.value() != null, answer.reason());
-        }, text -> InstanceStreams.relay(id, text.idGroup(), text.idUser(), text.idMessage(), text.text(), text.date()),
+        }, text -> InstanceStreams.relay(id, text.idGroup(), text.idUser(), text.idMessage(), text.text(), text.date(),
+                text.format()),
                 () -> {
                     final AppInstances.Entry entry = AppInstances.existing(id);
                     return entry == null ? null : entry.link().idUser();

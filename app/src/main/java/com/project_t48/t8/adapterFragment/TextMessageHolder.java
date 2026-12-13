@@ -46,6 +46,8 @@ public final class TextMessageHolder extends MessageRowHolder {
         playEnter(item);
 
         textView.setText(currentText(item));
+        // a text card (HiF FORMATS.md): large letters on the ambiance's card
+        com.project_t48.t8.chat.FormatViews.text(context, item, bubbleView, textView, mine);
         bindPoints(item.getPoints());
 
         bindSent(item, author);

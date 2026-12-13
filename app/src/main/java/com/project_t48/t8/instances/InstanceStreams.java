@@ -146,9 +146,19 @@ public final class InstanceStreams {
     @WorkerThread
     public static boolean relay(@NonNull String server, @NonNull String idGroup, @NonNull String idUser,
                                 @NonNull String idMessage, @NonNull String text, long date) {
+        return relay(server, idGroup, idUser, idMessage, text, date, null);
+    }
+
+    /** The same, with the form of the text (HiF FORMATS.md: a text card). */
+    public static boolean relay(@NonNull String server, @NonNull String idGroup, @NonNull String idUser,
+                                @NonNull String idMessage, @NonNull String text, long date,
+                                @Nullable com.projectt48.T6.model.format.modelMessageFormat format) {
         final modelKeyGroupUser key = TEMPLES.groupKey(server, idGroup);
         if (key == null || key.getMessageKey() == null) return false;
-        return relayMessage(server, AppOutbox.message(idGroup, idUser, idMessage, text, date, key.getMessageKey()));
+        final com.projectt48.T6.model.modelMessageGroup message =
+                AppOutbox.message(idGroup, idUser, idMessage, text, date, key.getMessageKey());
+        message.setFormat(format);
+        return relayMessage(server, message);
     }
 
     /**

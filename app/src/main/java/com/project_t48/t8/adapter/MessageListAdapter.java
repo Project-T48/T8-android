@@ -208,7 +208,8 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         final modelMessageGroup message = getItemNormal(position);
         if (message == null) return RowType.RELOAD.ordinal();
         if (com.project_t48.t8.chat.FeedLines.isLine(message)) return RowType.LINE.ordinal();
-        if (message.getMediaSends() != null && !message.getMediaSends().isEmpty()) return (isMine(message) ? RowType.MEDIA_OUT : RowType.MEDIA_IN).ordinal();
+        // a single view keeps its media row once opened, when HiF gives it without its media (HiF FORMATS.md)
+        if (com.project_t48.t8.chat.FormatViews.mediaRow(message)) return (isMine(message) ? RowType.MEDIA_OUT : RowType.MEDIA_IN).ordinal();
         return (isMine(message) ? RowType.TEXT_OUT : RowType.TEXT_IN).ordinal();
     }
 

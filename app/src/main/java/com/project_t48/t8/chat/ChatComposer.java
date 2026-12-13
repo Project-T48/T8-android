@@ -15,6 +15,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.project_t48.t8.R;
+import com.projectt48.T6.model.modelMessageGroup;
 import com.project_t48.t8.adapter.MessageListAdapter;
 import com.project_t48.t8.design.WaveWindow;
 import com.project_t48.t8.fonction.fonctionIdUtil;
@@ -72,6 +73,15 @@ public final class ChatComposer {
     private final TextView pendingStrip;
     /** The server of the group shown (HiF DISCUSSION.md): its account, its keys, its stream, its send queue. */
     private final Supplier<ChatServer> server;
+
+    /** The form chosen for the next message (HiF FORMATS.md); {@code null} until the chat gives it. */
+    @Nullable
+    private FormatDraft formats;
+
+    /** Shares the form of the next message with the attachments. */
+    public void useFormats(@NonNull FormatDraft draft) {
+        formats = draft;
+    }
     /** The send queue of that server, followed while it is the one shown. */
     private Limbo outbox;
     private final Limbo.Listener outboxListener = new Limbo.Listener() {
@@ -503,16 +513,31 @@ public final class ChatComposer {
         }
         final String idUser = here.idUser();
         if (idUser == null) return;
+        // a text card (HiF FORMATS.md): 280 characters at most, refused here before anything leaves
+        final com.projectt48.T6.model.format.modelMessageFormat format = formats == null ? null : formats.forText(text);
+        if (format != null && text.length() > com.projectt48.T6.model.format.modelTextCard.MAX_TEXT) {
+            ChatState.drafts().keep(draftKey(idGroup), text, System.currentTimeMillis());
+            if (input.getText().length() == 0) setSilently(text);
+            final Context ctx = context;
+            if (ctx != null) {
+                com.project_t48.t8.fonction.fonctionSnackBarService.make(ctx, ctx.getString(R.string.format_card_too_long),
+                        com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
+            }
+            return;
+        }
+        if (formats != null) formats.setCard(false);
         final long date = System.currentTimeMillis();
         // its echo from HiF must not clear what is typed here next (D15): only a message of another device does
         ChatState.drafts().sentHere(idMessage);
         clearInput();
         // Relayed now to the members connected, unless an older text of the group still waits: then it is relayed
         // after that one, once recorded, and the members see the texts in the order they were written.
-        final boolean relayed = outbox.pending(idGroup) == 0 && key.getMessageKey() != null
-                && here.relay(AppOutbox.message(idGroup, idUser, idMessage, text, date, key.getMessageKey()));
+        final modelMessageGroup live = AppOutbox.message(idGroup, idUser, idMessage, text, date,
+                key.getMessageKey() == null ? "" : key.getMessageKey());
+        live.setFormat(format);
+        final boolean relayed = outbox.pending(idGroup) == 0 && key.getMessageKey() != null && here.relay(live);
         // the offline send queue records it, now or as soon as HiF can (T8 beta55): a cut no longer loses it
-        outbox.send(new LimboText(idGroup, idUser, idMessage, text, date, relayed));
+        outbox.send(new LimboText(idGroup, idUser, idMessage, text, date, relayed, format));
         forgetTyping();
     }
 

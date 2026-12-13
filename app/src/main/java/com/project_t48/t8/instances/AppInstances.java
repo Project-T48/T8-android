@@ -279,6 +279,8 @@ public final class AppInstances {
         DIRECTORY.clear();
         InstanceSessions.clear();
         InstanceOutboxes.clear();
+        // the single views opened and the veils lifted belong to the account (HiF FORMATS.md)
+        com.project_t48.t8.chat.FormatViews.forget();
         final List<Entry> entries = new ArrayList<>(ENTRIES.values());
         ENTRIES.clear();
         WORKER.execute(() -> {

@@ -77,10 +77,26 @@
 
         </LinearLayout>
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/recyclerView_creator_for_media_content"
+        <!-- the media, and over them the cover of a veil or of a single view (HiF FORMATS.md) -->
+        <FrameLayout
+            android:id="@+id/media_message_frame"
             android:layout_width="match_parent"
-            android:layout_height="250dp" />
+            android:layout_height="wrap_content">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerView_creator_for_media_content"
+                android:layout_width="match_parent"
+                android:layout_height="250dp" />
+
+            <TextView
+                android:id="@+id/media_message_cover"
+                android:layout_width="match_parent"
+                android:layout_height="250dp"
+                android:gravity="center"
+                android:padding="@dimen/v2_space_m"
+                android:textAppearance="@style/TextAppearance.T8.V2.Label"
+                android:visibility="gone" />
+        </FrameLayout>
 
         <!-- a survey, an event or a survey's results laid by HiF: the card, in place of the media (CONTENUS-CHAT.md) -->
         <FrameLayout

@@ -36,6 +36,8 @@ import com.projectt48.T6.model.modelMessageGroup;
 public final class MediaMessageHolder extends MessageRowHolder {
 
     private final RecyclerView mediaList;
+    /** The cover of a veil or of a single view (HiF FORMATS.md). */
+    private final android.widget.TextView coverView;
     /** Where a survey, an event or a survey's results laid by HiF shows, in place of the media (CONTENUS-CHAT.md). */
     private final android.widget.FrameLayout cardHost;
     private final adapterInternalItemMessage.inflaterContentMedia inflaterContentMedia;
@@ -82,6 +84,8 @@ public final class MediaMessageHolder extends MessageRowHolder {
         // sans quoi chaque liaison ajoutait un repère de plus
         mediaList = itemView.findViewById(R.id.recyclerView_creator_for_media_content);
         cardHost = itemView.findViewById(R.id.media_message_card);
+        coverView = itemView.findViewById(R.id.media_message_cover);
+        coverView.setBackground(look.veil());
         final fonctionPreCachingLayoutManager layoutManager = new fonctionPreCachingLayoutManager(context);
         layoutManager.setOrientation(LinearLayoutManager.HORIZONTAL);
         layoutManager.setReverseLayout(false);
@@ -130,11 +134,65 @@ public final class MediaMessageHolder extends MessageRowHolder {
         else cardHost.removeAllViews();
 
         final adapterInternalItemMessage medias = new adapterInternalItemMessage(context, item, inflaterContentMedia);
+        bindMedia(item, medias);
+
+        infoView.setText(TimeFormat.clock(context, item.getDate()));
+    }
+
+    /**
+     * The media of the row, under the cover of their form (HiF FORMATS.md): blurred under a veil until touched; for a
+     * single view, nothing is asked of HiF before the touch, which HiF notes as the opening.
+     */
+    private void bindMedia(@NonNull modelMessageGroup item, @NonNull adapterInternalItemMessage medias) {
+        final com.project_t48.t8.chat.FormatViews.Cover cover =
+                com.project_t48.t8.chat.FormatViews.cover(context, item, mine);
+        com.project_t48.t8.chat.FormatViews.blur(mediaList, false);
+        coverView.setOnClickListener(null);
+        coverView.setClickable(false);
+        Views.setVisible(coverView, cover != com.project_t48.t8.chat.FormatViews.Cover.NONE);
+        coverView.setText(com.project_t48.t8.chat.FormatViews.coverText(context, item, cover));
+        switch (cover) {
+            case ONCE_SPENT -> {
+                mediaList.setAdapter(null);
+                Views.setVisible(mediaList, false);
+                coverView.setLayoutParams(coverHeight(false));
+            }
+            case ONCE_CLOSED -> {
+                mediaList.setAdapter(null);
+                Views.setVisible(mediaList, false);
+                coverView.setLayoutParams(coverHeight(false));
+                coverView.setOnClickListener(view -> {
+                    com.project_t48.t8.chat.FormatViews.markSeen(context, item.getIdMessage());
+                    Views.setVisible(coverView, false);
+                    showMedia(medias);
+                });
+            }
+            case VEIL -> {
+                showMedia(medias);
+                coverView.setLayoutParams(coverHeight(true));
+                com.project_t48.t8.chat.FormatViews.blur(mediaList, true);
+                coverView.setOnClickListener(view -> {
+                    com.project_t48.t8.chat.FormatViews.lift(item.getIdMessage());
+                    com.project_t48.t8.chat.FormatViews.blur(mediaList, false);
+                    Views.setVisible(coverView, false);
+                });
+            }
+            case NONE -> showMedia(medias);
+        }
+    }
+
+    private void showMedia(@NonNull adapterInternalItemMessage medias) {
         // une ligne recyclée repart du premier média, et sans média la zone n'est pas réservée
         Views.setVisible(mediaList, medias.getItemCount() != 0);
         mediaList.setAdapter(medias);
         mediaList.scrollToPosition(0);
+    }
 
-        infoView.setText(TimeFormat.clock(context, item.getDate()));
+    /** Over the media, the cover takes their height; alone (nothing to show), a short line. */
+    @NonNull
+    private android.widget.FrameLayout.LayoutParams coverHeight(boolean overMedia) {
+        final int height = overMedia ? mediaList.getLayoutParams().height
+                : Math.round(72 * context.getResources().getDisplayMetrics().density);
+        return new android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.MATCH_PARENT, height);
     }
 }

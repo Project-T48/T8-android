@@ -187,13 +187,14 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
      * le rend durable, il ne conditionne pas son affichage. Seul son échec intéresse l'écran.
      */
     public void record(String idGroup, String idUser, String idMessage, String message,
-                       boolean mediaContent, int duration) {
+                       java.util.List<com.projectt48.T6.enums.enumRefMedia> media,
+                       @Nullable com.projectt48.T6.model.format.modelMessageFormat format, int duration) {
         final Context ctx = context;
         if (ctx == null) return;
 
         final long date = System.currentTimeMillis();
         server.get().call(client -> client.messages()
-                        .send(idGroup, idUser, idMessage, message, mediaContent, date),
+                        .send(idGroup, idUser, idMessage, message, media, format, date),
                 new t8Call.onResult<String>() {
 
                     @Override
@@ -203,6 +204,10 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
                     @Override
                     public void onFailure(@Nullable String raison) {
                         final int groupRefusal = GroupContentRules.refusalOf(raison);
+                        if (com.projectt48.T7.api.messages.REASON_FORMAT.equals(raison)) {
+                            showError(R.string.format_refused, duration);
+                            return;
+                        }
                         showError(groupRefusal != 0 ? groupRefusal : R.string.error_text_insert_message, duration);
                     }
                 });

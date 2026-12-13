@@ -103,6 +103,8 @@ public class ChatController {
      * La zone de saisie : le champ, le bouton d'envoi, le brouillon de chaque groupe, l'annonce de saisie.
      */
     private final ChatComposer composer;
+    /** The form chosen for the next message (HiF FORMATS.md). */
+    private final FormatDraft formats = new FormatDraft();
     /**
      * La liste des messages. Elle était publique et modifiable de partout ; personne ne la lisait de
      * l'extérieur, et l'état du chat ne se change que par les méthodes de cette classe.
@@ -190,7 +192,12 @@ public class ChatController {
 
         actions = new MessageActions(context, this::getCurrentGroup, this::server);
         attachments = new AttachmentComposer(context, session, parent, this::getCurrentGroup, this::server,
-                (idGroup, idUser, idMessage) -> actions.record(idGroup, idUser, idMessage, "", true, Snackbar.LENGTH_SHORT));
+                (idGroup, idUser, idMessage, media, format) -> actions.record(idGroup, idUser, idMessage, "", media,
+                        format, Snackbar.LENGTH_SHORT));
+        // the form of the next message (HiF FORMATS.md), shared by the field and the attachments
+        formats.bind(parent.findViewById(R.id.include));
+        attachments.useFormats(formats);
+        attachments.useWall(this::openWall);
         composer = new ChatComposer(context, parent, this::getCurrentGroup, () -> adapter, this::server,
                 new ChatComposer.Listener() {
             @Override
@@ -209,6 +216,7 @@ public class ChatController {
                 if (!released) fonctionCallHandlerSecure.runOnUiThread(ChatController.this::renderTyping);
             }
         });
+        composer.useFormats(formats);
         history = new ChatHistoryLoader(context, session, messagesContainer, this::getCurrentGroup, () -> adapter,
                 this::server);
         preview = new MediaPreviewPopup(context);
@@ -224,6 +232,21 @@ public class ChatController {
      * <p>Le contrôleur retenait le contexte et les écouteurs de ses vues aussi longtemps que la bulle ;
      * c'est maintenant à elle de le fermer en se retirant.
      */
+    /** The wall of the group shown (HiF FORMATS.md): a tile touched brings the list to its message. */
+    private void openWall() {
+        final Context ctx = context;
+        final modelGroup group = getCurrentGroup();
+        if (ctx == null || group == null || group.getIdGroup() == null) return;
+        final java.util.List<com.projectt48.T6.model.modelMessageGroup> held = session.groups().messages(group.getIdGroup());
+        if (held == null) return;
+        GroupWall.show(ctx, new java.util.ArrayList<>(held), chatServer.idUser(), idMessage -> {
+            final MessageListAdapter shown = adapter;
+            if (shown == null) return;
+            final int position = shown.getItemIdPosition(idMessage);
+            if (position >= 0) messagesContainer.scrollToPosition(position);
+        });
+    }
+
     public void release() {
         if (released) return;
         released = true;
@@ -235,6 +258,7 @@ public class ChatController {
             typingTimer.removeCallbacks(typingTick);
             composer.release();
             attachments.release();
+            formats.unbind();
             history.release();
             actions.release();
             preview.release();
@@ -486,6 +510,7 @@ public class ChatController {
 
             final MessageListAdapter shownAdapter = getAdapter(messagesContainer);
             messagesContainer.setAdapter(shownAdapter);
+            formats.clear();
             composer.onGroupOpened();
             attachments.onGroupOpened();
             // the typists of the group, heard while it was not shown (D15)

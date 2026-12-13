@@ -70,7 +70,9 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         /**
          * Il reste à enregistrer le message sur le serveur ; son échec seul intéresse l'écran.
          */
-        void onMediaMessageSent(@NonNull String idGroup, @NonNull String idUser, @NonNull String idMessage);
+        void onMediaMessageSent(@NonNull String idGroup, @NonNull String idUser, @NonNull String idMessage,
+                                @NonNull java.util.List<enumRefMedia> media,
+                                @Nullable com.projectt48.T6.model.format.modelMessageFormat format);
     }
 
     /**
@@ -109,6 +111,35 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     /** The server of the group shown (HiF DISCUSSION.md): announcements and locations go to it. */
     @NonNull
     private final Supplier<ChatServer> server;
+
+    /** The form chosen for the next message (HiF FORMATS.md); {@code null} until the chat gives it. */
+    @Nullable
+    private FormatDraft formats;
+
+    /** Opens the wall of the group (HiF FORMATS.md); {@code null} until the chat gives it. */
+    @Nullable
+    private Runnable wall;
+
+    /** The way to the wall of the group, offered in the window of « + ». */
+    public void useWall(@NonNull Runnable opener) {
+        wall = opener;
+    }
+
+    /** Shares the form of the next message with the field. */
+    public void useFormats(@NonNull FormatDraft draft) {
+        formats = draft;
+    }
+
+    /** The kinds of the media, in the order they leave: HiF checks a form against them. */
+    @NonNull
+    private static java.util.List<enumRefMedia> kinds(@NonNull java.util.List<modelMediaSend> medias) {
+        final java.util.List<enumRefMedia> kinds = new ArrayList<>();
+        for (modelMediaSend media : medias) {
+            final modelMedia raw = media.getMediaSelectedBrut();
+            kinds.add(raw == null || raw.getMediaType() == null ? enumRefMedia.simpleImage : raw.getMediaType());
+        }
+        return kinds;
+    }
     /**
      * Les entrées du sélecteur déjà jointes.
      */
@@ -258,8 +289,55 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         if (offersLocation(ctx, group)) {
             tile(menu, R.drawable.location_on, R.string.attach_location, complex(ctx, this::askLocation));
         }
+        // the forms of the message (HiF FORMATS.md): a card for the text, a veil or a single view for the media
+        final FormatDraft draft = formats;
+        if (draft != null) {
+            tile(menu, R.drawable.text_fields, R.string.format_card, () -> draft.setCard(!draft.card()));
+            tile(menu, R.drawable.visibility_off, R.string.format_veil, () -> {
+                if (hasAttachments()) askVeil(ctx, draft);
+                else showError(R.string.format_need_media, Snackbar.LENGTH_SHORT);
+            });
+            tile(menu, R.drawable.looks_one, R.string.format_view_once, () -> {
+                if (hasAttachments()) draft.setViewOnce(true);
+                else showError(R.string.format_need_media, Snackbar.LENGTH_SHORT);
+            });
+        }
+        final Runnable openWall = wall;
+        if (openWall != null) tile(menu, R.drawable.grid_view, R.string.format_wall, openWall);
         menu.action(R.string.complex_content_close, WaveWindow.Kind.NEUTRAL, null);
         menu.show("pièces jointes : choix");
+    }
+
+    /** Why the media are veiled: three reasons, or the author's own words (owner, 2026-12-13). */
+    private static void askVeil(@NonNull Context ctx, @NonNull FormatDraft draft) {
+        final WaveWindow window = WaveWindow.create(ctx).title(R.string.format_veil_title);
+        tile(window, R.drawable.visibility_off, R.string.format_veil_spoiler,
+                () -> draft.setVeil(new com.projectt48.T6.model.format.modelVeil(
+                        com.projectt48.T6.model.format.modelVeil.SPOILER, "")));
+        tile(window, R.drawable.visibility_off, R.string.format_veil_sensitive,
+                () -> draft.setVeil(new com.projectt48.T6.model.format.modelVeil(
+                        com.projectt48.T6.model.format.modelVeil.SENSITIVE, "")));
+        tile(window, R.drawable.visibility_off, R.string.format_veil_other, () -> askVeilLabel(ctx, draft));
+        window.action(R.string.format_cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.show("format : motif du flou");
+    }
+
+    /** The author's own warning, 60 characters at most. */
+    private static void askVeilLabel(@NonNull Context ctx, @NonNull FormatDraft draft) {
+        final WaveWindow window = WaveWindow.create(ctx).title(R.string.format_veil_title);
+        final android.widget.EditText field = window.field(R.string.format_veil_label, null,
+                android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        field.setFilters(new android.text.InputFilter[]{
+                new android.text.InputFilter.LengthFilter(com.projectt48.T6.model.format.modelVeil.MAX_LABEL)});
+        window.action(R.string.format_cancel, WaveWindow.Kind.NEUTRAL, null);
+        window.action(R.string.format_veil_ok, WaveWindow.Kind.MAIN, shown -> {
+            final String label = field.getText().toString().trim();
+            if (label.isEmpty()) return;
+            shown.dismiss();
+            draft.setVeil(new com.projectt48.T6.model.format.modelVeil(
+                    com.projectt48.T6.model.format.modelVeil.OTHER, label));
+        });
+        window.show("format : avertissement libre");
     }
 
     /** A tile of the window of « + »: the window closes, then {@code action} runs. */
@@ -426,7 +504,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         message.setMessage(null);
         message.setKeyMessage(key.getPresCall());
         here.relay(message);
-        listener.onMediaMessageSent(idGroup, userId, idMessage);
+        listener.onMediaMessageSent(idGroup, userId, idMessage, java.util.List.of(enumRefMedia.complexMap), null);
 
         final boolean fine = latitude != null;
         here.call(client -> client.maps().sendLocation(userId, idGroup, idMessage, idMedia, latitude, longitude),
@@ -629,11 +707,18 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         message.setDate(System.currentTimeMillis());
         message.setMessage(null);
         message.setKeyMessage(key.getPresCall());
+        // veiled or seen once (HiF FORMATS.md): the form leaves with the media, then is off for the next message
+        final com.projectt48.T6.model.format.modelMessageFormat format = formats == null ? null : formats.forMedia();
+        message.setFormat(format);
+        if (formats != null) {
+            formats.setVeil(null);
+            formats.setViewOnce(false);
+        }
         here.relay(message);
 
         // the upload goes to the main server's resources (an instance's own upload: DISCUSSION.md phases 3 and 4)
         new fonctionAttachMedia(ctx, session, message, subDir, named).send();
-        listener.onMediaMessageSent(idGroup, userId, idMessage);
+        listener.onMediaMessageSent(idGroup, userId, idMessage, kinds(named), format);
     }
 
     /**

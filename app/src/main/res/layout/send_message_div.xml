@@ -26,6 +26,22 @@
         android:textAppearance="@style/TextAppearance.T8.V2.Small"
         android:visibility="gone" />
 
+    <!-- the form of the next message (HiF FORMATS.md): text card, veil, single view; each pill takes it off -->
+    <HorizontalScrollView
+        android:id="@+id/format_chips_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/v2_space_xs"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/format_chips"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
     <LinearLayout
         android:id="@+id/composer_capsule"
         android:layout_width="match_parent"

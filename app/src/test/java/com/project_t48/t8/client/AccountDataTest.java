@@ -99,7 +99,8 @@ public class AccountDataTest {
                 // the texts other instances have not recorded yet (T8 beta66)
                 enumRefKeyCommon.instanceOutbox,
                 // the identity kept for an emergency and the seed of the device key (T8 beta75)
-                enumRefKeyCommon.identityKept, enumRefKeyCommon.identityDevice), erased);
+                enumRefKeyCommon.identityKept, enumRefKeyCommon.identityDevice,
+                enumRefKeyCommon.viewOnceSeen), erased);
         assertEquals(set(enumRefKeyCommon.news, enumRefKeyCommon.Circle, enumRefKeyCommon.setting,
                 enumRefKeyCommon.idUniqueGenerate, enumRefKeyCommon.versionNewModule,
                 enumRefKeyCommon.idUniqueGenerateToFile, enumRefKeyCommon.versionActualModule,

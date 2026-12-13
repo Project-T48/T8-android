@@ -66,6 +66,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         bindSizeImport();
         bindWeakAlerts();
         bindCity();
+        bindHiddenFromSearch();
         bindReport();
         bindMoveAccount();
         bindExport();
@@ -105,6 +106,57 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
     private static final String SHARE_CITY = "setting_share_city";
     private static final String MY_CITY = "setting_my_city";
+    private static final String HIDDEN_FROM_SEARCH = "setting_hidden_from_search";
+
+    /**
+     * « Me cacher de la recherche de personnes » (HiF SUIVIS-ESPACES.md S1, S2): kept by HiF, read from it at each
+     * opening; a hidden account stays found by its exact identifier. On the main server's account.
+     */
+    private void bindHiddenFromSearch() {
+        final androidx.preference.SwitchPreferenceCompat hidden = findPreference(HIDDEN_FROM_SEARCH);
+        if (hidden == null) return;
+        final android.content.Context app = requireContext().getApplicationContext();
+        hidden.setOnPreferenceChangeListener((changed, value) -> {
+            final boolean wanted = Boolean.TRUE.equals(value);
+            hidden.setEnabled(false);
+            cityWorker.execute(() -> {
+                final com.projectt48.T7.records.result<String> done = com.project_t48.t8.client.t8Client.get(app)
+                        .users().updateProfile(com.project_t48.t8.fonction.fonctionUserPreferences.getIdUserCurrent(),
+                                com.projectt48.T6.enums.enumRefUserUpdate.hiddenFromSearch, String.valueOf(wanted));
+                final boolean written = done.successful() && "true".equals(done.value());
+                android.util.Log.i(com.project_t48.t8.people.PeopleLook.TAG, "caché de la recherche : " + wanted + " → "
+                        + (done.successful() ? done.value() : "échec " + done.reason()));
+                showHidden(hidden, written ? wanted : !wanted, !written);
+            });
+            // written once HiF answered
+            return false;
+        });
+        hidden.setEnabled(false);
+        cityWorker.execute(() -> {
+            final com.projectt48.T7.records.result<com.projectt48.T6.model.modelUserExtra> read =
+                    com.project_t48.t8.client.t8Client.get(app).accounts().profile();
+            if (!read.successful() || read.value() == null) {
+                android.util.Log.w(com.project_t48.t8.people.PeopleLook.TAG, "réglage « caché » non lu : " + read.reason());
+            }
+            showHidden(hidden, read.successful() && read.value() != null && read.value().isHiddenFromSearch(),
+                    false);
+        });
+    }
+
+    private void showHidden(@NonNull androidx.preference.SwitchPreferenceCompat hidden, boolean on, boolean failed) {
+        if (!isAdded()) return;
+        requireActivity().runOnUiThread(() -> {
+            if (!isAdded()) return;
+            hidden.setEnabled(true);
+            hidden.setChecked(on);
+            hidden.setSummary(on ? R.string.setting_hidden_from_search_summary_on
+                    : R.string.setting_hidden_from_search_summary_off);
+            if (failed) {
+                fonctionSnackBarService.make(requireContext(), R.string.setting_hidden_from_search_failed,
+                        Snackbar.LENGTH_SHORT).show();
+            }
+        });
+    }
     private final java.util.concurrent.ExecutorService cityWorker = java.util.concurrent.Executors.newSingleThreadExecutor();
 
     /**

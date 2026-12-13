@@ -173,7 +173,8 @@ public final class Conversations {
         });
     }
 
-    private static void openInBubble(@NonNull Context context, @NonNull modelGroup group) {
+    /** Opens {@code group} in the bubble: from a screen through its row actions, from the bubble directly. */
+    public static void openInBubble(@NonNull Context context, @NonNull modelGroup group) {
         final Activity activity = activityOf(context);
         if (activity == null) {
             // from the bubble: it is shown already, the group opens in it

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- « Personnes » (HiF SUIVIS-ESPACES.md, owner 2026-12-12), from « Moi » and from the search of groups: the title in a
+     pill, the search in a glass card (the help, the T9 field, « Rechercher »), the waiting circle, the state banner, the
+     people found (one glass card each), then whom the account follows and who follows it. The cards are made by
+     people/activityPeople with design/GlassViews, as the search of groups. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/v2_space_l"
+    android:paddingEnd="@dimen/v2_space_l">
+
+    <TextView
+        android:id="@+id/people_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/v2_space_m"
+        android:accessibilityHeading="true"
+        android:paddingStart="@dimen/v2_space_l"
+        android:paddingTop="@dimen/v2_space_s"
+        android:paddingEnd="@dimen/v2_space_l"
+        android:paddingBottom="@dimen/v2_space_s"
+        android:text="@string/people_title"
+        android:textAppearance="@style/TextAppearance.T8.V2.Title" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="@dimen/v2_space_s"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="@dimen/v2_space_l">
+
+            <LinearLayout
+                android:id="@+id/people_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/v2_space_l">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/people_help"
+                    android:textAppearance="@style/TextAppearance.T8.V2.Small" />
+
+                <EditText
+                    android:id="@+id/people_query"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/v2_space_s"
+                    android:hint="@string/people_hint"
+                    android:imeOptions="actionSearch"
+                    android:importantForAutofill="no"
+                    android:inputType="text"
+                    android:singleLine="true" />
+
+                <Button
+                    android:id="@+id/people_go"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/v2_space_m"
+                    android:text="@string/people_search_button" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/people_progress"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="@dimen/v2_space_l"
+                android:visibility="gone" />
+
+            <com.project_t48.t8.design.StateBanner
+                android:id="@+id/people_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/v2_space_m"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/people_results"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <LinearLayout
+                android:id="@+id/people_follows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

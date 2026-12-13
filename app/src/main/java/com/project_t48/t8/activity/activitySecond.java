@@ -376,6 +376,9 @@ public class activitySecond extends activityBase implements
     public void onMeEntry(@NonNull MeFragment.Entry entry) {
         switch (entry) {
             case ACCOUNT -> showPage(Tab.ME, fragmentUser.CustomInstance(), "FragmentResumeUser", entry.label);
+            case SPACE -> com.project_t48.t8.people.People.openSpace(this,
+                    com.project_t48.t8.fonction.fonctionUserPreferences.getIdUserCurrent());
+            case PEOPLE -> startActivity(com.project_t48.t8.people.activityPeople.intent(this));
             case INSTANCES -> startActivity(com.project_t48.t8.instances.activityInstanceContent.intent(this, null));
             case SERVERS -> startActivity(com.project_t48.t8.identity.activityServers.intent(this));
             case SETTINGS -> showPage(Tab.ME, new SettingsFragment(), "SettingsFragment", entry.label);

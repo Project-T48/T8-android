@@ -298,6 +298,15 @@ public class fonctionT8Dialog extends AppCompatActivity {
                 com.project_t48.t8.conversation.Conversations.open(context, other);
             });
         }
+        // « Suivre, inviter… » (HiF SUIVIS-ESPACES.md, owner 2026-12-12): follow this person, invite them to follow,
+        // into a group, or see their space; on the main server
+        if (com.project_t48.t8.people.People.offered(context, userGroup.getIdUser())) {
+            final String other = userGroup.getIdUser();
+            window.action(R.string.people_sheet_action, WaveWindow.Kind.NEUTRAL, dialog -> {
+                dialog.dismiss();
+                com.project_t48.t8.people.People.actions(context, other);
+            });
+        }
         window.action(R.string.close, WaveWindow.Kind.NEUTRAL, null);
         window.show("fiche publique");
     }

@@ -120,6 +120,11 @@ public class activityGroupSearch extends activityBase implements GroupRowActions
             cityChosen.setBackground(look.chip());
         }
 
+        // the people of the main server have their own search (HiF SUIVIS-ESPACES.md)
+        final Button people = GlassViews.action(this, R.string.people_search_open, WaveWindow.Kind.NEUTRAL);
+        people.setOnClickListener(view -> startActivity(com.project_t48.t8.people.activityPeople.intent(this)));
+        ((LinearLayout) findViewById(R.id.group_search_card)).addView(people, GlassViews.wide(this, R.dimen.v2_space_s));
+
         progress = findViewById(R.id.group_search_progress);
         progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(look.ambiance().accent()));
         status = findViewById(R.id.group_search_status);

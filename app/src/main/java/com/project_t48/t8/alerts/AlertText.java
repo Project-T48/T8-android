@@ -49,6 +49,7 @@ public final class AlertText {
             case eventReminder -> texts.string(R.string.alerts_page_event_reminder);
             case maintenance -> texts.string(R.string.alerts_page_maintenance);
             case groupDeleted -> texts.string(R.string.alerts_page_group_deleted);
+            case followedGroup -> texts.string(R.string.alerts_page_followed_group);
             default -> type.name();
         };
     }
@@ -110,6 +111,18 @@ public final class AlertText {
                         : texts.string(R.string.alerts_group_deleted_title, group),
                         creator.isEmpty() ? texts.string(R.string.alerts_group_deleted_by_creator)
                                 : texts.string(R.string.alerts_group_deleted_by, creator));
+            }
+            case followedGroup: {
+                // a new group of an account followed (HiF SUIVIS-ESPACES.md S4): its name and its creator
+                final com.projectt48.T6.model.modelFollowedGroup created =
+                        body(alert, com.projectt48.T6.model.modelFollowedGroup.class);
+                if (created == null) break;
+                final String group = text(created.name());
+                final String creator = created.idCreator() == null ? "" : text(names.apply(created.idCreator()));
+                return new Line(group.isEmpty() ? texts.string(R.string.alerts_followed_group_unnamed)
+                        : texts.string(R.string.alerts_followed_group_title, group),
+                        creator.isEmpty() ? texts.string(R.string.alerts_followed_group_by_someone)
+                                : texts.string(R.string.alerts_followed_group_by, creator));
             }
             default:
                 break;

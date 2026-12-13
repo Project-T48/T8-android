@@ -225,11 +225,14 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
             });
         }
         // la ligne se retire par l'identifiant du groupe : sa position a pu changer depuis le clic
-        window.action(creator ? R.string.group_delete : R.string.group_leave, WaveWindow.Kind.DESTRUCTIVE, dialog -> {
-            dialog.dismiss();
-            if (creator) actions.delete(item, server, () -> onLeft.accept(server, item.getIdGroup()));
-            else actions.leave(item, server, () -> onLeft.accept(server, item.getIdGroup()));
-        });
+        // the account's own space is neither left nor deleted (HiF SUIVIS-ESPACES.md, choice A10)
+        if (!com.project_t48.t8.people.PeopleLook.isOwnSpace(item, meOn(server))) {
+            window.action(creator ? R.string.group_delete : R.string.group_leave, WaveWindow.Kind.DESTRUCTIVE, dialog -> {
+                dialog.dismiss();
+                if (creator) actions.delete(item, server, () -> onLeft.accept(server, item.getIdGroup()));
+                else actions.leave(item, server, () -> onLeft.accept(server, item.getIdGroup()));
+            });
+        }
         window.action(R.string.close, WaveWindow.Kind.NEUTRAL, null);
         window.show("actions du groupe");
     }

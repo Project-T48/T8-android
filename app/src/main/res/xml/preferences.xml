@@ -86,6 +86,18 @@
 
     </PreferenceCategory>
 
+    <!-- the search of people (HiF SUIVIS-ESPACES.md S1): kept by HiF, not on the phone; found by default -->
+    <PreferenceCategory app:title="@string/setting_title_people">
+
+        <SwitchPreferenceCompat
+            android:persistent="false"
+            app:defaultValue="false"
+            app:key="setting_hidden_from_search"
+            app:summary="@string/setting_hidden_from_search_summary_off"
+            app:title="@string/setting_hidden_from_search" />
+
+    </PreferenceCategory>
+
     <!-- the localisation (HiF CARTE.md §3.1): kept by HiF, not on the phone; off by default -->
     <PreferenceCategory app:title="@string/setting_title_location">
 

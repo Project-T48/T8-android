@@ -87,6 +87,10 @@
         <activity
             android:name=".groupsearch.activityGroupSearch"
             android:exported="false" />
+        <!-- « Personnes »: find people, follow them (HiF SUIVIS-ESPACES.md) -->
+        <activity
+            android:name=".people.activityPeople"
+            android:exported="false" />
         <!-- « Signaler un problème » and the files it shares (owner, 2026-11-16) -->
         <activity
             android:name=".report.activityBugReport"

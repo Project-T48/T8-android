@@ -37,6 +37,10 @@ public class MeFragment extends Fragment {
     /** The entries of « Moi », in their order. */
     public enum Entry {
         ACCOUNT(R.drawable.account_box, R.string.item_menu_compte),
+        /** « Mon espace », the account's personal space (owner, 2026-12-13: « Espace plutôt dans mon compte »). */
+        SPACE(R.drawable.perm_media, R.string.item_menu_space),
+        /** « Personnes »: find people, whom the account follows and who follows it (HiF SUIVIS-ESPACES.md). */
+        PEOPLE(R.drawable.message_friend, R.string.item_menu_people),
         INSTANCES(R.drawable.favorite, R.string.item_menu_instances),
         SERVERS(R.drawable.device_information, R.string.item_menu_servers),
         SETTINGS(R.drawable.build, R.string.item_menu_setting),

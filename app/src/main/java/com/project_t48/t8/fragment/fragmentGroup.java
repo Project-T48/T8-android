@@ -362,8 +362,8 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
         if (pages == null || group.getIdGroup() == null) return;
         final GroupListAdapter suivi = pages.forTag(followedTab(group));
         if (suivi != null) suivi.removeById(group.getIdGroup());
-        // a conversation left is in no type tab: HiF keeps it out of the lists of groups
-        if (com.project_t48.t8.conversation.ConversationLook.is(group)) return;
+        // a conversation or a space left is in no type tab: HiF keeps them out of the lists of groups
+        if (com.project_t48.t8.conversation.ConversationLook.is(group) || group.isSpace()) return;
         final enumRefKeyCommon type = typeOf(group);
         final GroupListAdapter typed = pages.forTag(type);
         if (typed != null) typed.addGroup(group, type);
@@ -407,9 +407,15 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
         }
     }
 
-    /** The tab of a followed group: « Conversations » for a conversation with one other person, « Suivi » otherwise. */
-    @NonNull
+    /**
+     * The tab of a followed group: « Conversations » for a conversation with one other person, « Suivi » otherwise;
+     * none for the account's own space, which lives in « Moi » (owner, 2026-12-13).
+     */
+    @Nullable
     private static enumRefKeyCommon followedTab(@NonNull modelGroup group) {
+        if (com.project_t48.t8.people.PeopleLook.isOwnSpace(group, fonctionUserPreferences.getIdUserCurrent())) {
+            return null;
+        }
         return com.project_t48.t8.conversation.ConversationLook.is(group) ? enumRefKeyCommon.Conversations
                 : enumRefKeyCommon.Suivi;
     }

@@ -88,6 +88,13 @@ public final class AlertHandler {
             // a request to talk, or its acceptance (HiF CONVERSATIONS.md): shown in Groupes > Demandes, not in Alerts
             case conversationRequest -> com.project_t48.t8.conversation.ConversationNotices.handle(context,
                     alerts.conversationRequest(alert, keys));
+            // the people (HiF SUIVIS-ESPACES.md): requests to follow and invitations go to Groupes > Demandes, the new
+            // groups of the accounts followed are also filed in Alerts
+            case followRequest -> com.project_t48.t8.people.PeopleNotices.follow(context, alerts.followRequest(alert, keys));
+            case groupInvitation -> com.project_t48.t8.people.PeopleNotices.invitation(context,
+                    alerts.groupInvitation(alert, keys));
+            case followedGroup -> com.project_t48.t8.people.PeopleNotices.followedGroup(context,
+                    alerts.followedGroup(alert, keys));
             case groupDeleted -> {
                 // nothing more: a connected member was already told by the short message of the bubble
                 // (notificationDeleteGroupWs); the alert is filed in the Alerts section below

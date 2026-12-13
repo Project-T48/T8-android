@@ -36,6 +36,14 @@
         android:orientation="vertical"
         android:visibility="gone" />
 
+    <!-- the requests of follows and the invitations into groups (HiF SUIVIS-ESPACES.md, owner 2026-12-12) -->
+    <LinearLayout
+        android:id="@+id/peopleRequests"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/dynamic"
         android:layout_width="match_parent"

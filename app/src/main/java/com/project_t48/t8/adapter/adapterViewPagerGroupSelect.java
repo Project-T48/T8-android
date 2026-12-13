@@ -157,10 +157,15 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
         } else if (refName.equals(enumRefKeyCommon.Suivi) || refName.equals(enumRefKeyCommon.Conversations)) {
             // the conversations with one other person have their own tab (owner, 2026-12-08), out of « Suivi »
             final boolean conversations = refName.equals(enumRefKeyCommon.Conversations);
+            // the account's own space lives in « Moi » (owner, 2026-12-13), not in « Suivi »
+            final String me = fonctionUserPreferences.getIdUserCurrent();
             final ArrayList<com.projectt48.T6.model.modelGroup> mine = new ArrayList<>();
             for (com.projectt48.T6.model.modelGroup group
                     : fonctionUserPreferences.getListModelGroupByRequest(enumRefActionGroupSuivi.suivi)) {
-                if (group != null && ConversationLook.is(group) == conversations) mine.add(group);
+                if (group != null && ConversationLook.is(group) == conversations
+                        && !com.project_t48.t8.people.PeopleLook.isOwnSpace(group, me)) {
+                    mine.add(group);
+                }
             }
             groups.addGroup(mine);
         } else {
@@ -172,7 +177,8 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
             }
             final ArrayList<com.projectt48.T6.model.modelGroup> notFollowed = new ArrayList<>();
             for (com.projectt48.T6.model.modelGroup group : fonctionUserPreferences.getGroupByType(refName)) {
-                if (group != null && !followed.contains(group.getIdGroup())) notFollowed.add(group);
+                // a personal space is in no type tab (HiF SUIVIS-ESPACES.md)
+                if (group != null && !followed.contains(group.getIdGroup()) && !group.isSpace()) notFollowed.add(group);
             }
             groups.addGroup(notFollowed);
         }
@@ -205,6 +211,10 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
         final android.widget.LinearLayout conversationRequests;
         @Nullable
         private com.project_t48.t8.conversation.ConversationRequestsView requestsView;
+        /** The requests of follows and the invitations into groups, on « Demandes » only. */
+        final android.widget.LinearLayout peopleRequests;
+        @Nullable
+        private com.project_t48.t8.people.PeopleRequestsView peopleView;
         /**
          * La liste actuellement posée sur cette page.
          */
@@ -221,6 +231,7 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
             recyclerView = viewLayout.findViewById(R.id.dynamic);
             infoReportGroup = viewLayout.findViewById(R.id.infoReportGroup);
             conversationRequests = viewLayout.findViewById(R.id.conversationRequests);
+            peopleRequests = viewLayout.findViewById(R.id.peopleRequests);
         }
 
         /**
@@ -242,6 +253,7 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
             if (groups == null) return;
             if (refName.equals(enumRefKeyCommon.RequestPrivateGroup)) {
                 requestsView = com.project_t48.t8.conversation.ConversationRequestsView.show(conversationRequests, activity);
+                peopleView = com.project_t48.t8.people.PeopleRequestsView.show(peopleRequests, activity);
             }
             groups.attachReportBanner(infoReportGroup);
             recyclerView.setAdapter(groups);
@@ -264,6 +276,10 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
          */
         void detach() {
             recyclerView.clearOnScrollListeners();
+            if (peopleView != null) {
+                peopleView.release();
+                peopleView = null;
+            }
             if (requestsView != null) {
                 requestsView.release();
                 requestsView = null;

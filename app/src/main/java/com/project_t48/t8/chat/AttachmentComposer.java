@@ -378,7 +378,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         });
     }
 
-    /** The only attached video, measured (3 to 6 s), then copied without its sound in its place. */
+    /** The only attached video, measured (3 s to the master's longest), then copied without its sound in its place. */
     private void makeLoop(@NonNull Context ctx, @NonNull FormatDraft draft) {
         final java.util.List<modelMediaSend> attached = snapshot();
         if (attached.isEmpty()) return;
@@ -388,13 +388,14 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         final String path = raw.getPath();
         new Thread(() -> {
             final long duration = ShortLoops.durationMs(path);
-            if (!MediaFormats.loopFits(duration)) {
+            final int longest = com.project_t48.t8.fonction.InstanceContents.shortLoopSeconds(ctx);
+            if (!MediaFormats.loopFits(duration, longest)) {
                 android.util.Log.i(ShortLoops.TAG, "vidéo de " + duration + " ms : pas une boucle courte");
                 fonctionCallHandlerSecure.runOnUiThread(() -> {
                     final Context shown = context;
                     if (shown == null) return;
                     fonctionSnackBarService.make(shown, shown.getString(R.string.format_loop_length,
-                            MediaFormats.clock(duration)), Snackbar.LENGTH_LONG).show();
+                            MediaFormats.clock(duration), longest), Snackbar.LENGTH_LONG).show();
                 });
                 return;
             }

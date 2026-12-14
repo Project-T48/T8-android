@@ -129,4 +129,16 @@ public class MediaFormatsTest {
         assertNull(draft.kind());
         assertNull(draft.forMedia(List.of(IMAGE, IMAGE)));
     }
+
+    @Test
+    public void theLoopAndTheSlidesFollowTheMastersSetting() {
+        // the master HiF sets them (beta-133): 3 to 6 s for a loop, 4 to 8 s for a slide
+        assertTrue(MediaFormats.loopFits(4_000, 4));
+        assertFalse(MediaFormats.loopFits(5_000, 4));
+        assertTrue(MediaFormats.loopFits(6_000, 0));
+        // 30 s shared by 3 photos is 10 s each: 8 s at most by default, 4 s when the master says 4
+        assertEquals(1, MediaFormats.slideAt(8_000, 30_000, 3, 0));
+        assertEquals(1, MediaFormats.slideAt(4_000, 30_000, 3, 4));
+        assertEquals(2, MediaFormats.slideAt(8_000, 30_000, 3, 4));
+    }
 }

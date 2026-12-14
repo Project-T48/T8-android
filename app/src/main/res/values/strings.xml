@@ -132,7 +132,7 @@
     <string name="format_chip_loop">Boucle courte  ✕</string>
     <string name="format_need_two_photos">Joignez exactement deux photos : l\'avant, puis l\'après.</string>
     <string name="format_need_one_photo">Joignez une seule photo à annoter.</string>
-    <string name="format_need_one_video">Joignez une seule vidéo de 3 à 6 secondes.</string>
+    <string name="format_need_one_video">Joignez une seule vidéo courte, de quelques secondes.</string>
     <string name="format_need_photos">Joignez d\'abord les photos du diaporama (%1$d au plus selon votre cercle), le son vient ensuite.</string>
     <string name="format_kind_dropped">Les médias joints ne correspondent plus au format choisi : le message part en classique.</string>
     <string name="format_before_after_description">Avant et après : glisser pour comparer</string>
@@ -154,7 +154,7 @@
     <string name="format_slideshow_join">Joindre le son</string>
     <string name="format_sound_not_allowed">Votre cercle ne permet pas d\'envoyer de son.</string>
     <string name="format_sound_too_large">Ce son dépasse la taille que votre cercle permet.</string>
-    <string name="format_loop_length">Cette vidéo dure %1$s : une boucle courte dure de 3 à 6 secondes.</string>
+    <string name="format_loop_length">Cette vidéo dure %1$s : une boucle courte dure de 3 à %2$d secondes.</string>
     <string name="format_loop_failed">La vidéo n\'a pas pu être copiée sans son.</string>
     <string name="format_voice_play">Écouter la note vocale, %1$s</string>
     <string name="format_slideshow_play">Lancer le diaporama sonore</string>

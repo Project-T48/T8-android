@@ -490,7 +490,8 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
         private void follow(long positionMs, long durationMs) {
             final long known = durationMs > 0 ? durationMs : wave != null ? wave.durationMs() : 0;
             if (bars != null && known > 0) bars.setProgress((float) positionMs / known);
-            if (slide != null) showSlide(com.project_t48.t8.chat.MediaFormats.slideAt(positionMs, known, slides.size()));
+            if (slide != null) showSlide(com.project_t48.t8.chat.MediaFormats.slideAt(positionMs, known, slides.size(),
+                    com.project_t48.t8.fonction.InstanceContents.slideSeconds(context)));
         }
 
         private void showSlide(int index) {

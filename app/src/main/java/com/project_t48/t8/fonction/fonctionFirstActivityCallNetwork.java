@@ -169,6 +169,11 @@ public class fonctionFirstActivityCallNetwork {
         }
 
         @Override
+        public void mediaFormatSeconds(int shortLoopSeconds, int slideSeconds) {
+            InstanceContents.rememberMediaFormatSeconds(T8Context.getAppContext(), shortLoopSeconds, slideSeconds);
+        }
+
+        @Override
         public void circlesVersion(int version) {
             final modelActualVersionModule actual = fonctionUserPreferences.getActualVersionModule();
             actual.setVersionCircle(version);

@@ -19,13 +19,16 @@ public final class MediaFormats {
 
     /** The shortest loop, in ms (FORMATS.md §1: « 3 à 6 s »). */
     public static final long LOOP_MIN_MS = 3_000;
-    /** The longest loop, in ms. */
+    /** The longest loop, in ms, when the master HiF does not say it (its setting: 3 to 6 s, HiF beta-133). */
     public static final long LOOP_MAX_MS = 6_000;
     /** What the measure of a video may miss the bounds of a loop by (a few frames). */
     static final long LOOP_TOLERANCE_MS = 250;
     /** The shortest voice note worth sending; a touch by mistake makes none. */
     public static final long VOICE_MIN_MS = 1_000;
-    /** The longest a photo of a slideshow stays when the sound is long, and the shortest when it is short. */
+    /**
+     * The longest a photo of a slideshow stays when the sound is long (when the master HiF does not say it: its setting
+     * is 4 to 8 s, HiF beta-133), and the shortest when it is short.
+     */
     static final long SLIDE_MAX_MS = 8_000;
     static final long SLIDE_MIN_MS = 1_500;
 
@@ -34,7 +37,13 @@ public final class MediaFormats {
 
     /** Does a video of this duration make a short loop? */
     public static boolean loopFits(long durationMs) {
-        return durationMs >= LOOP_MIN_MS - LOOP_TOLERANCE_MS && durationMs <= LOOP_MAX_MS + LOOP_TOLERANCE_MS;
+        return loopFits(durationMs, (int) (LOOP_MAX_MS / 1000));
+    }
+
+    /** The same under the master's longest loop, in seconds (0 or less: {@link #LOOP_MAX_MS}). */
+    public static boolean loopFits(long durationMs, int maxSeconds) {
+        final long max = maxSeconds > 0 ? Math.max(LOOP_MIN_MS, maxSeconds * 1000L) : LOOP_MAX_MS;
+        return durationMs >= LOOP_MIN_MS - LOOP_TOLERANCE_MS && durationMs <= max + LOOP_TOLERANCE_MS;
     }
 
     /**
@@ -82,16 +91,22 @@ public final class MediaFormats {
      * @param durationMs the sound's duration; unknown (0 or less): each photo stays {@link #SLIDE_MAX_MS} / 2
      */
     public static int slideAt(long positionMs, long durationMs, int photos) {
+        return slideAt(positionMs, durationMs, photos, 0);
+    }
+
+    /** The same under the master's longest slide, in seconds (0 or less: {@link #SLIDE_MAX_MS}). */
+    public static int slideAt(long positionMs, long durationMs, int photos, int maxSeconds) {
         if (photos <= 1) return 0;
-        final long each = slideMs(durationMs, photos);
+        final long each = slideMs(durationMs, photos, maxSeconds > 0 ? maxSeconds * 1000L : SLIDE_MAX_MS);
         return (int) ((Math.max(0, positionMs) / each) % photos);
     }
 
     /** How long each photo of a slideshow stays. */
-    static long slideMs(long durationMs, int photos) {
-        if (durationMs <= 0) return SLIDE_MAX_MS / 2;
+    static long slideMs(long durationMs, int photos, long maxMs) {
+        final long max = Math.max(SLIDE_MIN_MS, maxMs);
+        if (durationMs <= 0) return max / 2;
         final long even = durationMs / Math.max(1, photos);
-        return Math.max(SLIDE_MIN_MS, Math.min(SLIDE_MAX_MS, even));
+        return Math.max(SLIDE_MIN_MS, Math.min(max, even));
     }
 
     /** A duration as the reader reads it: « 0:42 », « 4:05 ». */

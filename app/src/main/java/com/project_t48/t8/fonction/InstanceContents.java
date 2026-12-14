@@ -125,6 +125,43 @@ public final class InstanceContents {
         return known;
     }
 
+    private static final String KEY_LOOP = "shortLoopSeconds";
+    private static final String KEY_SLIDE = "slideSeconds";
+    private static volatile int shortLoopSeconds;
+    private static volatile int slideSeconds;
+
+    /**
+     * Keeps the longest short loop and the longest a slideshow photo stays, as the main (master) server sets them
+     * (HiF beta-133, owner's rule of 2026-12-14: 3 to 6 s and 4 to 8 s).
+     */
+    public static void rememberMediaFormatSeconds(@NonNull Context context, int loopSeconds, int slide) {
+        shortLoopSeconds = loopSeconds;
+        slideSeconds = slide;
+        prefs(context).edit().putInt(KEY_LOOP, loopSeconds).putInt(KEY_SLIDE, slide).apply();
+        Log.i(TAG, "boucle courte la plus longue : " + loopSeconds + " s, photo de diaporama : " + slide
+                + " s (serveur principal, lu au démarrage)");
+    }
+
+    /** The longest short loop of the master, as last read: six seconds when never read. */
+    public static int shortLoopSeconds(@NonNull Context context) {
+        int known = shortLoopSeconds;
+        if (known <= 0) {
+            known = prefs(context).getInt(KEY_LOOP, com.projectt48.T7.records.instanceContents.SHORT_LOOP_SECONDS);
+            shortLoopSeconds = known;
+        }
+        return known;
+    }
+
+    /** The longest a slideshow photo stays for the master, as last read: eight seconds when never read. */
+    public static int slideSeconds(@NonNull Context context) {
+        int known = slideSeconds;
+        if (known <= 0) {
+            known = prefs(context).getInt(KEY_SLIDE, com.projectt48.T7.records.instanceContents.SLIDE_SECONDS);
+            slideSeconds = known;
+        }
+        return known;
+    }
+
     /** Does the main server offer the conversations between two accounts? No when never read. */
     public static boolean conversationsOffered(@NonNull Context context) {
         String known = conversationState;

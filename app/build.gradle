@@ -5,7 +5,7 @@ plugins {
 // ==========================================
 // CENTRALISATION DES VERSIONS DES DÉPENDANCES
 // ==========================================
-def t7Version = '1.45.0'
+def t7Version = '1.46.0'
 def t6Version = '1.1.1'
 def modelUnifyVersion = '3.2.1'
 def vectorVersion = '1.10.1'
@@ -45,8 +45,8 @@ android {
         applicationId 'com.project_t48.t8.main_class'
         minSdk 29
         targetSdk 37
-        versionCode 254
-        versionName '0.4.2-beta238'
+        versionCode 255
+        versionName '0.4.2-beta239'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         vectorDrawables.useSupportLibrary = true
         // the versions the screen « Dépendances de T8 » shows (Settings; owner, 2026-12-06), read from the same

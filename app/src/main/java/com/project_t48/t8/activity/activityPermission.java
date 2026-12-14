@@ -55,7 +55,9 @@ public class activityPermission extends Activity {
         /**
          * The precise position of the phone, for a location sent in a group (HiF CARTE.md §4.1), asked each time.
          */
-        LOCATION
+        LOCATION,
+        /** The microphone alone, for a voice note or the sound of a slideshow (HiF FORMATS.md). */
+        MICROPHONE
     }
 
     private static final String EXTRA_KIND = "EXTRA_KIND";
@@ -95,6 +97,7 @@ public class activityPermission extends Activity {
     private static String[] required(@NonNull Kind kind) {
         if (kind == Kind.CAMERA) return new String[]{Manifest.permission.CAMERA};
         if (kind == Kind.LOCATION) return new String[]{Manifest.permission.ACCESS_FINE_LOCATION};
+        if (kind == Kind.MICROPHONE) return new String[]{Manifest.permission.RECORD_AUDIO};
         // les trois READ_MEDIA_* n'existent qu'à partir d'Android 13 ; avant, c'est READ_EXTERNAL_STORAGE
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 ? new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO}
@@ -117,6 +120,7 @@ public class activityPermission extends Activity {
      */
     private static int refusal(@NonNull Kind kind) {
         if (kind == Kind.LOCATION) return R.string.event_location_denied;
+        if (kind == Kind.MICROPHONE) return R.string.permission_microphone_denied;
         return kind == Kind.CAMERA ? R.string.permission_camera_denied : R.string.permission_media_denied;
     }
 

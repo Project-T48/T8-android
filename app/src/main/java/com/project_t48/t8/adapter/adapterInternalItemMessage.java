@@ -72,9 +72,30 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
      */
     private static final int CORNER_DP = 12;
 
+    /** The rows of the forms of the media batch (HiF FORMATS.md), apart from the types of {@link modelMediaContentRead}. */
+    private static final int TYPE_BEFORE_AFTER = 100;
+    private static final int TYPE_SLIDESHOW = 101;
+    private static final int TYPE_VOICE = 102;
+    private static final int TYPE_LOOP = 103;
+
+    /** How a sound or a video of a form plays. */
+    private enum Shape { PLAIN, VOICE, SLIDESHOW, LOOP }
+
     private final inflaterContentMedia inflaterContentMedia;
     private final Context context;
     private final List<modelMediaContentRead> itemsList;
+    /** The form the media are shown in: one unknown to this version is the classic one. */
+    private final com.projectt48.T6.model.format.enumMessageFormat format;
+    /** The wave of a voice note, or {@code null}. */
+    @Nullable
+    private final com.projectt48.T6.model.format.modelVoiceWave wave;
+    /** The photos of a slideshow, in order; empty for any other form. */
+    private final List<String> slides = new java.util.ArrayList<>();
+    /**
+     * True when the media are drawn as one tile (before/after, slideshow): the list holds one row whatever the number
+     * of its files.
+     */
+    private final boolean single;
     /**
      * La taille d'un élément, mesurée une fois à la première ligne créée.
      */
@@ -92,6 +113,32 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
         this.context = context;
         this.inflaterContentMedia = inflaterContentMedia;
         this.itemsList = modelMediaContentRead.of(modelMessageGroup);
+        final com.projectt48.T6.model.format.modelMessageFormat sent = modelMessageGroup == null ? null
+                : modelMessageGroup.getFormat();
+        this.format = com.projectt48.T7.chat.MessageFormats.shown(sent);
+        this.wave = sent == null ? null : sent.wave();
+        this.single = shapedAsOne();
+    }
+
+    /**
+     * Before/after with its two photos, a slideshow with its photos then its sound: one tile. A form whose media did
+     * not all arrive (one refused, not uploaded yet) shows them as classic.
+     */
+    private boolean shapedAsOne() {
+        final int count = itemsList.size();
+        if (format == com.projectt48.T6.model.format.enumMessageFormat.beforeAfter) {
+            return count == 2 && itemsList.get(0).getType() == modelMediaContentRead.TYPE_IMAGE
+                    && itemsList.get(1).getType() == modelMediaContentRead.TYPE_IMAGE;
+        }
+        if (format == com.projectt48.T6.model.format.enumMessageFormat.soundSlideshow && count >= 2
+                && itemsList.get(count - 1).getType() == modelMediaContentRead.TYPE_SOUND) {
+            for (int i = 0; i < count - 1; i++) {
+                if (itemsList.get(i).getType() != modelMediaContentRead.TYPE_IMAGE) return false;
+            }
+            for (int i = 0; i < count - 1; i++) slides.add(itemsList.get(i).getUrl());
+            return true;
+        }
+        return false;
     }
 
     @NonNull
@@ -99,12 +146,16 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
     public mediaHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         measure(parent);
         final mediaHolder holder;
-        if (viewType == modelMediaContentRead.TYPE_VIDEO) holder = new itemPlayer(parent, false);
-        else if (viewType == modelMediaContentRead.TYPE_SOUND) holder = new itemPlayer(parent, true);
+        if (viewType == TYPE_BEFORE_AFTER) holder = new itemBeforeAfter(parent);
+        else if (viewType == TYPE_SLIDESHOW) holder = new itemPlayer(parent, true, Shape.SLIDESHOW);
+        else if (viewType == TYPE_VOICE) holder = new itemPlayer(parent, true, Shape.VOICE);
+        else if (viewType == TYPE_LOOP) holder = new itemPlayer(parent, false, Shape.LOOP);
+        else if (viewType == modelMediaContentRead.TYPE_VIDEO) holder = new itemPlayer(parent, false, Shape.PLAIN);
+        else if (viewType == modelMediaContentRead.TYPE_SOUND) holder = new itemPlayer(parent, true, Shape.PLAIN);
         else if (viewType == modelMediaContentRead.TYPE_LOCATION) holder = new itemLocation(parent);
         else holder = new itemImage(parent);
         // seul le premier média remplit la liste : plusieurs, et le bord du suivant laisse deviner qu'on peut défiler
-        if (itemsList.size() > 1) {
+        if (getItemCount() > 1) {
             holder.itemView.setLayoutParams(new RecyclerView.LayoutParams(itemWidth, ViewGroup.LayoutParams.MATCH_PARENT));
         }
         return holder;
@@ -112,17 +163,35 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
 
     @Override
     public int getItemViewType(int position) {
-        return itemsList.get(position).getType();
+        if (single) {
+            return format == com.projectt48.T6.model.format.enumMessageFormat.beforeAfter ? TYPE_BEFORE_AFTER : TYPE_SLIDESHOW;
+        }
+        final int type = itemsList.get(position).getType();
+        if (format == com.projectt48.T6.model.format.enumMessageFormat.voiceNote && type == modelMediaContentRead.TYPE_SOUND) {
+            return TYPE_VOICE;
+        }
+        if (format == com.projectt48.T6.model.format.enumMessageFormat.shortLoop && type == modelMediaContentRead.TYPE_VIDEO) {
+            return TYPE_LOOP;
+        }
+        return type;
     }
 
     @Override
     public void onBindViewHolder(@NonNull mediaHolder holder, int position) {
-        holder.bind(itemsList.get(position));
+        // the slideshow's row is its sound (the last media), its photos come from slides
+        holder.bind(single && format == com.projectt48.T6.model.format.enumMessageFormat.soundSlideshow
+                ? itemsList.get(itemsList.size() - 1) : itemsList.get(position));
     }
 
     @Override
     public int getItemCount() {
-        return itemsList.size();
+        return single ? 1 : itemsList.size();
+    }
+
+    @Override
+    public void onViewAttachedToWindow(@NonNull mediaHolder holder) {
+        super.onViewAttachedToWindow(holder);
+        holder.attach();
     }
 
     @Override
@@ -145,7 +214,7 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
 
         final DisplayMetrics metrics = parent.getResources().getDisplayMetrics();
         final int width = parent.getWidth() > 0 ? parent.getWidth() : metrics.widthPixels;
-        itemWidth = Math.max(1, itemsList.size() > 1 ? width - Math.round(PEEK_DP * metrics.density) : width);
+        itemWidth = Math.max(1, getItemCount() > 1 ? width - Math.round(PEEK_DP * metrics.density) : width);
         itemHeight = parent.getHeight() > 0 ? parent.getHeight() : Math.round(HEIGHT_DP * metrics.density);
     }
 
@@ -187,6 +256,10 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
          * La ligne quitte l'écran sans être recyclée.
          */
         void detach() {
+        }
+
+        /** The row comes on screen (a short loop starts by itself). */
+        void attach() {
         }
 
         void recycle() {
@@ -265,12 +338,66 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
     }
 
     /**
+     * Before then after (HiF FORMATS.md): the two photos one over the other and the slider between them; each photo is
+     * read like any other ({@code MediaImage}: the session token, the retries).
+     */
+    private final class itemBeforeAfter extends mediaHolder {
+        private final com.project_t48.t8.chat.BeforeAfterView pair;
+
+        itemBeforeAfter(@NonNull ViewGroup parent) {
+            super(parent);
+            pair = new com.project_t48.t8.chat.BeforeAfterView(context,
+                    com.project_t48.t8.design.Look.of(context).ambiance().accent());
+            ((ViewGroup) thumb().getParent()).addView(pair, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            thumb().setVisibility(View.GONE);
+        }
+
+        @Override
+        void bind(@NonNull modelMediaContentRead item) {
+            super.bind(item);
+            pair.reset();
+            com.project_t48.t8.media.MediaImage.show(pair.before(), itemsList.get(0).getUrl(), itemWidth, itemHeight);
+            com.project_t48.t8.media.MediaImage.show(pair.after(), itemsList.get(1).getUrl(), itemWidth, itemHeight);
+        }
+
+        @Override
+        void recycle() {
+            super.recycle();
+            com.project_t48.t8.media.MediaImage.clear(pair.before());
+            com.project_t48.t8.media.MediaImage.clear(pair.after());
+            pair.before().setImageDrawable(null);
+            pair.after().setImageDrawable(null);
+        }
+    }
+
+    /**
      * Une vidéo ou un son : un fond neutre et un bouton de lecture, puis un lecteur qui n'existe que le temps
      * de la lecture. Le son passe par le même lecteur, les mêmes essais et la même source HTTP que la vidéo ;
      * il ne s'en distingue que par une note affichée en permanence (le lecteur n'a pas d'image à montrer) et
      * par la description de la tuile.
      */
     private final class itemPlayer extends mediaHolder {
+        /** How often the wave and the slideshow follow the sound. */
+        private static final long TICK_MS = 100;
+        private final Shape shape;
+        /** The wave of a voice note; {@code null} for any other shape. */
+        @Nullable
+        private final com.project_t48.t8.chat.WaveBars bars;
+        /** The photo of a slideshow shown; {@code null} for any other shape. */
+        @Nullable
+        private final android.widget.ImageView slide;
+        /** The photo of the slideshow on screen, -1 before the first. */
+        private int slideShown = -1;
+        private final Runnable ticker = new Runnable() {
+            @Override
+            public void run() {
+                final ExoPlayer playing = player;
+                if (playing == null) return;
+                follow(playing.getCurrentPosition(), playing.getDuration());
+                itemView.postDelayed(this, TICK_MS);
+            }
+        };
         private final PlayerView playerView;
         private final View playIcon;
         private final TextView status;
@@ -306,21 +433,77 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
             }
         };
 
-        itemPlayer(@NonNull ViewGroup parent, boolean sound) {
+        itemPlayer(@NonNull ViewGroup parent, boolean sound, @NonNull Shape shape) {
             super(parent);
-            describeTile(sound ? R.string.message_media_sound_play : R.string.message_media_video_play);
+            this.shape = shape;
+            describeTile(shape == Shape.SLIDESHOW ? R.string.format_slideshow_play
+                    : sound ? R.string.message_media_sound_play : R.string.message_media_video_play);
             final View layer = inflateVideoLayer();
             playerView = layer.findViewById(R.id.media_player);
             playIcon = layer.findViewById(R.id.media_play);
             status = layer.findViewById(R.id.media_status);
             name = layer.findViewById(R.id.media_name);
             this.sound = sound;
-            if (sound) {
+            if (sound && shape != Shape.SLIDESHOW) {
                 // le lecteur n'a pas d'image à montrer : la note et le nom du fichier disent ce qu'est la tuile
                 layer.findViewById(R.id.media_kind).setVisibility(View.VISIBLE);
                 name.setVisibility(View.VISIBLE);
             }
-            setOnTileClick(v -> startPlayer());
+            final ViewGroup frame = (ViewGroup) layer;
+            final int accent = com.project_t48.t8.design.Look.of(context).ambiance().accent();
+            if (shape == Shape.VOICE) {
+                // the wave between the note and the duration (HiF FORMATS.md)
+                bars = new com.project_t48.t8.chat.WaveBars(context, accent);
+                final android.widget.FrameLayout.LayoutParams params = new android.widget.FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, dp(56), android.view.Gravity.BOTTOM);
+                params.setMargins(dp(20), 0, dp(20), dp(84));
+                frame.addView(bars, 1, params);
+            } else {
+                bars = null;
+            }
+            if (shape == Shape.SLIDESHOW) {
+                // the photos over the player, under the play button
+                slide = new android.widget.ImageView(context);
+                slide.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                slide.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                frame.addView(slide, 1, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT));
+            } else {
+                slide = null;
+            }
+            if (shape == Shape.LOOP) playerView.setUseController(false);
+            setOnTileClick(v -> {
+                // a slideshow or a voice note playing stops at a touch; anything else starts
+                if (player != null && shape != Shape.LOOP) {
+                    releasePlayer();
+                    return;
+                }
+                startPlayer();
+            });
+        }
+
+        private int dp(int value) {
+            return Math.round(value * context.getResources().getDisplayMetrics().density);
+        }
+
+        /** The wave and the slideshow follow the sound. */
+        private void follow(long positionMs, long durationMs) {
+            final long known = durationMs > 0 ? durationMs : wave != null ? wave.durationMs() : 0;
+            if (bars != null && known > 0) bars.setProgress((float) positionMs / known);
+            if (slide != null) showSlide(com.project_t48.t8.chat.MediaFormats.slideAt(positionMs, known, slides.size()));
+        }
+
+        private void showSlide(int index) {
+            if (slide == null || slides.isEmpty() || index == slideShown) return;
+            slideShown = index;
+            com.project_t48.t8.media.MediaImage.show(slide, slides.get(Math.min(index, slides.size() - 1)),
+                    itemWidth, itemHeight);
+        }
+
+        @Override
+        void attach() {
+            // a short loop plays by itself, without sound, as long as it is on screen
+            if (shape == Shape.LOOP) startPlayer();
         }
 
         @Override
@@ -328,7 +511,17 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
             super.bind(item);
             releasePlayer();
             status.setVisibility(View.GONE);
-            if (sound) name.setText(item.getName());
+            if (shape == Shape.VOICE && wave != null) {
+                bars.setPeaks(wave.peaks());
+                bars.setProgress(0);
+                name.setText(com.project_t48.t8.chat.MediaFormats.clock(wave.durationMs()));
+                itemView.setContentDescription(context.getString(R.string.format_voice_play,
+                        com.project_t48.t8.chat.MediaFormats.clock(wave.durationMs())));
+            } else if (sound) {
+                name.setText(item.getName());
+            }
+            slideShown = -1;
+            showSlide(0);
         }
 
         @Override
@@ -339,6 +532,11 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
         @Override
         void recycle() {
             releasePlayer();
+            if (slide != null) {
+                com.project_t48.t8.media.MediaImage.clear(slide);
+                slide.setImageDrawable(null);
+                slideShown = -1;
+            }
             super.recycle();
         }
 
@@ -403,9 +601,14 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
             final ExoPlayer started = new ExoPlayer.Builder(context)
                     .setMediaSourceFactory(new DefaultMediaSourceFactory(
                             new DefaultDataSource.Factory(context, MediaAccess.httpDataSource(headers))))
-                    // deux vidéos lancées ensemble ne parlent pas l'une sur l'autre : la première cède
-                    .setAudioAttributes(AudioAttributes.DEFAULT, true)
+                    // deux vidéos lancées ensemble ne parlent pas l'une sur l'autre : la première cède ; une boucle
+                    // muette ne prend jamais la main sur la musique du téléphone
+                    .setAudioAttributes(AudioAttributes.DEFAULT, shape != Shape.LOOP)
                     .build();
+            if (shape == Shape.LOOP) {
+                started.setVolume(0f);
+                started.setRepeatMode(Player.REPEAT_MODE_ONE);
+            }
             started.addListener(new Player.Listener() {
                 @Override
                 public void onPlaybackStateChanged(int state) {
@@ -447,6 +650,10 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
             started.prepare();
             started.play();
             player = started;
+            if (bars != null || slide != null) {
+                itemView.removeCallbacks(ticker);
+                itemView.postDelayed(ticker, TICK_MS);
+            }
 
             if (owner == null) {
                 owner = ViewTreeLifecycleOwner.get(itemView);
@@ -464,6 +671,12 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
         }
 
         private void releasePlayer() {
+            itemView.removeCallbacks(ticker);
+            if (bars != null) bars.setProgress(0);
+            if (slide != null && slideShown > 0) {
+                slideShown = -1;
+                showSlide(0);
+            }
             if (loop != null) {
                 loop.cancel();
                 loop = null;

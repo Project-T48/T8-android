@@ -27,19 +27,19 @@ public class FormatsTest {
     public void theDraftGivesACardToTheTextAndAVeilOrASingleViewToTheMedia() {
         final FormatDraft draft = new FormatDraft();
         assertNull(draft.forText("bonjour"));
-        assertNull(draft.forMedia());
+        assertNull(draft.forMedia(java.util.List.of(com.projectt48.T6.enums.enumRefMedia.simpleImage)));
         draft.setCard(true);
         assertEquals(enumMessageFormat.textCard, draft.forText("bonjour").format());
         assertEquals("bonjour", draft.forText("bonjour").card().text());
         draft.setVeil(new modelVeil(modelVeil.SPOILER, ""));
         draft.setViewOnce(true);
-        final modelMessageFormat media = draft.forMedia();
+        final modelMessageFormat media = draft.forMedia(java.util.List.of(com.projectt48.T6.enums.enumRefMedia.simpleImage));
         assertEquals(enumMessageFormat.classic, media.format());
         assertTrue(media.viewOnce());
         assertEquals(modelVeil.SPOILER, media.veil().warning());
         draft.clear();
         assertNull(draft.forText("x"));
-        assertNull(draft.forMedia());
+        assertNull(draft.forMedia(java.util.List.of(com.projectt48.T6.enums.enumRefMedia.simpleImage)));
     }
 
     @Test

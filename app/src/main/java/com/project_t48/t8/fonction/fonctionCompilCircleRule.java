@@ -93,6 +93,12 @@ public class fonctionCompilCircleRule {
         return rule.mediaDurationMinutes();
     }
 
+    /** The forms of a message this circle opens (HiF FORMATS.md): the classic one and the text card always. */
+    @NonNull
+    public List<com.projectt48.T6.model.format.enumMessageFormat> openFormats() {
+        return com.projectt48.T7.chat.MessageFormats.open(rule);
+    }
+
     /** Le plafond de durée d'un média, en minutes, pour une durée d'affichage en millisecondes (heures → minutes). */
     public static long mediaDurationLimitMinutes(long displayMs) {
         return CircleRule.mediaDurationLimitMinutes(displayMs);

@@ -157,8 +157,11 @@ public class MediaAccessTest {
         final String adapter = read(sources().resolve("adapter/adapterInternalItemMessage.java"));
 
         // one holder for both: the same tries, the same HTTP source, the same release
-        assertTrue(adapter.contains("new itemPlayer(parent, false)"));
-        assertTrue(adapter.contains("new itemPlayer(parent, true)"));
+        assertTrue(adapter.contains("new itemPlayer(parent, false, Shape.PLAIN)"));
+        assertTrue(adapter.contains("new itemPlayer(parent, true, Shape.PLAIN)"));
+        // the forms of the media batch (HiF FORMATS.md) play through the same holder
+        assertTrue(adapter.contains("new itemPlayer(parent, true, Shape.VOICE)"));
+        assertTrue(adapter.contains("new itemPlayer(parent, false, Shape.LOOP)"));
         assertTrue(adapter.contains("modelMediaContentRead.TYPE_SOUND"));
     }
 

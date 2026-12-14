@@ -27,6 +27,9 @@ public final class FormatDraft {
     @Nullable
     private modelVeil veil;
     private boolean viewOnce;
+    /** A form of the media batch (before/after, annotated, slideshow, loop); {@code null}: classic media. */
+    @Nullable
+    private enumMessageFormat kind;
 
     @Nullable
     private View scroll;
@@ -64,11 +67,31 @@ public final class FormatDraft {
         render();
     }
 
+    /** A form of the media batch for the attached media, or {@code null} to take it off. */
+    public void setKind(@Nullable enumMessageFormat chosen) {
+        kind = chosen;
+        render();
+    }
+
+    @Nullable
+    public enumMessageFormat kind() {
+        return kind;
+    }
+
     /** Everything off: the message left, or another group opened. */
     public void clear() {
         card = false;
         veil = null;
         viewOnce = false;
+        kind = null;
+        render();
+    }
+
+    /** The media left: their forms are off for the next message (the text card stays, it is the field's). */
+    public void mediaSent() {
+        veil = null;
+        viewOnce = false;
+        kind = null;
         render();
     }
 
@@ -81,11 +104,33 @@ public final class FormatDraft {
                 modelMessageFormat.VERSION);
     }
 
-    /** The form of attached media: veiled or seen once, else {@code null} (classic). */
+    /**
+     * The form of attached media: the one of the batch when they still fit it, veiled or seen once; {@code null} for
+     * a plain classic message.
+     *
+     * @param media the kinds of the media, in the order they leave
+     */
     @Nullable
-    public modelMessageFormat forMedia() {
-        if (veil == null && !viewOnce) return null;
-        return new modelMessageFormat(enumMessageFormat.classic, null, null, veil, viewOnce, modelMessageFormat.VERSION);
+    public modelMessageFormat forMedia(@NonNull java.util.List<com.projectt48.T6.enums.enumRefMedia> media) {
+        final enumMessageFormat kept = MediaFormats.keptFor(kind, media);
+        if (kept == enumMessageFormat.classic && veil == null && !viewOnce) return null;
+        return new modelMessageFormat(kept, null, null, veil, viewOnce, modelMessageFormat.VERSION);
+    }
+
+    /** Would the chosen form of the batch be dropped for these media (one was withdrawn, another added)? */
+    public boolean dropsKind(@NonNull java.util.List<com.projectt48.T6.enums.enumRefMedia> media) {
+        return kind != null && MediaFormats.keptFor(kind, media) != kind;
+    }
+
+    /** The pill of a form of the batch. */
+    static int chip(@NonNull enumMessageFormat kind) {
+        return switch (kind) {
+            case beforeAfter -> R.string.format_chip_before_after;
+            case annotated -> R.string.format_chip_annotated;
+            case soundSlideshow -> R.string.format_chip_slideshow;
+            case shortLoop -> R.string.format_chip_loop;
+            default -> R.string.format_chip_card;
+        };
     }
 
     /** What a veil says to the reader, in their language. */
@@ -104,6 +149,7 @@ public final class FormatDraft {
         pills.removeAllViews();
         final Context context = pills.getContext();
         if (card) pill(pills, context.getString(R.string.format_chip_card), () -> setCard(false));
+        if (kind != null) pill(pills, context.getString(chip(kind)), () -> setKind(null));
         if (veil != null) {
             pill(pills, context.getString(R.string.format_chip_veil, warning(context, veil)), () -> setVeil(null));
         }

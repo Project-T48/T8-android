@@ -86,6 +86,14 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<MediaTileHolde
         });
     }
 
+    /** One attachment changed its file (annotated, copied without its sound): its tile is drawn again. */
+    public void changed(modelMediaSend message) {
+        fonctionCallHandlerSecure.runOnUiThread(() -> {
+            final int position = itemsList.indexOf(message);
+            if (position >= 0) notifyItemChanged(position);
+        });
+    }
+
     /**
      * Clear.
      */
@@ -156,7 +164,13 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<MediaTileHolde
             // fichier n'est pas une Uri pour Glide ; une vidéo y donne l'une de ses images.
             final String path = item.getMediaSelectedBrut().getPath();
             final int side = Math.max(1, Math.round(THUMBNAIL_DP * mContext.getResources().getDisplayMetrics().density));
-            holder.showLocalThumbnail(path, side, 0);
+            if (item.getMediaSelectedBrut().getMediaType() == com.projectt48.T6.enums.enumRefMedia.simpleSound) {
+                // a sound has no picture: its note says what the tile is (the sound of a slideshow, HiF FORMATS.md)
+                com.bumptech.glide.Glide.with(holder.thumb()).clear(holder.thumb());
+                holder.thumb().setImageResource(R.drawable.media_sound);
+            } else {
+                holder.showLocalThumbnail(path, side, 0);
+            }
             holder.setProgress(item.getPourcent());
 
         } else {

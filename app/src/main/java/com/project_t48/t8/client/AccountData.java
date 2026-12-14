@@ -64,7 +64,7 @@ public final class AccountData {
      */
     public static final List<String> CACHE_FOLDERS = List.of(fonctionUserPreferences.RESIZE_DIR,
             com.project_t48.t8.report.ReportFiles.FOLDER, com.project_t48.t8.instances.InstanceFiles.DIR,
-            com.project_t48.t8.mesh.MeshMedia.PLAYER_DIR);
+            com.project_t48.t8.mesh.MeshMedia.PLAYER_DIR, com.project_t48.t8.chat.FormatFiles.DIR);
 
     private AccountData() {
     }

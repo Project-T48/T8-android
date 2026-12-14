@@ -44,6 +44,7 @@ import com.projectt48.T6.model.modelMedia;
 import com.projectt48.T6.model.modelMediaSend;
 import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelMessageLocation;
+import com.projectt48.T6.model.format.enumMessageFormat;
 import com.projectt48.T7.api.maps;
 
 import java.io.File;
@@ -62,6 +63,9 @@ import java.util.function.Supplier;
  * que sur le fil d'affichage. Les pièces jointes ne suivent pas l'utilisateur d'un groupe à l'autre.
  */
 public final class AttachmentComposer implements fonctionPickerSelect.FonctionPickerResult, fonctionT8Dialog.ActionCamera {
+
+    /** Logcat of the forms chosen and dropped (HiF FORMATS.md). */
+    private static final String TAG = "T8Formats";
 
     /**
      * Ce que le contrôleur fait une fois les médias d'un message annoncés et leur dépôt lancé.
@@ -301,11 +305,191 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
                 if (hasAttachments()) draft.setViewOnce(true);
                 else showError(R.string.format_need_media, Snackbar.LENGTH_SHORT);
             });
+            mediaTiles(ctx, menu, group, draft);
         }
         final Runnable openWall = wall;
         if (openWall != null) tile(menu, R.drawable.grid_view, R.string.format_wall, openWall);
         menu.action(R.string.complex_content_close, WaveWindow.Kind.NEUTRAL, null);
         menu.show("pièces jointes : choix");
+    }
+
+    // ------------------------------------------------------------------ the media batch (HiF FORMATS.md step 3)
+
+    /**
+     * The tiles of the media forms the author's circle opens ({@code MessageFormats.open}) and the group allows: before
+     * / after, annotated photo, voice note, sound slideshow, short loop. Each says what is missing among the
+     * attachments rather than staying hidden.
+     */
+    private void mediaTiles(@NonNull Context ctx, @NonNull WaveWindow menu, @NonNull modelGroup group,
+                            @NonNull FormatDraft draft) {
+        final fonctionCompilCircleRule current = rule;
+        final java.util.List<enumMessageFormat> open = current == null ? java.util.List.of() : current.openFormats();
+        final boolean sounds = GroupContentRules.allowsMedia(group, enumRefMedia.simpleSound);
+        if (open.contains(enumMessageFormat.beforeAfter)) {
+            tile(menu, R.drawable.compare, R.string.format_before_after,
+                    () -> choose(draft, enumMessageFormat.beforeAfter, () -> draft.setKind(enumMessageFormat.beforeAfter)));
+        }
+        if (open.contains(enumMessageFormat.annotated)) {
+            tile(menu, R.drawable.edit, R.string.format_annotated,
+                    () -> choose(draft, enumMessageFormat.annotated, () -> annotate(ctx, draft)));
+        }
+        if (open.contains(enumMessageFormat.voiceNote) && sounds) {
+            tile(menu, R.drawable.mic, R.string.format_voice, () -> recordVoiceNote(ctx));
+        }
+        if (open.contains(enumMessageFormat.soundSlideshow) && sounds) {
+            tile(menu, R.drawable.slideshow, R.string.format_slideshow,
+                    () -> choose(draft, enumMessageFormat.soundSlideshow, () -> recordSlideshowSound(ctx, draft)));
+        }
+        if (open.contains(enumMessageFormat.shortLoop)) {
+            tile(menu, R.drawable.loop, R.string.format_loop,
+                    () -> choose(draft, enumMessageFormat.shortLoop, () -> makeLoop(ctx, draft)));
+        }
+    }
+
+    /** {@code then} when the attachments fit {@code kind}; otherwise what is missing. */
+    private void choose(@NonNull FormatDraft draft, @NonNull enumMessageFormat kind, @NonNull Runnable then) {
+        final MediaFormats.Need need = MediaFormats.need(kind, kinds(snapshot()));
+        if (need == null) {
+            then.run();
+            return;
+        }
+        android.util.Log.i(TAG, "format " + kind + " refusé avant l'envoi : il manque " + need);
+        showError(switch (need) {
+            case TWO_PHOTOS -> R.string.format_need_two_photos;
+            case ONE_PHOTO -> R.string.format_need_one_photo;
+            case ONE_VIDEO -> R.string.format_need_one_video;
+            case PHOTOS -> R.string.format_need_photos;
+        }, Snackbar.LENGTH_LONG);
+    }
+
+    /** The only attached photo, drawn on, then sent in its place. */
+    private void annotate(@NonNull Context ctx, @NonNull FormatDraft draft) {
+        final java.util.List<modelMediaSend> attached = snapshot();
+        if (attached.isEmpty()) return;
+        final modelMediaSend photo = attached.get(0);
+        final modelMedia raw = photo.getMediaSelectedBrut();
+        if (raw == null || raw.getPath() == null) return;
+        AnnotateWindow.open(ctx, raw.getPath(), file -> {
+            replaceFile(photo, file, enumRefMedia.simpleImage,
+                    fonctionCompilCircleRule.imageSizeMegabytes(file.length()));
+            draft.setKind(enumMessageFormat.annotated);
+        });
+    }
+
+    /** The only attached video, measured (3 to 6 s), then copied without its sound in its place. */
+    private void makeLoop(@NonNull Context ctx, @NonNull FormatDraft draft) {
+        final java.util.List<modelMediaSend> attached = snapshot();
+        if (attached.isEmpty()) return;
+        final modelMediaSend video = attached.get(0);
+        final modelMedia raw = video.getMediaSelectedBrut();
+        if (raw == null || raw.getPath() == null) return;
+        final String path = raw.getPath();
+        new Thread(() -> {
+            final long duration = ShortLoops.durationMs(path);
+            if (!MediaFormats.loopFits(duration)) {
+                android.util.Log.i(ShortLoops.TAG, "vidéo de " + duration + " ms : pas une boucle courte");
+                fonctionCallHandlerSecure.runOnUiThread(() -> {
+                    final Context shown = context;
+                    if (shown == null) return;
+                    fonctionSnackBarService.make(shown, shown.getString(R.string.format_loop_length,
+                            MediaFormats.clock(duration)), Snackbar.LENGTH_LONG).show();
+                });
+                return;
+            }
+            final File silent = ShortLoops.withoutSound(new File(path), FormatFiles.dir(ctx));
+            fonctionCallHandlerSecure.runOnUiThread(() -> {
+                if (silent == null) {
+                    showError(R.string.format_loop_failed, Snackbar.LENGTH_LONG);
+                    return;
+                }
+                replaceFile(video, silent, enumRefMedia.simpleVideo, fonctionCompilCircleRule.videoDurationMinutes(duration));
+                draft.setKind(enumMessageFormat.shortLoop);
+            });
+        }, "t8ShortLoop").start();
+    }
+
+    /** The longest sound this circle lets the author record; 0 (with why on screen) when none. */
+    private long soundLimit() {
+        final fonctionCompilCircleRule current = rule;
+        final long limit = current == null || !current.infoCircleWs(R.integer.SON, false) ? 0
+                : MediaFormats.voiceLimitMs(current.getMediaDurationRuleMinutes());
+        if (limit <= 0) showError(R.string.format_sound_not_allowed, Snackbar.LENGTH_LONG);
+        return limit;
+    }
+
+    /** A voice note: recorded here, then sent at once in a message of its own, with its wave. */
+    private void recordVoiceNote(@NonNull Context ctx) {
+        final long limit = soundLimit();
+        if (limit <= 0) return;
+        VoiceWindow.open(ctx, limit, R.string.format_voice_title, R.string.format_voice_send, note -> {
+            if (!soundFits(note)) return;
+            final ArrayList<modelMediaSend> alone = new ArrayList<>();
+            alone.add(soundMedia(note));
+            final com.projectt48.T6.model.format.modelMessageFormat format =
+                    new com.projectt48.T6.model.format.modelMessageFormat(enumMessageFormat.voiceNote, null,
+                            new com.projectt48.T6.model.format.modelVoiceWave(note.durationMs(), note.peaks()),
+                            null, false, com.projectt48.T6.model.format.modelMessageFormat.VERSION);
+            if (currentGroup.get() == null) return;
+            sendMedia(fonctionIdUtil.generate(enumLength.idMedium), alone, format);
+        });
+    }
+
+    /** The sound of a slideshow: recorded here, then joined after the photos. */
+    private void recordSlideshowSound(@NonNull Context ctx, @NonNull FormatDraft draft) {
+        final long limit = soundLimit();
+        if (limit <= 0) return;
+        VoiceWindow.open(ctx, limit, R.string.format_slideshow_title, R.string.format_slideshow_join, note -> {
+            if (!soundFits(note)) return;
+            strip.setVisibility(View.VISIBLE);
+            final modelMediaSend sound = soundMedia(note);
+            sound.setPosition(tiles.getItemCount());
+            tiles.add(sound);
+            draft.setKind(enumMessageFormat.soundSlideshow);
+        });
+    }
+
+    /** A recorded sound heavier than the circle allows is not sent (HiF would refuse it). */
+    private boolean soundFits(@NonNull VoiceRecorder.Note note) {
+        final fonctionCompilCircleRule current = rule;
+        final long sizeMb = fonctionCompilCircleRule.imageSizeMegabytes(note.file().length());
+        if (current != null && sizeMb > current.getSizeRule()) {
+            android.util.Log.i(VoiceRecorder.TAG, "son de " + sizeMb + " Mo au-dessus du cercle (" + current.getSizeRule() + " Mo)");
+            showError(R.string.format_sound_too_large, Snackbar.LENGTH_LONG);
+            //noinspection ResultOfMethodCallIgnored
+            note.file().delete();
+            return false;
+        }
+        return true;
+    }
+
+    /** A recorded sound as an attachment. */
+    @NonNull
+    private static modelMediaSend soundMedia(@NonNull VoiceRecorder.Note note) {
+        final modelMedia media = new modelMedia();
+        media.setPath(note.file().getAbsolutePath());
+        media.setName(note.file().getName());
+        media.setExtension(CameraMediaRules.extensionOf(note.file().getAbsolutePath()));
+        media.setMediaType(enumRefMedia.simpleSound);
+        // in minutes, as a video: the circle's duration rule
+        media.setSize(fonctionCompilCircleRule.videoDurationMinutes(note.durationMs()));
+        final modelMediaSend send = new modelMediaSend();
+        send.setIdSend(fonctionIdUtil.generate(enumLength.idMedium));
+        send.setDate(System.currentTimeMillis());
+        send.setPourcent(0);
+        send.setMediaSelectedBrut(media);
+        return send;
+    }
+
+    /** An attachment takes a new file of this phone (annotated, without its sound). */
+    private void replaceFile(@NonNull modelMediaSend media, @NonNull File file, @NonNull enumRefMedia type, long size) {
+        final modelMedia raw = media.getMediaSelectedBrut();
+        if (raw == null) return;
+        raw.setPath(file.getAbsolutePath());
+        raw.setName(file.getName());
+        raw.setExtension(CameraMediaRules.extensionOf(file.getAbsolutePath()));
+        raw.setMediaType(type);
+        raw.setSize(size);
+        tiles.changed(media);
     }
 
     /** Why the media are veiled: three reasons, or the author's own words (owner, 2026-12-13). */
@@ -662,6 +846,12 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
      * jusqu'à l'arrivée du fichier, puis se rafraîchit avec le message définitif que le dépôt envoie.
      */
     private void sendMedia(@NonNull String idMessage, @NonNull ArrayList<modelMediaSend> medias) {
+        sendMedia(idMessage, medias, null);
+    }
+
+    /** @param explicit the form of a message made whole here (a voice note); {@code null}: the one of the draft */
+    private void sendMedia(@NonNull String idMessage, @NonNull ArrayList<modelMediaSend> medias,
+                           @Nullable com.projectt48.T6.model.format.modelMessageFormat explicit) {
         final Context ctx = context;
         final modelGroup group = currentGroup.get();
         if (ctx == null || group == null) return;
@@ -707,18 +897,26 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         message.setDate(System.currentTimeMillis());
         message.setMessage(null);
         message.setKeyMessage(key.getPresCall());
-        // veiled or seen once (HiF FORMATS.md): the form leaves with the media, then is off for the next message
-        final com.projectt48.T6.model.format.modelMessageFormat format = formats == null ? null : formats.forMedia();
-        message.setFormat(format);
-        if (formats != null) {
-            formats.setVeil(null);
-            formats.setViewOnce(false);
+        // the form (HiF FORMATS.md) leaves with the media, then is off for the next message; one the media no longer
+        // fit (one withdrawn, one added) is dropped and said, the message leaving as classic
+        final java.util.List<enumRefMedia> kinds = kinds(named);
+        final com.projectt48.T6.model.format.modelMessageFormat format;
+        if (explicit != null) {
+            format = explicit;
+        } else {
+            if (formats != null && formats.dropsKind(kinds)) {
+                android.util.Log.i(TAG, "format " + formats.kind() + " retiré : les médias joints ne le portent plus " + kinds);
+                showError(R.string.format_kind_dropped, Snackbar.LENGTH_LONG);
+            }
+            format = formats == null ? null : formats.forMedia(kinds);
+            if (formats != null) formats.mediaSent();
         }
+        message.setFormat(format);
         here.relay(message);
 
         // the upload goes to the main server's resources (an instance's own upload: DISCUSSION.md phases 3 and 4)
         new fonctionAttachMedia(ctx, session, message, subDir, named).send();
-        listener.onMediaMessageSent(idGroup, userId, idMessage, kinds(named), format);
+        listener.onMediaMessageSent(idGroup, userId, idMessage, kinds, format);
     }
 
     /**

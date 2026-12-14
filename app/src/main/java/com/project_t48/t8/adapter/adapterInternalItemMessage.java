@@ -258,7 +258,7 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
         void detach() {
         }
 
-        /** The row comes on screen (a short loop starts by itself). */
+        /** The row comes on screen. */
         void attach() {
         }
 
@@ -473,8 +473,8 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
             }
             if (shape == Shape.LOOP) playerView.setUseController(false);
             setOnTileClick(v -> {
-                // a slideshow or a voice note playing stops at a touch; anything else starts
-                if (player != null && shape != Shape.LOOP) {
+                // anything playing stops at a touch, a short loop too (owner 2026-12-14: it never starts by itself)
+                if (player != null) {
                     releasePlayer();
                     return;
                 }
@@ -499,12 +499,6 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
             slideShown = index;
             com.project_t48.t8.media.MediaImage.show(slide, slides.get(Math.min(index, slides.size() - 1)),
                     itemWidth, itemHeight);
-        }
-
-        @Override
-        void attach() {
-            // a short loop plays by itself, without sound, as long as it is on screen
-            if (shape == Shape.LOOP) startPlayer();
         }
 
         @Override

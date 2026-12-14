@@ -252,7 +252,7 @@ public class NewGroupFragment extends Fragment {
                     if (host == null || !isAdded() || current == null) return;
                     // le sélecteur est celui du layout de l'écran : le chercher dans l'activité pouvait donner
                     // celui d'un autre fragment, encore affiché pendant la transition
-                    new fonctionModificationInterface(host, host).ListenerPickerMedia(current.includeMediaPicker.getRoot(), null, false, false, background, R.color.color_Cyan_Light, true);
+                    new fonctionModificationInterface(host, host).ListenerPickerMedia(current.includeMediaPicker.getRoot(), false, false, background, R.color.color_Cyan_Light, true);
                 });
             } else {
                 showImageNotAllowed();
@@ -261,7 +261,7 @@ public class NewGroupFragment extends Fragment {
 
         if (imageAllowed()) {
             new fonctionModificationInterface(requireContext(), requireActivity()).camera(views.includeCamera.getRoot(),
-                    activityPermission.gate(views.includeMedia.addMediaContentByCamera, activityPermission.Kind.CAMERA), null, true, background);
+                    activityPermission.gate(views.includeMedia.addMediaContentByCamera, activityPermission.Kind.CAMERA), true, background);
         } else {
             // l'avertissement se donne au toucher : il s'affichait à chaque retour sur l'écran
             views.includeMedia.addMediaContentByCamera.setOnClickListener(v -> showImageNotAllowed());
@@ -324,7 +324,7 @@ public class NewGroupFragment extends Fragment {
                 }
             }
 
-            new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(screen.includeMediaPicker.getRoot(), null, false, false, background, R.color.color_Indigo_Light, false);
+            new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(screen.includeMediaPicker.getRoot(), false, false, background, R.color.color_Indigo_Light, false);
             new fonctionCreateGroup(getContext(), group, disposeProgressButton,
                     message -> fonctionSnackBarService.make(getContext(), message, Snackbar.LENGTH_LONG).show(),
                     screen.shareCity.getVisibility() == View.VISIBLE && screen.shareCity.isChecked())
@@ -347,7 +347,7 @@ public class NewGroupFragment extends Fragment {
                                  @NonNull fonctionDisposeProgressButton progress) {
         final String address = server().address();
         final String localBackground = background.path();
-        new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(screen.includeMediaPicker.getRoot(), null, false, false, background, R.color.color_Indigo_Light, false);
+        new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(screen.includeMediaPicker.getRoot(), false, false, background, R.color.color_Indigo_Light, false);
         com.project_t48.t8.instances.InstanceGroupCreation.create(requireContext(), address, group, localBackground,
                 BACKGROUND_MAX_KB, created -> {
                     progress.Dispose();

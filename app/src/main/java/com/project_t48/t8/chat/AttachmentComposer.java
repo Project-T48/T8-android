@@ -199,7 +199,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             if (!cameraWired) {
                 // la caméra ne s'ouvre qu'avec son autorisation, demandée au clic
                 new fonctionModificationInterface(ctx, null).camera(parent.findViewById(R.id.include_camera),
-                        activityPermission.gate(cameraTrigger, activityPermission.Kind.CAMERA), null, true, this);
+                        activityPermission.gate(cameraTrigger, activityPermission.Kind.CAMERA), true, this);
                 cameraWired = true;
             }
         } else {
@@ -225,7 +225,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         if (current.infoCircleWs(R.integer.IMAGE, false) && current.getSizeRule() > 0) {
             activityPermission.ensure(ctx, activityPermission.Kind.MEDIA, () ->
                     new fonctionModificationInterface(ctx, null)
-                            .ListenerPickerMedia(parent.findViewById(R.id.include_media_picker), null, true, true, this, R.color.color_Cyan_Light, true));
+                            .ListenerPickerMedia(parent.findViewById(R.id.include_media_picker), true, true, this, R.color.color_Cyan_Light, true));
         } else {
             showError(R.string.picker_image_no_authorise, Snackbar.LENGTH_LONG);
         }
@@ -754,7 +754,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         // La caméra n'est plus recâblée ici : câblée une fois à l'ouverture du premier groupe où le cercle
         // l'autorise (onGroupOpened), elle l'était à chaque envoi, même sans l'autorisation du cercle, en laissant
         // la caméra précédente allumée et en recalculant un fond flouté plein écran sur le fil d'affichage.
-        new fonctionModificationInterface(ctx, null).ListenerPickerMedia(parent, null, true, true, this, R.color.color_Green, false);
+        new fonctionModificationInterface(ctx, null).ListenerPickerMedia(parent, true, true, this, R.color.color_Green, false);
         // les contrôles se rendent même sans liste de pièces jointes : sinon la saisie restait bloquée
         setEnabled(true); // on debloque les control
         clear();

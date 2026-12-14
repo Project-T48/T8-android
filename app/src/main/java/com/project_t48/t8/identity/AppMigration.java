@@ -179,8 +179,10 @@ public final class AppMigration {
                 } else if (identity.ARRIVING.equals(held.reason())) {
                     T8Context.getHandler().post(() -> {
                         sessionLogout.run(app);
-                        android.widget.Toast.makeText(app, com.project_t48.t8.R.string.login_error_arriving,
-                                android.widget.Toast.LENGTH_LONG).show();
+                        // the one short message of T8 (v2 glass, over other applications when no screen is open)
+                        com.project_t48.t8.fonction.fonctionSnackBarService.make(app,
+                                com.project_t48.t8.R.string.login_error_arriving,
+                                com.google.android.material.snackbar.Snackbar.LENGTH_LONG).show();
                     });
                 }
                 return;

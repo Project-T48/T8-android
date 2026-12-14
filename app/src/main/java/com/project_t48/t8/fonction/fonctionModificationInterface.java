@@ -25,7 +25,6 @@ import android.view.WindowManager;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
-import android.widget.PopupWindow;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -218,21 +217,17 @@ public class fonctionModificationInterface implements CameraCapture.Result {
      * Listener picker media.
      *
      * @param root                the root
-     * @param popupWindow         the popup window
      * @param IsMultipleSelect    the is multiple select
      * @param displayNoImageMedia the display no image media
      * @param result              the result
      * @param color               the color
      * @param displayIfClose      the display if close
      */
-    public void ListenerPickerMedia(@NonNull View root, @Nullable PopupWindow popupWindow,
+    public void ListenerPickerMedia(@NonNull View root,
                                     boolean IsMultipleSelect, boolean displayNoImageMedia, fonctionPickerSelect.FonctionPickerResult result, int color, boolean displayIfClose) {
 
         IncludePickerMedia(root, IsMultipleSelect, displayNoImageMedia, result, color, displayIfClose
         );
-        if (popupWindow != null) {
-            popupWindow.dismiss();
-        }
     }
 
     @NonNull
@@ -254,12 +249,8 @@ public class fonctionModificationInterface implements CameraCapture.Result {
      */
     public synchronized void camera(@NonNull View parent,
                                     @NonNull View viewParentListener,
-                                    @Nullable PopupWindow popupWindow,
                                     boolean displayNoImageMedia,
                                     fonctionT8Dialog.ActionCamera actionCamera) {
-        if (popupWindow != null) {
-            popupWindow.dismiss();
-        }
         VideoTurn = false;
         this.actionCamera = actionCamera;
 

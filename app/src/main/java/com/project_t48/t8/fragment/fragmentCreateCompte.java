@@ -1,7 +1,6 @@
 package com.project_t48.t8.fragment;
 
 import android.app.Activity;
-import android.app.DatePickerDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -176,15 +175,22 @@ public class fragmentCreateCompte extends Fragment {
         if (DateNaissance > 0) start.setTimeInMillis(DateNaissance);
         else start.add(Calendar.YEAR, -DEFAULT_AGE_YEARS);
 
-        final DatePickerDialog dialog = new DatePickerDialog(requireContext(), (picker, year, month, day) -> {
+        // the one popup model of T8 (owner, 2026-12-14): the wave window, with the date on wheels
+        final com.project_t48.t8.design.WaveWindow window = com.project_t48.t8.design.WaveWindow.create(requireContext())
+                .title(R.string.inscription_date);
+        final android.widget.DatePicker picker = (android.widget.DatePicker) window.content(R.layout.window_birth_date);
+        picker.setMaxDate(System.currentTimeMillis());
+        picker.updateDate(start.get(Calendar.YEAR), start.get(Calendar.MONTH), start.get(Calendar.DAY_OF_MONTH));
+        window.action(R.string.event_start_validate, com.project_t48.t8.design.WaveWindow.Kind.MAIN, shown -> {
             final Calendar chosen = Calendar.getInstance();
             chosen.clear();
-            chosen.set(year, month, day);
+            chosen.set(picker.getYear(), picker.getMonth(), picker.getDayOfMonth());
             DateNaissance = chosen.getTimeInMillis();
             date_edit.setText(formatBirth(DateNaissance));
-        }, start.get(Calendar.YEAR), start.get(Calendar.MONTH), start.get(Calendar.DAY_OF_MONTH));
-        dialog.getDatePicker().setMaxDate(System.currentTimeMillis());
-        dialog.show();
+            shown.dismiss();
+        });
+        window.action(R.string.action_cancel, com.project_t48.t8.design.WaveWindow.Kind.NEUTRAL, null);
+        window.show("birth date");
     }
 
     @Override
@@ -204,13 +210,12 @@ public class fragmentCreateCompte extends Fragment {
                 activityPermission.ensure(requireContext(), activityPermission.Kind.MEDIA, () -> {
                     // l'écran a pu être recréé pendant la demande : la prochaine pression rouvrira la galerie
                     if (!isAdded() || getActivity() == null) return;
-                    new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(rootView.findViewById(R.id.include_media_picker),
-                            null, false, false, chosenPhoto, R.color.color_Cyan_Light, true);
+                    new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(rootView.findViewById(R.id.include_media_picker), false, false, chosenPhoto, R.color.color_Cyan_Light, true);
                 }));
 
         validation.setOnClickListener(v -> {
             disposeProgressButton.left();
-            new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(rootView.findViewById(R.id.include_media_picker), null,
+            new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(rootView.findViewById(R.id.include_media_picker),
                     false, false, chosenPhoto, R.color.color_Blue_Light, false);
             read_13_cercle = false;
             read_13_cercle = switchRead_13_circle.isChecked();

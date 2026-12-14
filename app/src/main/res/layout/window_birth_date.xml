@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The birth date in the wave window (one popup model, owner 2026-12-14): wheels, years far back in a few flicks. -->
+<DatePicker xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/birth_date"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center_horizontal"
+    android:calendarViewShown="false"
+    android:datePickerMode="spinner" />

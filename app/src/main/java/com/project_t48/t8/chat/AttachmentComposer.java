@@ -348,7 +348,9 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
 
     /** {@code then} when the attachments fit {@code kind}; otherwise what is missing. */
     private void choose(@NonNull FormatDraft draft, @NonNull enumMessageFormat kind, @NonNull Runnable then) {
-        final MediaFormats.Need need = MediaFormats.need(kind, kinds(snapshot()));
+        final fonctionCompilCircleRule current = rule;
+        final int circleMedia = current == null ? 0 : current.getNumberRule();
+        final MediaFormats.Need need = MediaFormats.need(kind, kinds(snapshot()), circleMedia);
         if (need == null) {
             then.run();
             return;
@@ -358,8 +360,8 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             case TWO_PHOTOS -> R.string.format_need_two_photos;
             case ONE_PHOTO -> R.string.format_need_one_photo;
             case ONE_VIDEO -> R.string.format_need_one_video;
-            case PHOTOS -> R.string.format_need_photos;
-        }, Snackbar.LENGTH_LONG);
+            case PHOTOS -> 0;
+        }, Snackbar.LENGTH_LONG, MediaFormats.slideshowPhotos(circleMedia));
     }
 
     /** The only attached photo, drawn on, then sent in its place. */
@@ -411,8 +413,11 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     /** The longest sound this circle lets the author record; 0 (with why on screen) when none. */
     private long soundLimit() {
         final fonctionCompilCircleRule current = rule;
-        final long limit = current == null || !current.infoCircleWs(R.integer.SON, false) ? 0
-                : MediaFormats.voiceLimitMs(current.getMediaDurationRuleMinutes());
+        final Context ctx = context;
+        // the circle's duration, under the longest note the master HiF sets (read on its card at start)
+        final long limit = ctx == null || current == null || !current.infoCircleWs(R.integer.SON, false) ? 0
+                : MediaFormats.voiceLimitMs(current.getMediaDurationRuleMinutes(),
+                InstanceContents.voiceNoteSeconds(ctx));
         if (limit <= 0) showError(R.string.format_sound_not_allowed, Snackbar.LENGTH_LONG);
         return limit;
     }
@@ -1029,6 +1034,14 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
                         () -> showError(R.string.picker_camera_media_no_authorise, Snackbar.LENGTH_SHORT));
             }
         }
+    }
+
+    /** What is missing for a form; the slideshow says how many photos the circle allows. */
+    private void showError(int text, int duration, int photos) {
+        final Context ctx = context;
+        if (ctx == null) return;
+        final String said = text != 0 ? ctx.getString(text) : ctx.getString(R.string.format_need_photos, photos);
+        fonctionSnackBarService.make(ctx, said, duration).show();
     }
 
     /**

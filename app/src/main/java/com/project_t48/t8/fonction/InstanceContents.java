@@ -45,6 +45,10 @@ public final class InstanceContents {
     /** The state of the main server's conversations between two accounts (HiF beta-110): « disabled » when unknown. */
     private static volatile String conversationState;
 
+    private static final String KEY_VOICE = "voiceNoteSeconds";
+    /** The longest voice note the main (master) server sets (HiF beta-131); 0 until read. */
+    private static volatile int voiceNoteSeconds;
+
     private static volatile EnumSet<enumGroupContent> disabled;
     /** The favourite instances whose map answered {@code disabled} during this run (their address). */
     private static final Set<String> MAP_OFF_ELSEWHERE = ConcurrentHashMap.newKeySet();
@@ -99,6 +103,26 @@ public final class InstanceContents {
         prefs(context).edit().putString(KEY_CONVERSATIONS, state).apply();
         Log.i(TAG, "conversations à deux du serveur principal (lues au démarrage) : " + state
                 + ("on".equals(state) ? "" : " — « Écrire » est caché"));
+    }
+
+    /**
+     * Keeps the longest voice note the main (master) server sets for its accounts (HiF beta-131, FORMATS.md step 3,
+     * owner 2026-12-14: « fixée par le HiF master »).
+     */
+    public static void rememberVoiceNote(@NonNull Context context, int seconds) {
+        voiceNoteSeconds = seconds;
+        prefs(context).edit().putInt(KEY_VOICE, seconds).apply();
+        Log.i(TAG, "note vocale la plus longue fixée par le serveur principal (lue au démarrage) : " + seconds + " s");
+    }
+
+    /** The longest voice note of the master, as last read: five minutes when never read. */
+    public static int voiceNoteSeconds(@NonNull Context context) {
+        int known = voiceNoteSeconds;
+        if (known <= 0) {
+            known = prefs(context).getInt(KEY_VOICE, com.projectt48.T7.records.instanceContents.VOICE_NOTE_SECONDS);
+            voiceNoteSeconds = known;
+        }
+        return known;
     }
 
     /** Does the main server offer the conversations between two accounts? No when never read. */

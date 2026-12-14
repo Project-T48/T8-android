@@ -53,10 +53,14 @@ public class MediaFormatsTest {
     }
 
     @Test
-    public void aVoiceNoteKeepsUnderTheCircleAndUnderFiveMinutes() {
-        assertEquals(0, MediaFormats.voiceLimitMs(0));
-        assertEquals(120_000, MediaFormats.voiceLimitMs(2));
-        assertEquals(MediaFormats.VOICE_MAX_MS, MediaFormats.voiceLimitMs(48));
+    public void aVoiceNoteKeepsUnderTheCircleAndUnderWhatTheMasterSets() {
+        assertEquals(0, MediaFormats.voiceLimitMs(0, 300));
+        // the circle is shorter: 2 min
+        assertEquals(120_000, MediaFormats.voiceLimitMs(2, 300));
+        // the master is shorter: its 5 min
+        assertEquals(300_000, MediaFormats.voiceLimitMs(48, 300));
+        // a master that allows an hour lets the circle's 48 min through
+        assertEquals(48 * 60_000L, MediaFormats.voiceLimitMs(48, 3600));
     }
 
     @Test
@@ -82,17 +86,20 @@ public class MediaFormatsTest {
 
     @Test
     public void eachFormSaysWhatIsMissingAmongTheAttachments() {
-        assertNull(MediaFormats.need(enumMessageFormat.beforeAfter, List.of(IMAGE, IMAGE)));
-        assertEquals(MediaFormats.Need.TWO_PHOTOS, MediaFormats.need(enumMessageFormat.beforeAfter, List.of(IMAGE)));
-        assertEquals(MediaFormats.Need.TWO_PHOTOS, MediaFormats.need(enumMessageFormat.beforeAfter, List.of(IMAGE, VIDEO)));
-        assertNull(MediaFormats.need(enumMessageFormat.annotated, List.of(IMAGE)));
-        assertEquals(MediaFormats.Need.ONE_PHOTO, MediaFormats.need(enumMessageFormat.annotated, List.of(IMAGE, IMAGE)));
-        assertNull(MediaFormats.need(enumMessageFormat.shortLoop, List.of(VIDEO)));
-        assertEquals(MediaFormats.Need.ONE_VIDEO, MediaFormats.need(enumMessageFormat.shortLoop, List.of()));
-        assertNull(MediaFormats.need(enumMessageFormat.soundSlideshow, List.of(IMAGE, IMAGE, IMAGE)));
-        assertEquals(MediaFormats.Need.PHOTOS, MediaFormats.need(enumMessageFormat.soundSlideshow, List.of(IMAGE, SOUND)));
+        assertNull(MediaFormats.need(enumMessageFormat.beforeAfter, List.of(IMAGE, IMAGE), 10));
+        assertEquals(MediaFormats.Need.TWO_PHOTOS, MediaFormats.need(enumMessageFormat.beforeAfter, List.of(IMAGE), 10));
+        assertEquals(MediaFormats.Need.TWO_PHOTOS, MediaFormats.need(enumMessageFormat.beforeAfter, List.of(IMAGE, VIDEO), 10));
+        assertNull(MediaFormats.need(enumMessageFormat.annotated, List.of(IMAGE), 10));
+        assertEquals(MediaFormats.Need.ONE_PHOTO, MediaFormats.need(enumMessageFormat.annotated, List.of(IMAGE, IMAGE), 10));
+        assertNull(MediaFormats.need(enumMessageFormat.shortLoop, List.of(VIDEO), 10));
+        assertEquals(MediaFormats.Need.ONE_VIDEO, MediaFormats.need(enumMessageFormat.shortLoop, List.of(), 10));
+        assertNull(MediaFormats.need(enumMessageFormat.soundSlideshow, List.of(IMAGE, IMAGE, IMAGE), 10));
+        assertEquals(MediaFormats.Need.PHOTOS, MediaFormats.need(enumMessageFormat.soundSlideshow, List.of(IMAGE, SOUND), 10));
         assertEquals(MediaFormats.Need.PHOTOS, MediaFormats.need(enumMessageFormat.soundSlideshow,
-                Collections.nCopies(MediaFormats.SLIDESHOW_MAX_PHOTOS + 1, IMAGE)));
+                Collections.nCopies(10, IMAGE), 10));
+        // the circle allows 10 media: 9 photos and the sound
+        assertNull(MediaFormats.need(enumMessageFormat.soundSlideshow, Collections.nCopies(9, IMAGE), 10));
+        assertEquals(MediaFormats.Need.PHOTOS, MediaFormats.need(enumMessageFormat.soundSlideshow, List.of(IMAGE), 1));
     }
 
     @Test

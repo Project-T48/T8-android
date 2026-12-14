@@ -23,8 +23,6 @@ public final class MediaFormats {
     public static final long LOOP_MAX_MS = 6_000;
     /** What the measure of a video may miss the bounds of a loop by (a few frames). */
     static final long LOOP_TOLERANCE_MS = 250;
-    /** The longest voice note, whatever the circle allows: a note, not a recording of a whole meeting. */
-    public static final long VOICE_MAX_MS = 5 * 60_000L;
     /** The shortest voice note worth sending; a touch by mistake makes none. */
     public static final long VOICE_MIN_MS = 1_000;
     /** The longest a photo of a slideshow stays when the sound is long, and the shortest when it is short. */
@@ -40,12 +38,14 @@ public final class MediaFormats {
     }
 
     /**
-     * The longest voice note this circle lets the author send: its media duration (whole minutes), never above
-     * {@link #VOICE_MAX_MS}; 0 when the circle allows no sound.
+     * The longest voice note the author may send: the circle's media duration (whole minutes), never above what the
+     * master HiF sets (owner, 2026-12-14: « fixée par le HiF master »); 0 when the circle allows no sound.
+     *
+     * @param masterSeconds the master's setting, read on its card at start ({@code instanceContents.voiceNoteSeconds})
      */
-    public static long voiceLimitMs(long circleMinutes) {
-        if (circleMinutes <= 0) return 0;
-        return Math.min(VOICE_MAX_MS, circleMinutes * 60_000L);
+    public static long voiceLimitMs(long circleMinutes, int masterSeconds) {
+        if (circleMinutes <= 0 || masterSeconds <= 0) return 0;
+        return Math.min(masterSeconds * 1_000L, circleMinutes * 60_000L);
     }
 
     /**
@@ -111,9 +111,13 @@ public final class MediaFormats {
         return chosen.carries(media) ? chosen : enumMessageFormat.classic;
     }
 
-    /** What the attachments must be before a form can be chosen; {@code null} when they already fit. */
+    /**
+     * What the attachments must be before a form can be chosen; {@code null} when they already fit.
+     *
+     * @param circleMedia the circle's number of media of a message: a slideshow keeps one for its sound
+     */
     @Nullable
-    public static Need need(@NonNull enumMessageFormat kind, @NonNull List<enumRefMedia> media) {
+    public static Need need(@NonNull enumMessageFormat kind, @NonNull List<enumRefMedia> media, int circleMedia) {
         final long images = media.stream().filter(type -> type == enumRefMedia.simpleImage).count();
         final long videos = media.stream().filter(type -> type == enumRefMedia.simpleVideo).count();
         return switch (kind) {
@@ -122,13 +126,18 @@ public final class MediaFormats {
             case shortLoop -> videos == 1 && media.size() == 1 ? null : Need.ONE_VIDEO;
             // the sound comes after, recorded: only the photos are needed first
             case soundSlideshow -> images >= 1 && images == media.size()
-                    && images <= SLIDESHOW_MAX_PHOTOS ? null : Need.PHOTOS;
+                    && images <= slideshowPhotos(circleMedia) ? null : Need.PHOTOS;
             default -> null;
         };
     }
 
-    /** The most photos a slideshow carries: HiF counts 21 media, the sound included. */
-    public static final int SLIDESHOW_MAX_PHOTOS = 20;
+    /**
+     * The most photos a slideshow carries: the circle's number of media of a message, less the sound (owner,
+     * 2026-12-14: the circle's rule, never a ceiling of the format). HiF checks the same at insertMessage.
+     */
+    public static int slideshowPhotos(int circleMedia) {
+        return Math.max(0, circleMedia - 1);
+    }
 
     /** What is missing among the attachments for a form. */
     public enum Need {

@@ -164,6 +164,11 @@ public class fonctionFirstActivityCallNetwork {
         }
 
         @Override
+        public void voiceNoteSeconds(int seconds) {
+            InstanceContents.rememberVoiceNote(T8Context.getAppContext(), seconds);
+        }
+
+        @Override
         public void circlesVersion(int version) {
             final modelActualVersionModule actual = fonctionUserPreferences.getActualVersionModule();
             actual.setVersionCircle(version);

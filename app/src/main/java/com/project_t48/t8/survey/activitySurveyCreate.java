@@ -128,7 +128,7 @@ public class activitySurveyCreate extends activityBase {
 
         title = findViewById(R.id.survey_create_name);
         EdgeField.dress(title);
-        title.setFilters(new InputFilter[]{new InputFilter.LengthFilter(SurveyRules.MAX_TITLE)});
+        title.setFilters(new InputFilter[]{new InputFilter.LengthFilter(SurveyRules.maxTitle())});
 
         visibilitySection();
         daysSection(look);
@@ -209,7 +209,7 @@ public class activitySurveyCreate extends activityBase {
         places = Stepper.of(findViewById(R.id.survey_create_places_stepper))
                 .describe(getString(R.string.survey_create_places_less), getString(R.string.survey_create_places_more))
                 .step(SurveyRules::nextPlaces)
-                .bounds(1, SurveyRules.MAX_PLACES)
+                .bounds(1, SurveyRules.maxPlaces())
                 .onChange(value -> showPlacesCost());
         places.set(FIRST_PLACES);
     }
@@ -225,7 +225,7 @@ public class activitySurveyCreate extends activityBase {
     // ------------------------------------------------------------------ the questions
 
     private void addQuestion() {
-        if (editors.size() >= SurveyRules.MAX_QUESTIONS) return;
+        if (editors.size() >= SurveyRules.maxQuestions()) return;
         final QuestionEditor editor = new QuestionEditor();
         editors.add(editor);
         questions.addView(editor.root, com.project_t48.t8.design.GlassViews.wide(this, R.dimen.v2_space_s));
@@ -247,7 +247,7 @@ public class activitySurveyCreate extends activityBase {
             // a survey keeps one question at least
             editor.remove.setVisibility(editors.size() > 1 ? View.VISIBLE : View.GONE);
         }
-        addQuestion.setEnabled(editors.size() < SurveyRules.MAX_QUESTIONS);
+        addQuestion.setEnabled(editors.size() < SurveyRules.maxQuestions());
     }
 
     private void send() {
@@ -327,7 +327,7 @@ public class activitySurveyCreate extends activityBase {
             types = root.findViewById(R.id.survey_question_types);
             label = root.findViewById(R.id.survey_question_label);
             EdgeField.dress(label);
-            label.setFilters(new InputFilter[]{new InputFilter.LengthFilter(SurveyRules.MAX_LABEL)});
+            label.setFilters(new InputFilter[]{new InputFilter.LengthFilter(SurveyRules.maxLabel())});
             options = root.findViewById(R.id.survey_question_options);
             addOption = root.findViewById(R.id.survey_question_add_option);
             ActionButton.dress(addOption, WaveWindow.Kind.NEUTRAL);
@@ -413,7 +413,7 @@ public class activitySurveyCreate extends activityBase {
             final View row = OptionRow.inflate(options, R.layout.item_survey_option_edit);
             final EditText field = row.findViewById(R.id.survey_option_field);
             EdgeField.dress(field);
-            field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(SurveyRules.MAX_OPTION)});
+            field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(SurveyRules.maxOption())});
             final ImageButton removeOption = row.findViewById(R.id.survey_option_remove);
             removeOption.setImageTintList(ColorStateList.valueOf(Look.of(activitySurveyCreate.this)
                     .color(R.color.v2_text)));

@@ -80,7 +80,7 @@ final class StartWindow {
         this.locale = context.getResources().getConfiguration().getLocales().get(0);
         this.firstDay = WeekFields.of(locale).getFirstDayOfWeek();
         this.first = Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
-        this.last = Instant.ofEpochMilli(now + EventRules.MAX_AHEAD_MS).atZone(zone).toLocalDate();
+        this.last = Instant.ofEpochMilli(now + EventRules.maxAheadMs()).atZone(zone).toLocalDate();
         final LocalDate offered = StartRules.initialDay(chosen, now, zone);
         this.day = StartRules.selectable(offered, first, last) ? offered : first;
         this.month = YearMonth.from(day);

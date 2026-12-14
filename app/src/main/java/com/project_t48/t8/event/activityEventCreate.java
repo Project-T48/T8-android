@@ -142,10 +142,10 @@ public class activityEventCreate extends activityBase {
 
         title = findViewById(R.id.event_create_name);
         EdgeField.dress(title);
-        title.setFilters(new InputFilter[]{new InputFilter.LengthFilter(EventRules.MAX_TITLE)});
+        title.setFilters(new InputFilter[]{new InputFilter.LengthFilter(EventRules.maxTitle())});
         description = findViewById(R.id.event_create_description);
         EdgeField.dress(description);
-        description.setFilters(new InputFilter[]{new InputFilter.LengthFilter(EventRules.MAX_DESCRIPTION)});
+        description.setFilters(new InputFilter[]{new InputFilter.LengthFilter(EventRules.maxDescription())});
 
         start = findViewById(R.id.event_create_start);
         ActionButton.dress(start, WaveWindow.Kind.NEUTRAL);
@@ -326,11 +326,11 @@ public class activityEventCreate extends activityBase {
         if (chosen == enumEventPrivate.text) {
             privateText.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                     | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-            privateText.setFilters(new InputFilter[]{new InputFilter.LengthFilter(EventRules.MAX_PRIVATE_TEXT)});
+            privateText.setFilters(new InputFilter[]{new InputFilter.LengthFilter(EventRules.maxPrivateText())});
             privateText.setHint(R.string.event_private_text_hint);
         } else if (chosen == enumEventPrivate.url) {
             privateText.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-            privateText.setFilters(new InputFilter[]{new InputFilter.LengthFilter(EventRules.MAX_URL)});
+            privateText.setFilters(new InputFilter[]{new InputFilter.LengthFilter(EventRules.maxUrl())});
             privateText.setHint(R.string.event_private_url_hint);
         }
         final boolean survey = chosen == enumEventPrivate.survey;

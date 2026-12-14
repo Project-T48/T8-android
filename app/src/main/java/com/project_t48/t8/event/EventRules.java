@@ -73,10 +73,10 @@ public final class EventRules {
     public static int problemOf(@NonNull String title, @NonNull String description, boolean hasPlace, long startsAt,
                                 int durationHours, int maxHours, @NonNull enumEventPrivate privateKind,
                                 @Nullable String privateValue, long now) {
-        if (title.isEmpty() || title.length() > MAX_TITLE) return R.string.event_problem_title;
-        if (description.length() > MAX_DESCRIPTION) return R.string.event_problem_description;
+        if (title.isEmpty() || title.length() > maxTitle()) return R.string.event_problem_title;
+        if (description.length() > maxDescription()) return R.string.event_problem_description;
         if (!hasPlace) return R.string.event_problem_place;
-        if (startsAt < now || startsAt > now + MAX_AHEAD_MS) return R.string.event_problem_start;
+        if (startsAt < now || startsAt > now + maxAheadMs()) return R.string.event_problem_start;
         if (durationHours < 1 || durationHours > maxHours) return R.string.event_problem_end;
         return privateProblem(privateKind, privateValue);
     }
@@ -87,7 +87,7 @@ public final class EventRules {
         final String typed = value == null ? "" : value.strip();
         return switch (kind) {
             case none -> 0;
-            case text -> typed.isEmpty() || typed.length() > MAX_PRIVATE_TEXT ? R.string.event_problem_private_text : 0;
+            case text -> typed.isEmpty() || typed.length() > maxPrivateText() ? R.string.event_problem_private_text : 0;
             case url -> httpsAddress(typed) ? 0 : R.string.event_problem_private_url;
             case survey -> typed.isEmpty() ? R.string.event_problem_private_survey : 0;
         };
@@ -95,7 +95,7 @@ public final class EventRules {
 
     /** Is this an https address with a host, of 500 characters at most? */
     static boolean httpsAddress(@Nullable String value) {
-        if (value == null || value.isEmpty() || value.length() > MAX_URL) return false;
+        if (value == null || value.isEmpty() || value.length() > maxUrl()) return false;
         try {
             final URI uri = new URI(value);
             return "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null && !uri.getHost().isEmpty();
@@ -209,5 +209,24 @@ public final class EventRules {
             case events.REASON_FAR -> R.string.event_refused_far;
             default -> 0;
         };
+    }
+
+    // ---- the limits the main server applies (HiF beta-136); the constants above are their former values
+    public static int maxTitle() {
+        return com.project_t48.t8.fonction.ServerLimits.current().eventTitle();
+    }
+    public static int maxDescription() {
+        return com.project_t48.t8.fonction.ServerLimits.current().eventDescription();
+    }
+    public static int maxPrivateText() {
+        return com.project_t48.t8.fonction.ServerLimits.current().eventPrivateText();
+    }
+    public static int maxUrl() {
+        return com.project_t48.t8.fonction.ServerLimits.current().eventUrl();
+    }
+
+    /** How far ahead an event may start, in milliseconds. */
+    public static long maxAheadMs() {
+        return com.project_t48.t8.fonction.ServerLimits.current().eventAheadDays() * 86_400_000L;
     }
 }

@@ -72,7 +72,7 @@ public final class SurveyRules {
 
     /** May one more option be added to a question that has {@code count}? */
     public static boolean canAddOption(int count) {
-        return count < MAX_OPTIONS;
+        return count < maxOptions();
     }
 
     /** May an option be taken from a question that has {@code count}? Never below the two a question needs. */
@@ -91,7 +91,7 @@ public final class SurveyRules {
     /** The bounds of the scale's upper value once its lower one is {@code min}: two values at least, eleven at most. */
     @NonNull
     public static int[] scaleMaxBounds(int min) {
-        return new int[]{min + 1, min + MAX_SCALE_STEPS - 1};
+        return new int[]{min + 1, min + maxScaleSteps() - 1};
     }
 
     /**
@@ -102,27 +102,27 @@ public final class SurveyRules {
         final int from = up ? value : value - 1;
         final int step = from < 10 ? 1 : from < 50 ? 5 : from < 200 ? 10 : from < 1000 ? 50 : 100;
         final int next = up ? (Math.floorDiv(value, step) + 1) * step : Math.floorDiv(value - 1, step) * step;
-        return Math.max(1, Math.min(MAX_PLACES, next));
+        return Math.max(1, Math.min(maxPlaces(), next));
     }
 
     /** What is wrong with a question, as a sentence; 0 when it is complete. */
     @StringRes
     public static int problemOf(@NonNull modelSurveyQuestion question) {
         final String label = question.getLabel() == null ? "" : question.getLabel().strip();
-        if (label.isEmpty() || label.length() > MAX_LABEL) return R.string.survey_problem_label;
+        if (label.isEmpty() || label.length() > maxLabel()) return R.string.survey_problem_label;
         if (question.getType().hasOptions()) {
             final List<String> options = question.getOptions();
-            if (options.size() < MIN_OPTIONS || options.size() > MAX_OPTIONS) return R.string.survey_problem_options;
+            if (options.size() < MIN_OPTIONS || options.size() > maxOptions()) return R.string.survey_problem_options;
             final Set<String> distinct = new LinkedHashSet<>();
             for (String option : options) {
-                if (option.isEmpty() || option.length() > MAX_OPTION || !distinct.add(option)) {
+                if (option.isEmpty() || option.length() > maxOption() || !distinct.add(option)) {
                     return R.string.survey_problem_options;
                 }
             }
         }
         if (question.getType() == enumSurveyQuestionType.scale) {
             final int steps = question.getScaleMax() - question.getScaleMin() + 1;
-            if (steps < 2 || steps > MAX_SCALE_STEPS) return R.string.survey_problem_scale;
+            if (steps < 2 || steps > maxScaleSteps()) return R.string.survey_problem_scale;
         }
         return 0;
     }
@@ -131,8 +131,8 @@ public final class SurveyRules {
     @StringRes
     public static int problemOf(@Nullable String title, @NonNull List<modelSurveyQuestion> questions, int days, int maxDays) {
         final String trimmed = title == null ? "" : title.strip();
-        if (trimmed.isEmpty() || trimmed.length() > MAX_TITLE) return R.string.survey_problem_title;
-        if (questions.isEmpty() || questions.size() > MAX_QUESTIONS) return R.string.survey_problem_questions;
+        if (trimmed.isEmpty() || trimmed.length() > maxTitle()) return R.string.survey_problem_title;
+        if (questions.isEmpty() || questions.size() > maxQuestions()) return R.string.survey_problem_questions;
         for (modelSurveyQuestion question : questions) {
             final int problem = problemOf(question);
             if (problem != 0) return problem;
@@ -147,7 +147,7 @@ public final class SurveyRules {
     /** What is wrong with the places asked for, or 0. */
     @StringRes
     public static int placesProblem(int places) {
-        return places < 1 || places > MAX_PLACES ? R.string.survey_problem_places : 0;
+        return places < 1 || places > maxPlaces() ? R.string.survey_problem_places : 0;
     }
 
     /** The places typed, or 0 when it is not a number. */
@@ -180,7 +180,7 @@ public final class SurveyRules {
             case multiple -> !choices.isEmpty() && distinctInRange(choices, options);
             case ranking -> choices.size() == options && distinctInRange(choices, options);
             case scale -> answer.getValue() >= question.getScaleMin() && answer.getValue() <= question.getScaleMax();
-            case text -> !answer.getText().isBlank() && answer.getText().length() <= MAX_TEXT_ANSWER;
+            case text -> !answer.getText().isBlank() && answer.getText().length() <= maxTextAnswer();
         };
     }
 
@@ -291,4 +291,31 @@ public final class SurveyRules {
             default -> 0;
         };
     }
+
+    // ---- the limits the main server applies (HiF beta-136); the constants above are their former values
+    public static int maxTitle() {
+        return com.project_t48.t8.fonction.ServerLimits.current().surveyTitle();
+    }
+    public static int maxQuestions() {
+        return com.project_t48.t8.fonction.ServerLimits.current().surveyQuestions();
+    }
+    public static int maxLabel() {
+        return com.project_t48.t8.fonction.ServerLimits.current().surveyLabel();
+    }
+    public static int maxOptions() {
+        return com.project_t48.t8.fonction.ServerLimits.current().surveyOptions();
+    }
+    public static int maxOption() {
+        return com.project_t48.t8.fonction.ServerLimits.current().surveyOption();
+    }
+    public static int maxScaleSteps() {
+        return com.project_t48.t8.fonction.ServerLimits.current().surveyScale();
+    }
+    public static int maxTextAnswer() {
+        return com.project_t48.t8.fonction.ServerLimits.current().surveyTextAnswer();
+    }
+    public static int maxPlaces() {
+        return com.project_t48.t8.fonction.ServerLimits.current().surveyPlaces();
+    }
+
 }

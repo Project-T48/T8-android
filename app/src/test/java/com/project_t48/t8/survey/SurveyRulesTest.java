@@ -238,4 +238,17 @@ public class SurveyRulesTest {
         assertEquals("jamais plus que pleine", 100, SurveyRules.placesProgress(12, 10));
         assertEquals(0, SurveyRules.placesProgress(-1, 10));
     }
+
+    @org.junit.Test
+    public void theLimitsComeFromTheMainServer() {
+        try {
+            com.project_t48.t8.fonction.ServerLimits.remember(new com.projectt48.T7.records.contentLimits(
+                    0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 100));
+            assertEquals(3, SurveyRules.maxQuestions());
+            assertEquals("never more than the server allows", 100, SurveyRules.nextPlaces(100, true));
+            assertEquals("the others keep their former value", SurveyRules.MAX_TITLE, SurveyRules.maxTitle());
+        } finally {
+            com.project_t48.t8.fonction.ServerLimits.remember(com.projectt48.T7.records.contentLimits.defaults());
+        }
+    }
 }

@@ -174,6 +174,12 @@ public class fonctionFirstActivityCallNetwork {
         }
 
         @Override
+        public void contentLimits(com.projectt48.T7.records.contentLimits limits) {
+            ServerLimits.remember(limits);
+            android.util.Log.i("T8Limits", "limites des événements et des enquêtes du serveur principal : " + limits);
+        }
+
+        @Override
         public void circlesVersion(int version) {
             final modelActualVersionModule actual = fonctionUserPreferences.getActualVersionModule();
             actual.setVersionCircle(version);

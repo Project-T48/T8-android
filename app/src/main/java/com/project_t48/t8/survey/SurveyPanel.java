@@ -290,7 +290,7 @@ public final class SurveyPanel {
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         field.setMinLines(2);
         field.setHint(R.string.survey_answer_text_hint);
-        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(SurveyRules.MAX_TEXT_ANSWER)});
+        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(SurveyRules.maxTextAnswer())});
         EdgeField.dress(field);
         field.addTextChangedListener(new TextWatcher() {
             @Override

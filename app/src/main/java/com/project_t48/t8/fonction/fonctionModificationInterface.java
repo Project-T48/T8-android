@@ -991,7 +991,7 @@ public class fonctionModificationInterface implements CameraCapture.Result {
     }
 
     /**
-     * Get pourcentage of display int [ ].
+     * Get percentage of display int [ ].
      *
      * @param parent the parent
      * @param witch  the witch

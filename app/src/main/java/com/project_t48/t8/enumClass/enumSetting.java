@@ -13,7 +13,7 @@ public enum enumSetting {
      */
     son,
     /**
-     * The Notification externe.
+     * The external notification.
      */
     notificationExterne,
     /**

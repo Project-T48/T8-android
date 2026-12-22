@@ -118,7 +118,7 @@ public class adapterExtraNew extends RecyclerView.Adapter<adapterExtraNew.extraN
     static class extraNew extends RecyclerView.ViewHolder {
 
         /**
-         * The Text view titre.
+         * The title's text view.
          */
         TextView textViewTitre,
         /**

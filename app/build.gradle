@@ -45,8 +45,8 @@ android {
         applicationId 'com.project_t48.t8.main_class'
         minSdk 29
         targetSdk 37
-        versionCode 259
-        versionName '0.4.2-beta243'
+        versionCode 260
+        versionName '0.4.2-beta244'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         vectorDrawables.useSupportLibrary = true
         // the versions the screen « Dépendances de T8 » shows (Settings; owner, 2026-12-06), read from the same

@@ -173,7 +173,7 @@ public class PublicInfoAccessTest {
         }
     }
 
-    // --- signalement
+    // --- report
 
     @Test
     public void unGroupeSansAuteurNeSeSignalePas() {

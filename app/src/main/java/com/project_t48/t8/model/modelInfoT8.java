@@ -22,7 +22,7 @@ public class modelInfoT8 {
      */
     private String infoListener = "";
     /**
-     * The Image fond.
+     * The background image.
      */
     private int imageFond = 0;
     /**
@@ -85,16 +85,16 @@ public class modelInfoT8 {
     }
 
     /**
-     * Gets image fond.
+     * Gets the background image.
      *
-     * @return the image fond
+     * @return the background image
      */
     public int getImageFond() {
         return imageFond;
     }
 
     /**
-     * Sets image fond.
+     * Sets the background image.
      *
      * @param imageFond the image fond
      */
@@ -103,16 +103,16 @@ public class modelInfoT8 {
     }
 
     /**
-     * Gets titre.
+     * Gets the title.
      *
-     * @return the titre
+     * @return the title
      */
     public String getTitre() {
         return titre;
     }
 
     /**
-     * Sets titre.
+     * Sets the title.
      *
      * @param titre the titre
      */

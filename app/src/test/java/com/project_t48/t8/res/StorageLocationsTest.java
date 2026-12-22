@@ -41,7 +41,8 @@ public class StorageLocationsTest {
             // MeshMedia: the sound of a Vigil being played (one at a time), erased at logout (CACHE_FOLDERS)
             // FormatFiles: a voice note, an annotated photo, a loop without sound before they leave (HiF FORMATS.md),
             // erased at logout (CACHE_FOLDERS)
-            "getCacheDir()", Set.of("fonctionUser.java", "AccountDataPurge.java", "AccountData.java",
+            // RegistrationPhoto: the photo chosen at the registration, deleted once handed over to the upload
+            "getCacheDir()", Set.of("RegistrationPhoto.java", "fonctionUser.java", "AccountDataPurge.java", "AccountData.java",
                     "ReportFiles.java", "InstanceFiles.java", "InstancePhoto.java", "MeshMedia.java", "FormatFiles.java"),
             // serviceUploadFile: the upload orders, which signing out deletes
             "getNoBackupFilesDir()", Set.of("serviceUploadFile.java"),

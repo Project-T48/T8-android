@@ -6,6 +6,7 @@ import android.os.Looper;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.WorkerThread;
 import androidx.work.Operation;
 import androidx.work.WorkManager;
 
@@ -17,6 +18,7 @@ import com.project_t48.t8.service.serviceUploadFile;
 
 import java.io.File;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
 
 /**
  * Erases from the phone the non-secret data of the account being left (the exact list is that of {@link
@@ -56,11 +58,29 @@ public final class AccountDataPurge {
         cancelNotifications(app);
         clearImageMemory(app);
 
+        final CountDownLatch cleaned = new CountDownLatch(1);
+        cleaning = cleaned;
         UiExecutors.io().execute(() -> {
-            cleanFolders(app, groups);
-            clearImageDisk(app);
+            try {
+                cleanFolders(app, groups);
+                clearImageDisk(app);
+            } finally {
+                cleaned.countDown();
+            }
         });
         if (cancelUploads) cancelUploads(app);
+    }
+
+    /** The end of the last erasure of the folders, which goes on after {@link #run} returned. */
+    private static volatile CountDownLatch cleaning = new CountDownLatch(0);
+
+    /**
+     * Blocking: waits until the folders of the account left are erased. A file of the new account written there before
+     * would go with them.
+     */
+    @WorkerThread
+    public static void awaitCleaned() throws InterruptedException {
+        cleaning.await();
     }
 
     /**

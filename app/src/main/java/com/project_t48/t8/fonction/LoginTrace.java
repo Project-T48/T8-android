@@ -20,6 +20,7 @@ public final class LoginTrace {
     public static final String STAGE_REST = "connexion T10-rest";
     public static final String STAGE_PROFILE = "profil HiF (selectUserProfile)";
     public static final String STAGE_PASSWORD = "connexion HiF par mot de passe (selectUser)";
+    public static final String STAGE_LOST_PROFILE = "profil perdu par HiF, recréation (insertUserProfile)";
     public static final String STAGE_REGISTRATION_REST = "connexion T10-rest après l'inscription";
     public static final String STAGE_REGISTRATION_PROFILE = "profil HiF après l'inscription (selectUserProfile)";
 

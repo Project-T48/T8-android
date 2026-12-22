@@ -1531,6 +1531,12 @@
     <string name="migration_refused_otp">Ce compte a un second facteur : tapez le code à six chiffres.</string>
     <string name="migration_refused_otp_code">Code à six chiffres incorrect.</string>
     <string name="migration_refused_frozen">Une migration d’urgence a remplacé ce serveur : il ne peut plus faire partir votre compte.</string>
+    <string name="login_error_profile_missing">Votre compte existe, mais ce serveur n’a plus votre profil. Reconnectez-vous pour le recréer.</string>
+    <string name="lost_profile_title">Profil à recréer</string>
+    <string name="lost_profile_message">Votre compte existe toujours, mais ce serveur a perdu votre profil. Choisissez un nom : un nouveau profil sera créé. Vos anciens groupes, messages et points ne reviennent pas.</string>
+    <string name="lost_profile_name">Votre nom</string>
+    <string name="lost_profile_create">Recréer mon profil</string>
+    <string name="inscription_not_signed_in">Votre compte est créé. Connectez-vous pour terminer. %1$s</string>
     <string name="login_error_arriving">Votre compte arrive d’un autre serveur et n’est pas encore prêt ici. Terminez le changement de serveur, puis reconnectez-vous.</string>
     <string name="servers_emergency">Mon serveur principal ne répond plus</string>
     <string name="emergency_title">Migration d’urgence</string>

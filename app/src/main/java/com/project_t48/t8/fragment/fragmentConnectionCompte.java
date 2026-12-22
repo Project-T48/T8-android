@@ -89,7 +89,7 @@ public class fragmentConnectionCompte extends Fragment {
      * <p>The old protocol could only say « wrong password ». T10 makes the distinction: an account locked after too
      * many attempts is not a wrong identifier, and the user does not have to try three more times to find out.
      */
-    private int messageErreur(@Nullable String raison) {
+    static int messageErreur(@Nullable String raison) {
         if (raison == null) return R.string.connect_error_user;
         return switch (raison) {
             case "invalid" -> R.string.login_error_invalid;
@@ -108,6 +108,8 @@ public class fragmentConnectionCompte extends Fragment {
             case "session", "renewalRefused" -> R.string.login_error_session;
             // the account is still arriving from another server (HiF IDENTITY.md §5.4): not here yet
             case "arriving" -> R.string.login_error_arriving;
+            // T10 knows the account, HiF has no profile for it and it was not created again
+            case com.projectt48.T7.api.accounts.PROFILE_MISSING -> R.string.login_error_profile_missing;
             default -> R.string.connect_error_user;
         };
     }
@@ -129,9 +131,9 @@ public class fragmentConnectionCompte extends Fragment {
         restFlow = new RestLoginFlow(requireActivity(), t8Rest.get(requireContext()), new RestLoginFlow.Listener() {
             @Override
             public void opened() {
-                // T10's session is open and stored: the T8 profile is read from HiF with its token
-                t8Call.run(() -> t8Client.get(T8Context.getAppContext()).accounts().profile(),
-                        afterLogin(disposeProgressButton, motDePasse, LoginTrace.STAGE_PROFILE));
+                // T10's session is open and stored: the T8 profile is read from HiF with its token, then stored
+                AccountEntry.enter(getActivity(), motDePasse, LoginTrace.STAGE_PROFILE,
+                        afterLogin(disposeProgressButton));
             }
 
             @Override
@@ -154,6 +156,10 @@ public class fragmentConnectionCompte extends Fragment {
                              @Nullable String raison) {
         // the reason and the stage it was born at in Logcat (tag T8Login), even when the screen is gone
         LoginTrace.refused(stage, raison);
+        displayFailure(disposeProgressButton, raison);
+    }
+
+    private void displayFailure(@NonNull fonctionDisposeProgressButton disposeProgressButton, @Nullable String raison) {
         if (!isAdded() || getActivity() == null) return;
         disposeProgressButton.Dispose();
         final int text = messageErreur(raison);
@@ -164,33 +170,14 @@ public class fragmentConnectionCompte extends Fragment {
     }
 
     /**
-     * What follows a successful login, by password as well as through T10-rest: the T8 profile stored, then the
-     * application.
+     * What follows a login, by password as well as through T10-rest: the account is stored ({@link AccountEntry}), the
+     * application opens.
      */
-    private t8Call.onResult<modelUserExtra> afterLogin(@NonNull fonctionDisposeProgressButton disposeProgressButton,
-                                                       @NonNull String motDePasse, @NonNull String stage) {
+    private t8Call.onResult<modelUserExtra> afterLogin(@NonNull fonctionDisposeProgressButton disposeProgressButton) {
         return new t8Call.onResult<modelUserExtra>() {
 
             @Override
             public void onSuccess(modelUserExtra user) {
-                // An expired session leaves on disk the data of the account that was signed in there: if another
-                // account signs in, it must not inherit it. The same account, for its part, finds its data again.
-                // Before storing the new one's profile, which this erasure would take away. The pending sendings are
-                // left: that of the photo of a brand new registration may be in progress.
-                if (com.projectt48.T7.account.AccountState.shouldPurgeOnLogin(
-                        fonctionUserPreferences.getIdUserCurrent(), user.getIdUser())) {
-                    AccountDataPurge.run(T8Context.getAppContext(), false);
-                }
-                // the session token is already stored by T7; only the profile remains to be memorised
-                fonctionUserPreferences.setUsersExtra(user);
-                // nothing of the previous account must stay in memory: a late callback of the old stream may have
-                // written there after the sign-out
-                T8Context.session().clear();
-                fonctionUserPreferences.setIdUserCurrent(user.getIdUser());
-                LoginTrace.step("profil rangé, application ouverte");
-                // the identity kept for an emergency and this device's key registered in the card (§5.7)
-                com.project_t48.t8.identity.AppMigration.afterLogin(motDePasse);
-
                 // the session is open and the profile stored even if the screen left in the meantime (screen rotated,
                 // application left): the application then opens from the application's context
                 if (isAdded()) disposeProgressButton.Dispose();
@@ -204,7 +191,8 @@ public class fragmentConnectionCompte extends Fragment {
 
             @Override
             public void onFailure(@Nullable String raison) {
-                showFailure(disposeProgressButton, stage, raison);
+                // AccountEntry has told the stage in Logcat already
+                displayFailure(disposeProgressButton, raison);
             }
         };
     }
@@ -228,8 +216,8 @@ public class fragmentConnectionCompte extends Fragment {
                 // The password goes as is in the encrypted channel: the server is what hashes it, with salt and cost.
                 // The SHA-512 digest the client used to compute went through the password policy without respecting
                 // it.
-                t8Call.run(() -> t8Client.get(getActivity()).accounts().login(email, motDePasse),
-                        afterLogin(disposeProgressButton, motDePasse, LoginTrace.STAGE_PASSWORD));
+                AccountEntry.enterByPassword(getActivity(), email, motDePasse, LoginTrace.STAGE_PASSWORD,
+                        afterLogin(disposeProgressButton));
             } else {
                 if (identifiant_edit.getText().length() == 0) {
                     identifiant_edit.startAnimation(Motion.load(getActivity(), R.anim.vibration_text));

@@ -27,6 +27,7 @@ import com.project_t48.t8.adapter.adapterViewPagerConnectionCreationCompte;
 import com.project_t48.t8.activity.activityFirst;
 import com.project_t48.t8.activity.activityMasterServer;
 import com.project_t48.t8.activity.activityPermission;
+import com.project_t48.t8.client.AccountDataPurge;
 import com.project_t48.t8.client.t8Call;
 import com.project_t48.t8.fonction.LoginTrace;
 import com.project_t48.t8.client.t8Client;
@@ -79,6 +80,9 @@ public class fragmentCreateCompte extends Fragment {
      */
     private long DateNaissance;
     private fonctionDisposeProgressButton disposeProgressButton;
+    /** The first login of the new account through T10-rest, while it runs. */
+    @Nullable
+    private RestLoginFlow restFlow;
     private ViewGroup rootView;
     /**
      * The profile photo chosen in the gallery, shared with the background of a new group: its local path is the one
@@ -303,8 +307,8 @@ public class fragmentCreateCompte extends Fragment {
      * the server now assigns, and the SHA-512 digest of the password — the server is what hashes, with salt and cost.
      *
      * <p>The chosen profile photo is uploaded after the creation: the upload requires a session, which only a login
-     * opens. The account is therefore signed in once, silently, with the credentials that have just been entered. The
-     * upload is followed, in the same chain of jobs, by attaching the photo to the profile ({@link
+     * opens. The account is signed in with the credentials that have just been entered ({@link #signIn}). The upload
+     * is followed, in the same chain of jobs, by attaching the photo to the profile ({@link
      * serviceLinkAvatar}): it only starts once the file has arrived.
      */
     private void creerCompte(Context application, String email, String motDePasse, String confirmation,
@@ -316,12 +320,9 @@ public class fragmentCreateCompte extends Fragment {
 
                     @Override
                     public void onSuccess(String idUser) {
-                        final String photo = chosenPhoto.path();
-                        if (photo == null) {
-                            ouvrirApplication();
-                            return;
-                        }
-                        deposerPhoto(application, email, motDePasse, photo);
+                        // what is left of an account signed out on this phone never meets the new one
+                        AccountEntry.leave(application);
+                        signIn(application, email, motDePasse, RegistrationPhoto.keep(application, chosenPhoto.path()));
                     }
 
                     @Override
@@ -354,77 +355,105 @@ public class fragmentCreateCompte extends Fragment {
     }
 
     /**
-     * Opens a session with the credentials entered, then has the profile photo uploaded and attached to the account.
-     * A failure does not block the registration: the account exists, only the photo is missing.
+     * Signs the new account in with the credentials entered, through the same steps as the login screen: what T10 asks
+     * before the first use (rescue keys to note, second factor, browser step), the profile, then the application, signed
+     * in. The photo, if there is one, is uploaded once the session is open.
+     *
+     * <p>Bug of 2026-12-18: without a photo the application opened at once, without the new account; the start then
+     * resumed what was left of the account before, and the steps T10 required were only met at the next login. A login
+     * that does not end is not an error of the registration: the account exists, the login screen takes over.
      */
-    private void deposerPhoto(Context application, String email, String motDePasse, String photo) {
-        final t8Call.onResult<modelUserExtra> afterLogin = photoAfterLogin(application, photo, motDePasse);
+    private void signIn(@NonNull Context application, @NonNull String email, @NonNull String motDePasse,
+                        @Nullable String photo) {
+        final t8Call.onResult<modelUserExtra> entered = new t8Call.onResult<modelUserExtra>() {
+            @Override
+            public void onSuccess(modelUserExtra user) {
+                if (photo != null) uploadPhoto(application, user.getIdUser(), photo);
+                ouvrirApplication();
+            }
+
+            @Override
+            public void onFailure(@Nullable String raison) {
+                notSignedIn(application, raison);
+            }
+        };
         final Activity activity = getActivity();
-        if (RestLoginFlow.ENABLED && activity != null) {
-            // the first login of a new account goes through T10-rest: rescue keys and other orders are done in the
-            // application, then the profile is read from HiF with T10's token
-            new RestLoginFlow(activity, t8Client.rest(application), new RestLoginFlow.Listener() {
-                @Override
-                public void opened() {
-                    t8Call.run(() -> t8Client.get(application).accounts().profile(),
-                            LoginTrace.failing(LoginTrace.STAGE_REGISTRATION_PROFILE, afterLogin));
-                }
-
-                @Override
-                public void erased() {
-                    afterLogin.onFailure("erased");
-                }
-
-                @Override
-                public void failed(@Nullable String reason) {
-                    LoginTrace.refused(LoginTrace.STAGE_REGISTRATION_REST, reason);
-                    afterLogin.onFailure(reason);
-                }
-            }).start(email, motDePasse);
+        if (activity == null) {
+            // the screen left during the creation: nothing can be asked, the login screen will do it
+            notSignedIn(application, "cancelled");
             return;
         }
-        t8Call.run(() -> t8Client.get(application).accounts().login(email, motDePasse),
-                LoginTrace.failing(LoginTrace.STAGE_PASSWORD, afterLogin));
+        if (!RestLoginFlow.ENABLED) {
+            AccountEntry.enterByPassword(activity, email, motDePasse, LoginTrace.STAGE_PASSWORD, entered);
+            return;
+        }
+        if (restFlow != null) restFlow.stop();
+        restFlow = new RestLoginFlow(activity, t8Client.rest(application), new RestLoginFlow.Listener() {
+            @Override
+            public void opened() {
+                AccountEntry.enter(getActivity(), motDePasse, LoginTrace.STAGE_REGISTRATION_PROFILE, entered);
+            }
+
+            @Override
+            public void erased() {
+                notSignedIn(application, "erased");
+            }
+
+            @Override
+            public void failed(@Nullable String reason) {
+                LoginTrace.refused(LoginTrace.STAGE_REGISTRATION_REST, reason);
+                notSignedIn(application, reason);
+            }
+        });
+        restFlow.start(email, motDePasse);
     }
 
-    /** The upload of the profile photo, once the session is open; the application opens in every case. */
-    private t8Call.onResult<modelUserExtra> photoAfterLogin(Context application, String photo, String motDePasse) {
-        return
-                new t8Call.onResult<modelUserExtra>() {
+    /** The account exists, but its first login did not end: why is said, and the login screen opens. */
+    private void notSignedIn(@NonNull Context application, @Nullable String raison) {
+        RegistrationPhoto.forget(application);
+        final int text = fragmentConnectionCompte.messageErreur(raison);
+        AccountEntry.tellNotSignedIn(application, application.getString(R.string.inscription_not_signed_in,
+                text == R.string.connect_error_user && raison != null
+                        ? application.getString(R.string.login_error_other, raison) : application.getString(text)));
+        ouvrirApplication();
+    }
 
-                    @Override
-                    public void onSuccess(modelUserExtra user) {
-                        // the identity kept for an emergency and this device's key registered in the card (§5.7)
-                        com.project_t48.t8.identity.AppMigration.afterLogin(motDePasse);
-                        final String idUser = user.getIdUser();
-                        if (idUser == null || idUser.isEmpty()) {
-                            Log.w("fragmentCreateCompte", "photo de profil non déposée : compte sans identifiant");
-                            ouvrirApplication();
-                            return;
-                        }
-                        final String remote = fragmentUploadImage.remotePath(idUser,
-                                resources.PROFILE_DIR, resources.PROFILE_PHOTO_NAME);
-                        if (remote == null) {
-                            Log.w("fragmentCreateCompte", "profile photo not uploaded: no valid path for this account");
-                            ouvrirApplication();
-                            return;
-                        }
-                        // The profile points to the photo only once the file is stored: the link is chained to
-                        // the upload and does not start if it fails. The link records the path the upload
-                        // returns (the server's answer), this one is the path computed in advance.
-                        fragmentUploadImage.enqueue(application, resources.PROFILE_DIR, resources.PROFILE_PHOTO_NAME,
-                                photo, AVATAR_MAX_KB, "avatar_" + idUser, serviceLinkAvatar.request(idUser, remote));
-                        ouvrirApplication();
-                    }
+    /**
+     * Uploads the profile photo of the account just signed in. The profile points to the photo only once the file is
+     * stored: the link is chained to the upload and does not start if it fails. A failure blocks nothing: only the
+     * photo is missing.
+     */
+    private static void uploadPhoto(@NonNull Context application, @Nullable String idUser, @NonNull String photo) {
+        final String remote = idUser == null || idUser.isEmpty() ? null : fragmentUploadImage.remotePath(idUser,
+                resources.PROFILE_DIR, resources.PROFILE_PHOTO_NAME);
+        if (remote == null) {
+            Log.w("fragmentCreateCompte", "photo de profil non déposée : pas de chemin valable pour ce compte");
+            return;
+        }
+        final Thread upload = new Thread(() -> {
+            try {
+                // the data of an account left on this phone are being erased, reduced images included
+                AccountDataPurge.awaitCleaned();
+                // The link records the path the upload returns (the server's answer), this one is the path computed in
+                // advance.
+                fragmentUploadImage.enqueueNow(application, resources.PROFILE_DIR, resources.PROFILE_PHOTO_NAME,
+                        photo, AVATAR_MAX_KB, "avatar_" + idUser, serviceLinkAvatar.request(idUser, remote));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (RuntimeException e) {
+                Log.w("fragmentCreateCompte", "photo de profil non déposée : " + e);
+            } finally {
+                RegistrationPhoto.forget(application);
+            }
+        }, "registrationPhoto");
+        upload.start();
+    }
 
-                    @Override
-                    public void onFailure(@Nullable String raison) {
-                        // the refusal itself is in Logcat under T8Login, with its stage
-                        Log.w("fragmentCreateCompte", "pas de session après l'inscription (" + raison
-                                + ") : photo de profil non déposée, application ouverte");
-                        ouvrirApplication();
-                    }
-                };
+    @Override
+    public void onDestroyView() {
+        if (restFlow != null) restFlow.stop();
+        restFlow = null;
+        super.onDestroyView();
     }
 
     private void ouvrirApplication() {

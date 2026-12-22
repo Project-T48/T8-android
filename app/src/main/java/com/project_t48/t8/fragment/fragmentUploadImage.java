@@ -73,6 +73,15 @@ public final class fragmentUploadImage {
         start(context, dir, name, localPath, maxKb, chainName, then);
     }
 
+    /** Blocking: the same, the image read and reduced when this returns; its source may then be deleted. */
+    @androidx.annotation.WorkerThread
+    static void enqueueNow(@NonNull Context context, @NonNull String dir, @NonNull String name,
+                           @NonNull String localPath, int maxKb, @NonNull String chainName,
+                           @NonNull OneTimeWorkRequest then) {
+        enqueueShrunk(context.getApplicationContext(), dir, name, localPath, maxKb, chainName, then,
+                UUID.randomUUID().toString());
+    }
+
     private static void start(@NonNull Context context, @NonNull String dir, @NonNull String name,
                               @NonNull String localPath, int maxKb, @Nullable String chainName,
                               @Nullable OneTimeWorkRequest then) {

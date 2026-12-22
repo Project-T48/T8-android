@@ -13,13 +13,13 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Les tableaux de ressources ne servent plus de pseudo-formats : une phrase est une {@code <string>}
- * nommée, avec ses positions, ou un {@code <plurals>}.
+ * Resource arrays no longer serve as pseudo-formats: a sentence is a named {@code <string>}, with its positions, or a
+ * {@code <plurals>}.
  *
- * <p>Lire {@code getStringArray(R.array.x)[5]} fait de l'ordre du tableau un contrat que rien ne
- * vérifie : insérer une ligne décale tous les affichages, sans erreur de compilation, et le texte
- * ne se traduit pas. Un tableau reste légitime pour une liste de choix (un {@code Spinner}) ; ce
- * test ne refuse que la lecture d'un élément par un index écrit dans le code (RS-40).
+ * <p>Reading {@code getStringArray(R.array.x)[5]} makes the array's order a contract that nothing checks: inserting a
+ * line shifts all the displays, without a compilation error, and the text cannot be translated. An array stays
+ * legitimate for a list of choices (a {@code Spinner}); this test only refuses reading an element by an index written
+ * in the code (RS-40).
  */
 public class ResourceArraysTest {
 

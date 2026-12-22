@@ -5,7 +5,7 @@ package com.project_t48.t8.enumClass;
  */
 public enum enumSetting {
     /**
-     * Le thème (suivre le système, clair, sombre) : {@code ModelSetting.themeMode}.
+     * The theme (follow the system, light, dark): {@code ModelSetting.themeMode}.
      */
     themeMode,
     /**
@@ -49,7 +49,7 @@ public enum enumSetting {
      */
     startAutoWebSocket,
     /**
-     * Recevoir les alertes faibles du canal des alertes : {@code ModelSetting.weakAlerts}. Les fortes arrivent toujours.
+     * Receive the weak alerts of the alerts channel: {@code ModelSetting.weakAlerts}. The strong ones always arrive.
      */
     weakAlerts,
     /**
@@ -73,11 +73,11 @@ public enum enumSetting {
     reconnectDelay,
 
     /**
-     * Le serveur appelé : {@code ModelSetting.urlBase}.
+     * The server called: {@code ModelSetting.urlBase}.
      */
     urlBase,
     /**
-     * L'adresse du serveur de l'utilisateur : {@code ModelSetting.customServer}.
+     * The address of the user's own server: {@code ModelSetting.customServer}.
      */
     customServer
 }

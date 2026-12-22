@@ -20,8 +20,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Les droits de cercle d'un utilisateur sont ceux que HiF a calculés (décision du 2026-11-09) : l'application les lit,
- * elle ne les déduit plus de ses achats. L'annuaire est un faux.
+ * A user's circle rights are those HiF computed (decision of 2026-11-09): the application reads them, it no longer
+ * deduces them from their purchases. The directory is a fake.
  */
 public class CompilCircleRuleTest {
 
@@ -41,7 +41,7 @@ public class CompilCircleRuleTest {
         return Arrays.asList(circle("zero", 0, HOUR), circle("free", 1, 2 * HOUR), circle("gold", 3, 24 * HOUR));
     }
 
-    /** Les droits de Ada selon HiF : elle tient « free » et a acheté la durée d'affichage de « gold ». */
+    /** Ada's rights according to HiF: she holds « free » and has bought the display time of « gold ». */
     private static modelCircleRights ada() {
         return new modelCircleRights("free", 1, false, false, 4 * HOUR, 2, 1, 5, List.of("imageMedia"));
     }
@@ -76,7 +76,7 @@ public class CompilCircleRuleTest {
         gold.setTimeDisplays(true);
         ada.setModelCirclePurchases(new ArrayList<>(Collections.singletonList(gold)));
 
-        // sans droits rendus par HiF ni cercle tenu dans le profil, rien n'est déduit des drapeaux
+        // without rights returned by HiF or a circle held in the profile, nothing is deduced from the flags
         final fonctionCompilCircleRule rule = rule("ada", null);
         assertFalse(rule.isResolved());
         assertNull(rule.getActualCircle());

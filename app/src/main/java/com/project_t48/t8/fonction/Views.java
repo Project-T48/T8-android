@@ -5,13 +5,12 @@ import android.view.View;
 import androidx.annotation.Nullable;
 
 /**
- * Montrer ou masquer une vue, en une ligne qui ne peut pas oublier l'autre branche.
+ * Showing or hiding a view, in one line that cannot forget the other branch.
  *
- * <p>Dans une ligne de liste, la même vue sert à des éléments différents. Écrire
- * {@code if (x) vue.setVisibility(VISIBLE) else vue.setVisibility(GONE)} demande deux lignes, et
- * c'est la seconde qu'on oublie : la vue reste alors masquée pour toutes les lignes suivantes
- * (AD-03, AD-15, AD-16, AD-113, AD-120, AD-151, AD-175, AD-180 du rapport). {@link #setVisible}
- * rend l'état voulu, quel qu'il soit, à chaque appel.
+ * <p>In a list row, the same view serves different elements. Writing {@code if (x) view.setVisibility(VISIBLE) else
+ * view.setVisibility(GONE)} takes two lines, and the second is the one that gets forgotten: the view then stays
+ * hidden for all the following rows (AD-03, AD-15, AD-16, AD-113, AD-120, AD-151, AD-175, AD-180 of the report).
+ * {@link #setVisible} gives the wanted state, whichever it is, at each call.
  */
 public final class Views {
 
@@ -19,22 +18,21 @@ public final class Views {
     }
 
     /**
-     * Montre la vue ({@code VISIBLE}) ou la retire de la mise en page ({@code GONE}).
+     * Shows the view ({@code VISIBLE}) or removes it from the layout ({@code GONE}).
      *
-     * <p>Une vue absente est ignorée : les liaisons reçoivent parfois une vue facultative (un layout
-     * qui n'existe pas dans une variante), et le test de nullité ne doit pas être récrit à chaque
-     * appel.
+     * <p>A missing view is ignored: bindings sometimes receive an optional view (a layout that does not exist in one
+     * variant), and the null test must not be rewritten at each call.
      *
-     * <p>{@code GONE} libère la place, comme le faisaient les sites existants ; {@code INVISIBLE}
-     * (qui la garde) n'est pas proposé, il se pose à la main là où la mise en page l'exige.
+     * <p>{@code GONE} frees the space, as the existing places did; {@code INVISIBLE} (which keeps it) is not offered,
+     * it is set by hand where the layout requires it.
      */
     public static void setVisible(@Nullable View view, boolean visible) {
         if (view != null) view.setVisibility(visibilityOf(visible));
     }
 
     /**
-     * La constante de visibilité qui correspond à l'état voulu. Séparée de {@link #setVisible} pour
-     * que ce contrat se vérifie sans vue (donc sans appareil).
+     * The visibility constant that matches the wanted state. Separated from {@link #setVisible} so that this contract
+     * can be checked without a view (hence without a device).
      */
     static int visibilityOf(boolean visible) {
         return visible ? View.VISIBLE : View.GONE;

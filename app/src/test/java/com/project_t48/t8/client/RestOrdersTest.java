@@ -14,12 +14,12 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Les ordres de T10-rest passés dans l'ordre, et ce que chaque réponse de la personne envoie. */
+/** T10-rest's orders gone through in order, and what each answer of the person sends. */
 public class RestOrdersTest {
 
     private static final String REALM = "https://hif.example.com/t10/rest/v1/realms/HiF/";
 
-    /** Un T10-rest aux réponses écrites d'avance, qui note les ordres appelés (leurs chemins). */
+    /** A T10-rest with answers written in advance, which notes the orders called (their paths). */
     private static final class Server implements RestOrders.Server {
         final List<String> paths = new ArrayList<>();
         final List<String> orders = new ArrayList<>();
@@ -67,7 +67,7 @@ public class RestOrdersTest {
         }
     }
 
-    /** Une personne aux réponses écrites d'avance. */
+    /** A person with answers written in advance. */
     private static final class Person implements RestOrders.Ui {
         boolean notes = true;
         boolean exports = true;

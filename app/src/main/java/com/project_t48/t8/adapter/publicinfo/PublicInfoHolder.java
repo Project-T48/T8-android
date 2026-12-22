@@ -10,9 +10,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.project_t48.t8.model.modelPublicInfo;
 
 /**
- * Une page de la fiche publique : l'utilisateur, le groupe, ses membres ou un message. Chacune lit la même
- * {@link modelPublicInfo} (le visiteur, la cible, et le groupe ou le message selon la page) et pose ses vues
- * à chaque liaison.
+ * A page of the public sheet: the user, the group, its members or a message. Each reads the same {@link
+ * modelPublicInfo} (the visitor, the target, and the group or the message depending on the page) and sets its views
+ * at each binding.
  */
 abstract class PublicInfoHolder extends RecyclerView.ViewHolder {
 
@@ -21,13 +21,13 @@ abstract class PublicInfoHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Pose la page d'après la fiche. Une vue réutilisée repart de l'état par défaut : tout ce qu'une
-     * liaison cache ou désactive, la suivante le rétablit.
+     * Sets the page from the sheet. A reused view starts again from the default state: everything one binding hides
+     * or disables, the next restores.
      */
     public abstract void bind(@NonNull modelPublicInfo info);
 
     /**
-     * Un bouton inerte avec son libellé : {@code setEnabled(false)} suffit à le rendre inerte.
+     * An inert button with its label: {@code setEnabled(false)} is enough to make it inert.
      */
     static void disable(@NonNull Button button, @StringRes int text) {
         button.setText(text);
@@ -35,7 +35,7 @@ abstract class PublicInfoHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Un bouton actif avec son libellé.
+     * An active button with its label.
      */
     static void enable(@NonNull Button button, @StringRes int text) {
         button.setText(text);

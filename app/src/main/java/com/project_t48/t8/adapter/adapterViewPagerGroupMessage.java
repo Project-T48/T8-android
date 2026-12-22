@@ -41,11 +41,11 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
      */
     private final Context context;
     /**
-     * La session de chat : les groupes connectés, les profils et les avatars.
+     * The chat session: the connected groups, the profiles and the avatars.
      */
     private final ChatSession session;
     /**
-     * Le côté, en dp, demandé pour l'avatar (la vue de la bulle en fait 40) : celui qu'on demandait déjà.
+     * The side, in dp, requested for the avatar (the bubble's view is 40): the one that was already requested.
      */
     private static final int AVATAR_DP = 28;
     /**
@@ -57,10 +57,9 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
      */
     protected volatile ImageView imgLastUserMessage;
     /**
-     * Les groupes affichés, dans leur ordre d'arrivée. La table des groupes connectés n'a pas d'ordre
-     * et chaque lecture en fabrique une copie : le nombre de lignes et leur contenu viennent donc de
-     * cette liste, qui ne change que sur le fil d'affichage (la copie sur écriture permet aux
-     * services de la lire depuis un autre fil).
+     * The displayed groups, in their order of arrival. The table of connected groups has no order and each read makes
+     * a copy of it: the number of rows and their content therefore come from this list, which only changes on the
+     * display thread (copy-on-write lets the services read it from another thread).
      */
     @NonNull
     private final List<modelGroup> items = new CopyOnWriteArrayList<>();
@@ -95,7 +94,7 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
      * Instantiates a new Adapter view pager group message.
      *
      * @param context                     the context
-     * @param session                     la session de chat
+     * @param session                     the chat session
      * @param listenerServiceMessageGroup the listener service message group
      * @param imgLastUserMessage          the img last user message
      */
@@ -146,9 +145,8 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
     }
 
     /**
-     * Aligne la liste affichée sur les groupes connectés : les groupes partis sont retirés, les
-     * restants rafraîchis, les nouveaux ajoutés à la suite, et chaque changement est annoncé pour ce
-     * qu'il est.
+     * Aligns the displayed list with the connected groups: groups that left are removed, the remaining ones
+     * refreshed, the new ones added after them, and each change is announced for what it is.
      */
     public void refresh() {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
@@ -201,8 +199,8 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
     }
 
     /**
-     * Retire un groupe de la liste : il sort d'abord du modèle, puis la suppression est annoncée à
-     * la liste, qui ne compte plus l'élément.
+     * Removes a group from the list: it first leaves the model, then the removal is announced to the list, which no
+     * longer counts the element.
      *
      * @param i the
      */
@@ -367,7 +365,7 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
     }
 
     /**
-     * Le premier groupe affiché, ou à défaut un groupe connecté pas encore rendu dans la liste.
+     * The first displayed group, or failing that a connected group not yet drawn in the list.
      *
      * @return the item first
      */
@@ -494,7 +492,7 @@ public class adapterViewPagerGroupMessage extends RecyclerView.Adapter<adapterVi
             UserAvatarLoader.load(session.avatars(), img_service, userGroup, AVATAR_DP);
 
             img_service.setOnClickListener(v -> {
-                // sans le profil du visiteur ou celui du créateur, la fiche ne peut pas s'ouvrir
+                // without the visitor's profile or the creator's, the sheet cannot open
                 final modelUserWs me = session.users().peek(currentUser.get());
                 final modelUserWs author = session.users().peek(face);
                 if (me != null && author != null)

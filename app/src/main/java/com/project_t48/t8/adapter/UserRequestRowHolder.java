@@ -26,31 +26,28 @@ import com.projectt48.T6.model.modelUserWs;
 import com.projectt48.T7.chat.UserDirectory;
 
 /**
- * La ligne d'un utilisateur dans une liste de groupe : une demande d'adhésion à un groupe privé
- * (onglet des demandes) ou un membre du groupe (fiche publique). Les deux listes la dessinaient chacune
- * avec leur copie du même code ; ici elle est écrite une fois.
+ * The row of a user in a group list: a membership request for a private group (requests tab) or a member of the group
+ * (public sheet). The two lists each drew it with their copy of the same code; here it is written once.
  *
- * <p>La ligne a un titre, un sous-titre, l'avatar de l'utilisateur et deux boutons que seul le
- * propriétaire du groupe voit (bannir, accepter). Ce que disent le titre et le sous-titre, et quels
- * boutons paraissent, c'est à la liste de le décider : elle appelle {@link #bind} ou {@link #clear}, puis
- * {@link #setActions}.
+ * <p>The row has a title, a subtitle, the user's avatar and two buttons that only the group's owner sees (ban,
+ * accept). What the title and subtitle say, and which buttons appear, is for the list to decide: it calls {@link
+ * #bind} or {@link #clear}, then {@link #setActions}.
  */
 public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
 
     /**
-     * La taille demandée pour l'avatar d'une ligne (la vue en fait 50) : le double, comme avant, pour
-     * rester net sur un écran dense.
+     * The size requested for a row's avatar (the view is 50): double, as before, to stay sharp on a dense screen.
      */
     private static final int AVATAR_DP = 100;
 
     /**
-     * Ce que fait un bouton de la ligne. La position se lit au clic et non à la liaison : la liste a
-     * pu changer entre-temps.
+     * What a button of the row does. The position is read at the click and not at binding: the list may have changed
+     * in between.
      */
     public interface OnAction {
         /**
-         * @param progress l'indicateur d'attente du bouton cliqué
-         * @param position la position de la ligne dans son adaptateur, à l'instant du clic
+         * @param progress the waiting indicator of the clicked button
+         * @param position the row's position in its adapter, at the moment of the click
          */
         void run(@NonNull fonctionDisposeProgressButton progress, int position);
     }
@@ -81,10 +78,10 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Gonfle une ligne dans la liste donnée.
+     * Inflates a row in the given list.
      *
-     * @param inflater le gonfleur du contexte de la liste
-     * @param avatars  le cache d'où la ligne lit les avatars
+     * @param inflater the inflater of the list's context
+     * @param avatars  the cache the row reads avatars from
      */
     @NonNull
     public static UserRequestRowHolder inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent,
@@ -93,12 +90,11 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Ouvre la fiche publique de l'utilisateur. Le visiteur est l'utilisateur courant et la cible celui
-     * de la ligne : le même profil des deux côtés ferait afficher la fiche d'un autre comme celle de son
-     * propre profil. Sans le profil courant, rien ne s'ouvre.
+     * Opens the user's public sheet. The visitor is the current user and the target is the row's: the same profile on
+     * both sides would display someone else's sheet as one's own profile. Without the current profile, nothing opens.
      *
-     * @param users  l'annuaire où se lit le profil courant
-     * @param anchor la vue sous laquelle la fiche se pose
+     * @param users  the directory where the current profile is read
+     * @param anchor the view under which the sheet is placed
      */
     public static void openProfile(@NonNull Context context, @NonNull UserDirectory users, @NonNull View anchor,
                                    @NonNull modelUserWs target) {
@@ -108,10 +104,9 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Montre l'utilisateur dans la ligne. L'avatar de la ligne recyclée n'est pas gardé pendant le
-     * téléchargement du nouveau.
+     * Shows the user in the row. The avatar of the recycled row is not kept while the new one downloads.
      *
-     * @param onAvatarClick ce que fait le clic sur l'avatar
+     * @param onAvatarClick what clicking the avatar does
      */
     public void bind(@NonNull modelUserWs user, @NonNull CharSequence titleText,
                      @Nullable CharSequence subtitleText, @NonNull View.OnClickListener onAvatarClick) {
@@ -133,10 +128,10 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Vide la ligne : le profil de l'utilisateur (ou le groupe) manque encore. Une ligne vide n'a ni
-     * avatar ni action, et ne garde rien de l'élément qu'elle montrait avant.
+     * Empties the row: the user's profile (or the group) is still missing. An empty row has neither avatar nor
+     * action, and keeps nothing of the element it showed before.
      *
-     * @param subtitleText ce que la ligne dit malgré tout, ou {@code null}
+     * @param subtitleText what the row says all the same, or {@code null}
      */
     public void clear(@Nullable CharSequence subtitleText) {
         views.Title.setText("");
@@ -147,13 +142,13 @@ public final class UserRequestRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Montre ou masque les deux boutons, à chaque liaison : une ligne recyclée repart de l'état par
-     * défaut, et un bouton masqué pour un élément ne doit pas le rester pour le suivant.
+     * Shows or hides the two buttons, at each binding: a recycled row does not start again from the default state,
+     * and a button hidden for one element must not stay hidden for the next.
      *
-     * @param canBan    montrer « Bannir »
-     * @param canAccept montrer « Accepter »
-     * @param onBan     ce que fait « Bannir » (ignoré s'il est masqué)
-     * @param onAccept  ce que fait « Accepter » (ignoré s'il est masqué)
+     * @param canBan    show « Bannir »
+     * @param canAccept show « Accepter »
+     * @param onBan     what « Bannir » does (ignored if it is hidden)
+     * @param onAccept  what « Accepter » does (ignored if it is hidden)
      */
     public void setActions(boolean canBan, boolean canAccept,
                            @Nullable OnAction onBan, @Nullable OnAction onAccept) {

@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- Le thème sombre : celui de values/themes.xml sans la sélection bleue des listes, que l'ancien
-         theme.dark ne posait pas. Le parent (DayNight) est sombre la nuit, les couleurs viennent de
-         values-night/colors.xml. -->
+    <!-- The dark theme: that of values/themes.xml without the blue selection of lists, which the old theme.dark did
+         not set. The parent (DayNight) is dark at night, the colours come from values-night/colors.xml. -->
     <style name="Theme.T8" parent="Theme.T8.Base" />
 
 </resources>

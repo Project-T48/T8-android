@@ -11,32 +11,31 @@ import com.projectt48.T7.api.restAccounts;
 import com.projectt48.T7.net.Network;
 
 /**
- * Le client de HiF, monté une fois pour toute l'application.
+ * The HiF client, assembled once for the whole application.
  *
- * <p>Trois lignes suffisent à brancher T7 : une adresse, un stockage, et le réseau de l'application
- * ({@link #network()}). Tout ce que faisaient les trente-cinq {@code javaCall*} et {@code webSocketHiF} —
- * chiffrer chaque paramètre, poser les en-têtes, ouvrir l'enveloppe de réponse, tenir la session —
- * vit maintenant dans T7 et se partage avec les autres hôtes.
+ * <p>Three lines are enough to plug T7 in: an address, a storage, and the application's network ({@link #network()}).
+ * Everything the thirty-five {@code javaCall*} and {@code webSocketHiF} did — encrypting each parameter, setting the
+ * headers, opening the response envelope, holding the session — now lives in T7 and is shared with the other hosts.
  *
  * <pre>{@code
  * var outcome = t8Client.get(context).accounts().login(email, password);
- * if (outcome.successful()) { ... } else { afficher(outcome.reason()); }
+ * if (outcome.successful()) { ... } else { show(outcome.reason()); }
  * }</pre>
  *
- * <p><strong>Les appels bloquent</strong> : ils partent sur le réseau. Ils doivent être faits hors
- * du thread principal — l'application a déjà ses exécuteurs pour cela. T7 ne s'en charge pas, faute
- * de connaître la notion de thread d'affichage de son hôte.
+ * <p><strong>The calls block</strong>: they go out on the network. They must be made off the main thread — the
+ * application already has its executors for that. T7 does not take care of it, for want of knowing its host's notion
+ * of a display thread.
  */
 public final class t8Client {
 
     /**
-     * Le client et l'adresse qui l'a bâti, publiés ensemble : deux champs lus séparément pouvaient
-     * donner l'ancien client avec la nouvelle adresse pendant qu'un autre fil les remplaçait.
+     * The client and the address that built it, published together: two fields read separately could give the old
+     * client with the new address while another thread was replacing them.
      */
     private record Holder(String url, clientT7 client, restAccounts rest) {
     }
 
-    /** Le realm des comptes T8 dans T10. */
+    /** The realm of T8 accounts in T10. */
     public static final String REALM = "HiF";
 
     private static volatile Holder holder;
@@ -57,24 +56,24 @@ public final class t8Client {
     }
 
     /**
-     * Le client partagé. Bâti au premier appel : son pool de connexions n'a d'intérêt que réutilisé.
+     * The shared client. Built at the first call: its connection pool is only of interest when reused.
      *
-     * <p>L'adresse vient des réglages — l'application laisse choisir entre alpha, bêta et release.
-     * Elle était codée en dur ici, ce qui rendait ce choix sans effet ; le client se reconstruit
-     * donc quand elle change. En {@code https://} obligatoirement : T7 refuse une adresse en clair,
-     * le chiffrement de la charge transportant sa propre clé.
+     * <p>The address comes from the settings — the application lets one choose between alpha, beta and release. It
+     * was hard-coded here, which made that choice ineffective; the client is therefore rebuilt when it changes.
+     * {@code https://} is mandatory: T7 refuses an address in clear, since the payload's encryption carries its own
+     * key.
      */
     public static clientT7 get(@NonNull Context context) {
         return holderOf(context).client();
     }
 
-    /** La connexion par T10-rest, sur le même serveur et le même stockage que {@link #get}. */
+    /** The login through T10-rest, on the same server and the same storage as {@link #get}. */
     @NonNull
     public static restAccounts rest(@NonNull Context context) {
         return holderOf(context).rest();
     }
 
-    /** Le client de HiF et celui de T10-rest, bâtis ensemble pour l'adresse des réglages. */
+    /** HiF's client and T10-rest's, built together for the address of the settings. */
     private static Holder holderOf(@NonNull Context context) {
         final String base = fonctionUserPreferences.getBaseUrl();
 
@@ -85,10 +84,10 @@ public final class t8Client {
                 if (current == null || !base.equals(current.url())) {
                     final sessionStorageAndroid storage = new sessionStorageAndroid(context);
                     final clientT7 client = new clientT7(base, storage, NETWORK);
-                    // les incidents techniques (réseau, HTTP, déchiffrement) : journal et écran d'erreur
+                    // technical incidents (network, HTTP, decryption): log and error screen
                     client.incidents(com.project_t48.t8.fonction.CallFailureText::incident);
-                    // HiF en mode d'urgence ou en maintenance : « serveur en maintenance », vu sur chaque réponse et
-                    // sur le flux, avec la fin annoncée par l'administration
+                    // HiF in emergency mode or under maintenance: « serveur en maintenance », seen on each answer and
+                    // on the stream, with the end announced by the administration
                     client.maintenance().listener((active, retryAfter) ->
                             ServerMaintenance.changed(active, retryAfter, client.maintenance().until()));
                     // the minimum version of T8 (HiF APRES-TESTS.md §13): sent on every call, a refusal shows the
@@ -106,8 +105,8 @@ public final class t8Client {
                             android.util.Log.w("t8Client", "adresse publique du serveur : " + e);
                         }
                     });
-                    // la connexion par T10-rest, et la rouverture de ses sessions (jeton t10r_) branchée dès le
-                    // premier appel : après un redémarrage de l'application, le premier 401 doit déjà la trouver
+                    // the login through T10-rest, and the reopening of its sessions (t10r_ token) plugged in from the
+                    // first call: after a restart of the application, the first 401 must already find it
                     final restAccounts rest = client.rest(REALM);
                     // each refusal of T10-rest with its HTTP status and code, in Logcat (tag T7) and for the error
                     // screen (HiF JOURNAL-CONNEXION.md, C)

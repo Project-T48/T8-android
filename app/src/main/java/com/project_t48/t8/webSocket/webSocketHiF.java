@@ -63,7 +63,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Le flux temps réel du Sanctuary, vu par T8.
+ * The real-time stream of the Sanctuary, as T8 sees it.
  *
  * <p>Since phase 3 of HiF T8-VERS-T7.md the life of the stream lives in T7's {@link TempleSession}: opening it, the
  * wait for its session key and the automatic closing, the sends that wait for the key, the registration of the groups
@@ -76,24 +76,24 @@ public class webSocketHiF {
     private static final String TAG = "webSocketHiF";
 
     /**
-     * Le contexte de l'application, lu à l'usage : figé dans un champ statique, il restait nul pour
-     * toujours si la classe était chargée avant {@code Application.onCreate}.
+     * The application's context, read when used: frozen in a static field, it stayed null forever if the class was
+     * loaded before {@code Application.onCreate}.
      */
     private static Context context() {
         return T8Context.getAppContext();
     }
 
     /**
-     * La session de chat du processus. Le flux l'écrit, depuis son fil, pendant que les services et
-     * l'écran la lisent : c'est elle qui garantit ces accès concurrents.
+     * The chat session of the process. The stream writes it, from its thread, while the services and the screen read
+     * it: it is what guarantees these concurrent accesses.
      */
     private static ChatSession session() {
         return T8Context.session();
     }
 
     /**
-     * Un seul fil pour écrire sur le flux : les envois partent dans l'ordre où ils sont demandés,
-     * et la fermeture passe après le dernier d'entre eux.
+     * A single thread to write on the stream: the sendings leave in the order in which they are requested, and the
+     * closing goes after the last of them.
      */
     private static final ExecutorService writer = Executors.newSingleThreadExecutor(runnable -> {
         final Thread thread = new Thread(runnable, "t8WsWriter");
@@ -128,7 +128,7 @@ public class webSocketHiF {
     }
 
     /**
-     * Protège les écouteurs : un détachement ne doit pas défaire un attachement fait entre-temps.
+     * Protects the listeners: a detachment must not undo an attachment made in the meantime.
      */
     private static final Object listenerLock = new Object();
 
@@ -139,11 +139,11 @@ public class webSocketHiF {
     }
 
     /**
-     * Retire l'écouteur, mais seulement s'il est toujours celui qui est enregistré.
+     * Removes the listener, but only if it is still the one registered.
      *
-     * <p>Quand un fragment en remplace un autre, ou qu'une activité est recréée, la nouvelle instance
-     * s'attache avant que l'ancienne soit détruite : le {@code onDestroy} de celle-ci effaçait alors
-     * l'écouteur de la nouvelle, qui ne recevait plus rien. Il en va de même des trois suivants.
+     * <p>When a fragment replaces another, or an activity is recreated, the new instance attaches before the old one
+     * is destroyed: the latter's {@code onDestroy} then erased the new one's listener, which no longer received
+     * anything. The same goes for the next three.
      */
     public static void detachListenerFragmentGroup(final interfaceActionFragmentGroup listener) {
         synchronized (listenerLock) {
@@ -176,8 +176,8 @@ public class webSocketHiF {
     }
 
     /**
-     * Retire le service qui reçoit les événements du flux, s'il est toujours celui qui est
-     * enregistré : un service détruit ne doit pas rester retenu par la classe.
+     * Removes the service that receives the stream's events, if it is still the one registered: a destroyed service
+     * must not stay retained by the class.
      */
     public static void detachMessageService(final interfaceNotificationWs listener) {
         synchronized (listenerLock) {
@@ -186,13 +186,13 @@ public class webSocketHiF {
     }
 
     // =====================================================================
-    // Ouverture et fermeture
+    // Opening and closing
     // =====================================================================
 
     /**
-     * Ouvre le flux pour l'utilisateur connecté.
+     * Opens the stream for the signed-in user.
      *
-     * @param idMachine l'identifiant d'installation — le serveur ne garde qu'un flux par appareil
+     * @param idMachine the installation identifier — the server only keeps one stream per device
      */
     public static void Connect(String id_user, String idMachine, interfaceNotificationWs messageServer) {
         interfaceMessageService = messageServer;
@@ -200,24 +200,23 @@ public class webSocketHiF {
     }
 
     /**
-     * Ferme le flux pour de bon : aucune reconnexion ne suivra. C'est la fermeture voulue —
-     * déconnexion de l'utilisateur, session perdue, arrêt depuis la notification —, par opposition à
-     * {@link #disconnect()} que l'écran appelle aussi après une perte, et qui laisse la reconnexion
-     * jouer.
+     * Closes the stream for good: no reconnection will follow. It is the intended closing — user's sign-out, lost
+     * session, stop from the notification —, as opposed to {@link #disconnect()}, which the screen also calls after a
+     * loss, and which lets the reconnection play out.
      */
     public static void stop() {
         temple.stop();
     }
 
     /**
-     * Rouvre le flux tout de suite, services et bulle en place : le bouton « Relancer le service » de la
-     * notification. Les groupes se réinscrivent à l'arrivée de la nouvelle clé.
+     * Reopens the stream at once, services and bubble in place: the notification's « Relancer le service » button.
+     * The groups register again when the new key arrives.
      */
     public static void restart() {
         temple.restart();
     }
 
-    /** Ferme le flux et remet à zéro ce qui n'a de sens qu'ouvert. */
+    /** Closes the stream and resets what only makes sense when open. */
     public static void disconnect() {
         temple.disconnect(caller());
     }
@@ -232,8 +231,8 @@ public class webSocketHiF {
     }
 
     /**
-     * Remet la bulle en place après une reconnexion : les groupes inscrits sur l'ancien flux ne le sont
-     * pas sur le nouveau.
+     * Puts the bubble back in place after a reconnection: the groups registered on the old stream are not on the new
+     * one.
      */
     private static void restoreGroups(boolean announced) {
         final interfaceNotificationWsGroup group = interfaceMessageGroup;
@@ -250,7 +249,7 @@ public class webSocketHiF {
             group.onStreamRestored();
             return;
         }
-        // la fermeture qui a suivi la perte a arrêté la bulle : on la relance
+        // the closing that followed the loss stopped the bubble: it is started again
         if (!fonctionUserPreferences.isStartWebSocket()) return;
         try {
             ContextCompat.startForegroundService(context(), new Intent(context(), serviceGroup.class));
@@ -260,12 +259,12 @@ public class webSocketHiF {
     }
 
     // =====================================================================
-    // Envois
+    // Sendings
     // =====================================================================
 
     /**
-     * Demande l'inscription à des groupes ; sans clé privée de session, la demande attend. HiF's answer is watched
-     * by the session (defect D10).
+     * Requests registration to groups; without a private session key, the request waits. HiF's answer is watched by
+     * the session (defect D10).
      */
     public static void sendMsgRegisteredGroup(@Nullable ArrayList<modelGroup> groups) {
         temple.register(groups, caller());
@@ -412,7 +411,7 @@ public class webSocketHiF {
         }
     }
 
-    /** Se retire de groupes ; sans flux ouvert il n'y a rien à quitter. */
+    /** Withdraws from groups; without an open stream there is nothing to leave. */
     /** The messages HiF gave with a group, for the log. */
     private static int messageCount(@NonNull modelGroup group) {
         return group.getInfoMessage() != null && group.getInfoMessage().getMessageGroups() != null
@@ -424,8 +423,8 @@ public class webSocketHiF {
     }
 
     /**
-     * Dit au serveur quelles alertes faibles cette session reçoit : toutes si {@code receiveWeak}, sauf celles qu'une page
-     * de la section Alertes a refusées ; aucune sinon. Les alertes fortes arrivent toujours.
+     * Tells the server which weak alerts this session receives: all if {@code receiveWeak}, except those that a page
+     * of the « Alertes » section refused; none otherwise. The strong alerts always arrive.
      */
     public static void sendAlertSubscriptions(boolean receiveWeak) {
         // the favourite instances follow the same choices (HiF APRES-TESTS.md §21)
@@ -433,23 +432,23 @@ public class webSocketHiF {
         temple.subscribeAlerts(receiveWeak, fonctionUserPreferences.getDeclinedAlerts());
     }
 
-    /** Annonce la création d'un groupe. */
+    /** Announces the creation of a group. */
     public static void sendMsgInsertGroup(modelGroup group) {
         temple.announceGroup(group);
     }
 
-    /** Signale un utilisateur, un groupe ou un média. */
+    /** Reports a user, a group or a media. */
     public static void sendMsgReport(@Nullable modelReportedWsRequest report) {
         temple.report(report);
     }
 
-    /** Diffuse une modification de profil aux autres sessions. */
+    /** Broadcasts a profile change to the other sessions. */
     public static void sendMsgUpdateUser(@Nullable modelUserUpdate updateUser) {
         temple.updateUser(updateUser);
     }
 
     /**
-     * Envoie un message dans un groupe.
+     * Sends a message in a group.
      *
      * @return {@code false} when it cannot leave now (stream closed, group not connected, key missing): the
      * offline send queue then relays the text once HiF has recorded it
@@ -458,12 +457,12 @@ public class webSocketHiF {
         return temple.message(message);
     }
 
-    /** Demande une action sur un groupe privé — invitation, bannissement. */
+    /** Requests an action on a private group — invitation, ban. */
     public static void sendActionSpecialGroup(@Nullable modelRequestGroupUserWs requestGroupUser) {
         temple.privateGroupAction(requestGroupUser);
     }
 
-    /** Demande les profils publics d'utilisateurs ; le demandeur est toujours le compte de la session. */
+    /** Requests users' public profiles; the requester is always the session's account. */
     public static void sendMsgRequestRegisteredUser(@Nullable modelUserRegistered registered) {
         temple.requestUsers(registered);
     }
@@ -621,14 +620,14 @@ public class webSocketHiF {
     }
 
     // =====================================================================
-    // Réception
+    // Reception
     // =====================================================================
 
     /**
-     * Ce que T8 fait de chaque événement du flux, une fois que la session a pris ce qui concerne le flux lui-même.
+     * What T8 does with each event of the stream, once the session has taken what concerns the stream itself.
      *
-     * <p>Les méthodes sont appelées depuis le fil du transport, dans la garde de la session : tout ce qui touche à
-     * l'écran passe donc par les interfaces d'écoute, qui rebasculent elles-mêmes où il faut.
+     * <p>The methods are called from the transport's thread, within the session's guard: everything that touches the
+     * screen therefore goes through the listener interfaces, which switch thread themselves where needed.
      */
     private static final class events implements TempleListener {
 
@@ -666,13 +665,13 @@ public class webSocketHiF {
 
             addGroupIfAbsent(enumRefKeyCommon.All, group);
 
-            // un type inconnu n'est ajouté qu'à la liste générale
+            // an unknown type is only added to the general list
             final enumRefKeyCommon type = typeOf(group);
             if (type != null) addGroupIfAbsent(type, group);
         }
 
         /**
-         * Les profils publics demandés. Les photos qui ont changé sont retéléchargées.
+         * The public profiles requested. The photos that have changed are downloaded again.
          */
         @Override
         public void onRegisteredUsers(List<modelUserWs> users) {
@@ -680,8 +679,8 @@ public class webSocketHiF {
 
             final ArrayList<modelUserWs> received = new ArrayList<>(TempleRules.usable(users));
 
-            // comparé avant l'ajout : après, le profil reçu serait son propre témoin et la
-            // photo ne paraîtrait jamais avoir changé
+            // compared before the addition: afterwards, the received profile would be its own witness and the photo
+            // would never seem to have changed
             final ArrayList<modelUserWs> toDownload = new ArrayList<>(TempleRules.photosToFetch(received,
                     id -> session().users().peek(id), id -> session().avatars().get(id) != null));
             // the circles of the connected user, compared with the profile known before it is replaced
@@ -691,7 +690,7 @@ public class webSocketHiF {
             final interfaceUpdateActivity screen = updateActivity;
             CircleChangeWatcher.onProfilesReceived(idCurrent, knownSelf, received, screen == null ? null
                     : () -> t8Call.run(() -> {
-                        // les droits sont ceux de HiF : relus avant que l'écran ne les réaffiche
+                        // the rights are HiF's: read again before the screen displays them again
                         com.project_t48.t8.client.AppAccount.state().refresh(t8Client.get(context()), idCurrent);
                         screen.notifyCircleChange();
                     }));
@@ -704,10 +703,10 @@ public class webSocketHiF {
         }
 
         /**
-         * Un message, sa modification, un point, ou un appel.
+         * A message, its edit, a point, or a call.
          *
-         * <p>Le drapeau est reposé dans le message : c'est lui qui dit à l'écran comment l'afficher,
-         * et il ne se retrouve nulle part ailleurs dans la charge.
+         * <p>The flag is put back in the message: it is what tells the screen how to display it, and it is found
+         * nowhere else in the payload.
          */
         @Override
         public void onMessage(enumWs flag, modelMessageWs messageWs) {
@@ -716,7 +715,7 @@ public class webSocketHiF {
 
             messageWs.getMessage().setTagMessage(flag);
 
-            // un appel en cours ne porte pas de groupe : il ne concerne que la conversation ouverte
+            // a call in progress carries no group: it only concerns the open conversation
             final boolean presCall = TempleRules.murmurFrame(flag);
 
             group.notificationWsGroup(flag, null,
@@ -726,12 +725,12 @@ public class webSocketHiF {
         }
 
         /**
-         * Un message a été supprimé par son auteur, peut-être depuis un autre appareil du compte. Sa ligne
-         * disparaît, sans rien à sa place : le service la retire de la liste du groupe.
+         * A message was deleted by its author, perhaps from another device of the account. Its row disappears, with
+         * nothing in its place: the service removes it from the group's list.
          *
-         * <p>Seuls les identifiants voyagent (T6 {@code modelDeletedWs}) : le message qui accompagne
-         * l'événement n'en porte que ce qu'il faut pour le retrouver. Sans service à l'écoute, il n'y a
-         * pas de liste de messages à corriger, et les messages d'un groupe se rechargent du serveur.
+         * <p>Only the identifiers travel (T6 {@code modelDeletedWs}): the message that comes with the event only
+         * carries what is needed to find it. Without a listening service, there is no message list to correct, and a
+         * group's messages are loaded again from the server.
          */
         @Override
         public void onMessageDeleted(modelDeletedWs deleted) {
@@ -749,12 +748,12 @@ public class webSocketHiF {
         }
 
         /**
-         * Un groupe a été supprimé par son créateur, peut-être depuis un autre appareil du compte. Il
-         * disparaît avec tout ce qu'il contient : ses messages, sa clé, ses demandes, ses médias locaux,
-         * sa ligne dans chaque liste. Le service retire le groupe de la session et de l'écran.
+         * A group was deleted by its creator, perhaps from another device of the account. It disappears with
+         * everything it contains: its messages, its key, its requests, its local media, its row in each list. The
+         * service removes the group from the session and from the screen.
          *
-         * <p>Le disque se nettoie ici, sans service : ce que le serveur ne dit plus ne doit pas revenir
-         * au prochain démarrage, ni être réinscrit à la prochaine reconnexion.
+         * <p>The disk is cleaned here, without a service: what the server no longer says must not come back at the
+         * next start, nor be registered again at the next reconnection.
          */
         @Override
         public void onGroupDeleted(modelDeletedWs deleted) {
@@ -780,8 +779,8 @@ public class webSocketHiF {
                             null, null, null, null, null, update, null, null);
                 }
             } else if (update.getRefUpdate() == enumRefUserUpdate.photo) {
-                // la photo d'un autre : son profil connu garde l'ancienne adresse jusqu'à la prochaine
-                // demande de fiche, qui peut ne jamais venir pendant cette session
+                // someone else's photo: their known profile keeps the old address until the next sheet request, which
+                // may never come during this session
                 fonctionUserPreferences.updateUser(session(), update.getIdUser(), update);
             }
             final interfaceUpdateActivity activity = updateActivity;
@@ -789,8 +788,8 @@ public class webSocketHiF {
         }
 
         /**
-         * Un signalement. Celui d'un groupe ne le cache plus et ne le marque plus : le 13ème cercle masque le
-         * contenu des comptes bannis, que HiF décide (HiF APRES-TESTS.md §11), pas un groupe signalé.
+         * A report. A group's no longer hides it nor marks it: the 13th circle hides the content of banished
+         * accounts, which HiF decides (HiF APRES-TESTS.md §11), not a reported group.
          */
         @Override
         public void onReport(modelReportedWsResponse report) {
@@ -866,7 +865,7 @@ public class webSocketHiF {
         }
 
         /**
-         * Un utilisateur a quitté des groupes — de son fait, ou parce que sa connexion est tombée.
+         * A user left groups — of their own accord, or because their connection dropped.
          */
         @Override
         public void onUserRemoved(modelRemovedUserForGroupWs removed) {
@@ -891,9 +890,9 @@ public class webSocketHiF {
         }
 
         /**
-         * Une action sur l'appartenance à un groupe privé : une demande reçue par la créatrice, une acceptation ou
-         * un bannissement reçus par le membre visé. Elle ne faisait rien (défaut D3 des tests du 2026-11-23) : la
-         * créatrice ne voyait une demande qu'au chargement suivant.
+         * An action on membership of a private group: a request received by the creator, an acceptance or a ban
+         * received by the member concerned. It did nothing (defect D3 of the tests of 2026-11-23): the creator only
+         * saw a request at the next loading.
          */
         @Override
         public void onPrivateGroupAction(modelRequestGroupUserWs request) {
@@ -901,7 +900,7 @@ public class webSocketHiF {
         }
 
         /**
-         * Un drapeau que T7 ne sait pas typer. Rien n'est perdu en silence.
+         * A flag T7 cannot type. Nothing is lost silently.
          */
         @Override
         public void onUnknownEvent(enumWs flag, com.projectt48.T6.model.modelInfoWs header, @Nullable String payload) {
@@ -911,7 +910,7 @@ public class webSocketHiF {
     }
 
     /**
-     * Le type de groupe tel que l'application le range, ou {@code null} s'il est absent ou inconnu.
+     * The group type as the application files it, or {@code null} if it is missing or unknown.
      */
     @Nullable
     private static enumRefKeyCommon typeOf(@NonNull modelGroup group) {
@@ -924,12 +923,12 @@ public class webSocketHiF {
     }
 
     /**
-     * Ajoute le groupe à la liste conservée pour ce type, sauf s'il y est déjà : l'événement de
-     * création peut arriver deux fois, et le créateur a déjà le sien.
+     * Adds the group to the list kept for this type, unless it is already there: the creation event may arrive twice,
+     * and the creator already has their own.
      */
     private static void addGroupIfAbsent(@NonNull enumRefKeyCommon key, @NonNull modelGroup group) {
-        // lu, modifié et réécrit d'un seul bloc : l'écran qui modifie la même liste en même temps ne
-        // perd plus son écriture
+        // read, modified and written back in a single block: the screen modifying the same list at the same time no
+        // longer loses its write
         fonctionUserPreferences.modifyGroupList(key, stored -> {
             for (modelGroup known : stored) {
                 if (group.getIdGroup().equals(known.getIdGroup())) return null;

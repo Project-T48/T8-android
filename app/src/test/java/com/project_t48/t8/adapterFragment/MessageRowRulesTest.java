@@ -6,8 +6,8 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * Les deux règles qui décident, pour une ligne de message, du séparateur de jour et de l'avatar. Elles
- * se jugent sur des libellés de jour et des identifiants, sans appareil.
+ * The two rules that decide, for a message row, on the day separator and the avatar. They are judged on day labels
+ * and identifiers, without a device.
  */
 public class MessageRowRulesTest {
 

@@ -11,8 +11,8 @@ import com.projectt48.T6.model.modelMessageGroup;
 import org.junit.Test;
 
 /**
- * Ce qui part aux autres membres quand un vote est accepté : seul un vote nouvellement enregistré
- * s'annonce, et l'annonce porte le message voté, pas son texte.
+ * What goes to the other members when a vote is accepted: only a newly recorded vote is announced, and the
+ * announcement carries the message voted for, not its text.
  */
 public class MessageActionsTest {
 
@@ -52,8 +52,8 @@ public class MessageActionsTest {
         assertEquals("alice", announcement.getIdUser());
         assertEquals(1234L, announcement.getDate());
         assertNull(announcement.getMessage());
-        // l'annonce est un autre objet : le message voté garde son texte et sa clé, et l'annonce n'a pas la
-        // sienne (l'appelant y pose la clé d'ajout de point du groupe)
+        // the announcement is another object: the message voted for keeps its text and its key, and the announcement
+        // does not have its own (the caller sets the group's point-adding key there)
         assertEquals("bonjour", voted.getMessage());
         assertEquals("cle-du-message", voted.getKeyMessage());
         assertNotEquals("cle-du-message", announcement.getKeyMessage());
@@ -68,7 +68,7 @@ public class MessageActionsTest {
         message.setUpdate(edit("première", 2000L));
         message.setUpdate(edit("seconde", 3000L));
         final com.projectt48.T6.model.modelUpdateMessage latest = MessageActions.latestEdit(message);
-        // le texte et la date envoyés au serveur sont ceux de la modification, pas ceux du message d'origine
+        // the text and the date sent to the server are those of the edit, not those of the original message
         assertEquals("seconde", latest.getNewMessage());
         assertEquals(3000L, latest.getDate());
     }

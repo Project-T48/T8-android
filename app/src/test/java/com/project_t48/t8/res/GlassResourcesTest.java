@@ -26,18 +26,18 @@ import java.util.stream.Stream;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 /**
- * Le verre léger (sans flou) tient à peu de choses : un fond translucide, un liseré, des angles et une élévation
- * qui viennent de jetons. Ce qui le défait est discret : une teinte de layout (backgroundTint) donne sa couleur
- * pleine au fond <em>et</em> au liseré ; un rayon ou une élévation écrits en dur remettent douze valeurs là où il
- * y en a trois. Ces tests lisent les fichiers tels quels ; ils ne disent rien de l'aspect à l'écran.
+ * The light glass (without blur) comes down to little: a translucent background, an edge line, corners and an
+ * elevation that come from tokens. What undoes it is discreet: a layout tint (backgroundTint) gives its solid colour
+ * to the background <em>and</em> to the edge line; a hard-coded radius or elevation brings back twelve values where
+ * there are three. These tests read the files as they are; they say nothing of the look on the screen.
  */
 public class GlassResourcesTest {
 
-    /** Les fonds qui portent eux-mêmes leur couleur translucide et leur liseré. */
+    /** The backgrounds that carry their translucent colour and their edge line themselves. */
     private static final List<String> GLASS = List.of("shadow_type1", "shadow_type2", "bg_panel", "bg_bar",
             "message_friend");
 
-    /** Les formes de verre, dont les angles et le liseré passent par les jetons. */
+    /** The glass shapes, whose corners and edge line go through the tokens. */
     private static final List<String> SHAPES = List.of("shadow_type1.xml", "shadow_type2.xml",
             "bg_panel.xml", "bg_bar.xml", "bg_solid.xml",
             "bg_solid_type1.xml", "message_friend.xml",
@@ -67,12 +67,12 @@ public class GlassResourcesTest {
         return files;
     }
 
-    // ---- les teintes ----
+    // ---- the tints ----
 
     /**
-     * Une teinte pleine sur un fond de verre en efface la translucidité et le liseré. Reste permise la teinte
-     * transparente (un fond que le layout cache). Une couleur pleine voulue se pose sur un fond plein
-     * (bg_solid, bg_solid_type1).
+     * A solid tint on a glass background erases its translucency and its edge line. The transparent tint stays
+     * allowed (a background the layout hides). A solid colour that is wanted is set on a solid background (bg_solid,
+     * bg_solid_type1).
      */
     @Test
     public void aucuneTeinteDeLayoutNeRecouvreUnFondDeVerre() throws IOException {
@@ -90,7 +90,8 @@ public class GlassResourcesTest {
                 if (!tinted.find()) continue;
                 final boolean explicit = bg.find();
                 final boolean glass = explicit && GLASS.contains(bg.group(1));
-                // le style Widget.T8.Panel pose un fond de verre, sauf si la vue pose le sien (un fond plein)
+                // the Widget.T8.Panel style sets a glass background, unless the view sets its own (a solid
+                // background)
                 final boolean panelStyle = !explicit && text.contains("style=\"@style/Widget.T8.Panel\"");
                 if ((glass || panelStyle) && !"@android:color/transparent".equals(tinted.group(1))) {
                     found.add(file.getFileName() + " : " + (glass ? bg.group(1) : "Widget.T8.Panel") + " teinté " + tinted.group(1));
@@ -100,7 +101,7 @@ public class GlassResourcesTest {
         if (!found.isEmpty()) fail("teintes qui recouvrent un verre :\n" + String.join("\n", found));
     }
 
-    // ---- les jetons ----
+    // ---- the tokens ----
 
     @Test
     public void lesJetonsDeRayonEtDElevationOntLesValeursDecidees() throws Exception {
@@ -121,10 +122,10 @@ public class GlassResourcesTest {
         assertEquals("1dp", dimens.get("stroke_glass"));
     }
 
-    /** Les angles et le liseré des formes de verre viennent des jetons, pas de valeurs écrites en dur. */
+    /** The corners and the edge line of the glass shapes come from the tokens, not from hard-coded values. */
     @Test
     public void lesFormesDeVerreLisentLeursAnglesEtLeurLisereDansLesJetons() throws IOException {
-        // 300 dp : la pastille, dont l'angle est « tout le rayon possible », pas une valeur de design
+        // 300 dp: the dot, whose corner is « all the radius possible », not a design value
         final Pattern literal = Pattern.compile("android:(?:radius|topLeftRadius|topRightRadius|bottomLeftRadius|bottomRightRadius)=\"(?!300dp\")[0-9.]+dp\"");
         final Pattern strokeWidth = Pattern.compile("<stroke[^>]*android:width=\"(?!@dimen/stroke_glass(?:_overlay)?\")[^\"]*\"", Pattern.DOTALL);
         final List<String> found = new ArrayList<>();
@@ -137,7 +138,7 @@ public class GlassResourcesTest {
         if (!found.isEmpty()) fail(String.join("\n", found));
     }
 
-    /** Une carte n'a qu'une élévation (le 0 d'une carte posée à plat reste permis). */
+    /** A card has only one elevation (the 0 of a card laid flat stays allowed). */
     @Test
     public void lesCartesNeLisentQueLElevationDuJeton() throws IOException {
         final Pattern literal = Pattern.compile("[a-z_]+:card(?:Max)?Elevation=\"(?!0dp\")[0-9.]+dp\"");
@@ -149,7 +150,7 @@ public class GlassResourcesTest {
         if (!found.isEmpty()) fail("élévations de carte écrites en dur :\n" + String.join("\n", found));
     }
 
-    // ---- les noms ----
+    // ---- the names ----
 
     @Test
     public void lesFondsRenommesOntLeurNouveauNomPartout() throws IOException {
@@ -173,7 +174,7 @@ public class GlassResourcesTest {
         if (!found.isEmpty()) fail("anciens noms encore référencés : " + found);
     }
 
-    /** Les fonds de verre par leur nom : ce qui est translucide l'est par la couleur, pas par une teinte. */
+    /** The glass backgrounds by their name: what is translucent is so through the colour, not through a tint. */
     @Test
     public void lesFondsDeVerreRemplissentAvecUneCouleurDuTheme() throws IOException {
         for (String name : new String[]{"shadow_type1", "shadow_type2", "bg_panel", "bg_bar"}) {

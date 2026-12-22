@@ -40,8 +40,7 @@ public class adapterGroupTag extends RecyclerView.Adapter<adapterGroupTag.MyView
      * @param item the item
      */
     public void add(String item) {
-        // la liste et son annonce changent ensemble, sur le fil d'affichage : RecyclerView la lit à
-        // chaque dessin
+        // the list and its announcement change together, on the display thread: RecyclerView reads it at each drawing
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             list.add(item);
             notifyItemInserted(list.size() - 1);
@@ -70,16 +69,15 @@ public class adapterGroupTag extends RecyclerView.Adapter<adapterGroupTag.MyView
     }
 
     /**
-     * Ne garde que les étiquettes présentes dans {@code items}.
+     * Keeps only the labels present in {@code items}.
      *
-     * <p>La boucle avançait l'itérateur depuis un {@code runOnUiThread} : la condition
-     * {@code hasNext()} était évaluée avant que le moindre élément ait été consommé, et restait donc
-     * vraie indéfiniment. La méthode empilait des tâches d'affichage sans fin, jusqu'à ce que
-     * l'itérateur, réveillé en parallèle de la boucle, lève une {@code ConcurrentModificationException}.
+     * <p>The loop advanced the iterator from a {@code runOnUiThread}: the {@code hasNext()} condition was evaluated
+     * before any element had been consumed, and so stayed true forever. The method piled up display tasks without
+     * end, until the iterator, woken in parallel with the loop, threw a {@code ConcurrentModificationException}.
      *
-     * <p>Le retrait se fait maintenant d'un bloc, et la notification part ensuite — l'index d'un
-     * élément déjà retiré ne veut plus rien dire. Seules les plages retirées sont annoncées, de la dernière à
-     * la première ({@link ListChanges}) : les étiquettes gardées ne sont pas redessinées.
+     * <p>The removal is now done in one block, and the notification goes out afterwards — the index of an element
+     * already removed no longer means anything. Only the removed ranges are announced, from last to first ({@link
+     * ListChanges}): the labels kept are not redrawn.
      */
     public void removeByList(@NonNull ArrayList<String> items) {
         final ArrayList<String> kept = new ArrayList<>(items);
@@ -106,12 +104,12 @@ public class adapterGroupTag extends RecyclerView.Adapter<adapterGroupTag.MyView
     }
 
     /**
-     * Remplace toutes les étiquettes ; {@code null} vide la liste.
+     * Replaces all the labels; {@code null} empties the list.
      */
     public void setAll(@Nullable List<String> items) {
         final ArrayList<String> copy = items != null ? new ArrayList<>(items) : new ArrayList<>();
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            // une ligne reliée de nouveau au même groupe garde ses étiquettes, sans animation
+            // a row bound again to the same group keeps its labels, without animation
             if (list.equals(copy)) return;
             final int previous = list.size();
             list.clear();

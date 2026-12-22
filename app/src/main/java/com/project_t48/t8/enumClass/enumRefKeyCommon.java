@@ -6,95 +6,94 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Les clés des fichiers JSON que {@code fonctionUserPreferences} range dans le dossier privé de
- * l'application ({@code <clé>.json}), et le type de groupe qui sert aussi d'étiquette aux listes.
+ * The keys of the JSON files that {@code fonctionUserPreferences} stores in the application's private folder ({@code
+ * <key>.json}), and the group type that also serves as a label for the lists.
  *
- * <p>Chaque clé dit à quoi appartient ce qu'elle contient ({@link Scope}) : c'est la liste que la
- * déconnexion lit pour savoir quoi effacer. Une clé nouvelle doit donc dire sa portée, le compilateur
- * l'exige, et {@code AccountDataTest} épingle le classement.
+ * <p>Each key says what its content belongs to ({@link Scope}): this is the list that signing out reads to know what
+ * to erase. A new key must therefore state its scope, the compiler requires it, and {@code AccountDataTest} pins the
+ * classification.
  */
 public enum enumRefKeyCommon {
     /**
-     * Clé d'une version précédente : plus rien ne l'écrit ni ne la lit.
+     * Key of an earlier version: nothing writes or reads it any more.
      */
     modelInfoT8(Scope.LEGACY),
     /**
-     * Les nouveautés de l'application : la même liste pour tous les comptes.
+     * The application's news: the same list for all accounts.
      */
     news(Scope.SHARED),
     /**
-     * Les clés des groupes (secret, chiffré par le Keystore).
+     * The groups' keys (secret, encrypted by the Keystore).
      */
     wsCommon(Scope.SECRET),
     /**
-     * Le catalogue des cercles : le même pour tous les comptes. Le cercle d'un utilisateur est dans son
-     * profil, pas ici.
+     * The catalogue of circles: the same for all accounts. A user's circle is in their profile, not here.
      */
     Circle(Scope.SHARED),
     /**
-     * La clé privée du flux (secret, chiffré par le Keystore).
+     * The stream's private key (secret, encrypted by the Keystore).
      */
     wsPrivate(Scope.SECRET),
     /**
-     * Les informations du compte rendues à la connexion : adresse, dates, lecture du 13e cercle.
+     * The account information returned at login: address, dates, reading of the 13th circle.
      */
     users(Scope.ACCOUNT),
     /**
-     * Le solde de points du compte.
+     * The account's points balance.
      */
     pointsUserCurrent(Scope.ACCOUNT),
     /**
-     * Les droits de cercle du compte, calculés par HiF (modelCircleRights).
+     * The account's circle rights, computed by HiF (modelCircleRights).
      */
     circleRights(Scope.ACCOUNT),
     /**
-     * Les réglages de l'application : l'affichage, le serveur, le son... Ils décrivent l'appareil.
+     * The application's settings: display, server, sound... They describe the device.
      */
     setting(Scope.DEVICE),
     /**
-     * Type de groupe : les groupes suivis. Sert aussi d'étiquette de page.
+     * Group type: the followed groups. Also serves as a page label.
      */
     Suivi(Scope.ACCOUNT),
     /**
-     * Tous les groupes connus du compte.
+     * All the groups known to the account.
      */
     All(Scope.ACCOUNT),
     /**
-     * Type de groupe : les groupes publics.
+     * Group type: the public groups.
      */
     Public(Scope.ACCOUNT),
     /**
-     * Type de groupe : les groupes protégés.
+     * Group type: the protected groups.
      */
     Protected(Scope.ACCOUNT),
     /**
-     * Type de groupe : les groupes privés.
+     * Group type: the private groups.
      */
     Private(Scope.ACCOUNT),
     /**
-     * Clé d'une version précédente : plus rien ne l'écrit ni ne la lit.
+     * Key of an earlier version: nothing writes or reads it any more.
      */
     groupSuivi(Scope.LEGACY),
     /**
-     * Clé d'une version précédente : plus rien ne l'écrit ni ne la lit.
+     * Key of an earlier version: nothing writes or reads it any more.
      */
     groupMessage(Scope.LEGACY),
     /**
-     * L'identifiant d'installation (il désigne l'appareil, pas un compte).
+     * The installation identifier (it designates the device, not an account).
      */
     idUniqueGenerate(Scope.DEVICE),
 
     /**
-     * L'identifiant du compte connecté : effacé, plus personne n'est connecté.
+     * The identifier of the signed-in account: erased, no one is signed in any more.
      */
     idUserCurrent(Scope.ACCOUNT),
 
     /**
-     * Les demandes d'adhésion du compte à des groupes privés.
+     * The account's membership requests for private groups.
      */
     requestGroupPrivate(Scope.ACCOUNT),
     /**
-     * Étiquette de la page des demandes ; un fichier de ce nom est traité comme les demandes.
+     * Label of the requests page; a file of this name is treated like the requests.
      */
     RequestPrivateGroup(Scope.ACCOUNT),
     /**
@@ -103,31 +102,31 @@ public enum enumRefKeyCommon {
      */
     Conversations(Scope.ACCOUNT),
     /**
-     * Les versions des modules que le serveur annonce : les mêmes pour tous les comptes.
+     * The versions of the modules the server announces: the same for all accounts.
      */
     versionNewModule(Scope.SHARED),
     /**
-     * Le second identifiant d'installation, celui des fichiers (il désigne l'appareil).
+     * The second installation identifier, the one for files (it designates the device).
      */
     idUniqueGenerateToFile(Scope.DEVICE),
     /**
-     * Les versions des catalogues (cercles, nouveautés) et de l'application déjà chargées sur cet
-     * appareil : elles vont avec les catalogues conservés.
+     * The versions of the catalogues (circles, news) and of the application already loaded on this device: they go
+     * with the kept catalogues.
      */
     versionActualModule(Scope.DEVICE),
     /**
-     * Les textes que HiF n'a pas encore enregistrés (file d'envoi hors ligne, Limbo de T7) : des messages
-     * du compte, donc chiffrés et effacés à la déconnexion.
+     * The texts HiF has not recorded yet (offline send queue, T7's Limbo): messages of the account, hence encrypted
+     * and erased on sign-out.
      */
     outbox(Scope.SECRET),
     /**
-     * La section Alertes ({@code alerts.HeraldInbox}) : les alertes reçues par le compte (événements, maintenance) et
-     * les jours que HiF les garde ; chiffrées et effacées à la déconnexion.
+     * The « Alertes » section ({@code alerts.HeraldInbox}): the alerts received by the account (events, maintenance)
+     * and the days HiF keeps them; encrypted and erased on sign-out.
      */
     alertInbox(Scope.SECRET),
     /**
-     * Les instances que le compte a visitées et ce que la dernière visite y a lu (ses points là-bas ;
-     * {@code T7 identity.NarthexBook}) : des données du compte, effacées à la déconnexion.
+     * The instances the account has visited and what the last visit read there (its points over there; {@code T7
+     * identity.NarthexBook}): account data, erased on sign-out.
      */
     instances(Scope.ACCOUNT),
     /**
@@ -136,10 +135,9 @@ public enum enumRefKeyCommon {
      */
     instanceFavourites(Scope.ACCOUNT),
     /**
-     * Le maillon signé par l'ancien serveur principal pendant un changement de serveur
-     * ({@code T7 identity.ExodusMove}), gardé jusqu'à ce que le nouveau l'accepte. L'ancien a fermé les sessions du
-     * compte : le maillon doit survivre à la déconnexion qui suit. C'est un document public de la chaîne de l'identité,
-     * pas un secret.
+     * The link signed by the former main server during a change of server ({@code T7 identity.ExodusMove}), kept
+     * until the new one accepts it. The former one has closed the account's sessions: the link must survive the
+     * sign-out that follows. It is a public document of the identity chain, not a secret.
      */
     identityMove(Scope.DEVICE),
     /**
@@ -185,33 +183,32 @@ public enum enumRefKeyCommon {
     viewOnceSeen(Scope.ACCOUNT);
 
     /**
-     * À quoi appartient ce qu'un fichier contient : c'est ce qui décide s'il survit à une déconnexion.
+     * What a file's content belongs to: this is what decides whether it survives a sign-out.
      */
     public enum Scope {
         /**
-         * Les données d'un compte (profil, groupes, points, demandes) : effacées à la déconnexion, pour
-         * que le compte suivant sur le même téléphone ne les trouve pas.
+         * An account's data (profile, groups, points, requests): erased on sign-out, so that the next account on the
+         * same phone does not find it.
          */
         ACCOUNT,
         /**
-         * Un secret d'un compte (clés de groupes, clé du flux) : comme {@link #ACCOUNT}, et chiffré sur
-         * le disque. {@code fonctionUserPreferences.purgeSecrets} les efface aussi, seul.
+         * An account's secret (group keys, stream key): like {@link #ACCOUNT}, and encrypted on disk. {@code
+         * fonctionUserPreferences.purgeSecrets} erases them too, on its own.
          */
         SECRET,
         /**
-         * Les données du serveur, les mêmes pour tous les comptes (catalogue des cercles, nouveautés,
-         * versions annoncées) : conservées, les effacer ne protégerait personne et les ferait
-         * retélécharger.
+         * The server's data, the same for all accounts (catalogue of circles, news, announced versions): kept,
+         * erasing it would protect no one and would have it downloaded again.
          */
         SHARED,
         /**
-         * Ce qui décrit l'installation ou les goûts de la personne qui tient le téléphone (réglages,
-         * identifiant d'installation, versions déjà chargées) : conservé.
+         * What describes the installation or the tastes of the person holding the phone (settings, installation
+         * identifier, versions already loaded): kept.
          */
         DEVICE,
         /**
-         * Une clé que plus aucun code n'écrit : un fichier laissé par une version précédente peut
-         * contenir des données d'un compte, il est effacé s'il existe.
+         * A key that no code writes any more: a file left by an earlier version may contain an account's data, it is
+         * erased if it exists.
          */
         LEGACY
     }
@@ -223,7 +220,7 @@ public enum enumRefKeyCommon {
     }
 
     /**
-     * @return la portée de ce que ce fichier contient
+     * @return the scope of what this file contains
      */
     @NonNull
     public Scope scope() {
@@ -231,8 +228,8 @@ public enum enumRefKeyCommon {
     }
 
     /**
-     * @param scope une portée
-     * @return les clés de cette portée, dans l'ordre de déclaration
+     * @param scope a scope
+     * @return the keys of this scope, in declaration order
      */
     @NonNull
     public static List<enumRefKeyCommon> keysOf(@NonNull Scope scope) {

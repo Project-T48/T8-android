@@ -10,20 +10,19 @@ import com.project_t48.t8.interfaces.interfaceOnLoadMoreListener;
 import java.util.function.IntSupplier;
 
 /**
- * Charge les anciens messages quand la liste est remontée jusqu'en haut.
+ * Loads the old messages when the list is scrolled up to the top.
  *
- * <p>Il faut que la liste se soit arrêtée de défiler, que son premier élément soit entièrement visible,
- * qu'elle compte assez de lignes pour dépasser l'écran, et qu'aucun chargement ne soit déjà en cours : un
- * seul à la fois. L'indicateur de chargement est tenu ici ; l'écran le lève quand les messages sont
- * arrivés ou que le chargement a échoué.
+ * <p>The list must have stopped scrolling, its first element must be entirely visible, it must have enough rows to
+ * exceed the screen, and no loading may already be in progress: one at a time. The loading indicator is held here;
+ * the screen clears it when the messages have arrived or the loading has failed.
  *
- * <p>Le même code, copié, attendait dans l'historique d'un message un chargement que personne ne
- * branchait ; il a été retiré avec cette copie.
+ * <p>The same code, copied, was waiting in a message's history for a loading that no one wired; it was removed with
+ * that copy.
  */
 public final class LoadMoreScrollListener extends RecyclerView.OnScrollListener {
 
     /**
-     * En dessous de ce nombre de lignes la liste tient à l'écran : remonter n'apprend rien de plus — unless the list
+     * Below this number of rows the list fits on the screen: scrolling up teaches nothing more — unless the list
      * scrolls all the same (tall rows, media): then its top asks the older page too (owner, 2026-12-06: pages of 5 to
      * 100 messages).
      */
@@ -33,19 +32,19 @@ public final class LoadMoreScrollListener extends RecyclerView.OnScrollListener 
     @Nullable
     private interfaceOnLoadMoreListener listener;
     /**
-     * Vrai tant qu'un chargement d'anciens messages est en cours.
+     * True as long as a loading of old messages is in progress.
      */
     private boolean loading = false;
 
     /**
-     * @param itemCount le nombre de lignes de la liste, à l'instant du défilement
+     * @param itemCount the number of rows of the list, at the moment of the scroll
      */
     public LoadMoreScrollListener(@NonNull IntSupplier itemCount) {
         this.itemCount = itemCount;
     }
 
     /**
-     * Ce qui doit se charger, ou {@code null} : personne n'écoute, et rien ne se charge.
+     * What is to be loaded, or {@code null}: no one is listening, and nothing is loaded.
      */
     public void setListener(@Nullable interfaceOnLoadMoreListener listener) {
         this.listener = listener;
@@ -60,10 +59,10 @@ public final class LoadMoreScrollListener extends RecyclerView.OnScrollListener 
     }
 
     /**
-     * Vrai quand le défilement qui vient de s'arrêter demande les anciens messages.
+     * True when the scroll that has just stopped asks for the old messages.
      *
-     * @param scrollState          l'état du défilement ({@code RecyclerView.SCROLL_STATE_*})
-     * @param firstCompletelyVisible la position du premier élément entièrement visible
+     * @param scrollState          the scroll state ({@code RecyclerView.SCROLL_STATE_*})
+     * @param firstCompletelyVisible the position of the first entirely visible element
      * @param scrolls              true when the list is taller than the screen (it can scroll down from its top)
      */
     static boolean shouldLoad(int scrollState, boolean loading, int firstCompletelyVisible, int itemCount,

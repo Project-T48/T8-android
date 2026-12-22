@@ -22,7 +22,7 @@ import com.project_t48.t8.design.PillTabs;
 public class fragmentTimeline extends Fragment {
 
     /**
-     * Le nom et l'icône des onglets, dans l'ordre des pages.
+     * The name and the icon of the tabs, in the order of the pages.
      */
     private static final int[] TAB_NAMES = {R.string.news_tab_t8, R.string.news_tab_server};
 
@@ -39,7 +39,7 @@ public class fragmentTimeline extends Fragment {
     @Nullable
     private ViewPager2 viewPager;
     /**
-     * Le lien entre les onglets et les pages, détaché avec la vue.
+     * The link between the tabs and the pages, detached with the view.
      */
     @Nullable
     private TabLayoutMediator tabMediator;
@@ -75,8 +75,8 @@ public class fragmentTimeline extends Fragment {
     }
 
     /**
-     * Les pages se posent une fois la vue créée : l'adaptateur se lie au cycle de vie de la vue, qui
-     * n'existe pas avant (le fragment, lui, peut survivre à sa vue sur la pile arrière).
+     * The pages are set once the view is created: the adapter is bound to the view's life cycle, which does not exist
+     * before (the fragment, for its part, may outlive its view on the back stack).
      */
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
@@ -90,8 +90,8 @@ public class fragmentTimeline extends Fragment {
     }
 
     /**
-     * Le lien écoute l'adaptateur et les pages sont des fragments du gestionnaire enfant : on les
-     * lâche avec la vue, sans quoi la pile arrière en garderait des copies orphelines.
+     * The link listens to the adapter and the pages are fragments of the child manager: they are let go with the
+     * view, otherwise the back stack would keep orphan copies of them.
      */
     @Override
     public void onDestroyView() {

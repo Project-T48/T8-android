@@ -5,8 +5,8 @@ import androidx.annotation.Nullable;
 import com.projectt48.T6.enums.enumWs;
 
 /**
- * La dernière fin du flux annoncée, gardée pour le processus (G3) : la pastille d'état la relit à chaque passage, au
- * lieu de ne la voir qu'au moment de l'annonce. Elle s'efface quand le flux s'ouvre ou quand l'utilisateur relance.
+ * The last announced end of the stream, kept for the process (G3): the state pill reads it at each pass, instead of
+ * only seeing it at the moment of the announcement. It is erased when the stream opens or when the user restarts it.
  */
 public final class ServiceEnds {
 
@@ -16,12 +16,15 @@ public final class ServiceEnds {
     private ServiceEnds() {
     }
 
-    /** Garde une fin annoncée ({@link enumWs#normalExitWs} ou {@link enumWs#failureExitWs}) ; un autre motif n'en est pas une. */
+    /**
+     * Keeps an announced end ({@link enumWs#normalExitWs} or {@link enumWs#failureExitWs}); any other reason is not
+     * one.
+     */
     public static void announced(@Nullable enumWs exit) {
         if (exit == enumWs.normalExitWs || exit == enumWs.failureExitWs) last = exit;
     }
 
-    /** Le flux est ouvert, ou l'utilisateur relance : la fin passée ne dit plus rien. */
+    /** The stream is open, or the user restarts it: the past end no longer says anything. */
     public static void forget() {
         last = null;
     }

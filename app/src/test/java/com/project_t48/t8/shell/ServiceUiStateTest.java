@@ -9,7 +9,7 @@ import com.projectt48.T6.enums.enumWs;
 import org.junit.Test;
 
 /**
- * Les états de la pastille du service global (G3) et la fermeture du flux qui les accompagne.
+ * The states of the global service's pill (G3) and the closing of the stream that goes with them.
  */
 public class ServiceUiStateTest {
 

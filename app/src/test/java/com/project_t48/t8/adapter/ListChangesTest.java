@@ -13,9 +13,8 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * Les retraits d'une liste affichée : ce qui part de la liste, et les plages annoncées à RecyclerView. La
- * preuve est de rejouer les annonces sur une copie de l'ancienne liste, comme RecyclerView les applique, et de
- * retrouver exactement la nouvelle.
+ * The removals of a displayed list: what leaves the list, and the ranges announced to RecyclerView. The proof is to
+ * replay the announcements on a copy of the old list, as RecyclerView applies them, and to find exactly the new one.
  */
 public class ListChangesTest {
 
@@ -23,7 +22,7 @@ public class ListChangesTest {
         return new ArrayList<>(Arrays.asList(items));
     }
 
-    /** Applique les plages à une copie de l'ancienne liste, dans l'ordre où RecyclerView les reçoit. */
+    /** Applies the ranges to a copy of the old list, in the order in which RecyclerView receives them. */
     private static List<String> replay(List<String> before, List<ListChanges.Range> ranges) {
         final List<String> view = new ArrayList<>(before);
         for (ListChanges.Range range : ranges) {
@@ -60,7 +59,7 @@ public class ListChangesTest {
         assertEquals(list("a", "d"), list);
     }
 
-    /** De la dernière plage à la première : annoncer la plus lointaine d'abord ne déplace pas les autres. */
+    /** From the last range to the first: announcing the farthest first does not move the others. */
     @Test
     public void lesPlagesSontRenduesDeLaDerniereALaPremiere() {
         final List<String> list = list("a", "x", "b", "x", "x", "c", "x");
@@ -122,7 +121,7 @@ public class ListChangesTest {
         assertEquals(list("a"), list);
     }
 
-    /** Une insertion puis un retrait, rejoués : RecyclerView compte comme la liste. */
+    /** An insertion then a removal, replayed: RecyclerView counts like the list. */
     @Test
     public void unAjoutPuisUnRetraitLaissentLeBonNombreDeLignes() {
         final List<String> list = list("a", "b");
@@ -135,8 +134,8 @@ public class ListChangesTest {
     }
 
     /**
-     * Cent listes au hasard : rejouer les plages sur l'ancienne liste donne la nouvelle, quel que soit le motif
-     * des retraits — c'est ce que RecyclerView contrôle (« Inconsistency detected » sinon).
+     * A hundred random lists: replaying the ranges on the old list gives the new one, whatever the pattern of the
+     * removals — this is what RecyclerView checks (« Inconsistency detected » otherwise).
      */
     @Test
     public void rejouerLesPlagesSurLAncienneListeDonneLaNouvelle() {

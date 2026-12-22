@@ -11,11 +11,11 @@ import java.util.List;
 import com.projectt48.T7.chat.UserDirectory;
 
 /**
- * Les demandes de profils de l'application : elles partent par le flux, signées de la clé de session
- * que le serveur a donnée pour cet usage.
+ * The application's profile requests: they go out through the stream, signed with the session key that the server
+ * gave for this use.
  *
- * <p>La clé est relue à l'envoi plutôt que portée de {@link #canRequest()} à {@link #send} : si elle
- * a disparu entre-temps (déconnexion), {@code webSocketHiF} ne l'envoie pas.
+ * <p>The key is read again on sending rather than carried from {@link #canRequest()} to {@link #send}: if it
+ * disappeared in the meantime (sign-out), {@code webSocketHiF} does not send it.
  */
 public final class StreamUserRequester implements UserDirectory.Requester {
 

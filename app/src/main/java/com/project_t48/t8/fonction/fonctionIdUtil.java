@@ -11,9 +11,9 @@ import java.security.SecureRandom;
  */
 public class fonctionIdUtil {
     /**
-     * Ces identifiants désignent des messages, des médias et des groupes, et le serveur s'y fie : un
-     * générateur prévisible (java.util.Random) permettait de deviner les suivants. Un seul exemplaire,
-     * pour ne pas réamorcer le générateur à chaque appel.
+     * These identifiers designate messages, media and groups, and the server relies on them: a predictable generator
+     * (java.util.Random) made it possible to guess the next ones. A single instance, so as not to seed the generator
+     * again at each call.
      */
     private static final SecureRandom RANDOM = new SecureRandom();
 

@@ -9,10 +9,10 @@
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-    <!-- Android 13 a remplacé READ_EXTERNAL_STORAGE par les READ_MEDIA_* ci-dessus, et ne l'accorde
-         plus : elle reste bornée pour les appareils d'Android 10 à 12 (minSdk 29). Plus besoin de
-         WRITE_EXTERNAL_STORAGE, qui ne valait que jusqu'à Android 9. android:required n'a par
-         ailleurs aucun sens sur une permission : c'est un attribut de <uses-feature>. -->
+    <!-- Android 13 replaced READ_EXTERNAL_STORAGE with the READ_MEDIA_* above, and no longer grants it: it stays
+         limited to devices on Android 10 to 12 (minSdk 29). WRITE_EXTERNAL_STORAGE is no longer needed, it only
+         applied up to Android 9. Besides, android:required has no meaning on a permission: it is an attribute of
+         <uses-feature>. -->
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
@@ -26,8 +26,8 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- TYPE_APPLICATION_OVERLAY est un type de fenêtre, pas une permission : celle qui l'autorise est
-         SYSTEM_ALERT_WINDOW, déclarée ici. -->
+    <!-- TYPE_APPLICATION_OVERLAY is a window type, not a permission: the one that allows it is SYSTEM_ALERT_WINDOW,
+         declared here. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING" />
@@ -144,9 +144,8 @@
             android:name=".map.activityMap"
             android:exported="false" />
 
-        <!-- remoteMessaging : depuis Android 14, un service au premier plan doit dire ce qu'il
-             fait, et startForeground() lève une exception sans cette déclaration. Ces deux
-             services-là tiennent la connexion de messagerie. -->
+        <!-- remoteMessaging: since Android 14 a foreground service must say what it does, and startForeground()
+             throws an exception without this declaration. These two services hold the messaging connection. -->
         <service
             android:name=".service.serviceStartWebSocket"
             android:description="@string/service_sws"
@@ -163,9 +162,9 @@
             android:name=".service.NotificationRecever"
             android:exported="false" />
 
-        <!-- La demande de permission de la caméra et de la galerie, ouverte depuis la bulle (un service,
-             sans activité pour recevoir la réponse du système). Sa propre tâche, sans affinité : fermée,
-             elle laisse au premier plan l'application que la bulle surplombait. -->
+        <!-- The request for the camera and gallery permission, opened from the bubble (a service, with no activity to
+             receive the system's answer). Its own task, without affinity: once closed, it leaves in front the
+             application the bubble was floating over. -->
         <activity
             android:name=".activity.activityPermission"
             android:excludeFromRecents="true"
@@ -173,8 +172,8 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
-        <!-- « Afficher la bulle » de la notification permanente : sans fenêtre, elle replie le volet, ouvre la
-             bulle et se ferme aussitôt, dans sa propre tâche. -->
+        <!-- « Afficher la bulle » of the permanent notification: without a window, it folds the shade, opens the
+             bubble and closes at once, in its own task. -->
         <activity
             android:name=".notify.activityShowBubble"
             android:excludeFromRecents="true"

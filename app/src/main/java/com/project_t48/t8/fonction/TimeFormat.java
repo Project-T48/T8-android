@@ -17,44 +17,42 @@ import java.util.TimeZone;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * L'heure d'un message, écrite comme le téléphone écrit l'heure.
+ * The time of a message, written the way the phone writes the time.
  *
- * <h2>Pourquoi</h2>
- * Quatre adaptateurs de ligne de message recréaient un {@code SimpleDateFormat("HH.mm.ss")} à
- * chaque liaison (RS-41), puis collaient {@code "à " + heures} à la main. Ce format ignore la
- * langue et le réglage 12 h / 24 h de l'appareil, et le point comme séparateur d'heure n'est une
- * convention d'aucune langue. Ici le motif vient du système ({@code getBestDateTimePattern}), et
- * la phrase vient de {@code strings.xml}.
+ * <h2>Why</h2>
+ * Four message row adapters recreated a {@code SimpleDateFormat("HH.mm.ss")} at each binding (RS-41), then glued
+ * {@code "à " + heures} by hand. That format ignores the device's language and 12 h / 24 h setting, and the dot as a
+ * time separator is a convention of no language. Here the pattern comes from the system ({@code
+ * getBestDateTimePattern}), and the sentence comes from {@code strings.xml}.
  *
- * <h2>Ce que ça rend</h2>
+ * <h2>What it returns</h2>
  * <ul>
- *   <li>{@link #clock} : « 14:05 » ou « 2:05 PM », selon la langue et le réglage 12 h / 24 h ;</li>
- *   <li>{@link #clockWithSeconds} : la même avec les secondes (l'ancien affichage en avait) ;</li>
- *   <li>{@link #sentAt} et {@link #sentAtBy} : « à 14:05 » et « à 14:05 par Alice ».</li>
+ *   <li>{@link #clock}: « 14:05 » or « 2:05 PM », according to the language and the 12 h / 24 h setting;</li>
+ *   <li>{@link #clockWithSeconds}: the same with seconds (the old display had them);</li>
+ *   <li>{@link #sentAt} and {@link #sentAtBy}: « à 14:05 » and « à 14:05 par Alice ».</li>
  * </ul>
  *
- * <p>Le fuseau horaire est lu à chaque appel : un téléphone qui change de fuseau en voyage ne
- * montre pas l'heure de l'ancien jusqu'au prochain démarrage.
+ * <p>The time zone is read at each call: a phone that changes time zone while travelling does not show the old one's
+ * time until the next start.
  *
- * <p>Utilisable depuis n'importe quel fil. {@code SimpleDateFormat} ne l'est pas ; chaque fil garde
- * donc ses propres instances, construites une fois par motif et par langue au lieu de l'être à
- * chaque ligne.
+ * <p>Usable from any thread. {@code SimpleDateFormat} is not; each thread therefore keeps its own instances, built
+ * once per pattern and per language instead of at each row.
  */
 public final class TimeFormat {
 
     /**
-     * Ce qui remplace le nom d'un auteur dont le profil n'est pas encore connu (l'ancien affichage).
+     * What replaces the name of an author whose profile is not known yet (the old display).
      */
     static final String UNKNOWN_AUTHOR = "…";
 
     /**
-     * Le motif que le système choisit pour une langue et un squelette : la recherche passe par ICU,
-     * on ne la refait pas à chaque ligne.
+     * The pattern the system chooses for a language and a skeleton: the search goes through ICU, it is not done again
+     * at each row.
      */
     private static final Map<String, String> PATTERNS = new ConcurrentHashMap<>();
 
     /**
-     * Les formats du fil courant, par langue et par motif.
+     * The current thread's formats, by language and by pattern.
      */
     private static final ThreadLocal<Map<String, SimpleDateFormat>> FORMATS =
             ThreadLocal.withInitial(HashMap::new);
@@ -63,7 +61,7 @@ public final class TimeFormat {
     }
 
     /**
-     * L'heure sans les secondes, au réglage 12 h / 24 h de l'appareil.
+     * The time without seconds, in the device's 12 h / 24 h setting.
      */
     @NonNull
     public static String clock(@NonNull Context context, long millis) {
@@ -71,7 +69,7 @@ public final class TimeFormat {
     }
 
     /**
-     * L'heure avec les secondes.
+     * The time with seconds.
      */
     @NonNull
     public static String clockWithSeconds(@NonNull Context context, long millis) {
@@ -79,7 +77,7 @@ public final class TimeFormat {
     }
 
     /**
-     * « à 14:05 », la mention sous un message.
+     * « à 14:05 », the mention under a message.
      */
     @NonNull
     public static String sentAt(@NonNull Context context, long millis) {
@@ -87,8 +85,8 @@ public final class TimeFormat {
     }
 
     /**
-     * « à 14:05 par Alice », la mention sous le message d'un autre. Un auteur inconnu (son profil
-     * n'est pas encore arrivé) s'écrit « … ».
+     * « à 14:05 par Alice », the mention under someone else's message. An unknown author (their profile has not
+     * arrived yet) is written « … ».
      */
     @NonNull
     public static String sentAtBy(@NonNull Context context, long millis, @Nullable String author) {
@@ -114,8 +112,8 @@ public final class TimeFormat {
     }
 
     /**
-     * Le squelette que le système traduit en motif pour la langue : {@code H} pour 24 heures,
-     * {@code h} pour 12 heures avec le marqueur matin / après-midi.
+     * The skeleton the system translates into a pattern for the language: {@code H} for 24 hours, {@code h} for 12
+     * hours with the morning / afternoon marker.
      */
     @NonNull
     static String skeleton(boolean twentyFourHours, boolean withSeconds) {
@@ -124,9 +122,9 @@ public final class TimeFormat {
     }
 
     /**
-     * Écrit l'instant selon le motif, la langue et le fuseau donnés. C'est le seul endroit qui
-     * manipule un {@code SimpleDateFormat} ; il n'utilise ni le contexte ni le réglage de
-     * l'appareil, donc il se vérifie sans eux.
+     * Writes the instant according to the given pattern, language and time zone. It is the only place that handles a
+     * {@code SimpleDateFormat}; it uses neither the context nor the device's setting, so it can be checked without
+     * them.
      */
     @NonNull
     static String format(long millis, @NonNull String pattern, @NonNull Locale locale, @NonNull TimeZone zone) {
@@ -137,7 +135,7 @@ public final class TimeFormat {
             format = new SimpleDateFormat(pattern, locale);
             formats.put(key, format);
         }
-        // posé à chaque appel : le format gardé ne fige pas le fuseau du premier appel
+        // set at each call: the kept format does not freeze the time zone of the first call
         format.setTimeZone(zone);
         return format.format(new Date(millis));
     }

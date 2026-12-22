@@ -17,8 +17,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Ce qu'une déconnexion efface du téléphone, et ce qu'elle laisse : la liste elle-même, épinglée. Ajouter
- * une clé à l'énumération oblige à dire sa portée ; la changer fait échouer ici, pour que ce soit un choix.
+ * What signing out erases from the phone, and what it leaves: the list itself, pinned. Adding a key to the
+ * enumeration requires stating its scope; changing it fails here, so that it is a choice.
  */
 public class AccountDataTest {
 
@@ -35,14 +35,14 @@ public class AccountDataTest {
     public void theAccountDataAndTheSecretsAreErased() {
         final Set<enumRefKeyCommon> erased = new HashSet<>(AccountData.keysToErase());
 
-        // les informations du compte, ses points, ses demandes, son identifiant...
+        // the account's information, its points, its requests, its identifier...
         assertTrue(erased.containsAll(set(enumRefKeyCommon.users, enumRefKeyCommon.pointsUserCurrent,
                 enumRefKeyCommon.idUserCurrent, enumRefKeyCommon.requestGroupPrivate,
                 enumRefKeyCommon.RequestPrivateGroup)));
-        // ... toutes les listes de groupes ...
+        // ... all the group lists ...
         assertTrue(erased.containsAll(set(enumRefKeyCommon.All, enumRefKeyCommon.Suivi,
                 enumRefKeyCommon.Public, enumRefKeyCommon.Protected, enumRefKeyCommon.Private)));
-        // ... et les clés des groupes et du flux
+        // ... and the keys of the groups and of the stream
         assertTrue(erased.containsAll(set(enumRefKeyCommon.wsCommon, enumRefKeyCommon.wsPrivate)));
     }
 
@@ -58,11 +58,11 @@ public class AccountDataTest {
     public void theSettingsOfTheDeviceSurviveALogout() {
         final Set<enumRefKeyCommon> kept = new HashSet<>(AccountData.keysToKeep());
 
-        // les réglages : affichage, accent, son, serveur choisi, période d'actualisation
+        // the settings: display, accent, sound, chosen server, refresh period
         assertTrue(kept.contains(enumRefKeyCommon.setting));
-        // l'identité de l'installation
+        // the identity of the installation
         assertTrue(kept.containsAll(set(enumRefKeyCommon.idUniqueGenerate, enumRefKeyCommon.idUniqueGenerateToFile)));
-        // les versions déjà chargées vont avec les catalogues conservés
+        // the versions already loaded go with the kept catalogues
         assertTrue(kept.contains(enumRefKeyCommon.versionActualModule));
     }
 
@@ -82,7 +82,7 @@ public class AccountDataTest {
 
         assertEquals(all.size(), erased.size() + kept.size());
         for (enumRefKeyCommon key : erased) assertFalse(key.name(), kept.contains(key));
-        // le classement complet, épinglé
+        // the complete classification, pinned
         assertEquals(set(enumRefKeyCommon.modelInfoT8, enumRefKeyCommon.wsCommon, enumRefKeyCommon.wsPrivate,
                 enumRefKeyCommon.users, enumRefKeyCommon.pointsUserCurrent, enumRefKeyCommon.circleRights,
                 enumRefKeyCommon.Suivi,
@@ -118,7 +118,7 @@ public class AccountDataTest {
 
     @Test
     public void theSecretsAreTheKeysOfTheSecretScope() {
-        // fonctionUserPreferences chiffre exactement ces fichiers : la liste ne se tient plus à part
+        // fonctionUserPreferences encrypts exactly these files: the list is no longer held separately
         // the offline send queue holds messages of the account (T8 beta55)
         // the Alerts section holds the account's alerts (T8 beta57)
         // the send queues of the other instances hold messages of the account too (T8 beta66)
@@ -145,7 +145,7 @@ public class AccountDataTest {
 
     @Test
     public void aFolderNeverCarriesTheNameOfAKeptFile() {
-        // les fichiers conservés sont <clé>.json à la racine du stockage privé ; aucun dossier effacé n'en porte le nom
+        // the kept files are <key>.json at the root of the private storage; no erased folder bears their name
         for (String folder : AccountData.FILES_FOLDERS) {
             for (enumRefKeyCommon key : AccountData.keysToKeep()) {
                 assertFalse(folder, folder.equals(key.name() + ".json"));

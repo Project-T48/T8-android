@@ -34,31 +34,31 @@ import com.projectt48.T7.chat.Drafts;
 import com.projectt48.T7.chat.TempleKey;
 
 /**
- * La zone de saisie du chat : le champ de texte, le bouton d'envoi, le brouillon de chaque groupe et
- * l'annonce « il écrit » faite aux autres membres.
+ * The input area of the chat: the text field, the send button, the draft of each group and the « il écrit »
+ * announcement made to the other members.
  *
  * <p>Defect D15 of the tests of 2026-11-25 (HiF IL-ECRIT.md §6): the announcement carries the id of its group; while
- * the drafts are shared (the setting, on by default), it carries the text typed too, sent at most every
- * {@link #DRAFT_EVERY_MS} with the last text winning; HiF gives that text to the account's other devices only. The
- * draft of another device comes back through {@link Drafts} and takes the field once the user stopped typing here.
+ * the drafts are shared (the setting, on by default), it carries the text typed too, sent at most every {@link
+ * #DRAFT_EVERY_MS} with the last text winning; HiF gives that text to the account's other devices only. The draft of
+ * another device comes back through {@link Drafts} and takes the field once the user stopped typing here.
  *
- * <p>L'écouteur du champ est posé une fois, à la construction. Ce qui dépend du groupe affiché se lit au
- * moment du geste. L'envoi d'un texte est fait ici ; celui des pièces jointes est demandé à
- * {@link Listener}, qui sait où elles sont.
+ * <p>The field's listener is set once, at construction. What depends on the displayed group is read at the moment of
+ * the gesture. Sending a text is done here; sending attachments is asked of {@link Listener}, which knows where they
+ * are.
  */
 public final class ChatComposer {
 
     /**
-     * Ce que la saisie demande à ses voisins.
+     * What the input asks of its neighbours.
      */
     public interface Listener {
         /**
-         * Vrai quand des pièces jointes attendent : l'envoi les emporte, et le texte est ignoré.
+         * True when attachments are waiting: the sending takes them along, and the text is ignored.
          */
         boolean hasAttachments();
 
         /**
-         * Envoie les pièces jointes dans le message {@code idMessage}.
+         * Sends the attachments in the message {@code idMessage}.
          */
         void sendAttachments(@NonNull String idMessage);
 
@@ -107,8 +107,8 @@ public final class ChatComposer {
     @Nullable
     private Context context;
     /**
-     * Vrai le temps que l'application écrive elle-même dans le champ (brouillon remis, champ vidé après un
-     * envoi) : l'écouteur n'annonce alors rien et ne touche pas au brouillon.
+     * True while the application itself writes in the field (draft restored, field emptied after a sending): the
+     * listener then announces nothing and does not touch the draft.
      */
     private boolean restoringDraft = false;
 
@@ -120,8 +120,8 @@ public final class ChatComposer {
     private boolean textForbidden = false;
 
     /**
-     * L'écouteur du champ : un seul pour toute la vie de la zone de saisie. Recréé à chaque groupe ouvert,
-     * il en laissait deux actifs, donc deux annonces de saisie par frappe.
+     * The field's listener: only one for the whole life of the input area. Recreated at each opened group, it left
+     * two of them active, hence two typing announcements per keystroke.
      */
     private final TextWatcher textWatcher = new TextWatcher() {
 
@@ -140,9 +140,9 @@ public final class ChatComposer {
     };
 
     /**
-     * @param chatPanel    le panneau du chat, où se trouvent le champ et le bouton
-     * @param currentGroup le groupe affiché, ou {@code null}
-     * @param adapter      l'adaptateur de la liste des messages, ou {@code null} tant qu'il n'existe pas
+     * @param chatPanel    the chat panel, where the field and the button are
+     * @param currentGroup the displayed group, or {@code null}
+     * @param adapter      the adapter of the message list, or {@code null} as long as it does not exist
      */
     public ChatComposer(@NonNull Context context, @NonNull View chatPanel,
                         @NonNull Supplier<modelGroup> currentGroup,
@@ -170,8 +170,8 @@ public final class ChatComposer {
     }
 
     /**
-     * Un groupe s'ouvre : son brouillon revient dans le champ, sans annonce de frappe. La saisie d'un
-     * autre groupe ne reste pas.
+     * A group opens: its draft comes back into the field, without a typing announcement. The input of another group
+     * does not stay.
      */
     public void onGroupOpened() {
         final modelGroup group = currentGroup.get();
@@ -256,7 +256,7 @@ public final class ChatComposer {
     }
 
     /**
-     * Écrit dans le champ sans que l'écouteur y voie une frappe de l'utilisateur.
+     * Writes in the field without the listener seeing a user's keystroke in it.
      */
     private void setSilently(@Nullable CharSequence text) {
         restoringDraft = true;
@@ -268,8 +268,8 @@ public final class ChatComposer {
     }
 
     /**
-     * Le groupe a été supprimé : son brouillon est oublié, et si le champ le montrait ({@code wasShown}),
-     * il se vide sans annonce de frappe.
+     * The group was deleted: its draft is forgotten, and if the field showed it ({@code wasShown}), it is emptied
+     * without a typing announcement.
      */
     public void onGroupDeleted(@NonNull String idGroup, boolean wasShown) {
         ChatState.drafts().forget(draftKey(idGroup));
@@ -280,8 +280,8 @@ public final class ChatComposer {
     }
 
     /**
-     * Détache le champ et le bouton et rend le contexte : plus rien ne s'annonce ni ne s'envoie. An announced typing
-     * ends first (D8).
+     * Detaches the field and the button and gives the context back: nothing is announced or sent any more. An
+     * announced typing ends first (D8).
      */
     public void release() {
         endTyping();
@@ -299,7 +299,7 @@ public final class ChatComposer {
         final MessageListAdapter messages = adapterSource.get();
         if (group == null || messages == null) return;
 
-        // le brouillon est le texte entier de la saisie : y ajouter la saisie répétait le texte à chaque frappe
+        // the draft is the whole text of the input: appending the input to it repeated the text at each keystroke
         final String idGroup = group.getIdGroup();
         final long now = System.currentTimeMillis();
         ChatState.drafts().keep(draftKey(idGroup), text, now);
@@ -319,8 +319,8 @@ public final class ChatComposer {
                 listener.typingChanged();
             }
             case STOPPED -> {
-                // le texte est vide : l'indicateur de saisie se retire, et le brouillon partout (D15). Effacer un
-                // caractère d'un texte qui en garde d'autres ne le retire pas.
+                // the text is empty: the typing indicator is withdrawn, and the draft everywhere (D15). Erasing one
+                // character of a text that keeps others does not withdraw it.
                 cancelDraft();
                 announce(here, idGroup, idUser, key.getDeletePresCall(), "fin de saisie (texte effacé)",
                         share ? "" : null);
@@ -473,8 +473,8 @@ public final class ChatComposer {
         final enumGroupContent refused = GroupContentRules.refusedText(group, text);
         if (listener.hasAttachments()) {
             sendAttachments(presence.idMessage());
-            // le texte tapé avec des pièces jointes était effacé sans partir : il suit maintenant les pièces
-            // jointes, dans un message à lui (sendAttachments a déjà changé d'identifiant)
+            // the text typed with attachments was erased without being sent: it now follows the attachments, in a
+            // message of its own (sendAttachments has already changed the identifier)
             if (refused != null) keepRefused(idGroup, text, refused);
             else if (!TextUtils.isEmpty(text)) sendText(idGroup, presence.idMessage(), text);
         } else if (refused != null) {
@@ -495,13 +495,14 @@ public final class ChatComposer {
     }
 
     private void sendText(@NonNull String idGroup, @NonNull String idMessage, @NonNull String text) {
-        // sans la clé du groupe (pas encore reçue, groupe quitté), rien ne part : le message était enregistré sur le
-        // serveur puis l'application tombait sur la clé absente. Le texte reste dans la saisie, prêt à repartir.
+        // without the group's key (not received yet, group left), nothing is sent: the message was recorded on the
+        // server then the application crashed on the missing key. The text stays in the input, ready to be sent
+        // again.
         final ChatServer here = server.get();
         final modelKeyGroupUser key = here.groupKey(idGroup);
         if (key == null) {
             ChatState.drafts().keep(draftKey(idGroup), text, System.currentTimeMillis());
-            // vidé par l'envoi des pièces jointes, le champ reprend le texte qui n'a pas pu partir
+            // emptied by the sending of the attachments, the field takes back the text that could not be sent
             if (input.getText().length() == 0) setSilently(text);
             final Context ctx = context;
             if (ctx != null) {
@@ -542,23 +543,23 @@ public final class ChatComposer {
     }
 
     private void sendAttachments(@NonNull String idMessage) {
-        input.setEnabled(false); // on bloque les control
+        input.setEnabled(false); // block the controls
         sendButton.setEnabled(false);
         ChatState.drafts().sentHere(idMessage);
         listener.sendAttachments(idMessage);
         forgetTyping();
 
-        input.setEnabled(!textForbidden); // on debloque les control, sauf un champ que le groupe ferme
+        input.setEnabled(!textForbidden); // unblock the controls, except a field the group closes
         sendButton.setEnabled(true);
         clearInput();
     }
 
     /**
-     * Efface le champ, lui retire le focus et cache le clavier.
+     * Clears the field, takes the focus away from it and hides the keyboard.
      *
-     * <p>Sans annonce de frappe : le champ vidé annonçait la fin de la saisie juste avant le message, et chez les
-     * autres membres cette annonce retirait la ligne que le message devait remplacer — pour des pièces jointes,
-     * la ligne de leur annonce, qui disparaissait jusqu'à la fin du dépôt.
+     * <p>Without a typing announcement: the emptied field announced the end of the typing just before the message,
+     * and on the other members' side this announcement removed the row the message was to replace — for attachments,
+     * the row of their announcement, which disappeared until the end of the upload.
      */
     private void clearInput() {
         setSilently(null);

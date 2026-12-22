@@ -16,40 +16,37 @@ import java.util.Timer;
 import java.util.TimerTask;
 
 /**
- * Le sondage régulier du serveur, pendant que l'écran principal est visible.
+ * The regular polling of the server, while the main screen is visible.
  *
- * <p>Demander ses versions au serveur suffit à savoir qu'il répond : le sondage HEAD de chaque URL
- * que faisait {@code verificationInternet} n'apprenait rien de plus. La réponse sert deux fois : la
- * version du serveur est gardée pour le démarrage suivant, et si elle est plus récente que
- * l'application, l'écran en est averti.
+ * <p>Asking the server for its versions is enough to know that it answers: the HEAD poll of each URL that {@code
+ * verificationInternet} did taught nothing more. The answer serves twice: the server's version is kept for the next
+ * start, and if it is more recent than the application, the screen is told.
  *
- * <p>Le minuteur vit avec l'écran : il part à {@code onResume}, s'arrête à {@code onPause} (sondé en
- * arrière-plan, il réveillait le réseau pour un écran que personne ne voit) et ne repart pas après
- * {@code onDestroy}. Ce qu'il faut annoncer (une erreur une fois par série, une version une fois) se
- * décide dans {@link ServerPollState}.
+ * <p>The timer lives with the screen: it starts at {@code onResume}, stops at {@code onPause} (polled in the
+ * background, it woke the network for a screen no one sees) and does not start again after {@code onDestroy}. What
+ * must be announced (an error once per series, a version once) is decided in {@link ServerPollState}.
  */
 public final class ServerStatusPoller implements DefaultLifecycleObserver {
 
     /**
-     * Ce que l'écran fait des constats du sondage.
+     * What the screen does with the polling's findings.
      */
     public interface Listener {
 
         /**
-         * Un tour de minuteur commence. Appelé sur le fil du minuteur, avant la demande au serveur :
-         * c'est là que l'écran rafraîchit ce qui n'attend pas le serveur (les points).
+         * A timer round begins. Called on the timer's thread, before the request to the server: this is where the
+         * screen refreshes what does not wait for the server (the points).
          */
         void onTick();
 
         /**
-         * Le serveur annonce une version de l'application plus récente que la sienne, que l'écran
-         * n'avait pas encore annoncée. Appelé sur le fil d'affichage.
+         * The server announces a version of the application more recent than its own, which the screen had not
+         * announced yet. Called on the display thread.
          */
         void onNewVersion();
 
         /**
-         * Le serveur ne répond plus, pour la première fois depuis sa dernière réponse. Appelé sur le
-         * fil d'affichage.
+         * The server no longer answers, for the first time since its last answer. Called on the display thread.
          */
         void onUnreachable();
     }
@@ -65,8 +62,8 @@ public final class ServerStatusPoller implements DefaultLifecycleObserver {
     private boolean released;
 
     /**
-     * @param context  celui de l'application : le sondage ne retient pas l'écran
-     * @param listener reçoit les constats
+     * @param context  the application's: the polling does not retain the screen
+     * @param listener receives the findings
      */
     public ServerStatusPoller(@NonNull Context context, @NonNull Listener listener) {
         this.context = context.getApplicationContext();
@@ -91,15 +88,15 @@ public final class ServerStatusPoller implements DefaultLifecycleObserver {
     }
 
     /**
-     * Arme le minuteur. Le premier tour a lieu une période plus tard, pas tout de suite : l'écran
-     * vient de se construire avec les valeurs du démarrage.
+     * Arms the timer. The first round takes place one period later, not at once: the screen has just been built with
+     * the values from startup.
      */
     private void start() {
-        // onResume revient à chaque retour sur l'écran : sans cette ligne chaque retour empilait un
-        // minuteur de plus, qu'aucun appel n'arrêtait
+        // onResume comes back at each return to the screen: without this line each return stacked one more timer,
+        // which no call stopped
         stop();
         final long period = ServerPollState.periodMillis(fonctionUserPreferences.getTimeRefresh());
-        timer = new Timer("t8Refresh", true);             // en fil démon : il n'empêche pas l'arrêt du processus
+        timer = new Timer("t8Refresh", true);             // as a daemon thread: it does not prevent the process from stopping
         task = new TimerTask() {
             @Override
             public void run() {
@@ -129,7 +126,7 @@ public final class ServerStatusPoller implements DefaultLifecycleObserver {
                     public void onSuccess(modelVersionModule versions) {
                         state.onSuccess();
                         fonctionUserPreferences.setNewVersionModule(versions);
-                        // la réponse peut arriver après la fermeture de l'écran : pas de dialogue sur une fenêtre morte
+                        // the answer may arrive after the screen has closed: no dialog on a dead window
                         if (released) return;
                         final int installed = fonctionUserPreferences.getActualVersionModule().getVersionT8();
                         if (state.announceVersion(installed, versions.getVersionT8())) listener.onNewVersion();

@@ -48,7 +48,7 @@ public class fragmentScreenFirstConnection extends activityBase {
      */
     private TextView[] dot;
     /**
-     * La puce d'une pastille.
+     * The bullet of a dot.
      */
     private static final String DOT = "•";
     /**
@@ -91,7 +91,7 @@ public class fragmentScreenFirstConnection extends activityBase {
         Next.setOnClickListener(v -> {
             final int current = vpPager.getCurrentItem();
             if (current + 1 < adapterViewPager.getItemCount()) {
-                // les pastilles et le libellé du bouton suivent par le rappel de changement de page
+                // the dots and the button's label follow through the page change callback
                 vpPager.setCurrentItem(current + 1, true);
             } else {
                 leaveIntroduction();
@@ -114,9 +114,9 @@ public class fragmentScreenFirstConnection extends activityBase {
     }
 
     /**
-     * Après une rotation, ViewPager2 rétablit la page courante en restaurant l'état de la vue : les
-     * pastilles et le bouton la suivent. Le rappel de changement de page s'en charge déjà ; cette
-     * reprise ne dépend pas du moment où ViewPager2 le déclenche.
+     * After a rotation, ViewPager2 restores the current page by restoring the view's state: the dots and the button
+     * follow it. The page change callback already takes care of it; this does not depend on the moment when
+     * ViewPager2 triggers it.
      */
     @Override
     protected void onRestoreInstanceState(@NonNull Bundle savedInstanceState) {
@@ -125,7 +125,7 @@ public class fragmentScreenFirstConnection extends activityBase {
     }
 
     /**
-     * Met les pastilles et le libellé du bouton « suivant » à l'état de la page affichée.
+     * Brings the dots and the label of the « next » button to the state of the displayed page.
      */
     private void showPage(int position) {
         colorDots(position);
@@ -133,7 +133,7 @@ public class fragmentScreenFirstConnection extends activityBase {
     }
 
     /**
-     * Passer ou terminer l'introduction mène au même endroit, et elle ne se montre plus ensuite.
+     * Skipping or finishing the introduction leads to the same place, and it no longer shows afterwards.
      */
     private void leaveIntroduction() {
         fonctionUserPreferences.FirstEnregistrement(true);
@@ -160,8 +160,8 @@ public class fragmentScreenFirstConnection extends activityBase {
     }
 
     /**
-     * Colore la pastille de la page affichée dans l'ambiance ; les autres prennent le texte secondaire.
-     * Les pastilles ne sont plus recréées à chaque page.
+     * Colours the dot of the displayed page in the ambiance; the others take the secondary text colour. The dots are
+     * no longer recreated at each page.
      *
      * @param position the position
      */
@@ -172,15 +172,15 @@ public class fragmentScreenFirstConnection extends activityBase {
     }
 
     /**
-     * Une page de l'introduction : son titre, son texte et son image. Elle n'a plus de couleur à elle : chaque page
-     * est une carte de verre dans l'ambiance (HiF INTERFACE-V2-PARTIES.md, partie 2) ; les images sont des icônes
-     * dessinées dans l'ambiance.
+     * A page of the introduction: its title, its text and its image. It no longer has a colour of its own: each page
+     * is a glass card in the ambiance (HiF INTERFACE-V2-PARTIES.md, part 2); the images are icons drawn in the
+     * ambiance.
      */
     private record IntroPage(int title, int subtitle, int image) {
     }
 
     /**
-     * Les pages de l'introduction, dans l'ordre.
+     * The pages of the introduction, in order.
      */
     private static final List<IntroPage> PAGES = List.of(
             new IntroPage(R.string.first_splash_screen_welcome, R.string.first_splash_screen_intro, R.drawable.check),
@@ -190,9 +190,9 @@ public class fragmentScreenFirstConnection extends activityBase {
             new IntroPage(R.string.first_splash_screen_equipe, R.string.first_splash_screen_e_intro, R.drawable.build));
 
     /**
-     * Les pages de l'introduction pour ViewPager2. Un {@link FragmentStateAdapter} : l'ancien
-     * {@code FragmentPagerAdapter} est déprécié, et sa méthode {@code getItem} rendait {@code null}
-     * pour une position inconnue.
+     * The pages of the introduction for ViewPager2. A {@link FragmentStateAdapter}: the old {@code
+     * FragmentPagerAdapter} is deprecated, and its {@code getItem} method returned {@code null} for an unknown
+     * position.
      */
     public static class MyPagerAdapter extends FragmentStateAdapter {
 
@@ -214,8 +214,8 @@ public class fragmentScreenFirstConnection extends activityBase {
     }
 
     /**
-     * La page qui sort pivote autour de son coin haut gauche en s'effaçant, celle qui entre se tient
-     * déjà en place derrière elle et apparaît à mesure.
+     * The page going out pivots around its top left corner while fading, the one coming in already stands in place
+     * behind it and appears gradually.
      */
     public static class HingeTransformation implements ViewPager2.PageTransformer {
         /**
@@ -228,9 +228,9 @@ public class fragmentScreenFirstConnection extends activityBase {
         public void transformPage(@NonNull View page, float position) {
 
             page.setTranslationX(-position * page.getWidth());
-            // ViewPager2 dessine les pages dans l'ordre de leur position : sans cela la page qui entre
-            // recouvrirait celle qui pivote. ViewPager gérait cet ordre avec « setPageTransformer(true, ...) ».
-            // La profondeur est d'un pixel au plus : elle ne projette pas d'ombre visible.
+            // ViewPager2 draws the pages in the order of their position: without this the page coming in would cover
+            // the one pivoting. ViewPager handled this order with « setPageTransformer(true, ...) ». The depth is one
+            // pixel at most: it casts no visible shadow.
             page.setTranslationZ(-position);
             page.setPivotX(0);
             page.setPivotY(0);
@@ -245,9 +245,9 @@ public class fragmentScreenFirstConnection extends activityBase {
 
             } else if (position <= 1) {    // (0,1]
                 page.setRotation(0);
-                // La page suivante attend exactement derrière la page affichée, dont le fond est en verre :
-                // opaque, elle se voyait au travers dès qu'elle avait été créée, après un retour arrière. Elle ne
-                // paraît donc qu'à mesure qu'elle entre : invisible au repos, pleine une fois en place.
+                // The next page waits exactly behind the displayed page, whose background is glass: opaque, it showed
+                // through as soon as it had been created, after going back. It therefore only appears as it comes in:
+                // invisible at rest, full once in place.
                 page.setAlpha(1 - position);
 
             } else {    // (1,+Infinity]

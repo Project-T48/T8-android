@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Ce qui part en sauvegarde ou en transfert d'appareil (Android 12 et au-delà).
+    What goes into a backup or a device transfer (Android 12 and beyond).
 
-    Les secrets sont chiffrés par une clé du Keystore, qui ne suit pas la sauvegarde : restaurés sur
-    un autre appareil, ces fichiers seraient illisibles. Ils restent donc de toute façon à l'écart,
-    et avec eux ce qui désigne l'appareil ou la session :
-      - t7-session.xml : jeton de session et jeton d'appareil de T7 ;
-      - wsPrivate.json, wsCommon.json : clé privée du flux et clés des groupes ;
-      - idUniqueGenerate*.json : identifiant d'installation — le restaurer ferait partager le même
-        identifiant à deux appareils, alors que le serveur ne garde qu'un flux par appareil ;
-      - idUserCurrent.json : l'utilisateur courant, qui n'a de sens qu'avec sa session.
-      - T8, T8_capture : médias déchiffrés des groupes et prises de vue en attente d'envoi ;
-        ils sont privés à l'appareil et se retéléchargent depuis le serveur.
+    The secrets are encrypted by a Keystore key, which does not follow the backup: restored on another device, these
+    files would be unreadable. They therefore stay out of it in any case, and with them what designates the device or
+    the session:
+    - t7-session.xml: T7's session token and device token;
+    - wsPrivate.json, wsCommon.json: the stream's private key and the groups' keys;
+    - idUniqueGenerate*.json: installation identifier — restoring it would make two devices share the same identifier,
+      whereas the server only keeps one stream per device;
+    - idUserCurrent.json: the current user, who only makes sense with their session.
+    - T8, T8_capture: decrypted media of the groups and captures waiting to be sent; they are private to the device
+      and are downloaded again from the server.
 
-    allowBackup est à false dans le manifeste : la sauvegarde dans le nuage est coupée. Ces règles
-    couvrent le transfert d'appareil à appareil et gardent le résultat juste si cela change.
+    allowBackup is false in the manifest: cloud backup is off. These rules cover the device-to-device transfer and
+    keep the result right if that changes.
 -->
 <data-extraction-rules>
     <cloud-backup>

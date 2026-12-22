@@ -1,9 +1,8 @@
 package com.project_t48.t8.model;
 
 /**
- * Les numéros de version des modules que l'application a chargés : les nouveautés, les cercles, et l'application
- * elle-même. Rangé en JSON par {@code fonctionUserPreferences} : les noms des champs sont ceux du fichier, ils
- * ne changent pas.
+ * The version numbers of the modules the application has loaded: the news, the circles, and the application itself.
+ * Stored as JSON by {@code fonctionUserPreferences}: the fields' names are those of the file, they do not change.
  */
 public class modelActualVersionModule {
     private int versionNew = 0, versionCircle = 0, versionT8 = 0;

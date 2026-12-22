@@ -17,29 +17,28 @@ import java.util.concurrent.Executors;
 import java.util.function.Supplier;
 
 /**
- * Fait passer un appel T7 du réseau à l'écran.
+ * Takes a T7 call from the network to the screen.
  *
- * <p>T7 bloque volontairement : il ne connaît pas la notion de thread d'affichage, qui n'existe ni
- * de la même façon ni sous le même nom selon l'hôte. C'est donc ici, et seulement ici, que T8
- * décide où l'appel s'exécute et où la réponse est rendue.
+ * <p>T7 blocks on purpose: it does not know the notion of a display thread, which exists neither in the same way nor
+ * under the same name from one host to another. So it is here, and only here, that T8 decides where the call runs and
+ * where the answer is given.
  *
  * <pre>{@code
  * t8Call.run(() -> t8Client.get(context).accounts().login(email, password), new t8Call.onResult<>() {
- *     public void onSuccess(modelUserExtra user) { afficher(user); }
- *     public void onFailure(String reason) { afficherErreur(reason); }
+ *     public void onSuccess(modelUserExtra user) { show(user); }
+ *     public void onFailure(String reason) { showError(reason); }
  * });
  * }</pre>
  *
- * <p>La réponse est rendue par un simple {@code post} sur le fil principal. L'ancien
- * {@code fonctionCallHandlerSecure} faisait l'inverse : il postait puis <em>attendait</em> le fil
- * d'interface avec un {@code wait} de sept secondes — un appel réseau pouvait donc bloquer le fil
- * appelant, et une réentrance pouvait le figer. Rien n'attend plus personne ici.
+ * <p>The answer is given by a simple {@code post} on the main thread. The old {@code fonctionCallHandlerSecure} did
+ * the opposite: it posted then <em>waited</em> for the interface thread with a seven-second {@code wait} — a network
+ * call could therefore block the calling thread, and a reentrance could freeze it. Nothing waits for anyone here any
+ * more.
  */
 public final class t8Call {
 
     /**
-     * Les appels partent sur des threads démons : une réponse en vol n'empêche pas l'application
-     * de se fermer.
+     * Calls run on daemon threads: an answer in flight does not prevent the application from closing.
      */
     private static final ExecutorService POOL = Executors.newCachedThreadPool(runnable -> {
         Thread thread = new Thread(runnable, "t8Call");
@@ -53,11 +52,11 @@ public final class t8Call {
     }
 
     /**
-     * Ce que l'écran veut savoir du résultat.
+     * What the screen wants to know of the result.
      *
-     * <p>{@link #onFailure} a un corps vide : un écran qui n'affiche pas d'erreur n'a pas à écrire
-     * une méthode pour l'ignorer. Le motif vient du serveur ou de T7 — {@code refused},
-     * {@code session}, {@code network}, {@code invalid}…
+     * <p>{@link #onFailure} has an empty body: a screen that displays no error does not have to write a method to
+     * ignore it. The reason comes from the server or from T7 — {@code refused}, {@code session}, {@code network},
+     * {@code invalid}…
      */
     public interface onResult<T> {
 
@@ -68,7 +67,7 @@ public final class t8Call {
     }
 
     /**
-     * Exécute un appel T7 en arrière-plan et rend la réponse sur le fil principal.
+     * Runs a T7 call in the background and gives the answer on the main thread.
      */
     public static <T> void run(@NonNull Supplier<result<T>> call, @NonNull onResult<T> callback) {
         POOL.execute(() -> {
@@ -76,8 +75,8 @@ public final class t8Call {
             try {
                 outcome = call.get();
             } catch (Exception e) {
-                // T7 ne lève pas, mais un appelant peut passer un lambda qui lève : l'écran doit
-                // l'apprendre plutôt que de rester à attendre une réponse qui ne viendra pas
+                // T7 does not throw, but a caller may pass a lambda that throws: the screen must learn of it rather
+                // than keep waiting for an answer that will not come
                 MAIN.post(() -> callback.onFailure(e.getMessage() != null ? e.getMessage() : "exception"));
                 return;
             }
@@ -88,8 +87,8 @@ public final class t8Call {
                     callback.onSuccess(value);
                     return;
                 }
-                // une session perdue concerne toute l'application, pas seulement l'écran appelant :
-                // sans ce retour à la connexion, chaque appel suivant échouait jusqu'au relancement
+                // a lost session concerns the whole application, not only the calling screen: without this return to
+                // the login, each following call failed until the restart
                 if (sessionExpiry.isSessionLost(outcome.reason())) {
                     sessionExpiry.handle(T8Context.getAppContext());
                 }
@@ -99,16 +98,16 @@ public final class t8Call {
     }
 
     /**
-     * Exécute une action en arrière-plan, sans réponse attendue — une déconnexion, un envoi dont le
-     * résultat n'intéresse pas l'écran.
+     * Runs an action in the background, with no answer expected — a sign-out, a sending whose result does not
+     * interest the screen.
      */
     public static void run(@NonNull Runnable action) {
         POOL.execute(() -> {
             try {
                 action.run();
             } catch (Exception e) {
-                // une exception qui s'échappe d'un fil du pool arrête toute l'application : l'action
-                // est sans réponse attendue, il n'y a personne à qui la rendre
+                // an exception escaping from a thread of the pool stops the whole application: the action expects no
+                // answer, there is no one to give it to
                 Log.e("t8Call", "action en arrière-plan : " + e, e);
             }
         });

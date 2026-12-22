@@ -39,26 +39,26 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Les médias d'un message, en liste horizontale dans sa ligne du chat : une image se charge à la
- * taille de l'écran, une vidéo ou un son ne démarre qu'au toucher.
+ * The media of a message, as a horizontal list in its chat row: an image loads at the screen's size, a video or a
+ * sound only starts when touched.
  *
- * <p>La liste vient du message ({@link modelMediaContentRead#of}) ; les fichiers se lisent sur le
- * serveur de ressources, qui exige le jeton de session — Glide le porte déjà par
- * {@link fonctionCommonDownloadBitmap}, le lecteur le reçoit de la même source ({@link ResourceAccess}).
+ * <p>The list comes from the message ({@link modelMediaContentRead#of}); the files are read from the resource server,
+ * which requires the session token — Glide already carries it through {@link fonctionCommonDownloadBitmap}, the
+ * player receives it from the same source ({@link ResourceAccess}).
  *
- * <p>Une vidéo n'a pas de vignette : Glide ne sait pas en extraire une d'une adresse distante, et
- * préparer un lecteur par ligne affichée épuiserait les décodeurs matériels du téléphone et
- * téléchargerait toutes les vidéos qui passent. Elle montre donc un fond neutre avec un bouton de
- * lecture ; le lecteur n'existe qu'une fois lancé, et se libère dès que la ligne quitte l'écran.
+ * <p>A video has no thumbnail: Glide cannot extract one from a remote address, and preparing one player per displayed
+ * row would exhaust the phone's hardware decoders and download every video that goes by. It therefore shows a neutral
+ * background with a play button; the player only exists once started, and is released as soon as the row leaves the
+ * screen.
  */
 public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInternalItemMessage.mediaHolder> {
 
     /**
-     * Ce qui reste visible de l'élément suivant quand le message porte plusieurs médias.
+     * What stays visible of the next element when the message carries several media.
      */
     private static final int PEEK_DP = 50;
     /**
-     * La hauteur de la liste dans {@code item_message_group_media_content}, tant qu'elle n'est pas mesurée.
+     * The height of the list in {@code item_message_group_media_content}, as long as it is not measured.
      */
     private static final int HEIGHT_DP = 250;
     /**
@@ -68,7 +68,7 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
      */
     private static final long PROGRESS_MS = 1_000;
     /**
-     * Les coins et l'ombre de la tuile d'un média, en dp.
+     * The corners and the shadow of a media tile, in dp.
      */
     private static final int CORNER_DP = 12;
 
@@ -97,7 +97,7 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
      */
     private final boolean single;
     /**
-     * La taille d'un élément, mesurée une fois à la première ligne créée.
+     * The size of an element, measured once when the first row is created.
      */
     private int itemWidth = 0, itemHeight = 0;
 
@@ -105,8 +105,8 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
      * Instantiates a new Adapter internal item message.
      *
      * @param context              the context
-     * @param modelMessageGroup    le message dont on affiche les médias
-     * @param inflaterContentMedia ce qui se passe au toucher d'une image
+     * @param modelMessageGroup    the message whose media are displayed
+     * @param inflaterContentMedia what happens when an image is touched
      */
     public adapterInternalItemMessage(Context context, modelMessageGroup modelMessageGroup,
                                       inflaterContentMedia inflaterContentMedia) {
@@ -154,7 +154,7 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
         else if (viewType == modelMediaContentRead.TYPE_SOUND) holder = new itemPlayer(parent, true, Shape.PLAIN);
         else if (viewType == modelMediaContentRead.TYPE_LOCATION) holder = new itemLocation(parent);
         else holder = new itemImage(parent);
-        // seul le premier média remplit la liste : plusieurs, et le bord du suivant laisse deviner qu'on peut défiler
+        // a single media fills the list: with several, the edge of the next one hints that it can be scrolled
         if (getItemCount() > 1) {
             holder.itemView.setLayoutParams(new RecyclerView.LayoutParams(itemWidth, ViewGroup.LayoutParams.MATCH_PARENT));
         }
@@ -207,7 +207,7 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
     }
 
     /**
-     * Mesure l'élément avec la métrique de l'application, qui n'est pas celle du système.
+     * Measures the element with the application's metrics, which are not the system's.
      */
     private void measure(@NonNull ViewGroup parent) {
         if (itemWidth > 0) return;
@@ -232,12 +232,12 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
     }
 
     /**
-     * Une ligne de la liste. Une ligne recyclée repart de zéro : tout ce qu'elle a affiché est rendu
-     * dans {@link #recycle()}.
+     * A row of the list. A recycled row starts from scratch: everything it displayed is given back in {@link
+     * #recycle()}.
      */
     abstract class mediaHolder extends MediaTileHolder {
         /**
-         * Le média affiché, lu par l'écouteur de toucher posé une fois pour toutes à la création.
+         * The displayed media, read by the touch listener set once and for all at creation.
          */
         @Nullable
         modelMediaContentRead current;
@@ -253,7 +253,7 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
         }
 
         /**
-         * La ligne quitte l'écran sans être recyclée.
+         * The row leaves the screen without being recycled.
          */
         void detach() {
         }
@@ -309,7 +309,7 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
     }
 
     /**
-     * Une image : chargée par Glide à la taille de l'élément, jamais à celle de la photo.
+     * An image: loaded by Glide at the element's size, never at the photo's.
      */
     private final class itemImage extends mediaHolder {
         itemImage(@NonNull ViewGroup parent) {
@@ -317,7 +317,7 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
             describeThumb(R.string.message_media_image);
             setOnTileClick(v -> {
                 if (current == null) return;
-                // une image abandonnée après ses essais : le toucher la redemande
+                // an image given up on after its attempts: touching it requests it again
                 if (retryThumbnail(context, current.getUrl(), itemWidth, itemHeight)) return;
                 inflaterContentMedia.InterfaceInflaterContentMedia(current, itemView);
             });
@@ -332,7 +332,7 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
         @Override
         void recycle() {
             super.recycle();
-            // la ligne recyclée ne montre pas l'image d'une autre
+            // the recycled row does not show another's image
             clearThumbnail();
         }
     }
@@ -372,10 +372,9 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
     }
 
     /**
-     * Une vidéo ou un son : un fond neutre et un bouton de lecture, puis un lecteur qui n'existe que le temps
-     * de la lecture. Le son passe par le même lecteur, les mêmes essais et la même source HTTP que la vidéo ;
-     * il ne s'en distingue que par une note affichée en permanence (le lecteur n'a pas d'image à montrer) et
-     * par la description de la tuile.
+     * A video or a sound: a neutral background and a play button, then a player that only exists while playing. The
+     * sound goes through the same player, the same attempts and the same HTTP source as the video; it only differs by
+     * a note displayed permanently (the player has no image to show) and by the tile's description.
      */
     private final class itemPlayer extends mediaHolder {
         /** How often the wave and the slideshow follow the sound. */
@@ -402,33 +401,33 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
         private final View playIcon;
         private final TextView status;
         /**
-         * Le nom du fichier d'un son ; caché pour une vidéo.
+         * The file name of a sound; hidden for a video.
          */
         private final TextView name;
         private final boolean sound;
         /**
-         * Le lecteur de la ligne, présent seulement tant que la vidéo est lancée.
+         * The row's player, present only while the video is started.
          */
         @Nullable
         private ExoPlayer player;
         /**
-         * Les essais de lecture du lancement en cours : {@code null} quand rien n'est lancé.
+         * The playing attempts of the current start: {@code null} when nothing is started.
          */
         @Nullable
         private RetryLoop loop;
         /**
-         * Où le prochain lecteur reprend, en ms : 0 au lancement, la position de la coupure après un échec.
+         * Where the next player resumes, in ms: 0 at start, the position of the cut after a failure.
          */
         private long resumeAtMs;
         /**
-         * Le cycle de vie de l'écran qui porte le lecteur, absent dans la bulle (une fenêtre sans activité).
+         * The life cycle of the screen that carries the player, absent in the bubble (a window without an activity).
          */
         @Nullable
         private LifecycleOwner owner;
         private final DefaultLifecycleObserver stopWatcher = new DefaultLifecycleObserver() {
             @Override
             public void onStop(@NonNull LifecycleOwner lifecycleOwner) {
-                // l'application passe en arrière-plan : la vidéo ne continue pas de jouer
+                // the application goes to the background: the video does not keep playing
                 if (player != null) player.pause();
             }
         };
@@ -445,7 +444,7 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
             name = layer.findViewById(R.id.media_name);
             this.sound = sound;
             if (sound && shape != Shape.SLIDESHOW) {
-                // le lecteur n'a pas d'image à montrer : la note et le nom du fichier disent ce qu'est la tuile
+                // the player has no image to show: the note and the file name say what the tile is
                 layer.findViewById(R.id.media_kind).setVisibility(View.VISIBLE);
                 name.setVisibility(View.VISIBLE);
             }
@@ -596,8 +595,8 @@ public class adapterInternalItemMessage extends RecyclerView.Adapter<adapterInte
             final ExoPlayer started = new ExoPlayer.Builder(context)
                     .setMediaSourceFactory(new DefaultMediaSourceFactory(
                             new DefaultDataSource.Factory(context, MediaAccess.httpDataSource(headers))))
-                    // deux vidéos lancées ensemble ne parlent pas l'une sur l'autre : la première cède ; une boucle
-                    // muette ne prend jamais la main sur la musique du téléphone
+                    // two videos started together do not speak over one another: the first gives way; a silent loop
+                    // never takes over from the phone's music
                     .setAudioAttributes(AudioAttributes.DEFAULT, shape != Shape.LOOP)
                     .build();
             if (shape == Shape.LOOP) {

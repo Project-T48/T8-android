@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- L'entrée d'un écran (fragment) : il glisse depuis la droite en un quart de seconde, qui ralentit en arrivant. -->
+<!-- The entrance of a screen (fragment): it slides in from the right in a quarter of a second, slowing down on
+     arrival. -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:interpolator="@android:interpolator/fast_out_slow_in">
     <translate

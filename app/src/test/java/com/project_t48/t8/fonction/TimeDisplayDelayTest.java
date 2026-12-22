@@ -4,7 +4,7 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
-/** Le minuteur d'une ligne se règle sur le temps qui reste à son message, entre un quart de seconde et une minute. */
+/** A row's timer is set on the time its message has left, between a quarter of a second and a minute. */
 public class TimeDisplayDelayTest {
 
     @Test

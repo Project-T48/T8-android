@@ -9,9 +9,9 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 /**
- * Le temps écrit en toutes lettres. Owner, 2026-12-06: the forms of the old code (glued pieces, trailing spaces,
+ * The time written out in words. Owner, 2026-12-06: the forms of the old code (glued pieces, trailing spaces,
  * approximate phrases inside a duration, negative countdowns) are gone; the two largest units, « Il y a » or « Dans ».
- * Les textes sont ceux de {@code strings.xml} (voir {@link TestStrings}).
+ * The texts are those of {@code strings.xml} (see {@link TestStrings}).
  */
 public class ElapsedTextTest {
 
@@ -24,7 +24,7 @@ public class ElapsedTextTest {
         texts = TestStrings.french();
     }
 
-    /** Ce qui s'est écoulé il y a {@code seconds} secondes. */
+    /** What elapsed {@code seconds} seconds ago. */
     private static String ago(long seconds) {
         return ElapsedText.elapsed(texts, NOW - seconds * 1000, false, NOW);
     }
@@ -124,14 +124,14 @@ public class ElapsedTextTest {
 
     @Test
     public void deuxInstantsDeLaMemeTrancheDonnentLaMemeCle() {
-        // MessageRowHolder compare ces textes pour savoir si un séparateur de date s'impose
+        // MessageRowHolder compares these texts to know whether a date separator is needed
         assertEquals(bucket(3 * 3600), bucket(20 * 3600));
         assertEquals(bucket(3 * 86400), bucket(20 * 86400));
     }
 
     @Test
     public void laTrancheEtLeTempsEcouleSeDisentPareilQuandCEstLeMemeSens() {
-        // la même phrase (« Il y a quelques secondes ») sort des deux, sans faute de frappe
+        // the same sentence (« Il y a quelques secondes ») comes out of both, without a typing mistake
         assertEquals(bucket(10), ago(10));
     }
 }

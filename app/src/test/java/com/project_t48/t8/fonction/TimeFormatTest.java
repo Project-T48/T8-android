@@ -15,12 +15,12 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 /**
- * La partie de {@link TimeFormat} qui ne dépend ni du contexte ni du réglage de l'appareil : le
- * choix du squelette, et l'écriture d'un instant selon un motif, une langue et un fuseau.
+ * The part of {@link TimeFormat} that depends neither on the context nor on the device's setting: the choice of the
+ * skeleton, and the writing of an instant according to a pattern, a language and a time zone.
  */
 public class TimeFormatTest {
 
-    // mardi 14 novembre 2023, 22:13:20 UTC
+    // Tuesday 14 November 2023, 22:13:20 UTC
     private static final long INSTANT = 1_700_000_000_000L;
 
     private static final TimeZone UTC = TimeZone.getTimeZone("UTC");
@@ -48,7 +48,7 @@ public class TimeFormatTest {
 
     @Test
     public void leFormatGardeNeFigePasLeFuseau() {
-        // le même motif, le même fil, deux fuseaux : le second appel ne reprend pas le fuseau du premier
+        // the same pattern, the same thread, two time zones: the second call does not reuse the first one's
         final String first = TimeFormat.format(INSTANT, "HH:mm", Locale.ROOT, UTC);
         final String second = TimeFormat.format(INSTANT, "HH:mm", Locale.ROOT, TimeZone.getTimeZone("Asia/Tokyo"));
         final String third = TimeFormat.format(INSTANT, "HH:mm", Locale.ROOT, UTC);
@@ -65,7 +65,7 @@ public class TimeFormatTest {
 
     @Test
     public void plusieursFilsEcriventSansSeMarcher() throws Exception {
-        // SimpleDateFormat n'est pas sûr entre fils : chaque fil garde le sien
+        // SimpleDateFormat is not thread-safe: each thread keeps its own
         final ExecutorService pool = Executors.newFixedThreadPool(8);
         try {
             final List<Future<Boolean>> results = new ArrayList<>();

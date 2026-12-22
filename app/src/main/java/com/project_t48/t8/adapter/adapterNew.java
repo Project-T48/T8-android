@@ -9,24 +9,24 @@ import androidx.viewpager2.adapter.FragmentStateAdapter;
 import com.projectt48.T6.enums.enumRefModuleVersion;
 
 /**
- * Les deux pages des nouveautés : celles de l'application, puis celles du serveur.
+ * The two pages of the news: the application's, then the server's.
  */
 public class adapterNew extends FragmentStateAdapter {
     private static final int PAGES = 2;
 
     /**
-     * @param fm        le gestionnaire des fragments enfants de l'écran des nouveautés
-     * @param lifecycle le cycle de vie de la vue de l'écran
+     * @param fm        the manager of the child fragments of the news screen
+     * @param lifecycle the life cycle of the screen's view
      */
     public adapterNew(@NonNull FragmentManager fm, @NonNull Lifecycle lifecycle) {
         super(fm, lifecycle);
     }
 
     /**
-     * La page de la position.
+     * The page at the position.
      *
-     * @param position la position
-     * @return la page
+     * @param position the position
+     * @return the page
      */
     @NonNull
     @Override

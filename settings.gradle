@@ -1,4 +1,4 @@
-// Les dépôts se déclarent ici depuis AGP 8 : un module ne choisit plus les siens.
+// The repositories are declared here since AGP 8: a module no longer chooses its own.
 pluginManagement {
     repositories {
         google()
@@ -16,11 +16,11 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
 
-        // T6 et T7 : le dépôt maison. Les identifiants ne sont pas ici — ils se posent dans
-        // ~/.gradle/gradle.properties (projectt48User / projectt48Password), qui ne part pas
-        // dans le dépôt de sources.
-        // Sans identifiants le dépôt n'est pas déclaré : interrogé quand même, il fait échouer toute
-        // résolution en ligne (« Username must not be null ») au lieu de laisser mavenLocal répondre.
+        // T6 and T7: the in-house repository. The credentials are not here — they go in
+        // ~/.gradle/gradle.properties (projectt48User / projectt48Password), which does not go
+        // into the source repository.
+        // Without credentials the repository is not declared: queried all the same, it makes every online resolution
+        // fail (« Username must not be null ») instead of letting mavenLocal answer.
         if (providers.gradleProperty('projectt48User').isPresent()) {
             maven {
                 name = 'projectt48'
@@ -33,7 +33,7 @@ dependencyResolutionManagement {
             }
         }
 
-        // secours pour un poste de développement où T6 et T7 viennent d'être installés
+        // fallback for a development machine where T6 and T7 have just been installed
         mavenLocal()
     }
 }

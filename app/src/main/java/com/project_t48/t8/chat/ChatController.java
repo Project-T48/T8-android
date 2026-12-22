@@ -35,42 +35,42 @@ import com.projectt48.T7.chat.MessageList;
 import com.projectt48.T7.chat.MessageMerge;
 
 /**
- * Le chat d'un panneau : la liste des messages du groupe affiché, la saisie, les pièces jointes et
- * l'historique. C'est la façade que le service du chat (et la bulle) utilise ; chaque rôle est tenu par un
- * composant à part, que le contrôleur crée, relie et ferme :
+ * The chat of a panel: the message list of the displayed group, the input, the attachments and the history. It is the
+ * facade that the chat service (and the bubble) uses; each role is held by a separate component, which the controller
+ * creates, links and closes:
  *
  * <ul>
- *   <li>{@link ChatComposer} — le champ, le bouton d'envoi, les brouillons, l'annonce de saisie ;</li>
- *   <li>{@link AttachmentComposer} — les pièces jointes, du sélecteur et de la caméra ;</li>
- *   <li>{@link ChatHistoryLoader} — les anciens messages, en haut de la liste ;</li>
- *   <li>{@link MessageActions} — voter, modifier, enregistrer un message ;</li>
- *   <li>{@link MediaPreviewPopup} — l'aperçu d'une image ;</li>
- *   <li>{@link MessageExpiry} — la durée d'affichage des messages.</li>
+ *   <li>{@link ChatComposer} — the field, the send button, the drafts, the typing announcement;</li>
+ *   <li>{@link AttachmentComposer} — the attachments, from the picker and the camera;</li>
+ *   <li>{@link ChatHistoryLoader} — the old messages, at the top of the list;</li>
+ *   <li>{@link MessageActions} — vote, edit, record a message;</li>
+ *   <li>{@link MediaPreviewPopup} — the preview of an image;</li>
+ *   <li>{@link MessageExpiry} — the display time of messages.</li>
  * </ul>
  *
- * <p>Il ne se construit que par {@link #create} et se ferme par {@link #release()} : la bulle qui le porte
- * le fait en se retirant.
+ * <p>It is only built through {@link #create} and closed through {@link #release()}: the bubble that carries it does
+ * so when it withdraws.
  */
 public class ChatController {
 
     /**
-     * La durée d'affichage d'un message, par auteur : celle de son cercle. Lue par les fils du flux comme
-     * par l'affichage ; l'adaptateur et le minuteur des lignes la partagent.
+     * The display time of a message, by author: that of their circle. Read by the stream's threads as well as by the
+     * display; the adapter and the rows' timer share it.
      */
     private final MessageExpiry expiry;
 
     /**
-     * Le contexte de la vue, rendu par {@link #release()}.
+     * The view's context, given back by {@link #release()}.
      *
-     * <p>Il était statique et réassigné par chaque constructeur : deux conversations ouvertes se
-     * partageaient donc le contexte de la dernière, et le contexte survivait à la vue. Il est annoncé
-     * « nullable » parce qu'il l'est : après la fermeture de la bulle, plus rien ne l'utilise.
+     * <p>It was static and reassigned by each constructor: two open conversations therefore shared the context of the
+     * last one, and the context outlived the view. It is declared « nullable » because it is: after the bubble
+     * closes, nothing uses it any more.
      */
     @Nullable
     private volatile Context context;
     /**
-     * Vrai après {@link #release()} : le contrôleur ne répond plus à rien. Lu par les fils du flux comme par
-     * l'affichage.
+     * True after {@link #release()}: the controller no longer answers anything. Read by the stream's threads as well
+     * as by the display.
      */
     private volatile boolean released = false;
     /**
@@ -79,35 +79,35 @@ public class ChatController {
     @NonNull
     private final View parent;
     /**
-     * La session de chat : les groupes connectés et leurs messages, les profils des auteurs.
+     * The chat session: the connected groups and their messages, the authors' profiles.
      */
     @NonNull
     private final ChatSession session;
     /**
-     * Le chargement des anciens messages, quand la liste remonte jusqu'en haut.
+     * The loading of old messages, when the list is scrolled up to the top.
      */
     private final ChatHistoryLoader history;
     /**
-     * Voter, modifier et enregistrer un message.
+     * Vote for, edit and record a message.
      */
     private final MessageActions actions;
     /**
-     * L'aperçu d'une image d'un message.
+     * The preview of an image of a message.
      */
     private final MediaPreviewPopup preview;
     /**
-     * Les pièces jointes du message en cours de rédaction : le sélecteur, la caméra, la bande de vignettes.
+     * The attachments of the message being written: the picker, the camera, the strip of thumbnails.
      */
     private final AttachmentComposer attachments;
     /**
-     * La zone de saisie : le champ, le bouton d'envoi, le brouillon de chaque groupe, l'annonce de saisie.
+     * The input area: the field, the send button, the draft of each group, the typing announcement.
      */
     private final ChatComposer composer;
     /** The form chosen for the next message (HiF FORMATS.md). */
     private final FormatDraft formats = new FormatDraft();
     /**
-     * La liste des messages. Elle était publique et modifiable de partout ; personne ne la lisait de
-     * l'extérieur, et l'état du chat ne se change que par les méthodes de cette classe.
+     * The message list. It was public and modifiable from everywhere; no one read it from outside, and the chat's
+     * state only changes through the methods of this class.
      */
     private final RecyclerView messagesContainer;
     /**
@@ -115,7 +115,7 @@ public class ChatController {
      */
     private volatile MessageListAdapter adapter;
     /**
-     * Le groupe affiché : écrit sur le fil d'affichage, lu par les fils du flux.
+     * The displayed group: written on the display thread, read by the stream's threads.
      */
     private volatile modelGroup currentModelGroup;
 
@@ -141,12 +141,12 @@ public class ChatController {
     }
 
     /**
-     * Crée le contrôleur d'un panneau de chat. Il vit jusqu'à {@link #release()}, que l'appelant doit
-     * faire quand le panneau disparaît (la bulle le fait en se retirant).
+     * Creates the controller of a chat panel. It lives until {@link #release()}, which the caller must call when the
+     * panel disappears (the bubble does so when it withdraws).
      *
-     * @param context le contexte de la bulle
-     * @param parent  le panneau du chat (la liste des messages, la saisie, les pièces jointes)
-     * @param session la session de chat
+     * @param context the bubble's context
+     * @param parent  the chat panel (the message list, the input, the attachments)
+     * @param session the chat session
      */
     public static ChatController create(@NonNull Context context, @NonNull View parent, @NonNull ChatSession session) {
         return create(context, parent, session, ChatServers.main());
@@ -179,7 +179,7 @@ public class ChatController {
         this.chatServer = chatServer;
         this.parent = parent;
         this.expiry = MessageExpiry.create(idUser -> {
-            // durée calculée par HiF ; tant qu'il ne l'a pas dite, rien n'est caché
+            // time computed by HiF; as long as HiF has not told it, nothing is hidden
             final long display = fonctionCompilCircleRule.timeDisplayOf(session, idUser);
             return display > 0 ? new MessageExpiry.Limit(display, true) : new MessageExpiry.Limit(Long.MAX_VALUE, false);
         }, ChatState.clock());
@@ -225,12 +225,12 @@ public class ChatController {
     }
 
     /**
-     * Ferme le contrôleur : la bulle qui le portait n'existe plus. Les composants rendent leurs vues et
-     * leur contexte, la liste lâche son adaptateur, et les appels et rappels qui arrivent après ne font
-     * plus rien. Sans effet la seconde fois.
+     * Closes the controller: the bubble that carried it no longer exists. The components give back their views and
+     * their context, the list lets go of its adapter, and the calls and callbacks that arrive afterwards do nothing.
+     * Without effect the second time.
      *
-     * <p>Le contrôleur retenait le contexte et les écouteurs de ses vues aussi longtemps que la bulle ;
-     * c'est maintenant à elle de le fermer en se retirant.
+     * <p>The controller used to retain the context and the listeners of its views as long as the bubble; it is now up
+     * to the bubble to close it when it withdraws.
      */
     /** The wall of the group shown (HiF FORMATS.md): a tile touched brings the list to its message. */
     private void openWall() {
@@ -354,9 +354,9 @@ public class ChatController {
     }
 
     /**
-     * Les lignes affichées se lient de nouveau, en place. Cet appel s'appelait {@code removeAllMessage} et ne
-     * retirait rien : la liste du groupe reste telle quelle (la coupure du flux n'y touche pas, et l'ouverture
-     * d'un autre groupe repose l'adaptateur), seul l'affichage est rafraîchi.
+     * The displayed rows are bound again, in place. This call was named {@code removeAllMessage} and removed nothing:
+     * the group's list stays as it is (a stream outage does not touch it, and opening another group sets the adapter
+     * again), only the display is refreshed.
      */
     public void refreshMessages() {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
@@ -366,8 +366,8 @@ public class ChatController {
     }
 
     /**
-     * Un message a été supprimé par son auteur : sa ligne disparaît de la liste du groupe, sans rien à sa
-     * place. La liste et l'annonce à RecyclerView changent d'un seul tenant, sur le fil d'affichage.
+     * A message was deleted by its author: its row disappears from the group's list, with nothing in its place. The
+     * list and the announcement to RecyclerView change as one, on the display thread.
      */
     public void removeMessage(@NonNull String idGroup, @NonNull String idMessage) {
         if (released) return;
@@ -378,16 +378,16 @@ public class ChatController {
                 messages.removeMessage(idGroup, idMessage);
                 return;
             }
-            // aucun groupe n'a encore été affiché : la liste conservée est seule à retirer le message
+            // no group has been displayed yet: only the kept list has the message to remove
             final ArrayList<modelMessageGroup> list = session.groups().messages(idGroup);
             if (list != null) MessageList.removeMessage(list, idMessage);
         });
     }
 
     /**
-     * Un groupe a été supprimé par son créateur : son brouillon est oublié et, s'il était affiché, le
-     * panneau n'en montre plus aucun (le service ouvre un autre groupe s'il en reste). Le groupe n'est plus
-     * dans la session au moment où ceci s'exécute : la liste affichée se lit vide.
+     * A group was deleted by its creator: its draft is forgotten and, if it was displayed, the panel no longer shows
+     * any (the service opens another group if one remains). The group is no longer in the session when this runs: the
+     * displayed list reads as empty.
      */
     public void groupDeleted(@NonNull String idGroup) {
         if (released) return;
@@ -399,8 +399,8 @@ public class ChatController {
             composer.onGroupDeleted(idGroup, wasShown);
             if (wasShown) renderTyping();
 
-            // la liste du groupe affiché se lit vide : tout ce que RecyclerView montrait est à redessiner, et
-            // le nombre de lignes d'avant n'est plus connu (la session a déjà retiré le groupe)
+            // the displayed group's list reads as empty: everything RecyclerView showed is to be redrawn, and the
+            // former number of rows is no longer known (the session has already removed the group)
             final MessageListAdapter messages = adapter;
             if (wasShown && messages != null) messages.listGone();
         });
@@ -412,7 +412,7 @@ public class ChatController {
      * @param reported the reported
      */
     public void displayMessageReport(@NonNull modelReportedWsResponse reported) {
-        // idExtra désigne le message signalé
+        // idExtra designates the reported message
         final String idMessage = reported.getIdExtra();
         if (released || idMessage == null) return;
 
@@ -437,16 +437,16 @@ public class ChatController {
             }
             if (found < 0) continue;
 
-            // c'était l'identifiant du message que l'on comparait à celui du groupe affiché ; c'est le
-            // groupe où le message a été trouvé qui doit être celui de l'écran
+            // the message's identifier was what got compared with the displayed group's; it is the group where the
+            // message was found that must be the screen's
             final String idGroupOfMessage = entry.getKey();
             fonctionCallHandlerSecure.runOnUiThread(() -> {
                 final modelGroup shown = getCurrentGroup();
                 final MessageListAdapter messages = adapter;
                 if (messages != null && shown != null && idGroupOfMessage != null
                         && idGroupOfMessage.equals(shown.getIdGroup())) {
-                    // la position se relit ici : la liste a pu bouger depuis la recherche (message arrivé,
-                    // ligne d'attente d'un rechargement), et l'index trouvé désignait alors une autre ligne
+                    // the position is read again here: the list may have moved since the search (message arrived,
+                    // waiting row of a reload), and the index found then designated another row
                     final int position = messages.getItemIdPosition(idMessage);
                     if (position >= 0) messages.notifyItemChanged(position);
                 }
@@ -487,7 +487,7 @@ public class ChatController {
     public void displayGroup(modelGroup group) {
         if (released) return;
         fonctionCallHandlerSecure.runOnUiThread(() -> {
-            // fermé entre l'appel et l'exécution : rien à afficher
+            // closed between the call and its execution: nothing to display
             final Context ctx = context;
             if (released || ctx == null) return;
 
@@ -534,26 +534,26 @@ public class ChatController {
     }
 
     /**
-     * Ajoute à la liste un message arrivé du flux, en bas. La ligne d'attente d'un rechargement est retirée
-     * par l'adaptateur quand ce qu'elle attend arrive : en annoncer le retrait ici, sans la retirer de la
-     * liste, désaccordait RecyclerView.
+     * Adds to the list a message that arrived from the stream, at the bottom. The waiting row of a reload is removed
+     * by the adapter when what it waits for arrives: announcing its removal here, without removing it from the list,
+     * put RecyclerView out of step.
      */
     private void displayMessage(@NonNull MessageListAdapter messages, @NonNull modelMessageGroup message) {
         messages.add(messagesContainer, message, false);
     }
 
     /**
-     * Règle la liste des messages, une seule fois : ses réglages ne dépendent pas du groupe affiché. Les
-     * refaire à chaque groupe ouvert recréait son gestionnaire.
+     * Sets up the message list, only once: its settings do not depend on the displayed group. Redoing them at each
+     * opened group recreated its layout manager.
      */
     private void setUpList() {
-        // dix lignes détachées gardées pour un aller-retour de défilement : quarante-cinq, avec deux écrans
-        // de mise en page d'avance, retenaient pour une conversation de quoi remplir plusieurs écrans
+        // ten detached rows kept for scrolling back and forth: forty-five, with two screens of layout ahead, retained
+        // enough to fill several screens for one conversation
         messagesContainer.setItemViewCacheSize(10);
         messagesContainer.setNestedScrollingEnabled(false);
-        // le dernier message est en bas. Le gestionnaire garde ses animations prédictives coupées : la
-        // liste est modifiée par le flux, et une insertion annoncée pendant une animation désaccorde
-        // RecyclerView. Son espace de mise en page d'avance est celui par défaut (600 px).
+        // the last message is at the bottom. The layout manager keeps its predictive animations off: the list is
+        // modified by the stream, and an insertion announced during an animation puts RecyclerView out of step. Its
+        // extra layout space is the default one (600 px).
         final fonctionPreCachingLayoutManager layoutManager = new fonctionPreCachingLayoutManager(context);
         layoutManager.setOrientation(LinearLayoutManager.VERTICAL);
         layoutManager.setStackFromEnd(true);
@@ -637,8 +637,8 @@ public class ChatController {
         // a typing frame is not a row (D15): the board heard it already (MurmurFrames), and its line follows the board
         final enumWs tag = messageGroup.getTagMessage();
         if (tag == enumWs.presCallMessageWs || tag == enumWs.removePresCallMessageWs) return;
-        // un auteur encore inconnu est demandé au passage, sans attendre sur ce fil : le message
-        // s'affiche quand même, la ligne montrera un auteur provisoire
+        // an author still unknown is requested along the way, without waiting on this thread: the message is
+        // displayed all the same, the row will show a provisional author
         session.users().await(messageGroup.getIdUser());
 
         final modelGroup shown = getCurrentGroup();

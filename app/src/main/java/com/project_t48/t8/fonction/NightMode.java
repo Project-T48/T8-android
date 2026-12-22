@@ -10,29 +10,29 @@ import androidx.appcompat.view.ContextThemeWrapper;
 import com.project_t48.t8.R;
 
 /**
- * Le réglage « Design » de l'utilisateur, traduit pour le mécanisme de thème d'Android.
+ * The user's « Design » setting, translated for Android's theme mechanism.
  *
- * <h2>Pourquoi</h2>
- * Le thème sombre était un second thème choisi à la main ({@code setTheme(getThemes())}) et des teintes
- * posées vue par vue ({@code ApplyThemeForView}). Il passe maintenant par les ressources : {@code
- * values/} dit le clair, {@code values-night/} le sombre, et le système choisit celui qui correspond
- * à la configuration du contexte qui lit la ressource.
+ * <h2>Why</h2>
+ * The dark theme was a second theme chosen by hand ({@code setTheme(getThemes())}) and tints applied view by view
+ * ({@code ApplyThemeForView}). It now goes through the resources: {@code values/} says the light one, {@code
+ * values-night/} the dark one, and the system chooses the one that matches the configuration of the context reading
+ * the resource.
  *
- * <h2>Le réglage</h2>
- * Trois choix ({@link ThemeChoice}) : suivre le système (le défaut), clair, sombre. Ils deviennent
- * {@code MODE_NIGHT_FOLLOW_SYSTEM}, {@code MODE_NIGHT_NO} et {@code MODE_NIGHT_YES}. En suivant le système,
- * AppCompat recrée les activités quand le thème du système change. Un fichier de réglages d'avant le choix
- * garde son ancien booléen (vrai = sombre) comme choix explicite : voir {@link ThemeChoice}.
+ * <h2>The setting</h2>
+ * Three choices ({@link ThemeChoice}): follow the system (the default), light, dark. They become {@code
+ * MODE_NIGHT_FOLLOW_SYSTEM}, {@code MODE_NIGHT_NO} and {@code MODE_NIGHT_YES}. When following the system, AppCompat
+ * recreates the activities when the system's theme changes. A settings file from before the choice keeps its old
+ * boolean (true = dark) as an explicit choice: see {@link ThemeChoice}.
  *
- * <h2>Deux sortes de contextes</h2>
+ * <h2>Two kinds of contexts</h2>
  * <ul>
- *   <li>une activité ({@code AppCompatActivity}) reçoit la configuration nuit/jour d'AppCompat :
- *       {@link #apply()} suffit, et {@code activityBase} l'appelle avant que la fenêtre soit bâtie ;</li>
- *   <li>l'application, un service, la bulle ou la barre d'information n'ont pas d'AppCompat : leurs
- *       ressources suivent le thème <em>du système</em>, pas le réglage. {@link #themed} leur donne
- *       un contexte dont la configuration est forcée pour un choix clair ou sombre, sans quoi un
- *       utilisateur au thème clair sur un téléphone sombre verrait la bulle sombre. Pour « suivre le
- *       système » rien n'est forcé : leurs ressources suivent déjà le système.</li>
+ *   <li>an activity ({@code AppCompatActivity}) receives AppCompat's night/day configuration:
+ *       {@link #apply()} is enough, and {@code activityBase} calls it before the window is built;</li>
+ *   <li>the application, a service, the bubble or the information bar have no AppCompat: their
+ *       resources follow the theme <em>of the system</em>, not the setting. {@link #themed} gives them
+ *       a context whose configuration is forced for a light or dark choice, otherwise a user with the
+ *       light theme on a dark phone would see the bubble dark. For « follow the system » nothing is
+ *       forced: their resources already follow the system.</li>
  * </ul>
  */
 public final class NightMode {
@@ -41,7 +41,7 @@ public final class NightMode {
     }
 
     /**
-     * Le mode d'AppCompat qui répond au choix.
+     * The AppCompat mode that answers the choice.
      */
     public static int modeFor(@NonNull ThemeChoice choice) {
         switch (choice) {
@@ -55,22 +55,22 @@ public final class NightMode {
     }
 
     /**
-     * Les bits « nuit » de {@code Configuration.uiMode} qui répondent à un thème clair ou sombre.
+     * The « night » bits of {@code Configuration.uiMode} that answer a light or dark theme.
      */
     public static int uiModeFor(boolean dark) {
         return dark ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO;
     }
 
     /**
-     * Vrai si l'écran de ce contexte est sombre : le choix explicite, ou à défaut le thème du système tel que
-     * la configuration du contexte le dit.
+     * True if this context's screen is dark: the explicit choice, or failing that the system's theme as the context's
+     * configuration tells it.
      */
     public static boolean isDark(@NonNull Context context) {
         return isDark(fonctionUserPreferences.getThemeChoice(), context.getResources().getConfiguration().uiMode);
     }
 
     /**
-     * Comme {@link #isDark(Context)}, avec le choix et le {@code uiMode} du système donnés.
+     * Like {@link #isDark(Context)}, with the choice and the system's {@code uiMode} given.
      */
     public static boolean isDark(@NonNull ThemeChoice choice, int systemUiMode) {
         if (choice == ThemeChoice.SYSTEM) {
@@ -80,21 +80,21 @@ public final class NightMode {
     }
 
     /**
-     * Pose le mode d'AppCompat d'après le réglage enregistré. Appelée au lancement de l'application et
-     * avant la construction de chaque activité : le réglage est donc pris en compte dès l'écran qui
-     * suit un changement, comme le faisait {@code setTheme(getThemes())}. Depuis le 2026-12-06 un choix
-     * s'applique sans relancer : {@code design.LookChange} l'appelle dès que le réglage est écrit.
+     * Sets AppCompat's mode from the recorded setting. Called when the application starts and before each activity is
+     * built: the setting is therefore taken into account from the screen that follows a change, as {@code
+     * setTheme(getThemes())} did. Since 2026-12-06 a choice applies without restarting: {@code design.LookChange}
+     * calls it as soon as the setting is written.
      *
-     * <p>Un mode qui ne change pas ne fait rien. Un mode qui change recrée les activités déjà à
-     * l'écran : c'est ce que fait AppCompat, et ce qui les remet au thème choisi.
+     * <p>A mode that does not change does nothing. A mode that changes recreates the activities already on screen:
+     * this is what AppCompat does, and what puts them back to the chosen theme.
      */
     public static void apply() {
         AppCompatDelegate.setDefaultNightMode(modeFor(fonctionUserPreferences.getThemeChoice()));
     }
 
     /**
-     * Un contexte au thème de T8 dont la configuration nuit/jour est celle du réglage (celle du système
-     * pour « suivre le système »), à poser sur ce que gonfle un service ou l'application.
+     * A context with T8's theme whose night/day configuration is that of the setting (that of the system for « follow
+     * the system »), to be set on what a service or the application inflates.
      */
     @NonNull
     public static Context themed(@NonNull Context base) {
@@ -118,14 +118,14 @@ public final class NightMode {
     }
 
     /**
-     * Comme {@link #themed(Context)}, avec le thème donné au lieu du réglage (la barre d'information
-     * est toujours sombre).
+     * Like {@link #themed(Context)}, with the given theme instead of the setting (the information bar is always
+     * dark).
      */
     @NonNull
     public static Context themed(@NonNull Context base, boolean dark) {
         final ContextThemeWrapper wrapper = new ContextThemeWrapper(base, R.style.Theme_T8);
         final Configuration override = new Configuration();
-        // seuls les bits « nuit » sont fixés : le reste de la configuration vient du contexte de base
+        // only the « night » bits are fixed: the rest of the configuration comes from the base context
         override.uiMode = uiModeFor(dark);
         wrapper.applyOverrideConfiguration(override);
         return wrapper;

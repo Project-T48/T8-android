@@ -4,8 +4,8 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 
 /**
- * Décode une image du téléphone réduite à la taille voulue : seul un échantillon des pixels est lu, une photo
- * de 12 Mpx ne tient pas en mémoire en pleine taille. À appeler hors du fil d'affichage.
+ * Decodes an image of the phone reduced to the wanted size: only a sample of the pixels is read, a 12 Mpx photo does
+ * not fit in memory at full size. To be called off the display thread.
  */
 public class fonctionDecodeBitmap {
     /**

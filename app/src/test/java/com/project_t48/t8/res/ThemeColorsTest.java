@@ -27,22 +27,22 @@ import java.util.stream.Stream;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 /**
- * Les couleurs sémantiques du thème (colors.xml en clair, values-night/colors.xml en sombre) : elles
- * existent des deux côtés, elles valent ce que l'ancien thème clair, l'ancien thème sombre et
- * {@code ApplyThemeForView} posaient, et tout ce que les layouts, les styles et le code en lisent est défini.
+ * The theme's semantic colours (colors.xml for light, values-night/colors.xml for dark): they exist on both sides,
+ * they are what the old light theme, the old dark theme and {@code ApplyThemeForView} set, and everything the
+ * layouts, the styles and the code read from them is defined.
  *
- * <p>Ce sont des fichiers lus tels quels : le test ne dit rien de l'aspect à l'écran, seulement que les
- * deux thèmes ne se désaccordent pas sur les noms et que les valeurs d'origine n'ont pas glissé.
+ * <p>These are files read as they are: the test says nothing of the look on the screen, only that the two themes do
+ * not fall out of step on the names and that the original values have not drifted.
  */
 public class ThemeColorsTest {
 
-    /** Le préfixe des couleurs qui changent avec le thème. */
+    /** The prefix of the colours that change with the theme. */
     private static final String PREFIX = "t8_";
 
     /**
-     * Les valeurs d'origine : {clair, sombre}. Le clair est celui de l'ancien thème « theme » (blanc des
-     * panneaux, texte #212121, bleus du thème) ; le sombre celui de « theme.dark » et des branches
-     * isDarkTheme() d'ApplyThemeForView et du tiroir.
+     * The original values: {light, dark}. The light one is that of the old « theme » theme (white of the panels, text
+     * #212121, blues of the theme); the dark one that of « theme.dark » and of the isDarkTheme() branches of
+     * ApplyThemeForView and of the drawer.
      */
     private static final Map<String, String[]> EXPECTED = new LinkedHashMap<>();
 
@@ -53,8 +53,8 @@ public class ThemeColorsTest {
         EXPECTED.put("t8_primary", new String[]{"#2196F3", "#424242"});
         EXPECTED.put("t8_primary_dark", new String[]{"#2962FF", "#212121"});
         EXPECTED.put("t8_menu_background", new String[]{"#FFFFFF", "#434650"});
-        // les rôles ajoutés avec le vrai thème sombre : le clair est ce que les layouts posaient en dur, le
-        // sombre une teinte claire qui se lit sur la surface sombre
+        // the roles added with the real dark theme: the light one is what the layouts hard-coded, the dark one a
+        // light tint that can be read on the dark surface
         EXPECTED.put("t8_accent", new String[]{"#EF5350", "#FF9A94"});
         EXPECTED.put("t8_text_secondary", new String[]{"#455A64", "#B0BEC5"});
         EXPECTED.put("t8_text_info", new String[]{"#263238", "#FFFFFF"});
@@ -62,13 +62,13 @@ public class ThemeColorsTest {
         EXPECTED.put("t8_tab_bar", new String[]{"#F5F5FF", "#37474F"});
         EXPECTED.put("t8_tab_accent", new String[]{"#2196F3", "#90CAF9"});
         EXPECTED.put("t8_tab_accent_strong", new String[]{"#2962FF", "#BBDEFB"});
-        // le verre léger (sans flou) : des surfaces translucides, #AARRGGBB. Le clair est le blanc (et le bleu pâle
-        // des onglets) à 80 %, le sombre la surface #37474F à 80 % ; la bulle flottante est à 92 %, les bulles de
-        // message à 90 %
+        // the light glass (without blur): translucent surfaces, #AARRGGBB. The light one is white (and the pale blue
+        // of the tabs) at 80 %, the dark one the surface #37474F at 80 %; the floating bubble is at 92 %, the message
+        // bubbles at 90 %
         EXPECTED.put("t8_glass", new String[]{"#CCFFFFFF", "#CC37474F"});
         EXPECTED.put("t8_glass_bar", new String[]{"#CCF5F5FF", "#CC37474F"});
         EXPECTED.put("t8_glass_overlay", new String[]{"#EBFFFFFF", "#EB37474F"});
-        // refonte du 2026-11-06 : liseré blanc à 30 % en clair, et les deux rôles de la bulle flottante
+        // redesign of 2026-11-06: white edge line at 30 % in light, and the two roles of the floating bubble
         EXPECTED.put("t8_glass_stroke", new String[]{"#4DFFFFFF", "#33FFFFFF"});
         EXPECTED.put("t8_glass_bar_overlay", new String[]{"#99FFFFFF", "#CC37474F"});
         EXPECTED.put("t8_glass_stroke_overlay", new String[]{"#80FFFFFF", "#4DFFFFFF"});
@@ -77,23 +77,26 @@ public class ThemeColorsTest {
         EXPECTED.put("t8_bubble_stroke", new String[]{"#4DFFFFFF", "#4DFFFFFF"});
     }
 
-    /** Les trois fonds de verre, du plus translucide au plus opaque : les écrans, les barres, la bulle flottante. */
+    /**
+     * The three glass backgrounds, from the most translucent to the most opaque: the screens, the bars, the floating
+     * bubble.
+     */
     private static final String[] GLASS = {"t8_glass", "t8_glass_bar", "t8_glass_overlay", "t8_glass_bar_overlay"};
 
     /**
-     * Les textes posés sur un verre qui n'en porte pas d'autres : la barre de la bulle flottante (60 %) ne
-     * montre que les noms de groupe, dans la couleur de texte du thème.
+     * The texts set on a glass that carries no others: the bar of the floating bubble (60 %) only shows the group
+     * names, in the theme's text colour.
      */
     private static final Map<String, String[]> TEXT_ON = Map.of("t8_glass_bar_overlay", new String[]{"t8_on_surface"});
 
-    /** Ce que peut y avoir derrière un verre : le pire pour un texte sombre, le pire pour un texte clair. */
+    /** What may be behind a glass: the worst for a dark text, the worst for a light text. */
     private static final String[] BACKDROPS = {"#FFFFFF", "#000000"};
 
-    /** Le texte posé sur une surface, dans les deux thèmes. */
+    /** The text set on a surface, in both themes. */
     private static final String[] TEXT_BOTH = {"t8_on_surface", "t8_text_info", "t8_text_message"};
 
     private static Path res() {
-        // Gradle lance les tests dans le dossier du module ; un IDE peut les lancer à la racine
+        // Gradle runs the tests in the module's folder; an IDE may run them at the root
         for (String candidate : new String[]{"src/main/res", "app/src/main/res"}) {
             final Path path = new File(candidate).toPath();
             if (Files.isDirectory(path)) return path;
@@ -112,7 +115,7 @@ public class ThemeColorsTest {
         return colors;
     }
 
-    /** Une couleur sous forme #RRGGBB, ses renvois à @color/… suivis dans la palette de values/. */
+    /** A colour in #RRGGBB form, its references to @color/… followed in the palette of values/. */
     private static String resolve(String name, Map<String, String> own, Map<String, String> palette) {
         String value = own.get(name);
         for (int depth = 0; value != null && value.startsWith("@color/"); depth++) {
@@ -121,7 +124,7 @@ public class ThemeColorsTest {
             value = own.containsKey(target) ? own.get(target) : palette.get(target);
         }
         assertNotNull(name + " : renvoi sans cible", value);
-        // #AARRGGBB opaque ou #RRGGBB : on compare la couleur, pas l'écriture
+        // opaque #AARRGGBB or #RRGGBB: the colour is compared, not the way it is written
         final String hex = value.substring(1).toUpperCase();
         return "#" + (hex.length() == 8 && hex.startsWith("FF") ? hex.substring(2) : hex);
     }
@@ -190,7 +193,7 @@ public class ThemeColorsTest {
         }
     }
 
-    /** Le contraste WCAG entre deux couleurs #RRGGBB. */
+    /** The WCAG contrast between two #RRGGBB colours. */
     static double contrast(String first, String second) {
         final double a = luminance(first);
         final double b = luminance(second);
@@ -222,12 +225,12 @@ public class ThemeColorsTest {
                 if (contrast(color, ground[1]) < 4.5) weak.add(text + " sur " + ground[0] + " : " + contrast(color, ground[1]));
             }
         }
-        // le texte du tiroir
+        // the drawer's text
         if (contrast(resolve("t8_on_surface", night, palette), menu) < 4.5) weak.add("t8_on_surface sur t8_menu_background");
         if (!weak.isEmpty()) fail(String.join(", ", weak));
     }
 
-    /** Une couleur #AARRGGBB (ou #RRGGBB) posée sur un fond opaque #RRGGBB : ce que l'œil en voit, en #RRGGBB. */
+    /** An #AARRGGBB (or #RRGGBB) colour set on an opaque #RRGGBB background: what the eye sees of it, as #RRGGBB. */
     static String over(String color, String backdrop) {
         final String hex = color.substring(1);
         final double alpha = alphaOf(color) / 255.0;
@@ -241,7 +244,7 @@ public class ThemeColorsTest {
         return out.toString();
     }
 
-    /** L'opacité (0-255) d'une couleur #AARRGGBB ; #RRGGBB est opaque. */
+    /** The opacity (0-255) of an #AARRGGBB colour; #RRGGBB is opaque. */
     static int alphaOf(String color) {
         return color.length() == 9 ? Integer.parseInt(color.substring(1, 3), 16) : 255;
     }
@@ -256,9 +259,8 @@ public class ThemeColorsTest {
     }
 
     /**
-     * Le texte principal garde 4,5:1 sur le verre quoi qu'il y ait derrière, un fond blanc comme un fond noir.
-     * Le pire cas dépend du thème (un texte sombre craint le noir, un texte clair le blanc) ; les deux sont
-     * essayés dans les deux thèmes.
+     * The main text keeps 4.5:1 on the glass whatever is behind, a white background as well as a black one. The worst
+     * case depends on the theme (a dark text fears black, a light text white); both are tried in both themes.
      */
     @Test
     public void leTextePrincipalSeLitSurLeVerreSurFondBlancOuNoir() throws Exception {
@@ -282,8 +284,8 @@ public class ThemeColorsTest {
     }
 
     /**
-     * Tous les rôles de texte (le secondaire, les accents, les onglets) sur le verre posé sur le fond de la
-     * fenêtre. Pas sur un fond blanc sous un verre sombre : la fenêtre est unie, ce cas n'existe pas.
+     * All the text roles (the secondary one, the accents, the tabs) on the glass set on the window's background. Not
+     * on a white background under a dark glass: the window is plain, this case does not exist.
      */
     @Test
     public void tousLesTextesSeLisentSurLeVerreSurLeFondDeLaFenetre() throws Exception {
@@ -308,7 +310,7 @@ public class ThemeColorsTest {
         if (!weak.isEmpty()) fail(String.join("\n", weak));
     }
 
-    /** Le texte des bulles de message est noir (item_message_in / item_message_out) : il se lit sur leur rouge. */
+    /** The text of the message bubbles is black (item_message_in / item_message_out): it can be read on their red. */
     @Test
     public void leTexteNoirSeLitSurLesBullesSurFondBlancOuNoir() throws Exception {
         final Map<String, String> palette = colors(res().resolve("values/colors.xml"));
@@ -327,7 +329,7 @@ public class ThemeColorsTest {
         if (!weak.isEmpty()) fail(String.join("\n", weak));
     }
 
-    /** Du verre : translucide ; la bulle flottante, qui se pose sur d'autres applications, presque opaque (92 %). */
+    /** Glass: translucent; the floating bubble, which sits on top of other applications, almost opaque (92 %). */
     @Test
     public void leVerreEstTranslucideEtLaBulleFlottantePresqueOpaque() throws Exception {
         final Map<String, String> palette = colors(res().resolve("values/colors.xml"));
@@ -380,11 +382,11 @@ public class ThemeColorsTest {
                 }
             }
         }
-        // un fond plein blanc reste blanc en sombre ; la surface du thème (t8_surface) est faite pour ça
+        // a solid white background stays white in dark; the theme's surface (t8_surface) is made for that
         if (!found.isEmpty()) fail("fonds blancs en dur : " + found);
     }
 
-    /** Les layouts, les styles, les drawables et les menus (res/) et les sources Java (java/). */
+    /** The layouts, the styles, the drawables and the menus (res/) and the Java sources (java/). */
     private static List<Path> sources() throws IOException {
         final List<Path> files = new ArrayList<>();
         final Path main = res().getParent();

@@ -16,11 +16,11 @@ import com.project_t48.t8.design.Look;
 import com.project_t48.t8.fonction.StringSource;
 
 /**
- * L'onglet Cercle du profil : le nom du cercle et les avantages du cercle courant.
+ * The profile's « Cercle » tab: the circle's name and the benefits of the current circle.
  *
- * <p>Il écrit ce que {@link ProfileViewModel#circle()} lui donne, à l'ouverture comme à chaque changement
- * de cercle : le même remplissage sert aux deux, et aucune autre classe n'atteint ses vues (le rappel
- * d'achat de l'onglet Achats passait par une vue que cet onglet n'avait pas : AD-134).
+ * <p>It writes what {@link ProfileViewModel#circle()} gives it, on opening as at each circle change: the same filling
+ * serves both, and no other class reaches its views (the purchase callback of the « Achats » tab went through a view
+ * this tab did not have: AD-134).
  *
  * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 6): the circle in a glass card, its name as a chip of the ambiance, the
  * advantages in a second card. The balance of points left this page for the header of the profile, above the pills,
@@ -29,8 +29,8 @@ import com.project_t48.t8.fonction.StringSource;
 public class CircleRulesFragment extends Fragment {
 
     /**
-     * Les vues de l'onglet, de {@link #onCreateView} à {@link #onDestroyView} : le fragment peut survivre
-     * à sa vue (pile arrière, page hors écran) et ne doit retenir ni l'activité ni ses vues.
+     * The tab's views, from {@link #onCreateView} to {@link #onDestroyView}: the fragment may outlive its view (back
+     * stack, page off the screen) and must retain neither the activity nor its views.
      */
     @Nullable
     private InflaterCircleUserBinding views;
@@ -64,8 +64,8 @@ public class CircleRulesFragment extends Fragment {
     }
 
     /**
-     * Remplit l'écran (nom, avantages). Le bloc d'avantages est remontré avant d'être éventuellement
-     * masqué, puisqu'un nouvel achat peut le remplir.
+     * Fills the screen (name, benefits). The benefits block is shown again before possibly being hidden, since a new
+     * purchase may fill it.
      */
     private void bind(@NonNull ProfileCircle circle) {
         if (views == null) return;
@@ -76,7 +76,7 @@ public class CircleRulesFragment extends Fragment {
     }
 
     /**
-     * Un bloc d'avantages avec son libellé : le texte s'il y en a, sinon « aucun avantage » et le bloc masqué.
+     * A benefits block with its label: the text if there is one, otherwise « aucun avantage » and the block hidden.
      */
     private static void showBlock(@NonNull TextView label, @NonNull TextView block, @NonNull String text) {
         label.setText(text.isEmpty() ? R.string.bienvenue_avantage_none : R.string.bienvenue_avantage);

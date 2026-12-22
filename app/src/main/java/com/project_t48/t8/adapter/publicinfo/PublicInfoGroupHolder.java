@@ -35,28 +35,28 @@ import com.projectt48.T6.model.modelMessageGroup;
 import java.util.ArrayList;
 
 /**
- * La page « groupe » de la fiche : son titre, ses effectifs ou son statut, ses étiquettes, les actions que le
- * visiteur peut y faire (suivre, demander l'accès, inviter) et le signalement. Ce qui est offert se décide dans
- * {@link PublicInfoAccess}, une fois par liaison.
+ * The « group » page of the sheet: its title, its member count or its status, its labels, the actions the visitor may
+ * take there (follow, ask for access, invite) and the report. What is offered is decided in {@link PublicInfoAccess},
+ * once per binding.
  */
 final class PublicInfoGroupHolder extends PublicInfoHolder {
 
     @NonNull
     private final ItemPublicGroupBinding views;
     /**
-     * Les étiquettes : le gestionnaire et l'adaptateur ne changent pas d'une liaison à l'autre.
+     * The labels: the layout manager and the adapter do not change from one binding to the next.
      */
     @NonNull
     private final adapterGroupTag tags = new adapterGroupTag();
     /**
-     * Les boutons de progression de la demande et de l'invitation.
+     * The progress buttons of the request and the invitation.
      */
     @NonNull
     private final fonctionDisposeProgressButton requestProgress;
     @NonNull
     private final fonctionDisposeProgressButton inviteProgress;
     /**
-     * La session de chat : niveaux de pelouse, état du flux et messages déjà reçus du groupe.
+     * The chat session: lawn levels, stream state and messages already received from the group.
      */
     @NonNull
     private final ChatSession session;
@@ -101,7 +101,7 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         final modelGroup group = info.getGroup();
         if (group == null) return;
 
-        // la décision d'accès se prend une fois : le statut et les boutons la lisent
+        // the access decision is taken once: the status and the buttons read it
         final PublicInfoAccess access = accessOf(info, group);
         bindHeader(group, access);
         bindTags(group);
@@ -110,7 +110,7 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
     }
 
     /**
-     * La décision d'accès du visiteur à ce groupe, d'après ses groupes et les niveaux de pelouse.
+     * The visitor's access decision for this group, from their groups and the lawn levels.
      */
     @NonNull
     private PublicInfoAccess accessOf(@NonNull modelPublicInfo info, @NonNull modelGroup group) {
@@ -128,7 +128,7 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
                 : fonctionUserPreferences.getModelGroupByRequest(group.getIdGroup(), null) != null;
         final boolean followed = pane ? paneFollows(group.getIdGroup()) || tie == enumRefActionGroupSuivi.suivi
                 : fonctionUserPreferences.getModelGroupByRequest(group.getIdGroup(), enumRefActionGroupSuivi.suivi) != null;
-        // le niveau de pelouse ne compte que pour un groupe protégé : les deux profils ne sont lus que là
+        // the lawn level only counts for a protected group: both profiles are read only there
         final boolean sameLevel = type == enumTypeGroup.Protected
                 && new fonctionCompilCircleRule(session, info.getUserWs().getIdUser()).getLawnLevel()
                 == new fonctionCompilCircleRule(session, info.getUserInfo().getIdUser()).getLawnLevel();
@@ -138,8 +138,8 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
     }
 
     /**
-     * Le titre, la description, l'identifiant, la date, puis le statut d'un groupe pas encore rejoint ou les
-     * effectifs d'un groupe rejoint.
+     * The title, the description, the identifier, the date, then the status of a group not joined yet or the member
+     * count of a joined group.
      */
     private void bindHeader(@NonNull modelGroup group, @NonNull PublicInfoAccess access) {
         final Context context = itemView.getContext();
@@ -147,8 +147,8 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
                 com.project_t48.t8.conversation.Conversations.titleOf(context, group)));
         views.DescriptifInfoGroupUser.setText(context.getString(R.string.info_group_description, group.getDescriptif()));
         views.idInfoGroup.setText(context.getString(R.string.info_group_id, group.getIdGroup()));
-        // la date et l'heure selon la langue et le réglage 12 h / 24 h du téléphone : Date.toString() les
-        // écrivait toujours en anglais, avec le fuseau
+        // the date and time according to the phone's language and 12 h / 24 h setting: Date.toString() always wrote
+        // them in English, with the time zone
         views.dateInfoGroup.setText(context.getString(R.string.info_group_date, DateUtils.formatDateTime(context, group.getDate(),
                 DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_SHOW_TIME)));
 
@@ -161,8 +161,8 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
             final int users = group.getInfoUser() != null ? group.getInfoUser().getNbUser() : 0;
             views.nbUserInfoGroup.setText(context.getString(R.string.info_group_users, users));
 
-            // le compteur est toujours affiché : le total annoncé par le serveur ou, s'il est plus grand, les
-            // messages déjà reçus
+            // the counter is always displayed: the total announced by the server or, if it is larger, the messages
+            // already received
             final int messages = countMessages(group);
             views.nbMessageInfoGroup.setText(context.getResources().getQuantityString(R.plurals.info_group_messages, messages, messages));
         }
@@ -173,7 +173,7 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
     }
 
     /**
-     * Les étiquettes, ou rien : la liste est retirée quand le groupe n'en a pas.
+     * The labels, or nothing: the list is removed when the group has none.
      */
     private void bindTags(@NonNull modelGroup group) {
         final boolean hasTags = group.getTags() != null && !group.getTags().isEmpty();
@@ -182,9 +182,9 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
     }
 
     /**
-     * Les boutons suivre, demander l'accès et inviter, selon ce que {@link PublicInfoAccess} offre. Une vue
-     * réutilisée repart de l'état par défaut : les boutons perdent leurs écouteurs, puis reprennent ceux de ce
-     * groupe — le groupe suivi depuis la fiche revenait sinon avec l'étoile allumée et l'ancien écouteur.
+     * The follow, ask for access and invite buttons, according to what {@link PublicInfoAccess} offers. A reused view
+     * starts again from the default state: the buttons lose their listeners, then take this group's — otherwise the
+     * group followed from the sheet came back with the star lit and the old listener.
      */
     private void bindActions(@NonNull modelPublicInfo info, @NonNull modelGroup group, @NonNull PublicInfoAccess access) {
         final Context context = itemView.getContext();
@@ -231,7 +231,7 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
             });
         }
         if (access.canFollow()) {
-            // seul le groupe public anime le bouton de progression pendant le suivi
+            // only the public group animates the progress button during the follow
             final boolean animated = group.getTypeGroup() == enumTypeGroup.Public;
             views.favgroup.setOnClickListener(view -> {
                 if (animated) requestProgress.center();
@@ -326,7 +326,7 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
     }
 
     /**
-     * L'action de suivi, de demande ou d'invitation, au nom du visiteur et à l'instant du toucher.
+     * The follow, request or invitation action, in the visitor's name and at the moment of the touch.
      */
     @NonNull
     private fonctionActionGroupSuivi actionOf(@NonNull Context context, @NonNull modelGroup group,
@@ -338,8 +338,8 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
     }
 
     /**
-     * Invite : le groupe est annoncé par le flux temps réel. Le flux fermé n'envoie rien, et le bouton ne
-     * disparaît pas comme si c'était fait.
+     * Invites: the group is announced through the real-time stream. A closed stream sends nothing, and the button
+     * does not disappear as if it were done.
      */
     private void invite(@NonNull Context context, @NonNull modelGroup group) {
         inviteProgress.right();
@@ -356,7 +356,7 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
     }
 
     /**
-     * Le bouton « signaler le groupe » : retiré, inerte (son auteur, déjà signalé) ou actif.
+     * The « signaler le groupe » button: removed, inert (its author, already reported) or active.
      */
     private void bindReport(@NonNull modelPublicInfo info, @NonNull PublicInfoAccess access) {
         switch (access.report()) {
@@ -384,7 +384,7 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
     }
 
     /**
-     * Le libellé du statut ; sans condition reconnue le statut ne porte que son titre.
+     * The status label; without a recognised condition the status only carries its title.
      */
     @NonNull
     private String conditionText(@Nullable PublicInfoAccess.Condition condition) {
@@ -401,8 +401,8 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
     }
 
     /**
-     * Le nombre de messages du groupe : le total annoncé par le serveur, ou les messages déjà reçus
-     * quand ils sont plus nombreux.
+     * The group's number of messages: the total announced by the server, or the messages already received when there
+     * are more of them.
      */
     private int countMessages(@NonNull modelGroup group) {
         final modelExtraGroupMessage infoMessage = group.getInfoMessage();
@@ -411,7 +411,7 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         if (received != null) {
             int local = 0;
             synchronized (received) {
-                // la ligne d'attente d'un rechargement est un null dans la liste ; a line of the feed (a member left) is
+                // the waiting row of a reload is a null in the list; a line of the feed (a member left) is
                 // not a message either
                 for (modelMessageGroup message : received) {
                     if (message != null && !com.project_t48.t8.chat.FeedLines.isLine(message)) local++;

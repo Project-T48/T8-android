@@ -14,8 +14,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Quels médias d'un message la ligne du chat affiche, à quelle adresse, et de quel genre. Tout ce qui
- * est ici s'exécute sur la JVM ; l'affichage (Glide, le lecteur) demande un appareil.
+ * Which media of a message the chat's row displays, at what address, and of what kind. Everything here runs on the
+ * JVM; the display (Glide, the player) requires a device.
  */
 public class modelMediaContentReadTest {
 
@@ -70,7 +70,7 @@ public class modelMediaContentReadTest {
 
     @Test
     public void unMessageEnDirectRecalculeLAdresseDepuisLeMessage() {
-        // le flux porte le chemin du fichier sur l'appareil de l'auteur : il ne dit rien au lecteur
+        // the stream carries the file's path on the author's device: it tells the reader nothing
         final List<modelMediaContentRead> reads = modelMediaContentRead.of(message(
                 media("photo.jpg", "/storage/emulated/0/DCIM/photo.jpg", ".jpg", enumRefMedia.simpleImage)));
         assertEquals(1, reads.size());
@@ -112,7 +112,7 @@ public class modelMediaContentReadTest {
 
     @Test
     public void lExtensionPrimeSurLeTypeDeclare() {
-        // la caméra envoie « .MP4 » avec un point ; le serveur a pu classer le média en image
+        // the camera sends « .MP4 » with a dot; the server may have classified the media as an image
         final List<modelMediaContentRead> reads = modelMediaContentRead.of(message(
                 media("clip.MP4", BASE + "clip.MP4", ".MP4", enumRefMedia.simpleImage)));
         assertEquals(modelMediaContentRead.TYPE_VIDEO, reads.get(0).getType());
@@ -151,14 +151,14 @@ public class modelMediaContentReadTest {
 
     @Test
     public void unSonDontLExtensionEstInconnueNEstPasAffiche() {
-        // déclaré son, mais rien dans l'extension ne le confirme : le lecteur n'a pas à deviner
+        // declared a sound, but nothing in the extension confirms it: the player does not have to guess
         assertTrue(modelMediaContentRead.of(message(
                 media("voix.xyz", BASE + "voix.xyz", "xyz", enumRefMedia.simpleSound))).isEmpty());
     }
 
     @Test
     public void lesTypesDeTuileSontDistincts() {
-        // chacun est aussi le type de vue de la liste : deux genres ne partagent pas une ligne recyclée
+        // each is also the list's view type: two kinds do not share a recycled row
         final int[] types = {modelMediaContentRead.TYPE_IMAGE, modelMediaContentRead.TYPE_SOUND,
                 modelMediaContentRead.TYPE_VIDEO};
         assertEquals(3, java.util.Arrays.stream(types).distinct().count());

@@ -12,9 +12,9 @@ public enum enumUrlBase {
     beta("https://hif-alpha.project-t48.com/"),
     alpha("https://hif-alpha.project-t48.com/"),
     /**
-     * Un serveur HiF que l'utilisateur héberge lui-même : son adresse est saisie dans les réglages
-     * ({@code ModelSetting.customServer}), pas portée ici. Sa valeur est vide — ne jamais la lire pour appeler
-     * un serveur : passer par {@code ServerChoice.baseUrl}.
+     * A HiF server that the user hosts themselves: its address is entered in the settings ({@code
+     * ModelSetting.customServer}), not carried here. Its value is empty — never read it to call a server: go through
+     * {@code ServerChoice.baseUrl}.
      */
     custom("");
 
@@ -41,10 +41,9 @@ public enum enumUrlBase {
     }
 
     /**
-     * Le serveur d'une installation qui n'a rien choisi : {@code release} pour l'application publiée,
-     * {@code alpha} pour une version de débogage (voir {@code DEFAULT_SERVER} dans {@code app/build.gradle}).
-     * Un fichier de réglages déjà écrit garde le serveur qu'il porte : pour qu'une installation de débogage
-     * déjà faite passe sur alpha, effacer ses données.
+     * The server of an installation that has chosen nothing: {@code release} for the published application, {@code
+     * alpha} for a debug version (see {@code DEFAULT_SERVER} in {@code app/build.gradle}). A settings file already
+     * written keeps the server it carries: for an existing debug installation to move to alpha, erase its data.
      */
     public static enumUrlBase byDefault() {
         return valueOf(BuildConfig.DEFAULT_SERVER);

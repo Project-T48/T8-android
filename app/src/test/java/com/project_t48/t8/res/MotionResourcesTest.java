@@ -26,16 +26,16 @@ import java.util.stream.Stream;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 /**
- * Les animations de vue (res/anim) : des durées qui viennent de jetons (integers.xml), pas de 700 ou 2000 ms écrits
- * partout ; aucune ne laisse la vue dans un état écrasé ; et aucune ne se charge hors de {@code Motion.load},
- * qui les coupe quand le système a coupé les animations.
+ * The view animations (res/anim): durations that come from tokens (integers.xml), not 700 or 2000 ms written
+ * everywhere; none leaves the view in a squashed state; and none is loaded outside {@code Motion.load}, which turns
+ * them off when the system has turned animations off.
  */
 public class MotionResourcesTest {
 
-    /** Une durée écrite en dur reste permise en dessous de ce seuil (ms) : le rythme d'une secousse, pas un déplacement. */
+    /** A hard-coded duration stays allowed below this threshold (ms): the rhythm of a shake, not a move. */
     private static final int SHORT_LITERAL_MS = 150;
 
-    /** Les secousses sont une chorégraphie de petites durées et de décalages : elles gardent leurs valeurs. */
+    /** The shakes are a choreography of small durations and offsets: they keep their values. */
     private static boolean choreography(Path file) {
         return file.getFileName().toString().startsWith("vibration_");
     }
@@ -120,7 +120,7 @@ public class MotionResourcesTest {
         if (!found.isEmpty()) fail("animations trop longues : " + found);
     }
 
-    /** {@code fillAfter} laisse la vue dans l'état d'arrivée : sur un repli, elle restait écrasée. */
+    /** {@code fillAfter} leaves the view in its arrival state: on a folding, it stayed squashed. */
     @Test
     public void aucuneAnimationNeGardeLEtatFinalSaufLaSecousseQuiRevientAZero() throws Exception {
         final List<String> found = new ArrayList<>();
@@ -131,7 +131,7 @@ public class MotionResourcesTest {
         if (!found.isEmpty()) fail("fillAfter : " + found);
     }
 
-    /** Les déplacements d'écran et les fondus ont une courbe : ni linéaire par défaut, ni à-coup. */
+    /** Screen moves and fades have a curve: neither linear by default, nor jerky. */
     @Test
     public void lesDeplacementsEtLesFonduxOntUneCourbe() throws Exception {
         final List<String> found = new ArrayList<>();
@@ -144,7 +144,7 @@ public class MotionResourcesTest {
         if (!found.isEmpty()) fail("sans courbe Material : " + found);
     }
 
-    /** L'avatar apparaît, il ne disparaît pas ensuite : l'ancienne animation refaisait le fondu à l'envers à 2 s. */
+    /** The avatar appears, it does not disappear afterwards: the old animation played the fade backwards at 2 s. */
     @Test
     public void lAvatarApparaitSansDisparaitreEnsuite() throws IOException {
         final String text = read(main().resolve("res/anim/appearance.xml"));
@@ -170,9 +170,9 @@ public class MotionResourcesTest {
         assertEquals("la secousse revient à zéro", 0.0, sum, 0.0001);
     }
 
-    // ---- le code ----
+    // ---- the code ----
 
-    /** Toute animation de vue passe par Motion.load, qui la coupe quand le système a coupé les animations. */
+    /** Every view animation goes through Motion.load, which turns it off when the system has turned animations off. */
     @Test
     public void toutChargementDAnimationPasseParMotion() throws IOException {
         final List<String> found = new ArrayList<>();

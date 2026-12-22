@@ -16,8 +16,8 @@ import org.jetbrains.annotations.NotNull;
 public class fonctionPagerIndicator extends RecyclerView.ItemDecoration {
 
     /**
-     * Les dimensions des points, lues à la première peinture : la densité est celle de l'application,
-     * que {@code Resources.getSystem()} (la densité du système) ne donne pas toujours.
+     * The dimensions of the dots, read at the first painting: the density is the application's, which {@code
+     * Resources.getSystem()} (the system's density) does not always give.
      */
     private int dotBackgroundSize;
     private float dotSize;
@@ -79,9 +79,8 @@ public class fonctionPagerIndicator extends RecyclerView.ItemDecoration {
     public void onDrawOver(@NotNull Canvas c, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
         super.onDrawOver(c, parent, state);
 
-        // une exception ici arrête l'application entière, pas seulement l'indicateur : tant que
-        // l'adaptateur ou le gestionnaire ne sont pas posés, ou qu'une mise en page est en cours, on ne
-        // dessine rien
+        // an exception here stops the whole application, not only the indicator: as long as the adapter or the layout
+        // manager is not set, or a layout is in progress, nothing is drawn
         final RecyclerView.Adapter<?> adapter = parent.getAdapter();
         if (adapter == null || !(parent.getLayoutManager() instanceof LinearLayoutManager layoutManager)) {
             return;

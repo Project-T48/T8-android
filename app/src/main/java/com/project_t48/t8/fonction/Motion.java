@@ -10,18 +10,17 @@ import androidx.annotation.AnimRes;
 import androidx.annotation.NonNull;
 
 /**
- * Le seul point par lequel l'application charge une animation de vue ({@code res/anim}).
+ * The only point through which the application loads a view animation ({@code res/anim}).
  *
- * <h2>Pourquoi</h2>
- * Les animateurs ({@link ValueAnimator}, {@code ViewPropertyAnimator}) suivent le réglage système « Supprimer les
- * animations » (échelle de durée à 0) ; les anciennes animations de vue ({@link Animation}) l'ignorent : un
- * utilisateur qui a coupé les animations voyait quand même les lignes glisser, les champs trembler et le logo
- * descendre pendant une seconde. {@link #load} rend à la place une animation immobile et instantanée quand les
- * animateurs sont coupés. Les appelants gardent leur code : ils posent leurs écouteurs sur l'objet rendu, qui
- * se termine tout de suite.
+ * <h2>Why</h2>
+ * Animators ({@link ValueAnimator}, {@code ViewPropertyAnimator}) follow the system setting « Supprimer les
+ * animations » (duration scale at 0); the old view animations ({@link Animation}) ignore it: a user who had turned
+ * animations off still saw rows slide, fields shake and the logo come down for a second. {@link #load} returns
+ * instead a motionless and instantaneous animation when animators are off. The callers keep their code: they set
+ * their listeners on the returned object, which ends at once.
  *
- * <p>Les transitions d'écran et les animations de fenêtre (dialogues) passent par le système, qui applique
- * lui-même le réglage : elles n'ont pas besoin de cette aide.
+ * <p>Screen transitions and window animations (dialogs) go through the system, which applies the setting itself: they
+ * do not need this help.
  */
 public final class Motion {
 
@@ -29,15 +28,14 @@ public final class Motion {
     }
 
     /**
-     * Faux quand le système a coupé les animations ({@link ValueAnimator#areAnimatorsEnabled()}).
+     * False when the system has turned animations off ({@link ValueAnimator#areAnimatorsEnabled()}).
      */
     public static boolean animationsEnabled() {
         return ValueAnimator.areAnimatorsEnabled();
     }
 
     /**
-     * L'animation de ressource, ou une animation immobile de durée nulle quand le système a coupé les
-     * animations.
+     * The resource animation, or a motionless animation of zero duration when the system has turned animations off.
      */
     @NonNull
     public static Animation load(@NonNull Context context, @AnimRes int id) {
@@ -46,7 +44,7 @@ public final class Motion {
     }
 
     /**
-     * Une animation qui ne change rien et ne dure pas : les écouteurs de début et de fin sonnent sans délai.
+     * An animation that changes nothing and does not last: the start and end listeners fire without delay.
      */
     @NonNull
     static Animation still() {

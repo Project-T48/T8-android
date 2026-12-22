@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- L'avatar d'un message qui arrive : il apparaît (fondu). Elle faisait aussi le fondu inverse après deux
-     secondes, de sorte que l'avatar disparaissait puis revenait d'un coup. -->
+<!-- The avatar of an arriving message: it appears (fade). It also did the reverse fade after two seconds, so that the
+     avatar disappeared then came back at once. -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:interpolator="@android:interpolator/fast_out_slow_in">
     <alpha

@@ -7,14 +7,14 @@ import androidx.lifecycle.Lifecycle;
 import androidx.viewpager2.adapter.FragmentStateAdapter;
 
 /**
- * Les pages du profil : Compte, Cercle et, pour un utilisateur non sanctionné, Achats.
+ * The pages of the profile: « Compte », « Cercle » and, for a user who is not sanctioned, « Achats ».
  *
- * <p>Un {@link FragmentStateAdapter} (ViewPager2) : l'ancien {@code FragmentPagerAdapter} est déprécié
- * et gardait tous les fragments en mémoire. Il se crée avec la vue de l'écran du profil, sur son cycle de
- * vie, et non avec le fragment : celui-ci peut survivre à sa vue sur la pile arrière.
+ * <p>A {@link FragmentStateAdapter} (ViewPager2): the old {@code FragmentPagerAdapter} is deprecated and kept all the
+ * fragments in memory. It is created with the view of the profile screen, on its life cycle, and not with the
+ * fragment: the latter may outlive its view on the back stack.
  *
- * <p>Les pages ne se parlent pas et l'adaptateur ne leur relaie rien : elles partagent
- * {@link ProfileViewModel}, que l'écran du profil met à jour.
+ * <p>The pages do not talk to each other and the adapter relays nothing to them: they share {@link ProfileViewModel},
+ * which the profile screen updates.
  */
 public class ProfilePagerAdapter extends FragmentStateAdapter {
 
@@ -23,10 +23,10 @@ public class ProfilePagerAdapter extends FragmentStateAdapter {
     private final boolean withPurchase;
 
     /**
-     * @param fm           le gestionnaire des fragments enfants de l'écran du profil
-     * @param lifecycle    le cycle de vie de la vue de l'écran (et non celui du fragment, qui lui survit
-     *                     quand l'écran est sur la pile arrière)
-     * @param withPurchase la page Achats existe : l'utilisateur n'est pas sanctionné
+     * @param fm           the manager of the child fragments of the profile screen
+     * @param lifecycle    the life cycle of the screen's view (and not that of the fragment, which outlives it when
+     *         the screen is on the back stack)
+     * @param withPurchase the « Achats » page exists: the user is not sanctioned
      */
     public ProfilePagerAdapter(@NonNull FragmentManager fm, @NonNull Lifecycle lifecycle, boolean withPurchase) {
         super(fm, lifecycle);
@@ -44,7 +44,7 @@ public class ProfilePagerAdapter extends FragmentStateAdapter {
     }
 
     /**
-     * @return 2, ou 3 avec les Achats
+     * @return 2, or 3 with the « Achats » page
      */
     @Override
     public int getItemCount() {

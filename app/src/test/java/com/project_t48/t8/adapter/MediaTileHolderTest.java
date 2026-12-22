@@ -9,8 +9,8 @@ import org.junit.Test;
 import java.io.File;
 
 /**
- * Ce que la tuile de média donne à Glide, qui se vérifie sans appareil : un chemin de fichier devient
- * un fichier, le reste ne change pas. La vignette elle-même demande un appareil.
+ * What the media tile gives Glide, which can be checked without a device: a file path becomes a file, the rest does
+ * not change. The thumbnail itself requires a device.
  */
 public class MediaTileHolderTest {
 

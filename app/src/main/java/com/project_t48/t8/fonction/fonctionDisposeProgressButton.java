@@ -40,9 +40,9 @@ public class fonctionDisposeProgressButton {
     }
 
     /**
-     * Montre la roue dans le bouton. Sur le fil d'affichage, tout de suite : la roue était posée par un fil
-     * lancé exprès, donc après coup, et une réponse rapide (échec immédiat, pas de réseau) faisait passer
-     * {@link #Dispose()} avant elle. Le bouton restait alors en attente et désactivé pour de bon.
+     * Shows the wheel in the button. On the display thread, at once: the wheel used to be set by a thread started for
+     * the purpose, hence afterwards, and a quick answer (immediate failure, no network) made {@link #Dispose()} come
+     * before it. The button then stayed waiting and disabled for good.
      */
     private void show(@androidx.annotation.NonNull enumButtonGravity gravity) {
         fonctionCallHandlerSecure.runOnUiThread(() -> {

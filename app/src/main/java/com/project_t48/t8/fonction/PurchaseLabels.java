@@ -11,20 +11,18 @@ import com.projectt48.T6.model.modelCircleRights;
 import com.projectt48.T7.account.ItemOffer;
 
 /**
- * Les libellés de la boutique de cercles : ce que débloque un cercle, et ce qu'un cercle acquis
- * ajoute à chaque article.
+ * The labels of the circle shop: what a circle unlocks, and what a circle acquired adds to each item.
  *
- * <h2>Pourquoi</h2>
- * Les textes étaient des éléments de deux tableaux de ressources lus par position
- * ({@code newRewardCircle[3]}, {@code value_name_purchase[i + 1]}) : le n-ième élément devait
- * correspondre à la n-ième valeur d'une énumération, sans que rien ne le vérifie (RS-40). Insérer
- * une valeur dans {@code enumRefCircleCommon} aurait affiché le texte « ce cercle n'est pas encore
- * disponible » sur un article. Ici le lien se dit par le nom de la valeur.
+ * <h2>Why</h2>
+ * The texts were elements of two resource arrays read by position ({@code newRewardCircle[3]}, {@code
+ * value_name_purchase[i + 1]}): the nth element had to match the nth value of an enumeration, without anything
+ * checking it (RS-40). Inserting a value in {@code enumRefCircleCommon} would have displayed the text « ce cercle
+ * n'est pas encore disponible » on an item. Here the link is stated by the value's name.
  */
 public final class PurchaseLabels {
 
     /**
-     * Les articles d'un cercle acquis, dans l'ordre où l'écran les montre.
+     * The items of a circle acquired, in the order in which the screen shows them.
      */
     private static final enumRefCircleCommon[] ITEMS = {
             enumRefCircleCommon.sizeExtraUser,
@@ -39,8 +37,8 @@ public final class PurchaseLabels {
     }
 
     /**
-     * Les articles qu'un cercle annonce, bornés à ceux que l'application sait nommer : le serveur peut
-     * en annoncer plus que les libellés n'en connaissent.
+     * The items a circle announces, limited to those the application can name: the server may announce more than the
+     * labels know.
      */
     @NonNull
     public static enumRefCircleCommon[] items(int announced) {
@@ -51,7 +49,7 @@ public final class PurchaseLabels {
     }
 
     /**
-     * Le libellé d'un article, ou 0 pour ce qui n'en est pas un (le cercle lui-même).
+     * The label of an item, or 0 for what is not one (the circle itself).
      */
     @StringRes
     public static int item(@Nullable enumRefCircleCommon reference) {
@@ -67,10 +65,10 @@ public final class PurchaseLabels {
     }
 
     /**
-     * La ligne qui annonce un droit que le cercle débloque, ou 0 pour un droit que l'application ne
-     * sait pas nommer (un serveur plus récent que l'application).
+     * The line that announces a right the circle unlocks, or 0 for a right the application cannot name (a server more
+     * recent than the application).
      *
-     * @param reward le nom d'une valeur de {@link enumParamCircle}, tel que le serveur l'envoie
+     * @param reward the name of a value of {@link enumParamCircle}, as the server sends it
      */
     @StringRes
     public static int reward(@Nullable String reward) {
@@ -85,10 +83,9 @@ public final class PurchaseLabels {
     }
 
     /**
-     * Le message d'un achat refusé, d'après le code du serveur (route {@code buyItem}) : {@code status} (Maître ou
-     * compte déchu), {@code circle13} (compte banni), {@code circle}, {@code above}, {@code owned}, {@code points} ;
-     * tout autre code (réseau, base,
-     * session) donne le message générique.
+     * The message of a refused purchase, from the server's code ({@code buyItem} route): {@code status} (Master or
+     * fallen account), {@code circle13} (banned account), {@code circle}, {@code above}, {@code owned}, {@code
+     * points}; any other code (network, database, session) gives the generic message.
      */
     @StringRes
     public static int refusal(@Nullable String code) {

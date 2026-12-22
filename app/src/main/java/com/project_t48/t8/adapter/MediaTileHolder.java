@@ -28,17 +28,15 @@ import com.project_t48.t8.media.MediaImage;
 import java.io.File;
 
 /**
- * La tuile d'un média : une vignette, un badge facultatif (la taille d'une image, la durée d'une
- * vidéo) et un nom facultatif sous la vignette. Le sélecteur de médias, les médias d'un message et les
- * pièces jointes en cours de rédaction en dessinaient chacun une avec leur layout et leur code de
- * vignette ; la tuile s'écrit maintenant une fois.
+ * The tile of a media: a thumbnail, an optional badge (an image's size, a video's duration) and an optional name
+ * under the thumbnail. The media picker, the media of a message and the attachments being written each drew their
+ * own, with their layout and their thumbnail code; the tile is now written once.
  *
- * <p>Chaque liste règle sa tuile à la création, par les méthodes qui se chaînent ({@link #size},
- * {@link #corners}, {@link #titled}, {@link #badged}) : la taille de la carte et ses coins
- * appartiennent à l'écran qui l'utilise. UI v2 part 5: the card is a frame of glass ({@link Look#frame}),
- * without shadow, the media clipped inside it to the same curve; a chosen tile of the gallery is bordered
- * by the ambiance ({@link #showChosen}). À la liaison, elle donne la vignette, le badge, le nom et le
- * clic ; au recyclage, {@link #clearThumbnail()} rend le bitmap.
+ * <p>Each list sets its tile up at creation, through the chaining methods ({@link #size}, {@link #corners}, {@link
+ * #titled}, {@link #badged}): the card's size and its corners belong to the screen that uses it. UI v2 part 5: the
+ * card is a frame of glass ({@link Look#frame}), without shadow, the media clipped inside it to the same curve; a
+ * chosen tile of the gallery is bordered by the ambiance ({@link #showChosen}). On binding, it gives the thumbnail,
+ * the badge, the name and the click; on recycling, {@link #clearThumbnail()} gives the bitmap back.
  */
 public class MediaTileHolder extends RecyclerView.ViewHolder {
 
@@ -98,8 +96,8 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * La taille de la carte, en dp ; {@link ViewGroup.LayoutParams#MATCH_PARENT} et
-     * {@link ViewGroup.LayoutParams#WRAP_CONTENT} laissent la liste décider.
+     * The card's size, in dp; {@link ViewGroup.LayoutParams#MATCH_PARENT} and {@link
+     * ViewGroup.LayoutParams#WRAP_CONTENT} let the list decide.
      */
     @NonNull
     public MediaTileHolder size(int widthDp, int heightDp) {
@@ -110,9 +108,9 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Les coins de la carte, en dp. {@code framed} montre le verre autour du média (les médias d'un
-     * message : « un encadrement vitré propre » des planches) ; sans lui, le média touche le liseré.
-     * There is no shadow any more (v2: clean contours, no halo).
+     * The card's corners, in dp. {@code framed} shows the glass around the media (the media of a message: « un
+     * encadrement vitré propre » of the boards); without it, the media touches the edge line. There is no shadow any
+     * more (v2: clean contours, no halo).
      */
     @NonNull
     public MediaTileHolder corners(int radiusDp, boolean framed) {
@@ -153,7 +151,7 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Montre le nom du média sous la vignette, sur une ligne de cette hauteur.
+     * Shows the media's name under the thumbnail, on a line of this height.
      */
     @NonNull
     public MediaTileHolder titled(int heightDp) {
@@ -163,7 +161,7 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Montre le badge (taille ou durée) en haut de la vignette, dans une micro-carte ronde.
+     * Shows the badge (size or duration) at the top of the thumbnail, in a round micro-card.
      */
     @NonNull
     public MediaTileHolder badged() {
@@ -188,7 +186,7 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * La tuile ne se touche pas : une pièce jointe se voit, elle n'a pas d'action (sinon son ✕).
+     * The tile cannot be touched: an attachment is seen, it has no action (except its ✕).
      */
     @NonNull
     public MediaTileHolder inert() {
@@ -198,7 +196,7 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Décrit la vignette aux lecteurs d'écran ; sans description elle reste muette.
+     * Describes the thumbnail to screen readers; without a description it stays silent.
      */
     @NonNull
     public MediaTileHolder describeThumb(@StringRes int description) {
@@ -208,7 +206,7 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Décrit la tuile entière aux lecteurs d'écran (une vidéo se lit d'un toucher sur la tuile).
+     * Describes the whole tile to screen readers (a video plays with one touch on the tile).
      */
     @NonNull
     public MediaTileHolder describeTile(@StringRes int description) {
@@ -217,11 +215,10 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Fait de la tuile celle d'une vidéo à lire : le dessus (fond, bouton de lecture, lecteur, état)
-     * est gonflé, et la vignette cède la place. Les autres tuiles ne le gonflent jamais.
+     * Makes the tile that of a video to play: the top layer (background, play button, player, state) is inflated, and
+     * the thumbnail gives way. The other tiles never inflate it.
      *
-     * @return la racine du dessus, où se trouvent {@code media_player}, {@code media_play} et
-     * {@code media_status}
+     * @return the root of the top layer, where {@code media_player}, {@code media_play} and {@code media_status} are
      */
     @NonNull
     public View inflateVideoLayer() {
@@ -258,8 +255,8 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * L'avancement d'un envoi, en pour cent : la barre couvre la vignette tant que l'envoi avance, et
-     * disparaît quand il n'a pas commencé.
+     * The progress of a sending, in per cent: the bar covers the thumbnail as long as the sending progresses, and
+     * disappears when it has not started.
      */
     public void setProgress(int percent) {
         final boolean sending = percent > 0;
@@ -268,15 +265,15 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Ce que fait le toucher de la tuile.
+     * What touching the tile does.
      */
     public void setOnTileClick(@Nullable View.OnClickListener listener) {
         tile.setOnClickListener(listener);
     }
 
     /**
-     * Ce que Glide reçoit pour un média du téléphone. Un chemin de fichier n'est pas une Uri pour lui :
-     * il est donné comme fichier ; une adresse de contenu reste une chaîne.
+     * What Glide receives for a media of the phone. A file path is not a Uri for it: it is given as a file; a content
+     * address stays a string.
      */
     @Nullable
     static Object localSource(@Nullable String path) {
@@ -284,12 +281,12 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * La vignette d'un média du téléphone, une photo ou une vidéo (Glide en tire une image), décodée
-     * au côté demandé et non à la taille de l'original. Glide annule le chargement d'une vue réutilisée :
-     * la vignette d'une autre ligne ne s'y pose plus.
+     * The thumbnail of a media of the phone, a photo or a video (Glide takes an image from it), decoded at the
+     * requested side and not at the original's size. Glide cancels the loading of a reused view: another row's
+     * thumbnail no longer lands there.
      *
-     * @param sizePx le côté, en pixels, du décodage
-     * @param error  l'image si le média ne se lit pas, ou 0 pour garder le fond
+     * @param sizePx the side, in pixels, of the decoding
+     * @param error  the image if the media cannot be read, or 0 to keep the background
      */
     public void showLocalThumbnail(@Nullable String path, int sizePx, @DrawableRes int error) {
         RequestBuilder<Drawable> request = Glide.with(thumb).load(localSource(path))
@@ -300,12 +297,12 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * L'image d'un média du serveur de ressources, qui exige le jeton de session : {@link MediaImage} la
-     * demande (jeton et délais de {@link fonctionCommonDownloadBitmap}) et la redemande si le réseau ou la
-     * session ne sont pas prêts. Seul un média réellement introuvable montre l'image d'erreur ; le fond de la
-     * vignette tient lieu d'attente.
+     * The image of a media of the resource server, which requires the session token: {@link MediaImage} requests it
+     * (token and timeouts of {@link fonctionCommonDownloadBitmap}) and requests it again if the network or the
+     * session is not ready. Only a media that really cannot be found shows the error image; the thumbnail's
+     * background stands in while waiting.
      *
-     * @param url le chemin du média sur le serveur de ressources, tel qu'il est enregistré
+     * @param url the media's path on the resource server, as it is recorded
      */
     public void showRemoteThumbnail(@NonNull Context context, @Nullable String url,
                                     int widthPx, int heightPx) {
@@ -313,11 +310,11 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Un toucher sur une vignette que {@link MediaImage} a abandonnée (l'image « introuvable » est montrée)
-     * relance sa lecture plutôt que d'ouvrir l'aperçu d'un média absent.
+     * A touch on a thumbnail that {@link MediaImage} gave up on (the « introuvable » image is shown) starts its
+     * reading again rather than opening the preview of a missing media.
      *
-     * @return vrai si la lecture a été relancée, faux si la vignette n'était pas abandonnée (le toucher garde
-     * son sens habituel)
+     * @return true if the reading was started again, false if the thumbnail had not been given up on (the touch keeps
+     *         its usual meaning)
      */
     public boolean retryThumbnail(@NonNull Context context, @Nullable String url, int widthPx, int heightPx) {
         if (!MediaImage.gaveUp(thumb)) return false;
@@ -326,8 +323,8 @@ public class MediaTileHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * La tuile rend sa vignette : la requête en cours et sa reprise s'arrêtent et le bitmap est libéré, la
-     * ligne recyclée ne montre pas l'image d'une autre.
+     * The tile gives its thumbnail back: the current request and its retry stop and the bitmap is released, the
+     * recycled row does not show another's image.
      */
     public void clearThumbnail() {
         MediaImage.clear(thumb);

@@ -20,24 +20,22 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 /**
- * Chiffre les secrets de T8 au repos : jetons de session, clé privée du flux, clés des groupes.
+ * Encrypts T8's secrets at rest: session tokens, the stream's private key, the groups' keys.
  *
- * <p>La clé AES-256 vit dans l'Android Keystore : elle ne sort pas de l'appareil, et ne suit pas
- * une sauvegarde ou un transfert — les valeurs chiffrées d'un autre appareil y sont illisibles, ce
- * qui est voulu. Le chiffrement est AES/GCM ; chaque valeur porte son propre vecteur
- * d'initialisation, et une étiquette (le nom de l'emplacement) est liée aux données : une valeur
- * recopiée d'un emplacement à un autre ne se déchiffre plus.
+ * <p>The AES-256 key lives in the Android Keystore: it does not leave the device, and does not follow a backup or a
+ * transfer — values encrypted on another device are unreadable there, which is intended. The encryption is AES/GCM;
+ * each value carries its own initialisation vector, and a label (the name of the slot) is bound to the data: a value
+ * copied from one slot to another can no longer be decrypted.
  *
- * <p>{@code androidx.security-crypto} n'est plus maintenue : cette classe n'utilise que
- * {@code javax.crypto} et le Keystore, sans dépendance.
+ * <p>{@code androidx.security-crypto} is no longer maintained: this class only uses {@code javax.crypto} and the
+ * Keystore, without a dependency.
  *
  * <h2>Format</h2>
- * {@code t8s1:} suivi de la base 64 de {@code [longueur du IV][IV][texte chiffré + étiquette GCM]}.
- * Le préfixe distingue une valeur chiffrée d'une valeur écrite en clair par une ancienne version,
- * que les appelants lisent encore avant de la rechiffrer.
+ * {@code t8s1:} followed by the base 64 of {@code [IV length][IV][ciphertext + GCM tag]}. The prefix distinguishes an
+ * encrypted value from a value written in clear by an old version, which the callers still read before encrypting it
+ * again.
  *
- * <p>Si le Keystore refuse, {@link #seal} rend {@code null} : l'appelant ne doit alors rien écrire
- * en clair.
+ * <p>If the Keystore refuses, {@link #seal} returns {@code null}: the caller must then write nothing in clear.
  */
 public final class fonctionSecretCipher {
 
@@ -50,7 +48,7 @@ public final class fonctionSecretCipher {
     private static final int IV_BYTES = 12;
 
     /**
-     * Début de toute valeur chiffrée par cette classe.
+     * Start of any value encrypted by this class.
      */
     static final String PREFIX = "t8s1:";
 
@@ -61,17 +59,17 @@ public final class fonctionSecretCipher {
     }
 
     /**
-     * Cette valeur a-t-elle été chiffrée par {@link #seal} ?
+     * Was this value encrypted by {@link #seal}?
      */
     public static boolean isSealed(@Nullable String stored) {
         return stored != null && stored.startsWith(PREFIX);
     }
 
     /**
-     * Chiffre une valeur.
+     * Encrypts a value.
      *
-     * @param label l'emplacement de la valeur — il doit être le même au déchiffrement
-     * @return la valeur chiffrée, ou {@code null} si le Keystore ne peut pas servir
+     * @param label the value's slot — it must be the same for decryption
+     * @return the encrypted value, or {@code null} if the Keystore cannot be used
      */
     @Nullable
     public static String seal(@NonNull String plain, @NonNull String label) {
@@ -88,7 +86,7 @@ public final class fonctionSecretCipher {
             System.arraycopy(encrypted, 0, out, 1 + iv.length, encrypted.length);
             return PREFIX + Base64.encodeToString(out, Base64.NO_WRAP);
         } catch (GeneralSecurityException | IOException | RuntimeException e) {
-            // une clé du Keystore devenue inutilisable est rechargée au prochain essai
+            // a Keystore key that has become unusable is loaded again at the next attempt
             forgetKey();
             Log.w(TAG, "chiffrement impossible : " + e);
             return null;
@@ -96,10 +94,10 @@ public final class fonctionSecretCipher {
     }
 
     /**
-     * Déchiffre une valeur chiffrée par {@link #seal}.
+     * Decrypts a value encrypted by {@link #seal}.
      *
-     * @return la valeur, ou {@code null} si elle est illisible — altérée, venue d'un autre
-     * emplacement ou d'un autre appareil, ou clé perdue
+     * @return the value, or {@code null} if it is unreadable — altered, coming from another slot or another device,
+     *         or key lost
      */
     @Nullable
     public static String open(@NonNull String stored, @NonNull String label) {
@@ -121,7 +119,7 @@ public final class fonctionSecretCipher {
     }
 
     /**
-     * La clé du Keystore, créée à la première utilisation.
+     * The Keystore key, created at first use.
      */
     @NonNull
     private static synchronized SecretKey key() throws GeneralSecurityException, IOException {

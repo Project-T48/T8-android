@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    La discussion d'un groupe sans serveur : les messages vont de téléphone à téléphone, jamais par HiF.
+    The discussion of a serverless group: the messages go from phone to phone, never through HiF.
     v2 (HiF INTERFACE-V2-PARTIES.md, part 5, the decisions of the discussion of 2026-12-01 applied here): the group in
     a glass card (its name, its members, its actions as micro-cards, « Fermer » destructive), the messages as bubbles of
     glass, the input capsule without « + » (a serverless group carries text only). The glass is laid by MeshChatFragment.
@@ -36,7 +36,7 @@
                 android:maxLines="2"
                 android:textAppearance="@style/TextAppearance.T8.V2.Action" />
 
-            <!-- fermer la connexion : quitter le groupe, ou le supprimer pour son créateur -->
+            <!-- close the connection: leave the group, or delete it for its creator -->
             <Button
                 android:id="@+id/mesh_chat_leave"
                 android:layout_width="wrap_content"

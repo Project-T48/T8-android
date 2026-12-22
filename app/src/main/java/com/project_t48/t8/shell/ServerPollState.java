@@ -1,26 +1,24 @@
 package com.project_t48.t8.shell;
 
 /**
- * Ce que le sondage du serveur retient d'un passage à l'autre pour ne rien annoncer deux fois, et la
- * période entre deux passages.
+ * What the server polling remembers from one pass to the next so as to announce nothing twice, and the period between
+ * two passes.
  *
- * <h2>Pourquoi</h2>
- * Sondé toutes les trente secondes, le serveur répondait mal de deux façons (AC-04) : hors ligne,
- * chaque tentative empilait la même carte d'erreur ; tant que l'application était plus ancienne que le
- * serveur, la fenêtre « nouvelle version » revenait à chaque sondage. Les deux règles tiennent ici,
- * sans réseau ni écran, et se testent.
+ * <h2>Why</h2>
+ * Polled every thirty seconds, the server was badly reported in two ways (AC-04): offline, each attempt stacked the
+ * same error card; as long as the application was older than the server, the « nouvelle version » window came back at
+ * each poll. Both rules hold here, without a network or a screen, and can be tested.
  *
- * <p>L'état est celui d'un écran : il repart à zéro avec lui. C'est voulu pour l'erreur (le bandeau
- * qui la porte repart vide) ; pour la version, la fenêtre peut donc revenir une fois après une
- * rotation, trente secondes plus tard.
+ * <p>The state is that of a screen: it starts from zero again with it. This is intended for the error (the banner
+ * that carries it starts empty again); for the version, the window may therefore come back once after a rotation,
+ * thirty seconds later.
  *
- * <p>Pas de verrou : l'état n'est touché que par le fil d'affichage, où {@code t8Call} rend ses
- * réponses.
+ * <p>No lock: the state is only touched by the display thread, where {@code t8Call} gives its answers.
  */
 public final class ServerPollState {
 
     /**
-     * La période par défaut, quand le réglage n'en donne pas de valable.
+     * The default period, when the setting gives no valid one.
      */
     static final int DEFAULT_SECONDS = 30;
 
@@ -30,27 +28,26 @@ public final class ServerPollState {
     private int announcedVersion = NO_VERSION;
 
     /**
-     * La période du sondage, en millisecondes.
+     * The polling period, in milliseconds.
      *
-     * @param refreshSeconds le réglage de l'utilisateur ; zéro ou moins (réglage absent, ou abîmé :
-     *                       une période négative faisait lever {@code Timer.scheduleAtFixedRate})
-     *                       donne la période par défaut
+     * @param refreshSeconds the user's setting; zero or less (setting missing, or damaged: a negative period made
+     *         {@code Timer.scheduleAtFixedRate} throw) gives the default period
      */
     public static long periodMillis(int refreshSeconds) {
         return (refreshSeconds <= 0 ? DEFAULT_SECONDS : refreshSeconds) * 1000L;
     }
 
     /**
-     * Le serveur a répondu : une panne ultérieure sera de nouveau annoncée.
+     * The server answered: a later failure will be announced again.
      */
     public void onSuccess() {
         lastFailed = false;
     }
 
     /**
-     * Le serveur n'a pas répondu.
+     * The server did not answer.
      *
-     * @return vrai si cet échec est à annoncer : c'est le premier depuis la dernière réponse
+     * @return true if this failure is to be announced: it is the first since the last answer
      */
     public boolean onFailure() {
         if (lastFailed) return false;
@@ -59,11 +56,11 @@ public final class ServerPollState {
     }
 
     /**
-     * Décide si la fenêtre « nouvelle version » est à montrer, et note qu'elle l'a été.
+     * Decides whether the « nouvelle version » window is to be shown, and notes that it has been.
      *
-     * @param installed le numéro de version de l'application
-     * @param server    le numéro de version que le serveur vient d'annoncer
-     * @return vrai si le serveur est plus récent et que cette version-là n'a pas déjà été annoncée
+     * @param installed the application's version number
+     * @param server    the version number the server has just announced
+     * @return true if the server is more recent and that version has not already been announced
      */
     public boolean announceVersion(int installed, int server) {
         if (installed >= server || announcedVersion == server) return false;

@@ -56,7 +56,7 @@ public final class fonctionAttachMedia {
 
     private final Context context;
     /**
-     * La session de chat : les droits du cercle de l'utilisateur courant se lisent dans son annuaire.
+     * The chat session: the rights of the current user's circle are read from its directory.
      */
     private final ChatSession session;
     private final modelMessageGroup messageGroup;
@@ -96,25 +96,24 @@ public final class fonctionAttachMedia {
     }
 
     /**
-     * Les médias d'un message tels que les autres membres les reçoivent par le flux : le nom, le
-     * genre, la taille et l'adresse <em>distante</em> où le fichier sera (ou est déjà) déposé —
-     * jamais le chemin du fichier sur le téléphone de l'auteur.
+     * The media of a message as the other members receive them through the stream: the name, the kind, the size and
+     * the <em>remote</em> address where the file will be (or already is) uploaded — never the file's path on the
+     * author's phone.
      *
-     * <p>Le message est annoncé avant le dépôt, avec les objets de l'écran de saisie : leur chemin
-     * est local ({@code /storage/emulated/0/...}). Il ne dit rien au lecteur, mais il révèle
-     * l'arborescence du téléphone de l'auteur à chaque membre du groupe. L'adresse distante se calcule
-     * avant le dépôt ({@link #remotePath}) : le lecteur affiche alors la ligne, retombe sur l'image
-     * d'erreur tant que le fichier n'est pas arrivé, puis se rafraîchit quand le message définitif
-     * remplace l'annonce.
+     * <p>The message is announced before the upload, with the input screen's objects: their path is local ({@code
+     * /storage/emulated/0/...}). It tells the reader nothing, but it reveals the folder tree of the author's phone to
+     * each member of the group. The remote address is computed before the upload ({@link #remotePath}): the reader
+     * then displays the row, falls back on the error image as long as the file has not arrived, then refreshes when
+     * the final message replaces the announcement.
      *
-     * <p>Les objets reçus ne sont pas modifiés : le dépôt les lit (et la réduction d'image les
-     * renomme) sur un autre fil. Un média sans nom n'a pas d'adresse et est écarté.
+     * <p>The objects received are not modified: the upload reads them (and image reduction renames them) on another
+     * thread. A media without a name has no address and is set aside.
      *
-     * @param idUser    l'auteur : son dossier sur le serveur de ressources
-     * @param idGroup   le groupe du message
-     * @param idMessage le message, dont le dossier se déduit avec {@link #subDir}
-     * @param medias    les médias à envoyer, ou {@code null}
-     * @return une liste neuve, vide si rien n'est annonçable
+     * @param idUser    the author: their folder on the resource server
+     * @param idGroup   the message's group
+     * @param idMessage the message, whose folder is derived with {@link #subDir}
+     * @param medias    the media to send, or {@code null}
+     * @return a new list, empty if nothing can be announced
      */
     @NonNull
     public static ArrayList<modelMediaSend> announcedMedias(@Nullable String idUser, @Nullable String idGroup,
@@ -297,7 +296,7 @@ public final class fonctionAttachMedia {
     }
 
     /**
-     * Lance l'enregistrement. Rend la main immédiatement.
+     * Starts the recording. Returns immediately.
      */
     public void send() {
         if (mediaContentSends == null || mediaContentSends.isEmpty()) return;
@@ -305,13 +304,13 @@ public final class fonctionAttachMedia {
     }
 
     /**
-     * Un appel par média — le serveur en enregistre un à la fois —, puis un seul dépôt pour tous.
+     * One call per media — the server records one at a time —, then a single upload for all.
      */
     private void register() {
         final ArrayList<modelMediaSend> accepted = new ArrayList<>();
         int rejected = 0;
         boolean sessionLost = false;
-        // une seule fois pour tous les médias : la règle relit les cercles à chaque construction
+        // only once for all the media: the rule reads the circles again at each construction
         final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent());
 
         for (modelMediaSend media : mediaContentSends) {
@@ -341,8 +340,8 @@ public final class fonctionAttachMedia {
                     media.getMediaSelectedBrut().getSize(),
                     media.getDate());
 
-            // La réponse du serveur n'était pas lue : un média refusé (réseau, refus, session perdue)
-            // était quand même déposé, et l'écran ne l'apprenait jamais.
+            // The server's answer was not read: a refused media (network, refusal, lost session) was uploaded all the
+            // same, and the screen never learned of it.
             if (!outcome.successful()) {
                 Log.w(TAG, "média non enregistré : " + outcome.reason());
                 rejected++;
@@ -358,9 +357,9 @@ public final class fonctionAttachMedia {
     }
 
     /**
-     * Dit à l'utilisateur combien de médias n'ont pas été pris en compte, et le renvoie à la connexion
-     * si sa session est perdue : le contournement de {@code t8Call.run(Supplier, onResult)} laissait
-     * l'utilisateur à session expirée sans retour à la connexion par cet appel.
+     * Tells the user how many media were not taken into account, and sends them back to the login if their session is
+     * lost: bypassing {@code t8Call.run(Supplier, onResult)} left the user with an expired session without a return
+     * to the login through this call.
      */
     private void tellRejected(int count, boolean sessionLost) {
         T8Context.getHandler().post(() -> {
@@ -372,16 +371,16 @@ public final class fonctionAttachMedia {
     }
 
     /**
-     * Réduit une image qui dépasse ce que le cercle de l'utilisateur autorise.
+     * Reduces an image that exceeds what the user's circle allows.
      */
     private void shrinkIfTooLarge(@NonNull modelMediaSend media, @NonNull fonctionCompilCircleRule rule) {
-        // getSize() est en Mo, tronqués : seule la longueur du fichier dit s'il dépasse vraiment la règle
+        // getSize() is in MB, truncated: only the file's length says whether it really exceeds the rule
         if (media.getMediaSelectedBrut().getMediaType() != enumRefMedia.simpleImage
                 || rule.getSizeRuleBytes() >= new File(media.getMediaSelectedBrut().getPath()).length()) return;
 
-        // le nom est celui d'un fichier du cache, pas le chemin d'origine : celui-ci désigne un dossier
-        // qui n'existe pas sous le cache. L'identifiant d'envoi évite que deux images de même nom
-        // s'écrasent avant que le téléversement ne les lise.
+        // the name is that of a cache file, not the original path: that one designates a folder that does not exist
+        // under the cache. The sending identifier prevents two images with the same name from overwriting each other
+        // before the upload reads them.
         final String id = media.getIdSend() == null || media.getIdSend().isEmpty()
                 ? String.valueOf(Math.abs(media.getMediaSelectedBrut().getPath().hashCode()))
                 : media.getIdSend();
@@ -389,7 +388,7 @@ public final class fonctionAttachMedia {
                 media.getMediaSelectedBrut().getPath(),
                 fonctionUserPreferences.RESIZE_DIR + File.separator + id + ".jpg", rule.getSizeRule() * 1024);
 
-        // le fichier d'origine revient tel quel si l'image n'a pas pu être réduite
+        // the original file comes back as is if the image could not be reduced
         if (resized.getAbsolutePath().equals(media.getMediaSelectedBrut().getPath())) return;
 
         media.getMediaSelectedBrut().setPath(resized.getAbsolutePath());

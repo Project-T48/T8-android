@@ -27,25 +27,25 @@ import com.projectt48.T6.enums.enumRefUserUpdate;
 import com.projectt48.T6.model.modelUserUpdate;
 
 /**
- * L'écran du profil : l'en-tête du compte et, dessous, les onglets Compte, Cercle et Achats.
+ * The profile screen: the account's header and, below it, the « Compte », « Cercle » and « Achats » tabs.
  *
- * <p>Il pose l'état qu'ils partagent ({@link ProfileViewModel}), le relit à chaque création de sa vue et lui
- * transmet les modifications que le flux annonce ; les onglets l'observent.
+ * <p>It sets the state they share ({@link ProfileViewModel}), reads it again each time its view is created and passes
+ * on to it the changes the stream announces; the tabs observe it.
  *
  * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 6; owner, 2026-12-01: « En-tête + pastilles »): the header of « Moi »
- * (avatar ringed by the ambiance, name, circle, points) in a glass card, then the pages as pills of text, the purchases
- * pill hidden while the first page is shown, as before.
+ * (avatar ringed by the ambiance, name, circle, points) in a glass card, then the pages as pills of text, the
+ * purchases pill hidden while the first page is shown, as before.
  */
 public class fragmentUser extends Fragment {
 
     /**
-     * La session de chat du processus : le profil, les signalements et les avatars de l'utilisateur connecté s'y lisent.
+     * The chat session of the process: the signed-in user's profile, reports and avatars are read there.
      */
     private final ChatSession session = T8Context.session();
 
     /**
-     * Le nom des onglets, dans l'ordre des pages. Le troisième (les achats) n'existe que pour un
-     * utilisateur non signalé.
+     * The names of the tabs, in the order of the pages. The third one (purchases) only exists for a user who is not
+     * reported.
      */
     private static final int[] TAB_NAMES = {R.string.profile_tab_account, R.string.profile_tab_circle, R.string.profile_tab_purchase};
     private static final int PURCHASE_TAB = 2;
@@ -63,12 +63,12 @@ public class fragmentUser extends Fragment {
     }
 
     /**
-     * Les vues de l'écran, de {@link #onCreateView} à {@link #onDestroyView}.
+     * The screen's views, from {@link #onCreateView} to {@link #onDestroyView}.
      */
     @Nullable
     private ResumeUserConnectedBinding views;
     /**
-     * Le lien entre les onglets et les pages, détaché avec la vue.
+     * The link between the tabs and the pages, detached with the view.
      */
     @Nullable
     private TabLayoutMediator tabMediator;
@@ -87,10 +87,9 @@ public class fragmentUser extends Fragment {
     }
 
     /**
-     * Relaie au profil une modification annoncée par le flux. L'en-tête prend le nom et la photo de
-     * l'utilisateur connecté ; la photo ne concerne pas les onglets. Les autres vont à l'état partagé, qui
-     * ne retient que celles de l'utilisateur connecté : le flux annonce aussi les modifications des autres
-     * membres.
+     * Relays to the profile a change announced by the stream. The header takes the signed-in user's name and photo;
+     * the photo does not concern the tabs. The others go to the shared state, which only retains those of the
+     * signed-in user: the stream also announces the other members' changes.
      *
      * @param modelUserUpdate the model user update
      */
@@ -108,9 +107,9 @@ public class fragmentUser extends Fragment {
     }
 
     /**
-     * Les cercles de l'utilisateur ont changé : l'état partagé relit le cercle et les points, l'onglet
-     * Cercle se réécrit et l'onglet Achats refait sa liste. Sans vue, rien : la prochaine création de
-     * la vue relit tout.
+     * The user's circles have changed: the shared state reads the circle and the points again, the « Cercle » tab is
+     * rewritten and the « Achats » tab rebuilds its list. Without a view, nothing: the next creation of the view
+     * reads everything again.
      */
     public void notifyCircleChange() {
         if (views != null && isAdded()) {
@@ -133,8 +132,8 @@ public class fragmentUser extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         views = ResumeUserConnectedBinding.inflate(inflater, container, false);
-        // l'état partagé des onglets est relu à chaque vue : revenu sur l'écran, il n'a pas reçu ce que le
-        // flux a annoncé entre-temps, alors que les préférences, elles, sont à jour
+        // the tabs' shared state is read again for each view: back on the screen, it did not receive what the stream
+        // announced in the meantime, whereas the preferences are up to date
         new ViewModelProvider(this).get(ProfileViewModel.class).reload();
         final View card = views.meHeader.getRoot();
         card.setBackground(Look.of(card.getContext()).card(false));
@@ -143,14 +142,14 @@ public class fragmentUser extends Fragment {
     }
 
     /**
-     * Les pages se posent une fois la vue créée : l'adaptateur se lie au cycle de vie de la vue, qui
-     * n'existe pas avant (le fragment, lui, peut survivre à sa vue sur la pile arrière). Il se
-     * recrée donc avec chaque vue, au lieu d'être gardé par le fragment.
+     * The pages are set once the view is created: the adapter is bound to the view's life cycle, which does not exist
+     * before (the fragment, for its part, may outlive its view on the back stack). It is therefore recreated with
+     * each view, instead of being kept by the fragment.
      */
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        // un utilisateur signalé n'a pas la page des achats
+        // a reported user does not have the purchases page
         final boolean report = fonctionUser.checkReportUserActual(requireContext(), session.reports().find(fonctionUserPreferences.getIdUserCurrent()), false);
         views.pagerUser.setAdapter(new ProfilePagerAdapter(getChildFragmentManager(), getViewLifecycleOwner().getLifecycle(), !report));
 
@@ -186,10 +185,9 @@ public class fragmentUser extends Fragment {
     }
 
     /**
-     * L'onglet des achats ne se montre qu'une fois quitté le premier onglet, comme avant. Il se cache
-     * par la vue que {@code TabLayout.Tab} expose, et non plus en allant chercher le troisième enfant
-     * de la rangée interne du {@code TabLayout} : sans troisième onglet (utilisateur signalé), il n'y
-     * a plus rien à chercher ni de plantage possible.
+     * The purchases tab only shows once the first tab has been left, as before. It is hidden through the view that
+     * {@code TabLayout.Tab} exposes, and no longer by looking for the third child of the {@code TabLayout}'s internal
+     * row: without a third tab (reported user), there is nothing left to look for and no possible crash.
      */
     private void showPurchaseTab(int selected) {
         if (views == null) return;
@@ -198,8 +196,8 @@ public class fragmentUser extends Fragment {
     }
 
     /**
-     * Le lien écoute l'adaptateur et les pages sont des fragments du gestionnaire enfant : on les
-     * lâche avec la vue, sans quoi la pile arrière en garderait des copies orphelines.
+     * The link listens to the adapter and the pages are fragments of the child manager: they are let go with the
+     * view, otherwise the back stack would keep orphan copies of them.
      */
     @Override
     public void onDestroyView() {

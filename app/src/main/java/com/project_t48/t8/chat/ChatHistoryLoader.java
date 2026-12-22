@@ -32,14 +32,14 @@ import java.util.function.Supplier;
 import com.projectt48.T7.chat.MessageMerge;
 
 /**
- * Charge les anciens messages du groupe affiché, quand la liste est remontée jusqu'en haut.
+ * Loads the old messages of the displayed group, when the list is scrolled up to the top.
  *
- * <p>L'adaptateur de la liste prévient ce chargeur ({@link #onLoadMore()}) ; il pose une ligne d'attente
- * en tête, demande la page écrite avant le plus ancien message de la liste, « Taille d'importation » messages (owner,
- * 2026-12-06: « une vraie pagination »; HiF 2.0.0-beta-97, T7 1.15.0), et n'ajoute à la liste que ceux qu'elle n'a pas.
- * When HiF says nothing older is left, the group asks no more ({@link HistoryPages}); when the page fits on the screen,
- * the next one comes without a scroll. Un échec ne retire que la ligne d'attente : la connexion en temps réel appartient
- * au service, pas à l'écran.
+ * <p>The list's adapter notifies this loader ({@link #onLoadMore()}); it places a waiting row at the top, requests
+ * the page written before the oldest message of the list, « Taille d'importation » messages (owner, 2026-12-06: « une
+ * vraie pagination »; HiF 2.0.0-beta-97, T7 1.15.0), and only adds to the list those it does not have. When HiF says
+ * nothing older is left, the group asks no more ({@link HistoryPages}); when the page fits on the screen, the next
+ * one comes without a scroll. A failure only removes the waiting row: the real-time connection belongs to the
+ * service, not to the screen.
  */
 public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
 
@@ -52,7 +52,7 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
     private static final long MEASURE_AFTER_MS = 250;
 
     /**
-     * Ce que l'écran fait de l'arrivée des profils d'auteurs : rien, ils alimentent le cache.
+     * What the screen does when authors' profiles arrive: nothing, they feed the cache.
      */
     private static final fonctionLoadUsers.listener IGNORE_PROFILES = new fonctionLoadUsers.listener() {
         @Override
@@ -66,7 +66,7 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
     };
 
     /**
-     * La session de chat : la liste des messages du groupe, et les profils des auteurs qui arrivent.
+     * The chat session: the group's message list, and the authors' profiles that arrive.
      */
     private final ChatSession session;
     private final RecyclerView messagesContainer;
@@ -77,16 +77,16 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
     /** The groups of this pane whose whole history is shown. */
     private final HistoryPages pages = new HistoryPages();
     /**
-     * Lu par les rappels réseau, rendu sur le fil d'affichage.
+     * Read by the network callbacks, given back on the display thread.
      */
     @Nullable
     private volatile Context context;
 
     /**
-     * @param session           la session de chat
-     * @param messagesContainer la liste des messages, où la ligne d'attente est annoncée
-     * @param currentGroup      le groupe affiché, ou {@code null}
-     * @param adapter           l'adaptateur de la liste, ou {@code null} tant qu'il n'existe pas
+     * @param session           the chat session
+     * @param messagesContainer the message list, where the waiting row is announced
+     * @param currentGroup      the displayed group, or {@code null}
+     * @param adapter           the list's adapter, or {@code null} as long as it does not exist
      */
     public ChatHistoryLoader(@NonNull Context context, @NonNull ChatSession session,
                              @NonNull RecyclerView messagesContainer,
@@ -102,7 +102,7 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
     }
 
     /**
-     * Rend le contexte : un chargement en cours qui se termine après ne touche plus l'écran.
+     * Gives the context back: a loading in progress that ends afterwards no longer touches the screen.
      */
     public void release() {
         context = null;
@@ -187,8 +187,8 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
 
         final List<modelMessageGroup> received = page == null ? null : page.messages();
 
-        // les profils alimentent le cache d'affichage ; l'écran n'attend rien de leur arrivée, les
-        // messages sont déjà là. Les auteurs de cette page seulement, chacun une fois.
+        // the profiles feed the display cache; the screen expects nothing from their arrival, the messages are
+        // already there. Only the authors of this page, each once.
         final ArrayList<String> authors = MessageMerge.authorsOf(received);
         if (!authors.isEmpty() && !server.get().address().isEmpty()) {
             // an instance's authors are asked of it, through the directory of its pane
@@ -197,7 +197,7 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
             try {
                 new fonctionLoadUsers(ctx, session, IGNORE_PROFILES, authors, idGroup).send();
             } catch (RuntimeException e) {
-                // un profil manquant ne doit pas empêcher d'afficher la page : l'erreur se lit au journal
+                // a missing profile must not prevent the page from being displayed: the error is read in the log
                 Log.w(TAG, "profils des auteurs non demandés", e);
             }
         }
@@ -209,10 +209,10 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
             return;
         }
 
-        // une page peut recouvrir ce que la liste tient déjà (le flux, une relecture) : on ne garde que ceux que la
-        // liste n'a pas, sans quoi chaque rechargement la doublait.
-        // addAll retire la ligne d'attente, annonce l'insertion et lève l'indicateur de chargement :
-        // celui-ci restait levé, et le rechargement ne repartait plus
+        // a page may overlap what the list already holds (the stream, a re-read): only those the list does not have
+        // are kept, otherwise each reload doubled it.
+        // addAll removes the waiting row, announces the insertion and clears the loading indicator: it used to stay
+        // raised, and reloading never started again
         adapter.addAll(MessageMerge.missing(MessageMerge.idsOf(current), new ArrayList<>(received)), true);
         if (page.more()) fillScreen(idGroup);
     }
@@ -240,9 +240,8 @@ public final class ChatHistoryLoader implements interfaceOnLoadMoreListener {
         final MessageListAdapter adapter = adapterSource.get();
         if (ctx == null || adapter == null) return;
 
-        // un chargement raté pendant un simple défilement ne coupe pas le chat : la connexion en temps
-        // réel appartient au service. La ligne d'attente ne doit pas rester après un échec ; seul
-        // l'indicateur d'attente est retiré.
+        // a loading that fails during a mere scroll does not cut the chat: the real-time connection belongs to the
+        // service. The waiting row must not stay after a failure; only the waiting indicator is removed.
         adapter.removeReload();
         fonctionSnackBarService.make(ctx, ctx.getResources().getString(R.string.error_text_url_server), Snackbar.LENGTH_LONG).show();
     }

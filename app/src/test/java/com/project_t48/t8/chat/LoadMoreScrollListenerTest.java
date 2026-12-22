@@ -8,7 +8,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.junit.Test;
 
 /**
- * Quand la liste des messages remontée jusqu'en haut va chercher les anciens messages.
+ * When the message list scrolled up to the top fetches the old messages.
  */
 public class LoadMoreScrollListenerTest {
 

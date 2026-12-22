@@ -16,19 +16,20 @@ import com.project_t48.t8.media.MediaImage;
 import com.project_t48.t8.model.modelMediaContentRead;
 
 /**
- * L'aperçu d'une image d'un message, en fenêtre à vague (UI v2 part 5, owner 2026-12-01: « Fenêtre à vague »): the
+ * The preview of an image of a message, in a wave window (UI v2 part 5, owner 2026-12-01: « Fenêtre à vague »): the
  * image at the width of the window, its height bounded, then « Fermer ». From the bubble the window is an overlay.
  *
- * <p>La ligne du message prévient cette classe au toucher d'une image ({@link adapterInternalItemMessage.inflaterContentMedia}).
- * L'aperçu s'ouvre tout de suite, l'image s'y pose à son arrivée : elle est posée dans la vue (et non en
- * fond, où elle serait étirée) et décodée à la taille de la fenêtre, pas à celle de la photo.
+ * <p>The message's row notifies this class when an image is touched ({@link
+ * adapterInternalItemMessage.inflaterContentMedia}). The preview opens at once, the image is set there when it
+ * arrives: it is set in the view (and not as a background, where it would be stretched) and decoded at the window's
+ * size, not at the photo's.
  */
 public final class MediaPreviewPopup implements adapterInternalItemMessage.inflaterContentMedia {
 
     @Nullable
     private Context context;
     /**
-     * Le dernier aperçu ouvert, pour le fermer avec le chat.
+     * The last preview opened, to close it with the chat.
      */
     @Nullable
     private AlertDialog window;
@@ -38,8 +39,8 @@ public final class MediaPreviewPopup implements adapterInternalItemMessage.infla
     }
 
     /**
-     * Ferme l'aperçu s'il est ouvert et rend le contexte : une fenêtre ne survit pas à la bulle qui la
-     * porte.
+     * Closes the preview if it is open and gives the context back: a window does not outlive the bubble that carries
+     * it.
      */
     public void release() {
         final AlertDialog open = window;
@@ -63,12 +64,12 @@ public final class MediaPreviewPopup implements adapterInternalItemMessage.infla
         if (shown == null) return;
         window = shown;
 
-        // l'image est décodée à la largeur des fenêtres, pas à celle de la photo ; MediaImage redemande une image qui
-        // n'est pas arrivée (réseau lent, session pas encore ouverte)
+        // the image is decoded at the width of the windows, not at the photo's; MediaImage requests again an image
+        // that has not arrived (slow network, session not open yet)
         final int side = Math.min(ctx.getResources().getDisplayMetrics().widthPixels,
                 ctx.getResources().getDimensionPixelSize(R.dimen.v2_window_max_width));
         MediaImage.show(image, mediaContentRead.getUrl(), side, side);
-        // fermé avant l'arrivée de l'image, l'aperçu n'attend plus rien : ni la requête, ni une reprise
+        // closed before the image arrived, the preview no longer waits for anything: neither the request, nor a retry
         shown.setOnDismissListener(d -> MediaImage.clear(image));
     }
 }

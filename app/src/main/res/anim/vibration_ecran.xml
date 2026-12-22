@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- La secousse d'un écran qui refuse (champ invalide, action refusée). Elle déplaçait tout l'écran jusqu'à un
-     quart de sa largeur ; elle ne va plus qu'à 6 %, avec le même rythme et le même retour à zéro (3 - 6 + 6 - 5
-     + 2 = 0). -->
+<!-- The shake of a screen that refuses (invalid field, action refused). It moved the whole screen by up to a quarter
+     of its width; it now only goes to 6 %, with the same rhythm and the same return to zero (3 - 6 + 6 - 5 + 2 = 0). -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:fillAfter="true"
     android:interpolator="@android:anim/overshoot_interpolator">

@@ -10,15 +10,14 @@ import java.util.Objects;
 import com.projectt48.T7.chat.GroupRows;
 
 /**
- * Comment RecyclerView compare deux publications de la liste des groupes.
+ * How RecyclerView compares two publications of the group list.
  *
- * <p>Deux lignes sont la même quand elles montrent le même groupe (même identifiant) ou la même demande
- * (même groupe, même demandeur). Leur contenu est le même quand elles montrent le même objet à la même
- * révision ({@link GroupRows.Row}) : un groupe relu du serveur est un autre objet, donc sa
- * ligne est redessinée ; un groupe resté le même ne l'est pas, et l'insertion d'un voisin n'agite pas
- * les lignes qui ne bougent pas. Ce que le flux change sur l'objet même d'une ligne — un groupe marqué
- * signalé — se déclare au modèle ({@link GroupRows#touchGroup}), qui passe la ligne à la révision
- * suivante.
+ * <p>Two rows are the same when they show the same group (same identifier) or the same request (same group, same
+ * requester). Their content is the same when they show the same object at the same revision ({@link GroupRows.Row}):
+ * a group read again from the server is another object, so its row is redrawn; a group that stayed the same is not,
+ * and inserting a neighbour does not disturb the rows that do not move. What the stream changes on a row's own object
+ * — a group marked as reported — is declared to the model ({@link GroupRows#touchGroup}), which moves the row to the
+ * next revision.
  */
 final class GroupListDiff extends DiffUtil.ItemCallback<GroupRows.Row> {
 

@@ -3,7 +3,7 @@ plugins {
 }
 
 // ==========================================
-// CENTRALISATION DES VERSIONS DES DÉPENDANCES
+// CENTRALISED DEPENDENCY VERSIONS
 // ==========================================
 def t7Version = '1.47.0'
 def t6Version = '1.1.1'
@@ -45,8 +45,8 @@ android {
         applicationId 'com.project_t48.t8.main_class'
         minSdk 29
         targetSdk 37
-        versionCode 258
-        versionName '0.4.2-beta242'
+        versionCode 259
+        versionName '0.4.2-beta243'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         vectorDrawables.useSupportLibrary = true
         // the versions the screen « Dépendances de T8 » shows (Settings; owner, 2026-12-06), read from the same
@@ -121,7 +121,7 @@ android {
 
     testOptions {
         unitTests {
-            // Robolectric lit les ressources et le manifeste fusionnés : seulement quand il est demandé
+            // Robolectric reads the merged resources and manifest: only when it is asked for
             includeAndroidResources = withRobolectric
         }
     }
@@ -142,11 +142,11 @@ dependencies {
         // (HiF T8-VERS-T7.md, phase 1)
         exclude group: 'com.squareup.okhttp3', module: 'okhttp-jvm'
     }
-    // T7 1.0.0 tire encore T6 0.0.5 (version figée dans son pom) : les points décimaux et le porte-monnaie
-    // sont dans T6 1.0.0
+    // T7 1.0.0 still pulls T6 0.0.5 (version frozen in its pom): decimal points and the wallet are in T6 1.0.0
     implementation "com.projectt48:T6:${t6Version}"
-    // T7 1.0.0 tire encore modelUnify 3.1.0, vector 1.10.0 et core 2.3.0 : le serveur HiF est passé aux
-    // versions ci-dessous (modelUnify 3.2.1 : records reconnus sous Android 14 et plus), client et serveur doivent être de la même génération
+    // T7 1.0.0 still pulls modelUnify 3.1.0, vector 1.10.0 and core 2.3.0: the HiF server moved to the versions below
+    // (modelUnify 3.2.1: records recognised on Android 14 and later), client and server must be of the same
+    // generation
     implementation "com.projectt48:modelUnify:${modelUnifyVersion}"
     implementation "com.projectt48:globalEncrypt-vector:${vectorVersion}"
     implementation "com.projectt48:globalEncrypt-core:${encryptCoreVersion}"
@@ -181,7 +181,7 @@ dependencies {
     // Media3 reads through the same client (M6); downloaded with the owner's approval on 2026-11-26
     implementation "androidx.media3:media3-datasource-okhttp:${media3Version}"
 
-    // la caméra intégrée (camera/CameraCapture) : aperçu, photo et vidéo, à la place de Camera2 écrit à la main
+    // the built-in camera (camera/CameraCapture): preview, photo and video, in place of hand-written Camera2
     implementation "androidx.camera:camera-camera2:${cameraxVersion}"
     implementation "androidx.camera:camera-lifecycle:${cameraxVersion}"
     implementation "androidx.camera:camera-video:${cameraxVersion}"

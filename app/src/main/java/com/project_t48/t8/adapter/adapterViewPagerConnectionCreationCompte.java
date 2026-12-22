@@ -16,9 +16,9 @@ import com.project_t48.t8.fragment.fragmentCreateCompte;
 public class adapterViewPagerConnectionCreationCompte extends FragmentStateAdapter {
 
     /**
-     * L'activité qui porte le bouton de validation partagé par les deux onglets (connexion et
-     * création). Les fragments le lui demandent, au lieu de le recevoir à la construction : un
-     * fragment recréé par le système n'a que son constructeur sans argument.
+     * The activity that carries the confirm button shared by both tabs (login and creation). The fragments ask it for
+     * the button, instead of receiving it at construction: a fragment recreated by the system only has its
+     * no-argument constructor.
      */
     public interface ValidationButtonHost {
         @Nullable
@@ -26,7 +26,7 @@ public class adapterViewPagerConnectionCreationCompte extends FragmentStateAdapt
     }
 
     /**
-     * Le bouton de validation de l'activité, ou {@code null} si l'activité n'en porte pas.
+     * The activity's confirm button, or {@code null} if the activity carries none.
      */
     @Nullable
     public static Button validationButtonOf(@Nullable Activity activity) {
@@ -41,8 +41,8 @@ public class adapterViewPagerConnectionCreationCompte extends FragmentStateAdapt
     @Override
     public Fragment createFragment(int position) {
 
-        // les fragments ont un constructeur sans argument : après une rotation ou un changement de thème,
-        // le FragmentManager les recrée par réflexion ; ils trouvent le bouton auprès de l'activité
+        // the fragments have a no-argument constructor: after a rotation or a theme change, the FragmentManager
+        // recreates them by reflection; they find the button with the activity
         if (position == 1) {
             return new fragmentCreateCompte();
         }

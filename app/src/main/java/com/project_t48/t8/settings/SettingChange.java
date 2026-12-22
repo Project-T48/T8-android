@@ -12,13 +12,13 @@ import java.util.Objects;
 import com.projectt48.T7.net.ServerAddress;
 
 /**
- * Applique un changement de réglage à {@link ModelSetting}, sans fichier ni Android : ce que
- * {@code fonctionUserPreferences.enregistrement} faisait dans un {@code switch} au milieu de la lecture
- * et de l'écriture du fichier, et que rien ne pouvait donc tester.
+ * Applies a settings change to {@link ModelSetting}, without a file or Android: what {@code
+ * fonctionUserPreferences.enregistrement} did in a {@code switch} in the middle of reading and writing the file, and
+ * that nothing could therefore test.
  *
- * <p>Une valeur absente, ou égale à celle déjà conservée, ne change rien. Un type qui ne correspond pas
- * au réglage lève {@link ClassCastException}, comme avant : l'appelant est le magasin de données de
- * l'écran des réglages, qui ne passe que des types qu'il a lui-même lus.
+ * <p>A missing value, or one equal to that already kept, changes nothing. A type that does not match the setting
+ * throws {@link ClassCastException}, as before: the caller is the data store of the settings screen, which only
+ * passes types it has itself read.
  */
 public final class SettingChange {
 
@@ -26,16 +26,16 @@ public final class SettingChange {
     }
 
     /**
-     * Met le réglage à la valeur donnée.
+     * Sets the setting to the given value.
      *
-     * @return vrai si le nouveau réglage impose de purger les médias conservés (la taille d'importation)
+     * @return true if the new setting requires purging the kept media (the import size)
      */
     public static boolean apply(@NonNull ModelSetting setting, @NonNull enumSetting key, @Nullable Object value) {
         if (value == null) return false;
 
         switch (key) {
             case themeMode:
-                // un choix égal à celui lu ne réécrit rien : un fichier d'avant le choix garde son booléen
+                // a choice equal to the one read rewrites nothing: a file from before the choice keeps its boolean
                 final ThemeChoice choice = ThemeChoice.fromValue((String) value);
                 if (choice != setting.getThemeChoice()) setting.setThemeChoice(choice);
                 return false;
@@ -92,8 +92,8 @@ public final class SettingChange {
                 if (value != setting.getUrlBase()) setting.setUrlBase((enumUrlBase) value);
                 return false;
             case customServer:
-                // une adresse vide efface ; une adresse qui ne se lit pas n'est jamais gardée (l'écran l'a
-                // déjà refusée, ceci n'est que la dernière garde) ; une adresse lue est gardée ramenée à sa forme
+                // an empty address erases; an address that cannot be read is never kept (the screen has already
+                // refused it, this is only the last guard); an address read is kept brought down to its form
                 final String text = ((String) value).trim();
                 final String address = text.isEmpty() ? null : ServerAddress.check(text).url();
                 if (!text.isEmpty() && address == null) return false;

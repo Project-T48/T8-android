@@ -17,14 +17,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Ce que la liste d'étiquettes ANNONCE à RecyclerView : des insertions et des retraits
- * exacts, jamais « tout a changé ». Les tests sur la JVM ordinaire ne peuvent pas l'observer (l'Observable
- * d'Android y est un stub) ; ici ce sont les vraies classes. La logique des plages est déjà prouvée dans
- * {@code ListChangesTest} : ceci vérifie que l'adaptateur la branche. La liste de notifications de la bulle, testée
- * ici aussi, est supprimée (interface v2, partie 5 : HiF BULLE-V2.md C7).
+ * What the label list ANNOUNCES to RecyclerView: exact insertions and removals, never « everything changed ». The
+ * tests on the ordinary JVM cannot observe it (Android's Observable is a stub there); here these are the real
+ * classes. The logic of the ranges is already proven in {@code ListChangesTest}: this checks that the adapter plugs
+ * it in. The bubble's notification list, also tested here before, is deleted (interface v2, part 5: HiF BULLE-V2.md
+ * C7).
  *
- * <p>Ne tourne qu'avec {@code -Probolectric} (voir app/build.gradle). L'application du manifeste n'est pas
- * démarrée : {@code T8Context} fait du travail que ces listes n'exigent pas.
+ * <p>Only runs with {@code -Probolectric} (see app/build.gradle). The manifest's application is not started: {@code
+ * T8Context} does work these lists do not require.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -51,7 +51,7 @@ public class AdapterGroupTagRobolectricTest {
         });
     }
 
-    // ---- adapterGroupTag : ses modifications passent par runOnUiThread, qui s'exécute tout de suite sur le fil principal
+    // ---- adapterGroupTag: its modifications go through runOnUiThread, which runs at once on the main thread
 
     @Test
     public void lesEtiquettesGardeesNeSontPasRedessinees() {

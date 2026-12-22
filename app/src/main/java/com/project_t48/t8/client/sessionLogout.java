@@ -20,37 +20,36 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * La déconnexion volontaire de l'utilisateur.
+ * The user's voluntary sign-out.
  *
- * <p>Elle ferme le flux, efface les jetons de session et de renouvellement par la déconnexion de T7 — qui garde le jeton
- * d'appareil, lequel désigne l'appareil et non une session —, puis efface ce que T8 tient de
- * secret : la clé privée du flux et les clés des groupes. L'identité courante est oubliée, de sorte
- * que le prochain lancement passe par l'écran de connexion.
+ * <p>It closes the stream, erases the session and renewal tokens through T7's sign-out — which keeps the device
+ * token, since it designates the device and not a session —, then erases what T8 holds as secrets: the stream's
+ * private key and the groups' keys. The current identity is forgotten, so that the next launch goes through the login
+ * screen.
  *
- * <p>La session de chat est vidée ensuite : les profils, les avatars et les signalements qu'elle tient
- * sont ceux du compte quitté, et ne doivent pas être servis à celui qui se connectera ensuite dans le
- * même processus. Le flux est fermé avant, pour qu'il n'y écrive plus.
+ * <p>The chat session is emptied afterwards: the profiles, avatars and reports it holds are those of the account
+ * left, and must not be served to the one who then signs in within the same process. The stream is closed before
+ * that, so that it no longer writes there.
  *
- * <p>Enfin les données non secrètes du compte sont effacées du disque ({@link AccountDataPurge}) : les
- * listes de groupes, les informations du compte, les images en cache, les envois en attente. Les réglages
- * de l'appareil restent (voir {@link AccountData} pour la liste, et pourquoi).
+ * <p>Finally the account's non-secret data is erased from the disk ({@link AccountDataPurge}): the group lists, the
+ * account information, the cached images, the pending sendings. The device's settings stay (see {@link AccountData}
+ * for the list, and why).
  *
- * <p>Une remise à zéro complète, jeton d'appareil compris, est celle de
- * {@link fonctionUserPreferences#removeAllPreferences(Context)}.
+ * <p>A complete reset, device token included, is that of {@link
+ * fonctionUserPreferences#removeAllPreferences(Context)}.
  *
- * <p>Le serveur oublie aussi la session et son jeton de renouvellement ({@code revokeSession}), sur un fil à
- * part : l'appel peut donc se faire depuis le fil d'affichage, comme les effacements lourds qui partent eux
- * aussi sur un autre fil.
+ * <p>The server also forgets the session and its renewal token ({@code revokeSession}), on a separate thread: the
+ * call can therefore be made from the display thread, like the heavy erasures, which also go to another thread.
  */
 public final class sessionLogout {
 
-    /** Le préfixe des jetons de session de T10-rest. */
+    /** The prefix of T10-rest's session tokens. */
     private static final String T10_SESSION_PREFIX = "t10s_";
 
     private sessionLogout() {
     }
 
-    /** Le fil des révocations : la déconnexion part du fil d'affichage, la révocation est un appel réseau. */
+    /** The revocation thread: the sign-out starts from the display thread, the revocation is a network call. */
     private static final ExecutorService revoker = Executors.newSingleThreadExecutor(runnable -> {
         final Thread thread = new Thread(runnable, "t8Revoke");
         thread.setDaemon(true);
@@ -58,8 +57,8 @@ public final class sessionLogout {
     });
 
     public static void run(@NonNull Context context) {
-        // le client du serveur qui a émis les jetons, pris avant tout : après un changement de serveur, le réglage
-        // désigne déjà le suivant, à qui ces jetons ne doivent jamais être envoyés
+        // the client of the server that issued the tokens, taken before everything: after a change of server, the
+        // setting already designates the next one, to which these tokens must never be sent
         final clientT7 client = t8Client.get(context);
         final restAccounts rest = t8Client.rest(context);
         final sessionStorageAndroid storage = new sessionStorageAndroid(context);
@@ -72,12 +71,12 @@ public final class sessionLogout {
         // the links of the serverless groups close, and their files are erased (owner, 2026-11-15)
         com.project_t48.t8.mesh.MeshHost.stop(context);
         client.accounts().logout();
-        // sans cela, une copie du jeton de renouvellement resterait valable jusqu'à son échéance. Un échec (réseau
-        // coupé) n'empêche pas la déconnexion locale, déjà faite
+        // without this, a copy of the renewal token would stay valid until its expiry. A failure (network down) does
+        // not prevent the local sign-out, already done
         revoker.execute(() -> {
             try {
                 if (sessionToken != null && sessionToken.startsWith(T10_SESSION_PREFIX)) {
-                    // une session de T10 : T10 la ferme et révoque avec elle son jeton de renouvellement
+                    // a T10 session: T10 closes it and revokes its renewal token with it
                     rest.revoke(sessionToken);
                 } else {
                     client.accounts().revoke(sessionToken, renewalToken);
@@ -89,16 +88,15 @@ public final class sessionLogout {
         fonctionUserPreferences.purgeSecrets();
         fonctionUserPreferences.setIdUserCurrent(null);
         T8Context.session().clear();
-        // les données non secrètes du compte (groupes, informations, images en cache, envois en attente) :
-        // le compte suivant sur ce téléphone ne doit rien en trouver. Après le vidage de la session, que
-        // le flux n'alimente plus.
+        // the account's non-secret data (groups, information, cached images, pending sendings): the next account on
+        // this phone must find nothing of it. After emptying the session, which the stream no longer feeds.
         AccountDataPurge.run(context, true);
     }
 
     /**
-     * Après {@link #run} : arrête les services de discussion, rend la main à l'écran de connexion (toute la
-     * pile des écrans est vidée) et ferme l'activité courante. C'est ce que fait la déconnexion du menu, et ce
-     * qui suit un changement de serveur (voir {@code SettingsFragment}).
+     * After {@link #run}: stops the discussion services, hands over to the login screen (the whole stack of screens
+     * is emptied) and closes the current activity. This is what the menu's sign-out does, and what follows a change
+     * of server (see {@code SettingsFragment}).
      */
     public static void returnToLogin(@NonNull Activity activity) {
         activity.stopService(new Intent(activity, serviceGroup.class));

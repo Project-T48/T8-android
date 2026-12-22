@@ -7,29 +7,29 @@ import com.project_t48.t8.R;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Les phrases de l'écran « Cercle » du profil : l'avertissement du 13ème cercle et la liste des
- * avantages (ce que le cercle courant, puis l'ancien, permet d'envoyer).
+ * The sentences of the profile's « Cercle » screen: the 13th circle warning and the list of benefits (what the
+ * current circle, then the former one, allows to send).
  *
- * <h2>Pourquoi</h2>
- * Ces lignes étaient assemblées par quatorze concaténations « début + nombre + fin » dans
- * {@code adapterInflaterFragmentResumeUser} (RS-40) : l'ordre des mots était figé dans le code, rien
- * ne s'accordait (« 1 minutes », « 4.0 signalement ») et un texte ne pouvait pas se traduire. Chaque
- * phrase est maintenant une ressource à paramètres ou un {@code <plurals>} (un nom qui suit un nombre
- * s'accorde), et le choix des lignes à écrire est ici, hors de l'adaptateur, donc vérifiable.
+ * <h2>Why</h2>
+ * These lines were assembled by fourteen « start + number + end » concatenations in {@code
+ * adapterInflaterFragmentResumeUser} (RS-40): the word order was frozen in the code, nothing agreed in number (« 1
+ * minutes », « 4.0 signalement ») and a text could not be translated. Each sentence is now a resource with parameters
+ * or a {@code <plurals>} (a noun following a number agrees with it), and the choice of the lines to write is here,
+ * outside the adapter, hence checkable.
  *
- * <p>Chaque ligne se termine par un saut de ligne : l'appelant concatène l'avertissement et les
- * avantages, et sait qu'il n'y a rien à montrer quand le résultat est vide.
+ * <p>Each line ends with a line break: the caller concatenates the warning and the benefits, and knows there is
+ * nothing to show when the result is empty.
  */
 public final class CircleRulesText {
 
     /**
-     * Les droits d'un compte, tels que HiF les a calculés ({@code fonctionCompilCircleRule}). Une règle à
-     * zéro n'est pas accordée : sa ligne n'est pas écrite.
+     * An account's rights, as HiF computed them ({@code fonctionCompilCircleRule}). A rule at zero is not granted:
+     * its line is not written.
      *
-     * @param sizeMb        la taille d'une image, en mégaoctets
-     * @param timeDisplayMs la durée d'un média et celle d'affichage des messages, en millisecondes
-     * @param number        le nombre de médias par message
-     * @param usersConvers  le nombre de personnes d'un groupe privé
+     * @param sizeMb        the size of an image, in megabytes
+     * @param timeDisplayMs the duration of a media and that of the display of messages, in milliseconds
+     * @param number        the number of media per message
+     * @param usersConvers  the number of people in a private group
      */
     public record Rule(int sizeMb, long timeDisplayMs, int number, int usersConvers) {
     }
@@ -38,7 +38,7 @@ public final class CircleRulesText {
     }
 
     /**
-     * L'avertissement du 13ème cercle, avec le niveau que HiF a donné (HiF APRES-TESTS.md §11).
+     * The 13th circle warning, with the level HiF gave (HiF APRES-TESTS.md §11).
      */
     @NonNull
     public static String warning(@NonNull StringSource texts, int level) {
@@ -46,12 +46,12 @@ public final class CircleRulesText {
     }
 
     /**
-     * Une ligne par avantage accordé, dans l'ordre : images, vidéos, sons, médias par message,
-     * personnes par groupe privé, durée d'affichage. Vide si la règle n'accorde rien.
+     * One line per benefit granted, in order: images, videos, sounds, media per message, people per private group,
+     * display time. Empty if the rule grants nothing.
      *
-     * @param images ce cercle permet d'envoyer des images
-     * @param videos ce cercle permet d'envoyer des vidéos
-     * @param sounds ce cercle permet d'envoyer des sons
+     * @param images this circle allows sending images
+     * @param videos this circle allows sending videos
+     * @param sounds this circle allows sending sounds
      */
     @NonNull
     public static String advantages(@NonNull StringSource texts, boolean images, boolean videos, boolean sounds,
@@ -60,7 +60,7 @@ public final class CircleRulesText {
         if (images && rule.sizeMb() != 0) {
             line(lines, texts.string(R.string.circle_advantage_image, rule.sizeMb()));
         }
-        // la durée d'un média est en minutes (le texte l'annonce) alors que la règle est en millisecondes
+        // a media's duration is in minutes (the text announces it) whereas the rule is in milliseconds
         final int mediaMinutes = clamp(TimeUnit.MILLISECONDS.toMinutes(rule.timeDisplayMs()));
         if (videos && rule.timeDisplayMs() != 0) {
             line(lines, texts.quantity(R.plurals.circle_advantage_video, mediaMinutes, mediaMinutes));
@@ -86,7 +86,7 @@ public final class CircleRulesText {
     }
 
     /**
-     * Une quantité de {@code <plurals>} est un entier : une durée absurde ne déborde pas en négatif.
+     * A {@code <plurals>} quantity is an integer: an absurd duration does not overflow into a negative.
      */
     private static int clamp(long value) {
         return (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, value));

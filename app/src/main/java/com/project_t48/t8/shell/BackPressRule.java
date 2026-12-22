@@ -1,23 +1,22 @@
 package com.project_t48.t8.shell;
 
 /**
- * Le double appui sur retour de l'écran principal : un premier appui annonce, un second dans les
- * deux secondes ouvre la fenêtre de sortie.
+ * The double press on back of the main screen: a first press announces, a second within two seconds opens the exit
+ * window.
  *
- * <p>La règle ne connaît pas l'horloge : l'écran lui passe des instants de {@code
- * SystemClock.elapsedRealtime()}, qui ne saute pas quand l'utilisateur ou le réseau change l'heure
- * du téléphone (avec {@code currentTimeMillis}, un recul de l'horloge pouvait donner un second appui
- * à une heure d'écart, ou en refuser un).
+ * <p>The rule does not know the clock: the screen passes it instants of {@code SystemClock.elapsedRealtime()}, which
+ * does not jump when the user or the network changes the phone's time (with {@code currentTimeMillis}, a clock moved
+ * back could give a second press an hour apart, or refuse one).
  */
 public final class BackPressRule {
 
     /**
-     * La durée pendant laquelle un second appui compte pour le double appui.
+     * The time during which a second press counts for the double press.
      */
     static final long WINDOW_MS = 2000;
 
     /**
-     * La valeur de « jamais appuyé » : aucun instant de l'horloge monotone n'est négatif.
+     * The value of « never pressed »: no instant of the monotonic clock is negative.
      */
     public static final long NEVER = -1;
 
@@ -25,10 +24,10 @@ public final class BackPressRule {
     }
 
     /**
-     * Vrai si l'appui de l'instant {@code now} suit d'assez près celui de l'instant {@code last}.
+     * True if the press of instant {@code now} follows that of instant {@code last} closely enough.
      *
-     * @param last l'instant du dernier appui annoncé, {@link #NEVER} s'il n'y en a pas eu
-     * @param now  l'instant de cet appui
+     * @param last the instant of the last announced press, {@link #NEVER} if there was none
+     * @param now  the instant of this press
      */
     public static boolean isSecondPress(long last, long now) {
         return last != NEVER && now >= last && now - last < WINDOW_MS;

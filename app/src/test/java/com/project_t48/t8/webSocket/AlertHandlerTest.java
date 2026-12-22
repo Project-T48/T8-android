@@ -13,7 +13,7 @@ import org.junit.Test;
 import java.util.List;
 
 /**
- * Ce que l'application garde d'une alerte {@code circleChange} vérifiée, et qu'une alerte ne se traite qu'une fois.
+ * What the application keeps of a verified {@code circleChange} alert, and that an alert is only handled once.
  */
 public class AlertHandlerTest {
 

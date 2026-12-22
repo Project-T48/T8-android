@@ -15,8 +15,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Un média d'un message, prêt à être affiché : où le chercher sur le serveur de ressources, et de
- * quel genre il est. Il se construit par {@link #of}, à partir du message.
+ * A media of a message, ready to be displayed: where to fetch it on the resource server, and of what kind it is. It
+ * is built through {@link #of}, from the message.
  */
 public final class modelMediaContentRead {
 
@@ -29,15 +29,15 @@ public final class modelMediaContentRead {
     }
 
     /**
-     * Une image, telle que {@link #getType()} la rend.
+     * An image, as {@link #getType()} returns it.
      */
     public static final int TYPE_IMAGE = 3;
     /**
-     * Un son (mp3, flac, opus, amr...), lu par le même lecteur que la vidéo.
+     * A sound (mp3, flac, opus, amr...), read by the same player as the video.
      */
     public static final int TYPE_SOUND = 4;
     /**
-     * Un média vidéo.
+     * A video media.
      */
     public static final int TYPE_VIDEO = 5;
     /**
@@ -47,24 +47,22 @@ public final class modelMediaContentRead {
     public static final int TYPE_LOCATION = 6;
 
     /**
-     * Les médias à afficher dans la ligne d'un message, dans l'ordre du message.
+     * The media to display in a message's row, in the message's order.
      *
-     * <p>Un média sans nom ni adresse exploitable, ou qui n'est ni une image, ni une vidéo, ni un son, est
-     * écarté : la ligne n'affiche que ce qu'elle sait montrer. Le genre se tire de l'extension
-     * ({@link MediaKinds}), qui prime sur le genre déclaré : le serveur ne classe que quelques
-     * extensions (le reste lui vaut « image »). Un son (mp3, flac, opus, amr...) a sa tuile de lecture, qu'il
-     * se déclare son ou non ; un son déclaré dont l'extension est inconnue est écarté. Une image ou une vidéo
-     * que l'appareil ne sait pas décoder (HEIC avant Android 9, MOV...) garde sa tuile et montre l'image
-     * d'erreur ou l'erreur du lecteur.
+     * <p>A media without a usable name or address, or which is neither an image, nor a video, nor a sound, is set
+     * aside: the row only displays what it can show. The kind is taken from the extension ({@link MediaKinds}), which
+     * prevails over the declared kind: the server only classifies a few extensions (it calls the rest « image »). A
+     * sound (mp3, flac, opus, amr...) has its playing tile, whether it declares itself a sound or not; a declared
+     * sound whose extension is unknown is set aside. An image or a video the device cannot decode (HEIC before
+     * Android 9, MOV...) keeps its tile and shows the error image or the player's error.
      *
-     * <p>L'historique d'un groupe rend l'adresse enregistrée par le serveur
-     * ({@code RessourceUser/<idUser>/<dossier>/<nom>}). Un message annoncé en direct par le flux porte
-     * encore le chemin du fichier sur l'appareil de l'auteur, qui ne dit rien au lecteur : l'adresse
-     * est alors recalculée selon la règle de l'envoi ({@link fonctionAttachMedia#remotePath}), qui
-     * est celle du nom que le dépôt envoie vraiment.
+     * <p>A group's history returns the address recorded by the server ({@code
+     * RessourceUser/<idUser>/<folder>/<name>}). A message announced live by the stream still carries the file's path
+     * on the author's device, which tells the reader nothing: the address is then computed again according to the
+     * sending rule ({@link fonctionAttachMedia#remotePath}), which is that of the name the upload really sends.
      *
-     * @param message le message, ou {@code null}
-     * @return la liste, vide si le message n'a aucun média affichable
+     * @param message the message, or {@code null}
+     * @return the list, empty if the message has no displayable media
      */
     public static List<modelMediaContentRead> of(@Nullable modelMessageGroup message) {
         final List<modelMediaContentRead> reads = new ArrayList<>();
@@ -86,7 +84,7 @@ public final class modelMediaContentRead {
             if (remote == null) continue;
 
             final MediaKinds.Kind kind = MediaKinds.kindOf(extensionOf(media, name));
-            // un son reconnu à son extension a sa tuile, quel que soit le genre annoncé
+            // a sound recognised by its extension has its tile, whatever the announced kind
             if (kind == MediaKinds.Kind.AUDIO) {
                 reads.add(new modelMediaContentRead(remote, TYPE_SOUND));
                 continue;
@@ -95,7 +93,7 @@ public final class modelMediaContentRead {
             final boolean video = kind == MediaKinds.Kind.VIDEO
                     || (kind != MediaKinds.Kind.IMAGE && media.getMediaType() == enumRefMedia.simpleVideo);
             final boolean known = video || kind == MediaKinds.Kind.IMAGE;
-            // un son déclaré dont l'extension ne dit rien, ou un fichier dont on ne sait rien : rien à montrer
+            // a declared sound whose extension says nothing, or a file of which nothing is known: nothing to show
             if (!known && media.getMediaType() == enumRefMedia.simpleSound) continue;
 
             reads.add(new modelMediaContentRead(remote, video ? TYPE_VIDEO : TYPE_IMAGE));
@@ -104,7 +102,7 @@ public final class modelMediaContentRead {
     }
 
     /**
-     * Le nom du fichier : celui du média, à défaut le dernier élément de son chemin.
+     * The file name: that of the media, failing that the last element of its path.
      */
     @Nullable
     private static String fileName(@NonNull modelMedia media) {
@@ -116,7 +114,7 @@ public final class modelMediaContentRead {
     }
 
     /**
-     * L'extension en minuscules et sans point ({@code ".JPG"} et {@code "jpg"} sont la même).
+     * The extension in lower case and without a dot ({@code ".JPG"} and {@code "jpg"} are the same).
      */
     @NonNull
     private static String extensionOf(@NonNull modelMedia media, @Nullable String name) {
@@ -129,7 +127,7 @@ public final class modelMediaContentRead {
     }
 
     /**
-     * Le chemin du média sur le serveur de ressources, ou {@code null} s'il ne peut pas être établi.
+     * The media's path on the resource server, or {@code null} if it cannot be established.
      */
     @Nullable
     private static String remotePathOf(@NonNull modelMessageGroup message, @NonNull modelMedia media,
@@ -150,9 +148,9 @@ public final class modelMediaContentRead {
     }
 
     /**
-     * Le chemin enregistré du média sur le serveur de ressources, tel quel : ni encodé ni préfixé de
-     * l'adresse de HiF. {@code ResourceAccess} en fait l'adresse à lire (il encode chaque élément, écarte
-     * les {@code ..} et ne sort jamais de l'adresse de HiF).
+     * The recorded path of the media on the resource server, as is: neither encoded nor prefixed with HiF's address.
+     * {@code ResourceAccess} makes the address to read from it (it encodes each element, sets the {@code ..} aside
+     * and never leaves HiF's address).
      */
     @NonNull
     public String getUrl() {
@@ -160,7 +158,7 @@ public final class modelMediaContentRead {
     }
 
     /**
-     * Le nom du fichier : le dernier élément du chemin enregistré, tel quel (la tuile d'un son l'affiche).
+     * The file name: the last element of the recorded path, as is (a sound's tile displays it).
      */
     @NonNull
     public String getName() {
@@ -169,7 +167,7 @@ public final class modelMediaContentRead {
     }
 
     /**
-     * {@link #TYPE_IMAGE}, {@link #TYPE_SOUND}, {@link #TYPE_VIDEO} ou {@link #TYPE_LOCATION}.
+     * {@link #TYPE_IMAGE}, {@link #TYPE_SOUND}, {@link #TYPE_VIDEO} or {@link #TYPE_LOCATION}.
      */
     public int getType() {
         return type;

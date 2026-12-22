@@ -12,11 +12,11 @@ import com.project_t48.t8.T8Context;
 import com.projectt48.T7.net.Reconnection;
 
 /**
- * Le retour du réseau, vu par Android, pour le rythme de reconnexion de T7 ({@link Reconnection}) : la liaison
- * perdue puis revenue, ou changée (Wi-Fi vers 4G). Surveillé seulement pendant une perte du flux.
+ * The return of the network, seen by Android, for T7's reconnection rhythm ({@link Reconnection}): the link lost then
+ * back, or changed (Wi-Fi to 4G). Only watched while the stream is lost.
  *
- * <p>C'est ce qui restait d'Android dans l'ancien {@code streamReconnector} de T8 ; les délais, le nombre de
- * tentatives et la remise à zéro sont maintenant dans T7.
+ * <p>It is what remained of Android in T8's old {@code streamReconnector}; the delays, the number of attempts and the
+ * reset are now in T7.
  */
 final class androidNetworkWatch implements Reconnection.NetworkWatch {
 
@@ -37,8 +37,8 @@ final class androidNetworkWatch implements Reconnection.NetworkWatch {
         final ConnectivityManager.NetworkCallback created = new ConnectivityManager.NetworkCallback() {
             @Override
             public void onAvailable(@NonNull Network network) {
-                // à l'inscription, le système rappelle le réseau déjà là : ce n'est pas un retour. Seul compte un
-                // réseau revenu après avoir été perdu, ou un autre réseau que celui connu.
+                // on registration, the system reports the network already there: this is not a return. Only a network
+                // that came back after being lost counts, or a network other than the known one.
                 final boolean back;
                 synchronized (lock) {
                     back = networkLost || (known != null && !network.equals(known));
@@ -84,7 +84,7 @@ final class androidNetworkWatch implements Reconnection.NetworkWatch {
         try {
             manager.unregisterNetworkCallback(registered);
         } catch (RuntimeException ignored) {
-            // déjà retiré
+            // already removed
         }
     }
 

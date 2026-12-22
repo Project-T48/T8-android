@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 
-    Teinte pleine avec padding et coins arrondis.
+<!--
+    Solid tint with padding and rounded corners.
 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">

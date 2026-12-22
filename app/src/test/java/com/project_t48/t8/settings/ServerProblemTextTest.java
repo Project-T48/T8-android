@@ -10,8 +10,8 @@ import java.util.Set;
 import com.projectt48.T7.net.ServerAddress;
 
 /**
- * Chaque raison de refus d'une adresse a son texte, et chacun est différent : une raison ajoutée sans son texte
- * lèverait à l'écran, devant l'utilisateur qui vient de se tromper.
+ * Each reason for refusing an address has its text, and each is different: a reason added without its text would
+ * throw on the screen, in front of the user who has just made a mistake.
  */
 public class ServerProblemTextTest {
 

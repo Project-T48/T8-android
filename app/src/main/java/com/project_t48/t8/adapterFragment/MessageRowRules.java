@@ -16,12 +16,12 @@ import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUserWs;
 
 /**
- * Les règles d'affichage que les lignes de message partagent.
+ * The display rules that the message rows share.
  */
 final class MessageRowRules {
 
     /**
-     * Le côté, en dp, demandé pour l'avatar d'une ligne de message : celui de la vue.
+     * The side, in dp, requested for a message row's avatar: the view's.
      */
     private static final int AVATAR_DP = 50;
 
@@ -29,16 +29,14 @@ final class MessageRowRules {
     }
 
     /**
-     * L'avatar de l'auteur d'un message, masqué quand le message précédent est du même auteur le même
-     * jour.
+     * The avatar of a message's author, hidden when the previous message is from the same author on the same day.
      *
-     * <p>Les quatre lignes de message avaient chacune leur copie : elles lisaient le cache et ne
-     * montraient rien d'autre si la photo n'y était pas encore, la photo étant téléchargée par
-     * l'adaptateur de la liste qui rafraîchissait ensuite les lignes. Chaque ligne charge maintenant
-     * la sienne ({@link UserAvatarLoader}), et une ligne recyclée vers un autre auteur ne garde
-     * jamais l'avatar du précédent.
+     * <p>The four message rows each had their copy: they read the cache and showed nothing else if the photo was not
+     * there yet, the photo being downloaded by the list's adapter, which then refreshed the rows. Each row now loads
+     * its own ({@link UserAvatarLoader}), and a row recycled for another author never keeps the previous one's
+     * avatar.
      *
-     * @param hiddenVisibility {@code INVISIBLE} (la place est gardée) ou {@code GONE}, selon la ligne
+     * @param hiddenVisibility {@code INVISIBLE} (its place is kept) or {@code GONE}, depending on the row
      */
     static void showAvatar(@NonNull ChatSession session, @NonNull ImageView image, @Nullable String idUser,
                            boolean hide, int hiddenVisibility) {
@@ -47,17 +45,17 @@ final class MessageRowRules {
             image.setVisibility(hiddenVisibility);
             return;
         }
-        // une ligne recyclée a pu masquer l'avatar : il est remontré
+        // a recycled row may have hidden the avatar: it is shown again
         image.setVisibility(View.VISIBLE);
         UserAvatarLoader.load(session.avatars(), image, session.users().peek(idUser), AVATAR_DP);
     }
 
     /**
-     * Vrai quand le message précédent est du même auteur, sous le même libellé de jour : la ligne n'a
-     * pas besoin de répéter l'avatar.
+     * True when the previous message is from the same author, under the same day label: the row does not need to
+     * repeat the avatar.
      *
-     * @param day         le libellé du jour du message affiché
-     * @param previousDay le libellé du jour du message précédent, ou {@code null} s'il n'y en a pas
+     * @param day         the day label of the displayed message
+     * @param previousDay the day label of the previous message, or {@code null} if there is none
      */
     static boolean sameAuthorSameDay(@Nullable String idUser, @Nullable String previousIdUser,
                                      @NonNull String day, @Nullable String previousDay) {
@@ -66,15 +64,15 @@ final class MessageRowRules {
     }
 
     /**
-     * Vrai quand le message ouvre un nouveau jour : il a un message avant lui, et leurs libellés de jour
-     * diffèrent. Le premier message de la liste n'a pas de séparateur.
+     * True when the message opens a new day: it has a message before it, and their day labels differ. The first
+     * message of the list has no separator.
      */
     static boolean startsNewDay(int position, @NonNull String day, @Nullable String previousDay) {
         return position - 1 > -1 && previousDay != null && !day.isEmpty() && !day.equals(previousDay);
     }
 
     /**
-     * Ouvre la fiche du message, quand les deux profils (le sien et celui de l'auteur) sont connus.
+     * Opens the message's sheet, when both profiles (one's own and the author's) are known.
      */
     static void openInfo(@NonNull ChatSession session, @NonNull Context context, @NonNull View anchor,
                          @Nullable fonctionT8Dialog.ListenerActionButtonChat listener,

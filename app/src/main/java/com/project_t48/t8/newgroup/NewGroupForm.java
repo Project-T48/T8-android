@@ -16,25 +16,25 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Ce que l'utilisateur a saisi pour créer un groupe : nom, description, étiquettes et type. La lecture des
- * étiquettes, la vérification des champs obligatoires et la construction du {@link modelGroup} vivaient dans
- * le clic de validation du fragment ; elles se font ici, sur des chaînes, sans vue ni appareil.
+ * What the user has entered to create a group: name, description, labels and type. Reading the labels, checking the
+ * mandatory fields and building the {@link modelGroup} lived in the fragment's confirm click; they are done here, on
+ * strings, without a view or a device.
  *
- * <p>Le groupe prend sa date au moment où on le construit, c'est-à-dire à la validation : la date figée à
- * l'affichage de l'écran pouvait retarder de plusieurs heures celle du groupe.
+ * <p>The group takes its date when it is built, that is on confirmation: the date frozen when the screen was
+ * displayed could put the group's date several hours behind.
  */
 public final class NewGroupForm {
 
     /**
-     * Les champs obligatoires, dans l'ordre où l'écran les présente.
+     * The mandatory fields, in the order in which the screen presents them.
      */
     public enum Field {
         NAME, DESCRIPTION, TAGS
     }
 
     /**
-     * Une étiquette : lettres (accents compris), chiffres, tiret et soulignement, terminée par un blanc ou par
-     * la fin de la saisie. Le groupe 2 est vide quand c'est la fin de la saisie.
+     * A label: letters (accents included), digits, hyphen and underscore, ended by a blank or by the end of the
+     * input. Group 2 is empty when it is the end of the input.
      */
     private static final Pattern TAG = Pattern.compile("([\\p{L}\\p{N}_-]+)(\\s|$)");
 
@@ -56,10 +56,10 @@ public final class NewGroupForm {
     }
 
     /**
-     * Lit les champs tels que l'utilisateur les a saisis : le nom et la description sont rognés, et la
-     * dernière étiquette compte même si aucun blanc ne la suit.
+     * Reads the fields as the user entered them: the name and the description are trimmed, and the last label counts
+     * even if no blank follows it.
      *
-     * @param type le type choisi dans la liste ; sans choix, un groupe public
+     * @param type the type chosen in the list; without a choice, a public group
      */
     @NonNull
     public static NewGroupForm read(@Nullable CharSequence name, @Nullable CharSequence description,
@@ -74,9 +74,8 @@ public final class NewGroupForm {
     }
 
     /**
-     * Les étiquettes saisies, sans doublon et dans l'ordre. Sans {@code includeLast}, la dernière n'est prise
-     * que si un blanc la termine (elle est encore en cours de saisie, comme pour l'aperçu en puces) ; à la
-     * validation, elle compte aussi.
+     * The labels entered, without duplicates and in order. Without {@code includeLast}, the last one is only taken if
+     * a blank ends it (it is still being typed, as for the preview in chips); on confirmation, it counts too.
      */
     @NonNull
     public static ArrayList<String> parseTags(@NonNull String text, boolean includeLast) {
@@ -89,7 +88,7 @@ public final class NewGroupForm {
     }
 
     /**
-     * Les champs obligatoires restés vides, dans l'ordre de l'écran ; vide quand le formulaire est complet.
+     * The mandatory fields left empty, in the screen's order; empty when the form is complete.
      */
     @NonNull
     public Set<Field> validate() {
@@ -101,10 +100,10 @@ public final class NewGroupForm {
     }
 
     /**
-     * Construit le groupe, daté de l'instant donné par l'horloge.
+     * Builds the group, dated at the instant given by the clock.
      *
-     * @param idGroup l'identifiant du nouveau groupe
-     * @param idUser  son créateur
+     * @param idGroup the identifier of the new group
+     * @param idUser  its creator
      */
     @NonNull
     public modelGroup toGroup(@NonNull String idGroup, @NonNull String idUser, @NonNull Clock clock) {

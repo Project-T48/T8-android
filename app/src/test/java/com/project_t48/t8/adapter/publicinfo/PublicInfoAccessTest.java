@@ -17,24 +17,24 @@ import com.projectt48.T6.enums.enumTypeGroup;
 import org.junit.Test;
 
 /**
- * La décision de la fiche d'un groupe : public, protégé ou privé, suivi ou non, même niveau ou non, et le
- * signalement. Les valeurs sont celles que la fiche lit ; rien ici ne demande un appareil.
+ * The decision of a group's sheet: public, protected or private, followed or not, same level or not, and the report.
+ * The values are those the sheet reads; nothing here requires a device.
  */
 public class PublicInfoAccessTest {
 
-    /** Un visiteur qui n'est pas l'auteur de la fiche, auteur connu, rien de signalé. */
+    /** A visitor who is not the author of the sheet, known author, nothing reported. */
     private static PublicInfoAccess visitor(enumTypeGroup type, boolean known, boolean followed, boolean sameLevel) {
         return PublicInfoAccess.ofGroup(type, false, known, followed, sameLevel, true, false);
     }
 
-    /** Ce que la fiche propose : suivre, inviter, demander. */
+    /** What the sheet offers: follow, invite, request. */
     private static void assertActions(PublicInfoAccess access, boolean follow, boolean invite, boolean request) {
         assertEquals("suivre", follow, access.canFollow());
         assertEquals("inviter", invite, access.canInvite());
         assertEquals("demander", request, access.canRequest());
     }
 
-    // --- groupe public
+    // --- public group
 
     @Test
     public void unGroupePublicNonRejointSeSuitSeRejointEtSInvite() {
@@ -59,14 +59,14 @@ public class PublicInfoAccessTest {
 
     @Test
     public void unGroupePublicSimplementDemandeResteAllumeSansRienProposer() {
-        // « connu » couvre aussi une demande en attente : le groupe n'est plus à suivre, sans être suivi
+        // « known » also covers a pending request: the group is no longer to be followed, without being followed
         final PublicInfoAccess access = visitor(enumTypeGroup.Public, true, false, false);
 
         assertTrue(access.isMarked());
         assertActions(access, false, false, false);
     }
 
-    // --- groupe protégé
+    // --- protected group
 
     @Test
     public void unGroupeProtegeDuMemeNiveauSeSuitSansInvitation() {
@@ -98,14 +98,14 @@ public class PublicInfoAccessTest {
 
     @Test
     public void unGroupeProtegeDUnAutreNiveauNEstJamaisAllumeMemeSiLeSuiviExiste() {
-        // le niveau de l'auteur a pu changer depuis le suivi : l'étoile ne dit pas « suivi »
+        // the author's level may have changed since the follow: the star does not say « followed »
         final PublicInfoAccess access = visitor(enumTypeGroup.Protected, true, true, false);
 
         assertFalse(access.isMarked());
         assertActions(access, false, false, false);
     }
 
-    // --- groupe privé
+    // --- private group
 
     @Test
     public void unGroupePriveNonRejointSeDemandeEtNeMontrePasLEtoile() {
@@ -136,7 +136,7 @@ public class PublicInfoAccessTest {
         assertActions(access, false, false, false);
     }
 
-    // --- le visiteur, le type, le niveau
+    // --- the visitor, the type, the level
 
     @Test
     public void laFicheDeSoiMemeNeProposeAucuneAction() {
@@ -204,7 +204,7 @@ public class PublicInfoAccessTest {
 
     @Test
     public void leSignalementDUnContenuDistingueSonAuteurLeDejaSignaleEtLeLibre() {
-        // l'utilisateur et le message : la comparaison porte sur le visiteur, pas sur la fiche elle-même
+        // the user and the message: the comparison is about the visitor, not about the sheet itself
         assertEquals(OWN, PublicInfoAccess.report(true, false));
         assertEquals(OWN, PublicInfoAccess.report(true, true));
         assertEquals(ALREADY, PublicInfoAccess.report(false, true));

@@ -16,63 +16,62 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Le magasin de données de l'écran des réglages : il fait lire et écrire les préférences de l'écran
- * dans {@code ModelSetting}, donc dans {@code setting.json}, par le chemin qui existait déjà
- * ({@code fonctionUserPreferences}). Les préférences ne passent jamais par les {@code SharedPreferences} :
- * le fichier, ses clés et sa forme sont ceux des versions précédentes.
+ * The data store of the settings screen: it has the screen's preferences read and written in {@code ModelSetting},
+ * hence in {@code setting.json}, through the path that already existed ({@code fonctionUserPreferences}). The
+ * preferences never go through {@code SharedPreferences}: the file, its keys and its form are those of the earlier
+ * versions.
  *
- * <h2>Les clés</h2>
- * Les clés de {@code res/xml/preferences.xml} sont celles de cette classe, et chacune désigne un
- * {@link enumSetting} et un type. Une clé inconnue, ou lue avec le mauvais type, lève
- * {@link IllegalArgumentException} : c'est une faute de câblage que le test de cohérence du fichier XML
- * attrape, pas une donnée d'utilisateur.
+ * <h2>The keys</h2>
+ * The keys of {@code res/xml/preferences.xml} are those of this class, and each designates an {@link enumSetting} and
+ * a type. An unknown key, or one read with the wrong type, throws {@link IllegalArgumentException}: it is a wiring
+ * fault that the XML file's consistency test catches, not user data.
  *
- * <h2>Une valeur identique n'écrit rien</h2>
- * Une préférence réécrit sa valeur dès qu'elle la lit pour s'afficher ({@code setChecked}, {@code setValue}).
- * Sans le contrôle de {@link #putBoolean}, {@link #putInt} et {@link #putString}, ouvrir l'écran
- * réécrirait le fichier (avec un {@code fsync}), et, si le fichier n'existait pas encore, le créerait
- * avec les valeurs par défaut du modèle, qui ne sont pas celles que les lecteurs rendent alors.
+ * <h2>An identical value writes nothing</h2>
+ * A preference rewrites its value as soon as it reads it to display itself ({@code setChecked}, {@code setValue}).
+ * Without the check of {@link #putBoolean}, {@link #putInt} and {@link #putString}, opening the screen would rewrite
+ * the file (with an {@code fsync}), and, if the file did not exist yet, would create it with the model's default
+ * values, which are not those the readers then return.
  *
- * <p>Toutes les méthodes s'exécutent sur le fil d'affichage, comme l'écran qui les appelle : l'écriture
- * est immédiate, une préférence à la fois, comme le faisait chaque case de l'ancien écran.
+ * <p>All the methods run on the display thread, like the screen that calls them: the writing is immediate, one
+ * preference at a time, as each checkbox of the old screen did.
  */
 public final class SettingsDataStore extends PreferenceDataStore {
 
-    /** Le thème : suivre le système, clair ou sombre (texte, {@link enumSetting#themeMode}). */
+    /** The theme: follow the system, light or dark (text, {@link enumSetting#themeMode}). */
     public static final String THEME_MODE = "setting_theme_mode";
-    /** Les notifications sonores (booléen, {@link enumSetting#son}). */
+    /** Sound notifications (boolean, {@link enumSetting#son}). */
     public static final String SOUND = "setting_sound";
-    /** La compression des images à l'envoi (booléen, {@link enumSetting#compressImage}). */
+    /** Compression of images on sending (boolean, {@link enumSetting#compressImage}). */
     public static final String COMPRESS_IMAGE = "setting_compress_image";
-    /** La période de rafraîchissement, en secondes écrites en texte ({@link enumSetting#timeSpinner}). */
+    /** The refresh period, in seconds written as text ({@link enumSetting#timeSpinner}). */
     public static final String REFRESH_PERIOD = "setting_refresh_period";
     /**
      * The wait between two tries to reach the server again, in seconds written as text ({@link
      * enumSetting#reconnectDelay}; owner, 2026-12-06).
      */
     public static final String RECONNECT_DELAY = "setting_reconnect_delay";
-    /** Le démarrage automatique du service de groupe (booléen, {@link enumSetting#startAutoWebSocket}). */
+    /** Automatic start of the group service (boolean, {@link enumSetting#startAutoWebSocket}). */
     public static final String AUTO_START_WEB_SOCKET = "setting_auto_start_web_socket";
-    /** Recevoir les alertes faibles (booléen, {@link enumSetting#weakAlerts}). */
+    /** Receive the weak alerts (boolean, {@link enumSetting#weakAlerts}). */
     public static final String WEAK_ALERTS = "setting_weak_alerts";
-    /** Partager mes brouillons entre mes appareils (booléen, {@link enumSetting#shareDrafts}). */
+    /** Share my drafts between my devices (boolean, {@link enumSetting#shareDrafts}). */
     public static final String SHARE_DRAFTS = "setting_share_drafts";
-    /** Secouer pour signaler un problème (booléen, {@link enumSetting#shakeReport}). */
+    /** Shake to report a problem (boolean, {@link enumSetting#shakeReport}). */
     public static final String SHAKE_REPORT = "setting_shake_report";
-    /** Le temps dynamique (booléen, {@link enumSetting#autoTime}). */
+    /** Dynamic time (boolean, {@link enumSetting#autoTime}). */
     public static final String AUTO_TIME = "setting_auto_time";
-    /** La taille d'importation (entier, {@link enumSetting#sizeImport}). */
+    /** The import size (integer, {@link enumSetting#sizeImport}). */
     public static final String SIZE_IMPORT = "setting_size_import";
     /**
-     * Le serveur appelé (texte : le nom d'un {@link enumUrlBase}, {@link enumSetting#urlBase}). Written by the
+     * The server called (text: the name of an {@link enumUrlBase}, {@link enumSetting#urlBase}). Written by the
      * master-server screen and the migration; no longer on the screen (owner, 2026-12-06).
      */
     public static final String SERVER = "setting_server";
-    /** L'adresse du serveur de l'utilisateur (texte, {@link enumSetting#customServer}). */
+    /** The address of the user's own server (text, {@link enumSetting#customServer}). */
     public static final String SERVER_CUSTOM = "setting_server_custom";
 
     /**
-     * La période que l'écran affiche quand le réglage conservé vaut zéro (« jamais choisi »).
+     * The period the screen displays when the kept setting is zero (« never chosen »).
      */
     static final int DEFAULT_REFRESH_SECONDS = 300;
 
@@ -97,22 +96,22 @@ public final class SettingsDataStore extends PreferenceDataStore {
     }
 
     /**
-     * Ce que le magasin lit et écrit : en production les réglages de l'utilisateur, dans un test un double.
+     * What the store reads and writes: in production the user's settings, in a test a double.
      */
     public interface Source {
         boolean getBoolean(@NonNull enumSetting key);
 
         int getInt(@NonNull enumSetting key);
 
-        /** Le thème choisi, tel que {@link com.project_t48.t8.fonction.ThemeChoice#value()} l'écrit. */
+        /** The chosen theme, as {@link com.project_t48.t8.fonction.ThemeChoice#value()} writes it. */
         @NonNull
         String getThemeMode();
 
-        /** Le serveur choisi. */
+        /** The chosen server. */
         @NonNull
         enumUrlBase getServer();
 
-        /** L'adresse du serveur de l'utilisateur, ramenée à sa forme ; vide s'il n'en a pas saisi. */
+        /** The address of the user's own server, brought down to its form; empty if they have entered none. */
         @NonNull
         String getCustomServer();
 
@@ -127,7 +126,7 @@ public final class SettingsDataStore extends PreferenceDataStore {
     }
 
     /**
-     * Le magasin des réglages de l'utilisateur de l'application.
+     * The settings store of the application's user.
      */
     @NonNull
     public static SettingsDataStore create(@NonNull Context context) {
@@ -141,7 +140,7 @@ public final class SettingsDataStore extends PreferenceDataStore {
     static final Set<String> NOT_ON_SCREEN = Set.of(SERVER, SERVER_CUSTOM);
 
     /**
-     * Toutes les clés que l'écran des réglages peut employer.
+     * All the keys the settings screen may use.
      */
     @NonNull
     public static Set<String> keys() {
@@ -153,7 +152,7 @@ public final class SettingsDataStore extends PreferenceDataStore {
     }
 
     /**
-     * Le serveur en service, tel que les réglages le gardent.
+     * The server in service, as the settings keep it.
      */
     @NonNull
     public enumUrlBase server() {
@@ -161,7 +160,7 @@ public final class SettingsDataStore extends PreferenceDataStore {
     }
 
     /**
-     * L'adresse du serveur de l'utilisateur, ramenée à sa forme ; vide s'il n'en a pas saisi.
+     * The address of the user's own server, brought down to its form; empty if they have entered none.
      */
     @NonNull
     public String customServer() {
@@ -169,7 +168,7 @@ public final class SettingsDataStore extends PreferenceDataStore {
     }
 
     /**
-     * La période qu'affiche l'écran : le réglage conservé, ou cinq minutes s'il vaut zéro.
+     * The period the screen displays: the kept setting, or five minutes if it is zero.
      */
     static int effectiveRefreshSeconds(int stored) {
         return stored == 0 ? DEFAULT_REFRESH_SECONDS : stored;
@@ -225,12 +224,12 @@ public final class SettingsDataStore extends PreferenceDataStore {
         if (value == null) return;
 
         if (setting == enumSetting.themeMode) {
-            // comparé à ce que l'écran affiche : le relire pour s'afficher n'écrit rien
+            // compared with what the screen displays: reading it again to display itself writes nothing
             if (!value.equals(source.getThemeMode())) source.save(setting, value);
             return;
         }
         if (setting == enumSetting.urlBase) {
-            // un nom qui n'est pas celui d'un serveur est une faute de câblage, pas une saisie
+            // a name that is not that of a server is a wiring fault, not an input
             final enumUrlBase server = enumUrlBase.valueOf(value);
             if (server != source.getServer()) source.save(setting, server);
             return;
@@ -240,7 +239,7 @@ public final class SettingsDataStore extends PreferenceDataStore {
             return;
         }
         final int seconds = Integer.parseInt(value);
-        // comparée à ce que l'écran affiche : une période conservée à zéro et affichée « 300 » n'est pas réécrite
+        // compared with what the screen displays: a period kept at zero and displayed « 300 » is not rewritten
         if (effectiveSeconds(setting, source.getInt(setting)) != seconds) source.save(setting, seconds);
     }
 
@@ -254,7 +253,7 @@ public final class SettingsDataStore extends PreferenceDataStore {
     }
 
     /**
-     * Les réglages de l'utilisateur, tels que {@code fonctionUserPreferences} les lit et les écrit.
+     * The user's settings, as {@code fonctionUserPreferences} reads and writes them.
      */
     private static final class UserSettings implements Source {
 

@@ -17,8 +17,8 @@ import java.util.Collections;
 import java.util.EnumSet;
 
 /**
- * Le formulaire de création d'un groupe : les étiquettes (avec ou sans blanc final, accents, doublons), les
- * champs obligatoires et le groupe construit, daté à la validation.
+ * The group creation form: the labels (with or without a trailing blank, accents, duplicates), the mandatory fields
+ * and the group built, dated on confirmation.
  */
 public class NewGroupFormTest {
 
@@ -26,7 +26,7 @@ public class NewGroupFormTest {
         return NewGroupForm.read(name, description, tags, enumTypeGroup.Public);
     }
 
-    // --- étiquettes
+    // --- labels
 
     @Test
     public void uneEtiquetteTermineeParUnBlancEstPriseEnSaisie() {
@@ -41,7 +41,7 @@ public class NewGroupFormTest {
 
     @Test
     public void uneEtiquetteNePorteNiLeBlancNiLeResteDeLaSaisie() {
-        // elles étaient stockées avec leur blanc final (« sport  »)
+        // they were stored with their trailing blank (« sport  »)
         assertEquals(Collections.singletonList("sport"), NewGroupForm.parseTags("sport\t", false));
         assertEquals(Arrays.asList("a", "b"), NewGroupForm.parseTags("  a   b  ", false));
     }
@@ -63,7 +63,7 @@ public class NewGroupFormTest {
         assertTrue(NewGroupForm.parseTags("***", true).isEmpty());
     }
 
-    // --- champs obligatoires
+    // --- mandatory fields
 
     @Test
     public void unFormulaireCompletNeManqueDeRien() {
@@ -92,7 +92,7 @@ public class NewGroupFormTest {
         assertEquals(EnumSet.of(Field.TAGS), form("Nom", "Description", "?! ...").validate());
     }
 
-    // --- le groupe construit
+    // --- the group built
 
     @Test
     public void leGroupePorteLesChampsRognesLeTypeEtLesIdentifiants() {

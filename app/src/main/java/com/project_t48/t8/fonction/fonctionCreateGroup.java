@@ -15,16 +15,14 @@ import com.projectt48.T6.model.modelGroup;
 import com.project_t48.t8.webSocket.webSocketHiF;
 
 /**
- * La création d'un groupe : vérifier que le nom est libre, l'enregistrer, puis y inscrire son
- * créateur.
+ * Creating a group: check that the name is free, record it, then enrol its creator in it.
  *
- * <p>Trois appels en chaîne, chacun dépendant du précédent. Ils s'enchaînaient auparavant par
- * imbrication de callbacks ; ils s'enchaînent maintenant par retours successifs, chacun sur son
- * thread de fond.
+ * <p>Three chained calls, each depending on the previous one. They used to be chained by nested callbacks; they are
+ * now chained by successive returns, each on its background thread.
  *
- * <p>The background picked by the creator is uploaded to HiF's resource server by the screen
- * ({@code NewGroupFragment}) before this call, and the group carries its address. A group without a
- * picked background gets T7's {@link GroupActions#DEFAULT_BACKGROUND}.
+ * <p>The background picked by the creator is uploaded to HiF's resource server by the screen ({@code
+ * NewGroupFragment}) before this call, and the group carries its address. A group without a picked background gets
+ * T7's {@link GroupActions#DEFAULT_BACKGROUND}.
  */
 public final class fonctionCreateGroup {
 
@@ -60,7 +58,7 @@ public final class fonctionCreateGroup {
     }
 
     /**
-     * Ce que l'écran veut savoir d'un échec.
+     * What the screen wants to know of a failure.
      */
     public interface errorListener {
         void show(String message);
@@ -73,9 +71,9 @@ public final class fonctionCreateGroup {
     }
 
     /**
-     * Lance la création. Rend la main immédiatement. Le nom libre puis l'enregistrement sont ceux de T7
-     * ({@link GroupActions#create}, phase 6 de HiF T8-VERS-T7.md) ; le créateur suit ensuite son groupe par l'action,
-     * avec ses suites.
+     * Starts the creation. Returns immediately. The free name then the recording are T7's ({@link
+     * GroupActions#create}, phase 6 of HiF T8-VERS-T7.md); the creator then follows their group through the action,
+     * with its consequences.
      */
     public void send() {
         t8Call.run(() -> result.success(GroupActions.create(t8Client.get(context), group, group.getIdUser(), shareCity,
@@ -84,7 +82,7 @@ public final class fonctionCreateGroup {
 
                     @Override
                     public void onSuccess(GroupActions.Creation creation) {
-                        // le nom (ou l'identifiant) est pris, peut-être entre la vérification et la création
+                        // the name (or the identifier) is taken, perhaps between the check and the creation
                         if (GroupActions.NAME_TAKEN.equals(creation.refusal())) {
                             fonctionSnackBarService.make(context,
                                     context.getString(R.string.error_group_exist),
@@ -100,8 +98,8 @@ public final class fonctionCreateGroup {
                         webSocketHiF.groupCreated(group);
                         webSocketHiF.sendMsgInsertGroup(group);
 
-                        // le créateur suit son propre groupe : sans cela il ne le verrait pas dans
-                        // sa liste au prochain démarrage
+                        // the creator follows their own group: otherwise they would not see it in their list at the
+                        // next start
                         new fonctionActionGroupSuivi(context, fonctionUserPreferences.getIdUserCurrent(),
                                 group.getDate(), group, enumRefActionGroupSuivi.suivi,
                                 null, null, 0, null).send();

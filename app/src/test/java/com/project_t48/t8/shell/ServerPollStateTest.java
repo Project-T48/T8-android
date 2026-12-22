@@ -7,8 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * Le sondage du serveur : une erreur annoncée une fois par série, une version annoncée une fois, une
- * période toujours valable.
+ * The server polling: an error announced once per series, a version announced once, a period always valid.
  */
 public class ServerPollStateTest {
 
@@ -21,7 +20,7 @@ public class ServerPollStateTest {
     public void lesEchecsSuivantsSeTaisent() {
         final ServerPollState state = new ServerPollState();
         assertTrue(state.onFailure());
-        // une carte par série de pannes, pas une toutes les trente secondes
+        // one card per series of failures, not one every thirty seconds
         assertFalse(state.onFailure());
         assertFalse(state.onFailure());
     }
@@ -47,7 +46,7 @@ public class ServerPollStateTest {
     public void uneVersionPlusRecenteEstAnnonceeUneFois() {
         final ServerPollState state = new ServerPollState();
         assertTrue(state.announceVersion(19, 20));
-        // le sondage suivant voit la même version : la fenêtre ne revient pas
+        // the next poll sees the same version: the window does not come back
         assertFalse(state.announceVersion(19, 20));
         assertFalse(state.announceVersion(19, 20));
     }
@@ -65,7 +64,7 @@ public class ServerPollStateTest {
         final ServerPollState state = new ServerPollState();
         assertFalse(state.announceVersion(20, 20));
         assertFalse(state.announceVersion(21, 20));
-        // et ce silence ne compte pas pour une annonce : la version 21 du serveur reste à annoncer
+        // and this silence does not count as an announcement: the server's version 21 remains to be announced
         assertTrue(state.announceVersion(20, 21));
     }
 
@@ -93,7 +92,7 @@ public class ServerPollStateTest {
 
     @Test
     public void laPeriodeNeDebordePasUnEntier() {
-        // 2 500 000 s x 1000 dépasse Integer.MAX_VALUE
+        // 2,500,000 s x 1000 exceeds Integer.MAX_VALUE
         assertEquals(2_500_000_000L, ServerPollState.periodMillis(2_500_000));
     }
 }

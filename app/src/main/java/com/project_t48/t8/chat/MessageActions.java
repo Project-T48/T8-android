@@ -22,24 +22,24 @@ import com.projectt48.T6.model.modelUpdateMessage;
 import java.util.function.Supplier;
 
 /**
- * Ce que l'utilisateur fait d'un message : voter pour lui, le modifier, et enregistrer ceux qu'il écrit.
+ * What the user does with a message: vote for it, edit it, and record those they write.
  *
- * <p>La fiche d'un message (dialogue) prévient cette classe par {@link #onActionMessage}. Un vote ou une
- * modification n'est annoncé aux autres membres par le flux qu'une fois accepté par le serveur ;
- * l'enregistrement d'un message de pièces jointes ({@link #record}) vient après son annonce, qui part avant.
- * A text goes through the offline send queue (Limbo de T7, T8 beta55), which keeps it until HiF records it.
+ * <p>A message's sheet (dialog) notifies this class through {@link #onActionMessage}. A vote or an edit is announced
+ * to the other members through the stream only once the server has accepted it; the recording of an attachments
+ * message ({@link #record}) comes after its announcement, which goes first. A text goes through the offline send
+ * queue (T7's Limbo, T8 beta55), which keeps it until HiF records it.
  */
 public final class MessageActions implements fonctionT8Dialog.ListenerActionButtonChat {
 
     private final Supplier<modelGroup> currentGroup;
     /**
-     * Lu par les rappels réseau, rendu sur le fil d'affichage.
+     * Read by the network callbacks, given back on the display thread.
      */
     @Nullable
     private volatile Context context;
 
     /**
-     * @param currentGroup le groupe affiché, ou {@code null}
+     * @param currentGroup the displayed group, or {@code null}
      */
     public MessageActions(@NonNull Context context, @NonNull Supplier<modelGroup> currentGroup,
                           @NonNull Supplier<ChatServer> server) {
@@ -53,23 +53,23 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
     private final Supplier<ChatServer> server;
 
     /**
-     * Rend le contexte : la réponse d'un appel qui se termine après ne touche plus l'écran.
+     * Gives the context back: the answer of a call that ends afterwards no longer touches the screen.
      */
     public void release() {
         context = null;
     }
 
     /**
-     * Vrai quand la réponse du serveur à un vote veut dire « vote enregistré ». « exist » : déjà
-     * compté ; « author » : son propre message. Seul un vote nouvellement enregistré s'annonce, sans
-     * quoi chaque membre connecté compterait un point de plus.
+     * True when the server's answer to a vote means « vote recorded ». « exist »: already counted; « author »: one's
+     * own message. Only a newly recorded vote is announced, otherwise each connected member would count one point
+     * more.
      */
     static boolean announcesVote(@Nullable String code) {
         return "ok".equals(code);
     }
 
     /**
-     * La modification à enregistrer : la dernière de l'historique du message, si elle porte un texte.
+     * The edit to record: the last one of the message's history, if it carries a text.
      */
     @Nullable
     static modelUpdateMessage latestEdit(@NonNull modelMessageGroup message) {
@@ -80,8 +80,8 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
     }
 
     /**
-     * L'annonce d'un vote telle que le flux la relaie. La clé du message (celle du groupe) est posée
-     * par l'appelant, une fois le groupe affiché relu.
+     * The announcement of a vote as the stream relays it. The message's key (the group's) is set by the caller, once
+     * the displayed group has been read again.
      */
     @NonNull
     static modelMessageGroup voteAnnouncement(@NonNull modelMessageGroup voted, long date) {
@@ -89,15 +89,15 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
         announcement.setIdGroup(voted.getIdGroup());
         announcement.setIdMessage(voted.getIdMessage());
         announcement.setDate(date);
-        announcement.setIdUser(voted.getIdUser()); // l'id de l'user qui envoie la requete
+        announcement.setIdUser(voted.getIdUser()); // the id of the user sending the request
         announcement.setMessage(null);
         return announcement;
     }
 
     /**
-     * Un vote ou une modification demandés sur un message, depuis l'écran. Sans clé du groupe (pas encore reçue,
-     * groupe quitté) ou sans groupe affiché, l'action est refusée par un bandeau : ces cas levaient une
-     * {@code NullPointerException}, sur le fil d'affichage ou sur un fil brut, et l'application tombait.
+     * A vote or an edit requested on a message, from the screen. Without the group's key (not received yet, group
+     * left) or without a displayed group, the action is refused by a banner: these cases threw a {@code
+     * NullPointerException}, on the display thread or on a raw thread, and the application crashed.
      */
     @Override
     public void onActionMessage(@NonNull modelPublicInfo info, @NonNull enumWs action) {
@@ -124,7 +124,7 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
 
                         @Override
                         public void onSuccess(String code) {
-                            // un vote est définitif : il est retenu ici quelle que soit la réponse
+                            // a vote is final: it is remembered here whatever the answer
                             target.setUserVoted(true);
                             if (announcesVote(code)) here.relay(vote);
                         }
@@ -142,7 +142,7 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
         } else if (action == enumWs.notificationUpdateMessageWs) {
             final ChatServer here = server.get();
             final modelKeyGroupUser key = target.getIdGroup() != null ? here.groupKey(target.getIdGroup()) : null;
-            // la modification est la dernière de l'historique du message, que la fiche vient d'y ajouter
+            // the edit is the last one of the message's history, which the sheet has just added to it
             final modelUpdateMessage edit = latestEdit(target);
             if (key == null || edit == null) {
                 if (edit != null) target.getUpdates().remove(edit);
@@ -157,21 +157,21 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
                 return;
             }
             target.setKeyMessage(key.getUpdateMessageKey());
-            // Le texte et la date envoyés sont ceux de la modification. C'étaient ceux du message d'origine : le
-            // serveur enregistrait l'ancien texte comme modification, et elle disparaissait au rechargement du groupe.
+            // The text and date sent are the edit's. They used to be the original message's: the server recorded the
+            // old text as the edit, and it disappeared when the group was reloaded.
             here.call(client -> client.messages().update(
                             target.getIdGroup(), target.getIdMessage(), edit.getNewMessage(), edit.getDate()),
                     new t8Call.onResult<String>() {
 
                         @Override
                         public void onSuccess(String code) {
-                            // la modification n'est diffusée aux autres membres qu'une fois acceptée par le serveur
+                            // the edit is only broadcast to the other members once the server has accepted it
                             here.relay(target);
                         }
 
                         @Override
                         public void onFailure(@Nullable String raison) {
-                            // refusée, la modification ne reste pas affichée comme si elle avait été enregistrée
+                            // refused, the edit does not stay displayed as if it had been recorded
                             target.getUpdates().remove(edit);
                             final int groupRefusal = GroupContentRules.refusalOf(raison);
                             showError(groupRefusal != 0 ? groupRefusal : R.string.error_chat_other, Snackbar.LENGTH_SHORT);
@@ -181,10 +181,10 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
     }
 
     /**
-     * Dépose le message sur le serveur.
+     * Uploads the message to the server.
      *
-     * <p>Le message est déjà parti par le WebSocket quand cet appel commence : cet enregistrement
-     * le rend durable, il ne conditionne pas son affichage. Seul son échec intéresse l'écran.
+     * <p>The message has already left through the WebSocket when this call starts: this recording makes it durable,
+     * it does not condition its display. Only its failure interests the screen.
      */
     public void record(String idGroup, String idUser, String idMessage, String message,
                        java.util.List<com.projectt48.T6.enums.enumRefMedia> media,
@@ -214,7 +214,7 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
     }
 
     /**
-     * Dit un échec dans le bandeau, si l'écran existe encore.
+     * Tells a failure in the banner, if the screen still exists.
      */
     private void showError(int text, int duration) {
         final Context ctx = context;

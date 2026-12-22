@@ -13,23 +13,22 @@ import com.project_t48.t8.session.ChatSession;
 import java.util.List;
 
 /**
- * Les pages de la fiche publique, dans le ViewPager2 du dialogue : l'utilisateur, le groupe, ses membres et
- * un message, selon ce que le dialogue a reçu. Chaque page est un holder ({@link PublicInfoHolder}) ; cet
- * adaptateur ne fait que choisir lequel, d'après le type de la fiche.
+ * The pages of the public sheet, in the dialog's ViewPager2: the user, the group, its members and a message,
+ * according to what the dialog received. Each page is a holder ({@link PublicInfoHolder}); this adapter only chooses
+ * which one, from the sheet's type.
  */
 public class PublicInfoAdapter extends RecyclerView.Adapter<PublicInfoHolder> {
 
     @NonNull
     private final List<modelPublicInfo> infos;
     /**
-     * L'écouteur des actions sur le message, ou {@code null} quand la fiche ne vient pas d'un chat. Il était
-     * statique : le dernier dialogue ouvert le remplaçait, et il survivait à la fermeture du dialogue en
-     * retenant le chat.
+     * The listener of the actions on the message, or {@code null} when the sheet does not come from a chat. It was
+     * static: the last dialog opened replaced it, and it outlived the dialog's closing while retaining the chat.
      */
     @Nullable
     private final fonctionT8Dialog.ListenerActionButtonChat listener;
     /**
-     * La session de chat, donnée à chaque page : profils, expulsions, groupes connectés, avatars.
+     * The chat session, given to each page: profiles, exclusions, connected groups, avatars.
      */
     @NonNull
     private final ChatSession session;
@@ -60,7 +59,7 @@ public class PublicInfoAdapter extends RecyclerView.Adapter<PublicInfoHolder> {
             case modelPublicInfo.Message:
                 return PublicInfoMessageHolder.create(parent, listener, session);
             default:
-                // un onCreateViewHolder ne rend jamais null : RecyclerView lève sinon une erreur sans cause
+                // an onCreateViewHolder never returns null: otherwise RecyclerView throws an error without a cause
                 throw new IllegalArgumentException("viewType " + viewType);
         }
     }

@@ -32,15 +32,15 @@ import java.util.ArrayList;
 public class fonctionUser {
 
     /**
-     * Qualité JPEG plancher de ResizeImage : en dessous, l'image est abîmée et on réduit plutôt ses dimensions.
+     * ResizeImage's floor JPEG quality: below it, the image is damaged and its dimensions are reduced instead.
      */
     private static final int MIN_COMPRESS_QUALITY = 30;
     /**
-     * Côté le plus court que ResizeImage accepte de produire en réduisant les dimensions.
+     * The shortest side ResizeImage accepts to produce when reducing the dimensions.
      */
     private static final int MIN_SIDE = 320;
     /**
-     * Nombre de pixels décodés au plus par ResizeImage (16 Mpx = 64 Mo en ARGB_8888).
+     * Maximum number of pixels decoded by ResizeImage (16 Mpx = 64 MB in ARGB_8888).
      */
     private static final long MAX_DECODED_PIXELS = 16_000_000L;
 
@@ -54,9 +54,9 @@ public class fonctionUser {
     static ArrayList<modelMedia> readImage(@NonNull Context context) {
         ArrayList<modelMedia> arrayList = new ArrayList<>();
 
-        // Le volume externe se nomme depuis Android 10, le niveau minimal de T8 : l'ancienne branche
-        // visait INTERNAL_CONTENT_URI, le stockage interne du système, et la galerie affichait les
-        // images de l'appareil, jamais celles de l'utilisateur.
+        // The external volume has had a name since Android 10, T8's minimum level: the old branch aimed at
+        // INTERNAL_CONTENT_URI, the system's internal storage, and the gallery displayed the device's images, never
+        // the user's.
         final Uri collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL);
 
         String[] projection = new String[]{
@@ -77,7 +77,7 @@ public class fonctionUser {
 
             while (cursor.moveToNext()) {
                 String path = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATA));
-                // une image en attente ou à la corbeille n'a pas de chemin : sans ce saut, toute la galerie tombait
+                // a pending or trashed image has no path: without this skip, the whole gallery failed
                 if (path == null) continue;
                 long size = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Images.Media.SIZE));
                 String extension = path.substring(path.lastIndexOf(".") + 1);
@@ -95,23 +95,23 @@ public class fonctionUser {
     }
 
     /**
-     * Les vidéos de la galerie, avec leur durée.
+     * The gallery's videos, with their duration.
      *
-     * <p>Cette méthode ouvrait un {@code MediaPlayer} par vidéo pour en lire la durée, sur le fil
-     * d'affichage, et attendait chaque ouverture. Quatre défauts en découlaient :
+     * <p>This method opened one {@code MediaPlayer} per video to read its duration, on the display thread, and waited
+     * for each opening. Four defects followed:
      *
      * <ul>
-     *   <li>la durée transitait par un champ {@code static} partagé, écrasé par l'itération
-     *       suivante avant d'être lue ;</li>
-     *   <li>chaque modèle était ajouté à la liste depuis un thread lancé sans être attendu : la
-     *       méthode rendait donc une liste encore en train de se remplir, souvent vide ;</li>
-     *   <li>{@code task.get()} attendait le fil d'affichage — appelée depuis ce fil, la méthode s'y
-     *       bloquait définitivement ;</li>
-     *   <li>le curseur restait ouvert si une exception survenait.</li>
+     *   <li>the duration went through a shared {@code static} field, overwritten by the next iteration
+     *       before being read;</li>
+     *   <li>each model was added to the list from a thread started without being waited for: the method
+     *       therefore returned a list still filling up, often empty;</li>
+     *   <li>{@code task.get()} waited for the display thread — called from that thread, the method
+     *       blocked there for good;</li>
+     *   <li>the cursor stayed open if an exception occurred.</li>
      * </ul>
      *
-     * <p>MediaStore publie déjà la durée : la lire coûte une colonne de plus, là où ouvrir un
-     * lecteur coûtait un décodage par fichier.
+     * <p>MediaStore already publishes the duration: reading it costs one more column, where opening a player cost one
+     * decoding per file.
      */
     @NonNull
     static ArrayList<modelMedia> readVideo(@NonNull Context activity) {
@@ -137,7 +137,7 @@ public class fonctionUser {
 
                 final modelMedia mediaSelectedBrut = new modelMedia();
                 mediaSelectedBrut.setMediaType(enumRefMedia.simpleVideo);
-                // la durée est en millisecondes ; le reste de l'application la veut en minutes, arrondies vers le haut
+                // the duration is in milliseconds; the rest of the application wants it in minutes, rounded up
                 mediaSelectedBrut.setSize(fonctionCompilCircleRule.videoDurationMinutes(cursor.getLong(durationColumn)));
                 mediaSelectedBrut.setName(cursor.getString(nameColumn));
                 mediaSelectedBrut.setPath(path);
@@ -170,17 +170,16 @@ public class fonctionUser {
     /**
      * Resize image file.
      *
-     * <p>L'image est lue à taille réduite, puis recompressée en JPEG par paliers de qualité jusqu'à
-     * passer sous la limite ; si la qualité plancher ne suffit pas, les dimensions sont réduites à
-     * leur tour. Le fichier écrit est celui du dernier essai, pas une recompression à part.
+     * <p>The image is read at a reduced size, then recompressed as JPEG in quality steps until it falls below the
+     * limit; if the floor quality is not enough, the dimensions are reduced in turn. The file written is that of the
+     * last attempt, not a separate recompression.
      *
-     * <p>Si l'image ne peut pas être lue ou écrite, c'est le fichier d'origine qui est rendu : l'appelant
-     * garde ainsi un chemin utilisable.
+     * <p>If the image cannot be read or written, the original file is returned: the caller thus keeps a usable path.
      *
      * @param context  the context
      * @param filePath the file path
-     * @param fileName le nom du fichier créé dans le cache, sous-dossier compris ; le dossier est créé au besoin
-     * @param MaxSize  the max size, en kilo-octets
+     * @param fileName the name of the file created in the cache, subfolder included; the folder is created if needed
+     * @param MaxSize  the max size, in kilobytes
      * @return the file
      */
     @NonNull
@@ -188,7 +187,7 @@ public class fonctionUser {
         final File source = new File(filePath);
         final long maxBytes = Math.max(0, MaxSize) * 1024L; // max final file size in bytes
 
-        // First decode with inJustDecodeBounds=true to check dimensions of image : rien n'est chargé en mémoire
+        // First decode with inJustDecodeBounds=true to check dimensions of image: nothing is loaded in memory
         final BitmapFactory.Options options = new BitmapFactory.Options();
         options.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(filePath, options);
@@ -198,7 +197,7 @@ public class fonctionUser {
         //resizing the image will already reduce the file size, but after resizing we will check the file size and start to compress image
         int sampleSize = Math.max(1, fonctionModificationInterface.calculateInSampleSize(options,
                 Math.max(1, options.outWidth / 2), Math.max(1, options.outHeight / 2)));
-        // une très grande image reste lourde même à moitié : on borne le nombre de pixels décodés
+        // a very large image stays heavy even halved: the number of decoded pixels is bounded
         while ((long) (options.outWidth / sampleSize) * (options.outHeight / sampleSize) > MAX_DECODED_PIXELS) {
             sampleSize *= 2;
         }
@@ -212,16 +211,16 @@ public class fonctionUser {
             try {
                 options.inSampleSize = sampleSize;
                 bmpPic = BitmapFactory.decodeFile(filePath, options);
-                if (bmpPic == null) break; // fichier illisible : inutile de réessayer
+                if (bmpPic == null) break; // unreadable file: no use trying again
             } catch (OutOfMemoryError e) {
                 sampleSize *= 2;
             }
         }
         if (bmpPic == null) return source;
 
-        // Le décodage n'applique pas l'orientation EXIF et le JPEG réécrit ne la recopie pas : une photo
-        // prise en portrait (stockée en paysage + balise) repartait couchée. Les pixels sont donc remis
-        // droits ici. Un fond blanc remplace la transparence, que le JPEG rendrait noire.
+        // Decoding does not apply the EXIF orientation and the rewritten JPEG does not copy it: a photo taken in
+        // portrait (stored as landscape + tag) left lying on its side. The pixels are therefore set upright here. A
+        // white background replaces transparency, which JPEG would make black.
         try {
             final Bitmap upright = uprightOnWhite(bmpPic, exifMatrix(filePath));
             if (upright != bmpPic) {
@@ -250,10 +249,11 @@ public class fonctionUser {
                     continue;
                 }
 
-                // la qualité plancher ne suffit pas : on réduit les dimensions et on repart d'une qualité correcte
+                // the floor quality is not enough: the dimensions are reduced and it starts again from a decent
+                // quality
                 final int width = bmpPic.getWidth() * 3 / 4;
                 final int height = bmpPic.getHeight() * 3 / 4;
-                if (width < MIN_SIDE || height < MIN_SIDE) break; // on ne descend pas plus bas : c'est le mieux possible
+                if (width < MIN_SIDE || height < MIN_SIDE) break; // no going any lower: this is the best possible
                 final Bitmap smaller = Bitmap.createScaledBitmap(bmpPic, width, height, true);
                 if (smaller != bmpPic) bmpPic.recycle();
                 bmpPic = smaller;
@@ -273,8 +273,8 @@ public class fonctionUser {
             bmpFile.write(bmpPicByteArray);
             bmpFile.flush();
         } catch (IOException e) {
-            // un fichier à moitié écrit ne doit pas partir : on le retire et on garde l'original
-            //noinspection ResultOfMethodCallIgnored
+            // a half-written file must not be sent: it is removed and the original is kept
+            // noinspection ResultOfMethodCallIgnored
             tempFile.delete();
             return source;
         }
@@ -283,14 +283,14 @@ public class fonctionUser {
     }
 
     /**
-     * L'aperçu d'une photo JPEG tenue en mémoire : décodée à la taille de l'écran et remise droite selon son EXIF.
+     * The preview of a JPEG photo held in memory: decoded at the screen's size and set upright according to its EXIF.
      *
-     * <p>L'aperçu de la caméra décodait la photo en pleine résolution puis la tournait toujours d'un quart de
-     * tour. Une photo de 50 Mpx (200 Mo une fois décodée) faisait tomber l'application, et une photo prise en
-     * paysage ou par la caméra frontale (capteur à 270°) s'affichait de travers.
+     * <p>The camera's preview decoded the photo at full resolution then always rotated it by a quarter turn. A 50 Mpx
+     * photo (200 MB once decoded) crashed the application, and a photo taken in landscape or with the front camera
+     * (sensor at 270°) was displayed the wrong way round.
      *
-     * @param maxSide le plus grand côté voulu, en pixels
-     * @return {@code null} si l'image est illisible ou trop lourde pour la mémoire
+     * @param maxSide the largest side wanted, in pixels
+     * @return {@code null} if the image is unreadable or too heavy for memory
      */
     @Nullable
     public static Bitmap previewOf(@NonNull byte[] jpeg, int maxSide) {
@@ -309,7 +309,7 @@ public class fonctionUser {
                 orientation = new ExifInterface(new java.io.ByteArrayInputStream(jpeg)).getAttributeInt(
                         ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
             } catch (IOException | RuntimeException ignored) {
-                // sans balise lisible, l'image reste comme elle a été enregistrée
+                // without a readable tag, the image stays as it was recorded
             }
             final Matrix matrix = orientationMatrix(orientation);
             if (matrix == null) return decoded;
@@ -322,7 +322,7 @@ public class fonctionUser {
     }
 
     /**
-     * La plus grande puissance de deux qui garde le plus grand côté décodé au moins égal à {@code maxSide}.
+     * The largest power of two that keeps the largest decoded side at least equal to {@code maxSide}.
      */
     static int previewSampleSize(int width, int height, int maxSide) {
         final int longest = Math.max(width, height);
@@ -333,9 +333,9 @@ public class fonctionUser {
     }
 
     /**
-     * La transformation qui remet droite une image selon sa balise EXIF d'orientation.
+     * The transformation that sets an image upright according to its EXIF orientation tag.
      *
-     * @return {@code null} si l'image est déjà droite ou si la balise est illisible
+     * @return {@code null} if the image is already upright or if the tag is unreadable
      */
     @Nullable
     private static Matrix exifMatrix(@NonNull String filePath) {
@@ -350,9 +350,9 @@ public class fonctionUser {
     }
 
     /**
-     * La transformation d'une valeur d'orientation EXIF.
+     * The transformation for an EXIF orientation value.
      *
-     * @return {@code null} si l'image est déjà droite
+     * @return {@code null} if the image is already upright
      */
     @Nullable
     private static Matrix orientationMatrix(int orientation) {
@@ -379,9 +379,10 @@ public class fonctionUser {
     }
 
     /**
-     * Applique la transformation, et pose l'image sur un fond blanc si elle est transparente.
+     * Applies the transformation, and sets the image on a white background if it is transparent.
      *
-     * @return l'image reçue si rien n'est à changer, sinon une nouvelle image (la reçue n'est pas libérée)
+     * @return the image received if nothing is to be changed, otherwise a new image (the one received is not
+     *         released)
      */
     @NonNull
     private static Bitmap uprightOnWhite(@NonNull Bitmap bitmap, @Nullable Matrix matrix) {

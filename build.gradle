@@ -1,5 +1,5 @@
-// Les dépôts et la version du plugin sont déclarés dans settings.gradle : ce fichier ne fait plus
-// que rendre le plugin disponible aux modules.
+// The repositories and the plugin's version are declared in settings.gradle: this file now only makes the plugin
+// available to the modules.
 plugins {
     id 'com.android.application' version '9.5.3' apply false
 }

@@ -14,9 +14,9 @@ import com.project_t48.t8.model.ModelSetting;
 import org.junit.Test;
 
 /**
- * Chaque réglage change le champ du modèle qui porte son nom, et lui seul : l'ancien écran enregistrait
- * le réglage « notification externe » quand on touchait à la case « son » (FR-46), une faute que le
- * {@code switch} d'origine laissait passer parce qu'aucun test ne le lisait.
+ * Each setting changes the model's field that bears its name, and that one only: the old screen recorded the «
+ * notification externe » setting when the « son » checkbox was touched (FR-46), a mistake the original {@code switch}
+ * let through because no test read it.
  */
 public class SettingChangeTest {
 
@@ -200,7 +200,7 @@ public class SettingChangeTest {
 
     @Test
     public void lAdresseDuServeurPersonnaliseAbsenteDuFichierNEstPasEcrite() {
-        // Gson n'écrit pas un champ nul : un fichier d'avant ce réglage garde exactement ses clés
+        // Gson does not write a null field: a file from before this setting keeps exactly its keys
         assertFalse(json(new ModelSetting()).contains("customServer"));
     }
 }

@@ -12,8 +12,8 @@ import java.util.Collections;
 import com.projectt48.T7.chat.GroupRows;
 
 /**
- * Ce que la comparaison de deux publications de la liste des groupes tient pour « la même ligne » et pour
- * « la même ligne, inchangée ».
+ * What the comparison of two publications of the group list considers « the same row » and « the same row, unchanged
+ * ».
  */
 public class GroupListDiffTest {
 
@@ -72,13 +72,13 @@ public class GroupListDiffTest {
 
     @Test
     public void unGroupeRelusDuServeurEstRedessine() {
-        // même identifiant, autre objet : le contenu a pu changer
+        // same identifier, another object: the content may have changed
         assertFalse(diff.areContentsTheSame(row(group("a")), row(group("a"))));
     }
 
     @Test
     public void unGroupeMarqueSurPlaceEstRedessineGraceALaRevision() {
-        // le flux change le groupe sur l'objet même de la liste : seul le numéro de révision le dit
+        // the stream changes the group on the list's own object: only the revision number tells it
         final GroupRows model = GroupRows.create();
         model.insertGroups(Collections.singletonList(group("a")), false);
         final GroupRows.Row before = model.groupRows().get(0);

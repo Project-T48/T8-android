@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Les logos de l'écran de démarrage descendent du haut : une seconde (c'était deux), qui ralentit en arrivant. -->
+<!-- The logos of the startup screen come down from the top: one second (it used to be two), slowing down on arrival. -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:interpolator="@android:interpolator/fast_out_slow_in">
     <translate

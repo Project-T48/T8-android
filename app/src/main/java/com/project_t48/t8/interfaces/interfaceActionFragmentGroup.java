@@ -20,7 +20,7 @@ public interface interfaceActionFragmentGroup {
     void addGroup(modelGroup group);
     void updateGroup(modelGroup group);
     /**
-     * Retire le groupe de toutes les listes : son créateur l'a supprimé.
+     * Removes the group from all the lists: its creator deleted it.
      *
      * @param idGroup the id group
      */

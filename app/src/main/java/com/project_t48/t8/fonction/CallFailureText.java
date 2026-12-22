@@ -11,31 +11,30 @@ import com.project_t48.t8.R;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Ce qu'un motif d'échec de T7 veut dire, en clair. T7 rend un code court ({@code network}, {@code undecryptable},
- * {@code http-502}, ou le motif de HiF : {@code sql}, {@code var}…) ; l'écran d'erreur montre la phrase, suivie du
- * détail technique quand T7 en a signalé un pour ce point d'entrée (message de l'erreur de déchiffrement, par
- * exemple).
+ * What a T7 failure reason means, in plain words. T7 returns a short code ({@code network}, {@code undecryptable},
+ * {@code http-502}, or HiF's reason: {@code sql}, {@code var}…); the error screen shows the sentence, followed by the
+ * technical detail when T7 reported one for this entry point (the message of the decryption error, for instance).
  */
 public final class CallFailureText {
 
     private static final String TAG = "T7";
 
-    /** Le dernier détail signalé par T7, par point d'entrée. */
+    /** The last detail reported by T7, by entry point. */
     private static final ConcurrentHashMap<String, String> DETAILS = new ConcurrentHashMap<>();
 
-    /** Le dernier incident, tous points d'entrée confondus : motif puis détail. */
+    /** The last incident, all entry points together: reason then detail. */
     private static volatile String[] last = new String[2];
 
     private CallFailureText() {
     }
 
-    /** L'écouteur branché sur T7 : journalise l'incident et garde son détail pour l'écran d'erreur. */
+    /** The listener plugged into T7: logs the incident and keeps its detail for the error screen. */
     public static void incident(@NonNull String path, @NonNull String reason, @Nullable String detail) {
         Log.w(TAG, path + " : " + reason + (detail != null ? " — " + detail : ""));
         record(path, reason, detail);
     }
 
-    /** Garde le détail, sans journal (essais sans Android). */
+    /** Keeps the detail, without a log (tests without Android). */
     static void record(@NonNull String path, @NonNull String reason, @Nullable String detail) {
         if (detail != null) DETAILS.put(path, detail);
         else DETAILS.remove(path);
@@ -43,8 +42,8 @@ public final class CallFailureText {
     }
 
     /**
-     * Le détail du dernier incident, s'il porte ce motif : les appels du démarrage se suivent un à un, le dernier
-     * incident est donc celui de l'étape qui vient d'échouer.
+     * The detail of the last incident, if it carries this reason: the startup calls follow one another, so the last
+     * incident is that of the step that has just failed.
      */
     @Nullable
     public static String lastDetail(@Nullable String reason) {
@@ -52,13 +51,13 @@ public final class CallFailureText {
         return reason != null && reason.equals(current[0]) ? current[1] : null;
     }
 
-    /** Le dernier détail technique signalé pour ce point d'entrée, ou {@code null}. */
+    /** The last technical detail reported for this entry point, or {@code null}. */
     @Nullable
     public static String detail(@Nullable String path) {
         return path == null ? null : DETAILS.get(path);
     }
 
-    /** La phrase pour ce motif, suivie du détail s'il y en a un. */
+    /** The sentence for this reason, followed by the detail if there is one. */
     @NonNull
     public static String of(@NonNull Resources resources, @Nullable String reason, @Nullable String detail) {
         return join(sentence(resources, reason), detail);
@@ -98,8 +97,8 @@ public final class CallFailureText {
     }
 
     /**
-     * La chaîne sans argument qui explique ce motif, ou 0 pour un motif inconnu (montré tel quel) ou un code HTTP
-     * (lu à part, avec son numéro). Pur : testable sans Android.
+     * The string without argument that explains this reason, or 0 for an unknown reason (shown as is) or an HTTP code
+     * (read separately, with its number). Pure: testable without Android.
      */
     static int sentenceId(@Nullable String reason) {
         if (reason == null || reason.startsWith("http-")) return 0;

@@ -5,20 +5,20 @@ import android.graphics.Bitmap;
 import androidx.annotation.Nullable;
 
 /**
- * Le cache d'avatars en mémoire : les images les plus récemment affichées, dans un budget d'octets.
+ * The in-memory avatar cache: the most recently displayed images, within a budget of bytes.
  *
- * <p>Avant, une table sans borne gardait l'avatar de chaque utilisateur rencontré, et la mémoire croissait
- * avec le nombre de contacts (MO-04). Maintenant le total des images est borné (le seizième du tas de
- * l'application par défaut) et les moins récemment affichées sont oubliées en premier ; un avatar oublié
- * se retélécharge à l'affichage suivant, comme un avatar jamais vu.
+ * <p>Before, a table without a bound kept the avatar of each user met, and memory grew with the number of contacts
+ * (MO-04). Now the total of the images is bounded (one sixteenth of the application's heap by default) and the least
+ * recently displayed are forgotten first; a forgotten avatar is downloaded again at the next display, like an avatar
+ * never seen.
  *
- * <p>Les accès sont synchronisés sur la table (voir {@link ByteLruCache}) : une lecture réordonne les
- * entrées, elle ne peut plus se faire sans verrou.
+ * <p>Accesses are synchronised on the table (see {@link ByteLruCache}): a read reorders the entries, it can no longer
+ * be done without a lock.
  */
 public final class MemoryAvatarCache implements AvatarCache {
 
     /**
-     * Le budget par défaut : le seizième du tas que le système accorde à l'application.
+     * The default budget: one sixteenth of the heap the system grants the application.
      */
     private static final long DEFAULT_SHARE = 16;
 
@@ -29,7 +29,7 @@ public final class MemoryAvatarCache implements AvatarCache {
     }
 
     /**
-     * @param maxBytes le total d'octets d'images que le cache peut garder
+     * @param maxBytes the total bytes of images the cache may keep
      */
     public MemoryAvatarCache(long maxBytes) {
         avatars = new ByteLruCache<>(maxBytes, Bitmap::getByteCount);

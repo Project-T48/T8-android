@@ -57,19 +57,19 @@ import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
 /**
- * La caméra intégrée (aperçu, photo, vidéo), sur CameraX.
+ * The built-in camera (preview, photo, video), on CameraX.
  *
- * <p>Elle remplace les trois classes écrites à la main sur Camera2 (cameraPartCommon, cameraPartPhoto,
- * cameraPartVideo) : sémaphores d'ouverture, fil de la caméra, matrice de l'aperçu, séquence de mise au
- * point et d'exposition, tailles de flux et orientation de l'enregistreur sont désormais l'affaire de
- * CameraX, qui suit aussi le cycle de vie de l'écran (caméra rendue à l'arrêt, reprise au retour).
+ * <p>It replaces the three classes hand-written on Camera2 (cameraPartCommon, cameraPartPhoto, cameraPartVideo):
+ * opening semaphores, camera thread, preview matrix, focus and exposure sequence, stream sizes and recorder
+ * orientation are now CameraX's business, which also follows the screen's life cycle (camera given back on stop,
+ * taken again on return).
  *
- * <p>Tout se fait sur le fil d'affichage : CameraX n'y fait que des appels non bloquants, et ses rappels
- * y sont reçus.
+ * <p>Everything happens on the display thread: CameraX only makes non-blocking calls there, and its callbacks are
+ * received there.
  *
- * <p>What carries the camera (beta171, HiF BUGS-2026-12-01.md §2): the lifecycle of the screen around the preview
- * (a fragment, an activity) when there is one; otherwise, in the bubble (an overlay window of a service, the only
- * place where the chat lives), a lifecycle of its own ({@link PanelLifecycle}) that runs while the preview is on the
+ * <p>What carries the camera (beta171, HiF BUGS-2026-12-01.md §2): the lifecycle of the screen around the preview (a
+ * fragment, an activity) when there is one; otherwise, in the bubble (an overlay window of a service, the only place
+ * where the chat lives), a lifecycle of its own ({@link PanelLifecycle}) that runs while the preview is on the
  * screen, with the bubble's service holding the foreground type « camera » meanwhile ({@link CameraForeground}).
  * Every error of the chain is named by a {@link CameraFault}, written in Logcat (tag {@link CameraFault#TAG}) and
  * handed to the panel, which tells the user why the camera is missing.
@@ -79,21 +79,21 @@ public final class CameraCapture {
     private static final String TAG = CameraFault.TAG;
 
     /**
-     * Ce que l'écran reçoit de la caméra.
+     * What the screen receives from the camera.
      */
     public interface Result {
         /**
-         * Une photo, en JPEG ; son orientation est dans l'EXIF.
+         * A photo, as JPEG; its orientation is in the EXIF.
          */
         void byteCamera(@NonNull byte[] bytes);
 
         /**
-         * Une vidéo terminée, dans le dossier privé des captures.
+         * A finished video, in the private captures folder.
          */
         void FileVideo(@NonNull File file);
 
         /**
-         * La photo n'a pas pu être prise (caméra occupée, prise interrompue) : l'appui ne faisait rien de visible.
+         * The photo could not be taken (camera busy, capture interrupted): the press did nothing visible.
          */
         default void pictureFailed() {
         }
@@ -130,12 +130,12 @@ public final class CameraCapture {
     @Nullable
     private File recordingFile = null;
     /**
-     * Rappel d'un démarrage d'enregistrement qui n'a pas encore répondu.
+     * Callback of a recording start that has not answered yet.
      */
     @Nullable
     private Consumer<Boolean> pendingStart = null;
     /**
-     * Vrai si l'enregistrement en cours doit être jeté à sa fin (caméra fermée en plein enregistrement).
+     * True if the current recording must be thrown away when it ends (camera closed in the middle of recording).
      */
     private boolean discardRecording = false;
 
@@ -144,8 +144,8 @@ public final class CameraCapture {
     @NonNull
     private enumFlashCamera flash = enumFlashCamera.auto;
     /**
-     * Vrai de l'ouverture demandée jusqu'à la fermeture : un fournisseur qui n'arrive qu'après la
-     * fermeture n'ouvre plus rien.
+     * True from the requested opening until the closing: a provider that only arrives after the closing opens nothing
+     * any more.
      */
     private boolean wanted = false;
 
@@ -182,8 +182,8 @@ public final class CameraCapture {
         this.previewView = previewView;
         this.result = result;
         this.mainExecutor = ContextCompat.getMainExecutor(context);
-        // l'aperçu s'anime avec son panneau (révélation circulaire, transparence) : une TextureView
-        // suit ces effets, une SurfaceView non
+        // the preview is animated with its panel (circular reveal, transparency): a TextureView follows these
+        // effects, a SurfaceView does not
         previewView.setImplementationMode(PreviewView.ImplementationMode.COMPATIBLE);
         previewView.setScaleType(PreviewView.ScaleType.FILL_CENTER);
     }
@@ -196,13 +196,13 @@ public final class CameraCapture {
     }
 
     /**
-     * Ouvre la caméra, en photo ou en vidéo. Le fournisseur de CameraX arrive de façon asynchrone ; une
-     * caméra déjà ouverte passe simplement dans le mode demandé.
+     * Opens the camera, for photo or video. The CameraX provider arrives asynchronously; a camera already open simply
+     * switches to the requested mode.
      */
     @MainThread
     public void open(boolean video) {
-        // pendant un enregistrement, changer de mode reliait la caméra : la vidéo s'arrêtait net et partait
-        // comme une vidéo terminée, l'écran croyant encore enregistrer
+        // during a recording, changing mode bound the camera again: the video stopped dead and left as a finished
+        // video, while the screen still believed it was recording
         if (recording != null || pendingStart != null) {
             Log.i(TAG, "changement de mode ignoré : un enregistrement est en cours");
             return;
@@ -238,7 +238,7 @@ public final class CameraCapture {
     }
 
     /**
-     * Ferme la caméra. Une vidéo en cours est arrêtée et jetée : elle serait tronquée.
+     * Closes the camera. A video in progress is stopped and thrown away: it would be truncated.
      */
     @MainThread
     public void close() {
@@ -258,11 +258,11 @@ public final class CameraCapture {
     }
 
     /**
-     * Change de caméra.
+     * Switches camera.
      *
-     * @param face vrai si l'écran affiche la caméra frontale, qu'on remplace alors par la dorsale ;
-     *             faux pour l'inverse
-     * @return faux si l'appareil n'a pas de caméra de l'autre côté ; rien n'a changé
+     * @param face true if the screen shows the front camera, which is then replaced by the back one; false for the
+     *         reverse
+     * @return false if the device has no camera on the other side; nothing has changed
      */
     @MainThread
     public boolean setCameraBack(boolean face) {
@@ -273,13 +273,13 @@ public final class CameraCapture {
             return false;
         }
         frontFacing = next;
-        // pendant un enregistrement, la nouvelle caméra attend la fin de la vidéo
+        // during a recording, the new camera waits for the end of the video
         if (wanted && ready != null && recording == null) bind(ready);
         return true;
     }
 
     /**
-     * Le mode de flash : en photo, celui de la prise de vue ; en vidéo, « activé » allume la torche.
+     * The flash mode: for photo, that of the shot; for video, « on » lights the torch.
      */
     @MainThread
     public void setFlash(@NonNull enumFlashCamera flash) {
@@ -288,7 +288,7 @@ public final class CameraCapture {
     }
 
     /**
-     * Prend une photo ; elle arrive par {@link Result#byteCamera(byte[])}.
+     * Takes a photo; it arrives through {@link Result#byteCamera(byte[])}.
      */
     @MainThread
     public void takePicture() {
@@ -300,7 +300,7 @@ public final class CameraCapture {
 
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
         final ImageCapture.Metadata metadata = new ImageCapture.Metadata();
-        // la photo frontale se garde telle que la caméra la voit, comme avant
+        // the front photo is kept as the camera sees it, as before
         metadata.setReversedHorizontal(false);
         final ImageCapture.OutputFileOptions options =
                 new ImageCapture.OutputFileOptions.Builder(out).setMetadata(metadata).build();
@@ -316,15 +316,15 @@ public final class CameraCapture {
             public void onError(@NonNull ImageCaptureException exception) {
                 Log.w(TAG, "prise de vue : " + CameraFault.pictureError(exception.getImageCaptureError())
                         + " " + exception.getMessage(), exception.getCause());
-                // une prise annulée par la fermeture de la caméra n'est pas un échec à dire
+                // a capture cancelled by the closing of the camera is not a failure to report
                 if (wanted) result.pictureFailed();
             }
         });
     }
 
     /**
-     * Démarre l'enregistrement. Le résultat arrive par {@code onStarted}, une seule fois, sur le fil
-     * d'affichage : vrai quand l'enregistreur tourne vraiment, faux si le démarrage a échoué.
+     * Starts the recording. The result arrives through {@code onStarted}, only once, on the display thread: true when
+     * the recorder is really running, false if the start failed.
      */
     @SuppressLint("MissingPermission")
     @MainThread
@@ -337,12 +337,12 @@ public final class CameraCapture {
             return;
         }
 
-        // le dossier privé de l'application : la vidéo n'est visible d'aucune autre application
+        // the application's private folder: the video is not visible to any other application
         final File directory = fonctionUserPreferences.getCaptureDirectory();
         final File file = new File(directory, "T8_VID_" + fonctionIdUtil.generate(enumLength.idShort) + ".mp4");
         PendingRecording pending = capture.getOutput()
                 .prepareRecording(context, new FileOutputOptions.Builder(file).build());
-        // le micro est demandé avec la caméra mais reste facultatif : sans lui la vidéo est muette
+        // the microphone is asked for with the camera but stays optional: without it the video is silent
         final boolean audio = microphoneGranted();
         if (audio) pending = pending.withAudioEnabled();
         else Log.i(TAG, "enregistrement sans le son : autorisation RECORD_AUDIO absente");
@@ -353,7 +353,7 @@ public final class CameraCapture {
         try {
             recording = pending.start(mainExecutor, this::onRecordEvent);
         } catch (RuntimeException e) {
-            // micro tenu par un appel, encodeur occupé
+            // microphone held by a call, encoder busy
             Log.w(TAG, "démarrage de l'enregistrement : " + e, e);
             recording = null;
             recordingFile = null;
@@ -364,7 +364,7 @@ public final class CameraCapture {
     }
 
     /**
-     * Arrête l'enregistrement ; la vidéo arrive par {@link Result#FileVideo(File)} une fois finalisée.
+     * Stops the recording; the video arrives through {@link Result#FileVideo(File)} once finalised.
      */
     @MainThread
     public void stopRecordingVideo() {
@@ -394,7 +394,7 @@ public final class CameraCapture {
             final Consumer<Boolean> start = pendingStart;
             pendingStart = null;
             if (start != null) {
-                // finalisé avant d'avoir démarré : le démarrage a échoué
+                // finalised before having started: the start failed
                 Log.w(TAG, "enregistrement finalisé avant d'avoir démarré : erreur " + finalize.getError(),
                         finalize.getCause());
                 start.accept(false);
@@ -402,8 +402,8 @@ public final class CameraCapture {
                 return;
             }
 
-            // une vidéo arrêtée par la fermeture de la source reste lisible ; les autres erreurs
-            // laissent un fichier vide ou illisible
+            // a video stopped by the closing of the source stays readable; the other errors leave an empty or
+            // unreadable file
             final int error = finalize.getError();
             final boolean usable = error == VideoRecordEvent.Finalize.ERROR_NONE
                     || error == VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE;
@@ -429,7 +429,7 @@ public final class CameraCapture {
 
         CameraSelector chosen = selector(frontFacing);
         if (!hasCamera(cameraProvider, chosen)) {
-            // pas de caméra de ce côté : celle de l'autre côté, s'il y en a une
+            // no camera on this side: the other side's, if there is one
             Log.i(TAG, "aucune caméra " + (frontFacing ? "frontale" : "dorsale") + " : l'autre côté est essayé");
             frontFacing = !frontFacing;
             chosen = selector(frontFacing);

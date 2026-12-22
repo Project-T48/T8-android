@@ -55,11 +55,11 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * L'écran de création d'un groupe : le formulaire, l'aperçu de la ligne que le groupe aura dans la liste,
- * et le choix d'un fond par la galerie ou la caméra.
+ * The group creation screen: the form, the preview of the row the group will have in the list, and the choice of a
+ * background through the gallery or the camera.
  *
- * <p>Tout se lie dans {@link #onViewCreated}, une fois par vue : liée depuis {@code onResume}, la saisie
- * ajoutait à chaque retour sur l'écran un écouteur de plus sur les mêmes champs.
+ * <p>Everything is bound in {@link #onViewCreated}, once per view: bound from {@code onResume}, the input added one
+ * more listener on the same fields at each return to the screen.
  */
 public class NewGroupFragment extends Fragment {
 
@@ -83,22 +83,22 @@ public class NewGroupFragment extends Fragment {
     }
 
     /**
-     * La taille visée, en kilo-octets, du fond déposé.
+     * The size aimed at, in kilobytes, for the uploaded background.
      */
     private static final int BACKGROUND_MAX_KB = 500;
     private static final String STATE_BACKGROUND = "background";
 
     /**
-     * Les vues de l'écran, de {@link #onCreateView} à {@link #onDestroyView}.
+     * The screen's views, from {@link #onCreateView} to {@link #onDestroyView}.
      */
     @Nullable
     private FragmentNewGroupBinding views;
     /**
-     * Le fond choisi dans la galerie ou à la caméra, partagé avec la photo de profil de l'inscription.
+     * The background chosen in the gallery or with the camera, shared with the registration's profile photo.
      */
     private final ChosenImage background = new ChosenImage(this, this::showBackground);
     /**
-     * L'icône de la galerie telle que le layout la donne : elle revient quand plus aucun fond n'est choisi.
+     * The gallery icon as the layout gives it: it comes back when no background is chosen any more.
      */
     @Nullable
     private Drawable galleryIcon;
@@ -113,7 +113,7 @@ public class NewGroupFragment extends Fragment {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // le fond choisi survit à une rotation : l'aperçu en est redonné à la création de la vue
+        // the chosen background survives a rotation: its preview is given again when the view is created
         if (savedInstanceState != null) background.restore(savedInstanceState.getString(STATE_BACKGROUND));
     }
 
@@ -181,8 +181,7 @@ public class NewGroupFragment extends Fragment {
     }
 
     /**
-     * Signale un champ obligatoire resté vide : message sur le champ et vibration, comme l'écran de
-     * connexion.
+     * Reports a mandatory field left empty: message on the field and vibration, like the login screen.
      */
     private void markMissing(@NonNull EditText field) {
         // the T9 field turns red until the next keystroke; the reason is written beside it, never by the colour alone
@@ -192,7 +191,7 @@ public class NewGroupFragment extends Fragment {
     }
 
     /**
-     * Le cercle du créateur autorise-t-il les images ? Sans cette règle, ni la galerie ni la caméra ne servent.
+     * Does the creator's circle allow images? Without this rule, neither the gallery nor the camera is of use.
      */
     private boolean imageAllowed() {
         if (!onMain()) {
@@ -212,7 +211,7 @@ public class NewGroupFragment extends Fragment {
     }
 
     /**
-     * Les champs du formulaire : le type, et le nom et les étiquettes dont l'aperçu suit la saisie.
+     * The form's fields: the type, and the name and labels whose preview follows the input.
      */
     private void bindFields(@NonNull NewGroupPreview preview) {
         GroupTypePills.install(views.groupTypeTabs, type -> value_spinner = type);
@@ -238,20 +237,20 @@ public class NewGroupFragment extends Fragment {
     }
 
     /**
-     * Les deux façons de choisir un fond : la galerie et la caméra, chacune soumise à la règle du cercle.
+     * The two ways of choosing a background: the gallery and the camera, each subject to the circle rule.
      */
     private void bindMedia() {
         galleryIcon = views.includeMedia.addMediaContentByGallery.getDrawable();
         views.includeMedia.addMediaContentByGallery.setOnClickListener(v -> {
             if (imageAllowed()) {
-                // la galerie ne s'ouvre qu'avec l'accès aux photos, demandé à ce moment-là
+                // the gallery only opens with access to the photos, asked for at that moment
                 activityPermission.ensure(requireContext(), activityPermission.Kind.MEDIA, () -> {
-                    // l'écran a pu être recréé pendant la demande : la prochaine pression rouvrira la galerie
+                    // the screen may have been recreated during the request: the next press will reopen the gallery
                     final android.app.Activity host = getActivity();
                     final FragmentNewGroupBinding current = views;
                     if (host == null || !isAdded() || current == null) return;
-                    // le sélecteur est celui du layout de l'écran : le chercher dans l'activité pouvait donner
-                    // celui d'un autre fragment, encore affiché pendant la transition
+                    // the picker is that of the screen's layout: looking for it in the activity could give that of
+                    // another fragment, still displayed during the transition
                     new fonctionModificationInterface(host, host).ListenerPickerMedia(current.includeMediaPicker.getRoot(), false, false, background, R.color.color_Cyan_Light, true);
                 });
             } else {
@@ -263,13 +262,13 @@ public class NewGroupFragment extends Fragment {
             new fonctionModificationInterface(requireContext(), requireActivity()).camera(views.includeCamera.getRoot(),
                     activityPermission.gate(views.includeMedia.addMediaContentByCamera, activityPermission.Kind.CAMERA), true, background);
         } else {
-            // l'avertissement se donne au toucher : il s'affichait à chaque retour sur l'écran
+            // the warning is given on touch: it used to be displayed at each return to the screen
             views.includeMedia.addMediaContentByCamera.setOnClickListener(v -> showImageNotAllowed());
         }
     }
 
     /**
-     * Le bouton de validation : lit le formulaire, signale les champs manquants, puis envoie le groupe.
+     * The confirm button: reads the form, reports the missing fields, then sends the group.
      */
     private void bindValidation() {
         final FragmentNewGroupBinding screen = views;
@@ -280,7 +279,7 @@ public class NewGroupFragment extends Fragment {
                         ContextCompat.getColor(requireContext(), R.color.v2_text), 10, 8, true);
 
         screen.buttonValidation.setOnClickListener(v -> {
-            // les champs obligatoires doivent être remplis : chacun de ceux qui manquent est signalé
+            // the mandatory fields must be filled: each of the missing ones is reported
             final NewGroupForm form = NewGroupForm.read(screen.editNameGroupe.getText(), screen.editDescriptif.getText(),
                     screen.editTag.getText(), value_spinner);
             final Set<NewGroupForm.Field> missing = form.validate();
@@ -299,7 +298,7 @@ public class NewGroupFragment extends Fragment {
             disposeProgressButton.left();
             final String userId = fonctionUserPreferences.getIdUserCurrent();
             String id_group = fonctionIdUtil.generate(enumLength.idMedium);
-            // le groupe est daté à la validation, non à l'affichage de l'écran
+            // the group is dated on confirmation, not when the screen is displayed
             modelGroup group = form.toGroup(id_group, userId, Clock.systemDefaultZone());
             group.setForbiddenContent(forbidden);
 
@@ -309,8 +308,8 @@ public class NewGroupFragment extends Fragment {
                 return;
             }
 
-            // le fond est déposé sur le serveur de ressources : le groupe porte son adresse, pas le chemin
-            // local, que les autres appareils ne peuvent pas lire
+            // the background is uploaded to the resource server: the group carries its address, not the local path,
+            // which the other devices cannot read
             final String localBackground = background.path();
             if (localBackground != null) {
                 // The folder is under RessourceUser/<idUser>/, the user of the session; the address is known
@@ -388,8 +387,8 @@ public class NewGroupFragment extends Fragment {
     }
 
     /**
-     * Montre l'aperçu du fond sur le bouton de la galerie, ou y remet l'icône quand plus aucun fond n'est choisi.
-     * Appelée sur le fil d'affichage, l'image est déjà décodée en réduction.
+     * Shows the background's preview on the gallery button, or puts the icon back there when no background is chosen
+     * any more. Called on the display thread, the image is already decoded at a reduced size.
      */
     private void showBackground(@Nullable Bitmap preview) {
         final FragmentNewGroupBinding current = views;
@@ -400,7 +399,7 @@ public class NewGroupFragment extends Fragment {
     }
 
     /**
-     * Un {@link TextWatcher} dont on ne réécrit que ce qui sert.
+     * A {@link TextWatcher} of which only what is useful is overridden.
      */
     private abstract static class SimpleTextWatcher implements TextWatcher {
         @Override

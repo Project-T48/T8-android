@@ -6,31 +6,31 @@ import androidx.annotation.Nullable;
 import com.projectt48.T6.enums.enumWs;
 
 /**
- * Ce que la pastille d'état du service global, dans la barre du haut, annonce et propose (HiF
- * INTERFACE-V2-PARTIES.md, partie 3 ; avant, un bouton dans l'en-tête du tiroir).
+ * What the state pill of the global service, in the top bar, announces and offers (HiF INTERFACE-V2-PARTIES.md, part
+ * 3; before, a button in the drawer's header).
  *
- * <h2>Pourquoi</h2>
- * {@code checkServiceGlobal} mêlait quatre branches (« connecté », « fin normale », « échec », « on ne
- * sait pas ») qui recopiaient trois fois le même écouteur « démarrer le service », prenaient leur texte
- * par position dans un tableau de ressources, et fermaient le flux depuis une méthode qui ne devait
- * que mettre un bouton à jour. La décision est ici, sans vue ni service, et se teste.
+ * <h2>Why</h2>
+ * {@code checkServiceGlobal} mixed four branches (« connected », « normal end », « failure », « unknown ») that
+ * copied the same « start the service » listener three times, took their text by position in a resource array, and
+ * closed the stream from a method that was only meant to update a button. The decision is here, without a view or a
+ * service, and can be tested.
  *
- * <h2>G3 (tests du 2026-11-23, titulaire : à nettoyer et améliorer)</h2>
- * L'état n'était qu'une photo du flux et du dernier motif annoncé : « dysfonctionnel » n'existait qu'au moment de
- * l'annonce, toute relecture retombait sur « arrêté » ; rien ne disait « connexion en cours » pendant un
- * relancement, ni la reconnexion automatique de T7. L'état se lit maintenant sur cinq faits : le flux prêt, le refus
- * des clés, la reprise de T7, la dernière fin annoncée (gardée par {@link ServiceEnds} jusqu'à l'ouverture suivante
- * ou un relancement), et le service du flux qui tourne.
+ * <h2>G3 (tests of 2026-11-23, owner: to be cleaned and improved)</h2>
+ * The state was only a snapshot of the stream and of the last announced reason: « dysfonctionnel » only existed at
+ * the moment of the announcement, any re-read fell back on « arrêté »; nothing said « connexion en cours » during a
+ * restart, nor T7's automatic reconnection. The state is now read from five facts: the stream ready, the refusal of
+ * the keys, T7's resume, the last announced end (kept by {@link ServiceEnds} until the next opening or a restart),
+ * and the stream's service running.
  */
 public enum ServiceUiState {
 
-    /** Le flux est ouvert et sa clé reçue : la pastille propose de l'arrêter. */
+    /** The stream is open and its key received: the pill offers to stop it. */
     CONNECTED,
 
-    /** Le service du flux tourne, le flux n'est pas encore ouvert : on attend. */
+    /** The stream's service is running, the stream is not open yet: wait. */
     CONNECTING,
 
-    /** T7 reprend un flux perdu (D7) : la perte n'est pas une fin, on attend. */
+    /** T7 is resuming a lost stream (D7): the loss is not an end, wait. */
     RECONNECTING,
 
     /**
@@ -46,18 +46,18 @@ public enum ServiceUiState {
      */
     KEYS_UNAVAILABLE,
 
-    /** Le flux a échoué, et rien ne le reprend : la pastille propose de relancer. */
+    /** The stream failed, and nothing is resuming it: the pill offers to restart. */
     FAILED,
 
-    /** Le flux est fermé : la pastille propose de relancer. */
+    /** The stream is closed: the pill offers to restart. */
     STOPPED;
 
     /**
-     * L'état à afficher, sans rien savoir de la reprise ni du service (l'ancienne lecture : un motif {@code null}
-     * retombe sur « arrêté »).
+     * The state to display, knowing nothing of the resume or the service (the old reading: a {@code null} reason
+     * falls back on « arrêté »).
      *
-     * @param ready vrai si le flux est ouvert et sa clé de session reçue
-     * @param exit  le motif de fin que le flux vient d'annoncer, ou {@code null}
+     * @param ready true if the stream is open and its session key received
+     * @param exit  the end reason the stream has just announced, or {@code null}
      */
     public static ServiceUiState of(boolean ready, @Nullable enumWs exit) {
         return of(ready, exit, false);
@@ -71,13 +71,13 @@ public enum ServiceUiState {
     }
 
     /**
-     * Ce que l'état lit.
+     * What the state reads.
      *
-     * @param ready          le flux est ouvert et sa clé de session reçue
-     * @param keysRefused    HiF refuse le flux pour les clés du compte
-     * @param retrying       T7 reprend un flux perdu
-     * @param lastEnd        la dernière fin annoncée depuis l'ouverture ou le relancement, ou {@code null}
-     * @param serviceRunning le service du flux tourne
+     * @param ready          the stream is open and its session key received
+     * @param keysRefused    HiF refuses the stream because of the account's keys
+     * @param retrying       T7 is resuming a lost stream
+     * @param lastEnd        the last end announced since the opening or the restart, or {@code null}
+     * @param serviceRunning the stream's service is running
      */
     public record Facts(boolean ready, boolean keysRefused, boolean retrying, @Nullable enumWs lastEnd,
                         boolean serviceRunning, long waitingMs) {
@@ -98,8 +98,8 @@ public enum ServiceUiState {
     public static final long STALL_MS = 30_000L;
 
     /**
-     * L'état à afficher. Un échec annoncé le reste tant que rien ne reprend le flux ; un service qui tourne sans flux
-     * ouvert est une connexion en cours.
+     * The state to display. An announced failure stays so as long as nothing resumes the stream; a service running
+     * without an open stream is a connection in progress.
      */
     @NonNull
     public static ServiceUiState of(@NonNull Facts facts) {
@@ -124,15 +124,15 @@ public enum ServiceUiState {
         return startsWithT8 && state == FAILED;
     }
 
-    /** Vrai quand la pastille propose de relancer le flux ; dans les autres états, on attend ou on arrête. */
+    /** True when the pill offers to restart the stream; in the other states, one waits or stops. */
     public boolean offersRestart() {
         return this == KEYS_UNAVAILABLE || this == STALLED || this == FAILED || this == STOPPED;
     }
 
     /**
-     * Vrai si le flux qui vient d'annoncer sa fin doit être refermé de bout en bout (services
-     * arrêtés, clé de session effacée). Cela ne regarde pas l'affichage : l'appelant le fait avant de
-     * montrer l'état, et seulement pour une fin annoncée.
+     * True if the stream that has just announced its end must be closed from end to end (services
+     * stopped, session key erased). This does not concern the display: the caller does it before
+     * showing the state, and only for an announced end.
      *
      * <p>Defect D7 (tests of 2026-11-25): a loss that T7 retries is announced once too (sound, failed state), and the
      * button took it for an end: it closed the stream, stopped the services and erased the session key, and the stream

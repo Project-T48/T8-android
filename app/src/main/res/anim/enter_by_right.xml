@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- La ligne d'un message de l'utilisateur qui arrive : elle glisse depuis la droite (voir enter_by_left). -->
+<!-- The row of an arriving message of the user: it slides in from the right (see enter_by_left). -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:interpolator="@android:interpolator/fast_out_slow_in">
     <alpha

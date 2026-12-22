@@ -11,7 +11,7 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.design.Look;
 
 /**
- * La ligne d'attente d'un rechargement : la barre est indéterminée dès son layout, il n'y a rien à lier. UI v2 part 5:
+ * The waiting row of a reload: the bar is indeterminate from its layout on, there is nothing to bind. UI v2 part 5:
  * the waiting circle turns in the ambiance, as everywhere else.
  */
 public class LoadingRowHolder extends RecyclerView.ViewHolder {

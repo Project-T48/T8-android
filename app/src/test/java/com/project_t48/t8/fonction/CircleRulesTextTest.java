@@ -9,9 +9,9 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 /**
- * Les phrases de l'écran Cercle : quelles lignes s'écrivent, dans quel ordre, avec quels accords. Les
- * textes sont ceux de {@code strings.xml} (voir {@link TestStrings}), donc une faute de placeholder
- * ou d'accord dans le fichier fait échouer ce test.
+ * The sentences of the « Cercle » screen: which lines are written, in what order, with which agreements. The texts
+ * are those of {@code strings.xml} (see {@link TestStrings}), so a placeholder or agreement mistake in the file makes
+ * this test fail.
  */
 public class CircleRulesTextTest {
 
@@ -41,14 +41,14 @@ public class CircleRulesTextTest {
 
     @Test
     public void sansLeDroitOnNeDitRienDesMedias() {
-        // la taille d'une image n'est dite que si le cercle permet les images
+        // the size of an image is only told if the circle allows images
         assertEquals("", advantages(false, false, false, new Rule(5, 0, 0, 0)));
     }
 
     @Test
     public void laDureeDUnMediaEstEnMinutes() {
-        // 90 secondes valent une minute entière ; 0 minute n'est jamais annoncé « 0 minutes » à tort : la ligne
-        // dit « 1 minute », au singulier
+        // 90 seconds count as one whole minute; 0 minutes is never wrongly announced « 0 minutes »: the line says « 1
+        // minute », in the singular
         assertEquals("intégrer des vidéos de 1 minute dans les messages\nAfficher des messages de : 0 heure\n",
                 advantages(false, true, false, new Rule(0, 90_000L, 0, 0)));
         assertEquals("intégrer des sons de 5 minutes dans les messages\nAfficher des messages de : 0 heure\n",
@@ -89,7 +89,7 @@ public class CircleRulesTextTest {
 
     @Test
     public void uneDureeAbsurdeNeDebordePasEnNegatif() {
-        // Long.MAX_VALUE millisecondes font plus d'heures que n'en tient un entier
+        // Long.MAX_VALUE milliseconds make more hours than an integer can hold
         final String text = advantages(false, false, false, new Rule(0, Long.MAX_VALUE, 0, 0));
         assertEquals("Afficher des messages de : 2147483647 heures\n", text);
     }

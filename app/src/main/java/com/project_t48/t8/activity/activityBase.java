@@ -19,33 +19,30 @@ import com.project_t48.t8.fonction.NightMode;
 import com.project_t48.t8.shell.SystemBars;
 
 /**
- * Ce que toutes les activités de T8 font de la même façon : appliquer le thème choisi par
- * l'utilisateur, déclarer le bord à bord de celles qui le gèrent, et tenir le dialogue qu'elles
- * affichent.
+ * What all T8 activities do the same way: apply the theme chosen by the user, declare edge-to-edge for those that
+ * handle it, and hold the dialog they display.
  *
- * <h2>Le thème</h2>
- * Le thème est unique ({@code Theme.T8}, celui du manifeste) ; le réglage « Design » de l'utilisateur
- * choisit sa version claire ou sombre par le mode nuit d'AppCompat ({@link NightMode#apply}). Il se pose
- * dans {@link #attachBaseContext} : AppCompat y calcule la configuration de l'activité, avant la
- * construction de la fenêtre. La ligne {@code setTheme(getThemes())} était recopiée dans quatre
- * écrans (RS-35) ; l'un d'eux la posait après {@code super.onCreate}.
+ * <h2>The theme</h2>
+ * There is a single theme ({@code Theme.T8}, the manifest's); the user's « Design » setting picks its light or dark
+ * version through AppCompat's night mode ({@link NightMode#apply}). It is applied in {@link #attachBaseContext}:
+ * AppCompat computes the activity's configuration there, before the window is built. The line {@code
+ * setTheme(getThemes())} was copied into four screens (RS-35); one of them applied it after {@code super.onCreate}.
  *
- * <h2>Les barres système</h2>
- * Depuis Android 15 le système dessine toute application sous ses barres (RS-34). Un écran qui s'en
- * écarte lui-même le dit par {@link #drawsBehindSystemBars} ; la déclaration se fait ici parce qu'elle
- * a sa place dans le cycle de vie : après le thème, avant la construction de la fenêtre.
- * Every other screen has the root of its layout kept away from the bars here ({@link #onContentChanged}).
+ * <h2>The system bars</h2>
+ * Since Android 15 the system draws every application under its bars (RS-34). A screen that keeps clear of them
+ * itself says so with {@link #drawsBehindSystemBars}; the declaration is made here because it has its place in the
+ * life cycle: after the theme, before the window is built. Every other screen has the root of its layout kept away
+ * from the bars here ({@link #onContentChanged}).
  *
- * <h2>Le dialogue</h2>
- * Un dialogue retient son activité. Celle-ci en garde donc un seul, remplace l'ancien par le suivant
- * et le ferme à sa destruction ; un dialogue qui survivrait à son écran le ferait fuir. Les dialogues
- * se posent par {@link #showDialog}, de l'extérieur comme de l'intérieur (voir
- * {@code fonctionModificationInterface.DisplayDialog}).
+ * <h2>The dialog</h2>
+ * A dialog retains its activity. The activity therefore keeps only one, replaces the old one with the next and closes
+ * it when destroyed; a dialog that outlived its screen would leak it. Dialogs are shown through {@link #showDialog},
+ * from outside as from inside (see {@code fonctionModificationInterface.DisplayDialog}).
  *
- * <h2>Le serveur</h2>
- * Un écran est ouvert pour un serveur : le serveur principal, ou une instance favorite (HiF DISCUSSION.md, titulaire,
- * 2026-11-17 : un parcours unique pour tous les serveurs). Il le lit dans {@link ChatServers#EXTRA_SERVER} ; ses appels,
- * ses dialogues et ses images vont à ce serveur ({@link #server()}, {@link ServerScreen}).
+ * <h2>The server</h2>
+ * A screen is opened for one server: the main server, or a favourite instance (HiF DISCUSSION.md, owner, 2026-11-17:
+ * a single path for all servers). It reads it from {@link ChatServers#EXTRA_SERVER}; its calls, its dialogs and its
+ * images go to that server ({@link #server()}, {@link ServerScreen}).
  */
 public abstract class activityBase extends AppCompatActivity implements ServerScreen {
 
@@ -63,7 +60,7 @@ public abstract class activityBase extends AppCompatActivity implements ServerSc
 
     @Override
     protected void attachBaseContext(@NonNull Context newBase) {
-        // relu du disque à chaque activité : un réglage changé s'applique dès l'écran qui suit
+        // read again from disk by each activity: a changed setting applies from the next screen on
         NightMode.apply();
         super.attachBaseContext(newBase);
     }
@@ -140,11 +137,11 @@ public abstract class activityBase extends AppCompatActivity implements ServerSc
     }
 
     /**
-     * Montre un dialogue de cet écran, à la place de celui qui était affiché.
+     * Shows a dialog of this screen, in place of the one that was displayed.
      */
     public void showDialog(@NonNull AlertDialog dialog) {
         dismissDialog();
-        // une session qui expire, une réponse tardive : l'écran peut déjà se fermer, et show() le ferait tomber
+        // an expiring session, a late answer: the screen may already be closing, and show() would crash it
         if (com.project_t48.t8.fonction.SafeDialog.show(dialog)) alert = dialog;
     }
 
@@ -154,22 +151,22 @@ public abstract class activityBase extends AppCompatActivity implements ServerSc
     }
 
     /**
-     * Ferme le dialogue affiché, s'il y en a un. Un écran qui passe en pause le fait pour que la fenêtre
-     * ne reste pas par-dessus une autre application.
+     * Closes the displayed dialog, if there is one. A screen going into pause does so, to keep the window from
+     * staying on top of another application.
      */
     protected final void dismissDialog() {
         if (alert == null) return;
         try {
             alert.dismiss();
         } catch (IllegalArgumentException ignored) {
-            // fenêtre déjà détachée : il n'y a plus rien à fermer
+            // window already detached: there is nothing left to close
         }
         alert = null;
     }
 
     @Override
     protected void onDestroy() {
-        // refermé même quand l'activité se termine : c'est alors que la fenêtre fuit
+        // closed even when the activity is finishing: that is when the window leaks
         dismissDialog();
         super.onDestroy();
     }

@@ -29,7 +29,7 @@ public interface interfaceNotificationWsGroup {
     void displayBubble();
 
     /**
-     * Le flux est revenu après une perte : les groupes inscrits sur l'ancien flux sont à réinscrire.
+     * The stream is back after a loss: the groups registered on the old stream have to be registered again.
      */
     default void onStreamRestored() {
     }

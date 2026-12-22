@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- L'écran de démarrage se replie vers le haut quand l'écran principal s'ouvre (voir slide_down). -->
+<!-- The startup screen folds upwards when the main screen opens (see slide_down). -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:interpolator="@android:interpolator/fast_out_linear_in">
     <scale

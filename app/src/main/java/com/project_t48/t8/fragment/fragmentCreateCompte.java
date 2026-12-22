@@ -51,18 +51,18 @@ import java.util.Date;
 public class fragmentCreateCompte extends Fragment {
 
     /**
-     * La taille visée, en kilo-octets, de la photo de profil déposée.
+     * The size aimed at, in kilobytes, for the uploaded profile photo.
      */
     private static final int AVATAR_MAX_KB = 200;
     private static final String STATE_BIRTH = "birth";
     private static final String STATE_PHOTO = "photo";
     /**
-     * L'âge proposé à l'ouverture du sélecteur de date de naissance.
+     * The age offered when the date of birth picker opens.
      */
     private static final int DEFAULT_AGE_YEARS = 18;
 
     /**
-     * Le bouton de validation de l'activité hôte, relu à chaque reprise.
+     * The host activity's confirm button, read again at each resume.
      */
     @Nullable
     private Button validation;
@@ -75,20 +75,20 @@ public class fragmentCreateCompte extends Fragment {
     private MaterialSwitch switchRead_13_circle;
     private boolean read_13_cercle;
     /**
-     * La date de naissance choisie, en millisecondes ; 0 tant qu'aucune n'est choisie.
+     * The chosen date of birth, in milliseconds; 0 as long as none is chosen.
      */
     private long DateNaissance;
     private fonctionDisposeProgressButton disposeProgressButton;
     private ViewGroup rootView;
     /**
-     * La photo de profil choisie dans la galerie, partagée avec le fond d'un nouveau groupe : son chemin local
-     * est celui qui sera déposé, son aperçu est décodé hors du fil d'affichage.
+     * The profile photo chosen in the gallery, shared with the background of a new group: its local path is the one
+     * that will be uploaded, its preview is decoded off the display thread.
      */
     private final ChosenImage chosenPhoto = new ChosenImage(this, this::showPhoto);
 
     /**
-     * Constructeur sans argument : le FragmentManager recrée le fragment par réflexion après une rotation
-     * ou un changement de thème.
+     * No-argument constructor: the FragmentManager recreates the fragment by reflection after a rotation or a theme
+     * change.
      */
     public fragmentCreateCompte() {
     }
@@ -96,7 +96,7 @@ public class fragmentCreateCompte extends Fragment {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // la date et la photo choisies survivent à une rotation
+        // the chosen date and photo survive a rotation
         if (savedInstanceState != null) {
             DateNaissance = savedInstanceState.getLong(STATE_BIRTH, 0L);
             chosenPhoto.restore(savedInstanceState.getString(STATE_PHOTO));
@@ -133,8 +133,8 @@ public class fragmentCreateCompte extends Fragment {
         signature = rootView.findViewById(R.id.signature);
 
         switchRead_13_circle = rootView.findViewById(R.id.read_13_circle);
-        // sans texte « oui / non » : SwitchCompat mesurait un texte nul et faisait tomber l'application quand la page se
-        // remesurait (fenêtre « session expirée » ouverte par-dessus, Android 17)
+        // without a « yes / no » text: SwitchCompat measured a null text and crashed the application when the page
+        // was measured again (« session expirée » window opened on top, Android 17)
         switchRead_13_circle.setShowText(false);
         switchRead_13_circle.setTextOn("");
         switchRead_13_circle.setTextOff("");
@@ -150,7 +150,7 @@ public class fragmentCreateCompte extends Fragment {
         photo_edit.setBackground(Look.of(requireContext()).micro(false));
         photo_edit.setClipToOutline(true);
 
-        // la date de naissance se choisit dans un sélecteur ; elle s'affiche dans le format de la langue
+        // the date of birth is chosen in a picker; it is displayed in the language's format
         if (DateNaissance > 0) date_edit.setText(formatBirth(DateNaissance));
         date_edit.setOnClickListener(v -> showDatePicker());
         chosenPhoto.showPreview();
@@ -167,8 +167,8 @@ public class fragmentCreateCompte extends Fragment {
     }
 
     /**
-     * Ouvre le sélecteur de date de naissance : sur la date déjà choisie, à défaut sur un adulte, et sans
-     * date future.
+     * Opens the date of birth picker: on the date already chosen, failing that on an adult, and without a future
+     * date.
      */
     private void showDatePicker() {
         final Calendar start = Calendar.getInstance();
@@ -206,9 +206,9 @@ public class fragmentCreateCompte extends Fragment {
         disposeProgressButton = new fonctionDisposeProgressButton(getActivity(), validation, ContextCompat.getColor(getActivity(), R.color.v2_text),
                 10, 8, true);
         photo_edit.setOnClickListener(v ->
-                // la galerie ne s'ouvre qu'avec l'accès aux photos, demandé à ce moment-là
+                // the gallery only opens with access to the photos, asked for at that moment
                 activityPermission.ensure(requireContext(), activityPermission.Kind.MEDIA, () -> {
-                    // l'écran a pu être recréé pendant la demande : la prochaine pression rouvrira la galerie
+                    // the screen may have been recreated during the request: the next press will reopen the gallery
                     if (!isAdded() || getActivity() == null) return;
                     new fonctionModificationInterface(getContext(), getActivity()).ListenerPickerMedia(rootView.findViewById(R.id.include_media_picker), false, false, chosenPhoto, R.color.color_Cyan_Light, true);
                 }));
@@ -230,12 +230,11 @@ public class fragmentCreateCompte extends Fragment {
                 final String confirmation = verification_edit.getText().toString();
                 final String nom = nom_edit.getText().toString();
                 final String signatureTexte = signature.getText().toString();
-                // le contexte est pris ici : les appels partent sur un autre fil, où le fragment peut être détaché
+                // the context is taken here: the calls run on another thread, where the fragment may be detached
                 final Context application = requireContext().getApplicationContext();
 
-                // La vérification d'existence se faisait par un appel réseau bloquant, sur le fil
-                // d'interface. Elle part maintenant en arrière-plan, et la création s'enchaîne
-                // dans sa réponse.
+                // The existence check was done by a blocking network call, on the interface thread. It now runs in
+                // the background, and the creation follows in its answer.
                 t8Call.run(() -> t8Client.get(application).accounts().emailTaken(email),
                         new t8Call.onResult<Boolean>() {
 
@@ -250,7 +249,7 @@ public class fragmentCreateCompte extends Fragment {
 
                             @Override
                             public void onFailure(@Nullable String raison) {
-                                // la vérification n'a pas abouti : on ne sait pas si l'adresse est prise
+                                // the check did not succeed: it is not known whether the address is taken
                                 erreurCompte("network".equals(raison)
                                         ? R.string.login_error_network : R.string.error_text_inconnue);
                             }
@@ -290,24 +289,23 @@ public class fragmentCreateCompte extends Fragment {
     }
 
     /**
-     * Montre la photo choisie, ou la retire quand plus aucune n'est choisie. Appelée sur le fil d'affichage :
-     * l'image est déjà décodée en réduction.
+     * Shows the chosen photo, or removes it when none is chosen any more. Called on the display thread: the image is
+     * already decoded at a reduced size.
      */
     private void showPhoto(@Nullable Bitmap preview) {
         if (photo_edit != null) photo_edit.setImageBitmap(preview);
     }
 
     /**
-     * Crée le compte, puis ouvre l'application.
+     * Creates the account, then opens the application.
      *
-     * <p>Deux choses ont disparu par rapport à l'ancienne version : l'identifiant d'utilisateur,
-     * que le client fabriquait et que le serveur attribue désormais, et l'empreinte SHA-512 du mot
-     * de passe — c'est le serveur qui hache, avec sel et coût.
+     * <p>Two things have disappeared compared with the old version: the user identifier, which the client made up and
+     * the server now assigns, and the SHA-512 digest of the password — the server is what hashes, with salt and cost.
      *
-     * <p>La photo de profil choisie est déposée après la création : le dépôt demande une session, que
-     * seule une connexion ouvre. Le compte est donc connecté une fois, en silence, avec les identifiants
-     * qui viennent d'être saisis. Le dépôt est suivi, dans la même chaîne de travaux, du rattachement de
-     * la photo au profil ({@link serviceLinkAvatar}) : il ne part qu'une fois le fichier arrivé.
+     * <p>The chosen profile photo is uploaded after the creation: the upload requires a session, which only a login
+     * opens. The account is therefore signed in once, silently, with the credentials that have just been entered. The
+     * upload is followed, in the same chain of jobs, by attaching the photo to the profile ({@link
+     * serviceLinkAvatar}): it only starts once the file has arrived.
      */
     private void creerCompte(Context application, String email, String motDePasse, String confirmation,
                              String nom, String signatureTexte) {
@@ -328,10 +326,11 @@ public class fragmentCreateCompte extends Fragment {
 
                     @Override
                     public void onFailure(@Nullable String raison) {
-                        // la réponse arrive après l'écran (retour arrière, écran tourné) : rien à y montrer
+                        // the answer arrives after the screen (back navigation, screen rotated): nothing to show
+                        // there
                         if (getActivity() == null || !isAdded()) return;
                         if ("pending".equals(raison)) {
-                            // la demande est enregistrée mais le compte n'existe pas encore : ce n'est pas une erreur
+                            // the request is recorded but the account does not exist yet: this is not an error
                             disposeProgressButton.Dispose();
                             fonctionSnackBarService.make(getActivity(), getActivity().getString(R.string.inscription_pending), Snackbar.LENGTH_LONG).show();
                             return;
@@ -346,7 +345,7 @@ public class fragmentCreateCompte extends Fragment {
                             fonctionSnackBarService.make(getActivity(), getActivity().getString(R.string.inscription_server_busy), Snackbar.LENGTH_LONG).show();
                             return;
                         }
-                        // refused : adresse déjà prise (course avec la vérification) ou mot de passe hors politique
+                        // refused: address already taken (race with the check) or password outside the policy
                         erreurCompte("refused".equals(raison) ? R.string.error_compte_refused
                                 : "registrationClosed".equals(raison) ? R.string.inscription_closed
                                 : R.string.error_text_inconnue);
@@ -355,15 +354,15 @@ public class fragmentCreateCompte extends Fragment {
     }
 
     /**
-     * Ouvre une session avec les identifiants saisis, puis fait déposer la photo de profil et la
-     * rattacher au compte. Un échec ne bloque pas l'inscription : le compte existe, seule la photo manque.
+     * Opens a session with the credentials entered, then has the profile photo uploaded and attached to the account.
+     * A failure does not block the registration: the account exists, only the photo is missing.
      */
     private void deposerPhoto(Context application, String email, String motDePasse, String photo) {
         final t8Call.onResult<modelUserExtra> afterLogin = photoAfterLogin(application, photo, motDePasse);
         final Activity activity = getActivity();
         if (RestLoginFlow.ENABLED && activity != null) {
-            // la première connexion d'un compte neuf passe par T10-rest : clés de secours et autres ordres se font
-            // dans l'application, puis le profil se lit chez HiF avec le jeton de T10
+            // the first login of a new account goes through T10-rest: rescue keys and other orders are done in the
+            // application, then the profile is read from HiF with T10's token
             new RestLoginFlow(activity, t8Client.rest(application), new RestLoginFlow.Listener() {
                 @Override
                 public void opened() {
@@ -388,7 +387,7 @@ public class fragmentCreateCompte extends Fragment {
                 LoginTrace.failing(LoginTrace.STAGE_PASSWORD, afterLogin));
     }
 
-    /** Le dépôt de la photo de profil, une fois la session ouverte ; l'application s'ouvre dans tous les cas. */
+    /** The upload of the profile photo, once the session is open; the application opens in every case. */
     private t8Call.onResult<modelUserExtra> photoAfterLogin(Context application, String photo, String motDePasse) {
         return
                 new t8Call.onResult<modelUserExtra>() {
@@ -457,7 +456,7 @@ public class fragmentCreateCompte extends Fragment {
     }
 
     /**
-     * Rend la main et signale l'échec sur les deux champs concernés.
+     * Hands back and reports the failure on both fields concerned.
      */
     private void erreurCompte(int message) {
         if (getActivity() == null || !isAdded()) return;

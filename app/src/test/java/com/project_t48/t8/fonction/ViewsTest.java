@@ -8,8 +8,8 @@ import android.view.View;
 import org.junit.Test;
 
 /**
- * Le contrat de {@link Views#setVisible} qui se vérifie sans vue : quel état il demande.
- * Qu'il le pose bien sur une vue, et qu'il ignore une vue absente, demande un appareil.
+ * The contract of {@link Views#setVisible} that can be checked without a view: which state it asks for. That it
+ * really sets it on a view, and that it ignores a missing view, requires a device.
  */
 public class ViewsTest {
 
@@ -20,14 +20,14 @@ public class ViewsTest {
 
     @Test
     public void masqueVeutDireGoneEtPasInvisible() {
-        // INVISIBLE garde la place : l'ancien code libérait la mise en page
+        // INVISIBLE keeps the space: the old code freed the layout
         assertEquals(View.GONE, Views.visibilityOf(false));
         assertNotEquals(View.INVISIBLE, Views.visibilityOf(false));
     }
 
     @Test
     public void lesDeuxEtatsSontDistincts() {
-        // la raison d'être de l'aide : l'état « faux » défait toujours l'état « vrai »
+        // the helper's reason for being: the « false » state always undoes the « true » state
         assertNotEquals(Views.visibilityOf(true), Views.visibilityOf(false));
     }
 

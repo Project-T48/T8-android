@@ -19,9 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Ce que l'annonce d'un message à médias révèle aux autres membres du groupe. Elle part avant le
- * dépôt, avec les objets de l'écran de saisie : ils portent le chemin du fichier sur le téléphone de
- * l'auteur, qui ne doit pas sortir.
+ * What the announcement of a message with media reveals to the other members of the group. It leaves before the
+ * upload, with the input screen's objects: they carry the file's path on the author's phone, which must not get out.
  */
 public class fonctionAttachMediaTest {
 
@@ -80,7 +79,7 @@ public class fonctionAttachMediaTest {
 
         final List<modelMediaSend> announced = fonctionAttachMedia.announcedMedias("u1", "g1", "m1", source);
 
-        // le dépôt lit ce chemin et la réduction d'image le change : l'annonce n'y touche pas
+        // the upload reads this path and image reduction changes it: the announcement does not touch it
         assertEquals(LOCAL, original.getMediaSelectedBrut().getPath());
         assertNotSame(original, announced.get(0));
         assertNotSame(original.getMediaSelectedBrut(), announced.get(0).getMediaSelectedBrut());
@@ -88,7 +87,7 @@ public class fonctionAttachMediaTest {
 
     @Test
     public void lAnnonceEtLeMessageDefinitifPointentAuMemeFichier() {
-        // le lecteur recalcule l'adresse d'un chemin qui n'est pas distant ; annoncée ou déduite, elle est la même
+        // the reader computes again the address of a path that is not remote; announced or deduced, it is the same
         final modelMessageGroup message = new modelMessageGroup();
         message.setIdUser("u1");
         message.setIdGroup("g1");

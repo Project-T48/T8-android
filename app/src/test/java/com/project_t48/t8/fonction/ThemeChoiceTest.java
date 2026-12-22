@@ -11,8 +11,8 @@ import com.project_t48.t8.model.ModelSetting;
 import org.junit.Test;
 
 /**
- * Le thème : suivre le système par défaut, et la reprise des fichiers de réglages d'avant le choix, qui
- * n'avaient qu'un booléen {@code Design} (vrai = sombre) : une installation qui a un fichier garde son aspect.
+ * The theme: follow the system by default, and taking over the settings files from before the choice, which only had
+ * a {@code Design} boolean (true = dark): an installation that has a file keeps its look.
  */
 public class ThemeChoiceTest {
 
@@ -51,7 +51,7 @@ public class ThemeChoiceTest {
 
     @Test
     public void unFichierSansLaCleDesignGardeLeDefautDuModele() {
-        // le modèle d'origine écrivait « sombre » pour qui n'avait rien changé : c'est ce que ces installations voient
+        // the original model wrote « dark » for someone who had changed nothing: this is what these installations see
         assertEquals(ThemeChoice.DARK, file("{\"Son\":false}").getThemeChoice());
     }
 
@@ -80,7 +80,7 @@ public class ThemeChoiceTest {
 
             assertEquals(choice, read.getThemeChoice());
             assertEquals(choice.value(), gson.toJsonTree(read).getAsJsonObject().get("themeMode").getAsString());
-            // l'ancien booléen reste écrit, sombre seulement pour « sombre »
+            // the old boolean is still written, dark only for « dark »
             assertEquals(choice == ThemeChoice.DARK, read.isDesign());
         }
     }

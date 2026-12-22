@@ -15,13 +15,13 @@ import com.projectt48.T6.model.modelMedia;
 import java.util.List;
 
 /**
- * La grille du sélecteur de médias : une tuile par photo ou vidéo du téléphone, la vidéo plus grande et plus
- * arrondie que la photo. La vignette vient de Glide (qui tire aussi une image d'une vidéo), la sélection
- * colore la carte et le badge, et le toucher est annoncé à un {@link PickerSelectionListener}.
+ * The grid of the media picker: one tile per photo or video of the phone, the video larger and rounder than the
+ * photo. The thumbnail comes from Glide (which also takes an image from a video), the selection colours the card and
+ * the badge, and the touch is announced to a {@link PickerSelectionListener}.
  */
 public class adapterPicker extends RecyclerView.Adapter<MediaTileHolder> {
     /**
-     * Le côté, en pixels, des vignettes décodées : la grille les montre à une centaine de dp.
+     * The side, in pixels, of the decoded thumbnails: the grid shows them at about a hundred dp.
      */
     private static final int THUMBNAIL_SIZE = 100;
     /**
@@ -30,7 +30,7 @@ public class adapterPicker extends RecyclerView.Adapter<MediaTileHolder> {
      */
     private static final int GAP_DP = 3;
     /**
-     * Les deux types de tuile.
+     * The two tile types.
      */
     private static final int IMG = 0, VID = 1;
 
@@ -40,8 +40,8 @@ public class adapterPicker extends RecyclerView.Adapter<MediaTileHolder> {
     private final PickerSelectionListener listener;
 
     /**
-     * @param items    les médias déjà proposés ; la liste est celle de l'adaptateur, {@link #add} la complète
-     * @param listener reçoit le toucher d'une tuile
+     * @param items    the media already offered; the list is the adapter's own, {@link #add} completes it
+     * @param listener receives the touch of a tile
      */
     public adapterPicker(@NonNull List<PickerItem> items, @NonNull PickerSelectionListener listener) {
         this.list = items;
@@ -49,7 +49,7 @@ public class adapterPicker extends RecyclerView.Adapter<MediaTileHolder> {
     }
 
     /**
-     * Ajoute des médias à la fin de la grille.
+     * Adds media at the end of the grid.
      */
     public void add(@NonNull List<PickerItem> items) {
         final int start = this.list.size();
@@ -58,7 +58,7 @@ public class adapterPicker extends RecyclerView.Adapter<MediaTileHolder> {
     }
 
     /**
-     * Le média à cette place, ou {@code null} hors de la grille.
+     * The media at this place, or {@code null} outside the grid.
      */
     @Nullable
     public PickerItem getItem(int position) {
@@ -97,7 +97,7 @@ public class adapterPicker extends RecyclerView.Adapter<MediaTileHolder> {
     }
 
     /**
-     * Les vidéos ont leur propre tuile, plus grande que celle des photos.
+     * Videos have their own tile, larger than the photos'.
      */
     @Override
     public int getItemViewType(int position) {
@@ -115,7 +115,7 @@ public class adapterPicker extends RecyclerView.Adapter<MediaTileHolder> {
     @Override
     public void onViewRecycled(@NonNull MediaTileHolder holder) {
         super.onViewRecycled(holder);
-        // le bitmap est rendu : la tuile recyclée ne montre pas la vignette d'une autre
+        // the bitmap is given back: the recycled tile does not show another's thumbnail
         holder.clearThumbnail();
     }
 
@@ -125,14 +125,14 @@ public class adapterPicker extends RecyclerView.Adapter<MediaTileHolder> {
     }
 
     /**
-     * Lie la tuile d'une photo ou d'une vidéo : sa vignette (Glide tire une image de la vidéo), son nom,
-     * sa taille ou sa durée en badge, et la couleur de sa sélection.
+     * Binds the tile of a photo or a video: its thumbnail (Glide takes an image from the video), its name, its size
+     * or duration as a badge, and the colour of its selection.
      */
     private void bindTile(@NonNull MediaTileHolder holder, @NonNull PickerItem pickerItem) {
         final modelMedia item = pickerItem.getMedia();
         holder.showLocalThumbnail(item.getPath(), THUMBNAIL_SIZE, R.drawable.bug_t8_black_192x192);
 
-        // la position se lit au clic : la grille a pu changer depuis la liaison
+        // the position is read at the click: the grid may have changed since the binding
         holder.setOnTileClick(v -> {
             final int position = holder.getBindingAdapterPosition();
             if (position != RecyclerView.NO_POSITION)

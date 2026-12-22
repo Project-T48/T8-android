@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- La ligne d'un message d'un autre membre qui arrive : elle glisse depuis la gauche en un quart de seconde
-     (elle mettait 0,7 s, à chaque message). -->
+<!-- The row of an arriving message from another member: it slides in from the left in a quarter of a second (it took
+     0.7 s, for each message). -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:interpolator="@android:interpolator/fast_out_slow_in">
     <alpha

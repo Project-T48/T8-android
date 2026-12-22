@@ -17,8 +17,8 @@ public class bubbleRemoveChat {
     private final ImageView removeImg;
     private final WindowManager mWindowManager;
     /**
-     * Vrai entre l'ajout de la fenêtre et son retrait ({@code isAttachedToWindow()} reste faux jusqu'au
-     * premier dessin).
+     * True between the addition of the window and its removal ({@code isAttachedToWindow()} stays false until the
+     * first drawing).
      */
     private boolean added = false;
 
@@ -32,7 +32,7 @@ public class bubbleRemoveChat {
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
-        // absolue elle aussi : voir bubbleMainChat
+        // absolute too: see bubbleMainChat
         paramsRemove.gravity = Gravity.TOP | Gravity.LEFT;
         // in screen coordinates as the bubble, which places it against the bottom of the usable area (C4)
         bubbleMainChat.screenCoordinates(paramsRemove);
@@ -48,8 +48,8 @@ public class bubbleRemoveChat {
     }
 
     /**
-     * Retire la fenêtre de suppression, si elle est posée : le service peut s'arrêter deux fois, ou
-     * l'ajout avoir échoué, et {@code removeView} lève alors une {@code IllegalArgumentException}.
+     * Removes the removal window, if it is in place: the service may stop twice, or the addition may have failed, and
+     * {@code removeView} then throws an {@code IllegalArgumentException}.
      */
     public void remove() {
         if (!added) return;
@@ -57,20 +57,20 @@ public class bubbleRemoveChat {
         try {
             mWindowManager.removeView(removeRoot);
         } catch (IllegalArgumentException ignored) {
-            // déjà retirée par le système
+            // already removed by the system
         }
     }
 
     /**
-     * Déplace la fenêtre de suppression, si elle est posée : un geste en cours peut survivre à l'arrêt du
-     * service, et {@code updateViewLayout} sur une vue retirée lève une {@code IllegalArgumentException}.
+     * Moves the removal window, if it is in place: a gesture in progress may outlive the stop of the service, and
+     * {@code updateViewLayout} on a removed view throws an {@code IllegalArgumentException}.
      */
     public void update(@NonNull WindowManager.LayoutParams params) {
         if (!added) return;
         try {
             mWindowManager.updateViewLayout(removeRoot, params);
         } catch (IllegalArgumentException ignored) {
-            // retirée entre-temps
+            // removed in the meantime
         }
     }
 

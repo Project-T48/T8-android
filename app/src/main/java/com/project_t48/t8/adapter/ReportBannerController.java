@@ -10,32 +10,31 @@ import com.project_t48.t8.design.StateBanner;
 import java.util.function.BooleanSupplier;
 
 /**
- * Le bandeau « N groupes signalés sont masqués » d'une liste de groupes.
+ * The « N groupes signalés sont masqués » banner of a list of groups.
  *
- * <p>Il est décidé <em>une fois pour toute la liste</em>, à partir du nombre de groupes signalés qu'elle
- * contient, et non plus ligne par ligne à la liaison : un compteur incrémenté à chaque liaison ne
- * redescendait jamais, et la dernière ligne liée, signalée ou non, faisait apparaître ou disparaître le
- * bandeau (AD-01, AD-02). Il dépend aussi du réglage « lire les contenus signalés » : un lecteur qui l'a
- * accepté voit les groupes signalés, et le bandeau n'a plus rien à dire.
+ * <p>It is decided <em>once for the whole list</em>, from the number of reported groups it contains, and no longer
+ * row by row at binding: a counter incremented at each binding never went down again, and the last bound row,
+ * reported or not, made the banner appear or disappear (AD-01, AD-02). It also depends on the « lire les contenus
+ * signalés » setting: a reader who accepted it sees the reported groups, and the banner has nothing left to say.
  *
- * <p>La page qui affiche la liste peut disparaître sans la liste : le bandeau n'est tenu que le temps où
- * une page est rattachée, car il retient l'activité.
+ * <p>The page that displays the list may disappear without the list: the banner is only held while a page is
+ * attached, because it retains the activity.
  */
 final class ReportBannerController {
 
     private final BooleanSupplier readAllowedSource;
     /**
-     * Vrai quand l'utilisateur a accepté de voir les contenus signalés.
+     * True when the user has accepted to see reported content.
      */
     private boolean readAllowed;
     /**
-     * Le bandeau de la page qui affiche la liste, ou {@code null} quand aucune page ne l'affiche.
+     * The banner of the page that displays the list, or {@code null} when no page displays it.
      */
     @Nullable
     private StateBanner banner;
 
     /**
-     * @param readAllowedSource lit le réglage « lire les contenus signalés » à chaque appel
+     * @param readAllowedSource reads the « lire les contenus signalés » setting at each call
      */
     ReportBannerController(@NonNull BooleanSupplier readAllowedSource) {
         this.readAllowedSource = readAllowedSource;
@@ -43,25 +42,24 @@ final class ReportBannerController {
     }
 
     /**
-     * Vrai quand les groupes signalés s'affichent comme les autres : leurs lignes ne sont plus masquées.
+     * True when reported groups are displayed like the others: their rows are no longer hidden.
      */
     boolean isReadAllowed() {
         return readAllowed;
     }
 
     /**
-     * Le bandeau est affiché quand des groupes signalés sont masqués, c'est-à-dire quand il y en a et
-     * que le lecteur n'a pas accepté de les voir.
+     * The banner is displayed when reported groups are hidden, that is when there are some and the reader has not
+     * accepted to see them.
      */
     static boolean isShown(int reportedCount, boolean readAllowed) {
         return reportedCount > 0 && !readAllowed;
     }
 
     /**
-     * Relit le réglage : il a pu changer depuis le dernier affichage de la liste.
+     * Reads the setting again: it may have changed since the last display of the list.
      *
-     * @return vrai s'il a changé, auquel cas les lignes sont à redessiner (elles se masquent ou se
-     * montrent selon lui)
+     * @return true if it changed, in which case the rows are to be redrawn (they hide or show according to it)
      */
     boolean refreshSetting() {
         final boolean allowed = readAllowedSource.getAsBoolean();
@@ -71,23 +69,23 @@ final class ReportBannerController {
     }
 
     /**
-     * Rattache le bandeau de la page qui affiche la liste. À appeler sur le fil d'affichage, puis
-     * {@link #update} : le bandeau garde l'état de la page précédente jusque-là.
+     * Attaches the banner of the page that displays the list. To be called on the display thread, then {@link
+     * #update}: until then the banner keeps the state of the previous page.
      */
     void attach(@NonNull StateBanner view) {
         banner = view;
     }
 
     /**
-     * Libère le bandeau d'une page qui n'est plus affichée.
+     * Releases the banner of a page that is no longer displayed.
      */
     void detach() {
         banner = null;
     }
 
     /**
-     * Montre ou masque le bandeau pour une liste qui contient ce nombre de groupes signalés. Sans page
-     * rattachée, il n'y a rien à faire : {@link #attach} suivi de {@link #update} le remet à jour.
+     * Shows or hides the banner for a list that contains this number of reported groups. Without an attached page,
+     * there is nothing to do: {@link #attach} followed by {@link #update} brings it up to date.
      */
     void update(int reportedCount) {
         final StateBanner view = banner;

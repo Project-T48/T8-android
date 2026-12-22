@@ -21,15 +21,15 @@ import com.projectt48.T6.model.modelCircle;
 import com.projectt48.T6.model.modelUserWs;
 
 /**
- * La page « utilisateur » de la fiche : son nom, son cercle, le nombre de ses messages du jour, sa signature,
- * et le bouton pour le signaler (retiré sur sa propre fiche).
+ * The « user » page of the sheet: their name, their circle, the number of their messages today, their signature, and
+ * the button to report them (removed on one's own sheet).
  */
 final class PublicInfoUserHolder extends PublicInfoHolder {
 
     @NonNull
     private final ItemPublicUserBinding views;
     /**
-     * La session de chat : le cercle de l'utilisateur et ses expulsions.
+     * The chat session: the user's circle and their exclusions.
      */
     @NonNull
     private final ChatSession session;
@@ -58,7 +58,7 @@ final class PublicInfoUserHolder extends PublicInfoHolder {
         final Context context = itemView.getContext();
         final modelUserWs target = info.getUserInfo();
 
-        // un utilisateur sans cercle connu n'a pas de nom de cercle
+        // a user without a known circle has no circle name
         final modelCircle circle = new fonctionCompilCircleRule(session, target.getIdUser()).getActualCircle();
         final int messagesToday = target.getNbMessageDay();
         views.titleInfoUser.setText(target.getName());
@@ -70,7 +70,7 @@ final class PublicInfoUserHolder extends PublicInfoHolder {
         views.SignatureUser.setText(context.getString(R.string.info_user_signature, target.getSignature()));
         bindCity(context, target.getIdUser());
 
-        // on ne se signale pas soi-même : la cible de la fiche est comparée au visiteur, et non à elle-même
+        // one does not report oneself: the sheet's target is compared with the visitor, and not with itself
         final PublicInfoAccess.Report report = PublicInfoAccess.report(
                 target.getIdUser().equals(info.getUserWs().getIdUser()), session.reports().isSuspended(target.getIdUser()));
         if (report == PublicInfoAccess.Report.OWN) {
@@ -85,7 +85,7 @@ final class PublicInfoUserHolder extends PublicInfoHolder {
             enable(views.buttonSignalUser, R.string.report_user_enable);
             views.buttonSignalUser.setOnClickListener(v -> {
                 new fonctionT8Dialog(context, null).actionReport(info);
-                // l'utilisateur est signalé : le bouton ne peut plus resservir
+                // the user is reported: the button can no longer be used again
                 disable(views.buttonSignalUser, R.string.report_user_disabled_true_request);
             });
         }

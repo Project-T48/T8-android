@@ -6,41 +6,40 @@ import androidx.annotation.Nullable;
 import com.projectt48.T6.enums.enumTypeGroup;
 
 /**
- * Ce que la fiche publique d'un groupe offre au visiteur : le statut qu'elle annonce, l'étoile de suivi,
- * les demandes et invitations, le signalement.
+ * What a group's public sheet offers the visitor: the status it announces, the follow star, the requests and
+ * invitations, the report.
  *
- * <p>La décision tenait en conditions recopiées dans la liaison de la fiche (public, protégé ou privé,
- * suivi ou non, même niveau de pelouse ou non), avec à chaque test un {@code fonctionCompilCircleRule}
- * reconstruit et une lecture de plus des groupes de l'utilisateur. Elle se prend ici une fois, d'après
- * des valeurs que l'appelant lit : rien ne touche Android, le profil ou les préférences, et la table de
- * décision se vérifie sur la JVM. Un bouton est retiré ou actif ; l'étoile peut aussi être montrée mais
- * inerte (un groupe protégé d'un autre niveau se voit sans pouvoir être suivi).
+ * <p>The decision consisted of conditions copied into the sheet's binding (public, protected or private, followed or
+ * not, same lawn level or not), with at each test a {@code fonctionCompilCircleRule} rebuilt and one more read of the
+ * user's groups. It is taken here once, from values the caller reads: nothing touches Android, the profile or the
+ * preferences, and the decision table can be checked on the JVM. A button is removed or active; the star may also be
+ * shown but inert (a protected group of another level is seen without being followable).
  */
 public final class PublicInfoAccess {
 
     /**
-     * Ce que dit le statut d'un groupe que le visiteur n'a pas encore rejoint.
+     * What the status of a group the visitor has not joined yet says.
      */
     public enum Condition {
-        /** Le visiteur peut le rejoindre. */
+        /** The visitor may join it. */
         OPEN,
-        /** Protégé : il est d'un autre niveau de pelouse que le visiteur. */
+        /** Protected: it is of another lawn level than the visitor. */
         PROTECTED,
-        /** Privé : l'accès passe par une demande acceptée. */
+        /** Private: access goes through an accepted request. */
         PRIVATE
     }
 
     /**
-     * L'état du bouton « signaler » d'une fiche.
+     * The state of a sheet's « signaler » button.
      */
     public enum Report {
-        /** Rien à signaler : la fiche n'a pas d'auteur connu. */
+        /** Nothing to report: the sheet has no known author. */
         NONE,
-        /** Le contenu est celui du visiteur : on ne se signale pas soi-même. */
+        /** The content is the visitor's: one does not report oneself. */
         OWN,
-        /** Le visiteur l'a déjà signalé. */
+        /** The visitor has already reported it. */
         ALREADY,
-        /** Le bouton est actif. */
+        /** The button is active. */
         AVAILABLE
     }
 
@@ -68,17 +67,17 @@ public final class PublicInfoAccess {
     }
 
     /**
-     * La décision pour la fiche d'un groupe.
+     * The decision for a group's sheet.
      *
-     * @param type      le type du groupe ; sans type connu rien n'est proposé
-     * @param own       la fiche est celle du visiteur lui-même : il n'a ni à suivre ni à inviter
-     * @param known     le groupe figure déjà parmi ceux du visiteur, à quelque titre que ce soit (suivi,
-     *                  demande en attente, banni…)
-     * @param followed  le visiteur suit le groupe : sa demande est acceptée
-     * @param sameLevel le visiteur et l'auteur ont le même niveau de pelouse ; ne compte que pour un groupe
-     *                  protégé, l'appelant n'a pas à le lire pour les autres
-     * @param hasAuthor le groupe a un auteur, donc quelque chose à signaler
-     * @param reported  le visiteur a déjà signalé le groupe
+     * @param type      the group's type; without a known type nothing is offered
+     * @param own       the sheet is the visitor's own: they have neither to follow nor to invite
+     * @param known     the group is already among the visitor's, in whatever capacity (followed, request pending,
+     *         banned…)
+     * @param followed  the visitor follows the group: their request is accepted
+     * @param sameLevel the visitor and the author have the same lawn level; only counts for a protected group, the
+     *         caller need not read it for the others
+     * @param hasAuthor the group has an author, hence something to report
+     * @param reported  the visitor has already reported the group
      */
     @NonNull
     public static PublicInfoAccess ofGroup(@Nullable enumTypeGroup type, boolean own, boolean known,
@@ -101,13 +100,13 @@ public final class PublicInfoAccess {
         if (!own && type != null) {
             switch (type) {
                 case Private:
-                    // l'étoile ne se montre qu'une fois le groupe rejoint ; avant, on demande à y entrer
+                    // the star only shows once the group is joined; before that, one asks to enter it
                     showsFavorite = known;
                     marked = known;
                     canRequest = !known;
                     break;
                 case Protected:
-                    // le suivi n'est ouvert qu'au même niveau ; sinon l'étoile se voit sans rien faire
+                    // following is only open at the same level; otherwise the star is seen without doing anything
                     showsFavorite = true;
                     marked = sameLevel && followed;
                     canFollow = sameLevel && !followed;
@@ -127,10 +126,10 @@ public final class PublicInfoAccess {
     }
 
     /**
-     * L'état du bouton « signaler » d'un contenu, pour les fiches de l'utilisateur et du message.
+     * The state of a content's « signaler » button, for the user's and the message's sheets.
      *
-     * @param own      le contenu est celui du visiteur
-     * @param reported le visiteur l'a déjà signalé
+     * @param own      the content is the visitor's
+     * @param reported the visitor has already reported it
      */
     @NonNull
     public static Report report(boolean own, boolean reported) {
@@ -138,49 +137,49 @@ public final class PublicInfoAccess {
         return reported ? Report.ALREADY : Report.AVAILABLE;
     }
 
-    /** Le statut que la fiche annonce, ou {@code null} quand le type du groupe n'est pas connu. */
+    /** The status the sheet announces, or {@code null} when the group's type is not known. */
     @Nullable
     public Condition condition() {
         return condition;
     }
 
-    /** Le groupe est déjà au visiteur : la fiche montre alors ses effectifs plutôt que son statut. */
+    /** The group is already the visitor's: the sheet then shows its member count rather than its status. */
     public boolean isKnown() {
         return known;
     }
 
-    /** L'étoile des favoris est montrée. */
+    /** The favourites star is shown. */
     public boolean showsFavorite() {
         return showsFavorite;
     }
 
-    /** L'étoile est allumée : le groupe est suivi (ou, pour un groupe privé, déjà demandé). */
+    /** The star is lit: the group is followed (or, for a private group, already requested). */
     public boolean isMarked() {
         return marked;
     }
 
-    /** L'étoile suit le groupe au toucher. */
+    /** The star follows the group when touched. */
     public boolean canFollow() {
         return canFollow;
     }
 
-    /** Le bouton « inviter » est montré et actif. */
+    /** The « inviter » button is shown and active. */
     public boolean canInvite() {
         return canInvite;
     }
 
-    /** Le bouton « demander l'accès » est montré et actif. */
+    /** The « demander l'accès » button is shown and active. */
     public boolean canRequest() {
         return canRequest;
     }
 
-    /** L'état du bouton « signaler ». */
+    /** The state of the « signaler » button. */
     @NonNull
     public Report report() {
         return report;
     }
 
-    /** Le bouton « signaler » est actif. */
+    /** The « signaler » button is active. */
     public boolean canReport() {
         return report == Report.AVAILABLE;
     }

@@ -36,43 +36,45 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Les lignes de l'onglet Achats : une par cercle, dans l'ordre rendu par le serveur (POINTS-V2.md §6).
+ * The rows of the « Achats » tab: one per circle, in the order returned by the server (POINTS-V2.md §6).
  *
  * <ul>
- *   <li>un cercle pas encore atteint montre la progression des points vers son seuil d'entrée et ce qu'il
- *       débloque ;</li>
- *   <li>un cercle atteint (le cercle tenu et ceux du dessous) montre ses articles : coche si l'article y est déjà
- *       acheté, sinon son prix et la part de ce qui se dépense dans ce prix. Toucher un article non acheté passe la
- *       main à l'écran ({@link OnItemTap}), qui demande confirmation puis achète.</li>
+ *   <li>a circle not reached yet shows the progress of the points towards its entry threshold and what it
+ *       unlocks;</li>
+ *   <li>a circle reached (the circle held and those below) shows its items: a check if the item is already
+ *       bought, otherwise its price and the share of what can be spent in that price. Touching an item not bought
+ *       hands
+ *       over to the screen ({@link OnItemTap}), which asks for confirmation then buys.</li>
  * </ul>
  *
- * <p>Les règles d'achat sont celles du serveur : l'adaptateur n'affiche que les drapeaux et le porte-monnaie qu'il a
- * rendus. L'ancien calcul de prix cumulés (seuil de chaque cercle plus le prix des articles des cercles précédents)
- * n'existe plus.
+ * <p>The purchase rules are the server's: the adapter only displays the flags and the wallet it returned. The old
+ * calculation of cumulated prices (each circle's threshold plus the price of the items of the previous circles) no
+ * longer exists.
  *
- * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 6; owner, 2026-12-01: « Une carte par cercle »): one glass card per circle,
- * its name in a pill, the way to its entry as a bar of the ambiance; an item to buy has its price in a micro-card and
- * « Acheter », an item bought the check of the ambiance, an item that cannot be bought now is pale with a lock.
+ * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 6; owner, 2026-12-01: « Une carte par cercle »): one glass card per
+ * circle, its name in a pill, the way to its entry as a bar of the ambiance; an item to buy has its price in a
+ * micro-card and « Acheter », an item bought the check of the ambiance, an item that cannot be bought now is pale
+ * with a lock.
  */
 public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurchaseCircleUser.CircleRow> {
 
     /**
-     * Ce que l'écran fait d'un article touché : confirmer puis acheter, ou dire pourquoi il ne s'achète pas.
+     * What the screen does with a touched item: confirm then buy, or say why it cannot be bought.
      */
     public interface OnItemTap {
         void onItem(@NonNull modelCircle circle, @NonNull enumRefCircleCommon item, @NonNull ItemOffer offer);
     }
 
     private final Context context;
-    /** Les drapeaux par cercle, relevés une fois : le nombre de lignes et leur contenu viennent de la même liste. */
+    /** The flags per circle, read once: the number of rows and their content come from the same list. */
     @NonNull
     private final ArrayList<modelCirclePurchase> circles = new ArrayList<>();
-    /** Ce qui se dépense ; {@code null} tant que le serveur ne l'a pas rendu. */
+    /** What can be spent; {@code null} as long as the server has not returned it. */
     @Nullable
     private final modelItemWallet wallet;
     @NonNull
     private final OnItemTap onItemTap;
-    /** Les cercles reçus au démarrage, lus une fois plutôt qu'à chaque ligne. */
+    /** The circles received at startup, read once rather than at each row. */
     @NonNull
     private final List<modelCircle> known = AppAccount.state().circles();
     /** The rights HiF computed for the account (its rewards, its items now); {@code null} while not read. */
@@ -97,7 +99,7 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
         return position >= 0 && position < circles.size() ? circles.get(position) : null;
     }
 
-    /** Le cercle reçu au démarrage qui porte cet identifiant, {@code null} s'il est inconnu. */
+    /** The circle received at startup that carries this identifier, {@code null} if it is unknown. */
     @Nullable
     private modelCircle circleOf(@Nullable String idCircle) {
         if (idCircle == null) return null;
@@ -107,7 +109,7 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
         return null;
     }
 
-    /** Les points du compte : ceux du porte-monnaie s'il est connu, plus frais que ceux gardés au démarrage. */
+    /** The account's points: the wallet's if it is known, fresher than those kept at startup. */
     private double points() {
         if (wallet != null) return wallet.points();
         return AppAccount.state().points();
@@ -130,7 +132,7 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
         final modelCirclePurchase flags = getItem(position);
         final modelCircle circle = flags != null ? circleOf(flags.getIdCircle()) : null;
 
-        // une ligne recyclée repart de l'état par défaut
+        // a recycled row does not start again from the default state
         holder.progress.setVisibility(View.GONE);
         holder.rewards.setVisibility(View.GONE);
         holder.items.setVisibility(View.GONE);
@@ -170,8 +172,7 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
         holder.progress.setProgress(ItemOffer.percent(points(), circle.getPointEntry()));
 
         final List<String> added = CircleCard.newRewards(circle.getNewReward(), rewardsBefore(position), rights);
-        // l'en-tête, puis une ligne par droit que le cercle ajoute ; un droit que l'application ne sait pas nommer
-        // n'ajoute rien
+        // the header, then one line per right the circle adds; a right the application cannot name adds nothing
         final StringBuilder text = new StringBuilder();
         for (String reward : added) {
             final int label = PurchaseLabels.reward(reward);
@@ -210,13 +211,13 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
             rewards = view.findViewById(R.id.info_newReward_circlePurchase);
             progress = view.findViewById(R.id.progress_purchase_circle);
             items = view.findViewById(R.id.recyclerView_purchase_circle);
-            // le layout manager ne change jamais : il est posé une fois, avant tout adaptateur
+            // the layout manager never changes: it is set once, before any adapter
             items.setLayoutManager(new LinearLayoutManager(view.getContext(), LinearLayoutManager.VERTICAL, false));
         }
     }
 
     /**
-     * Les articles d'un cercle atteint.
+     * The items of a circle reached.
      */
     static class ItemsAdapter extends RecyclerView.Adapter<ItemRow> {
         /** The opacity of an item that cannot be bought now, as a disabled control. */
@@ -230,7 +231,7 @@ public class adapterPurchaseCircleUser extends RecyclerView.Adapter<adapterPurch
         @Nullable
         private final modelCircleRights rights;
         private final OnItemTap onItemTap;
-        /** Le serveur peut annoncer plus d'articles que l'application n'en nomme. */
+        /** The server may announce more items than the application names. */
         private final enumRefCircleCommon[] items;
 
         ItemsAdapter(@NonNull Context context, @NonNull modelCircle circle, @NonNull modelCirclePurchase flags,

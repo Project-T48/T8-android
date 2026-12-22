@@ -81,8 +81,8 @@ public class serviceUploadFile extends Worker {
     private static final String TAG = "serviceUploadFile";
 
     /**
-     * La donnée du travail : le nom du fichier qui porte la commande. La commande elle-même — la
-     * liste des médias et le texte du message — dépasse vite les 10 Ko que {@link Data} accepte.
+     * The job's data: the name of the file that carries the order. The order itself — the list of media and the
+     * message's text — quickly exceeds the 10 KB that {@link Data} accepts.
      */
     private static final String KEY_PAYLOAD = "payload";
     private static final String DIRECTORY_PAYLOADS = "uploads";
@@ -101,12 +101,12 @@ public class serviceUploadFile extends Worker {
     private static final AtomicInteger NOTIFICATION_IDS = new AtomicInteger(2000);
 
     /**
-     * Le nombre d'essais avant d'abandonner et de le dire à l'utilisateur.
+     * The number of attempts before giving up and telling the user.
      */
     private static final int MAX_ATTEMPTS = 3;
     private static final int MAX_PARALLEL_UPLOADS = 3;
     /**
-     * Un travail ne peut pas durer plus de dix minutes : on s'arrête avant, proprement.
+     * A job cannot last more than ten minutes: it stops before that, cleanly.
      */
     private static final long UPLOAD_TIMEOUT_MINUTES = 9;
 
@@ -120,20 +120,20 @@ public class serviceUploadFile extends Worker {
     private static final Gson GSON = new Gson();
 
     /**
-     * Le sort d'un dépôt. Un échec définitif — dossier invalide, média sans chemin, fichier supprimé
-     * entre-temps, refus du serveur — ne s'arrangera pas au second essai : il était pourtant retenté
-     * jusqu'à {@link #MAX_ATTEMPTS} fois, avec le délai exponentiel de WorkManager entre chaque.
+     * The outcome of an upload. A definitive failure — invalid folder, media without a path, file deleted in the
+     * meantime, refusal by the server — will not be mended by a second attempt: it was nevertheless retried up to
+     * {@link #MAX_ATTEMPTS} times, with WorkManager's exponential delay between each.
      */
     private enum Outcome {
         OK, RETRY, FAIL
     }
 
     /**
-     * Les envois en vol, pour les couper si le système arrête le travail.
+     * The sendings in flight, to cut them if the system stops the job.
      */
     private final CopyOnWriteArrayList<Transfer> transfers = new CopyOnWriteArrayList<>();
     /**
-     * La session de chat du processus : le travail s'exécute sans écran, flux ouvert ou non.
+     * The chat session of the process: the job runs without a screen, whether the stream is open or not.
      */
     private final ChatSession session = T8Context.session();
 
@@ -150,7 +150,7 @@ public class serviceUploadFile extends Worker {
     }
 
     /**
-     * La commande de dépôt, telle qu'elle est conservée dans son fichier.
+     * The upload order, as it is kept in its file.
      */
     private static final class payload {
         String dir;
@@ -159,7 +159,7 @@ public class serviceUploadFile extends Worker {
         String message;
         ArrayList<modelMediaSend> medias;
         /**
-         * Vrai quand tous les fichiers sont arrivés : un nouvel essai n'envoie plus que le message.
+         * True when all the files have arrived: a new attempt now only sends the message.
          */
         boolean uploaded;
         /**
@@ -171,8 +171,8 @@ public class serviceUploadFile extends Worker {
     }
 
     /**
-     * Prépare les données du travail. La commande est écrite dans un fichier privé, hors des
-     * sauvegardes : {@link Data} refuse au-delà de 10 Ko et la liste des médias les dépasse.
+     * Prepares the job's data. The order is written in a private file, outside the backups: {@link Data} refuses
+     * beyond 10 KB and the list of media exceeds that.
      */
     @NonNull
     public static Data generateParams(
@@ -196,9 +196,9 @@ public class serviceUploadFile extends Worker {
     }
 
     /**
-     * Les conditions d'un dépôt : un réseau. Sans elles, un envoi fait hors réseau (métro, avion) épuisait ses
-     * trois essais en une minute et demie de délai, puis annonçait l'échec ; il attend maintenant le réseau, et
-     * les essais ne comptent que les vrais échecs.
+     * The conditions of an upload: a network. Without them, a sending made off the network (metro, plane) used up its
+     * three attempts in a minute and a half of delay, then announced the failure; it now waits for the network, and
+     * the attempts only count real failures.
      */
     @NonNull
     public static androidx.work.Constraints constraints() {
@@ -216,14 +216,14 @@ public class serviceUploadFile extends Worker {
 
     @NonNull
     private static File payloadFile(@NonNull String name) {
-        // seul le nom est repris : la donnée du travail ne désigne pas un fichier hors du dossier
+        // only the name is taken: the job's data does not designate a file outside the folder
         return new File(payloadDirectory(), new File(name).getName());
     }
 
     /**
-     * Supprime les commandes de dépôt de tous les travaux en attente. À la déconnexion, une fois les
-     * travaux annulés ({@code WorkManager.cancelAllWork}) : elles désignent des fichiers et des groupes du
-     * compte quitté, et aucune ne doit repartir sous le jeton du compte suivant.
+     * Deletes the upload orders of all pending jobs. On sign-out, once the jobs are cancelled ({@code
+     * WorkManager.cancelAllWork}): they designate files and groups of the account left, and none must start again
+     * under the next account's token.
      */
     public static void discardPayloads() {
         final File[] files = payloadDirectory().listFiles();
@@ -256,8 +256,8 @@ public class serviceUploadFile extends Worker {
     }
 
     /**
-     * Le temps qu'une prise de vue reste dans le dossier privé : de quoi attendre un envoi différé,
-     * pas de quoi encombrer l'appareil.
+     * How long a capture stays in the private folder: enough to wait for a deferred sending, not enough to clutter
+     * the device.
      */
     private static final long CAPTURE_MAX_AGE_MS = TimeUnit.DAYS.toMillis(30);
 
@@ -279,7 +279,7 @@ public class serviceUploadFile extends Worker {
         if (!job.uploaded) {
             final Outcome outcome = uploadAll(job);
             if (outcome != Outcome.OK) {
-                // arrêté par le système : l'essai ne compte pas, il reprendra
+                // stopped by the system: the attempt does not count, it will resume
                 if (isStopped()) return Result.retry();
                 if (outcome == Outcome.FAIL) {
                     notifyFailure(job);
@@ -289,10 +289,10 @@ public class serviceUploadFile extends Worker {
                 return giveUpOrRetry(file, job);
             }
             job.uploaded = true;
-            // arrêté (déconnexion : le travail est annulé et sa commande supprimée) : la commande ne doit
-            // pas renaître, elle désigne le compte quitté
+            // stopped (sign-out: the job is cancelled and its order deleted): the order must not be born again, it
+            // designates the account left
             if (isStopped()) return Result.retry();
-            // un nouvel essai ne renvoie pas des fichiers déjà arrivés
+            // a new attempt does not send again files that have already arrived
             writePayload(file, job);
         }
 
@@ -318,7 +318,7 @@ public class serviceUploadFile extends Worker {
 
     @NonNull
     private Result giveUpOrRetry(@NonNull File file, @NonNull payload job) {
-        // arrêté ou annulé (déconnexion) : pas d'échec à annoncer pour un compte que l'on a quitté
+        // stopped or cancelled (sign-out): no failure to announce for an account that has been left
         if (isStopped() || getRunAttemptCount() < MAX_ATTEMPTS - 1) return Result.retry();
 
         notifyFailure(job);
@@ -472,11 +472,10 @@ public class serviceUploadFile extends Worker {
                 .setTicker("T8")
                 .setSmallIcon(R.drawable.attach_file);
 
-        // La progression arrive à chaque bloc de 8 Ko écrit : des milliers d'appels pour une vidéo. Chacun
-        // reconstruisait et republiait la notification ; le système en jette l'essentiel au-delà de quelques
-        // mises à jour par seconde, et chaque appel coûte un aller-retour avec lui. Seul un pourcentage nouveau,
-        // et au plus quatre fois par seconde, est publié.
-        final long[] lastShown = {-1L, 0L}; // le pourcentage publié, l'heure de la publication
+        // Progress arrives at each 8 KB block written: thousands of calls for a video. Each rebuilt and republished
+        // the notification; the system throws most of them away beyond a few updates per second, and each call costs
+        // a round trip with it. Only a new percentage, and at most four times per second, is published.
+        final long[] lastShown = {-1L, 0L}; // the published percentage, the time of publication
         final Transfer.Progress progress = (bytesRead, contentLength) -> {
             if (contentLength <= 0) return;
             final int percent = (int) Math.min(100, (bytesRead * 100) / contentLength);
@@ -571,7 +570,7 @@ public class serviceUploadFile extends Worker {
     }
 
     /**
-     * Le type du fichier d'après son extension, ou un type générique si on ne le connaît pas.
+     * The file's type from its extension, or a generic type if it is not known.
      */
     @NonNull
     private static String mediaTypeOf(@NonNull String fileName) {
@@ -587,13 +586,13 @@ public class serviceUploadFile extends Worker {
     }
 
     /**
-     * Envoie le message du groupe, une fois les fichiers arrivés.
+     * Sends the group's message, once the files have arrived.
      *
-     * @return faux si le message n'a pas pu partir et doit être retenté — flux fermé, clé du groupe
-     * pas encore reçue
+     * @return false if the message could not be sent and must be tried again — stream closed, group key not received
+     *         yet
      */
     private boolean sendMessage(@NonNull payload job) {
-        // rien à annoncer : le dépôt suffit
+        // nothing to announce: the upload is enough
         if (job.idGroup == null || job.idGroup.isEmpty()
                 || job.idMessage == null || job.idMessage.isEmpty()) return true;
 
@@ -609,9 +608,9 @@ public class serviceUploadFile extends Worker {
         message.setDate(System.currentTimeMillis());
         message.setMessage(job.message);
         message.setKeyMessage(messageKey);
-        // le message qui remplace l'annonce de saisie chez les autres membres : sans ses médias, la ligne
-        // du chat se vidait à l'arrivée du message et l'image n'apparaissait qu'à la prochaine ouverture du groupe.
-        // The address is the one the server answered for each file (the computed one when it said nothing)
+        // the message that replaces the typing announcement for the other members: without its media, the chat's row
+        // was emptied when the message arrived and the image only appeared when the group was next opened. The
+        // address is the one the server answered for each file (the computed one when it said nothing)
         message.setMediaSends(fonctionAttachMedia.announcedMedias(message.getIdUser(), job.idGroup,
                 job.idMessage, job.medias, job.remotePaths));
         webSocketHiF.sendMsgMessage(message);

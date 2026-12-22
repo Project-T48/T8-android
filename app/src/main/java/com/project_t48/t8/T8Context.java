@@ -22,14 +22,14 @@ public class T8Context extends Application {
     private static Context appContext;
     private static Handler handler;
     /**
-     * L'état de la conversation, pour la durée du processus. Créé au premier besoin, de n'importe quel
-     * fil : le flux, les services et la bulle s'en servent sans qu'aucune activité n'existe.
+     * The state of the conversation, for the lifetime of the process. Created on first need, from any thread: the
+     * stream, the services and the bubble use it without any activity existing.
      */
     private static volatile ChatSession session;
 
     /**
-     * La session de chat du processus : annuaire des profils, groupes connectés, avatars, signalements
-     * et état du flux. Utilisable dès que le processus tourne, avec ou sans activité.
+     * The chat session of the process: directory of profiles, connected groups, avatars, reports and stream state.
+     * Usable as soon as the process runs, with or without an activity.
      */
     @NonNull
     public static ChatSession session() {
@@ -47,8 +47,8 @@ public class T8Context extends Application {
     }
 
     /**
-     * Le montage de la session de production : les demandes de profils partent par le flux, et le fil
-     * d'affichage est celui qui ne doit jamais attendre.
+     * Assembly of the production session: profile requests go out through the stream, and the display thread is the
+     * one that must never wait.
      */
     @NonNull
     private static ChatSession createSession() {
@@ -81,10 +81,10 @@ public class T8Context extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        // le contexte brut d'abord : lire le réglage « Design » ouvre un fichier, qui passe par getAppContext()
+        // the raw context first: reading the « Design » setting opens a file, which goes through getAppContext()
         appContext = getApplicationContext();
         NightMode.apply();
-        // ce que l'application, ses services et la bulle gonflent suit le réglage, pas le thème du système
+        // what the application, its services and the bubble inflate follows the setting, not the system theme
         appContext = NightMode.themed(appContext);
         handler = new Handler(getMainLooper());
         // the six channels of part 10, before any service shows a notification; those of earlier versions go
@@ -95,7 +95,7 @@ public class T8Context extends Application {
         com.project_t48.t8.report.ShakeToReport.install(this);
         // a change of server stopped after the old server let the account go: its last step is carried again
         com.project_t48.t8.identity.AppMigration.resumeAtStart();
-        // les clés du flux écrites en clair par une version précédente sont chiffrées dès le lancement
+        // stream keys written in clear by an earlier version are encrypted as soon as the application starts
         fonctionUserPreferences.migrateSecrets();
         // the wait between two tries to reach the server again, chosen in the settings (owner, 2026-12-06)
         com.project_t48.t8.settings.ReconnectDelay.apply();

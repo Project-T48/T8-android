@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * Le double appui sur retour : ce qui compte pour un second appui, et ce qui n'en est pas un.
+ * The double press on back: what counts as a second press, and what is not one.
  */
 public class BackPressRuleTest {
 
@@ -24,20 +24,20 @@ public class BackPressRuleTest {
 
     @Test
     public void unAppuiApresLaFenetreAnnonceDeNouveau() {
-        // la borne est exclue : deux secondes pleines, c'est trop tard
+        // the bound is excluded: two full seconds is too late
         assertFalse(BackPressRule.isSecondPress(10_000, 12_000));
         assertFalse(BackPressRule.isSecondPress(10_000, 60_000));
     }
 
     @Test
     public void unInstantQuiReculeNEstPasUnSecondAppui() {
-        // une horloge qui saute en arrière ne doit pas valider un appui
+        // a clock that jumps backwards must not validate a press
         assertFalse(BackPressRule.isSecondPress(10_000, 9_000));
     }
 
     @Test
     public void lInstantZeroEstUnVraiInstantEtPasUneAbsence() {
-        // elapsedRealtime peut valoir 0 à l'amorçage : seul NEVER dit « jamais »
+        // elapsedRealtime may be 0 at boot: only NEVER says « never »
         assertTrue(BackPressRule.isSecondPress(0, 1_000));
     }
 }

@@ -22,8 +22,8 @@ public class adapterListError extends RecyclerView.Adapter {
 
     private final Context context;
     /**
-     * Les erreurs dans un ordre stable : la table qui les apporte n'en a pas, et deux lectures
-     * successives pouvaient donner à deux lignes la même erreur.
+     * The errors in a stable order: the table that brings them has none, and two successive reads could give two rows
+     * the same error.
      */
     @NonNull
     private final ArrayList<String> keys = new ArrayList<>();
@@ -38,7 +38,7 @@ public class adapterListError extends RecyclerView.Adapter {
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
 
-        // le contexte du constructeur peut être nul (fenêtre sans activité) : celui du parent est toujours là
+        // the constructor's context may be null (window without an activity): the parent's is always there
         View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_extra_new, parent, false);
         return new item(view);
     }
@@ -54,7 +54,7 @@ public class adapterListError extends RecyclerView.Adapter {
         for (String key : new TreeSet<>(newList.keySet())) {
             if (messages.put(key, newList.get(key)) == null) keys.add(key);
         }
-        // l'écran suit l'ajout : les nouvelles lignes sont annoncées, les anciennes relues
+        // the screen follows the addition: the new rows are announced, the old ones read again
         if (keys.size() > before) notifyItemRangeInserted(before, keys.size() - before);
         if (before > 0) notifyItemRangeChanged(0, before);
     }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pas de transition : la fenêtre reste en place le temps que l'autre prenne la sienne
-     (overridePendingTransition). Un geste court suffit, c'était 400 ms d'attente sans rien voir. -->
+<!-- No transition: the window stays in place while the other takes its own (overridePendingTransition). A short
+     gesture is enough, it used to be 400 ms of waiting without seeing anything. -->
 <set xmlns:android="http://schemas.android.com/apk/res/android">
     <translate
         android:duration="@integer/motion_short"

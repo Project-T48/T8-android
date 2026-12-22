@@ -4,17 +4,16 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 /**
- * Le thème que l'utilisateur a choisi : suivre le système (le défaut), clair ou sombre.
+ * The theme the user has chosen: follow the system (the default), light or dark.
  *
- * <p>La valeur écrite dans {@code setting.json} (clé {@code themeMode}) est {@link #value()} ; c'est aussi
- * la valeur des entrées de la liste des réglages ({@code setting_theme_values}).
+ * <p>The value written in {@code setting.json} (key {@code themeMode}) is {@link #value()}; it is also the value of
+ * the entries of the settings list ({@code setting_theme_values}).
  *
- * <h2>Reprise des réglages d'avant</h2>
- * Avant ce choix, le fichier ne gardait qu'un booléen ({@code Design} : vrai = sombre). Un fichier de
- * réglages qui existe et n'a pas encore de {@code themeMode} garde donc son booléen comme choix
- * explicite (vrai = sombre, faux = clair) : l'aspect d'une installation existante ne change pas. Sans
- * fichier, ou une fois {@code themeMode} écrit, le choix est celui de {@code themeMode}, et l'absence
- * de choix suit le système.
+ * <h2>Taking over earlier settings</h2>
+ * Before this choice, the file only kept a boolean ({@code Design}: true = dark). A settings file that exists and has
+ * no {@code themeMode} yet therefore keeps its boolean as an explicit choice (true = dark, false = light): the look
+ * of an existing installation does not change. Without a file, or once {@code themeMode} is written, the choice is
+ * that of {@code themeMode}, and the absence of a choice follows the system.
  */
 public enum ThemeChoice {
     SYSTEM("system"),
@@ -29,7 +28,7 @@ public enum ThemeChoice {
     }
 
     /**
-     * La valeur rangée dans le fichier et dans la liste des réglages.
+     * The value stored in the file and in the settings list.
      */
     @NonNull
     public String value() {
@@ -37,7 +36,7 @@ public enum ThemeChoice {
     }
 
     /**
-     * Le choix qu'une valeur désigne ; une valeur absente ou inconnue (un fichier abîmé) suit le système.
+     * The choice a value designates; a missing or unknown value (a damaged file) follows the system.
      */
     @NonNull
     public static ThemeChoice fromValue(@Nullable String value) {
@@ -48,10 +47,10 @@ public enum ThemeChoice {
     }
 
     /**
-     * Le choix d'un fichier de réglages qui existe.
+     * The choice of a settings file that exists.
      *
-     * @param themeMode  la valeur de {@code themeMode}, ou {@code null} si le fichier est d'avant ce choix
-     * @param legacyDark l'ancien booléen {@code Design} (vrai = sombre), lu seulement sans {@code themeMode}
+     * @param themeMode  the value of {@code themeMode}, or {@code null} if the file is from before this choice
+     * @param legacyDark the old {@code Design} boolean (true = dark), read only without {@code themeMode}
      */
     @NonNull
     public static ThemeChoice stored(@Nullable String themeMode, boolean legacyDark) {

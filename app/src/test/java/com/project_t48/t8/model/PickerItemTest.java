@@ -10,7 +10,7 @@ import com.projectt48.T6.model.modelMedia;
 import org.junit.Test;
 
 /**
- * L'élément du sélecteur : il garde son média et son identifiant, et n'est pas choisi à sa création.
+ * The picker's element: it keeps its media and its identifier, and is not chosen when created.
  */
 public class PickerItemTest {
 

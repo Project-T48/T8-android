@@ -55,27 +55,27 @@ import com.projectt48.T6.model.modelUserUpdate;
 import com.projectt48.T7.herald.HeraldInbox;
 
 /**
- * L'écran principal (HiF INTERFACE-V2-PARTIES.md, partie 3 ; titulaire, 2026-11-30) : sur la page du web, une barre
- * du haut (le titre en pastille, « + » sur les groupes, la pastille d'état du service) et quatre onglets en bas —
- * Groupes, Fil, Alertes, Moi — à la place du tiroir. Il ne fait que câbler les pièces du paquet {@code shell} : la
- * navigation ({@link MainNavigation}), la barre des onglets ({@link MainTabs}), la pastille ({@link ServiceStatePill}),
- * « Moi » ({@link MeFragment}), le sondage du serveur.
+ * The main screen (HiF INTERFACE-V2-PARTIES.md, part 3; owner, 2026-11-30): on the web page background, a top bar
+ * (the title in a pill, « + » on the groups, the service state pill) and four tabs at the bottom — « Groupes », « Fil
+ * », « Alertes », « Moi » — in place of the drawer. It only wires the pieces of the {@code shell} package: the
+ * navigation ({@link MainNavigation}), the tab bar ({@link MainTabs}), the pill ({@link ServiceStatePill}), « Moi »
+ * ({@link MeFragment}), the server polling.
  */
 public class activitySecond extends activityBase implements
         interfaceUpdateActivity, fonctionSecureDataForSQL.displayError, MeFragment.Host {
 
-    /** Ce qu'une rotation garde : l'onglet, la page ouverte, son titre. */
+    /** What a rotation keeps: the tab, the open page, its title. */
     private static final String STATE_NAVIGATION = "t8.navigation";
     private static final String STATE_TITLE = "t8.title";
 
     /**
-     * La session de chat du processus, que l'écran lit pour les signalements.
+     * The chat session of the process, which the screen reads for reports.
      */
     private final ChatSession session = T8Context.session();
     /** Where the screen is: a tab, at its root or on one of its pages. */
     private final MainNavigation navigation = new MainNavigation();
     private MainTabs tabs;
-    /** La pastille d'état du service global, dans la barre du haut (G3). */
+    /** The state pill of the global service, in the top bar (G3). */
     private ServiceStatePill statePill;
     private TextView title;
     private View add;
@@ -83,15 +83,15 @@ public class activitySecond extends activityBase implements
     @StringRes
     private int shownTitle = R.string.tab_groups;
     /**
-     * L'instant (horloge monotone) du dernier appui sur retour annoncé par le message « appuyez encore ».
+     * The instant (monotonic clock) of the last back press announced by the « appuyez encore » message.
      */
     private long lastBackPress = BackPressRule.NEVER;
 
     /**
-     * Met à jour la pastille d'état du service global. Appelé par le flux à l'ouverture et à chaque fin
-     * annoncée ({@code error} dit laquelle).
+     * Updates the state pill of the global service. Called by the stream when it opens and at each announced end
+     * ({@code error} says which one).
      *
-     * @param error le motif de fin annoncé par le flux, ou {@code null}
+     * @param error the end reason announced by the stream, or {@code null}
      */
     @Override
     public void checkServiceGlobal(@Nullable enumWs error) {
@@ -101,7 +101,7 @@ public class activitySecond extends activityBase implements
     }
 
     /**
-     * Applique un changement de profil reçu du flux : l'en-tête de « Moi », puis le profil affiché.
+     * Applies a profile change received from the stream: the header of « Moi », then the displayed profile.
      */
     @Override
     public void updateUserInApp(@NonNull modelUserUpdate userUpdate) {
@@ -113,9 +113,9 @@ public class activitySecond extends activityBase implements
     }
 
     /**
-     * Les cercles de l'utilisateur ont changé (AD-143) : si le profil ou « Moi » est affiché, il relit le cercle.
-     * Venu du fil du flux, le travail passe au fil d'affichage, et se perd si l'écran est déjà fermé ; un écran
-     * ouvert plus tard relit de toute façon les préférences.
+     * The user's circles have changed (AD-143): if the profile or « Moi » is displayed, it reads the circle again.
+     * Coming from the stream thread, the work moves to the display thread, and is lost if the screen is already
+     * closed; a screen opened later reads the preferences again anyway.
      */
     @Override
     public void notifyCircleChange() {
@@ -134,7 +134,7 @@ public class activitySecond extends activityBase implements
     }
 
     /**
-     * L'écran principal s'écarte des barres système lui-même (RS-34) : voir {@code SystemBars}.
+     * The main screen keeps clear of the system bars itself (RS-34): see {@code SystemBars}.
      */
     @Override
     protected boolean drawsBehindSystemBars() {
@@ -201,14 +201,13 @@ public class activitySecond extends activityBase implements
     @Override
     protected void onPause() {
         super.onPause();
-        // un dialogue ne reste pas par-dessus une autre application ; la base le ferme aussi à la destruction
+        // a dialog does not stay on top of another application; the base also closes it on destruction
         dismissDialog();
     }
 
     @Override
     protected void onDestroy() {
-        // seulement si l'écouteur est encore le nôtre : une activité recréée s'attache avant que
-        // l'ancienne soit détruite
+        // only if the listener is still ours: a recreated activity attaches before the old one is destroyed
         webSocketHiF.detachListenerForActivity(this);
         super.onDestroy();
     }
@@ -217,13 +216,13 @@ public class activitySecond extends activityBase implements
     protected void onCreate(Bundle savedInstanceState) {
 
         super.onCreate(savedInstanceState);
-        // l'attache vivait dans le constructeur, que le système peut appeler sans jamais créer l'écran
+        // the attachment lived in the constructor, which the system may call without ever creating the screen
         webSocketHiF.attachListenerForActivity(this);
         setContentView(R.layout.activity_second_panel);
         final View root = findViewById(R.id.layoutSecondPanel);
         // the page of the web, its bubbles still (they drift on the entry screens only: owner, 2026-11-30)
         Backdrop.install(this,this.getWindow().getDecorView(), false);
-        // le contenu s'écarte des barres, de l'encoche et du clavier ; les onglets se cachent clavier ouvert
+        // the content keeps clear of the bars, the cutout and the keyboard; the tabs hide while the keyboard is open
         SystemBars.padContent(root, root, findViewById(R.id.main_tabs));
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -233,12 +232,12 @@ public class activitySecond extends activityBase implements
             }
         });
 
-        // l'écran se construit tout de suite : l'animation d'ouverture n'est qu'un effet, et si elle ne se
-        // terminait pas (activité mise en pause) les onglets n'existaient jamais
+        // the screen is built at once: the opening animation is only an effect, and if it did not finish (activity
+        // paused) the tabs never came to exist
         buildScreen();
 
-        // la liste des groupes n'est posée qu'à la première création : après une rotation ou un passage en
-        // mode sombre, le système restaure l'écran affiché (réglages, profil...), qu'elle ne doit pas remplacer
+        // the group list is only set on first creation: after a rotation or a switch to dark mode, the system
+        // restores the displayed screen (settings, profile...), which the list must not replace
         if (savedInstanceState == null) {
             // the purchases tab when the bubble asked for it (G8)
             if (!openAsked(getIntent())) showRoot(Tab.GROUPS);
@@ -247,13 +246,13 @@ public class activitySecond extends activityBase implements
             header(savedInstanceState.getInt(STATE_TITLE, MainTabs.name(navigation.tab())));
         }
 
-        // si le service enregistre un report de l'user l'appli redemarre en mode 13eme cercle .
+        // if the service records a report of the user, the application restarts in 13th circle mode.
         fonctionUser.checkReportUserActual(this, session.reports().find(fonctionUserPreferences.getIdUserCurrent()), true);
 
         new fonctionModificationInterface(this, this).playCircleAnimation(root, new ColorDrawable(Color.TRANSPARENT),
                 null, true, true, () -> {
                 });
-        // le sondage du serveur suit la vie de l'écran : il part à onResume, s'arrête à onPause
+        // the server polling follows the life of the screen: it starts at onResume, stops at onPause
         getLifecycle().addObserver(new ServerStatusPoller(this, new ServerStatusPoller.Listener() {
             @Override
             public void onTick() {
@@ -278,7 +277,7 @@ public class activitySecond extends activityBase implements
                 DisplayError(getString(R.string.error_text_inconnue));
             }
         }));
-        // les notifications se proposent une fois l'application ouverte, et un refus ne bloque rien
+        // notifications are offered once the application is open, and a refusal blocks nothing
         if (savedInstanceState == null) activityPermission.askNotificationsOnce(this);
     }
 
@@ -290,7 +289,7 @@ public class activitySecond extends activityBase implements
     }
 
     /**
-     * Construit la barre du haut, les onglets et la pastille d'état.
+     * Builds the top bar, the tabs and the state pill.
      */
     private void buildScreen() {
         final Look look = Look.of(this);
@@ -370,7 +369,7 @@ public class activitySecond extends activityBase implements
     }
 
     /**
-     * Ce que fait chaque entrée de « Moi ».
+     * What each entry of « Moi » does.
      */
     @Override
     public void onMeEntry(@NonNull MeFragment.Entry entry) {
@@ -476,17 +475,17 @@ public class activitySecond extends activityBase implements
     }
 
     /**
-     * Remplace le fragment affiché, avec l'animation d'écran.
+     * Replaces the displayed fragment, with the screen animation.
      */
     private void show(@NonNull Fragment fragment, @NonNull String key) {
-        // un rappel peut arriver alors que l'écran passe en arrière-plan, et une transaction validée après
-        // l'enregistrement de son état lève IllegalStateException
+        // a callback may arrive while the screen is going to the background, and a transaction committed after its
+        // state is saved throws IllegalStateException
         if (isFinishing() || isDestroyed() || getSupportFragmentManager().isStateSaved()) return;
         new fonctionModificationInterface(this, this).replaceFragmentWithAnimation(fragment, key, R.anim.slide_start, R.anim.slide_end);
     }
 
     /**
-     * Relit le solde de points dans l'en-tête de « Moi », depuis n'importe quel fil.
+     * Reads the points balance again in the header of « Moi », from any thread.
      */
     private void updateUserPoints() {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
@@ -498,8 +497,8 @@ public class activitySecond extends activityBase implements
     }
 
     /**
-     * Demande confirmation, puis déconnecte : la session et les clés de cet appareil sont effacées, les
-     * services de discussion arrêtés, et l'écran de connexion reprend la main.
+     * Asks for confirmation, then signs out: the session and the keys of this device are erased, the discussion
+     * services stopped, and the login screen takes over.
      */
     private void confirmLogout() {
         fonctionModificationInterface.DisplayDialog(this,
@@ -513,12 +512,11 @@ public class activitySecond extends activityBase implements
     }
 
     /**
-     * Le retour arrière : une page revient à la racine de son onglet ; à la racine, deux appuis pour quitter.
+     * Back navigation: a page returns to the root of its tab; at the root, two presses to quit.
      *
-     * <p>Ceci vivait dans {@code onBackPressed}, qui n'est plus appelé quand l'appareil est en
-     * navigation par gestes — la méthode ne servait donc plus sur la plupart des téléphones
-     * récents. Elle appelait par ailleurs {@code super.onBackPressed()} en première ligne :
-     * l'activité se terminait avant que le double appui ait la moindre chance d'être détecté.
+     * <p>This lived in {@code onBackPressed}, which is no longer called when the device uses gesture navigation — so
+     * the method no longer served on most recent phones. Besides, it called {@code super.onBackPressed()} on its
+     * first line: the activity finished before the double press had any chance of being detected.
      */
     private void handleBackPressed() {
         if (navigation.backToRoot()) {
@@ -537,9 +535,8 @@ public class activitySecond extends activityBase implements
     }
 
     /**
-     * Annonce qu'une version plus récente de l'application existe. La fenêtre est modale et son
-     * bouton quitte l'application : une application plus ancienne que son serveur n'a plus de raison
-     * de rester ouverte.
+     * Announces that a more recent version of the application exists. The window is modal and its button quits the
+     * application: an application older than its server has no reason to stay open.
      */
     private void showNewVersionNotice() {
         fonctionModificationInterface.DisplayDialog(this,
@@ -547,8 +544,8 @@ public class activitySecond extends activityBase implements
     }
 
     /**
-     * Range une erreur avec les alertes (titulaire, 2026-11-30 : « réunir avec alert »), depuis n'importe quel fil :
-     * la page « Erreurs » de l'onglet Alertes, comptée sur l'onglet.
+     * Files an error with the alerts (owner, 2026-11-30: « réunir avec alert »), from any thread: the « Erreurs »
+     * page of the « Alertes » tab, counted on the tab.
      */
     @Override
     public void DisplayError(String message) {

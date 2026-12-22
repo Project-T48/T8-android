@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- La bulle des autres membres avec contour Glassmorphic -->
+<!-- The other members' bubble with a Glassmorphic outline -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <solid android:color="@color/t8_bubble_other" />

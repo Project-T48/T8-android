@@ -8,9 +8,8 @@ import java.math.BigDecimal;
 import java.util.Locale;
 
 /**
- * Ce qui, dans {@link PointsText}, ne dépend pas des ressources : l'arrondi, le choix du
- * singulier ou du pluriel, et l'écriture du nombre. La phrase elle-même (le {@code <plurals>}) se
- * vérifie à l'écran.
+ * What, in {@link PointsText}, does not depend on the resources: the rounding, the choice of the singular or the
+ * plural, and the writing of the number. The sentence itself (the {@code <plurals>}) is checked on the screen.
  */
 public class PointsTextTest {
 
@@ -24,7 +23,7 @@ public class PointsTextTest {
 
     @Test
     public void unNombreEntierSEcritSansDecimales() {
-        // %s sur un Float donnait « 3.0 »
+        // %s on a Float gave « 3.0 »
         assertEquals("3", number(3f, Locale.US));
         assertEquals("0", number(0f, Locale.US));
         assertEquals("12", number(12f, Locale.FRANCE));
@@ -38,7 +37,7 @@ public class PointsTextTest {
 
     @Test
     public void lesDecimalesSontBornees() {
-        // une somme de flottants ne tombe pas toujours juste : 0.1 + 0.2 en double donne 0.30000000000000004
+        // a sum of floats does not always come out right: 0.1 + 0.2 in double gives 0.30000000000000004
         assertEquals("0.3", number((float) (0.1d + 0.2d), Locale.US));
         assertEquals("1.23", number(1.2345f, Locale.US));
         assertEquals("1.24", number(1.235f, Locale.US));
@@ -51,7 +50,7 @@ public class PointsTextTest {
 
     @Test
     public void unFlottantSeLitComme_ilSEcrit() {
-        // 0.1f est stocké 0.100000001490116… ; on écrit ce que l'utilisateur a vu, pas le stockage
+        // 0.1f is stored as 0.100000001490116…; what the user saw is written, not the storage
         assertEquals(new BigDecimal("0.10"), PointsText.rounded(0.1f));
     }
 
@@ -67,10 +66,10 @@ public class PointsTextTest {
 
     @Test
     public void lePluriel_seDecideSurLeNombreTelQuIlSEcrit() {
-        // 1.999 s'écrit « 2 » : il doit prendre le pluriel de « 2 », pas le singulier de « 1 »
+        // 1.999 is written « 2 »: it must take the plural of « 2 », not the singular of « 1 »
         assertEquals("2", number(1.999f, Locale.US));
         assertEquals(2, quantity(1.999f));
-        // et 0.999 s'écrit « 1 »
+        // and 0.999 is written « 1 »
         assertEquals("1", number(0.999f, Locale.US));
         assertEquals(1, quantity(0.999f));
     }

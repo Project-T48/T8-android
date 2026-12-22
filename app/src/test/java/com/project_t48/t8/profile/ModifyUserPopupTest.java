@@ -11,8 +11,8 @@ import com.projectt48.T6.enums.enumRefUserUpdate;
 import org.junit.Test;
 
 /**
- * Les deux décisions de la fenêtre de modification qui ne dépendent d'aucune vue : quel retour du
- * serveur est un refus, et quel libellé nomme quelle modification.
+ * The two decisions of the edit window that depend on no view: which server answer is a refusal, and which label
+ * names which change.
  */
 public class ModifyUserPopupTest {
 
@@ -25,12 +25,12 @@ public class ModifyUserPopupTest {
 
     @Test
     public void toutAutreRetourVautAcceptation() {
-        // seule une modification acceptée est diffusée aux autres sessions : le doute ne se diffuse pas,
-        // mais un retour que le serveur ne nomme pas comme refus n'en est pas un
+        // only an accepted change is broadcast to the other sessions: doubt is not broadcast, but an answer the
+        // server does not name as a refusal is not one
         assertFalse(ModifyUserPopup.isRefused("ok"));
         assertFalse(ModifyUserPopup.isRefused(""));
         assertFalse(ModifyUserPopup.isRefused(null));
-        // la casse compte : ce sont des mots de protocole
+        // case matters: these are protocol words
         assertFalse(ModifyUserPopup.isRefused("Internal"));
     }
 
@@ -44,8 +44,8 @@ public class ModifyUserPopupTest {
 
     @Test
     public void unePhotoNEstPasModifieeIci() {
-        // la fenêtre ne propose que le nom, la signature et la lecture : pour tout autre champ, aucun
-        // libellé (0), et la fenêtre ne pose alors aucun texte au lieu de chercher la ressource 0
+        // the window only offers the name, the signature and the reading: for any other field, no label (0), and the
+        // window then sets no text instead of looking for resource 0
         assertEquals(0, ModifyUserPopup.label(enumRefUserUpdate.photo));
     }
 }

@@ -45,13 +45,13 @@ public final class fragmentUploadImage {
     }
 
     /**
-     * Réduit l'image si elle est lourde, puis fait déposer le fichier par un travail de fond. Rend la
-     * main immédiatement : la réduction décode l'image et ne se fait pas sur le fil d'affichage.
+     * Reduces the image if it is heavy, then has the file uploaded by a background job. Returns immediately: the
+     * reduction decodes the image and is not done on the display thread.
      *
-     * @param dir       le dossier distant, sous {@code RessourceUser/<idUser>/}
-     * @param name      le nom du fichier distant
-     * @param localPath le chemin local de l'image choisie
-     * @param maxKb     la taille visée, en kilo-octets
+     * @param dir       the remote folder, under {@code RessourceUser/<idUser>/}
+     * @param name      the name of the remote file
+     * @param localPath the local path of the chosen image
+     * @param maxKb     the size aimed at, in kilobytes
      */
     public static void enqueue(@NonNull Context context, @NonNull String dir, @NonNull String name,
                                @NonNull String localPath, int maxKb) {
@@ -59,13 +59,13 @@ public final class fragmentUploadImage {
     }
 
     /**
-     * Comme {@link #enqueue(Context, String, String, String, int)}, puis enchaîne un second travail
-     * qui ne part que si le dépôt a réussi — le rattachement de l'image à un profil, par exemple : le
-     * profil ne doit jamais pointer vers un fichier absent. La chaîne est gardée par WorkManager, donc
-     * elle survit à la mort du processus ; si le dépôt échoue pour de bon, la suite n'est pas lancée.
+     * Like {@link #enqueue(Context, String, String, String, int)}, then chains a second job that only starts if the
+     * upload succeeded — attaching the image to a profile, for instance: the profile must never point to a missing
+     * file. The chain is kept by WorkManager, so it survives the death of the process; if the upload fails for good,
+     * what follows is not started.
      *
-     * @param chainName le nom de la chaîne : une chaîne du même nom, encore en attente, est remplacée
-     * @param then      le travail à lancer une fois l'image déposée
+     * @param chainName the name of the chain: a chain of the same name, still pending, is replaced
+     * @param then      the job to start once the image is uploaded
      */
     static void enqueue(@NonNull Context context, @NonNull String dir, @NonNull String name,
                         @NonNull String localPath, int maxKb, @NonNull String chainName,
@@ -82,7 +82,8 @@ public final class fragmentUploadImage {
             try {
                 enqueueShrunk(application, dir, name, localPath, maxKb, chainName, then, id);
             } catch (RuntimeException e) {
-                // un fil brut qui lève fait tomber l'application : l'image n'est pas déposée, le profil garde l'ancienne
+                // a raw thread that throws crashes the application: the image is not uploaded, the profile keeps the
+                // old one
                 android.util.Log.w("fragmentUploadImage", "image non déposée : " + e);
             }
         }, "uploadImage").start();
@@ -108,7 +109,7 @@ public final class fragmentUploadImage {
 
             final ArrayList<modelMediaSend> medias = new ArrayList<>();
             medias.add(send);
-            // ni groupe ni message à annoncer : le dépôt suffit
+            // neither group nor message to announce: the upload is enough
             final OneTimeWorkRequest upload = new OneTimeWorkRequest.Builder(serviceUploadFile.class)
                     .setInputData(serviceUploadFile.generateParams(dir, medias, null, null, null))
                     .setConstraints(serviceUploadFile.constraints())

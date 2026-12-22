@@ -69,8 +69,8 @@ public class fonctionUserPreferences {
     private static final String TAG = "fonctionUserPreferences";
 
     /**
-     * Le contexte de l'application, lu à l'usage : figé dans un champ statique, il restait nul pour
-     * toujours si la classe était chargée avant {@code Application.onCreate}.
+     * The application's context, read when used: frozen in a static field, it stayed null forever if the class was
+     * loaded before {@code Application.onCreate}.
      */
     private static Context appContext() {
         return T8Context.getAppContext();
@@ -79,65 +79,64 @@ public class fonctionUserPreferences {
     private static final Gson GSON = new Gson();
 
     /**
-     * Un seul verrou pour tous les fichiers : les lectures se partagent, les écritures — et toute
-     * séquence lire-modifier-écrire — passent une à une. Sans lui, deux fils qui modifiaient la même
-     * liste de groupes s'écrasaient l'un l'autre, et un lecteur pouvait tomber sur un fichier tronqué.
+     * A single lock for all the files: reads are shared, writes — and any read-modify-write sequence — go one by one.
+     * Without it, two threads modifying the same group list overwrote each other, and a reader could come across a
+     * truncated file.
      */
     private static final ReentrantReadWriteLock fileLock = new ReentrantReadWriteLock();
 
     /**
-     * Les réglages et l'identifiant courant sont lus à chaque affichage : on garde leur dernière
-     * lecture, que toute écriture du fichier invalide. Seuls des objets que personne ne modifie sont
-     * gardés ici — {@code enregistrement} repart toujours d'une lecture fraîche.
+     * The settings and the current identifier are read at each display: their last read is kept, which any write of
+     * the file invalidates. Only objects that no one modifies are kept here — {@code enregistrement} always starts
+     * from a fresh read.
      */
     private static volatile ModelSetting settingCache;
     private static volatile String idUserCache;
 
     /**
-     * L'identifiant d'installation quand le disque refuse de le garder : stable pour la session.
+     * The installation identifier when the disk refuses to keep it: stable for the session.
      */
     private static volatile String idGenerateFallback;
 
     /**
-     * Les fichiers qui portent des secrets : la clé privée du flux et les clés de chaque groupe.
-     * Ils sont chiffrés par le Keystore ({@link fonctionSecretCipher}) avant d'être écrits.
+     * The files that carry secrets: the stream's private key and each group's keys. They are encrypted by the
+     * Keystore ({@link fonctionSecretCipher}) before being written.
      */
     private static final EnumSet<enumRefKeyCommon> SECRET_KEYS =
             EnumSet.copyOf(enumRefKeyCommon.keysOf(enumRefKeyCommon.Scope.SECRET));
 
     /**
-     * Le dossier du stockage privé où d'anciennes versions copiaient les médias des groupes
-     * ({@code T8/GroupId_<id>}).
+     * The private storage folder where earlier versions copied the groups' media ({@code T8/GroupId_<id>}).
      */
     public static final String GROUP_MEDIA_DIR = "T8";
 
     /**
-     * Le dossier du stockage privé des photos et vidéos prises dans l'application pour être envoyées.
+     * The private storage folder of the photos and videos taken in the application to be sent.
      */
     public static final String CAPTURE_DIR = "T8_capture";
 
     /**
-     * Le dossier du cache des images réduites avant leur dépôt.
+     * The cache folder of the images reduced before their upload.
      */
     public static final String RESIZE_DIR = "T8_Resize";
 
     /**
-     * Le JSON en clair des secrets, gardé en mémoire pour la durée du processus : le disque ne sert
-     * qu'à les retrouver au lancement suivant, et rien n'est déchiffré à chaque lecture. C'est aussi
-     * ce qui permet de travailler si le Keystore refuse d'écrire — le secret n'est alors jamais
-     * posé en clair sur le disque, il disparaît avec le processus.
+     * The clear JSON of the secrets, kept in memory for the lifetime of the process: the disk only serves to find
+     * them again at the next launch, and nothing is decrypted at each read. It is also what makes it possible to work
+     * if the Keystore refuses to write — the secret is then never put in clear on the disk, it disappears with the
+     * process.
      */
     private static final ConcurrentHashMap<enumRefKeyCommon, String> secretMemory = new ConcurrentHashMap<>();
 
     /**
-     * Remise à zéro : efface les jetons de session de T7, les secrets du flux, les données du compte
-     * ({@link AccountData}) et la session de chat tenue en mémoire (profils, avatars, signalements du compte
-     * quitté). Sert au {@code cleanAndReboot}, quand le serveur ne connaît plus l'utilisateur courant : ses
-     * groupes, son profil et ses envois en attente ne servent plus à personne. Les réglages restent.
+     * Full reset: erases T7's session tokens, the stream's secrets, the account's data ({@link AccountData}) and the
+     * chat session held in memory (profiles, avatars, reports of the account left). Used by {@code cleanAndReboot},
+     * when the server no longer knows the current user: their groups, their profile and their pending sendings are of
+     * no more use to anyone. The settings stay.
      */
     public static void removeAllPreferences(Context context) {
-        // les jetons de T7 (session et appareil) et les clés du flux ne survivent pas à une remise à
-        // zéro : sans eux, la sauvegarde d'un compte quitté ne servirait à personne
+        // T7's tokens (session and device) and the stream's keys do not survive a full reset: without them, the
+        // backup of an account left would be of use to no one
         sessionStorageAndroid.clear(context);
         purgeSecrets();
         T8Context.session().clear();
@@ -145,12 +144,12 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Efface les fichiers de données du compte courant ({@link AccountData#keysToErase()}) et oublie son
-     * identifiant. Les réglages, les identifiants d'installation et les catalogues ne sont pas touchés.
+     * Erases the data files of the current account ({@link AccountData#keysToErase()}) and forgets its identifier.
+     * The settings, the installation identifiers and the catalogues are not touched.
      *
-     * <p>Rapide (quelques petits fichiers) et sans attente : elle s'exécute avant que l'écran suivant ne
-     * s'affiche, pour que le prochain compte ne trouve rien de l'ancien. Le reste du ménage — dossiers de
-     * médias, caches — est de {@link AccountDataPurge}, hors du fil d'affichage.
+     * <p>Quick (a few small files) and without waiting: it runs before the next screen is displayed, so that the next
+     * account finds nothing of the former one. The rest of the cleaning — media folders, caches — belongs to {@link
+     * AccountDataPurge}, off the display thread.
      */
     public static void purgeAccountFiles() {
         fileLock.writeLock().lock();
@@ -168,8 +167,8 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Les identifiants des groupes que le compte courant connaît, d'après ses listes et ses demandes :
-     * de quoi retrouver les dossiers de médias à nettoyer avant d'effacer ces listes.
+     * The identifiers of the groups the current account knows, from its lists and its requests: what is needed to
+     * find the media folders to clean before erasing these lists.
      */
     @NonNull
     public static Set<String> knownGroupIds() {
@@ -186,8 +185,8 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Efface la clé privée du flux et les clés des groupes, sur le disque comme en mémoire.
-     * Appelée à la déconnexion et à la remise à zéro.
+     * Erases the stream's private key and the groups' keys, on disk as well as in memory. Called on sign-out and on
+     * full reset.
      */
     public static void purgeSecrets() {
         fileLock.writeLock().lock();
@@ -206,8 +205,8 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Chiffre les secrets qu'une version précédente a écrits en clair. Appelée au lancement ; la
-     * lecture accepte de toute façon un fichier encore en clair, la migration n'est qu'un rattrapage.
+     * Encrypts the secrets that an earlier version wrote in clear. Called at launch; reading accepts a file still in
+     * clear anyway, the migration is only a catch-up.
      */
     public static void migrateSecrets() {
         fileLock.writeLock().lock();
@@ -234,13 +233,12 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Écrit l'objet en JSON. Le fichier est remplacé d'un bloc : l'écriture se fait dans un fichier
-     * voisin, renommé ensuite — un arrêt en cours d'écriture laisse l'ancien contenu, jamais un
-     * fichier à moitié écrit.
+     * Writes the object as JSON. The file is replaced in one block: the writing is done in a neighbouring file,
+     * renamed afterwards — a stop in the middle of writing leaves the old content, never a half-written file.
      *
-     * <p>Les fichiers de secrets sont chiffrés ; écrire {@code null} sur l'un d'eux le supprime.
+     * <p>The secrets files are encrypted; writing {@code null} on one of them deletes it.
      *
-     * @param removeOldData conservé pour les appelants : l'ancien contenu est toujours remplacé
+     * @param removeOldData kept for the callers: the old content is always replaced
      */
     private static void writeObjectFormatJSON(@NonNull enumRefKeyCommon key, Object object, boolean removeOldData) {
         fileLock.writeLock().lock();
@@ -270,12 +268,12 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Écrit le texte dans le fichier temporaire et force son écriture sur le disque avant qu'on le
-     * renomme. Sans {@code fsync}, après une coupure de courant le renommage pouvait être appliqué alors
-     * que les données ne l'étaient pas : le fichier relu était vide, lu comme « absent », et les
-     * réglages, les groupes ou la clé du flux repartaient de zéro sans un message.
+     * Writes the text in the temporary file and forces its writing to disk before it is renamed. Without {@code
+     * fsync}, after a power cut the renaming could be applied while the data was not: the file read back was empty,
+     * read as « missing », and the settings, the groups or the stream key started again from scratch without a
+     * message.
      *
-     * @return faux si l'écriture a échoué ; le fichier temporaire est alors supprimé
+     * @return false if the writing failed; the temporary file is then deleted
      */
     private static boolean writeDurably(@NonNull File temp, @NonNull String text) {
         try (FileOutputStream out = new FileOutputStream(temp)) {
@@ -291,7 +289,7 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Pose le fichier temporaire à la place du fichier définitif, d'un bloc.
+     * Puts the temporary file in place of the final file, in one block.
      */
     private static void replace(@NonNull File temp, @NonNull File file) {
         try {
@@ -304,8 +302,8 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Écrit un secret chiffré. Si le Keystore refuse, l'ancien fichier est supprimé plutôt que
-     * laissé à une valeur périmée, et rien n'est écrit en clair. À appeler sous le verrou.
+     * Writes an encrypted secret. If the Keystore refuses, the old file is deleted rather than left at an outdated
+     * value, and nothing is written in clear. To be called under the lock.
      */
     private static void writeSecret(@NonNull enumRefKeyCommon key, @NonNull String json) {
         final File file = fileOf(key);
@@ -329,8 +327,8 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Lit l'objet, ou {@code null} si le fichier est absent, illisible ou corrompu : un contenu
-     * qu'on ne sait pas relire vaut une absence, l'application repart alors de la valeur par défaut.
+     * Reads the object, or {@code null} if the file is missing, unreadable or corrupt: content that cannot be read
+     * back counts as absent, the application then starts again from the default value.
      */
     @androidx.annotation.Nullable
     private static Object readObjectFromModel(@NonNull enumRefKeyCommon key, @NonNull Type model) {
@@ -356,9 +354,8 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Le JSON en clair d'un secret : la mémoire d'abord, puis le disque. Un fichier encore en clair
-     * (version précédente) est lu tel quel ; un fichier chiffré illisible — clé perdue, fichier venu
-     * d'un autre appareil — vaut une absence.
+     * The clear JSON of a secret: memory first, then the disk. A file still in clear (earlier version) is read as is;
+     * an unreadable encrypted file — key lost, file coming from another device — counts as absent.
      */
     @androidx.annotation.Nullable
     private static String readSecret(@NonNull enumRefKeyCommon key) throws IOException {
@@ -378,15 +375,15 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Les réglages lus une fois, relus après chaque écriture. Ne pas modifier l'objet rendu.
+     * The settings read once, read again after each write. Do not modify the returned object.
      */
     @androidx.annotation.Nullable
     private static ModelSetting readSettingCached() {
         ModelSetting setting = settingCache;
         if (setting != null) return setting;
 
-        // chargé sous le verrou de lecture : une écriture ne peut pas passer entre la lecture du
-        // fichier et la mise en cache, elle invalide forcément après
+        // loaded under the read lock: a write cannot slip in between the reading of the file and its caching, it
+        // necessarily invalidates afterwards
         fileLock.readLock().lock();
         try {
             setting = settingCache;
@@ -417,14 +414,13 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Applique une modification de profil reçue du flux : le nom, la signature et l'adresse de la
-     * photo vivent dans le profil en mémoire, la lecture du 13e cercle dans les données conservées de
-     * l'utilisateur.
+     * Applies a profile change received from the stream: the name, the signature and the photo's address live in the
+     * in-memory profile, the reading of the 13th circle in the user's kept data.
      *
-     * <p>Le profil en mémoire seulement : appelée depuis un rappel du flux, cette méthode ne doit
-     * rien demander au serveur ni attendre.
+     * <p>The in-memory profile only: called from a stream callback, this method must neither ask the server for
+     * anything nor wait.
      *
-     * @param session la session de chat qui garde les profils et les avatars
+     * @param session the chat session that keeps the profiles and the avatars
      */
     public static void updateUser(@NonNull ChatSession session, String idUser, @NonNull modelUserUpdate modelUserUpdate) {
         if (idUser == null || modelUserUpdate.getRefUpdate() == null) return;
@@ -443,11 +439,11 @@ public class fonctionUserPreferences {
             case photo: {
                 final modelUserWs known = session.users().peek(idUser);
                 if (known != null) known.setPhotoUser(modelUserUpdate.getValueUpdate());
-                // L'avatar rangé en mémoire est celui de l'ancienne photo, ou l'image « introuvable » que
-                // l'écran a posée faute de photo : oublié, il est retéléchargé à l'affichage suivant, depuis
-                // la nouvelle adresse. Le cache disque de Glide est clé par adresse : rien à purger tant
-                // que l'adresse change, comme au premier dépôt ; un futur changement de photo devra donc
-                // déposer sous un autre nom de fichier, sans quoi Glide resservirait l'ancienne image.
+                // The avatar filed in memory is that of the former photo, or the « introuvable » image that the
+                // screen set for lack of a photo: forgotten, it is downloaded again at the next display, from the new
+                // address. Glide's disk cache is keyed by address: nothing to purge as long as the address changes,
+                // as for the first upload; a future change of photo will therefore have to upload under another file
+                // name, otherwise Glide would serve the old image again.
                 session.avatars().remove(idUser);
                 break;
             }
@@ -705,7 +701,7 @@ public class fonctionUserPreferences {
 
     @NonNull
     public static String versionCodeT8() {
-        // la version de l'APK, déclarée dans build.gradle : plus de seconde copie dans les ressources
+        // the APK's version, declared in build.gradle: no more second copy in the resources
         return com.project_t48.t8.BuildConfig.VERSION_NAME;
     }
 
@@ -722,14 +718,13 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Conserve la liste de groupes d'un type.
+     * Keeps the group list of a type.
      *
-     * <p>Pour la liste générale ({@code All}) la liste donnée s'ajoute à ce qui est conservé : un
-     * groupe connu est remplacé, un groupe nouveau ajouté, aucun n'est retiré. Pour les autres
-     * types elle remplace la liste conservée — l'ancienne version ignorait {@code groups} et
-     * réécrivait l'ancien contenu, ce qui laissait vides les listes par type.
+     * <p>For the general list ({@code All}) the given list is added to what is kept: a known group is replaced, a new
+     * group added, none is removed. For the other types it replaces the kept list — the old version ignored {@code
+     * groups} and rewrote the old content, which left the lists by type empty.
      *
-     * <p>La liste de l'appelant n'est jamais modifiée.
+     * <p>The caller's list is never modified.
      */
     public static void setGroupByType(@androidx.annotation.Nullable ArrayList<modelGroup> groups, @NonNull enumRefKeyCommon key) {
         if (groups == null) return;
@@ -763,14 +758,14 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Lit la liste d'un type, la fait modifier, et la réécrit — le tout sous le verrou d'écriture.
+     * Reads a type's list, has it modified, and writes it back — all under the write lock.
      *
-     * <p>Chaque lecture et chaque écriture prenait le verrou séparément, pas leur enchaînement : si
-     * l'écran et le flux modifiaient la même liste en même temps, l'une des deux écritures était perdue.
-     * Le verrou est réentrant, {@code change} peut donc appeler les autres méthodes de cette classe.
+     * <p>Each read and each write took the lock separately, not their sequence: if the screen and the stream modified
+     * the same list at the same time, one of the two writes was lost. The lock is reentrant, so {@code change} may
+     * call the other methods of this class.
      *
-     * @param change reçoit la liste conservée (une copie, modifiable) et la rend modifiée ; {@code null}
-     *               si rien n'est à écrire
+     * @param change receives the kept list (a copy, modifiable) and returns it modified; {@code null} if nothing is
+     *         to be written
      */
     public static void modifyGroupList(@NonNull enumRefKeyCommon key,
                                        @NonNull java.util.function.UnaryOperator<ArrayList<modelGroup>> change) {
@@ -784,13 +779,12 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Oublie un groupe que son créateur a supprimé : il sort des listes de groupes, ses demandes
-     * d'adhésion et sa clé sont effacées. Ce que le serveur ne dit plus ne doit pas revenir à l'écran au
-     * prochain démarrage, ni être réinscrit à la prochaine reconnexion.
+     * Forgets a group its creator deleted: it leaves the group lists, its membership requests and its key are erased.
+     * What the server no longer says must not come back to the screen at the next start, nor be written again at the
+     * next reconnection.
      *
-     * <p>Le tout se fait sous le verrou d'écriture, et seules les listes qui contenaient le groupe sont
-     * réécrites. Les médias du dossier local sont à part ({@link #purgeGroup}) : ils se nettoient hors du
-     * fil du flux.
+     * <p>All of it is done under the write lock, and only the lists that contained the group are rewritten. The media
+     * of the local folder are separate ({@link #purgeGroup}): they are cleaned off the stream's thread.
      */
     public static void forgetGroup(@androidx.annotation.Nullable String idGroup) {
         if (idGroup == null) return;
@@ -917,8 +911,8 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Remplace la demande du même groupe et du même utilisateur, ou l'ajoute s'il n'y en a pas : elle
-     * n'était ajoutée que lorsque la liste entière était vide.
+     * Replaces the request of the same group and the same user, or adds it if there is none: it was only added when
+     * the whole list was empty.
      */
     public static void updateRequestGroup(@NonNull modelRequestGroup updateRequest) {
         fileLock.writeLock().lock();
@@ -1029,7 +1023,7 @@ public class fonctionUserPreferences {
     }
 
     public static void enregistrement(@NonNull Context context, @NonNull enumSetting key, @androidx.annotation.Nullable Object value) {
-        // lire, modifier, écrire : sans le verrou, deux réglages changés ensemble s'effaçaient
+        // read, modify, write: without the lock, two settings changed together erased each other
         final boolean purge;
         fileLock.writeLock().lock();
         try {
@@ -1037,7 +1031,7 @@ public class fonctionUserPreferences {
         } finally {
             fileLock.writeLock().unlock();
         }
-        // la purge touche au disque public : elle n'a pas à tenir le verrou des préférences
+        // the purge touches the public disk: it does not have to hold the preferences lock
         if (purge) purgeGroupSuivi(context);
         // the theme or the ambiance changed: a bubble posed reads its look again (bug of 2026-12-01)
         com.project_t48.t8.bubble.BubbleTheme.settingSaved(key);
@@ -1046,15 +1040,15 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * @return vrai si le nouveau réglage impose de purger les médias conservés
+     * @return true if the new setting requires purging the kept media
      */
     private static boolean enregistrementLocked(@NonNull enumSetting key, @androidx.annotation.Nullable Object value) {
-        // une lecture fraîche, jamais le cache : l'objet est modifié ici
+        // a fresh read, never the cache: the object is modified here
         ModelSetting setting = readSetting();
         if (setting == null) {
             setting = new ModelSetting();
-            // le fichier naît d'un autre réglage : sans ce choix, le booléen par défaut du modèle (sombre)
-            // serait lu comme un choix explicite
+            // the file is born of another setting: without this choice, the model's default boolean (dark) would be
+            // read as an explicit choice
             setting.setThemeChoice(ThemeChoice.SYSTEM);
         }
         final boolean purge = SettingChange.apply(setting, key, value);
@@ -1063,17 +1057,16 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Le dossier local des médias d'un groupe, que {@link #purgeGroup} vide. Les médias des messages
-     * ne s'y lisent plus : le chat les affiche depuis le serveur de ressources (Glide, jeton de session),
-     * sans copie sur le téléphone. Ce dossier ne sert donc qu'à nettoyer ce que des versions
-     * précédentes y ont laissé.
+     * The local folder of a group's media, which {@link #purgeGroup} empties. Messages' media are no longer read
+     * there: the chat displays them from the resource server (Glide, session token), without a copy on the phone.
+     * This folder therefore only serves to clean what earlier versions left there.
      *
-     * <p>Ce dossier est privé à l'application. Il était dans la galerie publique (DCIM) : les images de
-     * conversations qui doivent disparaître après un délai y restaient visibles de toute application
-     * autorisée à lire la galerie, et sauvegardées avec elle. Aucun code n'y écrit plus (le
-     * téléchargement par FTP a disparu avec T7) ; {@link #purgeGroup} nettoie aussi l'ancien dossier.
+     * <p>This folder is private to the application. It used to be in the public gallery (DCIM): images of
+     * conversations that must disappear after a delay stayed there, visible to any application allowed to read the
+     * gallery, and backed up with it. No code writes there any more (downloading over FTP disappeared with T7);
+     * {@link #purgeGroup} also cleans the old folder.
      *
-     * @return {@code null} si l'identifiant ne peut pas servir de nom de dossier
+     * @return {@code null} if the identifier cannot serve as a folder name
      */
     @androidx.annotation.Nullable
     public static File getGroupMediaDirectory(@androidx.annotation.Nullable String idGroup) {
@@ -1087,7 +1080,7 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * L'ancien dossier public des médias d'un groupe, que la purge supprime encore.
+     * The old public folder of a group's media, which the purge still deletes.
      */
     @SuppressWarnings("deprecation")
     @androidx.annotation.Nullable
@@ -1098,11 +1091,10 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Le dossier des photos et des vidéos prises dans l'application pour être envoyées. Elles
-     * s'écrivaient dans la galerie publique (DCIM/Camera, Movies) : elles y restaient après l'envoi,
-     * visibles de toute application qui lit la galerie, avant même que l'utilisateur ait choisi de les
-     * envoyer à un groupe privé — et l'écriture directe dans ces dossiers échoue sous le stockage
-     * cloisonné, l'envoi partant alors avec le chemin d'un fichier absent.
+     * The folder of the photos and videos taken in the application to be sent. They used to be written in the public
+     * gallery (DCIM/Camera, Movies): they stayed there after the sending, visible to any application that reads the
+     * gallery, even before the user had chosen to send them to a private group — and direct writing in these folders
+     * fails under scoped storage, the sending then leaving with the path of a missing file.
      */
     @NonNull
     public static File getCaptureDirectory() {
@@ -1113,8 +1105,8 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Supprime les prises de vue plus vieilles que le délai : une photo « préparée pour le prochain
-     * envoi » et jamais envoyée ne reste pas indéfiniment.
+     * Deletes the captures older than the delay: a photo « prepared for the next sending » and never sent does not
+     * stay indefinitely.
      */
     public static void purgeOldCaptures(long maxAgeMs) {
         final File[] files = getCaptureDirectory().listFiles();
@@ -1130,7 +1122,7 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Efface les médias et le fichier conservés pour chaque groupe suivi.
+     * Erases the media and the file kept for each followed group.
      */
     public static void purgeGroupSuivi(@NonNull Context context) {
         ArrayList<modelRequestGroup> groupSuivis =
@@ -1144,26 +1136,26 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Efface les médias d'un groupe et le fichier interne qui porte son identifiant.
+     * Erases a group's media and the internal file that carries its identifier.
      */
     public static void purgeGroup(@NonNull Context context, @androidx.annotation.Nullable String idGroup) {
         final File directory = getGroupMediaDirectory(idGroup);
         if (directory == null) return;
 
         deleteDirectory(directory);
-        // l'ancien dossier public : il peut encore contenir des images d'avant le déplacement
+        // the old public folder: it may still contain images from before the move
         final File legacy = legacyGroupMediaDirectory(idGroup);
         if (legacy != null) deleteDirectory(legacy);
         try {
             context.deleteFile(idGroup);
         } catch (IllegalArgumentException ignored) {
-            // un identifiant qui contient un séparateur de chemin ne désigne aucun fichier interne
+            // an identifier that contains a path separator designates no internal file
         }
     }
 
     /**
-     * Supprime un dossier avec son contenu. Chaque fichier est supprimé, puis le dossier lui-même :
-     * la version précédente descendait dans l'arborescence sans jamais rien supprimer.
+     * Deletes a folder with its content. Each file is deleted, then the folder itself: the previous version went down
+     * the tree without ever deleting anything.
      */
     public static void deleteDirectory(@NonNull File directoryToBeDeleted) {
         File[] allContents = directoryToBeDeleted.listFiles();
@@ -1176,9 +1168,8 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Le thème choisi. Sans fichier de réglages, ou si l'utilisateur n'a rien choisi, l'application suit le
-     * système ; un fichier d'avant le choix garde son ancien booléen comme choix explicite
-     * ({@link ThemeChoice}).
+     * The chosen theme. Without a settings file, or if the user has chosen nothing, the application follows the
+     * system; a file from before the choice keeps its old boolean as an explicit choice ({@link ThemeChoice}).
      */
     @androidx.annotation.NonNull
     public static ThemeChoice getThemeChoice() {
@@ -1192,7 +1183,7 @@ public class fonctionUserPreferences {
         return setting == null ? ModelSetting.SHAKE_REPORT_BY_DEFAULT : setting.isShakeReport();
     }
 
-    /** Recevoir les alertes faibles ; oui sans réglage lisible. */
+    /** Receive the weak alerts; yes without a readable setting. */
     public static boolean isWeakAlerts() {
         final ModelSetting setting = readSettingCached();
         return setting == null || setting.isWeakAlerts();
@@ -1283,15 +1274,15 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * L'adresse HTTPS du serveur choisi dans les réglages. Le flux temps réel en dérive dans T7 :
-     * les adresses {@code ws://} tenues ici à part n'étaient plus lues.
+     * The HTTPS address of the server chosen in the settings. The real-time stream derives from it in T7: the {@code
+     * ws://} addresses held here separately were no longer read.
      */
     public static String getBaseUrl() {
         return ServerChoice.baseUrl(getServer(), getCustomServer(), enumUrlBase.byDefault());
     }
 
     /**
-     * Le serveur choisi dans les réglages ; celui d'une installation qui n'a rien choisi si le fichier n'en porte pas.
+     * The server chosen in the settings; that of an installation that has chosen nothing if the file carries none.
      */
     @NonNull
     public static enumUrlBase getServer() {
@@ -1300,7 +1291,7 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * L'adresse du serveur personnalisé, ramenée à {@code https://hôte[:port]/} ; vide si aucune n'est saisie.
+     * The address of the custom server, brought down to {@code https://host[:port]/}; empty if none is entered.
      */
     @NonNull
     public static String getCustomServer() {
@@ -1323,7 +1314,7 @@ public class fonctionUserPreferences {
         String idUser = idUserCache;
         if (idUser != null) return idUser;
 
-        // chargé sous le verrou de lecture, comme les réglages : une écriture invalide après
+        // loaded under the read lock, like the settings: a write invalidates afterwards
         fileLock.readLock().lock();
         try {
             idUser = idUserCache;
@@ -1371,18 +1362,18 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * Teinte le fond de la vue de la couleur d'accent que l'utilisateur a choisie dans les réglages.
+     * Tints the view's background with the accent colour the user has chosen in the settings.
      *
-     * <p>C'est la seule teinte que le thème ne peut pas porter : elle change d'un utilisateur à l'autre,
-     * alors que {@code values/} et {@code values-night/} ne décrivent que le clair et le sombre. Les
-     * teintes du thème sont dans les ressources ({@code @color/t8_surface}, {@code backgroundTint}).
+     * <p>It is the only tint the theme cannot carry: it changes from one user to another, whereas {@code values/} and
+     * {@code values-night/} only describe light and dark. The theme's tints are in the resources
+     * ({@code @color/t8_surface}, {@code backgroundTint}).
      */
     public static void tintAccent(@NonNull View view) {
         view.setBackgroundTintList(ColorStateList.valueOf(getColorTheme()));
     }
 
     /**
-     * Génère les identifiants d'installation qui manquent, ou dont le contenu est vide.
+     * Generates the installation identifiers that are missing, or whose content is empty.
      */
     private static void setIdGenerate() {
 
@@ -1403,8 +1394,8 @@ public class fonctionUserPreferences {
     }
 
     /**
-     * L'identifiant d'installation, généré à la première demande. Le test était inversé : un
-     * identifiant valide était régénéré à chaque appel, et un identifiant vide jamais.
+     * The installation identifier, generated at the first request. The test was inverted: a valid identifier was
+     * regenerated at each call, and an empty one never.
      */
     public static String getIdGenerate() {
         fileLock.writeLock().lock();
@@ -1420,8 +1411,8 @@ public class fonctionUserPreferences {
                 return generate.getIdentifier();
             }
 
-            // le disque refuse l'écriture : un identifiant stable le temps de la session vaut mieux
-            // qu'un identifiant différent à chaque connexion
+            // the disk refuses the writing: an identifier stable for the time of the session is better than a
+            // different one at each connection
             if (idGenerateFallback == null) idGenerateFallback = fonctionIdUtil.generate(enumLength.idLong);
             return idGenerateFallback;
         } finally {

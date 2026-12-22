@@ -10,8 +10,8 @@ import com.projectt48.T6.enums.enumRefMedia;
 import org.junit.Test;
 
 /**
- * La décision sur un média pris par la caméra, d'après la règle du cercle : autorisé ou non, dans la
- * limite ou non, et ce que la réduction des images change.
+ * The decision on a media taken with the camera, according to the circle rule: allowed or not, within the limit or
+ * not, and what image reduction changes.
  */
 public class CameraMediaRulesTest {
 
@@ -63,7 +63,7 @@ public class CameraMediaRulesTest {
 
     @Test
     public void laReductionNeSauvePasUneVideo() {
-        // la réduction ne concerne que les images
+        // the reduction only concerns images
         assertEquals(TOO_LARGE, CameraMediaRules.check(VIDEO, 1, 60, true, true, 2, 5, true));
     }
 
@@ -101,7 +101,7 @@ public class CameraMediaRulesTest {
 
     @Test
     public void uneVideoTropLourdeEstRefuseeMemeCourte() {
-        // deux limites pour une vidéo : la durée ET la taille (décision du 2026-11-13)
+        // two limits for a video: the duration AND the size (decision of 2026-11-13)
         assertEquals(TOO_LARGE, CameraMediaRules.check(VIDEO, 30, 1, true, true, 20, 5, true));
         assertEquals(ACCEPTED, CameraMediaRules.check(VIDEO, 20, 5, true, true, 20, 5, false));
     }

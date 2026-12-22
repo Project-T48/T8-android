@@ -66,13 +66,13 @@ public final class modelDrawableSpan
         Drawable drawable = getDrawable();
         Rect rect = drawable.getBounds();
 
-        // la mesure peut se faire sans métriques (Layout.getDesiredWidth) : il n'y a alors rien à ajuster
+        // the measuring may be done without metrics (Layout.getDesiredWidth): there is then nothing to adjust
         if (fontMetricsInt != null) {
             Paint.FontMetricsInt fmPaint = paint.getFontMetricsInt();
             int lineHeight = fmPaint.bottom - fmPaint.top;
             int drHeight = rect.bottom - rect.top;
-            // une image plus haute que la ligne agrandit la ligne, des deux côtés ; sans cela elle était rognée.
-            // C'est le paramètre qui se modifie : paint.getFontMetricsInt() n'en rend qu'une copie.
+            // an image taller than the line enlarges the line, on both sides; without this it was cropped. The
+            // parameter is what gets modified: paint.getFontMetricsInt() only returns a copy of it.
             if (drHeight > lineHeight) {
                 int centerY = fmPaint.top + lineHeight / 2;
                 fontMetricsInt.ascent = centerY - drHeight / 2;

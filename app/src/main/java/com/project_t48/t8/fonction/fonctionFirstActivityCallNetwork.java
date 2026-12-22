@@ -40,13 +40,13 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Le chargement qui précède l'ouverture de l'application : versions, cercles, nouveautés, groupes.
+ * The loading that precedes the opening of the application: versions, circles, news, groups.
  *
- * <p>Depuis la phase 7 de HiF T8-VERS-T7.md, la séquence est celle de T7 ({@link Startup}) : elle lit, dans l'ordre,
- * ce que le serveur donne et rend un résultat (prêt, version trop ancienne, connexion, échec par étape). Cette classe
- * lui donne ce que seul T8 a — les préférences où tout se range, la session de chat, le démarrage des services — et
- * traduit le résultat en écrans : chargement, mise à jour, connexion ou fenêtre d'erreur. Depuis la phase 8, le format
- * de ce que T7 garde est vérifié avant tout ({@link AppStoreFormat}) ; les cercles et les points se rangent dans T7.
+ * <p>Since phase 7 of HiF T8-VERS-T7.md, the sequence is T7's ({@link Startup}): it reads, in order, what the server
+ * gives and returns a result (ready, version too old, login, failure by step). This class gives it what only T8 has —
+ * the preferences where everything is stored, the chat session, the starting of the services — and translates the
+ * result into screens: loading, update, login or error window. Since phase 8, the format of what T7 keeps is checked
+ * before everything ({@link AppStoreFormat}); circles and points are stored in T7.
  */
 public class fonctionFirstActivityCallNetwork {
 
@@ -59,7 +59,7 @@ public class fonctionFirstActivityCallNetwork {
     public static final StartupFlow FLOW = new StartupFlow(fonctionCallHandlerSecure::runOnUiThread);
 
     /**
-     * La session de chat : la séquence y range les signalements reçus et y déclare les utilisateurs suivis.
+     * The chat session: the sequence files the reports received in it and declares the followed users there.
      */
     @NonNull
     private final ChatSession session;
@@ -69,8 +69,8 @@ public class fonctionFirstActivityCallNetwork {
     }
 
     /**
-     * Lance la séquence quand rien ne tourne ({@link StartupFlow.Idle}) ; sinon ne fait rien. Rend la main
-     * immédiatement ; l'écran dessine l'état ({@link #FLOW}).
+     * Starts the sequence when nothing is running ({@link StartupFlow.Idle}); otherwise does nothing. Returns
+     * immediately; the screen draws the state ({@link #FLOW}).
      */
     public void callNetwork() {
         if (!FLOW.begin()) {
@@ -94,14 +94,14 @@ public class fonctionFirstActivityCallNetwork {
         });
     }
 
-    /** Ce que T8 fait de la fin de la séquence. */
+    /** What T8 does with the end of the sequence. */
     private void show(@NonNull StartupResult result) {
         switch (result.kind()) {
             case READY -> {
                 startGroupServices();
                 conclude();
             }
-            // une application dépassée n'a pas à charger le reste : le serveur refuserait ses appels
+            // an outdated application does not have to load the rest: the server would refuse its calls
             case OBSOLETE -> display(T8Context.getAppContext().getString(R.string.old_version),
                     T8Context.getAppContext().getString(R.string.app_new_version));
             case LOGIN -> connectionScreen(result.sessionLost() ? sessionExpiry.EXTRA_SESSION_EXPIRED : null);
@@ -109,7 +109,7 @@ public class fonctionFirstActivityCallNetwork {
         }
     }
 
-    /** Ce que la séquence de T7 demande à T8 : ranger, prévenir l'écran, démarrer le flux. */
+    /** What T7's sequence asks of T8: store, notify the screen, start the stream. */
     private final class Host implements Startup.Host {
 
         @NonNull
@@ -200,7 +200,10 @@ public class fonctionFirstActivityCallNetwork {
             return fonctionUserPreferences.getIdUserCurrent();
         }
 
-        /** Sans profil, sans session ou sans de quoi ouvrir le flux, l'application repasse par la connexion. */
+        /**
+         * Without a profile, without a session or without what it takes to open the stream, the application goes back
+         * through the login.
+         */
         @Override
         public boolean resume(@NonNull String idUser) {
             return fonctionUserPreferences.getUsersExtra(idUser) != null
@@ -224,9 +227,9 @@ public class fonctionFirstActivityCallNetwork {
     }
 
     /**
-     * Démarre le WebSocket global.
+     * Starts the global WebSocket.
      *
-     * @return faux s'il manque de quoi l'ouvrir — l'application doit alors repasser par la connexion
+     * @return false if something needed to open it is missing — the application must then go back through the login
      */
     private boolean startGlobalWebSocket() {
         final String idT8 = fonctionUserPreferences.getIdGenerate();
@@ -234,8 +237,8 @@ public class fonctionFirstActivityCallNetwork {
 
         if (!fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext())) {
             try {
-                // le service prend le premier plan dans onStartCommand : startService seul est refusé dès que
-                // l'application quitte l'écran. Un refus ne doit pas renvoyer à la connexion.
+                // the service takes the foreground in onStartCommand: startService alone is refused as soon as the
+                // application leaves the screen. A refusal must not send back to the login.
                 ContextCompat.startForegroundService(T8Context.getAppContext(),
                         new Intent(T8Context.getAppContext(), serviceStartWebSocket.class));
             } catch (RuntimeException e) {
@@ -246,8 +249,8 @@ public class fonctionFirstActivityCallNetwork {
     }
 
     /**
-     * Déclare les utilisateurs dont l'application suit l'activité, et démarre le service de groupe
-     * si la préférence l'autorise.
+     * Declares the users whose activity the application follows, and starts the group service if the preference
+     * allows it.
      */
     private void startGroupServices() {
         if (!session.isStreamOpen()) return;
@@ -289,8 +292,8 @@ public class fonctionFirstActivityCallNetwork {
     }
 
     /**
-     * La fenêtre d'erreur, étape par étape : la phrase en clair et, pour un incident technique, son détail (message de
-     * l'erreur de déchiffrement, exception de la séquence…).
+     * The error window, step by step: the sentence in plain words and, for a technical incident, its detail (message
+     * of the decryption error, exception of the sequence…).
      */
     private void fail(@NonNull Map<StartupStep, StartupResult.Failure> failures) {
         final Map<String, String> errorBlocks = new java.util.LinkedHashMap<>();
@@ -323,13 +326,13 @@ public class fonctionFirstActivityCallNetwork {
     private void conclude() {
         final String idUser = fonctionUserPreferences.getIdUserCurrent();
         if (idUser.isEmpty()) {
-            // personne n'est connecté : la connexion, sans rien effacer
+            // no one is signed in: the login, without erasing anything
             connectionScreen(null);
             return;
         }
-        // le profil n'est pas en mémoire : le flux n'a pas encore rendu les profils (réseau lent). Ce n'est pas une
-        // raison d'effacer le compte : on demande au serveur s'il le connaît, et lui seul peut dire qu'il ne le connaît
-        // plus
+        // the profile is not in memory: the stream has not returned the profiles yet (slow network). This is not a
+        // reason to erase the account: the server is asked whether it knows it, and it alone can say that it no
+        // longer does
         if (session.users().await(idUser) == null) {
             checkAccount(idUser);
             return;
@@ -338,8 +341,8 @@ public class fonctionFirstActivityCallNetwork {
     }
 
     /**
-     * Seule la réponse « inconnu » est définitive et efface le compte ; une session perdue ramène à la connexion, et une
-     * panne de réseau ou de serveur ouvre l'application avec ce qu'elle a en local.
+     * Only the « unknown » answer is final and erases the account; a lost session leads back to the login, and a
+     * network or server failure opens the application with what it has locally.
      */
     private void checkAccount(@NonNull String idUser) {
         t8Call.run(() -> t8Client.get(T8Context.getAppContext()).users().exists(idUser), new t8Call.onResult<Boolean>() {
@@ -361,8 +364,8 @@ public class fonctionFirstActivityCallNetwork {
     }
 
     /**
-     * Le cercle tenu vient de HiF : seul le catalogue manquant demande une relecture, une fois ; manquant encore après,
-     * l'erreur est dite.
+     * The circle held comes from HiF: only a missing catalogue asks for a re-read, once; still missing afterwards,
+     * the error is told.
      */
     private void openWhenCircles() {
         if (!AppAccount.state().circles().isEmpty()) {
@@ -375,7 +378,7 @@ public class fonctionFirstActivityCallNetwork {
             return;
         }
         Log.i(StartupFlow.TAG, "aucun cercle : la séquence repart et les redemande");
-        // le numéro de version des cercles retombe à zéro : la séquence les redemande
+        // the version number of the circles drops back to zero: the sequence requests them again
         final modelActualVersionModule actual = fonctionUserPreferences.getActualVersionModule();
         actual.setVersionCircle(0);
         fonctionUserPreferences.setActualVersionModule(actual);

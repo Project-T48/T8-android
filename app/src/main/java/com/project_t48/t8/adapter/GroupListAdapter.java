@@ -28,38 +28,36 @@ import com.projectt48.T7.chat.TempleKey;
 import com.projectt48.T7.chat.GroupRows;
 
 /**
- * La liste des groupes d'un onglet : les groupes publics, protégés ou privés, les groupes suivis, ou
- * les demandes d'adhésion, selon la clé de l'onglet.
+ * The list of groups of a tab: the public, protected or private groups, the followed groups, or the membership
+ * requests, according to the tab's key.
  *
- * <p>Le contenu vit dans {@link GroupRows}, que l'on ne lit et ne modifie que sur le fil
- * d'affichage : les méthodes d'ajout préparent leur travail sur un fil secondaire (les profils des
- * auteurs sont peut-être à demander), puis déposent le résultat d'un bloc. Après chaque changement
- * d'une liste, l'adaptateur en publie une copie ({@link ListAdapter#submitList}) et c'est
- * {@link GroupListDiff} qui dit à RecyclerView ce qui a bougé : plus aucune annonce à la main, ni pour
- * une insertion ou un retrait, ni pour une ligne à redessiner.
+ * <p>The content lives in {@link GroupRows}, which is only read and modified on the display thread: the adding
+ * methods prepare their work on a secondary thread (the authors' profiles may have to be requested), then deliver the
+ * result in one block. After each change of a list, the adapter publishes a copy of it ({@link
+ * ListAdapter#submitList}) and {@link GroupListDiff} is what tells RecyclerView what moved: no more manual
+ * announcement, neither for an insertion or a removal, nor for a row to redraw.
  *
- * <p>Une ligne dont l'objet reste le même mais dont le contenu a changé — le flux marque un groupe
- * signalé sur l'objet même de la liste — porte un numéro de révision que le modèle augmente
- * ({@link #notifyGroupChanged}) : la comparaison voit le numéro changer et redessine la ligne, à la
- * place qu'elle a dans la liste que RecyclerView montre.
+ * <p>A row whose object stays the same but whose content changed — the stream marks a reported group on the list's
+ * own object — carries a revision number that the model increases ({@link #notifyGroupChanged}): the comparison sees
+ * the number change and redraws the row, at the place it has in the list RecyclerView shows.
  */
 public class GroupListAdapter extends ListAdapter<GroupRows.Row, RecyclerView.ViewHolder>
         implements fonctionLoadUsers.listener {
 
     /**
-     * Ce que montre la liste, d'après la clé de l'onglet. Le rang du mode est le type de vue.
+     * What the list shows, according to the tab's key. The mode's rank is the view type.
      */
     private enum Mode {
         /**
-         * Les groupes publics, protégés ou privés d'un onglet.
+         * The public, protected or private groups of a tab.
          */
         GROUPS,
         /**
-         * Les groupes suivis : la ligne ouvre le groupe et propose de le purger ou de le quitter.
+         * The followed groups: the row opens the group and offers to purge or leave it.
          */
         FOLLOWED,
         /**
-         * Les demandes d'adhésion à un groupe privé.
+         * The membership requests for a private group.
          */
         REQUESTS;
 
@@ -78,27 +76,27 @@ public class GroupListAdapter extends ListAdapter<GroupRows.Row, RecyclerView.Vi
     private final Map<String, modelGroup> instanceGroups = new HashMap<>();
     private final Activity activity;
     /**
-     * La session de chat : les profils des auteurs, leurs avatars, l'état du flux.
+     * The chat session: the authors' profiles, their avatars, the stream state.
      */
     private final ChatSession session;
     private final enumRefKeyCommon refName;
     private final Mode mode;
     /**
-     * Les groupes ou les demandes de l'onglet. Lue et modifiée sur le fil d'affichage seulement.
+     * The groups or requests of the tab. Read and modified on the display thread only.
      */
     @NonNull
     private final GroupRows model = GroupRows.create();
     /**
-     * Le bandeau des groupes signalés masqués, décidé pour toute la liste.
+     * The banner of hidden reported groups, decided for the whole list.
      */
     @NonNull
     private final ReportBannerController reportBanner = new ReportBannerController(GroupListAdapter::readReportedAllowed);
 
     /**
-     * @param activity l'activité qui porte la liste
-     * @param host     l'écran qui ouvre un groupe et dit les échecs
-     * @param refName  la clé de l'onglet : elle dit ce que la liste montre
-     * @param session  la session de chat, d'où viennent les profils et les avatars
+     * @param activity the activity that carries the list
+     * @param host     the screen that opens a group and tells failures
+     * @param refName  the tab's key: it says what the list shows
+     * @param session  the chat session, where profiles and avatars come from
      */
     public GroupListAdapter(@NonNull Activity activity, @NonNull GroupRowActions.Host host,
                             @NonNull enumRefKeyCommon refName, @NonNull ChatSession session) {
@@ -120,10 +118,10 @@ public class GroupListAdapter extends ListAdapter<GroupRows.Row, RecyclerView.Vi
     }
 
     /**
-     * Rattache la liste au bandeau de la page qui l'affiche. À appeler sur le fil d'affichage.
+     * Attaches the list to the banner of the page displaying it. To be called on the display thread.
      *
-     * <p>Le réglage « lire les contenus signalés » a pu changer depuis le dernier affichage : la liste
-     * est alors redessinée.
+     * <p>The « lire les contenus signalés » setting may have changed since the last display: the list is then
+     * redrawn.
      */
     public void attachReportBanner(@NonNull StateBanner banner) {
         reportBanner.attach(banner);
@@ -135,32 +133,32 @@ public class GroupListAdapter extends ListAdapter<GroupRows.Row, RecyclerView.Vi
     }
 
     /**
-     * Libère le bandeau d'une page qui n'est plus affichée : il retient l'activité.
+     * Releases the banner of a page that is no longer displayed: it retains the activity.
      */
     public void detachReportBanner() {
         reportBanner.detach();
     }
 
     /**
-     * Redécide le bandeau « contenus signalés » pour toute la liste, après chaque changement d'elle.
+     * Decides the « contenus signalés » banner again for the whole list, after each change of it.
      */
     private void refreshReportBanner() {
         reportBanner.update(mode != Mode.REQUESTS ? model.reportedCount() : 0);
     }
 
     /**
-     * Publie l'état du modèle : RecyclerView en reçoit la différence avec ce qu'il montre.
+     * Publishes the model's state: RecyclerView receives the difference with what it shows.
      */
     private void publish() {
         submitList(mode == Mode.REQUESTS ? model.requestRows() : model.groupRows());
     }
 
     /**
-     * Remplace la demande par sa nouvelle version. Les demandes se reconnaissent à leur groupe et à
-     * l'utilisateur qui les a faites : l'objet relu des préférences n'est jamais celui de la liste.
+     * Replaces the request with its new version. Requests are recognised by their group and the user who made them:
+     * the object read back from the preferences is never the list's own.
      *
-     * <p>L'objet a pu rester le même, avec une autre action : le modèle passe la ligne à la révision
-     * suivante, elle est redessinée dans tous les cas.
+     * <p>The object may have stayed the same, with another action: the model moves the row to the next revision, it
+     * is redrawn in every case.
      */
     private void replaceRequest(@NonNull modelRequestGroup request) {
         activity.runOnUiThread(() -> {
@@ -174,8 +172,8 @@ public class GroupListAdapter extends ListAdapter<GroupRows.Row, RecyclerView.Vi
     }
 
     /**
-     * Remplace le groupe de même identifiant, s'il figure dans la liste. La ligne est redessinée même si
-     * l'objet est resté le même, avec un autre contenu.
+     * Replaces the group with the same identifier, if it is in the list. The row is redrawn even if the object stayed
+     * the same, with other content.
      */
     public void updateItem(@NonNull modelGroup group) {
         activity.runOnUiThread(() -> {
@@ -186,9 +184,9 @@ public class GroupListAdapter extends ListAdapter<GroupRows.Row, RecyclerView.Vi
     }
 
     /**
-     * Redessine la ligne du groupe, si la liste en a une. Peut être appelée depuis n'importe quel fil.
+     * Redraws the group's row, if the list has one. May be called from any thread.
      *
-     * <p>Le flux marque un groupe signalé sur l'objet de la liste : le bandeau est redécidé avec elle.
+     * <p>The stream marks a reported group on the list's object: the banner is decided again with it.
      */
     public void notifyGroupChanged(@Nullable String idGroup) {
         activity.runOnUiThread(() -> {
@@ -225,7 +223,7 @@ public class GroupListAdapter extends ListAdapter<GroupRows.Row, RecyclerView.Vi
     }
 
     /**
-     * Ajoute un groupe, rangé sous la clé donnée.
+     * Adds a group, filed under the given key.
      *
      * @param group     the group
      * @param keyCommon the key common
@@ -238,7 +236,7 @@ public class GroupListAdapter extends ListAdapter<GroupRows.Row, RecyclerView.Vi
     }
 
     /**
-     * Ajoute des groupes, rangés sous la clé de la liste.
+     * Adds groups, filed under the list's key.
      *
      * @param temposModelGroups the tempos model groups
      */
@@ -247,15 +245,13 @@ public class GroupListAdapter extends ListAdapter<GroupRows.Row, RecyclerView.Vi
     }
 
     /**
-     * Les groupes dont l'auteur est connu entrent aussitôt dans la liste ; les autres attendent le
-     * profil de leur auteur, une seule demande pour tous.
+     * Groups whose author is known enter the list at once; the others wait for their author's profile, a single
+     * request for all.
      *
-     * <p>Rien n'attend ici : {@code await} patientait jusqu'à 5 s par auteur inconnu, ce qui
-     * obligeait à un fil par appel. Le tri se fait sur ce que la mémoire sait déjà
-     * ({@code peek}), et les profils qui manquent sont demandés d'un coup à
-     * {@link fonctionLoadUsers}, qui a son propre fil. Un groupe dont l'auteur est inconnu entre donc
-     * en tête de liste à l'arrivée du profil, comme le faisait déjà celui dont l'auteur n'avait pas
-     * répondu dans le délai.
+     * <p>Nothing waits here: {@code await} used to wait up to 5 s per unknown author, which required one thread per
+     * call. The sorting relies on what memory already knows ({@code peek}), and missing profiles are requested all at
+     * once from {@link fonctionLoadUsers}, which has its own thread. A group whose author is unknown therefore enters
+     * at the top of the list when the profile arrives, as did already the one whose author had not answered in time.
      */
     private void addGroups(@Nullable List<modelGroup> incoming, enumRefKeyCommon keyCommon) {
         if (incoming == null || incoming.isEmpty()) return;
@@ -283,8 +279,8 @@ public class GroupListAdapter extends ListAdapter<GroupRows.Row, RecyclerView.Vi
     }
 
     /**
-     * Insère d'un bloc, sur le fil d'affichage, les groupes que la liste ne contient pas déjà. Les
-     * groupes se comparent par identifiant : le flux réémet des groupes déjà reçus.
+     * Inserts in one block, on the display thread, the groups the list does not already contain. Groups are compared
+     * by identifier: the stream sends again groups already received.
      */
     private void insertGroups(@NonNull List<modelGroup> toAdd, boolean atStart) {
         if (model.insertGroups(toAdd, atStart) == null) return;
@@ -342,8 +338,8 @@ public class GroupListAdapter extends ListAdapter<GroupRows.Row, RecyclerView.Vi
     }
 
     /**
-     * Même tri que {@link #addGroups} pour les demandes : celles dont le demandeur est connu entrent
-     * aussitôt, les autres à l'arrivée des profils.
+     * Same sorting as {@link #addGroups} for the requests: those whose requester is known enter at once, the others
+     * when the profiles arrive.
      */
     public void addRequest(@Nullable ArrayList<modelRequestGroup> requestGroupUsers) {
         if (requestGroupUsers == null || requestGroupUsers.isEmpty()) return;
@@ -369,11 +365,10 @@ public class GroupListAdapter extends ListAdapter<GroupRows.Row, RecyclerView.Vi
     }
 
     /**
-     * Retire de la liste le groupe de cet identifiant, s'il y figure. Peut être appelée depuis
-     * n'importe quel fil.
+     * Removes from the list the group with this identifier, if it is there. May be called from any thread.
      *
-     * <p>La ligne se retrouve par son identifiant au moment du retrait : la position qu'elle avait
-     * quand on a touché « quitter » a pu changer pendant que le serveur répondait.
+     * <p>The row is found by its identifier at the time of removal: the position it had when « quitter » was touched
+     * may have changed while the server was answering.
      */
     public void removeById(@Nullable String idGroup) {
         removeById("", idGroup);
@@ -400,8 +395,8 @@ public class GroupListAdapter extends ListAdapter<GroupRows.Row, RecyclerView.Vi
     }
 
     /**
-     * Retire le groupe qu'un créateur a supprimé : sa ligne, et les demandes d'adhésion qui le visaient.
-     * Peut être appelée depuis n'importe quel fil.
+     * Removes the group that a creator deleted: its row, and the membership requests aimed at it. May be called from
+     * any thread.
      */
     public void removeDeleted(@Nullable String idGroup) {
         activity.runOnUiThread(() -> {
@@ -433,14 +428,14 @@ public class GroupListAdapter extends ListAdapter<GroupRows.Row, RecyclerView.Vi
     }
 
     /**
-     * Lie la ligne d'une demande d'adhésion à un groupe privé.
+     * Binds the row of a membership request for a private group.
      */
     private void bindRequest(@NonNull UserRequestRowHolder row, @Nullable modelRequestGroup requestGroup,
                              @NonNull String server) {
         // a favourite's request: its requester, its group, its avatar and its answer are that server's
         final boolean instance = !server.isEmpty();
         final ChatSession rowSession = instance ? com.project_t48.t8.instances.InstanceSessions.session(server) : session;
-        // le profil du demandeur ou le groupe peuvent manquer : la ligne est alors vide, et non plantée
+        // the requester's profile or the group may be missing: the row is then empty, instead of crashing
         final modelUserWs userRequest = requestGroup == null ? null : instance
                 ? rowSession.users().peek(requestGroup.getIdUserRequest())
                 : session.users().await(requestGroup.getIdUserRequest());
@@ -463,7 +458,7 @@ public class GroupListAdapter extends ListAdapter<GroupRows.Row, RecyclerView.Vi
                 v -> UserRequestRowHolder.openProfile(rowContext, rowSession.users(), v.getRootView(), userRequest),
                 instance ? rowContext : null, rowSession.avatars());
 
-        // les boutons sont remontrés quand la ligne recyclée redevient celle d'un propriétaire
+        // the buttons are shown again when the recycled row becomes an owner's again
         final String me = instance ? com.project_t48.t8.instances.InstanceSessions.chatServer(server).idUser()
                 : fonctionUserPreferences.getIdUserCurrent();
         final boolean owner = me != null && me.equals(group.getIdUser())

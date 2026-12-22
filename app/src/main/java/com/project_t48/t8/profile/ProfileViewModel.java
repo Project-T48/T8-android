@@ -11,19 +11,18 @@ import com.project_t48.t8.T8Context;
 import com.projectt48.T6.model.modelUserUpdate;
 
 /**
- * L'état que montrent les onglets du profil (Compte, Cercle, Achats), partagé entre eux et gardé à
- * travers une rotation.
+ * The state shown by the profile's tabs (« Compte », « Cercle », « Achats »), shared between them and kept through a
+ * rotation.
  *
- * <h2>Pourquoi</h2>
- * Les trois onglets étaient une seule classe aux huit vues <em>statiques</em> (AD-130, S13) : la
- * modification confirmée atteignait l'onglet Compte en parcourant les fragments, et le rappel d'achat
- * l'onglet Cercle par une vue qu'il n'avait pas (AD-134). Ici, la source du profil est lue à la création
- * de l'écran, les événements (une modification confirmée du compte, un changement de cercle) mettent
- * l'état à jour, et chaque onglet observe la partie qui le concerne, sur le cycle de vie de sa vue : il
- * n'y a plus de vue à retenir ni à atteindre.
+ * <h2>Why</h2>
+ * The three tabs were a single class with eight <em>static</em> views (AD-130, S13): the confirmed change reached the
+ * « Compte » tab by going through the fragments, and the purchase callback the « Cercle » tab through a view it did
+ * not have (AD-134). Here, the profile's source is read when the screen is created, the events (a confirmed change of
+ * the account, a circle change) update the state, and each tab observes the part that concerns it, on its view's life
+ * cycle: there is no view left to retain or to reach.
  *
- * <p>L'état se pose sur l'écran du profil ({@code fragmentUser}), que les onglets atteignent par leur
- * fragment parent. Les données sont lues sur le fil d'affichage, comme avant.
+ * <p>The state is set on the profile screen ({@code fragmentUser}), which the tabs reach through their parent
+ * fragment. The data is read on the display thread, as before.
  */
 public class ProfileViewModel extends ViewModel {
 
@@ -33,7 +32,7 @@ public class ProfileViewModel extends ViewModel {
     private final MutableLiveData<ProfileCircle> circle = new MutableLiveData<>();
 
     /**
-     * Le constructeur du {@code ViewModelProvider} : le profil est lu dans les préférences.
+     * The constructor of the {@code ViewModelProvider}: the profile is read from the preferences.
      */
     public ProfileViewModel() {
         this(new PreferencesProfileSource(T8Context.getAppContext(), T8Context.session()));
@@ -44,8 +43,8 @@ public class ProfileViewModel extends ViewModel {
     }
 
     /**
-     * L'état partagé de l'écran du profil, vu d'un de ses onglets : il est posé sur le fragment parent,
-     * donc le même pour les trois onglets.
+     * The shared state of the profile screen, seen from one of its tabs: it is set on the parent fragment, hence the
+     * same for the three tabs.
      */
     @NonNull
     public static ProfileViewModel of(@NonNull Fragment tab) {
@@ -53,7 +52,7 @@ public class ProfileViewModel extends ViewModel {
     }
 
     /**
-     * Le compte affiché par l'onglet Compte. Vide tant que {@link #reload} n'a pas eu lieu.
+     * The account displayed by the « Compte » tab. Empty as long as {@link #reload} has not taken place.
      */
     @NonNull
     public LiveData<ProfileAccount> account() {
@@ -61,7 +60,8 @@ public class ProfileViewModel extends ViewModel {
     }
 
     /**
-     * Le cercle et les points affichés par l'onglet Cercle. Vide tant que {@link #reload} n'a pas eu lieu.
+     * The circle and the points displayed by the « Cercle » tab. Empty as long as {@link #reload} has not taken
+     * place.
      */
     @NonNull
     public LiveData<ProfileCircle> circle() {
@@ -69,9 +69,9 @@ public class ProfileViewModel extends ViewModel {
     }
 
     /**
-     * Relit le compte et le cercle. L'écran du profil l'appelle à chaque création de sa vue : s'il a été
-     * quitté puis retrouvé, les événements reçus entre-temps n'ont pas atteint cet état, et la lecture
-     * des préférences, elle, est à jour.
+     * Reads the account and the circle again. The profile screen calls it each time its view is created: if it was
+     * left then found again, the events received in the meantime did not reach this state, whereas reading the
+     * preferences is up to date.
      */
     public void reload() {
         account.setValue(source.readAccount());
@@ -79,8 +79,8 @@ public class ProfileViewModel extends ViewModel {
     }
 
     /**
-     * Applique une modification de profil annoncée par le flux. Sans effet si elle ne concerne pas le
-     * compte affiché (celle d'un autre membre, la photo) ou si l'état n'est pas encore lu.
+     * Applies a profile change announced by the stream. Without effect if it does not concern the displayed account
+     * (another member's, the photo) or if the state has not been read yet.
      */
     public void onUserUpdate(@NonNull modelUserUpdate update) {
         final ProfileAccount current = account.getValue();
@@ -90,12 +90,11 @@ public class ProfileViewModel extends ViewModel {
     }
 
     /**
-     * Le cercle de l'utilisateur a changé : les règles et les points sont relus, l'onglet Cercle les
-     * réécrit.
+     * The user's circle has changed: the rules and the points are read again, the « Cercle » tab rewrites them.
      *
-     * <p>Appelé par l'écran du profil quand {@link CircleChangeWatcher} constate que les cercles de
-     * l'utilisateur ont vraiment changé (AD-143). Il peut venir de n'importe quel fil (la lecture se fait
-     * sur celui de l'appelant, le résultat est posté à l'écran).
+     * <p>Called by the profile screen when {@link CircleChangeWatcher} finds that the user's circles have really
+     * changed (AD-143). It may come from any thread (the reading is done on the caller's, the result is posted to the
+     * screen).
      */
     public void circleChanged() {
         final ProfileCircle read = source.readCircle();

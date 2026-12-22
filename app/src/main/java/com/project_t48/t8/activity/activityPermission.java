@@ -27,29 +27,29 @@ import com.project_t48.t8.fonction.WindowDialogs;
 import com.project_t48.t8.fonction.fonctionSnackBarService;
 
 /**
- * Demande une permission au moment où la fonction qui en a besoin s'ouvre, et non au démarrage.
+ * Asks for a permission when the feature that needs it opens, and not at startup.
  *
- * <p>Un chat texte n'a besoin ni de la caméra, ni de la galerie, ni du micro : l'application ne les
- * exige plus avant de s'ouvrir. La caméra et la galerie s'ouvrent aussi depuis la bulle, qui est une
- * fenêtre de service sans activité pour recevoir la réponse du système ; cette activité transparente
- * porte donc la demande, puis se referme et rend la main à l'appelant.
+ * <p>A text chat needs neither the camera, nor the gallery, nor the microphone: the application no longer requires
+ * them before opening. The camera and the gallery also open from the bubble, which is a service window with no
+ * activity to receive the system's answer; this transparent activity therefore carries the request, then closes and
+ * hands back to the caller.
  *
- * <p>Elle vit dans sa propre tâche (voir le manifeste) : fermée, elle laisse au premier plan
- * l'application que la bulle surplombait, et non l'écran principal de T8.
+ * <p>It lives in its own task (see the manifest): once closed, it leaves in front the application the bubble was
+ * floating over, and not T8's main screen.
  */
 public class activityPermission extends Activity {
 
     /**
-     * Ce que l'appelant veut ouvrir.
+     * What the caller wants to open.
      */
     public enum Kind {
         /**
-         * La caméra. Le micro est demandé avec elle, pour les vidéos, mais n'est pas exigé : sans lui
-         * la caméra s'ouvre quand même.
+         * The camera. The microphone is asked for along with it, for videos, but is not required: the camera opens
+         * without it all the same.
          */
         CAMERA,
         /**
-         * La galerie : les photos et les vidéos.
+         * The gallery: photos and videos.
          */
         MEDIA,
         /**
@@ -65,16 +65,15 @@ public class activityPermission extends Activity {
     private static final int REQUEST_NOTIFICATIONS = 49;
 
     /**
-     * Le fichier de réglages propre à ces demandes, et la clé qui retient que les notifications ont
-     * déjà été proposées.
+     * The settings file specific to these requests, and the key that remembers that notifications have already been
+     * offered.
      */
     private static final String PREFS = "t8_permissions";
     private static final String KEY_NOTIFICATIONS_ASKED = "notificationsAsked";
 
     /**
-     * Ce qui doit se faire une fois la permission accordée. Une seule demande à la fois : l'écran
-     * système les empile de toute façon. Ne retient que ce que l'appelant a passé, et se vide dès la
-     * réponse.
+     * What must be done once the permission is granted. One request at a time: the system screen stacks them anyway.
+     * Retains only what the caller passed, and is emptied as soon as the answer arrives.
      */
     @Nullable
     private static Runnable pending;
@@ -91,21 +90,21 @@ public class activityPermission extends Activity {
     }
 
     /**
-     * Les permissions sans lesquelles la fonction ne peut pas s'ouvrir.
+     * The permissions without which the feature cannot open.
      */
     @NonNull
     private static String[] required(@NonNull Kind kind) {
         if (kind == Kind.CAMERA) return new String[]{Manifest.permission.CAMERA};
         if (kind == Kind.LOCATION) return new String[]{Manifest.permission.ACCESS_FINE_LOCATION};
         if (kind == Kind.MICROPHONE) return new String[]{Manifest.permission.RECORD_AUDIO};
-        // les trois READ_MEDIA_* n'existent qu'à partir d'Android 13 ; avant, c'est READ_EXTERNAL_STORAGE
+        // the three READ_MEDIA_* only exist from Android 13; before that it is READ_EXTERNAL_STORAGE
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 ? new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO}
                 : new String[]{Manifest.permission.READ_EXTERNAL_STORAGE};
     }
 
     /**
-     * Ce qui est demandé à l'utilisateur : le nécessaire, et le micro avec la caméra.
+     * What the user is asked for: what is necessary, and the microphone with the camera.
      */
     @NonNull
     private static String[] requested(@NonNull Kind kind) {
@@ -116,7 +115,7 @@ public class activityPermission extends Activity {
     }
 
     /**
-     * Le message qui dit pourquoi la fonction ne s'ouvre pas, et où revenir sur le refus.
+     * The message that says why the feature does not open, and where to change the refusal.
      */
     private static int refusal(@NonNull Kind kind) {
         if (kind == Kind.LOCATION) return R.string.event_location_denied;
@@ -125,7 +124,7 @@ public class activityPermission extends Activity {
     }
 
     /**
-     * La fonction a-t-elle de quoi s'ouvrir ?
+     * Does the feature have what it needs to open?
      */
     public static boolean has(@NonNull Context context, @NonNull Kind kind) {
         for (String permission : required(kind)) {
@@ -137,8 +136,8 @@ public class activityPermission extends Activity {
     }
 
     /**
-     * Exécute {@code granted} si la permission est accordée, après l'avoir demandée sinon. Un refus
-     * ne ferme rien : un message dit ce qui manque, et la fonction reste fermée.
+     * Runs {@code granted} if the permission is granted, after asking for it otherwise. A refusal closes nothing: a
+     * message says what is missing, and the feature stays closed.
      */
     public static void ensure(@NonNull Context context, @NonNull Kind kind, @NonNull Runnable granted) {
         if (has(context, kind)) {
@@ -156,14 +155,14 @@ public class activityPermission extends Activity {
     }
 
     /**
-     * Fait passer le clic d'un bouton par la demande de permission.
+     * Routes a button's click through the permission request.
      *
-     * <p>{@code fonctionModificationInterface.camera} pose elle-même l'écouteur d'ouverture sur la vue
-     * qu'on lui donne, et on ne peut pas l'envelopper. On lui donne donc la vue relais rendue ici, et
-     * le bouton ne relaie le clic qu'une fois la permission accordée.
+     * <p>{@code fonctionModificationInterface.camera} sets the opening listener itself on the view it is given, and
+     * it cannot be wrapped. It is therefore given the relay view returned here, and the button only relays the click
+     * once the permission is granted.
      *
-     * @param trigger le bouton que l'utilisateur touche
-     * @return la vue à passer à {@code camera(...)} à la place du bouton
+     * @param trigger the button the user touches
+     * @return the view to pass to {@code camera(...)} in place of the button
      */
     @NonNull
     public static View gate(@NonNull View trigger, @NonNull Kind kind) {
@@ -173,9 +172,9 @@ public class activityPermission extends Activity {
     }
 
     /**
-     * Explique à quoi sert la superposition d'écran, puis mène aux réglages qui l'accordent. La bulle
-     * de discussion est une fenêtre par-dessus les autres applications : sans cette autorisation,
-     * elle ne peut pas s'afficher, et rien d'autre dans T8 n'en a besoin.
+     * Explains what the screen overlay is for, then leads to the settings that grant it. The discussion bubble is a
+     * window on top of other applications: without this authorisation it cannot be displayed, and nothing else in T8
+     * needs it.
      */
     public static void explainOverlay(@NonNull Activity activity) {
         if (activity.isFinishing() || activity.isDestroyed()) return;
@@ -191,8 +190,8 @@ public class activityPermission extends Activity {
     }
 
     /**
-     * Propose les notifications une seule fois, sans rien bloquer : un refus ne change rien à
-     * l'usage de l'application.
+     * Offers notifications only once, without blocking anything: a refusal changes nothing in the use of the
+     * application.
      */
     public static void askNotificationsOnce(@NonNull Activity activity) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
@@ -221,14 +220,13 @@ public class activityPermission extends Activity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         final Kind kind = kind();
-        // le processus a été recréé : l'appelant n'existe plus, il n'y a rien à rendre
+        // the process was recreated: the caller no longer exists, there is nothing to return
         if (kind == null || pending == null) {
             if (kind != null) Log.w(tag(kind), "autorisation " + kind + " : demande perdue (processus recréé), rien à rouvrir");
             finish();
             return;
         }
-        // recréée par une rotation, la demande est déjà posée : le système rendra sa réponse à cette
-        // instance-ci
+        // recreated by a rotation, the request is already made: the system will give its answer to this instance
         if (savedInstanceState == null) {
             requestPermissions(requested(kind), REQUEST_FEATURE);
         }

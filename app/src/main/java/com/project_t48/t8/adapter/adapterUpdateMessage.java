@@ -19,11 +19,11 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * L'historique des modifications d'un message.
+ * The edit history of a message.
  *
- * <p>Le message est celui que la fiche affiche : il est gardé, et son historique relu à chaque
- * affichage, puisque le serveur peut en remplacer la liste. La recherche du message dans toute la
- * liste du groupe, à chaque liaison, déréférençait aussi la ligne d'attente d'un rechargement.
+ * <p>The message is the one the sheet displays: it is kept, and its history read again at each display, since the
+ * server may replace the list of it. Searching for the message in the group's whole list, at each binding, also
+ * dereferenced the waiting row of a reload.
  */
 public class adapterUpdateMessage extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -35,8 +35,8 @@ public class adapterUpdateMessage extends RecyclerView.Adapter<RecyclerView.View
      * Instantiates a new Adapter message group.
      *
      * @param context the context
-     * @param session la session de chat, d'où l'avatar de l'auteur
-     * @param message le message dont l'historique s'affiche
+     * @param session the chat session, where the author's avatar comes from
+     * @param message the message whose history is displayed
      */
     public adapterUpdateMessage(Context context, @NonNull ChatSession session, @NonNull modelMessageGroup message) {
         this.context = context;

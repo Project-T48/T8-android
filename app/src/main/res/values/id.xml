@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item name="include_media_picker" type="id" />
-    <!-- Le profil que l'avatar d'une vue doit montrer : une ligne recyclée refuse l'image d'un autre -->
+    <!-- The profile a view's avatar must show: a recycled row refuses someone else's image -->
     <item name="avatar_user_id" type="id" />
-    <!-- La boucle de reprise de l'image qu'une vue montre (MediaImage) : une vue recyclée arrête celle d'avant -->
+    <!-- The retry loop of the image a view shows (MediaImage): a recycled view stops the previous one's -->
     <item name="media_image_loop" type="id" />
     <!-- a view of the settings already dressed in v2 (part 6): a recycled row is not dressed twice -->
     <item name="settings_dressed" type="id" />

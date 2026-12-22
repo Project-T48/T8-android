@@ -39,14 +39,14 @@ public class NotificationRecever extends BroadcastReceiver {
      */
     public void onReceive(@NonNull Context context, @NonNull Intent intent) {
 
-        // un intent sans action n'a rien à demander
+        // an intent without an action has nothing to ask
         final String action = intent.getAction();
         if (action == null) return;
 
         switch (action) {
 
             case ACTION_Stop_serviceStartWebSocket:
-                // l'arrêt est voulu : aucune reconnexion ne doit le défaire
+                // the stop is intended: no reconnection must undo it
                 webSocketHiF.stop();
                 if (fonctionProtectedUser.isMyServiceRunning(serviceStartWebSocket.class, T8Context.getAppContext()))
                     context.stopService(new Intent(T8Context.getAppContext(), serviceStartWebSocket.class));

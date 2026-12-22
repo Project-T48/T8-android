@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- La sortie d'un écran (fragment) : il part vers la droite en accélérant. -->
+<!-- The exit of a screen (fragment): it leaves to the right, accelerating. -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:interpolator="@android:interpolator/fast_out_linear_in">
     <translate

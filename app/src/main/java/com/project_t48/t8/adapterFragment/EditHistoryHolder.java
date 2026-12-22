@@ -12,14 +12,14 @@ import com.project_t48.t8.session.ChatSession;
 import com.projectt48.T6.model.modelUpdateMessage;
 
 /**
- * La ligne d'une modification dans l'historique d'un message : toujours à droite, du côté de
- * l'utilisateur courant, et sans compteur de points.
+ * The row of an edit in a message's history: always on the right, on the current user's side, and without a points
+ * counter.
  */
 public final class EditHistoryHolder extends MessageRowHolder {
 
     public EditHistoryHolder(@NonNull View itemView, @NonNull Context context, @NonNull ChatSession session) {
         super(itemView, context, session, true);
-        // une modification n'a pas de points : la place du compteur se referme
+        // an edit has no points: the counter's place closes up
         pointsView.setVisibility(View.GONE);
     }
 
@@ -30,7 +30,7 @@ public final class EditHistoryHolder extends MessageRowHolder {
 
         textView.setText(item.getNewMessage());
         infoView.setText(TimeFormat.clock(context, item.getDate()));
-        // masqué si le message précédent est du même auteur le même jour
+        // hidden if the previous message is from the same author on the same day
         bindAvatar(com.project_t48.t8.chat.ChatServers.of(context).idUser(), MessageRowRules.sameAuthorSameDay(
                 item.getIdUser(), previous != null ? previous.getIdUser() : null, day, previousDay));
     }

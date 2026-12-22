@@ -15,8 +15,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Le groupe de fils d'entrées-sorties de {@link UiExecutors} : il borne les fils, ne perd aucune
- * tâche et survit à son arrêt. Le fil d'affichage ({@code runOnUiThread}) demande un appareil.
+ * The input-output thread pool of {@link UiExecutors}: it bounds the threads, loses no task and survives its stop.
+ * The display thread ({@code runOnUiThread}) requires a device.
  */
 public class UiExecutorsTest {
 
@@ -64,12 +64,12 @@ public class UiExecutorsTest {
             });
         }
 
-        // les tâches bloquées occupent tous les fils : on attend qu'ils soient tous pris
+        // the blocked tasks take all the threads: wait until they are all taken
         final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
         while (running.get() < UiExecutors.IO_THREADS && System.nanoTime() < deadline) {
             Thread.sleep(5);
         }
-        // et on laisse aux tâches en trop le temps de démarrer, si elles le pouvaient
+        // and the tasks in excess are given time to start, if they could
         Thread.sleep(200);
         assertEquals(UiExecutors.IO_THREADS, running.get());
 
@@ -88,7 +88,7 @@ public class UiExecutorsTest {
 
         UiExecutors.shutdown();
 
-        // la référence gardée avant l'arrêt reste valable : le groupe est recréé
+        // the reference kept before the stop stays valid: the pool is recreated
         final CountDownLatch second = new CountDownLatch(1);
         kept.execute(second::countDown);
         assertTrue(second.await(10, TimeUnit.SECONDS));

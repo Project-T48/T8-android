@@ -103,11 +103,11 @@ public class fonctionModificationInterface implements CameraCapture.Result {
      */
     private boolean VideoTurn = false;
     /**
-     * Vrai entre l'appui sur le bouton d'enregistrement et la réponse de la caméra.
+     * True between the press on the record button and the camera's answer.
      */
     private boolean startingVideo = false;
     /**
-     * La caméra du panneau.
+     * The panel's camera.
      */
     private CameraCapture cameraCapture;
 
@@ -162,15 +162,15 @@ public class fonctionModificationInterface implements CameraCapture.Result {
     }
 
     /**
-     * Montre le dialogue sur l'écran qui l'a demandé. L'écran le garde (démarrage, principal) pour le
-     * remplacer par le suivant et le fermer quand il se met en pause ou se détruit.
+     * Shows the dialog on the screen that asked for it. The screen keeps it (startup, main) to replace it with the
+     * next one and close it when it pauses or is destroyed.
      *
-     * <p>Les dialogues des autres écrans étaient rangés dans un champ statique d'ici, qui retenait la
-     * dernière activité tant qu'un autre dialogue ne le remplaçait pas, et que personne ne fermait à
-     * la pause : les écrans les gardent maintenant eux-mêmes.
+     * <p>The dialogs of the other screens were stored in a static field here, which retained the last activity as
+     * long as another dialog did not replace it, and which no one closed on pause: the screens now keep them
+     * themselves.
      *
-     * @param context l'écran
-     * @param source  le dialogue ; {@code null} n'affiche rien
+     * @param context the screen
+     * @param source  the dialog; {@code null} displays nothing
      */
     public static void DisplayDialog(@NonNull Context context, @Nullable AlertDialog source) {
         try {
@@ -271,8 +271,8 @@ public class fonctionModificationInterface implements CameraCapture.Result {
         com.project_t48.t8.camera.CameraControls.dress(controls, displayNoImageMedia);
 
         root.findViewById(R.id.camera_header).setAlpha(1);
-        // Le fond flouté se calcule une fois par panneau : il est gardé par la vue et repris quand le panneau
-        // est câblé de nouveau.
+        // The blurred background is computed once per panel: it is kept by the view and reused when the panel is
+        // wired again.
         if (!(root.getTag(R.id.camera_header) instanceof BitmapDrawable)) {
             final DisplayMetrics metrics = context.getResources().getDisplayMetrics();
             final Bitmap font = fastBlur(convertToBitmap(context.getResources().getDrawable(R.drawable.compte, null),
@@ -281,9 +281,9 @@ public class fonctionModificationInterface implements CameraCapture.Result {
         }
         root.setBackground((Drawable) root.getTag(R.id.camera_header));
 
-        // Le retour au mode photo : la caméra qui se rouvre ouvre la photo, l'écran doit la montrer.
-        // Il restait en mode vidéo après une fermeture, icône « rec » comprise, et le bouton principal
-        // ne faisait plus rien (l'enregistreur n'existe qu'une fois la partie vidéo ouverte).
+        // The return to photo mode: the camera that reopens opens for photo, the screen must show it. It stayed in
+        // video mode after a closing, « rec » icon included, and the main button did nothing any more (the recorder
+        // only exists once the video part is open).
         final Runnable photoMode = () -> {
             referenceAction = false;
             VideoTurn = false;
@@ -291,8 +291,8 @@ public class fonctionModificationInterface implements CameraCapture.Result {
             com.project_t48.t8.camera.CameraControls.mode(controls, false);
             com.project_t48.t8.camera.CameraControls.recording(controls, false);
         };
-        // La fermeture complète, par le bouton « fermer », à la disparition de l'écran ou quand le
-        // système reprend la caméra.
+        // The complete closing, through the « close » button, when the screen disappears or when the system takes the
+        // camera back.
         final Runnable shutDown = () -> {
             cameraCapture.close();
             photoMode.run();
@@ -313,8 +313,8 @@ public class fonctionModificationInterface implements CameraCapture.Result {
                         closed ? Snackbar.LENGTH_LONG : Snackbar.LENGTH_SHORT).show();
             }
         });
-        // Rien ne fermait la caméra quand l'écran qui la porte disparaît (page quittée, conversation
-        // fermée) : elle restait ouverte, avec son fil, jusqu'à la fin du processus.
+        // Nothing closed the camera when the screen that carries it disappears (page left, conversation closed): it
+        // stayed open, with its thread, until the end of the process.
         final View.OnAttachStateChangeListener detach = new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(@NonNull View v) {
@@ -327,9 +327,9 @@ public class fonctionModificationInterface implements CameraCapture.Result {
                 closeButton.setVisibility(View.GONE);
             }
         };
-        // Un panneau câblé une seconde fois gardait sa première caméra : liée à l'écran, elle restait allumée
-        // derrière le panneau fermé (le bouton « fermer » ne connaissait plus que la nouvelle), et chaque câblage
-        // ajoutait un écouteur. L'ancien câblage est défait d'abord.
+        // A panel wired a second time kept its first camera: bound to the screen, it stayed on behind the closed
+        // panel (the « close » button now only knew the new one), and each wiring added a listener. The old wiring is
+        // undone first.
         final Object previous = overlay.getTag(R.id.include_camera);
         if (previous instanceof CameraWiring old) old.dispose(overlay);
         overlay.addOnAttachStateChangeListener(detach);
@@ -347,19 +347,19 @@ public class fonctionModificationInterface implements CameraCapture.Result {
                 cameraCapture.takePicture();
             } else {
                 if (!VideoTurn) {
-                    // un second appui avant la réponse ne relance rien, et n'annonce pas d'échec
+                    // a second press before the answer starts nothing again, and announces no failure
                     if (startingVideo) return;
                     startingVideo = true;
-                    // l'écran ne passe en enregistrement que lorsque l'enregistreur tourne vraiment ;
-                    // la réponse arrive sur le fil d'affichage
+                    // the screen only switches to recording when the recorder is really running; the answer arrives
+                    // on the display thread
                     cameraCapture.startRecordingVideo(started -> {
                         startingVideo = false;
                         if (started) {
                             com.project_t48.t8.camera.CameraControls.recording(controls, true);
                             VideoTurn = true;
                         } else {
-                            // le micro tenu par un appel ou une autre application fait échouer
-                            // l'enregistreur : l'écran restait muet
+                            // the microphone held by a call or another application makes the recorder fail: the
+                            // screen stayed silent
                             fonctionSnackBarService.make(context, context.getString(R.string.camera_record_failed),
                                     Snackbar.LENGTH_SHORT).show();
                         }
@@ -373,7 +373,7 @@ public class fonctionModificationInterface implements CameraCapture.Result {
         });
         if (displayNoImageMedia) {
             final Runnable switchMode = () -> {
-                // pendant un enregistrement (ou son démarrage), le mode ne change pas : la vidéo se couperait
+                // during a recording (or its start), the mode does not change: the video would be cut
                 if (VideoTurn || startingVideo) return;
                 if (!referenceAction) {
                     com.project_t48.t8.camera.CameraControls.mode(controls, true);
@@ -395,8 +395,8 @@ public class fonctionModificationInterface implements CameraCapture.Result {
         }
 
         other_media_flash.setOnClickListener(v -> {
-            // le mode suivant d'abord, puis son icône et son application : l'état initial est « auto »
-            // et le premier appui rejouait « auto », sans rien changer à l'écran
+            // the next mode first, then its icon and its application: the initial state is « auto » and the first
+            // press played « auto » again, changing nothing on the screen
             flashCamera = switch (flashCamera) {
                 case auto -> enumFlashCamera.on;
                 case on -> enumFlashCamera.off;
@@ -412,8 +412,8 @@ public class fonctionModificationInterface implements CameraCapture.Result {
         });
 
         other_media_position.setOnClickListener(v -> {
-            // la caméra garde son mode (photo ou vidéo) ; pendant un enregistrement le changement
-            // attend la fin de la vidéo
+            // the camera keeps its mode (photo or video); during a recording the change waits for the end of the
+            // video
             if (!cameraCapture.setCameraBack(frontCamera)) return;
             frontCamera = !frontCamera;
             other_media_position.setImageResource(frontCamera ? R.drawable.camera_front : R.drawable.camera_rear);
@@ -860,7 +860,7 @@ public class fonctionModificationInterface implements CameraCapture.Result {
             }
         };
 
-        try { // si une exception est generer on joue une animation par defaut
+        try { // if an exception is raised, a default animation is played
 
             if (!activityCheck) {
                 if (root.isAttachedToWindow()) {
@@ -915,8 +915,8 @@ public class fonctionModificationInterface implements CameraCapture.Result {
                     viewTreeObserver.addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
                         @Override
                         public void onGlobalLayout() {
-                            // retiré tout de suite : retiré plus tard (dans un runOnUiThread), un second passage de
-                            // mise en page lançait une seconde animation, et rouvrait la caméra une seconde fois
+                            // removed at once: removed later (in a runOnUiThread), a second layout pass started a
+                            // second animation, and reopened the camera a second time
                             root.getViewTreeObserver().removeOnGlobalLayoutListener(this);
                             if (!root.isAttachedToWindow()) {
                                 animFinish.animateFinish();
@@ -941,7 +941,7 @@ public class fonctionModificationInterface implements CameraCapture.Result {
                             } else {
                                 circularReveal[0].addListener(animatorListenerClose);
                             }
-                            // déjà sur le fil d'affichage : la mise en page s'y fait
+                            // already on the display thread: the layout is done there
                             circularReveal[0].start();
                         }
                     });
@@ -966,7 +966,7 @@ public class fonctionModificationInterface implements CameraCapture.Result {
     }
 
     /**
-     * Remplace le fragment de l'écran principal.
+     * Replaces the main screen's fragment.
      *
      * @param fragment       the fragment
      * @param id_key         the id key
@@ -1022,15 +1022,13 @@ public class fonctionModificationInterface implements CameraCapture.Result {
     }
 
     /**
-     * Rend une copie de l'image aux dimensions demandées, recadrée au centre.
+     * Returns a copy of the image at the requested dimensions, cropped to the centre.
      *
-     * <p>L'image était recompressée en JPEG (qualité 50) puis relue avant d'être mise à l'échelle :
-     * perte visible, et un PNG transparent devenait noir. Les échelles horizontale et verticale étaient
-     * en outre indépendantes, et toute image non carrée se déformait. Une seule échelle est appliquée
-     * désormais, et ce qui dépasse est coupé.
+     * <p>The image used to be recompressed as JPEG (quality 50) then read again before being scaled: visible loss,
+     * and a transparent PNG became black. The horizontal and vertical scales were moreover independent, and any image
+     * that was not square was distorted. A single scale is applied from now on, and what sticks out is cut.
      *
-     * @return toujours une nouvelle image, que l'appelant peut garder : l'image reçue appartient à
-     * Glide, qui la reprend
+     * @return always a new image, which the caller may keep: the image received belongs to Glide, which takes it back
      */
     @Nullable
     public Bitmap getResizedBitmap(@Nullable Bitmap bm, int newWidth, int newHeight) {
@@ -1054,7 +1052,7 @@ public class fonctionModificationInterface implements CameraCapture.Result {
      */
     @Override
     public void byteCamera(@NonNull byte[] bytes) {
-        // l'aperçu se décode hors du fil d'affichage : une photo de plusieurs dizaines de Mpx le figeait
+        // the preview is decoded off the display thread: a photo of several tens of Mpx froze it
         final int maxSide = Math.max(context.getResources().getDisplayMetrics().widthPixels,
                 context.getResources().getDisplayMetrics().heightPixels);
         UiExecutors.io().execute(() -> {
@@ -1070,8 +1068,8 @@ public class fonctionModificationInterface implements CameraCapture.Result {
     }
 
     /**
-     * Montre la boîte d'une prise de vue. Sur un écran, seulement s'il est encore là ; dans la bulle (fenêtre
-     * superposée d'un service), une fenêtre refusée par le système ne fait pas tomber l'application.
+     * Shows the dialog of a capture. On a screen, only if it is still there; in the bubble (overlay window of a
+     * service), a window refused by the system does not crash the application.
      */
     private void showCameraDialog(@NonNull AlertDialog dialog) {
         if (SafeDialog.activityOf(context) != null) {
@@ -1086,7 +1084,7 @@ public class fonctionModificationInterface implements CameraCapture.Result {
     }
 
     /**
-     * Le câblage d'un panneau de caméra, gardé par sa vue pour être défait si le panneau est câblé de nouveau.
+     * The wiring of a camera panel, kept by its view to be undone if the panel is wired again.
      */
     private record CameraWiring(@NonNull CameraCapture capture, @NonNull View.OnAttachStateChangeListener detach) {
         void dispose(@NonNull View panel) {

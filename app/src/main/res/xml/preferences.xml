@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    L'écran des réglages (SettingsFragment). Les clés sont celles de SettingsDataStore, qui lit et écrit
-    les réglages dans setting.json : aucune valeur par défaut ici, le magasin rend toujours la valeur conservée.
-    Les titres de Fréquence et de Taille d'importation sont des phrases qui portent leur valeur : le
-    fragment les pose, la valeur courante en main.
+    The settings screen (SettingsFragment). The keys are those of SettingsDataStore, which reads and writes the
+    settings in setting.json: no default value here, the store always returns the kept value. The titles of the
+    frequency and of the import size are sentences that carry their value: the fragment sets them, with the current
+    value at hand.
 -->
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">

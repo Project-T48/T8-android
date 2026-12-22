@@ -15,34 +15,31 @@ import com.project_t48.t8.design.Ambiance;
 import com.project_t48.t8.design.Look;
 
 /**
- * L'indicateur « en train d'écrire » d'une ligne de présence : quatre points qui rebondissent à tour
- * de rôle. UI v2 part 5: small round dots in the ambiance, fading from the first to the last (the colour
- * stays thin), inside the round micro-card of the line.
+ * The « typing » indicator of a presence row: four dots that bounce in turn. UI v2 part 5: small round dots in the
+ * ambiance, fading from the first to the last (the colour stays thin), inside the round micro-card of the line.
  *
- * <h2>Pourquoi pas une page web</h2>
- * La ligne affichait la même animation par une {@code WebView} chargeant une page des assets, une
- * par bulle (deux par ligne, créateur et ami), jamais détruites : chacune coûte plusieurs mégaoctets,
- * un fil de rendu et le chargement de la page à chaque liaison (AF-08 du rapport). Cette vue ne
- * garde que quatre couleurs et un animateur.
+ * <h2>Why not a web page</h2>
+ * The row displayed the same animation through a {@code WebView} loading a page from the assets, one per bubble (two
+ * per row, creator and friend), never destroyed: each costs several megabytes, a rendering thread and the loading of
+ * the page at each binding (AF-08 of the report). This view only keeps four colours and an animator.
  *
- * <h2>Cycle de vie</h2>
- * L'animation tourne tant que la vue est attachée à une fenêtre visible, et s'arrête sinon : une
- * ligne recyclée ou sortie de l'écran ne consomme rien. Quand le téléphone coupe les animations
- * (réglage d'accessibilité), les carrés restent immobiles.
+ * <h2>Life cycle</h2>
+ * The animation runs as long as the view is attached to a visible window, and stops otherwise: a row recycled or off
+ * the screen consumes nothing. When the phone turns animations off (accessibility setting), the squares stay still.
  */
 public class TypingIndicatorView extends View {
 
     /**
-     * Les carrés, dans l'ordre, du plus grand au plus petit.
+     * The squares, in order, from the largest to the smallest.
      */
     private static final float[] SIZES_DP = {7f, 6f, 5f, 4f};
     private static final int COUNT = SIZES_DP.length;
     /**
-     * Le temps d'un tour complet, pour les quatre carrés.
+     * The time of a full round, for the four squares.
      */
     private static final long PERIOD_MS = 900L;
     /**
-     * La hauteur du rebond, en dp.
+     * The height of the bounce, in dp.
      */
     private static final float BOUNCE_DP = 6f;
     private static final float WIDTH_DP = 44f;
@@ -57,7 +54,7 @@ public class TypingIndicatorView extends View {
     @Nullable
     private ValueAnimator animator;
     /**
-     * Où en est le tour, de 0 à 1.
+     * Where the round is, from 0 to 1.
      */
     private float phase;
 
@@ -73,11 +70,11 @@ public class TypingIndicatorView extends View {
     }
 
     /**
-     * La hauteur du carré {@code index} au temps {@code phase}, de 0 (posé) à 1 (au plus haut).
+     * The height of square {@code index} at time {@code phase}, from 0 (resting) to 1 (at the highest).
      *
-     * <p>Chaque carré rebondit une fois par tour, décalé d'un quart de tour du précédent : l'onde
-     * traverse la rangée de gauche à droite. Séparée du dessin pour que ce contrat se vérifie sans
-     * écran (donc sans appareil).
+     * <p>Each square bounces once per round, a quarter of a round after the previous one: the wave crosses the row
+     * from left to right. Separated from the drawing so that this contract can be checked without a screen (hence
+     * without a device).
      */
     static float lift(float phase, int index, int count) {
         float t = phase - (float) index / count;
@@ -97,7 +94,7 @@ public class TypingIndicatorView extends View {
         super.onDraw(canvas);
         final float bounce = BOUNCE_DP * density;
         final float baseline = getHeight() - getPaddingBottom();
-        // les carrés tiennent côte à côte, répartis sur la largeur utile
+        // the squares fit side by side, spread over the usable width
         final float usable = getWidth() - getPaddingLeft() - getPaddingRight();
         final float slot = usable / COUNT;
 

@@ -7,7 +7,7 @@ import com.project_t48.t8.R;
 
 import org.junit.Test;
 
-/** Chaque motif de T7 a sa phrase ; le détail du dernier incident ne sert qu'au même motif. */
+/** Each T7 reason has its sentence; the detail of the last incident only serves the same reason. */
 public class CallFailureTextTest {
 
     @Test

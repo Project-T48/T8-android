@@ -9,22 +9,22 @@ import java.util.Map;
 import java.util.function.ToIntFunction;
 
 /**
- * Une table qui garde les valeurs les plus récemment utilisées, dans un budget d'octets.
+ * A table that keeps the most recently used values, within a budget of bytes.
  *
- * <p>Quand le total dépasse le budget, les valeurs les moins récemment lues ou écrites sont oubliées une
- * à une, jusqu'à rentrer. Une valeur plus grosse que le budget à elle seule n'est pas gardée, et n'en
- * chasse aucune autre ; elle remplace tout de même la précédente de sa clé, qui est donc oubliée.
+ * <p>When the total exceeds the budget, the values least recently read or written are forgotten one by one, until it
+ * fits. A value larger than the budget on its own is not kept, and drives no other out; it nevertheless replaces the
+ * previous one of its key, which is therefore forgotten.
  *
- * <h2>Accès concurrents</h2>
- * Toutes les méthodes sont {@code synchronized} sur la table : une lecture réordonne les entrées (c'est ce
- * qui la rend « récente »), elle ne peut donc plus se faire sans verrou comme sur une
- * {@code ConcurrentHashMap}. Les sections critiques ne font que des opérations de table : le calcul de la
- * taille d'une valeur se fait avant de prendre le verrou, et rien n'est rappelé de l'extérieur dessous.
+ * <h2>Concurrent access</h2>
+ * All the methods are {@code synchronized} on the table: a read reorders the entries (this is what makes it « recent
+ * »), so it can no longer be done without a lock as on a {@code ConcurrentHashMap}. The critical sections only do
+ * table operations: the size of a value is computed before taking the lock, and nothing outside is called back under
+ * it.
  *
- * <p>La taille d'une entrée est mesurée une fois, à l'écriture, et c'est cette valeur qui est retirée du
- * total à la sortie de l'entrée : une valeur dont la taille changerait ensuite ne fausse pas le compte.
+ * <p>The size of an entry is measured once, on writing, and it is this value that is taken off the total when the
+ * entry leaves: a value whose size changed afterwards does not distort the count.
  *
- * @param <V> le type des valeurs, mesurées par la fonction donnée à la construction
+ * @param <V> the type of the values, measured by the function given at construction
  */
 final class ByteLruCache<V> {
 
@@ -42,15 +42,15 @@ final class ByteLruCache<V> {
     @NonNull
     private final ToIntFunction<V> sizeOf;
     /**
-     * L'ordre d'accès : le premier est le moins récent. Accédée sous son propre verrou.
+     * The access order: the first is the least recent. Accessed under its own lock.
      */
     @NonNull
     private final LinkedHashMap<String, Entry<V>> entries = new LinkedHashMap<>(16, 0.75f, true);
     private long totalBytes;
 
     /**
-     * @param maxBytes le budget, en octets ; zéro ou moins ne garde rien
-     * @param sizeOf   la taille d'une valeur, en octets (jamais négative : une taille négative compte zéro)
+     * @param maxBytes the budget, in bytes; zero or less keeps nothing
+     * @param sizeOf   the size of a value, in bytes (never negative: a negative size counts as zero)
      */
     ByteLruCache(long maxBytes, @NonNull ToIntFunction<V> sizeOf) {
         this.maxBytes = maxBytes;
@@ -58,7 +58,7 @@ final class ByteLruCache<V> {
     }
 
     /**
-     * La valeur de la clé, qui devient la plus récente, ou {@code null} si elle n'est pas gardée.
+     * The key's value, which becomes the most recent, or {@code null} if it is not kept.
      */
     @Nullable
     V get(@Nullable String key) {
@@ -70,8 +70,8 @@ final class ByteLruCache<V> {
     }
 
     /**
-     * Range la valeur, qui remplace la précédente et devient la plus récente, puis oublie les moins
-     * récentes tant que le budget est dépassé. Sans effet si la clé ou la valeur manque.
+     * Files the value, which replaces the previous one and becomes the most recent, then forgets the least recent
+     * ones as long as the budget is exceeded. Without effect if the key or the value is missing.
      */
     void put(@Nullable String key, @Nullable V value) {
         if (key == null || value == null) return;
@@ -105,7 +105,7 @@ final class ByteLruCache<V> {
     }
 
     /**
-     * Le total des tailles gardées, en octets.
+     * The total of the sizes kept, in bytes.
      */
     long bytes() {
         synchronized (entries) {
@@ -120,7 +120,7 @@ final class ByteLruCache<V> {
     }
 
     /**
-     * Oublie les moins récents jusqu'à rentrer dans le budget. Appelée sous le verrou.
+     * Forgets the least recent ones until it fits the budget. Called under the lock.
      */
     private void trim() {
         final Iterator<Map.Entry<String, Entry<V>>> oldestFirst = entries.entrySet().iterator();

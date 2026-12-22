@@ -37,9 +37,9 @@ public class fonctionCommonDownloadBitmap {
     private final Context context;
 
     /**
-     * Une adresse d'image que Glide compare sans ses en-têtes. L'égalité de {@link GlideUrl} comprend
-     * les en-têtes, donc le jeton de session : après une reconnexion, toutes les images déjà en
-     * mémoire devenaient des échecs de cache et se retéléchargeaient.
+     * An image address that Glide compares without its headers. The equality of {@link GlideUrl} includes the
+     * headers, hence the session token: after signing in again, all the images already in memory became cache misses
+     * and were downloaded again.
      */
     private static final class StableUrl extends GlideUrl {
         StableUrl(@NonNull String url, @NonNull Headers headers) {

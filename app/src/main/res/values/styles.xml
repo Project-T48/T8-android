@@ -1,13 +1,13 @@
 <resources>
 
-    <!-- Le thème de l'application : values/themes.xml et values-night/themes.xml. -->
+    <!-- The application's theme: values/themes.xml and values-night/themes.xml. -->
 
     <!--
-        Le panneau des écrans et des dialogues : fond (verre léger), marges et ombre (une seule élévation, 4 dp). Les deux styles qui ne différaient
-        que par l'élévation (12 dp contre 24 dp) n'en font plus qu'un ; ceux qui voulaient 24 dp la
-        posent dans leur layout (RS-33). Les marges sont symétriques : Start/End ne changent rien en
-        écriture de gauche à droite et suivent le sens de lecture sinon. Pas de teinte ici : c'est le
-        layout qui décide, et une teinte (backgroundTint) efface le verre et son liseré : un panneau n'est teinté que pour une couleur pleine.
+        The panel of the screens and dialogs: background (light glass), margins and shadow (a single elevation, 4 dp).
+        The two styles that only differed by the elevation (12 dp against 24 dp) are now one; those that wanted 24 dp
+        set it in their layout (RS-33). The margins are symmetrical: Start/End change nothing in left-to-right writing
+        and follow the reading direction otherwise. No tint here: the layout decides, and a tint (backgroundTint)
+        erases the glass and its edge line: a panel is only tinted for a solid colour.
     -->
     <style name="Widget.T8.Panel" parent="">
         <item name="android:background">@drawable/shadow_type1</item>
@@ -58,10 +58,10 @@
     </style>
 
     <!--
-        Surcouches de thème des boutons : elles se posent par android:theme, jamais par style=.
-        Elles ne portent que des attributs de thème (colorButtonNormal, colorControlHighlight), qu'une
-        vue ne lit pas dans son style. Sans parent de thème complet, aucune d'elles ne réapplique la
-        palette AppCompat claire : les quatre se comportent de la même façon en mode sombre.
+        Theme overlays of the buttons: they are set with android:theme, never with style=. They only carry theme
+        attributes (colorButtonNormal, colorControlHighlight), which a view does not read in its style. Without a
+        complete theme parent, none of them applies the light AppCompat palette again: all four behave the same way in
+        dark mode.
     -->
     <style name="ThemeOverlay.T8.Button.Red" parent="ThemeOverlay.AppCompat">
         <item name="colorControlHighlight">@color/color_Red_Dark</item>

@@ -11,8 +11,8 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 
 /**
- * Le cache borné en octets. Les valeurs sont des textes dont la taille est la longueur : la logique
- * d'éviction ne dépend pas des images.
+ * The cache bounded in bytes. The values are texts whose size is their length: the eviction logic does not depend on
+ * images.
  */
 public class ByteLruCacheTest {
 
@@ -185,7 +185,7 @@ public class ByteLruCacheTest {
 
         assertTrue(failures.toString(), failures.isEmpty());
         assertTrue(cache.bytes() <= max);
-        // le total tient le compte de ce qui est gardé : tout retirer le ramène à zéro
+        // the total keeps count of what is kept: removing everything brings it back to zero
         cache.clear();
         assertEquals(0, cache.bytes());
     }

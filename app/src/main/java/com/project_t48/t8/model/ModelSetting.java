@@ -5,26 +5,25 @@ import com.project_t48.t8.enumClass.enumUrlBase;
 import com.project_t48.t8.fonction.ThemeChoice;
 
 /**
- * Les réglages de l'utilisateur, tels qu'ils sont rangés en JSON dans {@code setting.json}.
+ * The user's settings, as they are stored as JSON in {@code setting.json}.
  *
- * <p>Le nom de chaque champ est une clé du fichier que les versions précédentes ont déjà écrit chez
- * chaque utilisateur : le renommer, sans {@link SerializedName} du nom d'avant, ferait repartir les
- * réglages de zéro, sans une erreur. Les champs sont en camelCase ; ceux dont le fichier garde un nom
- * capitalisé ou avec un tiret bas l'annoncent, et {@code ModelSettingJsonTest} épingle le fichier.
- * Un champ absent du fichier garde la valeur par défaut écrite ici ; un champ du fichier que le modèle
- * ne connaît plus (l'ancien {@code modeFriend}, que rien ne lisait) est ignoré à la lecture et n'est
- * plus réécrit.
+ * <p>The name of each field is a key of the file that earlier versions have already written for each user: renaming
+ * it, without a {@link SerializedName} of the former name, would make the settings start again from scratch, without
+ * an error. The fields are in camelCase; those for which the file keeps a capitalised name or one with an underscore
+ * announce it, and {@code ModelSettingJsonTest} pins the file. A field missing from the file keeps the default value
+ * written here; a field of the file that the model no longer knows (the old {@code modeFriend}, which nothing read)
+ * is ignored on reading and is no longer rewritten.
  */
 public class ModelSetting {
     @SerializedName("Design")
     private boolean design = true;
     /**
-     * Le choix de thème ({@link ThemeChoice#value()}), ou {@code null} dans un fichier d'avant ce choix :
-     * le booléen {@code Design} fait alors foi. Absent du JSON tant qu'il est {@code null}.
+     * The theme choice ({@link ThemeChoice#value()}), or {@code null} in a file from before this choice: the {@code
+     * Design} boolean is then authoritative. Missing from the JSON as long as it is {@code null}.
      */
     private String themeMode;
     private boolean startWebSocket = true;
-    /** Recevoir les alertes faibles (changements de cercle des autres...) ; les fortes arrivent toujours. */
+    /** Receive the weak alerts (other people's circle changes...); the strong ones always arrive. */
     private boolean weakAlerts = true;
     /**
      * Share the text typed between the account's devices (defect D15 of the tests of 2026-11-25, owner: on by
@@ -68,8 +67,8 @@ public class ModelSetting {
 
     private enumUrlBase urlBase = enumUrlBase.byDefault();
     /**
-     * L'adresse du serveur de l'utilisateur, ramenée à {@code https://hôte[:port]/}, quand {@link #urlBase}
-     * vaut {@code custom}. Absente (donc non écrite dans le fichier) tant qu'il n'en a pas saisi.
+     * The address of the user's own server, brought down to {@code https://host[:port]/}, when {@link #urlBase} is
+     * {@code custom}. Missing (hence not written in the file) as long as they have entered none.
      */
     private String customServer;
 
@@ -87,13 +86,13 @@ public class ModelSetting {
     private String masterServerKid;
 
     /**
-     * Les réglages par défaut d'un utilisateur qui n'a rien changé.
+     * The default settings of a user who has changed nothing.
      */
     public ModelSetting() {
     }
 
     /**
-     * @return vrai pour le thème sombre
+     * @return true for the dark theme
      */
     public boolean isDesign() {
         return design;
@@ -104,15 +103,15 @@ public class ModelSetting {
     }
 
     /**
-     * @return le thème choisi ; un fichier d'avant ce choix garde son booléen {@code Design} comme choix
+     * @return the chosen theme; a file from before this choice keeps its {@code Design} boolean as the choice
      */
     public ThemeChoice getThemeChoice() {
         return ThemeChoice.stored(themeMode, design);
     }
 
     /**
-     * Pose le choix de thème. {@code Design} suit (sombre seulement pour « sombre ») pour qu'une version
-     * précédente, réinstallée sur ce fichier, lise un thème qui n'est pas inverse du choix.
+     * Sets the theme choice. {@code Design} follows (dark only for « dark ») so that an earlier version, reinstalled
+     * over this file, reads a theme that is not the reverse of the choice.
      */
     public void setThemeChoice(ThemeChoice choice) {
         this.themeMode = choice.value();
@@ -120,15 +119,15 @@ public class ModelSetting {
     }
 
     /**
-     * Le thème d'une installation : celui du fichier de réglages, ou, sans fichier (jamais rien changé),
-     * suivre le système.
+     * An installation's theme: that of the settings file, or, without a file (nothing ever changed), follow the
+     * system.
      */
     public static ThemeChoice themeChoiceOf(ModelSetting fileOrNull) {
         return fileOrNull != null ? fileOrNull.getThemeChoice() : ThemeChoice.SYSTEM;
     }
 
     /**
-     * @return la valeur brute de {@code themeMode}, {@code null} dans un fichier d'avant ce choix
+     * @return the raw value of {@code themeMode}, {@code null} in a file from before this choice
      */
     public String getThemeMode() {
         return themeMode;
@@ -175,7 +174,7 @@ public class ModelSetting {
     }
 
     /**
-     * @return la période de rafraîchissement, en secondes
+     * @return the refresh period, in seconds
      */
     public int getTimeRefresh() {
         return timeRefresh;
@@ -203,7 +202,7 @@ public class ModelSetting {
     }
 
     /**
-     * @return la couleur d'accent choisie, ou 0 si l'utilisateur n'en a pas choisi
+     * @return the chosen accent colour, or 0 if the user has chosen none
      */
     public int getColorTheme() {
         return colorTheme;

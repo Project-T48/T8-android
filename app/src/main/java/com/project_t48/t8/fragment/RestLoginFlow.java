@@ -31,43 +31,42 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
 /**
- * La connexion de T8 par T10-rest, de l'email au jeton : second facteur, étape de navigateur (code à saisir sur la
- * page de T10, interrogée jusqu'au bout), ordres en attente (clés de secours, export, effacement).
+ * T8's login through T10-rest, from the email to the token: second factor, browser step (code to enter on T10's page,
+ * polled until the end), pending orders (rescue keys, export, erasure).
  *
- * <p>Les appels partent sur un fil à part ; les états reviennent sur le fil principal, où chacun ouvre la boîte de
- * dialogue qui lui va. Les ordres, eux, posent leurs questions depuis le fil de l'appel ({@link RestOrders.Ui}) : une
- * boîte s'ouvre sur le fil principal et le fil de l'appel attend la réponse.
+ * <p>The calls run on a separate thread; the states come back on the main thread, where each opens the dialog that
+ * suits it. The orders, for their part, ask their questions from the call's thread ({@link RestOrders.Ui}): a dialog
+ * opens on the main thread and the call's thread waits for the answer.
  *
- * <p>Branché par {@link #ENABLED} (ACCOUNTS.md, étape 3).
+ * <p>Plugged in by {@link #ENABLED} (ACCOUNTS.md, step 3).
  */
 public final class RestLoginFlow {
 
     /**
-     * La connexion passe par T10-rest (HiF 2.0.0-beta-7 et T10-rest 0.0.172 : jetons t10s_ acceptés, profil rendu par
-     * {@code selectUserProfile}, renouvellement par t10r_). Faux rend la connexion par mot de passe de HiF.
+     * The login goes through T10-rest (HiF 2.0.0-beta-7 and T10-rest 0.0.172: t10s_ tokens accepted, profile returned
+     * by {@code selectUserProfile}, renewal by t10r_). False brings back HiF's login by password.
      */
     public static final boolean ENABLED = true;
 
     private static final String TAG = com.project_t48.t8.fonction.LoginTrace.TAG;
-    /** Au-delà, un partage par intention risque de dépasser la taille d'une transaction Android. */
+    /** Beyond this, a share by intent may exceed the size of an Android transaction. */
     private static final int MAX_SHARED_EXPORT = 400_000;
 
-    /** Ce que l'écran de connexion fait de la fin du parcours. */
+    /** What the login screen does with the end of the path. */
     public interface Listener {
 
-        /** La session est ouverte, son jeton et le jeton de renouvellement sont rangés. */
+        /** The session is open, its token and the renewal token are stored. */
         void opened();
 
-        /** Le compte vient d'être effacé par un ordre confirmé. */
+        /** The account has just been erased by a confirmed order. */
         void erased();
 
-        /** Refus, panne, abandon ; le motif dans les mots de {@code accounts.login}. */
+        /** Refusal, failure, abandonment; the reason in the words of {@code accounts.login}. */
         void failed(@Nullable String reason);
     }
 
     /**
-     * Des fils à la demande : un parcours dont une question reste ouverte (écran tourné, quitté) ne doit jamais
-     * bloquer le suivant.
+     * Threads on demand: a path of which a question stays open (screen rotated, left) must never block the next one.
      */
     private static final ExecutorService CALLS = Executors.newCachedThreadPool(runnable -> {
         final Thread thread = new Thread(runnable, "RestLoginFlow");
@@ -87,10 +86,10 @@ public final class RestLoginFlow {
     private String password;
     @Nullable
     private AlertDialog browserDialog;
-    /** La boîte de question ouverte (code, clés, export, effacement), à fermer si l'écran s'en va. */
+    /** The open question dialog (code, keys, export, erasure), to be closed if the screen goes away. */
     @Nullable
     private AlertDialog questionDialog;
-    /** La réponse qu'attend le fil d'un ordre ; libérée par {@link #stop()}. */
+    /** The answer an order's thread is waiting for; released by {@link #stop()}. */
     @Nullable
     private volatile CountDownLatch waiting;
     private volatile boolean stopped;
@@ -101,7 +100,7 @@ public final class RestLoginFlow {
         this.listener = listener;
     }
 
-    /** Première étape : l'email et le mot de passe. */
+    /** First step: the email and the password. */
     public void start(@NonNull String email, @NonNull String password) {
         this.email = email;
         this.password = password;
@@ -111,9 +110,9 @@ public final class RestLoginFlow {
     }
 
     /**
-     * Arrête le parcours (écran quitté, tourné) : plus d'interrogation, plus de boîte, et le fil qui attendait une
-     * réponse est libéré — sans cela il attendrait une boîte détruite avec l'écran. Les ordres s'arrêtent là, sans
-     * ouvrir de session.
+     * Stops the path (screen left, rotated): no more polling, no more dialog, and the thread that was waiting for an
+     * answer is released — otherwise it would wait for a dialog destroyed with the screen. The orders stop there,
+     * without opening a session.
      */
     public void stop() {
         stopped = true;
@@ -131,7 +130,7 @@ public final class RestLoginFlow {
             try {
                 step = request.get();
             } catch (CancellationException stoppedMeanwhile) {
-                // l'écran est parti pendant une question : rien à montrer
+                // the screen left during a question: nothing to show
                 return;
             } catch (RuntimeException e) {
                 Log.w(TAG, "appel de T10-rest", e);
@@ -151,17 +150,17 @@ public final class RestLoginFlow {
             case OPEN -> listener.opened();
             case OTP_REQUIRED -> askOtp(step);
             case BROWSER -> showBrowser(step);
-            // le captcha est passé dans le navigateur : la connexion reprend avec l'identifiant en attente
+            // the captcha was passed in the browser: the login resumes with the pending identifier
             case CONTINUE -> call(() -> rest.login(email, password, step.pendingId()));
             case ORDERS -> call(() -> RestOrders.run(rest, step, new DialogUi()));
             case ERASED -> listener.erased();
             case EXPIRED -> listener.failed("pendingExpired");
-            case PENDING, SLOW_DOWN -> listener.failed("unreadable"); // seulement en réponse à poll, voir poll()
+            case PENDING, SLOW_DOWN -> listener.failed("unreadable"); // only in answer to poll, see poll()
             case FAILED -> listener.failed(step.failure());
         }
     }
 
-    // ---- second facteur ----
+    // ---- second factor ----
 
     /**
      * The code of the authenticator app, in the owner's boxes ({@link OtpCodeView}): one digit per box, the
@@ -198,7 +197,7 @@ public final class RestLoginFlow {
         code.focus();
     }
 
-    // ---- étape de navigateur ----
+    // ---- browser step ----
 
     private void showBrowser(@NonNull loginStep step) {
         dismissBrowser();
@@ -207,7 +206,7 @@ public final class RestLoginFlow {
         final WaveWindow window = WaveWindow.create(activity).title(R.string.rest_login_browser_title)
                 .message(activity.getString(R.string.rest_login_browser_message, step.code(), step.verificationUri()))
                 .cancelable(false);
-        // le bouton ouvre la page sans fermer la fenêtre : le code reste sous les yeux
+        // the button opens the page without closing the window: the code stays in sight
         window.action(R.string.rest_login_browser_open, WaveWindow.Kind.MAIN, dialog -> open(page));
         window.action(R.string.rest_login_cancel, WaveWindow.Kind.NEUTRAL, dialog -> {
             dialog.dismiss();
@@ -245,7 +244,7 @@ public final class RestLoginFlow {
                 if (stopped) return;
                 switch (step.kind()) {
                     case PENDING -> schedulePoll(pollId, seconds);
-                    // T10 demande de ralentir : son nouvel intervalle vaut pour la suite
+                    // T10 asks to slow down: its new interval holds for what follows
                     case SLOW_DOWN -> schedulePoll(pollId, Math.max(seconds, step.intervalSeconds()));
                     default -> {
                         dismissBrowser();
@@ -261,9 +260,9 @@ public final class RestLoginFlow {
         browserDialog = null;
     }
 
-    // ---- ordres en attente ----
+    // ---- pending orders ----
 
-    /** Les questions des ordres, posées sur le fil principal pendant que le fil de l'appel attend. */
+    /** The orders' questions, asked on the main thread while the call's thread waits. */
     private final class DialogUi implements RestOrders.Ui {
 
         @Override
@@ -281,7 +280,7 @@ public final class RestLoginFlow {
 
         @Override
         public void exported(@NonNull String content) {
-            // rien n'est gardé par l'application : la personne choisit où va l'export (fichiers, courriel, nuage)
+            // nothing is kept by the application: the person chooses where the export goes (files, email, cloud)
             main.post(() -> {
                 if (content.length() > MAX_SHARED_EXPORT) {
                     fonctionSnackBarService.make(activity, R.string.rest_login_export_too_big, Snackbar.LENGTH_LONG).show();
@@ -308,7 +307,7 @@ public final class RestLoginFlow {
                     R.string.rest_login_erasure_later);
             if (choice == AlertDialog.BUTTON_NEUTRAL) return RestOrders.Erasure.WITHDRAW;
             if (choice != AlertDialog.BUTTON_POSITIVE) return RestOrders.Erasure.LATER;
-            // irréversible : une seconde question avant d'effacer
+            // irreversible: a second question before erasing
             final int confirm = ask(R.string.rest_login_erasure_confirm_title,
                     activity.getString(R.string.rest_login_erasure_confirm_message),
                     R.string.rest_login_erasure_confirm_yes, WaveWindow.Kind.DESTRUCTIVE, 0, R.string.rest_login_cancel);
@@ -316,9 +315,9 @@ public final class RestLoginFlow {
         }
 
         /**
-         * Ouvre une boîte sur le fil principal et attend le bouton choisi.
+         * Opens a dialog on the main thread and waits for the chosen button.
          *
-         * @throws CancellationException si l'écran est parti : le parcours s'arrête sans rien ouvrir
+         * @throws CancellationException if the screen has left: the path stops without opening anything
          */
         private int ask(int title, @NonNull String message, int positive, int neutral, int negative) {
             return ask(title, message, positive, WaveWindow.Kind.MAIN, neutral, negative);

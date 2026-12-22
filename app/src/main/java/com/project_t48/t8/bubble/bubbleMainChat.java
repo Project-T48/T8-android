@@ -112,18 +112,18 @@ public class bubbleMainChat {
     private final com.project_t48.t8.adapter.adapterViewPagerGroupMessage adapterViewPagerGroupMessage;
     private final View widget;
     /**
-     * Vrai tant que le flux est coupé : la bulle ne s'ouvre pas. Écrit par le fil des événements, lu
-     * par le fil d'affichage.
+     * True as long as the stream is cut: the bubble does not open. Written by the event thread, read by the display
+     * thread.
      */
     private volatile boolean clearAndBlock = true;
     /**
-     * Vrai entre l'ajout de la fenêtre et son retrait. {@code isAttachedToWindow()} ne convient pas :
-     * il reste faux jusqu'au premier dessin, alors que le gestionnaire de fenêtres connaît déjà la vue.
+     * True between the addition of the window and its removal. {@code isAttachedToWindow()} does not suit: it stays
+     * false until the first drawing, whereas the window manager already knows the view.
      */
     private boolean added = false;
     /**
-     * L'animation de position en cours : une seule à la fois, pour que deux minuteurs ne se disputent
-     * pas la position, et annulée avec la bulle.
+     * The position animation in progress: only one at a time, so that two timers do not fight over the position, and
+     * cancelled with the bubble.
      */
     @Nullable
     private ValueAnimator moveAnimator;
@@ -167,7 +167,7 @@ public class bubbleMainChat {
     private android.widget.Button closeButton;
     /** The pane the opened bubble shows (the closed bubble always holds the main server's, as before). */
     private String shownKey = MAIN_KEY;
-    /** Vrai tant que le panneau est ouvert. */
+    /** True as long as the panel is open. */
     private boolean expanded = false;
     private final LayoutInflater inflater;
     private final View serverColumnScroll;
@@ -196,9 +196,9 @@ public class bubbleMainChat {
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
-        // LEFT et non START : x et y sont ici des coordonnées absolues, calculées à partir des
-        // déplacements du doigt. START ferait basculer l'origine à droite en locale RTL, et la
-        // bulle partirait du mauvais côté à chaque geste.
+        // LEFT and not START: x and y are absolute coordinates here, computed from the finger's movements. START
+        // would move the origin to the right in an RTL locale, and the bubble would go the wrong way at every
+        // gesture.
         params.gravity = Gravity.TOP | Gravity.LEFT;
         // the position is in screen coordinates, as the finger's: the bars are taken off by BubbleBounds (C4)
         screenCoordinates(params);
@@ -268,7 +268,7 @@ public class bubbleMainChat {
             applyKeyboardMargin(expanded ? insets.getInsets(WindowInsetsCompat.Type.ime()).bottom : 0);
             return insets;
         });
-        // la fenêtre est posée en dernier : une exception plus haut ne laisse pas de bulle fantôme à l'écran
+        // the window is added last: an exception further up does not leave a ghost bubble on the screen
         mWindowManager.addView(bubbleRoot, params);
         added = true;
         try {
@@ -290,7 +290,7 @@ public class bubbleMainChat {
     private final Runnable unfolding = () -> fonctionCallHandlerSecure.runOnUiThread(this::ExpanseView);
 
     /**
-     * Bloque ou débloque la bulle. Bloquée, elle se réduit : le flux est coupé, il n'y a rien à ouvrir.
+     * Blocks or unblocks the bubble. Blocked, it shrinks: the stream is cut, there is nothing to open.
      */
     public void setBlocked(boolean blocked) {
         clearAndBlock = blocked;
@@ -589,7 +589,7 @@ public class bubbleMainChat {
             if (!expanded && !clearAndBlock) {
                 expanded = true;
                 cancelMoveAnimation();
-                // params garde la position de la bulle : reduceLayout() la lui rend à la fermeture
+                // params keeps the bubble's position: reduceLayout() gives it back on closing
                 final WindowManager.LayoutParams layoutParams = new WindowManager.LayoutParams(
                         WindowManager.LayoutParams.MATCH_PARENT,
                         WindowManager.LayoutParams.MATCH_PARENT,
@@ -638,14 +638,14 @@ public class bubbleMainChat {
     }
 
     /**
-     * Retire la bulle de l'écran.
+     * Removes the bubble from the screen.
      *
-     * <p>{@code removeView} lève une {@code IllegalArgumentException} sur une vue déjà retirée :
-     * le service pouvant s'arrêter deux fois, la vérification n'est pas de trop. L'animation en cours
-     * est arrêtée avec elle : son prochain pas mettrait à jour une fenêtre qui n'existe plus.
+     * <p>{@code removeView} throws an {@code IllegalArgumentException} on a view already removed: since the service
+     * may stop twice, the check is not superfluous. The animation in progress is stopped with it: its next step would
+     * update a window that no longer exists.
      *
-     * <p>Le chat est fermé avec la bulle (sans effet s'il l'est déjà) : il retenait sinon le contexte et
-     * les écouteurs de ses vues, et répondait encore aux événements du flux qui arrivent après le retrait.
+     * <p>The chat is closed with the bubble (without effect if it already is): otherwise it retained the context and
+     * the listeners of its views, and still answered stream events arriving after the removal.
      */
     public void remove() {
         BubbleLaunch.detach(folding);
@@ -663,13 +663,13 @@ public class bubbleMainChat {
         try {
             mWindowManager.removeView(bubbleRoot);
         } catch (IllegalArgumentException ignored) {
-            // déjà retirée par le système
+            // already removed by the system
         }
     }
 
     /**
-     * Applique la position à la fenêtre, si elle existe encore : un rappel d'animation ou un
-     * événement du flux peut arriver après le retrait de la bulle.
+     * Applies the position to the window, if it still exists: an animation callback or a stream event may arrive
+     * after the bubble was removed.
      */
     private void updateBubble(@NonNull WindowManager.LayoutParams layoutParams) {
         if (added) mWindowManager.updateViewLayout(bubbleRoot, layoutParams);
@@ -865,18 +865,18 @@ public class bubbleMainChat {
     private void implementTouchListenerToFloatingWidgetView() {
         minimalView.setOnTouchListener(new View.OnTouchListener() {
 
-            // Handler() sans Looper est déprécié depuis Android 11, et ambigu : il prend celui du
-            // thread courant, qui n'est pas garanti d'en avoir un
+            // Handler() without a Looper is deprecated since Android 11, and ambiguous: it takes that of the current
+            // thread, which is not guaranteed to have one
             final Handler handler_longClick = new Handler(Looper.getMainLooper());
-            // la tolérance du système : 5 pixels, ce n'est que 2 dp sur un écran dense, et un doigt qui
-            // bouge à peine faisait d'un appui un déplacement
+            // the system's tolerance: 5 pixels is only 2 dp on a dense screen, and a finger that barely moves turned
+            // a press into a drag
             final int touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
             long time_start = 0, time_end = 0;
             boolean isLongclick = false, inBounded = false;
             /**
-             * Vrai quand le geste a commencé sur la bulle réduite. Ouverte, la fenêtre occupe tout l'écran : la
-             * déplacer avec le doigt décalait tout le panneau du chat hors de l'écran, et le rebond le collait à
-             * un bord. Le geste n'y est alors qu'un toucher, qui referme le panneau.
+             * True when the gesture started on the shrunk bubble. Open, the window takes the whole screen: moving it
+             * with the finger pushed the whole chat panel off the screen, and the bounce stuck it to an edge. The
+             * gesture is then only a touch, which closes the panel.
              */
             boolean draggable = true;
             final Runnable runnable_longClick = new Runnable() {
@@ -899,10 +899,11 @@ public class bubbleMainChat {
 
                 switch (event.getAction()) {
                     case MotionEvent.ACTION_DOWN -> {
-                        // une bulle immobile dit où son cadre commence ; l'écran a pu tourner depuis le geste précédent
+                        // a motionless bubble tells where its frame starts; the screen may have rotated since the
+                        // previous gesture
                         measureFrameOffset();
                         refreshBounds();
-                        // reprendre la bulle arrête le rebond en cours
+                        // taking hold of the bubble again stops the bounce in progress
                         cancelMoveAnimation();
                         time_start = System.currentTimeMillis();
                         draggable = !expanded;
@@ -926,8 +927,8 @@ public class bubbleMainChat {
                             if (bounds.inRemoveZone(x_cord - offsetX, y_cord - offsetY, remove_img_width, remove_img_height)) {
                                 inBounded = true;
 
-                                // largeur et hauteur étaient interverties : l'abscisse se calcule
-                                // sur la largeur, l'ordonnée sur la hauteur
+                                // width and height were swapped: the abscissa is computed from the width, the
+                                // ordinate from the height
                                 final int grownWidth = (int) (remove_img_width * BubbleBounds.REMOVE_REACH);
                                 final int grownHeight = (int) (remove_img_height * BubbleBounds.REMOVE_REACH);
                                 int x_cord_remove = bounds.targetX(grownWidth);
@@ -978,8 +979,8 @@ public class bubbleMainChat {
                         if (Math.abs(x_diff) < touchSlop && Math.abs(y_diff) < touchSlop) {
                             time_end = System.currentTimeMillis();
                             if ((time_end - time_start) < 300) {
-                                // un appui court est un clic : le déclarer permet aux services
-                                // d'accessibilité de le provoquer eux-mêmes
+                                // a short press is a click: declaring it lets accessibility services trigger it
+                                // themselves
                                 v.performClick();
                                 if (clearAndBlock) {
                                     reduceLayout();
@@ -990,7 +991,7 @@ public class bubbleMainChat {
                                 }
                             }
                         }
-                        // le panneau ouvert ne bouge pas : seul le toucher compte
+                        // the open panel does not move: only the touch counts
                         if (!draggable) break;
                         // kept between the real bars, not under a status bar assumed 25 dp high (C4)
                         layoutParams.y = bounds.clampY(y_init_margin + y_diff, bubbleRoot.getHeight());
@@ -1001,8 +1002,8 @@ public class bubbleMainChat {
                         }
                         resetPosition(x_cord - offsetX);
                     }
-                    // le système interrompt le geste (volet tiré, geste de navigation) : plus d'ACTION_UP à
-                    // attendre, la croix de suppression et l'appui long en attente se défont ici
+                    // the system interrupts the gesture (shade pulled down, navigation gesture): no more ACTION_UP to
+                    // wait for, the removal cross and the pending long press are undone here
                     case MotionEvent.ACTION_CANCEL -> {
                         gestureActive = false;
                         handler_longClick.removeCallbacks(runnable_longClick);

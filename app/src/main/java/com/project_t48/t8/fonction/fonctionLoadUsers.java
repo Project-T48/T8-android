@@ -18,20 +18,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Charge les profils d'une liste d'utilisateurs, les met en cache, puis rend la main à l'écran avec
- * ce qu'il attendait.
+ * Loads the profiles of a list of users, caches them, then hands back to the screen with what it was waiting for.
  *
- * <p>Ce que l'écran attend varie — un groupe et sa clé d'affichage, une liste de groupes, une liste
- * de demandes — mais l'appel réseau, lui, est le même. C'est pourquoi le contexte de retour est
- * porté par l'instance et rendu tel quel : cette classe ne l'interprète pas.
+ * <p>What the screen is waiting for varies — a group and its display key, a list of groups, a list of requests — but
+ * the network call is the same. This is why the return context is carried by the instance and returned as is: this
+ * class does not interpret it.
  *
- * <p>Elle remplace {@code javaCallSelectUserWs}, dont seul le transport a changé.
+ * <p>It replaces {@code javaCallSelectUserWs}, of which only the transport changed.
  */
 public final class fonctionLoadUsers {
 
     private final Context context;
     /**
-     * La session de chat : les profils reçus y sont rangés, et leurs avatars préchargés dans son cache.
+     * The chat session: the profiles received are filed in it, and their avatars preloaded in its cache.
      */
     private final ChatSession session;
     private final listener finishedListener;
@@ -47,7 +46,7 @@ public final class fonctionLoadUsers {
     private final ArrayList<modelRequestGroup> requestGroupUsers;
 
     /**
-     * Pour un groupe désigné par son identifiant.
+     * For a group designated by its identifier.
      */
     public fonctionLoadUsers(Context context, ChatSession session, listener finishedListener,
                              ArrayList<String> idUsers, @Nullable String idGroup) {
@@ -55,7 +54,7 @@ public final class fonctionLoadUsers {
     }
 
     /**
-     * Pour une liste de groupes rangée sous une clé d'affichage.
+     * For a list of groups filed under a display key.
      */
     public fonctionLoadUsers(Context context, ChatSession session, listener finishedListener,
                              ArrayList<String> idUsers, @Nullable enumRefKeyCommon keyCommon,
@@ -64,7 +63,7 @@ public final class fonctionLoadUsers {
     }
 
     /**
-     * Pour une liste de demandes d'adhésion.
+     * For a list of membership requests.
      */
     public fonctionLoadUsers(Context context, ChatSession session, listener finishedListener,
                              ArrayList<String> idUsers,
@@ -88,7 +87,7 @@ public final class fonctionLoadUsers {
     }
 
     /**
-     * Ce que l'écran fait une fois les profils connus.
+     * What the screen does once the profiles are known.
      */
     public interface listener {
 
@@ -99,7 +98,7 @@ public final class fonctionLoadUsers {
     }
 
     /**
-     * Lance le chargement. Rend la main immédiatement.
+     * Starts the loading. Returns immediately.
      */
     public void send() {
         t8Call.run(() -> t8Client.get(context).users().profiles(idUsers),
@@ -113,8 +112,8 @@ public final class fonctionLoadUsers {
 
                     @Override
                     public void onFailure(@Nullable String raison) {
-                        // l'écran attend son retour même sans profil : sans quoi il resterait
-                        // indéfiniment sur son indicateur de chargement
+                        // the screen expects its callback even without a profile: otherwise it would stay
+                        // indefinitely on its loading indicator
                         finish();
                     }
                 });

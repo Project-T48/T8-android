@@ -21,13 +21,12 @@ import com.project_t48.t8.fonction.fonctionDate;
 import com.projectt48.T6.enums.enumRefUserUpdate;
 
 /**
- * L'onglet Compte du profil : le nom, la signature, l'adresse de connexion, les dates et la lecture des
- * contenus signalés de l'utilisateur connecté. C'est le seul onglet qui modifie le profil, par
- * {@link ModifyUserPopup}.
+ * The profile's « Compte » tab: the signed-in user's name, signature, login address, dates and reading of reported
+ * content. It is the only tab that modifies the profile, through {@link ModifyUserPopup}.
  *
- * <p>Il écrit ce que {@link ProfileViewModel#account()} lui donne. Une modification confirmée par le serveur
- * arrive par le même chemin : le compte change, l'onglet se réécrit et ferme la fenêtre qui l'avait
- * demandée. Il n'y a plus de vue statique (AD-130) ni de parcours des fragments pour l'atteindre (AD-131).
+ * <p>It writes what {@link ProfileViewModel#account()} gives it. A change confirmed by the server arrives by the same
+ * path: the account changes, the tab is rewritten and closes the window that had asked for it. There is no more
+ * static view (AD-130) nor walk through the fragments to reach it (AD-131).
  *
  * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 6): the account in a glass card, the edit actions as round micro-cards;
  * the reading of the 13th circle is a T9 switch in its own card, which asks before sending (owner, 2026-12-01) and
@@ -36,12 +35,12 @@ import com.projectt48.T6.enums.enumRefUserUpdate;
 public class ProfileFragment extends Fragment {
 
     /**
-     * Les vues de l'onglet, de {@link #onCreateView} à {@link #onDestroyView}.
+     * The tab's views, from {@link #onCreateView} to {@link #onDestroyView}.
      */
     @Nullable
     private InflaterCompteUserBinding views;
     /**
-     * La fenêtre de modification : elle vit avec la vue et se ferme avec elle.
+     * The edit window: it lives with the view and closes with it.
      */
     @Nullable
     private ModifyUserPopup popup;
@@ -105,8 +104,8 @@ public class ProfileFragment extends Fragment {
     }
 
     /**
-     * La fenêtre de modification est fermée avec la vue : le fragment peut lui survivre (pile arrière,
-     * page hors écran) et ne doit retenir ni l'activité ni une fenêtre détruite.
+     * The edit window is closed with the view: the fragment may outlive it (back stack, page off the screen) and must
+     * retain neither the activity nor a destroyed window.
      */
     @Override
     public void onDestroyView() {
@@ -127,8 +126,8 @@ public class ProfileFragment extends Fragment {
     }
 
     /**
-     * Écrit le compte, et ferme la fenêtre de modification si elle est ouverte : le compte ne change que
-     * si le serveur a confirmé la modification demandée.
+     * Writes the account, and closes the edit window if it is open: the account only changes if the server has
+     * confirmed the requested change.
      */
     private void bind(@NonNull ProfileAccount account) {
         if (views == null) return;

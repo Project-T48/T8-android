@@ -21,13 +21,13 @@ import com.projectt48.T7.chat.OstracismRegistry;
 import com.project_t48.t8.chat.ChatState;
 
 /**
- * La session : ses morceaux se composent, {@code isGroupReady} demande la clé commune, et {@code clear}
- * vide tout ce qui vient du compte — c'est ce qui sépare un compte du suivant à la déconnexion.
+ * The session: its pieces fit together, {@code isGroupReady} requires the common key, and {@code clear} empties
+ * everything that comes from the account — it is what separates one account from the next on sign-out.
  */
 public class ChatSessionTest {
 
     /**
-     * Un cache d'avatars qui compte ses vidages ; l'image elle-même ne se fabrique pas sur la JVM.
+     * An avatar cache that counts its emptyings; the image itself cannot be made on the JVM.
      */
     private static final class FakeAvatarCache implements AvatarCache {
         int clears = 0;

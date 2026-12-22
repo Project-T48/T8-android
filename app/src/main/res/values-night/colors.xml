@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Le thème sombre : les mêmes rôles que values/colors.xml. Les surfaces et le texte principal gardent les
-    teintes de l'ancien theme.dark et de ApplyThemeForView (le bleu-gris #37474F des panneaux, #212121 du
-    fond, le texte blanc). Les rôles de texte que le clair posait en bleu-gris foncé passent à une teinte
-    claire : sur #37474F, un texte sombre est illisible. Contraste de chaque texte sur la surface (et sur le
-    fond) : au moins 4,5:1, vérifié par ThemeColorsTest.
+    The dark theme: the same roles as values/colors.xml. The surfaces and the main text keep the tints of the old
+    theme.dark and of ApplyThemeForView (the blue-grey #37474F of the panels, #212121 for the background, white text).
+    The text roles that the light theme set in dark blue-grey move to a light tint: on #37474F, a dark text is
+    unreadable. Contrast of each text on the surface (and on the background): at least 4.5:1, checked by
+    ThemeColorsTest.
 -->
 <resources>
 
@@ -15,26 +15,26 @@
     <color name="t8_primary_dark">@color/color_Grey_var_4</color>
     <color name="t8_menu_background">#434650</color>
 
-    <!-- le rouge du clair (#EF5350) ne fait que 2,8:1 sur la surface sombre : le même rouge, plus clair -->
+    <!-- the light theme's red (#EF5350) is only 2.8:1 on the dark surface: the same red, lighter -->
     <color name="t8_accent">#FF9A94</color>
-    <!-- bleu-gris 200 -->
+    <!-- blue-grey 200 -->
     <color name="t8_text_secondary">#B0BEC5</color>
     <color name="t8_text_info">@color/color_White</color>
     <color name="t8_text_message">@color/color_White</color>
     <color name="t8_tab_bar">@color/color_Blue_Grey_var_3</color>
-    <!-- bleu 200 et bleu 100 -->
+    <!-- blue 200 and blue 100 -->
     <color name="t8_tab_accent">#90CAF9</color>
     <color name="t8_tab_accent_strong">#BBDEFB</color>
 
-    <!-- le verre : la surface sombre (#37474F) à 80 % (92 % pour la bulle flottante), liseré blanc à 20 % -->
+    <!-- the glass: the dark surface (#37474F) at 80 % (92 % for the floating bubble), white edge line at 20 % -->
     <color name="t8_glass">#CC37474F</color>
     <color name="t8_glass_bar">#CC37474F</color>
     <color name="t8_glass_overlay">#EB37474F</color>
     <color name="t8_glass_bar_overlay">#CC37474F</color>
     <color name="t8_glass_stroke">#33FFFFFF</color>
     <color name="t8_glass_stroke_overlay">#4DFFFFFF</color>
-    <!-- la bulle de l'utilisateur : le rouge d'accent du sombre (#FF9A94), à 90 % ; celle des autres garde son
-         rouge, qui tient déjà la nuit sous un texte noir -->
+    <!-- the user's bubble: the accent red of the dark theme (#FF9A94), at 90 %; the others' keeps its red, which
+         already holds at night under black text -->
     <color name="t8_bubble_own">#E6FF9A94</color>
     <color name="t8_bubble_other">#E6FF5252</color>
     <color name="t8_bubble_stroke">#4DFFFFFF</color>

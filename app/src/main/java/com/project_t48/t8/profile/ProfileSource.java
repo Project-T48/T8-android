@@ -3,19 +3,19 @@ package com.project_t48.t8.profile;
 import androidx.annotation.NonNull;
 
 /**
- * D'où l'écran du profil lit l'utilisateur connecté. En production ce sont les préférences et le magasin
- * des profils ({@link PreferencesProfileSource}) ; dans un test, des valeurs fixes.
+ * Where the profile screen reads the signed-in user from. In production it is the preferences and the profile store
+ * ({@link PreferencesProfileSource}); in a test, fixed values.
  */
 public interface ProfileSource {
 
     /**
-     * Le compte tel que les préférences le connaissent aujourd'hui.
+     * The account as the preferences know it today.
      */
     @NonNull
     ProfileAccount readAccount();
 
     /**
-     * Le cercle et les points tels que les préférences les connaissent aujourd'hui.
+     * The circle and the points as the preferences know them today.
      */
     @NonNull
     ProfileCircle readCircle();

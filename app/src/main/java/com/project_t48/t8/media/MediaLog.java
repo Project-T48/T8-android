@@ -5,9 +5,9 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 
 /**
- * Ce que les reprises de lecture des médias disent dans le journal de l'appareil (logcat, étiquette
- * {@value #TAG}) : de quoi savoir, après une période de test, combien de lectures ont dû être redemandées et
- * pourquoi elles ont été abandonnées. Ni chemin, ni identifiant : seulement le genre de média et le motif.
+ * What the retries of media readings say in the device's log (logcat, tag {@value #TAG}): enough to know, after a
+ * test period, how many readings had to be requested again and why they were given up on. Neither path nor
+ * identifier: only the kind of media and the reason.
  */
 public final class MediaLog {
 
@@ -16,12 +16,12 @@ public final class MediaLog {
     private MediaLog() {
     }
 
-    /** Une lecture a échoué et sera redemandée. */
+    /** A reading failed and will be requested again. */
     public static void retry(@NonNull String what, @NonNull MediaFailure failure, int retriesDone, long delayMillis) {
         Log.i(TAG, what + " : " + failure + ", reprise " + retriesDone + " dans " + delayMillis + " ms");
     }
 
-    /** Une lecture est abandonnée : plus d'essai, ou un échec définitif. */
+    /** A reading is given up on: no more attempts, or a definitive failure. */
     public static void giveUp(@NonNull String what, @NonNull MediaFailure failure) {
         Log.w(TAG, what + " : abandonné (" + failure + ")");
     }

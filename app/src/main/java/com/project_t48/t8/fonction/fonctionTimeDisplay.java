@@ -11,35 +11,34 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Surveille un message jusqu'à ce que sa durée d'affichage soit écoulée, puis le déclare obsolète.
+ * Watches a message until its display time has elapsed, then declares it obsolete.
  *
- * <p>La vérification n'était reprogrammée que lorsqu'il n'y avait plus d'adaptateur à prévenir :
- * pour un message encore valable elle ne se refaisait jamais, et il ne devenait jamais obsolète.
- * Elle se reprogramme maintenant tant qu'il est valable. En contrepartie, l'adaptateur appelle ce
- * constructeur à chaque affichage de la ligne : sans garde, chaque défilement ajoutait une
- * surveillance de plus pour le même message. Une seule est donc gardée par adaptateur et message, et
- * elle s'arrête d'elle-même quand l'adaptateur a disparu.
+ * <p>The check was only rescheduled when there was no adapter left to notify: for a message still valid it was never
+ * done again, and it never became obsolete. It is now rescheduled as long as the message is valid. In return, the
+ * adapter calls this constructor each time the row is displayed: without a guard, each scroll added one more watch
+ * for the same message. Only one is therefore kept per adapter and message, and it stops by itself when the adapter
+ * has disappeared.
  */
 public class fonctionTimeDisplay implements Runnable {
     /**
-     * Le minuteur se règle sur le temps qui reste au message, dans ces bornes : au plus tôt un quart de seconde,
-     * au plus tard une minute (une durée qui change, un achat de cercle, est ainsi relue). Il vérifiait chaque
-     * seconde chaque message affiché, illimité ou non, pour toute la vie de la bulle.
+     * The timer is set on the time the message has left, within these bounds: at the earliest a quarter of a second,
+     * at the latest a minute (a time that changes, a circle purchase, is thus read again). It used to check each
+     * displayed message every second, unlimited or not, for the whole life of the bubble.
      */
     static final long MIN_CHECK_MS = 250, MAX_CHECK_MS = 60_000;
 
     /**
-     * Les surveillances en cours, pour n'en garder qu'une par adaptateur et par message.
+     * The watches in progress, to keep only one per adapter and per message.
      */
     private static final Set<String> scheduled = ConcurrentHashMap.newKeySet();
 
     /**
-     * L'adaptateur est retenu faiblement : la surveillance d'un message qui dure des heures ne doit pas
-     * garder en vie un écran fermé.
+     * The adapter is weakly retained: the watch of a message that lasts for hours must not keep a closed screen
+     * alive.
      */
     private final WeakReference<com.project_t48.t8.adapter.MessageListAdapter> messageList;
     /**
-     * La durée d'affichage des messages, celle que l'adaptateur partage avec ses lignes.
+     * The display time of messages, the one the adapter shares with its rows.
      */
     private final MessageExpiry expiry;
     /**
@@ -63,8 +62,8 @@ public class fonctionTimeDisplay implements Runnable {
     /**
      * Instantiates a new Time display.
      *
-     * @param messageList         la liste des messages dont le message est surveillé
-     * @param expiry              la durée d'affichage des messages
+     * @param messageList         the message list whose message is watched
+     * @param expiry              the display time of messages
      * @param idMessage           the id message
      * @param idUser              the id user
      * @param date                the date
@@ -80,7 +79,8 @@ public class fonctionTimeDisplay implements Runnable {
         this.key = messageList != null && idMessage != null
                 ? System.identityHashCode(messageList) + ":" + idMessage : null;
 
-        // sans adaptateur il n'y a personne à prévenir ; et si ce message est déjà surveillé, inutile d'en ajouter une
+        // without an adapter there is no one to notify; and if this message is already watched, no need to add
+        // another
         if (messageList == null) return;
         if (key != null && !scheduled.add(key)) return;
         handler.post(this);
@@ -108,7 +108,7 @@ public class fonctionTimeDisplay implements Runnable {
     }
 
     /**
-     * Le délai avant la vérification suivante, d'après le temps qui reste au message.
+     * The delay before the next check, from the time the message has left.
      */
     static long nextCheckDelay(long remainingMs) {
         if (remainingMs >= MAX_CHECK_MS) return MAX_CHECK_MS;

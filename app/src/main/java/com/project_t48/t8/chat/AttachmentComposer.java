@@ -56,11 +56,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
- * Les pièces jointes du message en cours de rédaction : la bande de vignettes au-dessus de la saisie,
- * et ce qui l'alimente — le sélecteur de médias et la caméra.
+ * The attachments of the message being written: the strip of thumbnails above the input, and what feeds it — the
+ * media picker and the camera.
  *
- * <p>La liste des vignettes appartient à cette classe, jamais à une autre conversation ; elle ne bouge
- * que sur le fil d'affichage. Les pièces jointes ne suivent pas l'utilisateur d'un groupe à l'autre.
+ * <p>The list of thumbnails belongs to this class, never to another conversation; it only moves on the display
+ * thread. The attachments do not follow the user from one group to another.
  */
 public final class AttachmentComposer implements fonctionPickerSelect.FonctionPickerResult, fonctionT8Dialog.ActionCamera {
 
@@ -68,11 +68,11 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     private static final String TAG = "T8Formats";
 
     /**
-     * Ce que le contrôleur fait une fois les médias d'un message annoncés et leur dépôt lancé.
+     * What the controller does once a message's media are announced and their upload started.
      */
     public interface Listener {
         /**
-         * Il reste à enregistrer le message sur le serveur ; son échec seul intéresse l'écran.
+         * The message remains to be recorded on the server; only its failure interests the screen.
          */
         void onMediaMessageSent(@NonNull String idGroup, @NonNull String idUser, @NonNull String idMessage,
                                 @NonNull java.util.List<enumRefMedia> media,
@@ -80,18 +80,18 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     }
 
     /**
-     * Rendu par {@link #release()} : un rappel de la caméra qui arrive après ne touche plus l'écran.
+     * Given back by {@link #release()}: a camera callback arriving afterwards no longer touches the screen.
      */
     @Nullable
     private volatile Context context;
     /**
-     * La session de chat : les droits du cercle de l'utilisateur courant se lisent dans son annuaire.
+     * The chat session: the rights of the current user's circle are read from its directory.
      */
     private final ChatSession session;
     private final Supplier<modelGroup> currentGroup;
     private final Listener listener;
     /**
-     * Le panneau du chat, où se trouvent le sélecteur et la caméra.
+     * The chat panel, where the picker and the camera are.
      */
     private final View parent;
     private final RecyclerView strip;
@@ -104,12 +104,12 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     private final View cameraTrigger;
     private final adapterSendMediaContent tiles;
     /**
-     * La règle du cercle relevée à l'ouverture du groupe : le bouton des photos la consulte au clic.
+     * The circle rule read when the group opened: the photos button consults it on click.
      */
     @Nullable
     private fonctionCompilCircleRule rule;
     /**
-     * Vrai une fois la caméra câblée : elle l'est une seule fois, au premier groupe où le cercle l'autorise.
+     * True once the camera is wired: it is wired only once, at the first group where the circle allows it.
      */
     private boolean cameraWired = false;
     /** The server of the group shown (HiF DISCUSSION.md): announcements and locations go to it. */
@@ -145,16 +145,16 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         return kinds;
     }
     /**
-     * Les entrées du sélecteur déjà jointes.
+     * The picker entries already attached.
      */
     private final PickerAttachments fromPicker =
             new PickerAttachments(() -> fonctionIdUtil.generate(enumLength.idMedium));
 
     /**
-     * @param session      la session de chat
-     * @param parent       le panneau du chat : la bande de vignettes, « + » de la capsule, le sélecteur et
-     *                     la caméra s'y trouvent
-     * @param currentGroup le groupe affiché, ou {@code null}
+     * @param session      the chat session
+     * @param parent       the chat panel: the strip of thumbnails, the capsule's « + », the picker and the camera are
+     *         there
+     * @param currentGroup the displayed group, or {@code null}
      */
     public AttachmentComposer(@NonNull Context context, @NonNull ChatSession session, @NonNull View parent,
                               @NonNull Supplier<modelGroup> currentGroup, @NonNull Supplier<ChatServer> server,
@@ -176,16 +176,16 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     }
 
     /**
-     * Rend le contexte : ni un rappel de la caméra ni un bandeau d'erreur ne touche plus l'écran.
+     * Gives the context back: neither a camera callback nor an error banner touches the screen any more.
      */
     public void release() {
         context = null;
     }
 
     /**
-     * Un groupe s'ouvre : les pièces jointes de l'ancien ne le suivent pas, la bande se cache, et la règle
-     * du cercle est relevée. Elle décide de la tuile de la galerie, au clic, et de la caméra, câblée une seule
-     * fois au premier groupe où elle est autorisée. Sans l'autorisation, un bandeau le dit.
+     * A group opens: the old one's attachments do not follow it, the strip hides, and the circle rule is read. It
+     * decides on the gallery tile, on click, and on the camera, wired only once at the first group where it is
+     * allowed. Without the authorisation, a banner says so.
      */
     public void onGroupOpened() {
         final Context ctx = context;
@@ -197,7 +197,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         rule = current;
         if (current.infoCircleWs(R.integer.IMAGE, false) && current.getSizeRule() > 0) {
             if (!cameraWired) {
-                // la caméra ne s'ouvre qu'avec son autorisation, demandée au clic
+                // the camera only opens with its permission, asked for on click
                 new fonctionModificationInterface(ctx, null).camera(parent.findViewById(R.id.include_camera),
                         activityPermission.gate(cameraTrigger, activityPermission.Kind.CAMERA), true, this);
                 cameraWired = true;
@@ -208,8 +208,8 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     }
 
     /**
-     * La tuile de la galerie : la galerie s'ouvre si le cercle l'autorise, avec l'accès aux photos et aux
-     * vidéos demandé à ce moment-là. Rien ne se passe tant qu'aucun groupe n'a été ouvert.
+     * The gallery tile: the gallery opens if the circle allows it, with access to photos and videos asked for at that
+     * moment. Nothing happens as long as no group has been opened.
      */
     private void openPicker() {
         final Context ctx = context;
@@ -232,7 +232,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     }
 
     /**
-     * Active ou bloque « + » de la capsule : il se bloque le temps d'un envoi.
+     * Enables or blocks the capsule's « + »: it is blocked for the time of a sending.
      */
     public void setEnabled(boolean enabled) {
         addContent.setEnabled(enabled);
@@ -736,39 +736,39 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     }
 
     /**
-     * Envoie les pièces jointes dans le message {@code idMessage}, puis vide la bande. À appeler sur le
-     * fil d'affichage.
+     * Sends the attachments in the message {@code idMessage}, then empties the strip. To be called on the display
+     * thread.
      *
-     * <p>Les contrôles étaient rendus après l'attente des deux appels — une attente tenue sur le fil
-     * d'affichage, qui figeait l'écran le temps du réseau. Le message est déjà parti par le WebSocket :
-     * rien n'oblige l'utilisateur à patienter, un échec se dira par le bandeau d'erreur.
+     * <p>The controls used to be given back after waiting for both calls — a wait held on the display thread, which
+     * froze the screen for as long as the network took. The message has already left through the WebSocket: nothing
+     * forces the user to wait, a failure will be told by the error banner.
      */
     public void send(@NonNull String idMessage) {
         final Context ctx = context;
         if (ctx == null) return;
 
-        setEnabled(false); // on bloque les control
-        // les pièces jointes affichées : celles du sélecteur comme celles de la caméra
+        setEnabled(false); // block the controls
+        // the displayed attachments: the picker's as well as the camera's
         sendMedia(idMessage, snapshot());
 
-        // La caméra n'est plus recâblée ici : câblée une fois à l'ouverture du premier groupe où le cercle
-        // l'autorise (onGroupOpened), elle l'était à chaque envoi, même sans l'autorisation du cercle, en laissant
-        // la caméra précédente allumée et en recalculant un fond flouté plein écran sur le fil d'affichage.
+        // The camera is no longer wired again here: wired once when opening the first group where the circle allows
+        // it (onGroupOpened), it used to be wired at each sending, even without the circle's authorisation, leaving
+        // the previous camera on and recomputing a full-screen blurred background on the display thread.
         new fonctionModificationInterface(ctx, null).ListenerPickerMedia(parent, true, true, this, R.color.color_Green, false);
-        // les contrôles se rendent même sans liste de pièces jointes : sinon la saisie restait bloquée
-        setEnabled(true); // on debloque les control
+        // the controls are given back even without a list of attachments: otherwise the input stayed blocked
+        setEnabled(true); // unblock the controls
         clear();
     }
 
     /**
-     * Vrai quand au moins une pièce est jointe.
+     * True when at least one item is attached.
      */
     public boolean hasAttachments() {
         return tiles.getItemCount() != 0;
     }
 
     /**
-     * Une copie des pièces jointes, dans l'ordre : celles du sélecteur comme celles de la caméra.
+     * A copy of the attachments, in order: the picker's as well as the camera's.
      */
     @NonNull
     public ArrayList<modelMediaSend> snapshot() {
@@ -776,7 +776,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     }
 
     /**
-     * Joint un média pris par la caméra. À appeler sur le fil d'affichage.
+     * Attaches a media taken by the camera. To be called on the display thread.
      */
     public void addFromCamera(@NonNull modelMediaSend media) {
         strip.setVisibility(View.VISIBLE);
@@ -797,7 +797,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     }
 
     /**
-     * Retire toutes les pièces jointes et cache la bande.
+     * Removes all attachments and hides the strip.
      */
     public void clear() {
         fromPicker.clear();
@@ -806,17 +806,17 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     }
 
     /**
-     * Le sélecteur rend sa table entière à chaque changement de sélection. Les entrées qu'on ne connaît
-     * pas deviennent des pièces jointes ; une entrée décochée depuis reste jointe.
+     * The picker returns its whole table at each selection change. The entries that are not known become attachments;
+     * an entry unchecked since then stays attached.
      *
-     * <p>La table appartient au sélecteur : elle n'est pas modifiée ici.
+     * <p>The table belongs to the picker: it is not modified here.
      *
-     * @param multipleSelect la table du sélecteur
-     * @param remove         inutilisé : le sélecteur le laisse à {@code null}
+     * @param multipleSelect the picker's table
+     * @param remove         unused: the picker leaves it {@code null}
      */
     @Override
     public void PickerResult(@Nullable ConcurrentHashMap<String, PickerItem> multipleSelect, Boolean remove) {
-        // la liste des pièces jointes ne bouge que sur le fil d'affichage : le sélecteur répond depuis ses fils
+        // the list of attachments only moves on the display thread: the picker answers from its own threads
         fonctionCallHandlerSecure.runOnUiThread(() -> applyPickerResult(multipleSelect));
     }
 
@@ -843,13 +843,13 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     }
 
     /**
-     * Envoie un message qui porte ces médias : il est annoncé par le flux, les fichiers sont déposés,
-     * puis le message est enregistré. À appeler sur le fil d'affichage.
+     * Sends a message that carries these media: it is announced through the stream, the files are uploaded, then the
+     * message is recorded. To be called on the display thread.
      *
-     * <p>L'annonce précède le dépôt et part à tous les membres du groupe : elle ne porte que l'adresse
-     * distante où chaque fichier sera déposé ({@link fonctionAttachMedia#announcedMedias}), jamais le
-     * chemin du fichier sur ce téléphone. Chez le destinataire la ligne montre l'image d'erreur
-     * jusqu'à l'arrivée du fichier, puis se rafraîchit avec le message définitif que le dépôt envoie.
+     * <p>The announcement comes before the upload and goes to all members of the group: it only carries the remote
+     * address where each file will be uploaded ({@link fonctionAttachMedia#announcedMedias}), never the file's path
+     * on this phone. On the recipient's side the row shows the error image until the file arrives, then refreshes
+     * with the final message that the upload sends.
      */
     private void sendMedia(@NonNull String idMessage, @NonNull ArrayList<modelMediaSend> medias) {
         sendMedia(idMessage, medias, null);
@@ -871,10 +871,10 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             return;
         }
         final String subDir = fonctionAttachMedia.subDir(idGroup, idMessage);
-        // deux fichiers de même nom (deux « image.jpg » de dossiers différents) auraient le même chemin
-        // distant et le second écraserait le premier : les noms deviennent distincts ICI, avant l'annonce,
-        // l'enregistrement, le dépôt et le lecteur des autres membres, qui tirent tous le chemin du nom.
-        // Les copies remplacent la liste de l'écran de saisie pour toute la suite de l'envoi.
+        // two files with the same name (two « image.jpg » from different folders) would have the same remote path and
+        // the second would overwrite the first: the names are made distinct HERE, before the announcement, the
+        // recording, the upload and the other members' player, which all derive the path from the name. The copies
+        // replace the input screen's list for the rest of the sending.
         final ArrayList<modelMediaSend> named = fonctionAttachMedia.withUniqueNames(medias);
 
         // an instance takes its files on its own resource server, each in a message of its own (HiF DISCUSSION.md
@@ -896,8 +896,8 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         modelMessageGroup message = new modelMessageGroup();
         message.setIdGroup(idGroup);
         message.setIdMessage(idMessage);
-        // une copie à l'adresse distante : les objets de l'écran de saisie portent le chemin local, que le
-        // dépôt lit et que la réduction d'image modifie sur un autre fil pendant que le flux les sérialise
+        // a copy at the remote address: the input screen's objects carry the local path, which the upload reads and
+        // which image reduction modifies on another thread while the stream serialises them
         message.setMediaSends(fonctionAttachMedia.announcedMedias(userId, idGroup, idMessage, named));
         message.setIdUser(userId);
         message.setDate(System.currentTimeMillis());
@@ -926,12 +926,12 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     }
 
     /**
-     * Un média vient d'être pris par la caméra : il est mesuré hors du fil d'affichage, jugé d'après la
-     * règle du cercle, puis joint au message en cours — ou envoyé seul si la caméra l'a demandé.
+     * A media has just been taken by the camera: it is measured off the display thread, judged against the circle
+     * rule, then attached to the current message — or sent alone if the camera asked for it.
      *
-     * @param sendImmediately envoyer le média dans un message à lui, sans toucher aux pièces jointes
-     * @param mediaType       image ou vidéo
-     * @param media           le fichier, ou {@code null} si la prise a échoué
+     * @param sendImmediately send the media in a message of its own, without touching the attachments
+     * @param mediaType       image or video
+     * @param media           the file, or {@code null} if the capture failed
      */
     @Override
     public void CameraAction(boolean sendImmediately, enumRefMedia mediaType, @Nullable File media) {
@@ -948,7 +948,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             try {
                 judgeCameraMedia(ctx, sendImmediately, mediaType, media);
             } catch (RuntimeException e) {
-                // un fil brut qui lève fait tomber l'application : la prise est perdue, l'écran le dit
+                // a raw thread that throws crashes the application: the capture is lost, the screen says so
                 android.util.Log.w("AttachmentComposer", "média de la caméra illisible : " + e);
                 fonctionCallHandlerSecure.runOnUiThread(() -> showError(R.string.picker_camera_media_no_authorise, Snackbar.LENGTH_SHORT));
             }
@@ -967,22 +967,22 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             mediaSelectedBrut.setPath(path);
             mediaSelectedBrut.setName(media.getName());
             mediaSelectedBrut.setMediaType(mediaType);
-            // un fichier sans extension n'en déclare pas
+            // a file without an extension declares none
             mediaSelectedBrut.setExtension(CameraMediaRules.extensionOf(path));
             mediaContentSend.setDate(System.currentTimeMillis());
             mediaContentSend.setIdSend(fonctionIdUtil.generate(enumLength.idMedium));
 
             if (mediaType == enumRefMedia.simpleImage) {
-                // en Mo comme les médias du sélecteur (voir readImage) et la règle du cercle
+                // in MB like the picker's media (see readImage) and the circle rule
                 mediaSelectedBrut.setSize(fonctionCompilCircleRule.imageSizeMegabytes(media.length()));
             } else if (mediaType == enumRefMedia.simpleVideo) {
                 MediaMetadataRetriever retriever = new MediaMetadataRetriever();
-                // en minutes comme les médias du sélecteur (voir readVideo)
+                // in minutes like the picker's media (see readVideo)
                 long timeInMinute = 0;
                 try {
                     retriever.setDataSource(ctx, Uri.fromFile(media));
                     final String time = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
-                    // une durée absente ou illisible donne une vidéo sans durée, non une exception
+                    // a missing or unreadable duration gives a video without a duration, not an exception
                     if (time != null) timeInMinute = fonctionCompilCircleRule.videoDurationMinutes(Long.parseLong(time));
                 } catch (RuntimeException ignored) {
                 } finally {
@@ -998,7 +998,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             final fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(session, server.get().idUser());
             final Long size = mediaSelectedBrut.getSize();
             final boolean video = mediaType == enumRefMedia.simpleVideo;
-            // deux limites : la taille en Mo (image comme vidéo) et, pour une vidéo, la durée en minutes
+            // two limits: the size in MB (image and video alike) and, for a video, the duration in minutes
             final long sizeMb = fonctionCompilCircleRule.imageSizeMegabytes(media.length());
             final long durationMin = video && size != null ? size : 0L;
             final long sizeLimitMb = circleRule.getSizeRule();
@@ -1010,8 +1010,8 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             switch (verdict) {
                 case ACCEPTED -> {
                     if (sendImmediately) {
-                        // envoi immédiat : un message qui ne porte que ce média, sans toucher aux pièces
-                        // jointes en cours de rédaction
+                        // immediate sending: a message that only carries this media, without touching the attachments
+                        // being written
                         final ArrayList<modelMediaSend> alone = new ArrayList<>();
                         alone.add(mediaContentSend);
                         fonctionCallHandlerSecure.runOnUiThread(() -> {
@@ -1025,7 +1025,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
                 case TOO_LARGE -> fonctionCallHandlerSecure.runOnUiThread(() -> {
                     final Context shown = context;
                     if (shown == null) return;
-                    // le refus dit la limite du cercle, et ce que pèse ou dure le média
+                    // the refusal tells the circle's limit, and what the media weighs or lasts
                     final String text = video
                             ? shown.getString(R.string.media_video_too_large, durationLimitMin, sizeLimitMb, durationMin, sizeMb)
                             : shown.getString(R.string.media_image_too_large, sizeLimitMb, sizeMb);
@@ -1046,7 +1046,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     }
 
     /**
-     * Dit un échec dans le bandeau, si l'écran existe encore.
+     * Tells a failure in the banner, if the screen still exists.
      */
     private void showError(int text, int duration) {
         final Context ctx = context;

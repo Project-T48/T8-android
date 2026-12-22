@@ -21,9 +21,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Les libellés de la boutique de cercles se lisent par le nom d'une valeur d'énumération, plus par
- * sa position dans un tableau de ressources (RS-40) : ajouter une valeur à l'une des énumérations
- * sans écrire son libellé fait échouer ce test, au lieu d'afficher le texte d'un autre article.
+ * The labels of the circle shop are read by the name of an enumeration value, no longer by its position in a resource
+ * array (RS-40): adding a value to one of the enumerations without writing its label makes this test fail, instead of
+ * displaying another item's text.
  */
 public class PurchaseLabelsTest {
 
@@ -43,7 +43,7 @@ public class PurchaseLabelsTest {
         assertEquals(4, PurchaseLabels.items(4).length);
         // the real-time connections, fifth item (HiF beta-59)
         assertEquals(5, PurchaseLabels.items(5).length);
-        // un serveur qui annonce davantage d'articles que l'application n'en connaît
+        // a server that announces more items than the application knows
         assertEquals(5, PurchaseLabels.items(99).length);
     }
 
@@ -71,7 +71,7 @@ public class PurchaseLabelsTest {
         for (enumRefCircleCommon reference : enumRefCircleCommon.values()) {
             final int label = PurchaseLabels.item(reference);
             if (reference == enumRefCircleCommon.circle) {
-                // le cercle n'est pas un article : il porte le nom du cercle, pas un libellé
+                // the circle is not an item: it bears the circle's name, not a label
                 assertEquals(0, label);
             } else {
                 assertNotEquals("libellé manquant pour " + reference, 0, label);
@@ -105,7 +105,7 @@ public class PurchaseLabelsTest {
 
     @Test
     public void unDroitInconnuNAjouteRien() {
-        // un serveur plus récent que l'application envoie un droit qu'elle ne connaît pas
+        // a server more recent than the application sends a right it does not know
         assertEquals(0, PurchaseLabels.reward("teleportation"));
         assertEquals(0, PurchaseLabels.reward(null));
         assertEquals(0, PurchaseLabels.reward(""));

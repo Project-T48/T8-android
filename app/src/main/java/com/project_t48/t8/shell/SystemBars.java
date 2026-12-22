@@ -14,12 +14,11 @@ import androidx.core.view.WindowInsetsCompat;
 
 
 /**
- * Les barres système de l'écran principal : le bord à bord que le système impose depuis Android 15,
- * l'écart que le contenu doit garder, et la couleur des icônes (RS-34). Les calculs sont dans
- * {@link SystemBarRules}.
+ * The system bars of the main screen: the edge-to-edge the system imposes since Android 15, the distance the content
+ * must keep, and the colour of the icons (RS-34). The calculations are in {@link SystemBarRules}.
  *
- * <p>Tout est inerte avant Android 15 : la fenêtre s'y arrête déjà aux barres, et rien n'y change.
- * Rien de cela n'a été vu sur un appareil sous Android 15 ou plus.
+ * <p>Everything is inert before Android 15: the window already stops at the bars there, and nothing changes. None of
+ * this has been seen on a device running Android 15 or later.
  */
 public final class SystemBars {
 
@@ -31,12 +30,12 @@ public final class SystemBars {
     }
 
     /**
-     * Déclare le bord à bord, barres transparentes. À appeler avant {@code super.onCreate}, une fois le
-     * thème posé : la fenêtre se construit avec le thème qu'elle trouve alors.
+     * Declares edge-to-edge, with transparent bars. To be called before {@code super.onCreate}, once the theme is
+     * set: the window is built with the theme it then finds.
      *
-     * <p>Les icônes suivent le thème de l'écran ({@code SystemBarStyle.auto}) : sombres sur le fond clair du
-     * thème clair, claires sur le fond sombre du thème sombre. Le tiroir, clair ou sombre comme l'écran,
-     * ne les rend jamais illisibles.
+     * <p>The icons follow the screen's theme ({@code SystemBarStyle.auto}): dark on the light background of the light
+     * theme, light on the dark background of the dark theme. The drawer, light or dark like the screen, never makes
+     * them unreadable.
      */
     public static void enable(@NonNull ComponentActivity activity) {
         if (!enforced()) return;
@@ -46,18 +45,18 @@ public final class SystemBars {
     }
 
     /**
-     * Écarte {@code content} des barres, de l'encoche et du clavier.
+     * Keeps {@code content} clear of the bars, the cutout and the keyboard.
      *
-     * <p>L'écart se calcule sur les encarts qui parviennent à {@code root}, non sur ceux de la fenêtre :
-     * si le système en avait déjà tenu compte, il n'en arrive plus et rien n'est compté deux fois. Les
-     * encarts repartent intacts, pour que le tiroir (un fils de {@code root}) tienne compte des siens.
+     * <p>The distance is computed from the insets that reach {@code root}, not from the window's: if the system had
+     * already taken them into account, none arrives any more and nothing is counted twice. The insets go on intact,
+     * so that the drawer (a child of {@code root}) takes its own into account.
      *
-     * @param root    la vue qui reçoit les encarts
-     * @param content la vue que l'on écarte, fille de {@code root}
+     * @param root    the view that receives the insets
+     * @param content the view kept clear, child of {@code root}
      */
     public static void padContent(@NonNull View root, @NonNull View content) {
         if (!enforced()) return;
-        // le remplissage que le contenu avait déjà reste en dessous de l'écart
+        // the padding the content already had stays inside the distance
         final int left = content.getPaddingLeft();
         final int top = content.getPaddingTop();
         final int right = content.getPaddingRight();
@@ -87,9 +86,9 @@ public final class SystemBars {
     }
 
     /**
-     * Comme {@link #padContent(View, View)}, et {@code hiddenWithKeyboard} (la barre des onglets de l'écran principal)
-     * se cache tant que le clavier est ouvert : elle ne prend pas sa place au-dessus du clavier. Le masquage vaut sur
-     * toutes les versions ; l'écart, seulement là où le bord à bord est imposé.
+     * Like {@link #padContent(View, View)}, and {@code hiddenWithKeyboard} (the main screen's tab bar) hides as long
+     * as the keyboard is open: it does not take its place above the keyboard. The hiding holds on all versions; the
+     * distance, only where edge-to-edge is imposed.
      */
     public static void padContent(@NonNull View root, @NonNull View content, @NonNull View hiddenWithKeyboard) {
         final boolean enforced = enforced();

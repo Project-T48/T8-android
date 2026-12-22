@@ -15,26 +15,24 @@ import com.projectt48.T7.records.serverResponse;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Ce que fait T8 quand le serveur ne reconnaît plus la session.
+ * What T8 does when the server no longer recognises the session.
  *
- * <p>Un jeton expire au plus tard trente jours après son émission, ou après une semaine sans usage.
- * T7 l'efface alors et rend le motif {@link serverResponse#REASON_SESSION} ; T8 ne traitait pas ce
- * motif : chaque appel suivant échouait sur une erreur générique, et seul un relancement de
- * l'application ramenait à l'écran de connexion.
+ * <p>A token expires at the latest thirty days after it was issued, or after a week without use. T7 then erases it
+ * and returns the reason {@link serverResponse#REASON_SESSION}; T8 did not handle that reason: each following call
+ * failed on a generic error, and only restarting the application led back to the login screen.
  *
- * <p>Ici, le flux temps réel est fermé — il repose sur la même session — puis l'utilisateur est
- * ramené à la connexion, où un popup lui dit pourquoi. Le profil local est conservé : il n'y a qu'à
- * se reconnecter. La session de chat, elle, est vidée : celui qui se reconnecte peut être un autre
- * compte, qui ne doit pas trouver en mémoire les profils du premier.
+ * <p>Here the real-time stream is closed — it relies on the same session — then the user is brought back to the
+ * login, where a popup tells them why. The local profile is kept: they only have to sign in again. The chat session,
+ * for its part, is emptied: the one who signs in may be another account, which must not find the first one's profiles
+ * in memory.
  */
 public final class sessionExpiry {
 
-    /** Dit à l'écran de connexion qu'il s'ouvre sur une session perdue. */
+    /** Tells the login screen that it opens on a lost session. */
     public static final String EXTRA_SESSION_EXPIRED = "sessionExpired";
 
     /**
-     * Les appels en vol échouent ensemble quand la session tombe : un seul retour à la connexion
-     * pour toute la rafale.
+     * Calls in flight fail together when the session drops: a single return to the login for the whole burst.
      */
     private static final long BURST_MS = 10_000;
 
@@ -49,7 +47,7 @@ public final class sessionExpiry {
     }
 
     /**
-     * Ferme le flux et ramène à l'écran de connexion. Sans effet si un retour vient d'avoir lieu.
+     * Closes the stream and brings back to the login screen. Without effect if a return has just taken place.
      */
     public static void handle(@NonNull Context context) {
         final long now = SystemClock.elapsedRealtime();

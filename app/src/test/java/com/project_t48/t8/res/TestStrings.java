@@ -18,16 +18,16 @@ import java.util.Map;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 /**
- * Les textes de {@code res/values/strings.xml} pour un test sur la JVM, qui n'a ni {@code Resources} ni
- * appareil : un {@link StringSource} qui lit le fichier tel quel et rend les phrases en français.
+ * The texts of {@code res/values/strings.xml} for a test on the JVM, which has neither {@code Resources} nor a
+ * device: a {@link StringSource} that reads the file as is and returns the sentences in French.
  *
- * <p>Le texte d'une ressource est celui que {@code aapt2} compile : les blancs sont réduits à un
- * seul et ceux des deux bouts retirés (sauf entre guillemets), et les échappements {@code \n},
- * {@code \'}, {@code \"}, {@code \@}, {@code \\} et {@code \}{@code uXXXX} sont résolus. Les numéros d'identifiant
- * viennent de la classe {@code R} de l'application, par réflexion : un test qui écrit
- * {@code texts.string(R.string.x)} lit donc la ligne {@code x} du fichier, comme l'appareil.
+ * <p>A resource's text is the one {@code aapt2} compiles: blanks are reduced to a single one and those at both ends
+ * removed (except between quotes), and the escapes {@code \n}, {@code \'}, {@code \"}, {@code \@}, {@code \\} and
+ * {@code \}{@code uXXXX} are resolved. The identifier numbers come from the application's {@code R} class, by
+ * reflection: a test that writes {@code texts.string(R.string.x)} therefore reads line {@code x} of the file, like
+ * the device.
  *
- * <p>Le pluriel est celui du français : zéro et un prennent le singulier.
+ * <p>The plural is that of French: zero and one take the singular.
  */
 public final class TestStrings implements StringSource {
 
@@ -37,7 +37,7 @@ public final class TestStrings implements StringSource {
     private final Map<Integer, String> pluralNames = new HashMap<>();
 
     /**
-     * Lit {@code strings.xml} du module et la classe {@code R}.
+     * Reads the module's {@code strings.xml} and the {@code R} class.
      */
     @NonNull
     public static TestStrings french() {
@@ -94,14 +94,14 @@ public final class TestStrings implements StringSource {
         if (name == null) throw new AssertionError("R.plurals inconnu : " + id);
         final Map<String, String> forms = plurals.get(name);
         if (forms == null) throw new AssertionError("plurals absent de strings.xml : " + name);
-        // le français : 0 et 1 au singulier, tout le reste au pluriel
+        // French: 0 and 1 in the singular, all the rest in the plural
         final String form = forms.get(quantity == 0 || quantity == 1 ? "one" : "other");
         if (form == null) throw new AssertionError("forme manquante pour " + name + " et " + quantity);
         return String.format(Locale.FRANCE, form, args);
     }
 
     /**
-     * Le texte tel qu'{@code aapt2} le compile.
+     * The text as {@code aapt2} compiles it.
      */
     static String compile(String raw) {
         final StringBuilder out = new StringBuilder();

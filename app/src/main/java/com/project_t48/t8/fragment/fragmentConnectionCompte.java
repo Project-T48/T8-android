@@ -34,7 +34,7 @@ import com.projectt48.T6.model.modelUserExtra;
 public class fragmentConnectionCompte extends Fragment {
 
     /**
-     * Le bouton de validation de l'activité hôte, relu à chaque reprise.
+     * The host activity's confirm button, read again at each resume.
      */
     @Nullable
     private Button validation;
@@ -42,13 +42,13 @@ public class fragmentConnectionCompte extends Fragment {
     private TextView message;
     private EditText identifiant_edit;
     private EditText password_edit;
-    /** La connexion par T10-rest en cours, s'il y en a une. */
+    /** The login through T10-rest in progress, if there is one. */
     @Nullable
     private RestLoginFlow restFlow;
 
     /**
-     * Constructeur sans argument : le FragmentManager recrée le fragment par réflexion après une rotation
-     * ou un changement de thème.
+     * No-argument constructor: the FragmentManager recreates the fragment by reflection after a rotation or a theme
+     * change.
      */
     public fragmentConnectionCompte() {
     }
@@ -84,11 +84,10 @@ public class fragmentConnectionCompte extends Fragment {
     }
 
     /**
-     * Traduit la décision du serveur en message lisible.
+     * Translates the server's decision into a readable message.
      *
-     * <p>L'ancien protocole ne savait dire que « mauvais mot de passe ». T10 distingue : un compte
-     * verrouillé après trop de tentatives n'est pas un identifiant erroné, et l'utilisateur n'a pas
-     * à réessayer trois fois pour le découvrir.
+     * <p>The old protocol could only say « wrong password ». T10 makes the distinction: an account locked after too
+     * many attempts is not a wrong identifier, and the user does not have to try three more times to find out.
      */
     private int messageErreur(@Nullable String raison) {
         if (raison == null) return R.string.connect_error_user;
@@ -98,8 +97,8 @@ public class fragmentConnectionCompte extends Fragment {
             case "blocked" -> R.string.login_error_blocked;
             case "otp" -> R.string.login_error_otp;
             case "loginDisabled", "systemDisabled" -> R.string.login_error_disabled;
-            // T10 doit encore une étape au compte (mot de passe à remplacer, clés de secours...) : elle se fait
-            // dans un navigateur, sur le site
+            // the account still owes T10 a step (password to replace, rescue keys...): it is done in a browser, on
+            // the site
             case "arrivalRequired" -> R.string.login_error_arrival_required;
             case "network" -> R.string.login_error_network;
             case "pendingExpired" -> R.string.login_error_pending_expired;
@@ -121,8 +120,8 @@ public class fragmentConnectionCompte extends Fragment {
     }
 
     /**
-     * La connexion par T10-rest ({@link RestLoginFlow}) : second facteur, étape de navigateur et ordres en attente se
-     * passent dans l'application. Le profil T8 se lit ensuite chez HiF avec le jeton de T10 ({@code selectUserProfile}).
+     * The login through T10-rest ({@link RestLoginFlow}): second factor, browser step and pending orders take place
+     * in the application. The T8 profile is then read from HiF with T10's token ({@code selectUserProfile}).
      */
     private void loginByRest(@NonNull String email, @NonNull String motDePasse,
                              @NonNull fonctionDisposeProgressButton disposeProgressButton) {
@@ -130,7 +129,7 @@ public class fragmentConnectionCompte extends Fragment {
         restFlow = new RestLoginFlow(requireActivity(), t8Rest.get(requireContext()), new RestLoginFlow.Listener() {
             @Override
             public void opened() {
-                // la session de T10 est ouverte et rangée : le profil T8 se lit chez HiF avec son jeton
+                // T10's session is open and stored: the T8 profile is read from HiF with its token
                 t8Call.run(() -> t8Client.get(T8Context.getAppContext()).accounts().profile(),
                         afterLogin(disposeProgressButton, motDePasse, LoginTrace.STAGE_PROFILE));
             }
@@ -150,7 +149,7 @@ public class fragmentConnectionCompte extends Fragment {
         restFlow.start(email, motDePasse);
     }
 
-    /** Le motif d'un échec à l'écran ; rien si l'écran est déjà parti (la réponse arrive après lui). */
+    /** The reason of a failure on the screen; nothing if the screen has already left (the answer arrives after it). */
     private void showFailure(@NonNull fonctionDisposeProgressButton disposeProgressButton, @NonNull String stage,
                              @Nullable String raison) {
         // the reason and the stage it was born at in Logcat (tag T8Login), even when the screen is gone
@@ -165,7 +164,8 @@ public class fragmentConnectionCompte extends Fragment {
     }
 
     /**
-     * Ce qui suit une connexion réussie, par mot de passe comme par T10-rest : le profil T8 rangé, puis l'application.
+     * What follows a successful login, by password as well as through T10-rest: the T8 profile stored, then the
+     * application.
      */
     private t8Call.onResult<modelUserExtra> afterLogin(@NonNull fonctionDisposeProgressButton disposeProgressButton,
                                                        @NonNull String motDePasse, @NonNull String stage) {
@@ -173,29 +173,26 @@ public class fragmentConnectionCompte extends Fragment {
 
             @Override
             public void onSuccess(modelUserExtra user) {
-                // Une session expirée laisse sur le disque les données du compte qui s'y
-                // était connecté : si c'est un autre compte qui se connecte, il ne doit pas
-                // en hériter. Le même compte, lui, retrouve ses données. Avant de ranger le
-                // profil du nouveau, que cet effacement emporterait. Les envois en attente
-                // sont laissés : celui d'une photo d'inscription toute fraîche est peut-être
-                // en cours.
+                // An expired session leaves on disk the data of the account that was signed in there: if another
+                // account signs in, it must not inherit it. The same account, for its part, finds its data again.
+                // Before storing the new one's profile, which this erasure would take away. The pending sendings are
+                // left: that of the photo of a brand new registration may be in progress.
                 if (com.projectt48.T7.account.AccountState.shouldPurgeOnLogin(
                         fonctionUserPreferences.getIdUserCurrent(), user.getIdUser())) {
                     AccountDataPurge.run(T8Context.getAppContext(), false);
                 }
-                // le jeton de session est déjà rangé par T7 ; il ne reste que le
-                // profil à mémoriser
+                // the session token is already stored by T7; only the profile remains to be memorised
                 fonctionUserPreferences.setUsersExtra(user);
-                // rien du compte précédent ne doit rester en mémoire : un rappel tardif de
-                // l'ancien flux a pu y écrire après la déconnexion
+                // nothing of the previous account must stay in memory: a late callback of the old stream may have
+                // written there after the sign-out
                 T8Context.session().clear();
                 fonctionUserPreferences.setIdUserCurrent(user.getIdUser());
                 LoginTrace.step("profil rangé, application ouverte");
                 // the identity kept for an emergency and this device's key registered in the card (§5.7)
                 com.project_t48.t8.identity.AppMigration.afterLogin(motDePasse);
 
-                // la session est ouverte et le profil rangé même si l'écran est parti entre-temps (écran tourné,
-                // application quittée) : l'application s'ouvre alors depuis le contexte de l'application
+                // the session is open and the profile stored even if the screen left in the meantime (screen rotated,
+                // application left): the application then opens from the application's context
                 if (isAdded()) disposeProgressButton.Dispose();
                 final android.content.Context from = getActivity() != null ? getActivity() : T8Context.getAppContext();
                 Intent intent = new Intent(from, activityFirst.class);
@@ -228,9 +225,9 @@ public class fragmentConnectionCompte extends Fragment {
                     return;
                 }
 
-                // Le mot de passe part tel quel dans le canal chiffré : c'est le serveur qui le
-                // hache, avec sel et coût. L'empreinte SHA-512 que le client calculait traversait
-                // la politique de mot de passe sans la respecter.
+                // The password goes as is in the encrypted channel: the server is what hashes it, with salt and cost.
+                // The SHA-512 digest the client used to compute went through the password policy without respecting
+                // it.
                 t8Call.run(() -> t8Client.get(getActivity()).accounts().login(email, motDePasse),
                         afterLogin(disposeProgressButton, motDePasse, LoginTrace.STAGE_PASSWORD));
             } else {

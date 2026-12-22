@@ -7,10 +7,10 @@ import com.project_t48.t8.R;
 import com.projectt48.T7.net.ServerAddress;
 
 /**
- * Le texte qui dit à l'utilisateur pourquoi l'adresse de son serveur est refusée.
+ * The text that tells the user why their server's address is refused.
  *
- * <p>Un {@code switch} explicite plutôt qu'un nom de ressource composé : le réducteur de ressources de la
- * version publiée retire les chaînes dont rien ne cite l'identifiant. Un test passe toutes les raisons.
+ * <p>An explicit {@code switch} rather than a composed resource name: the resource shrinker of the published version
+ * removes the strings whose identifier nothing cites. A test goes through all the reasons.
  */
 public final class ServerProblemText {
 

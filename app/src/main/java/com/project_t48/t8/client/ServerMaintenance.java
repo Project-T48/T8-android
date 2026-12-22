@@ -10,19 +10,19 @@ import com.project_t48.t8.fonction.fonctionSnackBarService;
 import com.projectt48.T7.chat.TempleKey;
 
 /**
- * Le serveur est-il en maintenance ? HiF dont les portes sont fermées (un seul état, HiF APRES-TESTS.md §26 : une base
- * perdue, des cercles hors de la liste fixe, ou une maintenance) refuse chaque appel par « maintenance » et ferme le
- * flux ; T7 le voit et le dit ici, une fois au début et une fois à la fin.
+ * Is the server under maintenance? A HiF whose doors are closed (a single state, HiF APRES-TESTS.md §26: a lost
+ * database, circles outside the fixed list, or a maintenance) refuses each call with « maintenance » and closes the
+ * stream; T7 sees it and says it here, once at the start and once at the end.
  *
- * <p>One state per server (owner, 2026-11-22): the main server and each other instance, each with its own client;
- * the message of another instance carries its name.
+ * <p>One state per server (owner, 2026-11-22): the main server and each other instance, each with its own client; the
+ * message of another instance carries its name.
  *
  * <p>When the administration told an end, the message says until when; past it, that the maintenance goes on (HiF
  * stays closed until the administration reopens).
  *
- * <p>L'utilisateur le lit dans un message bref (« serveur en maintenance, T8 réessaie seul »), puis dans le texte
- * d'erreur des appels refusés ({@code CallFailureText}). Rien n'est à faire de sa part : le flux se reconnecte seul,
- * et sa réouverture — comme la première réponse ordinaire — met fin à la maintenance.
+ * <p>The user reads it in a brief message (« serveur en maintenance, T8 réessaie seul »), then in the error text of
+ * the refused calls ({@code CallFailureText}). Nothing is to be done on their side: the stream reconnects by itself,
+ * and its reopening — like the first ordinary answer — ends the maintenance.
  */
 public final class ServerMaintenance {
 
@@ -32,7 +32,7 @@ public final class ServerMaintenance {
     private ServerMaintenance() {
     }
 
-    /** Le serveur principal a-t-il répondu « maintenance » à son dernier appel ? */
+    /** Did the main server answer « maintenance » to its last call? */
     public static boolean active() {
         return ACTIVE.contains("");
     }
@@ -42,7 +42,7 @@ public final class ServerMaintenance {
         return ACTIVE.contains(key(server));
     }
 
-    /** L'écouteur branché sur le client T7 du serveur principal. */
+    /** The listener plugged into the T7 client of the main server. */
     static void changed(boolean nowActive, long retryAfterSeconds, long until) {
         changed("", nowActive, retryAfterSeconds, until);
     }

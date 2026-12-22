@@ -12,8 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Les réglages en mémoire : les mêmes lectures que {@code fonctionUserPreferences}, et la même écriture
- * ({@link SettingChange}), sans fichier.
+ * The settings in memory: the same reads as {@code fonctionUserPreferences}, and the same writing ({@link
+ * SettingChange}), without a file.
  */
 final class FakeSettings implements SettingsDataStore.Source {
     final ModelSetting model = new ModelSetting();

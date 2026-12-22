@@ -21,16 +21,16 @@
 #-renamesourcefileattribute SourceFile
 
 # ---------------------------------------------------------------------------------------------
-# Gson lit et écrit ces classes par réflexion, sous le nom de leurs champs : les préférences
-# conservées sur l'appareil (fonctionUserPreferences), le flux temps réel et les appels HTTP de T7.
-# R8 renommerait les champs, donc les clés JSON : les données déjà écrites deviendraient illisibles
-# et le serveur ne comprendrait plus les modèles envoyés.
+# Gson reads and writes these classes by reflection, under the names of their fields: the preferences
+# kept on the device (fonctionUserPreferences), the real-time stream and T7's HTTP calls.
+# R8 would rename the fields, hence the JSON keys: data already written would become unreadable
+# and the server would no longer understand the models sent.
 # ---------------------------------------------------------------------------------------------
 
-# Gson et TypeToken (Gson comme Guava) lisent les types génériques dans la signature
+# Gson and TypeToken (Gson's as well as Guava's) read generic types from the signature
 -keepattributes Signature, InnerClasses, EnclosingMethod, *Annotation*
 
-# modèles et énumérations de T8 conservés ou transportés en JSON
+# T8 models and enumerations kept or carried as JSON
 -keep class com.project_t48.t8.model.** { *; }
 -keep class com.project_t48.t8.enumClass.** { *; }
 # the points of the map travel in an intent as JSON (Gson)
@@ -44,34 +44,33 @@
 -keep class com.projectt48.T7.internal.identity.ArkFile { *; }
 -keep class com.projectt48.T7.internal.identity.NarthexEntry { *; }
 
-# modèles et énumérations de T6, partagés avec le serveur
+# T6 models and enumerations, shared with the server
 -keep class com.projectt48.T6.** { *; }
 
-# modèles chiffrés de globalEncrypt-core : modelUnify 3.2.0 vérifie que le type annoncé par l'enveloppe
-# est exactement la classe demandée, un nom obfusqué serait refusé
+# encrypted models of globalEncrypt-core: modelUnify 3.2.0 checks that the type announced by the envelope is exactly
+# the requested class, an obfuscated name would be refused
 -keep class com.projectt48.globalEncryptCore.model.** { *; }
 
-# les sous-classes anonymes de TypeToken portent leur type en signature : elles ne doivent ni
-# disparaître ni être renommées
+# anonymous subclasses of TypeToken carry their type in their signature: they must neither disappear nor be renamed
 -keep class com.google.common.reflect.TypeToken { *; }
 -keep class * extends com.google.common.reflect.TypeToken
 
-# Gson retrouve les constantes d'une énumération par son nom
+# Gson finds the constants of an enumeration by their name
 -keepclassmembers enum * {
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }
 
 # ---------------------------------------------------------------------------------------------
-# Classes absentes d'Android que les bibliothèques maison ne touchent que sur des chemins que T8
-# n'emprunte pas. R8 échoue sur toute référence manquante, même jamais exécutée.
-#  - commons-compress : zstd, brotli et xz sont des compresseurs facultatifs ; T7 chiffre sans
-#    compression (setCompress(false)), seuls gzip et deflate du JDK servent.
-#  - snakeyaml : java.beans n'est lu que pour peupler des JavaBeans ; modelUnify ne charge que des
-#    documents en Map / List.
-#  - javax.xml.stream : modelUnify teste en StAX qu'un texte commençant par « < » est du XML.
-#    ATTENTION : Android n'a pas StAX. Ce -dontwarn ne fait que taire le build ; un message dont
-#    le texte commence par « < » reste à traiter côté modelUnify (voir EncryptionClasspathTest).
+# Classes missing from Android that the in-house libraries only touch on paths T8 never takes.
+# R8 fails on any missing reference, even one that never runs.
+#  - commons-compress: zstd, brotli and xz are optional compressors; T7 encrypts without
+#    compression (setCompress(false)), only the JDK's gzip and deflate are used.
+#  - snakeyaml: java.beans is only read to populate JavaBeans; modelUnify only loads
+#    documents as Map / List.
+#  - javax.xml.stream: modelUnify tests with StAX whether a text starting with « < » is XML.
+#    WARNING: Android has no StAX. This -dontwarn only silences the build; a message whose
+#    text starts with « < » remains to be handled in modelUnify (see EncryptionClasspathTest).
 # ---------------------------------------------------------------------------------------------
 -dontwarn com.github.luben.zstd.**
 -dontwarn org.brotli.dec.**

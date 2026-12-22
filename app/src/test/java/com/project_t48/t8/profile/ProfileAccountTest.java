@@ -13,8 +13,8 @@ import com.projectt48.T6.model.modelUserUpdate;
 import org.junit.Test;
 
 /**
- * Ce que le flux change du compte affiché : le nom, la signature et la lecture 13+ de l'utilisateur
- * connecté, et rien d'autre.
+ * What the stream changes of the displayed account: the signed-in user's name, signature and 13+ reading, and nothing
+ * else.
  */
 public class ProfileAccountTest {
 
@@ -56,13 +56,13 @@ public class ProfileAccountTest {
     public void laLectureSeLitDansLaValeurTexte() {
         assertTrue(account().apply(update(ME, enumRefUserUpdate.read13Circle, "true")).read13Circle());
         assertFalse(account().apply(update(ME, enumRefUserUpdate.read13Circle, "false")).read13Circle());
-        // une valeur illisible vaut « non » : on ne lit pas de contenu signalé par erreur
+        // an unreadable value means « no »: reported content is not read by mistake
         assertFalse(account().apply(update(ME, enumRefUserUpdate.read13Circle, "peut-être")).read13Circle());
     }
 
     @Test
     public void laModificationDUnAutreMembreNeChangeRien() {
-        // le flux annonce aussi les noms des autres : le profil de l'utilisateur connecté ne s'y écrit pas
+        // the stream also announces the others' names: the signed-in user's profile is not written there
         assertNull(account().apply(update("autre", enumRefUserUpdate.name, "Bob")));
         assertNull(account().apply(update("autre", enumRefUserUpdate.signature, "Hé")));
         assertNull(account().apply(update("autre", enumRefUserUpdate.read13Circle, "true")));
@@ -83,7 +83,7 @@ public class ProfileAccountTest {
 
     @Test
     public void laMemeValeurRendTouteFoisUnNouveauCompte() {
-        // l'écran apprend ainsi que la modification demandée a abouti, même si elle ne change rien
+        // the screen thus learns that the requested change went through, even if it changes nothing
         final ProfileAccount before = account();
         final ProfileAccount next = before.apply(update(ME, enumRefUserUpdate.name, "Alice"));
         assertNotNull(next);

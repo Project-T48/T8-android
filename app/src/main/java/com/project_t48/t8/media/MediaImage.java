@@ -80,8 +80,8 @@ public final class MediaImage {
     }
 
     /**
-     * Vrai si la dernière lecture de cette vue a été abandonnée après ses essais : la vue montre l'image
-     * « introuvable », et un toucher peut relancer la lecture avec {@link #show}.
+     * True if the last reading of this view was given up on after its attempts: the view shows the « introuvable »
+     * image, and a touch may start the reading again with {@link #show}.
      */
     public static boolean gaveUp(@NonNull ImageView view) {
         final Object loop = view.getTag(R.id.media_image_loop);

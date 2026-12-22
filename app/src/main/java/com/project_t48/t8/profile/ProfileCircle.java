@@ -3,15 +3,15 @@ package com.project_t48.t8.profile;
 import androidx.annotation.Nullable;
 
 /**
- * Ce que l'onglet Cercle montre : les règles du cercle de l'utilisateur et son solde de points.
+ * What the « Cercle » tab shows: the rules of the user's circle and their points balance.
  *
- * <p>Les données, non les phrases : elles s'écrivent à l'affichage ({@link CircleRulesFormatter}), dans la
- * langue et la configuration de l'écran qui les montre, et non à la création de l'état partagé qui
- * survit à une rotation.
+ * <p>The data, not the sentences: they are written at display time ({@link CircleRulesFormatter}), in the language
+ * and the configuration of the screen that shows them, and not when the shared state, which survives a rotation, is
+ * created.
  *
- * @param rules  les règles du cercle, ou {@code null} quand il n'y a rien à décrire (le profil ou les
- *               cercles ne sont pas encore connus)
- * @param points le solde de points
+ * @param rules  the circle's rules, or {@code null} when there is nothing to describe (the profile or the circles are
+ *         not known yet)
+ * @param points the points balance
  */
 public record ProfileCircle(@Nullable CircleRulesFormatter.Input rules, float points) {
 

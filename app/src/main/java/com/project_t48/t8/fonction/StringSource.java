@@ -8,32 +8,31 @@ import androidx.annotation.PluralsRes;
 import androidx.annotation.StringRes;
 
 /**
- * Là où une aide qui écrit des phrases va chercher ses textes.
+ * Where a helper that writes sentences gets its texts.
  *
- * <p>Les phrases viennent de {@code strings.xml} par {@code getString} et
- * {@code getQuantityString}, qui demandent un {@code Resources} : une classe qui en dépend ne se
- * vérifie pas sur la JVM. Une aide pure (le texte des avantages d'un cercle, le temps restant d'un
- * blocage) prend donc cette petite interface à la place. En production elle rend les textes de
- * l'application ; dans un test elle lit {@code strings.xml} tel quel, et le test vérifie du même coup
- * le texte, ses positions et ses accords.
+ * <p>The sentences come from {@code strings.xml} through {@code getString} and {@code getQuantityString}, which
+ * require a {@code Resources}: a class that depends on it cannot be checked on the JVM. A pure helper (the text of a
+ * circle's benefits, the time left of a block) therefore takes this small interface instead. In production it returns
+ * the application's texts; in a test it reads {@code strings.xml} as is, and the test checks at the same time the
+ * text, its positions and its agreements.
  */
 public interface StringSource {
 
     /**
-     * Le texte {@code id}, ses placeholders remplis par {@code args}.
+     * The text {@code id}, its placeholders filled with {@code args}.
      */
     @NonNull
     String string(@StringRes int id, @NonNull Object... args);
 
     /**
-     * Le texte {@code id} accordé à {@code quantity} ({@code <plurals>}), ses placeholders remplis par
-     * {@code args}. Le nombre lui-même n'est pas un argument : on le répète s'il doit s'écrire.
+     * The text {@code id} made to agree with {@code quantity} ({@code <plurals>}), its placeholders filled with
+     * {@code args}. The number itself is not an argument: it is repeated if it must be written.
      */
     @NonNull
     String quantity(@PluralsRes int id, int quantity, @NonNull Object... args);
 
     /**
-     * Les textes de l'application, dans la langue de l'utilisateur.
+     * The application's texts, in the user's language.
      */
     @NonNull
     static StringSource of(@NonNull Resources resources) {
@@ -53,7 +52,7 @@ public interface StringSource {
     }
 
     /**
-     * Les textes de l'application, depuis un contexte.
+     * The application's texts, from a context.
      */
     @NonNull
     static StringSource of(@NonNull Context context) {

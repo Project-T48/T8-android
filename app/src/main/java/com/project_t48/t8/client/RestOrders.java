@@ -9,45 +9,45 @@ import com.projectt48.T7.records.result;
 import java.util.List;
 
 /**
- * Les ordres qui attendent un compte à la connexion par T10-rest (état {@code ORDERS}, T10-rest 0.0.171) : clés de
- * secours à noter, export de données prêt, effacement prêt. Passés ici dans l'ordre de T10 ; la session ne s'ouvre
- * qu'à la fin ({@code orders/done}).
+ * The orders waiting for an account when signing in through T10-rest ({@code ORDERS} state, T10-rest 0.0.171): rescue
+ * keys to note, data export ready, erasure ready. Gone through here in T10's order; the session only opens at the end
+ * ({@code orders/done}).
  *
- * <p>Bloquant : à lancer hors du fil principal. Les questions à la personne passent par {@link Ui}, dont
- * l'implémentation Android montre une boîte de dialogue et attend la réponse.
+ * <p>Blocking: to be run off the main thread. Questions to the person go through {@link Ui}, whose Android
+ * implementation shows a dialog and waits for the answer.
  */
 public final class RestOrders {
 
-    /** L'ordre d'export de T10 ; tout autre ordre offert est un effacement. */
+    /** T10's export order; any other order offered is an erasure. */
     public static final String EXPORT = "exportData";
-    /** Le format d'export demandé. */
+    /** The requested export format. */
     public static final String FORMAT = "JSON";
-    /** Le motif quand la personne n'a pas noté ses clés : la session ne s'ouvre pas, les mêmes clés reviendront. */
+    /** The reason when the person has not noted their keys: the session does not open, the same keys will come back. */
     public static final String KEYS_NOT_NOTED = "keysNotNoted";
 
-    /** Ce que la personne répond devant un effacement prêt. */
+    /** What the person answers when faced with an erasure that is ready. */
     public enum Erasure {
-        /** Effacer maintenant : la connexion s'arrête là. */
+        /** Erase now: the login stops there. */
         ERASE,
-        /** Retirer l'ordre : le compte reste. */
+        /** Withdraw the order: the account stays. */
         WITHDRAW,
-        /** Ni l'un ni l'autre : l'ordre attendra la prochaine connexion. */
+        /** Neither: the order will wait for the next login. */
         LATER
     }
 
-    /** Les questions à la personne, appelées depuis le fil de l'appel. */
+    /** The questions to the person, called from the call's thread. */
     public interface Ui {
 
-        /** Montre les clés de secours ; {@code true} si la personne dit les avoir notées. */
+        /** Shows the rescue keys; {@code true} if the person says they have noted them. */
         boolean keysNoted(@NonNull List<String> keys);
 
-        /** Un export est prêt : {@code true} pour le récupérer. */
+        /** An export is ready: {@code true} to retrieve it. */
         boolean wantsExport();
 
-        /** Le contenu de l'export récupéré. */
+        /** The content of the retrieved export. */
         void exported(@NonNull String content);
 
-        /** Un effacement est prêt ({@code order}, tel que T10 le nomme). */
+        /** An erasure is ready ({@code order}, as T10 names it). */
         @NonNull
         Erasure erasure(@NonNull String order);
     }
@@ -56,8 +56,8 @@ public final class RestOrders {
     }
 
     /**
-     * Passe les ordres de {@code orders} et rend l'état suivant : {@code OPEN} le plus souvent, {@code ERASED} après un
-     * effacement confirmé, {@code FAILED} sur un refus ou si les clés ne sont pas notées.
+     * Goes through the orders of {@code orders} and returns the next state: {@code OPEN} most often, {@code ERASED}
+     * after a confirmed erasure, {@code FAILED} on a refusal or if the keys are not noted.
      */
     @NonNull
     public static loginStep run(@NonNull restAccounts rest, @NonNull loginStep orders, @NonNull Ui ui) {
@@ -132,7 +132,7 @@ public final class RestOrders {
         for (String order : orders.offered()) {
             if (EXPORT.equals(order)) {
                 if (!ui.wantsExport()) continue;
-                // un export manqué n'empêche pas d'entrer : il reste demandable depuis « Mon compte »
+                // a failed export does not prevent entering: it can still be requested from « Mon compte »
                 final result<String> export = rest.export(pendingId, FORMAT);
                 if (export.successful()) ui.exported(export.value());
                 continue;
@@ -146,7 +146,7 @@ public final class RestOrders {
                     if (!withdrawn.successful()) return loginStep.failed(withdrawn.reason());
                 }
                 case LATER -> {
-                    // rien : l'ordre attend la prochaine connexion
+                    // nothing: the order waits for the next login
                 }
             }
         }

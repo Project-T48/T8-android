@@ -30,31 +30,31 @@ import com.projectt48.T6.model.modelUserWs;
 import java.util.function.Consumer;
 
 /**
- * Ce que font les boutons d'une ligne de la liste des groupes : ouvrir un groupe suivi, le purger, le
- * quitter, ouvrir la fiche de son auteur, accepter ou bannir une demande d'adhésion.
+ * What the buttons of a row of the group list do: open a followed group, purge it, leave it, open its author's sheet,
+ * accept or ban a membership request.
  *
- * <p>Ces actions vivaient dans les liaisons de l'adaptateur, qui passait à travers lui trois
- * collaborateurs (l'écran qui ouvre le groupe, le rappel d'erreur, et lui-même pour que l'action
- * retire ou remplace sa ligne). Ici l'écran n'est connu que par {@link Host}, et ce que l'action change
- * dans la liste est rendu par un rappel passé à l'appel : la classe ne connaît ni l'adaptateur ni ses
- * positions, et une ligne est retrouvée par son identifiant quand la réponse du serveur arrive.
+ * <p>These actions lived in the adapter's bindings, which passed three collaborators through it (the screen that
+ * opens the group, the error callback, and itself so that the action removes or replaces its row). Here the screen is
+ * only known through {@link Host}, and what the action changes in the list is returned by a callback passed to the
+ * call: the class knows neither the adapter nor its positions, and a row is found by its identifier when the server's
+ * answer arrives.
  */
 public final class GroupRowActions {
 
     /**
-     * Ce que les actions demandent à l'écran qui porte la liste.
+     * What the actions ask of the screen that carries the list.
      */
     public interface Host {
 
         /**
-         * Ouvre le groupe suivi dans le chat. Appelée quand le service de chat tourne : ce qui précède
-         * (permission d'affichage par-dessus les autres applications, démarrage du service) est réglé
-         * par {@link GroupRowActions#open}.
+         * Opens the followed group in the chat. Called when the chat service is running: what comes before
+         * (permission to display over other applications, starting the service) is settled by {@link
+         * GroupRowActions#open}.
          */
         void openGroup(@NonNull String idGroup);
 
         /**
-         * Dit un échec à l'utilisateur, depuis n'importe quel fil.
+         * Tells the user about a failure, from any thread.
          */
         void showError(@NonNull String message);
     }
@@ -62,8 +62,7 @@ public final class GroupRowActions {
     private final Activity activity;
     private final Host host;
     /**
-     * La session de chat : l'état du flux (pour ouvrir un groupe) et les profils (pour la fiche de
-     * l'auteur).
+     * The chat session: the stream state (to open a group) and the profiles (for the author's sheet).
      */
     private final ChatSession session;
 
@@ -74,12 +73,12 @@ public final class GroupRowActions {
     }
 
     /**
-     * Ouvre le groupe suivi dans le chat.
+     * Opens the followed group in the chat.
      *
-     * <p>Le groupe s'ouvre dans une bulle par-dessus les autres applications : sans cette autorisation,
-     * le service renonce. On explique à quoi elle sert au lieu de la réclamer dès le démarrage. Si le
-     * service de chat n'est pas encore démarré, ce toucher le démarre avec l'identifiant du groupe : sa
-     * bulle existe dès sa création, et le groupe s'ouvre du premier coup (il fallait toucher deux fois).
+     * <p>The group opens in a bubble on top of other applications: without this authorisation, the service gives up.
+     * What it is for is explained, instead of demanding it at startup. If the chat service is not started yet, this
+     * touch starts it with the group's identifier: its bubble exists as soon as it is created, and the group opens
+     * the first time (it used to take two touches).
      */
     public void open(@NonNull modelGroup group) {
         open(group, "");
@@ -139,7 +138,7 @@ public final class GroupRowActions {
     }
 
     /**
-     * Efface les messages gardés pour ce groupe sur le téléphone.
+     * Erases the messages kept for this group on the phone.
      */
     public void purge(@NonNull modelGroup group) {
         fonctionUserPreferences.purgeGroup(activity, group.getIdGroup());
@@ -147,10 +146,10 @@ public final class GroupRowActions {
     }
 
     /**
-     * Demande confirmation, puis fait quitter le groupe.
+     * Asks for confirmation, then makes the user leave the group.
      *
-     * @param onLeft appelé sur le fil d'affichage quand le serveur a accepté le départ ; la liste y
-     *               retire la ligne du groupe
+     * @param onLeft called on the display thread when the server has accepted the departure; the list removes the
+     *         group's row there
      */
     public void leave(@NonNull modelGroup group, @NonNull Runnable onLeft) {
         leave(group, "", onLeft);
@@ -176,10 +175,9 @@ public final class GroupRowActions {
     }
 
     /**
-     * Ouvre la fiche publique de l'auteur du groupe, quand les deux profils (le sien et celui du
-     * visiteur) sont connus.
+     * Opens the public sheet of the group's author, when both profiles (theirs and the visitor's) are known.
      *
-     * @param clicked la vue touchée, dont la racine porte la fiche
+     * @param clicked the touched view, whose root carries the sheet
      */
     public void openAuthorSheet(@NonNull View clicked, @Nullable String idAuthor, @Nullable modelGroup group) {
         openAuthorSheet(clicked, idAuthor, group, "");
@@ -202,14 +200,14 @@ public final class GroupRowActions {
     }
 
     /**
-     * Accepte ou bannit l'auteur d'une demande d'adhésion à un groupe privé. Le bouton cliqué passe en
-     * attente jusqu'à la réponse du serveur.
+     * Accepts or bans the author of a membership request for a private group. The clicked button goes into waiting
+     * until the server answers.
      *
-     * @param action     {@link enumRefActionGroupSuivi#suivi} pour accepter, {@link enumRefActionGroupSuivi#banned}
-     *                   pour bannir
-     * @param position   la position de la ligne à l'instant du clic
-     * @param onAnswered appelé avec la demande mise à jour quand le serveur a accepté ; la liste y
-     *                   remplace la demande
+     * @param action     {@link enumRefActionGroupSuivi#suivi} to accept, {@link enumRefActionGroupSuivi#banned} to
+     *         ban
+     * @param position   the position of the row at the moment of the click
+     * @param onAnswered called with the updated request when the server has accepted; the list replaces the request
+     *         there
      */
     public void answer(@NonNull modelGroup group, @NonNull modelUserWs requester,
                        @NonNull enumRefActionGroupSuivi action,

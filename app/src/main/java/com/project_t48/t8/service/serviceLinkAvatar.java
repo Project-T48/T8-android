@@ -26,23 +26,21 @@ import com.projectt48.T7.records.result;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Rattache au profil la photo qui vient d'être déposée sur le serveur de ressources.
+ * Attaches to the profile the photo that has just been uploaded to the resource server.
  *
- * <p>Le dépôt ({@link serviceUploadFile}) place le fichier, mais le profil ne désigne une photo que
- * quand le serveur en a enregistré l'adresse. Ce travail ne part qu'<em>après</em> un dépôt réussi,
- * enchaîné par WorkManager ({@code fragmentUploadImage.enqueue(..., then)}) : si le dépôt échoue pour
- * de bon, il n'est jamais lancé et le profil ne pointe vers rien d'absent. WorkManager garde la
- * chaîne sur disque, donc elle survit à la mort du processus.
+ * <p>The upload ({@link serviceUploadFile}) places the file, but the profile only designates a photo when the server
+ * has recorded its address. This job only starts <em>after</em> a successful upload, chained by WorkManager ({@code
+ * fragmentUploadImage.enqueue(..., then)}): if the upload fails for good, it is never started and the profile points
+ * to nothing missing. WorkManager keeps the chain on disk, so it survives the death of the process.
  *
- * <p>Un échec de réseau, de serveur ou de session se retente (avec le délai exponentiel de
- * WorkManager, en attendant une connexion). Une réponse du serveur qui refuse l'adresse ne se
- * retente pas : elle donnerait la même.
+ * <p>A network, server or session failure is tried again (with WorkManager's exponential delay, while waiting for a
+ * connection). A server answer that refuses the address is not tried again: it would be the same.
  *
- * <p>The path to record is the one the upload answered: WorkManager hands the output of the upload
- * ({@link serviceUploadFile#OUTPUT_PATH}) to the work chained after it, and it replaces the path
- * computed in advance that this work was built with (the two are the same unless the server decided
- * otherwise, and then the server's is the one that exists). The server checks that a file is stored
- * at the address: {@code fileNotFound} is a final answer here, see {@link #doWork}.
+ * <p>The path to record is the one the upload answered: WorkManager hands the output of the upload ({@link
+ * serviceUploadFile#OUTPUT_PATH}) to the work chained after it, and it replaces the path computed in advance that
+ * this work was built with (the two are the same unless the server decided otherwise, and then the server's is the
+ * one that exists). The server checks that a file is stored at the address: {@code fileNotFound} is a final answer
+ * here, see {@link #doWork}.
  */
 public class serviceLinkAvatar extends Worker {
 
@@ -55,14 +53,14 @@ public class serviceLinkAvatar extends Worker {
     private static final String KEY_PATH = serviceUploadFile.OUTPUT_PATH;
 
     /**
-     * Les essais avant d'abandonner : de 30 secondes à une demi-heure d'écart, soit une heure environ
-     * pour qu'un réseau ou une session revienne.
+     * The attempts before giving up: from 30 seconds to half an hour apart, that is about one hour for a network or a
+     * session to come back.
      */
     private static final int MAX_ATTEMPTS = 8;
     private static final long BACKOFF_SECONDS = 30;
 
     /**
-     * La session de chat du processus : le travail s'exécute sans écran, flux ouvert ou non.
+     * The chat session of the process: the job runs without a screen, whether the stream is open or not.
      */
     private final ChatSession session = T8Context.session();
 
@@ -71,10 +69,10 @@ public class serviceLinkAvatar extends Worker {
     }
 
     /**
-     * La demande de rattachement, à enchaîner après le dépôt.
+     * The attachment request, to be chained after the upload.
      *
-     * @param idUser     le compte, celui de la session
-     * @param remotePath l'adresse de l'image déposée, relative au serveur de ressources
+     * @param idUser     the account, that of the session
+     * @param remotePath the address of the uploaded image, relative to the resource server
      */
     @NonNull
     public static OneTimeWorkRequest request(@NonNull String idUser, @NonNull String remotePath) {
@@ -96,7 +94,7 @@ public class serviceLinkAvatar extends Worker {
         if (idUser == null || idUser.isBlank() || path == null || path.isBlank()) return Result.failure();
 
         final Context application = getApplicationContext();
-        // l'appel de T7 bloque : c'est le rôle d'un travail de fond, sans t8Call (qui rend sur l'écran)
+        // the T7 call blocks: that is the role of a background job, without t8Call (which answers on the screen)
         final result<String> outcome = t8Client.get(application).users()
                 .updateProfile(idUser, enumRefUserUpdate.photo, path);
 
@@ -118,11 +116,11 @@ public class serviceLinkAvatar extends Worker {
             return Result.failure();
         }
 
-        // arrêté par le système : l'essai ne compte pas, il reprendra
+        // stopped by the system: the attempt does not count, it will resume
         if (isStopped()) return Result.retry();
 
-        // une session perdue concerne toute l'application, comme pour les appels de t8Call : retour à
-        // la connexion, puis l'essai suivant (la session est alors revenue) aboutira
+        // a lost session concerns the whole application, as for t8Call's calls: back to the login, then the next
+        // attempt (the session is back by then) will succeed
         if (sessionExpiry.isSessionLost(outcome.reason())) sessionExpiry.handle(application);
 
         Log.w(TAG, "photo de profil non rattachée (essai " + (getRunAttemptCount() + 1) + ") : " + outcome.reason());
@@ -130,11 +128,11 @@ public class serviceLinkAvatar extends Worker {
     }
 
     /**
-     * Le serveur a enregistré la photo : le profil en mémoire et l'avatar rangé suivent, et les autres
-     * sessions sont prévenues si le flux est ouvert — comme pour une modification de nom.
+     * The server has recorded the photo: the in-memory profile and the filed avatar follow, and the other sessions
+     * are notified if the stream is open — as for a change of name.
      *
-     * <p>Le flux n'est pas attendu : sans lui, les autres apprendront la nouvelle photo avec le profil
-     * du compte, que le serveur sert déjà à jour.
+     * <p>The stream is not waited for: without it, the others will learn of the new photo with the account's profile,
+     * which the server already serves up to date.
      */
     private void applyLocally(@NonNull String idUser, @NonNull String path) {
         final modelUserUpdate update = new modelUserUpdate();

@@ -15,26 +15,26 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * Les endroits où l'application écrit sur le téléphone sont connus : une déconnexion efface les données du
- * compte ({@code AccountData}), et un endroit de plus échapperait à cet effacement sans que personne s'en
- * aperçoive. Ce test lit les sources : un fichier qui ouvre l'un de ces endroits sans figurer ici échoue.
+ * The places where the application writes on the phone are known: signing out erases the account's data ({@code
+ * AccountData}), and one more place would escape that erasure without anyone noticing. This test reads the sources: a
+ * file that opens one of these places without appearing here fails.
  *
- * <p>Pour passer, il faut décider si ce qui y sera écrit appartient à un compte (alors l'ajouter à
- * {@code AccountData} et à {@code AccountDataPurge}) ou à l'appareil (alors le dire ici, avec la raison).
+ * <p>To pass, one must decide whether what will be written there belongs to an account (then add it to {@code
+ * AccountData} and to {@code AccountDataPurge}) or to the device (then say so here, with the reason).
  */
 public class StorageLocationsTest {
 
     /**
-     * L'appel qui ouvre un endroit de stockage → les fichiers autorisés à l'appeler, et pourquoi.
+     * The call that opens a storage place → the files allowed to call it, and why.
      */
     private static final Map<String, Set<String>> KNOWN = new TreeMap<>(Map.of(
-            // fonctionUserPreferences : les fichiers JSON de AccountData ; AccountDataPurge : l'effacement ;
-            // AccountData : la liste, qui le nomme dans sa documentation
+            // fonctionUserPreferences: AccountData's JSON files; AccountDataPurge: the erasure;
+            // AccountData: the list, which names it in its documentation
             // MeshHost : the serverless groups of each account in a folder of its own (T7 VigilFiles), erased at
             // logout by MeshHost.stop and AccountDataPurge (owner, 2026-11-15)
             "getFilesDir()", Set.of("fonctionUserPreferences.java", "AccountDataPurge.java", "AccountData.java",
                     "MeshHost.java"),
-            // fonctionUser.ResizeImage : images réduites avant le dépôt ; AccountDataPurge : l'effacement ;
+            // fonctionUser.ResizeImage: images reduced before the upload; AccountDataPurge: the erasure;
             // ReportFiles : the problem reports (screenshots, logs), erased at logout (AccountData.CACHE_FOLDERS)
             // InstanceFiles: the copy of a file sent to another instance, deleted after it, erased at logout too
             // InstancePhoto: the photo of the public identity read on the master, deleted once given to the instance
@@ -43,17 +43,17 @@ public class StorageLocationsTest {
             // erased at logout (CACHE_FOLDERS)
             "getCacheDir()", Set.of("fonctionUser.java", "AccountDataPurge.java", "AccountData.java",
                     "ReportFiles.java", "InstanceFiles.java", "InstancePhoto.java", "MeshMedia.java", "FormatFiles.java"),
-            // serviceUploadFile : les commandes de dépôt, que la déconnexion supprime
+            // serviceUploadFile: the upload orders, which signing out deletes
             "getNoBackupFilesDir()", Set.of("serviceUploadFile.java"),
-            // sessionStorageAndroid : les jetons de T7 (chiffrés) ; activityPermission : « notifications
-            // demandées », un état d'appareil ; InstanceContents : les contenus que le HiF a coupés pour tous,
-            // un état du serveur, pas d'un compte (relu à chaque démarrage)
-            // MeshHost : « allow direct » for the serverless groups, a choice of the device's owner
-            // BubblePosition: where the closed bubble sits on this screen (edge, share of the height), a setting of the
-            // device, not of an account (HiF BULLE-V2.md C5)
+            // sessionStorageAndroid: T7's tokens (encrypted); activityPermission: « notifications asked for », a
+            // device state; InstanceContents: the contents that HiF turned off for everyone, a state of the server,
+            // not of an account (read again at each start)
+            // MeshHost: « allow direct » for the serverless groups, a choice of the device's owner
+            // BubblePosition: where the closed bubble sits on this screen (edge, share of the height), a setting of
+            // the device, not of an account (HiF BULLE-V2.md C5)
             "getSharedPreferences(", Set.of("sessionStorageAndroid.java", "activityPermission.java",
                     "InstanceContents.java", "MeshHost.java", "BubblePosition.java"),
-            // l'ancien dossier public des médias de groupes, nettoyé par purgeGroup
+            // the old public folder of the groups' media, cleaned by purgeGroup
             "getExternalStoragePublicDirectory(", Set.of("fonctionUserPreferences.java"),
             "getExternalFilesDir(", Set.of(),
             "getExternalCacheDir(", Set.of(),

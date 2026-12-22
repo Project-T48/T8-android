@@ -23,15 +23,15 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Les pages de la liste des groupes, une par onglet.
+ * The pages of the group list, one per tab.
  *
- * <p>Chaque onglet a un seul {@link GroupListAdapter}, créé avec l'onglet et gardé tant que ce
- * fragment vit : les groupes que le flux livre pendant que la page n'est pas affichée y entrent
- * aussi, et une page recyclée puis reliée retrouve sa liste, son défilement et son bandeau.
+ * <p>Each tab has a single {@link GroupListAdapter}, created with the tab and kept as long as this fragment lives:
+ * the groups the stream delivers while the page is not displayed enter it too, and a page recycled then bound again
+ * finds its list, its scrolling and its banner.
  */
 public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     /**
-     * Les listes de groupes par onglet. Lue depuis le fil du flux : d'où sa version concurrente.
+     * The group lists by tab. Read from the stream's thread: hence its concurrent version.
      */
     @NonNull
     private final Map<enumRefKeyCommon, GroupListAdapter> pages = new ConcurrentHashMap<>();
@@ -44,13 +44,12 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
         typePages.refresh(System.currentTimeMillis());
     }
     /**
-     * Les pages actuellement liées, pour les détacher de leur liste quand la vue disparaît. Fil
-     * d'affichage seulement.
+     * The pages currently bound, to detach them from their list when the view disappears. Display thread only.
      */
     @NonNull
     private final ArrayList<item> bound = new ArrayList<>();
     /**
-     * L'écran qui ouvre un groupe et dit les échecs, pour chaque liste.
+     * The screen that opens a group and tells failures, for each list.
      */
     private final GroupRowActions.Host host;
     /**
@@ -63,14 +62,14 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
      */
     private final Activity activity;
     /**
-     * La session de chat, donnée à chaque liste.
+     * The chat session, given to each list.
      */
     private final ChatSession session;
 
     /**
-     * @param activity l'activité qui porte les listes
-     * @param host     l'écran qui ouvre un groupe et dit les échecs
-     * @param session  la session de chat, d'où les listes tirent profils et avatars
+     * @param activity the activity that carries the lists
+     * @param host     the screen that opens a group and tells failures
+     * @param session  the chat session, where the lists get profiles and avatars
      */
     public adapterViewPagerGroupSelect(@NonNull Activity activity, @NonNull GroupRowActions.Host host,
                                        @NonNull ChatSession session) {
@@ -115,8 +114,8 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
     }
 
     /**
-     * Détache les listes des pages affichées : une liste gardée retiendrait sinon la vue de la page,
-     * donc l'activité. À appeler quand le fragment perd sa vue.
+     * Detaches the lists from the displayed pages: a kept list would otherwise retain the page's view, hence the
+     * activity. To be called when the fragment loses its view.
      */
     public void release() {
         for (item page : new ArrayList<>(bound)) page.detach();
@@ -124,8 +123,7 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
     }
 
     /**
-     * La liste de groupes de l'onglet, ou {@code null} si l'onglet n'existe pas. Peut être appelée
-     * depuis n'importe quel fil.
+     * The tab's group list, or {@code null} if the tab does not exist. May be called from any thread.
      */
     @Nullable
     public GroupListAdapter forTag(@Nullable enumRefKeyCommon tag) {
@@ -147,7 +145,7 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
     }
 
     /**
-     * La liste de l'onglet, remplie de ce que les préférences conservent.
+     * The tab's list, filled with what the preferences keep.
      */
     @NonNull
     private GroupListAdapter createPage(@NonNull enumRefKeyCommon refName) {
@@ -216,7 +214,7 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
         @Nullable
         private com.project_t48.t8.people.PeopleRequestsView peopleView;
         /**
-         * La liste actuellement posée sur cette page.
+         * The list currently set on this page.
          */
         @Nullable
         private GroupListAdapter shown;
@@ -235,12 +233,12 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
         }
 
         /**
-         * Pose sur la page la liste de l'onglet.
+         * Sets the tab's list on the page.
          *
          * @param refName the ref name
          */
         private void lancement(@NonNull enumRefKeyCommon refName) {
-            // une page réutilisée pour un autre onglet lâche d'abord la liste du précédent
+            // a page reused for another tab first lets go of the previous one's list
             detach();
             infoReportGroup.hide();
             LinearLayoutManager layoutManager = new LinearLayoutManager(activity);
@@ -272,7 +270,7 @@ public class adapterViewPagerGroupSelect extends RecyclerView.Adapter<RecyclerVi
         }
 
         /**
-         * Sépare la page de sa liste : la liste, qui survit à la page, ne doit pas retenir ses vues.
+         * Separates the page from its list: the list, which outlives the page, must not retain its views.
          */
         void detach() {
             recyclerView.clearOnScrollListeners();

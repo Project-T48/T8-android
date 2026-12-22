@@ -16,11 +16,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Charge les derniers messages d'un ou plusieurs groupes, rangés par groupe : une page par groupe (owner,
+ * Loads the last messages of one or several groups, filed by group: one page per group (owner,
  * 2026-12-06: « une vraie pagination »; HiF 2.0.0-beta-97, T7 1.15.0). The older ones come when the list is scrolled to
  * its top ({@link com.project_t48.t8.chat.ChatHistoryLoader}).
  *
- * <p>Remplace {@code javaCallSelectInfoMessageGroup}, whose bounds of pagination HiF never read: the page size is now
+ * <p>Replaces {@code javaCallSelectInfoMessageGroup}, whose bounds of pagination HiF never read: the page size is now
  * read by HiF.
  */
 public final class fonctionLoadMessages {
@@ -47,21 +47,21 @@ public final class fonctionLoadMessages {
     }
 
     /**
-     * Ce que l'écran fait des messages reçus.
+     * What the screen does with the messages received.
      */
     public interface listener {
         void FinishedSelectMessage(@NonNull HashMap<String, ArrayList<modelMessageGroup>> messagesByGroup);
     }
 
     /**
-     * Ce que l'écran fait d'un échec.
+     * What the screen does with a failure.
      */
     public interface errorListener {
         void show(@Nullable String reason);
     }
 
     /**
-     * Lance le chargement. Rend la main immédiatement.
+     * Starts the loading. Returns immediately.
      */
     public void send() {
         t8Call.run(() -> t8Client.get(context).messages().latestOfGroups(idGroups, limit),
@@ -80,8 +80,8 @@ public final class fonctionLoadMessages {
     }
 
     /**
-     * Range les messages par groupe, chaque groupe demandé recevant une entrée même vide — l'écran
-     * lit ces entrées sans les tester.
+     * Files the messages by group, each requested group receiving an entry even if empty — the screen reads these
+     * entries without testing them.
      */
     @NonNull
     private HashMap<String, ArrayList<modelMessageGroup>> byGroup(@Nullable Map<String, messagePage> pages) {

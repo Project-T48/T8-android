@@ -7,42 +7,41 @@ import com.project_t48.t8.fonction.CircleRulesText;
 import com.project_t48.t8.fonction.StringSource;
 
 /**
- * Ce que l'écran Cercle écrit : le nom du cercle et ses avantages (précédés de l'avertissement du
- * 13ème cercle pour un utilisateur sanctionné).
+ * What the « Cercle » screen writes: the circle's name and its benefits (preceded by the 13th circle warning for a
+ * sanctioned user).
  *
- * <p>Les avantages sont les droits que HiF a calculés (cercle tenu, meilleur article acheté jusqu'à lui,
- * sinon la valeur de départ) : il n'y a plus de colonne « ancien cercle », que l'application calculait
- * elle-même. L'entrée est un {@link Input}, la sortie un {@link Summary} nommé ; la classe ne lit ni
- * préférences ni ressources et se vérifie sur la JVM.
+ * <p>The benefits are the rights HiF computed (circle held, best item bought up to it, otherwise the starting value):
+ * there is no longer a « former circle » column, which the application computed itself. The input is an {@link
+ * Input}, the output a named {@link Summary}; the class reads neither preferences nor resources and can be checked on
+ * the JVM.
  */
 public final class CircleRulesFormatter {
 
     /**
-     * Les données d'un cercle, telles que la source les a relevées.
+     * A circle's data, as the source read it.
      *
-     * @param circleName le nom du cercle courant, ou {@code null} s'il n'en a pas
-     * @param reports    le niveau du 13ème cercle que HiF a donné (1 à 4), dont l'avertissement parle ; 0 quand
-     *                   l'utilisateur n'est pas banni en ce moment
-     * @param images     le cercle courant permet d'envoyer des images
-     * @param videos     le cercle courant permet d'envoyer des vidéos
-     * @param sounds     le cercle courant permet d'envoyer des sons
-     * @param current    les droits calculés par HiF (cercle tenu et articles achetés)
+     * @param circleName the name of the current circle, or {@code null} if there is none
+     * @param reports    the level of the 13th circle that HiF gave (1 to 4), which the warning talks about; 0 when
+     *         the user is not banished at the moment
+     * @param images     the current circle allows sending images
+     * @param videos     the current circle allows sending videos
+     * @param sounds     the current circle allows sending sounds
+     * @param current    the rights computed by HiF (circle held and items bought)
      */
     public record Input(@Nullable String circleName, int reports, boolean images, boolean videos, boolean sounds,
                         @NonNull CircleRulesText.Rule current) {
     }
 
     /**
-     * Les textes de l'écran. Un bloc vide n'a rien à montrer : l'écran écrit alors « aucun avantage » à
-     * la place.
+     * The screen's texts. An empty block has nothing to show: the screen then writes « aucun avantage » in its place.
      *
-     * @param circleName le nom du cercle, vide s'il est inconnu
-     * @param current    l'avertissement éventuel, puis une ligne par avantage
+     * @param circleName the circle's name, empty if it is unknown
+     * @param current    the warning if any, then one line per benefit
      */
     public record Summary(@NonNull String circleName, @NonNull String current) {
 
         /**
-         * Rien à décrire : ni profil, ni cercles reçus, ni cercle courant.
+         * Nothing to describe: neither profile, nor circles received, nor current circle.
          */
         public static final Summary EMPTY = new Summary("", "");
 
@@ -55,10 +54,10 @@ public final class CircleRulesFormatter {
     }
 
     /**
-     * Écrit les textes de l'écran Cercle.
+     * Writes the texts of the « Cercle » screen.
      *
-     * @param input les données du cercle, ou {@code null} quand il n'y a rien à décrire (le profil ou
-     *              les cercles ne sont pas encore connus) : le résultat est alors {@link Summary#EMPTY}
+     * @param input the circle's data, or {@code null} when there is nothing to describe (the profile or the circles
+     *         are not known yet): the result is then {@link Summary#EMPTY}
      */
     @NonNull
     public static Summary format(@NonNull StringSource texts, @Nullable Input input) {

@@ -27,7 +27,7 @@ public class activityCreateConnectionCompte extends activityBase
         implements adapterViewPagerConnectionCreationCompte.ValidationButtonHost {
 
     /**
-     * Le bouton de validation, partagé par les deux onglets.
+     * The confirm button, shared by both tabs.
      */
     @Nullable
     private Button validation;
@@ -82,20 +82,20 @@ public class activityCreateConnectionCompte extends activityBase
         fonctionButtonTextAnimator.attachTextChangeAnimator(validation);
         vpPager.setAdapter(new adapterViewPagerConnectionCreationCompte(this));
 
-        // arrivée ici parce que le serveur ne reconnaît plus la session : on dit pourquoi
-        // une seule fois : sans cela la fenêtre revenait après chaque rotation
+        // arrived here because the server no longer recognises the session: the reason is given only once, otherwise
+        // the window came back after every rotation
         if (savedInstanceState == null && getIntent().getBooleanExtra(sessionExpiry.EXTRA_SESSION_EXPIRED, false)) {
             showDialog(new fonctionT8Dialog(this).popupInfo(R.string.session_expired_title,
                     R.string.session_expired_message, false));
         }
-        // arrivée ici parce que cette version range autrement les données du compte (M4, phase 8 de T8-VERS-T7)
+        // arrived here because this version stores the account data differently (M4, phase 8 of T8-VERS-T7)
         if (savedInstanceState == null && getIntent().getBooleanExtra(AppStoreFormat.EXTRA_FORMAT_CHANGED, false)) {
             showDialog(new fonctionT8Dialog(this).popupInfo(R.string.store_format_changed_title,
                     R.string.store_format_changed_message, false));
         }
 
-        // les onglets disent déjà où l'on est : les pastilles qui doublaient leur rôle sont retirées,
-        // et TabLayoutMediator tient onglets et pages en phase dans les deux sens (AC-32)
+        // the tabs already say where one is: the dots that duplicated their role are removed, and TabLayoutMediator
+        // keeps tabs and pages in step both ways (AC-32)
         tabLayout = findViewById(R.id.tabLayout);
         PillTabs.dress(tabLayout);
         new TabLayoutMediator(tabLayout, vpPager, (tab, position) ->

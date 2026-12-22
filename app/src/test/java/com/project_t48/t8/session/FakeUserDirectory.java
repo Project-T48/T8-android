@@ -13,21 +13,20 @@ import java.util.Map;
 import com.projectt48.T7.chat.UserDirectory;
 
 /**
- * Un annuaire de test : une table, sans réseau ni attente. Il compte les demandes de profils (ce que
- * {@code request} et {@code await} ont réclamé) pour que les tests des classes qui s'en servent
- * puissent dire ce qu'elles ont demandé.
+ * A test directory: a table, without a network or waiting. It counts the profile requests (what {@code request} and
+ * {@code await} asked for) so that the tests of the classes that use it can tell what they requested.
  */
 public final class FakeUserDirectory implements UserDirectory {
 
     private final Map<String, modelUserWs> users = new HashMap<>();
     /**
-     * Les identifiants réclamés, dans l'ordre, par {@link #request} et {@link #await}.
+     * The identifiers asked for, in order, by {@link #request} and {@link #await}.
      */
     public final List<String> requested = new ArrayList<>();
     public int clears = 0;
 
     /**
-     * Un profil de test, rangé aussitôt.
+     * A test profile, filed at once.
      */
     public modelUserWs add(@NonNull String idUser, @NonNull String name) {
         final modelUserWs user = new modelUserWs();

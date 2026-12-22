@@ -34,8 +34,8 @@ import java.util.concurrent.Executors;
 public class fonctionPickerSelect implements PickerSelectionListener {
 
     /**
-     * La session de chat du processus : le sélecteur lit les droits du cercle de l'utilisateur courant. Il se
-     * crée à la demande, dans le gabarit d'une fenêtre ; c'est ici que la session lui est donnée.
+     * The chat session of the process: the picker reads the rights of the current user's circle. It is created on
+     * demand, in a window's template; this is where the session is given to it.
      */
     private final ChatSession session = T8Context.session();
 
@@ -104,8 +104,8 @@ public class fonctionPickerSelect implements PickerSelectionListener {
             try {
                 load(context, parent, displayNoImageMedia, returnView);
             } catch (RuntimeException e) {
-                // la galerie illisible (permission retirée, média corrompu) : un fil brut qui lève fait tomber
-                // l'application, le sélecteur reste simplement vide
+                // the gallery unreadable (permission withdrawn, corrupt media): a raw thread that throws crashes the
+                // application, the picker simply stays empty
                 Log.w("fonctionPickerSelect", "galerie illisible : " + e);
             }
         }, "t8PickerLoad").start();
@@ -143,8 +143,7 @@ public class fonctionPickerSelect implements PickerSelectionListener {
             if (newReward[1] && displayNoImageMedia) {
                 arrayList.addAll(fonctionUser.readVideo(Objects.requireNonNull(context)));
                 for (modelMedia item : arrayList) {
-                    // la table des éléments choisis est indexée par l'identifiant : une vidéo en reçoit un
-                    // comme une photo
+                    // the table of chosen elements is indexed by the identifier: a video receives one like a photo
                     selecteds.add(new PickerItem(item, fonctionIdUtil.generate(enumLength.idShort)));
                 }
             }
@@ -157,8 +156,8 @@ public class fonctionPickerSelect implements PickerSelectionListener {
             }
             int finalParentWidth = parentWidth;
             fonctionCallHandlerSecure.runOnUiThread(() -> {
-                // sur le fil d'affichage, comme toute modification d'une vue. Plus de cache d'une vue par média ni
-                // de cache de dessin : sur une galerie de milliers de photos, toutes les tuiles restaient en mémoire
+                // on the display thread, like any modification of a view. No more cache of one view per media nor
+                // drawing cache: on a gallery of thousands of photos, all the tiles stayed in memory
                 parent.setHasFixedSize(true);
                 if (!selecteds.isEmpty()) {
                     imageAdapter.add(selecteds);
@@ -177,10 +176,9 @@ public class fonctionPickerSelect implements PickerSelectionListener {
     }
 
     /**
-     * Le nombre d'éléments actuellement choisis. {@code list} garde aussi les éléments décochés (avec
-     * {@code selected = false}) : sa taille ne diminuait jamais, et après quelques cochages et
-     * décochages la limite était atteinte sans qu'aucun élément ne soit choisi, avec un « déjà choisis »
-     * faux dans le message.
+     * The number of elements currently chosen. {@code list} also keeps the unchecked elements (with {@code selected =
+     * false}): its size never went down, and after some checking and unchecking the limit was reached without any
+     * element being chosen, with a false « déjà choisis » in the message.
      */
     private int selectedCount() {
         int count = 0;
@@ -191,18 +189,18 @@ public class fonctionPickerSelect implements PickerSelectionListener {
     }
 
     /**
-     * Ce que les règles du cercle disent d'un média touché : lues hors du fil d'affichage (le profil de
-     * l'utilisateur peut devoir être attendu), appliquées ensuite sur lui.
+     * What the circle rules say of a touched media: read off the display thread (the user's profile may have to be
+     * waited for), then applied on it.
      *
-     * @param anonymous aucun utilisateur connu (inscription) : une seule photo, quelle que soit sa taille
-     * @param allowed   le média peut être choisi
-     * @param resize    une photo trop grande, admise parce qu'elle sera réduite
+     * @param anonymous no known user (registration): a single photo, whatever its size
+     * @param allowed   the media may be chosen
+     * @param resize    a photo too large, admitted because it will be reduced
      */
     private record Verdict(boolean anonymous, boolean allowed, boolean resize, int number, int maxSize, double size,
                            String refusal) {
     }
 
-    /** Un seul fil pour juger les touchers, dans l'ordre : deux touchers rapides ne se doublent plus. */
+    /** A single thread to judge the touches, in order: two quick touches no longer overtake each other. */
     private static final ExecutorService JUDGE = Executors.newSingleThreadExecutor(runnable -> {
         final Thread thread = new Thread(runnable, "t8Picker");
         thread.setDaemon(true);
@@ -210,10 +208,10 @@ public class fonctionPickerSelect implements PickerSelectionListener {
     });
 
     /**
-     * Une tuile est touchée. Les règles se lisent sur un fil à part ; la sélection, elle, ne change que sur le fil
-     * d'affichage : {@code oldPosition}, {@code oldsPosition} et {@code list} n'y sont touchés que par lui. Chaque
-     * toucher lançait jusqu'à cinq fils qui les modifiaient sans ordre : deux touchers rapides pouvaient cocher
-     * deux photos dans un choix unique, ou lever une exception de modification concurrente.
+     * A tile is touched. The rules are read on a separate thread; the selection only changes on the display thread:
+     * {@code oldPosition}, {@code oldsPosition} and {@code list} are only touched by it. Each touch used to start up
+     * to five threads that modified them without order: two quick touches could check two photos in a single choice,
+     * or throw a concurrent modification exception.
      */
     @Override
     public void onMediaClicked(@NonNull modelMedia item, int position, @NonNull View tile, @NonNull TextView size) {
@@ -222,7 +220,7 @@ public class fonctionPickerSelect implements PickerSelectionListener {
             try {
                 verdict = judge(item);
             } catch (RuntimeException e) {
-                // un fil brut qui lève fait tomber l'application : le toucher est simplement ignoré
+                // a raw thread that throws crashes the application: the touch is simply ignored
                 Log.w("fonctionPickerSelect", "règles du cercle illisibles : " + e);
                 return;
             }
@@ -239,8 +237,8 @@ public class fonctionPickerSelect implements PickerSelectionListener {
         final boolean compressImages = fonctionUserPreferences.getCompressImage();
         final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, current);
         final boolean video = item.getMediaType() == enumRefMedia.simpleVideo;
-        // la taille d'une photo est en Mo (voir readImage), la durée d'une vidéo en minutes (voir readVideo) ; une
-        // vidéo est aussi pesée, sur le fichier : deux limites, la taille et la durée (décision du 2026-11-13)
+        // a photo's size is in MB (see readImage), a video's duration in minutes (see readVideo); a video is weighed
+        // too, on the file: two limits, the size and the duration (decision of 2026-11-13)
         final long size = item.getSize() != null ? item.getSize() : 0L;
         final long sizeMb = video ? fonctionCompilCircleRule.imageSizeMegabytes(fileLength(item.getPath())) : size;
         final long durationMin = video ? size : 0L;
@@ -265,7 +263,7 @@ public class fonctionPickerSelect implements PickerSelectionListener {
                 size, refusal);
     }
 
-    /** La taille d'un fichier en octets, 0 s'il ne se lit pas (HiF refusera de toute façon ce qui dépasse). */
+    /** A file's size in bytes, 0 if it cannot be read (HiF will refuse what exceeds anyway). */
     private static long fileLength(String path) {
         if (path == null) return 0L;
         try {
@@ -275,7 +273,7 @@ public class fonctionPickerSelect implements PickerSelectionListener {
         }
     }
 
-    /** Applique le verdict à la sélection ; sur le fil d'affichage. */
+    /** Applies the verdict to the selection; on the display thread. */
     private void apply(int position, @NonNull Verdict verdict) {
         if (imageAdapter == null || context == null) return;
         Size = verdict.size();
@@ -283,7 +281,7 @@ public class fonctionPickerSelect implements PickerSelectionListener {
         number = verdict.number();
 
         if (verdict.anonymous()) {
-            // sans compte, une seule photo
+            // without an account, a single photo
             if (verdict.allowed()) chooseSingle(position);
             return;
         }
@@ -313,7 +311,7 @@ public class fonctionPickerSelect implements PickerSelectionListener {
         }
     }
 
-    /** Choix unique : la tuile touchée se coche, ou se décoche si c'était elle ; l'ancienne se décoche. */
+    /** Single choice: the touched tile is checked, or unchecked if it was that one; the former one is unchecked. */
     private void chooseSingle(int position) {
         if (oldPosition == position) {
             select(position, false, true);

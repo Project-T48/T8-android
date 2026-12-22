@@ -15,9 +15,8 @@ import com.project_t48.t8.fonction.fonctionUserPreferences;
 import com.project_t48.t8.session.ChatSession;
 
 /**
- * L'aperçu du groupe en cours de création : la ligne qu'il aura dans la liste des groupes, avec le nom et les
- * étiquettes tels que l'utilisateur les saisit. Elle montre l'avatar du créateur et la date du jour ; la date du
- * groupe, elle, est prise à la validation.
+ * The preview of the group being created: the row it will have in the group list, with the name and labels as the
+ * user types them. It shows the creator's avatar and today's date; the group's date is taken on confirmation.
  *
  * <p>The card has the glass of the lists ({@link com.project_t48.t8.adapter.GroupCard}).
  */
@@ -31,11 +30,11 @@ final class NewGroupPreview {
     NewGroupPreview(@NonNull ItemGroupBinding row, @NonNull Context context, @NonNull ChatSession session) {
         this.row = row;
 
-        // le profil peut ne pas être chargé : l'avatar attend alors, plutôt que de planter le téléchargement
+        // the profile may not be loaded: the avatar then waits, rather than crashing the download
         UserAvatarLoader.load(session.avatars(), row.PhotoUser, session.users().await(fonctionUserPreferences.getIdUserCurrent()), 50);
         row.Date.setText(new fonctionDate(context).text(System.currentTimeMillis(), false));
 
-        // le nom et les étiquettes n'apparaissent qu'avec la saisie ; le bandeau de signalement n'a pas lieu d'être
+        // the name and the labels only appear with the input; the report banner has no reason to be there
         row.Connected.setVisibility(View.INVISIBLE);
         // v2 (part 4): the card as in the lists
         com.project_t48.t8.adapter.GroupCard.dress(row);
@@ -46,7 +45,7 @@ final class NewGroupPreview {
     }
 
     /**
-     * Le nom saisi, ou rien tant que le champ est vide.
+     * The name entered, or nothing as long as the field is empty.
      */
     void showName(@NonNull CharSequence name) {
         if (name.length() == 0) {
@@ -58,8 +57,7 @@ final class NewGroupPreview {
     }
 
     /**
-     * Les étiquettes saisies : seules celles que termine un blanc s'affichent en puces, la dernière est encore
-     * en cours de saisie.
+     * The labels entered: only those ended by a blank are displayed as chips, the last one is still being typed.
      */
     void showTags(@NonNull String typed) {
         if (typed.isEmpty()) {

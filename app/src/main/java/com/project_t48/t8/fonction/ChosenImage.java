@@ -16,18 +16,18 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 /**
- * L'image qu'un écran fait choisir à l'utilisateur dans la galerie ou à la caméra : le fond d'un nouveau groupe,
- * la photo de profil à l'inscription. Elle retient le chemin du fichier choisi et en donne un aperçu réduit.
+ * The image a screen has the user choose in the gallery or with the camera: the background of a new group, the
+ * profile photo at registration. It remembers the path of the chosen file and gives a reduced preview of it.
  *
- * <p>Le décodage se fait sur le groupe de fils d'entrées-sorties ({@link UiExecutors#io()}), jamais sur le fil
- * d'affichage : une photo de 12 Mpx décodée en pleine taille y gelait l'écran et pouvait épuiser la mémoire. Seul
- * le résultat est rendu à l'écran, sur le fil d'affichage, et seulement s'il est encore celui du dernier choix
- * (deux choix rapprochés ne se dépassent pas) et si le fragment est toujours attaché.
+ * <p>The decoding is done on the input-output thread pool ({@link UiExecutors#io()}), never on the display thread: a
+ * 12 Mpx photo decoded at full size froze the screen there and could exhaust memory. Only the result is given to the
+ * screen, on the display thread, and only if it is still that of the last choice (two close choices do not overtake
+ * each other) and if the fragment is still attached.
  */
 public final class ChosenImage implements fonctionPickerSelect.FonctionPickerResult, fonctionT8Dialog.ActionCamera {
 
     /**
-     * Le côté, en pixels, de l'aperçu décodé.
+     * The side, in pixels, of the decoded preview.
      */
     private static final int PREVIEW_PX = 200;
 
@@ -38,14 +38,14 @@ public final class ChosenImage implements fonctionPickerSelect.FonctionPickerRes
     @Nullable
     private volatile String path;
     /**
-     * Le numéro du dernier choix : un aperçu qui arrive après un choix plus récent est ignoré.
+     * The number of the last choice: a preview arriving after a more recent choice is ignored.
      */
     private final AtomicInteger latest = new AtomicInteger();
 
     /**
-     * @param host      le fragment de l'écran : l'aperçu n'est rendu que tant qu'il est attaché
-     * @param onPreview reçoit, sur le fil d'affichage, l'aperçu de l'image choisie, ou {@code null} quand
-     *                  il n'y en a plus (rien n'est choisi, ou le fichier ne se lit pas)
+     * @param host      the screen's fragment: the preview is only given as long as it is attached
+     * @param onPreview receives, on the display thread, the preview of the chosen image, or {@code null} when there
+     *         is none any more (nothing is chosen, or the file cannot be read)
      */
     public ChosenImage(@NonNull Fragment host, @NonNull Consumer<Bitmap> onPreview) {
         this.host = host;
@@ -53,7 +53,7 @@ public final class ChosenImage implements fonctionPickerSelect.FonctionPickerRes
     }
 
     /**
-     * Le chemin du fichier choisi, ou {@code null} quand rien n'est choisi.
+     * The path of the chosen file, or {@code null} when nothing is chosen.
      */
     @Nullable
     public String path() {
@@ -61,16 +61,16 @@ public final class ChosenImage implements fonctionPickerSelect.FonctionPickerRes
     }
 
     /**
-     * Reprend un choix déjà fait (après une rotation de l'écran), sans en donner l'aperçu : la vue n'existe pas
-     * encore. {@link #showPreview()} le donne une fois la vue créée.
+     * Takes back a choice already made (after a screen rotation), without giving its preview: the view does not exist
+     * yet. {@link #showPreview()} gives it once the view is created.
      */
     public void restore(@Nullable String saved) {
         path = normalized(saved);
     }
 
     /**
-     * Redonne l'aperçu du choix courant, par exemple à la création de la vue de l'écran ; sans choix, rien
-     * n'est touché.
+     * Gives the preview of the current choice again, for instance when the screen's view is created; without a
+     * choice, nothing is touched.
      */
     public void showPreview() {
         final String current = path;
@@ -102,8 +102,8 @@ public final class ChosenImage implements fonctionPickerSelect.FonctionPickerRes
     }
 
     /**
-     * Le sélecteur de la galerie rend sa table à chaque changement : le premier élément choisi devient l'image,
-     * et rien n'est choisi quand tous sont décochés.
+     * The gallery picker returns its table at each change: the first chosen element becomes the image, and nothing is
+     * chosen when all are unchecked.
      */
     @Override
     public void PickerResult(@NonNull ConcurrentHashMap<String, PickerItem> list, Boolean remove) {
@@ -118,7 +118,7 @@ public final class ChosenImage implements fonctionPickerSelect.FonctionPickerRes
     }
 
     /**
-     * La photo prise devient l'image, comme un choix dans la galerie.
+     * The photo taken becomes the image, like a choice in the gallery.
      */
     @Override
     public void CameraAction(boolean sendImmediately, enumRefMedia type, File media) {

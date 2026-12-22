@@ -42,37 +42,37 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * L'onglet Achats du profil (POINTS-V2.md §6) : la progression vers les cercles du dessus et les articles des cercles
- * atteints. L'en-tête dit ce qui se dépense ; toucher un article demande « Acheter X (cercle Y) pour P points ? Il
- * vous restera R points dépensables », puis l'achète. Il n'existe que pour un utilisateur non sanctionné.
+ * The profile's « Achats » tab (POINTS-V2.md §6): the progress towards the circles above and the items of the circles
+ * reached. The header says what can be spent; touching an item asks « Acheter X (cercle Y) pour P points ? Il vous
+ * restera R points dépensables », then buys it. It only exists for a user who is not sanctioned.
  *
- * <p>Les drapeaux par cercle et le porte-monnaie viennent du serveur à chaque ouverture, après chaque achat et quand
- * le flux annonce un changement de cercle ({@link CircleChangeWatcher}). Sans réseau, la liste reprend les drapeaux
- * du profil gardé en session, et rien ne s'achète.
+ * <p>The flags per circle and the wallet come from the server at each opening, after each purchase and when the
+ * stream announces a circle change ({@link CircleChangeWatcher}). Without a network, the list takes the flags of the
+ * profile kept in the session, and nothing can be bought.
  *
  * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 6; owner, 2026-12-01: « Une carte par cercle »): a header card « Points
- * dépensables » (the number, or why nothing can be bought), the complex contents in their own card, then one glass card
- * per circle; the confirmation stays a wave window. The page scrolls as a whole.
+ * dépensables » (the number, or why nothing can be bought), the complex contents in their own card, then one glass
+ * card per circle; the confirmation stays a wave window. The page scrolls as a whole.
  */
 public class PurchasesFragment extends Fragment {
 
-    /** Ce que l'onglet montre : les drapeaux par cercle et, s'il a pu être lu, le porte-monnaie. */
+    /** What the tab shows: the flags per circle and, if it could be read, the wallet. */
     record State(@NonNull List<modelCirclePurchase> circles, @Nullable modelItemWallet wallet) {
     }
 
     /**
-     * Les vues de l'onglet, de {@link #onCreateView} à {@link #onDestroyView}.
+     * The tab's views, from {@link #onCreateView} to {@link #onDestroyView}.
      */
     @Nullable
     private InflaterPurchaseCircleBinding views;
 
-    /** Le dernier porte-monnaie lu, pour la question de confirmation. */
+    /** The last wallet read, for the confirmation question. */
     @Nullable
     private modelItemWallet wallet;
 
     /**
-     * Vrai quand c'est cet onglet qui vient d'annoncer un changement de cercle, après un achat : l'annonce revient par
-     * l'observateur, qui ne relit pas une liste qui vient de l'être.
+     * True when this tab is the one that has just announced a circle change, after a purchase: the announcement comes
+     * back through the observer, which does not read again a list that has just been read.
      */
     private boolean selfAnnounced;
 
@@ -95,8 +95,8 @@ public class PurchasesFragment extends Fragment {
         views.complexContentCard.setBackground(look.card(false));
         ActionButton.dress(views.complexContentBuy, WaveWindow.Kind.MAIN);
         showPurchase();
-        // un changement de cercle annoncé après l'ouverture : la liste est relue. La première valeur (celle de
-        // l'ouverture) est déjà demandée par showPurchase.
+        // a circle change announced after the opening: the list is read again. The first value (that of the opening)
+        // is already requested by showPurchase.
         final boolean[] first = {true};
         ProfileViewModel.of(this).circle().observe(getViewLifecycleOwner(), circle -> {
             if (first[0]) {
@@ -149,9 +149,10 @@ public class PurchasesFragment extends Fragment {
     }
 
     /**
-     * Relit les drapeaux et le porte-monnaie, puis refait la liste.
+     * Reads the flags and the wallet again, then rebuilds the list.
      *
-     * @param announce après un achat : une fois les drapeaux du profil remplacés, l'onglet Cercle relit les droits
+     * @param announce after a purchase: once the profile's flags are replaced, the « Cercle » tab reads the rights
+     *         again
      */
     private void load(boolean announce) {
         final String idUser = fonctionUserPreferences.getIdUserCurrent();
@@ -171,8 +172,8 @@ public class PurchasesFragment extends Fragment {
     }
 
     /**
-     * Lit l'état sur le serveur ; sans réponse, les drapeaux du profil gardé en session et pas de porte-monnaie. Les
-     * drapeaux frais remplacent ceux du profil, et les droits calculés par HiF sont relus.
+     * Reads the state on the server; without an answer, the flags of the profile kept in the session and no wallet.
+     * The fresh flags replace those of the profile, and the rights computed by HiF are read again.
      */
     @NonNull
     private static State read(@NonNull Context app, @NonNull String idUser) {
@@ -327,7 +328,10 @@ public class PurchasesFragment extends Fragment {
                 });
     }
 
-    /** Relit la liste, et l'onglet Cercle relit les droits : un article acheté change ce que le compte peut faire. */
+    /**
+     * Reads the list again, and the « Cercle » tab reads the rights again: an item bought changes what the account
+     * can do.
+     */
     private void afterPurchase() {
         if (views == null) return;
         selfAnnounced = true;

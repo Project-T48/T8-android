@@ -29,20 +29,20 @@ import com.projectt48.T6.model.modelUpdateMessage;
 import java.util.ArrayList;
 
 /**
- * La page « message » de la fiche : l'historique de ses modifications, la modification par son auteur, et
- * pour les autres le vote et le signalement.
+ * The « message » page of the sheet: the history of its edits, the editing by its author, and for the others the vote
+ * and the report.
  */
 final class PublicInfoMessageHolder extends PublicInfoHolder {
 
     @NonNull
     private final ItemPublicMessageBinding views;
     /**
-     * L'écouteur des actions sur le message, ou {@code null} quand la fiche ne vient pas d'un chat.
+     * The listener of the actions on the message, or {@code null} when the sheet does not come from a chat.
      */
     @Nullable
     private final fonctionT8Dialog.ListenerActionButtonChat listener;
     /**
-     * La session de chat : l'avatar de l'auteur des modifications.
+     * The chat session: the avatar of the author of the edits.
      */
     @NonNull
     private final ChatSession session;
@@ -75,7 +75,7 @@ final class PublicInfoMessageHolder extends PublicInfoHolder {
     }
 
     /**
-     * Le texte actuel du message : sa dernière modification, ou son texte d'origine.
+     * The message's current text: its last edit, or its original text.
      */
     @Nullable
     private static String currentText(@NonNull modelMessageGroup message) {
@@ -86,7 +86,7 @@ final class PublicInfoMessageHolder extends PublicInfoHolder {
 
     @Override
     public void bind(@NonNull modelPublicInfo info) {
-        // le message est testé avant d'être lu, et le gestionnaire est posé avant l'adaptateur
+        // the message is tested before being read, and the layout manager is set before the adapter
         final modelMessageGroup message = info.getMessageGroup();
         if (message == null) return;
         final Context context = itemView.getContext();
@@ -103,7 +103,7 @@ final class PublicInfoMessageHolder extends PublicInfoHolder {
     }
 
     /**
-     * Le champ de modification, réservé à l'auteur du message.
+     * The edit field, reserved for the message's author.
      */
     private void bindEditor(@NonNull modelPublicInfo info, @NonNull modelMessageGroup message,
                             @NonNull adapterUpdateMessage history, boolean own) {
@@ -113,11 +113,11 @@ final class PublicInfoMessageHolder extends PublicInfoHolder {
             editor.messageUser.setText("");
             return;
         }
-        // le champ propose le texte actuel : celui d'origine, plus ancien dès qu'une modification existe,
-        // aurait défait la dernière à l'envoi
+        // the field offers the current text: the original one, older as soon as an edit exists, would have undone the
+        // last edit when sent
         editor.messageUser.setText(currentText(message));
         editor.sendMessage.setOnClickListener(v -> {
-            // un texte vide, ou identique au texte actuel, n'a rien à modifier
+            // an empty text, or one identical to the current text, has nothing to edit
             final String newText = editor.messageUser.getText().toString().trim();
             if (newText.isEmpty() || newText.equals(currentText(message))) return;
 
@@ -126,7 +126,7 @@ final class PublicInfoMessageHolder extends PublicInfoHolder {
             update.setNewMessage(newText);
             update.setDate(System.currentTimeMillis());
             message.setUpdate(update);
-            // l'historique affiché suit la modification
+            // the displayed history follows the edit
             history.notifyItemInserted(history.getItemCount() - 1);
             editor.messageUser.setText("");
             if (listener != null) listener.onActionMessage(info, enumWs.notificationUpdateMessageWs);
@@ -134,7 +134,7 @@ final class PublicInfoMessageHolder extends PublicInfoHolder {
     }
 
     /**
-     * Le vote et le signalement : l'auteur du message n'a ni l'un ni l'autre.
+     * The vote and the report: the message's author has neither.
      */
     private void bindVoteAndReport(@NonNull modelPublicInfo info, @NonNull modelMessageGroup message, boolean own) {
         final PublicInfoAccess.Report report = PublicInfoAccess.report(own, message.isUserReported());

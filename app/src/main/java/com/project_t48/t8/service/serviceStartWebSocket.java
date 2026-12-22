@@ -45,23 +45,22 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
 
 
     /**
-     * Le service lui-même, retenu par commodité.
+     * The service itself, retained for convenience.
      *
-     * <p>Ce champ était statique : une référence de classe vers un service, qui survivait donc à
-     * son arrêt et retenait tout ce qu'il portait. Toutes ses utilisations sont dans des méthodes
-     * d'instance, rien n'imposait qu'il le soit.
+     * <p>This field was static: a class reference to a service, which therefore outlived its stop and retained
+     * everything it carried. All its uses are in instance methods, nothing required it to be static.
      */
     private Context context;
     /**
      * The Service running notification id.
      */
     /**
-     * La session de chat du processus : les signalements reçus du flux y sont rangés, les profils lus.
+     * The chat session of the process: the reports received from the stream are filed there, the profiles read.
      */
     private final ChatSession session = T8Context.session();
     /**
-     * Posé par onDestroy : un événement du flux arrivé ensuite ne doit pas reposer la notification
-     * de premier plan, qui resterait orpheline.
+     * Set by onDestroy: a stream event arriving afterwards must not put the foreground notification back, which would
+     * stay orphaned.
      */
     private volatile boolean destroyed = false;
 
@@ -81,8 +80,8 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
      * On create.
      */
     public void onCreate() {
-        // ce que le service gonfle (le dialogue de compte à rebours, le bandeau) suit le réglage « Design » :
-        // un service n'a pas l'AppCompat d'une activité, son contexte reçoit donc le thème et la nuit
+        // what the service inflates (the countdown dialog, the banner) follows the « Design » setting: a service does
+        // not have an activity's AppCompat, so its context receives the theme and the night mode
         context = NightMode.themed(this);
     }
 
@@ -101,7 +100,7 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
     public void onDestroy() {
         super.onDestroy();
         destroyed = true;
-        // ce service ne doit plus rien recevoir du flux, ni être retenu par lui
+        // this service must no longer receive anything from the stream, nor be retained by it
         webSocketHiF.detachMessageService(this);
         // the streams of the favourite instances live with this service, as the main one
         com.project_t48.t8.instances.InstanceStreams.stopAll();
@@ -130,8 +129,8 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
     void startWebSocket() {
         String idUser = fonctionUserPreferences.getIdUserCurrent();
         String idMachine = fonctionUserPreferences.getIdGenerate();
-        // relancé par le système (START_STICKY) après une déconnexion, le service n'a plus de compte : ouvrir un
-        // flux sans utilisateur échouait en boucle, la notification de premier plan restant affichée
+        // restarted by the system (START_STICKY) after a sign-out, the service has no account any more: opening a
+        // stream without a user failed in a loop, the foreground notification staying displayed
         if (idUser == null || idUser.isEmpty() || idMachine == null || idMachine.isEmpty()) {
             stopService();
             stopSelf();
@@ -162,7 +161,8 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
                 com.project_t48.t8.notify.PresenceNotice.streamUp(this));
     }
 
-// si l'user n'est pas inscrit alors on contacte les serveur HiF pour obtenir l'user grace a un appel blocant hor thread
+// if the user is not registered, the HiF servers are contacted to obtain the user through a blocking call off the
+// thread
 
 
     @Override
@@ -179,7 +179,7 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
             com.project_t48.t8.notify.Sounds.play(this, com.project_t48.t8.notify.Sounds.Sound.CONNECTED);
             displayNotification();
         } else if (wsEnum == enumWs.notificationReportWs) {
-            // un signalement sans contenu, ou sans utilisateur signalé, n'a rien à afficher
+            // a report without content, or without a reported user, has nothing to display
             if (report != null && report.getRefReport() != null && report.getReportedUser() != null) {
                 if (report.getRefReport() == enumRefReport.user) {
                     session.reports().put(report.getReportedUser());
@@ -188,11 +188,11 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
                     String textMessage;
                     if (idUser == null || !idUser.equals(report.getReportedUser().getIdUserReported())) {
 
-                        // l'auteur du signalement n'est jamais nommé : le nommer l'exposait aux
-                        // représailles de la personne signalée
+                        // the author of the report is never named: naming them exposed them to reprisals from the
+                        // reported person
                         final String idReported = report.getReportedUser().getIdUserReported();
-                        // le profil se demande hors du fil du flux, qui ne peut pas attendre la
-                        // réponse ; l'affichage, lui, revient sur le fil d'affichage
+                        // the profile is requested off the stream's thread, which cannot wait for the answer; the
+                        // display comes back to the display thread
                         t8Call.run(() -> {
                             final var reportedUser = session.users().await(idReported);
                             final String text = context.getString(R.string.reported_other_user,

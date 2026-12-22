@@ -56,7 +56,7 @@ public class OtpCodeView extends LinearLayout {
     }
 
     /**
-     * Configure le nombre de cases, de caractères par case et le type de caractères acceptés.
+     * Configures the number of boxes, of characters per box and the type of characters accepted.
      */
     public void configure(int numberOfFields, int charsPerCase, boolean acceptAllCharacters) {
         this.numberOfFields = Math.max(1, numberOfFields);
@@ -77,7 +77,7 @@ public class OtpCodeView extends LinearLayout {
     private EditText createEditText(int index) {
         EditText editText = new EditText(getContext());
         
-        // Paramètres de mise en page (poids égal pour chaque case et marges)
+        // Layout parameters (equal weight for each box and margins)
         LayoutParams params = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
         params.setMargins(8, 0, 8, 0);
         editText.setLayoutParams(params);
@@ -93,7 +93,7 @@ public class OtpCodeView extends LinearLayout {
             editText.setInputType(InputType.TYPE_CLASS_NUMBER);
         }
 
-        // Écouteur de changement de texte
+        // Text change listener
         editText.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -107,7 +107,7 @@ public class OtpCodeView extends LinearLayout {
             }
         });
 
-        // Gestion de la touche Retour (Backspace) pour reculer si le champ est vide
+        // Handling of the Backspace key to step back if the field is empty
         editText.setOnKeyListener((v, keyCode, event) -> {
             if (event.getAction() == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DEL) {
                 if (editText.getText().length() == 0 && index > 0) {
@@ -141,7 +141,7 @@ public class OtpCodeView extends LinearLayout {
                 return;
             }
 
-            // Avancer au champ suivant si la taille max de la case est atteinte
+            // Move on to the next field if the box's maximum size is reached
             if (value.length() >= charsPerCase && index < fields.size() - 1) {
                 EditText nextField = fields.get(index + 1);
                 nextField.requestFocus();
@@ -186,7 +186,7 @@ public class OtpCodeView extends LinearLayout {
         }
     }
 
-    // --- API Publique ---
+    // --- Public API ---
 
     public String getValue() {
         StringBuilder sb = new StringBuilder();

@@ -1,14 +1,14 @@
 package com.project_t48.t8.fonction;
 
 /**
- * Le texte noir ou blanc qui se lit le mieux sur une couleur : ce que la bulle de l'utilisateur en a besoin, sa
- * couleur étant l'accent que l'utilisateur a choisi (48 couleurs possibles, de la plus claire à la plus sombre).
+ * The black or white text that reads best on a colour: what the user's bubble needs, since its colour is the accent
+ * the user has chosen (48 possible colours, from the lightest to the darkest).
  *
- * <p>Les layouts posaient un texte noir : sur 37 de ces 48 couleurs il fait moins de 4,5:1, et jusqu'à 2:1 sur
- * les plus sombres. Le meilleur du noir et du blanc donne toujours au moins 4,58:1 sur une couleur opaque (c'est le
- * point où les deux se valent : le produit des deux contrastes vaut 21).
+ * <p>The layouts used black text: on 37 of these 48 colours it is under 4.5:1, and down to 2:1 on the darkest. The
+ * better of black and white always gives at least 4.58:1 on an opaque colour (it is the point where both are equal:
+ * the product of the two contrasts is 21).
  *
- * <p>Du calcul pur, sans {@code android.graphics.Color} : il se teste sans appareil.
+ * <p>Pure calculation, without {@code android.graphics.Color}: it is tested without a device.
  */
 public final class ReadableText {
 
@@ -19,8 +19,8 @@ public final class ReadableText {
     }
 
     /**
-     * Ce que l'œil voit d'une couleur translucide : {@code color} (son opacité propre est ignorée) à l'opacité
-     * {@code alpha} (0-255) devant un fond opaque. Rend une couleur opaque.
+     * What the eye sees of a translucent colour: {@code color} (its own opacity is ignored) at opacity {@code alpha}
+     * (0-255) in front of an opaque background. Returns an opaque colour.
      */
     public static int over(int color, int alpha, int backdrop) {
         return BLACK
@@ -34,7 +34,7 @@ public final class ReadableText {
     }
 
     /**
-     * La luminance relative WCAG d'une couleur (son opacité est ignorée).
+     * The WCAG relative luminance of a colour (its opacity is ignored).
      */
     public static double luminance(int rgb) {
         return 0.2126 * channel((rgb >> 16) & 0xFF) + 0.7152 * channel((rgb >> 8) & 0xFF) + 0.0722 * channel(rgb & 0xFF);
@@ -46,7 +46,7 @@ public final class ReadableText {
     }
 
     /**
-     * Le contraste WCAG entre deux couleurs, de 1 à 21.
+     * The WCAG contrast between two colours, from 1 to 21.
      */
     public static double contrast(int first, int second) {
         final double a = luminance(first);
@@ -55,7 +55,7 @@ public final class ReadableText {
     }
 
     /**
-     * Le noir ou le blanc, celui qui contraste le plus avec {@code background} (le noir à égalité).
+     * Black or white, whichever contrasts more with {@code background} (black when equal).
      */
     public static int on(int background) {
         return contrast(BLACK, background) >= contrast(WHITE, background) ? BLACK : WHITE;

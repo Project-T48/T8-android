@@ -30,21 +30,20 @@ import com.project_t48.t8.T8Context;
 import com.project_t48.t8.design.LookChange;
 
 /**
- * L'écran des réglages : thème, couleur d'accent, son, compression des images, période de
- * rafraîchissement, démarrage du service, temps dynamique, taille d'importation, resélection.
+ * The settings screen: theme, accent colour, sound, image compression, refresh period, service start, dynamic time,
+ * import size, reselection.
  *
- * <p>Les préférences sont décrites par {@code res/xml/preferences.xml} et lisent et écrivent
- * {@code setting.json} par {@link SettingsDataStore}. Chaque changement s'écrit tout de suite, une
- * préférence à la fois, sur le fil d'affichage : c'est ce que faisait chaque case de l'ancien écran, et
- * il n'y a donc ni sauvegarde à la sortie ni fil à part.
+ * <p>The preferences are described by {@code res/xml/preferences.xml} and read and write {@code setting.json} through
+ * {@link SettingsDataStore}. Each change is written at once, one preference at a time, on the display thread: this is
+ * what each checkbox of the old screen did, so there is neither a save on leaving nor a separate thread.
  *
- * <p>Ce que l'écran garde en propre : le thème et l'ambiance s'appliquent dès qu'ils sont choisis ({@link LookChange} ;
- * titulaire, 2026-12-06 : plus de redémarrage), et les deux titres qui disent leur valeur (la fréquence d'actualisation
- * et la taille d'importation).
+ * <p>What the screen keeps for itself: the theme and the ambiance apply as soon as they are chosen ({@link
+ * LookChange}; owner, 2026-12-06: no more restart), and the two titles that tell their value (the refresh frequency
+ * and the import size).
  *
- * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 6; owner, 2026-12-01: « Cartes par section »): each section is a glass card
- * under the pill of its title ({@link SettingsCards}), every switch is the switch of T9, a list opens as a bottom panel
- * with the wave and a text to type as a wave window; no dialog of the preference library is left.
+ * <p>v2 (HiF INTERFACE-V2-PARTIES.md, part 6; owner, 2026-12-01: « Cartes par section »): each section is a glass
+ * card under the pill of its title ({@link SettingsCards}), every switch is the switch of T9, a list opens as a
+ * bottom panel with the wave and a text to type as a wave window; no dialog of the preference library is left.
  */
 public class SettingsFragment extends PreferenceFragmentCompat {
 
@@ -52,7 +51,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
     @Override
     public void onCreatePreferences(@Nullable Bundle savedInstanceState, @Nullable String rootKey) {
-        // le magasin avant les préférences : elles lisent leur valeur en s'attachant à la hiérarchie
+        // the store before the preferences: they read their value when attaching to the hierarchy
         store = SettingsDataStore.create(requireContext());
         getPreferenceManager().setPreferenceDataStore(store);
         setPreferencesFromResource(R.xml.preferences, rootKey);
@@ -272,7 +271,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         super.onDestroy();
     }
 
-    /** Le serveur apprend tout de suite si cette session veut encore les alertes faibles. */
+    /** The server learns at once whether this session still wants the weak alerts. */
     private void bindWeakAlerts() {
         final Preference weak = findPreference(SettingsDataStore.WEAK_ALERTS);
         if (weak == null) return;
@@ -326,7 +325,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     }
 
     /**
-     * Aucune ligne n'a d'icône : la place qu'une grande largeur d'écran leur réserve irait en marge vide. Each row takes
+     * No row has an icon: the space a wide screen reserves for them would go to an empty margin. Each row takes
      * the layout of v2: a section its pill, a slider its own, every other row {@code pref_v2_row}.
      */
     private static void dress(@NonNull PreferenceGroup group) {
@@ -414,9 +413,9 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     }
 
     /**
-     * Le titre de la période est la phrase « Fréquence d'actualisation définie sur … » : il se relit à chaque
-     * changement (FR-42). Les libellés et les valeurs viennent de deux tableaux de ressources parallèles
-     * (FR-43), et la boîte de choix coche la période actuelle.
+     * The period's title is the sentence « Fréquence d'actualisation définie sur … »: it is read again at each change
+     * (FR-42). The labels and the values come from two parallel resource arrays (FR-43), and the choice dialog checks
+     * the current period.
      */
     private void bindRefreshPeriod() {
         final ListPreference period = findPreference(SettingsDataStore.REFRESH_PERIOD);
@@ -507,18 +506,18 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         try {
             value = Long.parseLong(seconds.trim());
         } catch (NumberFormatException e) {
-            // une valeur gardée illisible (ancien format) ne doit pas empêcher d'ouvrir les réglages
+            // a kept value that is unreadable (old format) must not prevent the settings from opening
             return;
         }
 
         final String text = getString(R.string.setting_label_refresh, DateUtils.formatElapsedTime(value));
         period.setTitle(text);
-        // la boîte de choix a été créée sans titre, avant que la phrase existe
+        // the choice dialog was created without a title, before the sentence existed
         period.setDialogTitle(text);
     }
 
     /**
-     * Le titre de la taille d'importation dit sa valeur actuelle ; le curseur ne l'écrit qu'au relâchement.
+     * The title of the import size tells its current value; the slider only writes it when released.
      */
     private void bindSizeImport() {
         final SeekBarPreference size = findPreference(SettingsDataStore.SIZE_IMPORT);

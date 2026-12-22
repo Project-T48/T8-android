@@ -26,44 +26,43 @@ import java.util.function.BooleanSupplier;
 import com.projectt48.T7.chat.GroupRowRules;
 
 /**
- * La ligne d'un groupe, pour tous les onglets. v2 (HiF INTERFACE-V2-PARTIES.md, part 4; owner, 2026-11-30: « Carte
- * unique + menu ⋯ »): one glass card, the creator's avatar inside it. In the tab of the followed groups, a touch opens
- * the group and « ⋯ » offers its actions (purge, leave or delete) in a bottom panel; elsewhere a touch on the card, as
- * on the avatar, opens the creator's public sheet.
+ * The row of a group, for all tabs. v2 (HiF INTERFACE-V2-PARTIES.md, part 4; owner, 2026-11-30: « Carte unique + menu
+ * ⋯ »): one glass card, the creator's avatar inside it. In the tab of the followed groups, a touch opens the group
+ * and « ⋯ » offers its actions (purge, leave or delete) in a bottom panel; elsewhere a touch on the card, as on the
+ * avatar, opens the creator's public sheet.
  *
- * <p>Chaque liaison écrit les deux états de toute vue qu'elle masque : une ligne recyclée repart de
- * l'état par défaut, et ce qu'un groupe a masqué ne doit pas le rester pour le suivant (AD-03, AD-15,
- * AD-16). Les clics sont ceux de {@link GroupRowActions}.
+ * <p>Each binding writes both states of every view it hides: a recycled row does not start again from the default
+ * state, and what one group hid must not stay hidden for the next (AD-03, AD-15, AD-16). The clicks are those of
+ * {@link GroupRowActions}.
  */
 final class GroupRowHolder extends RecyclerView.ViewHolder {
 
     /**
-     * La taille demandée pour l'avatar d'une ligne (la vue en fait 48) : le double, comme avant, pour
-     * rester net sur un écran dense.
+     * The size requested for a row's avatar (the view is 48): double, as before, to stay sharp on a dense screen.
      */
     private static final int AVATAR_DP = 100;
 
     private final ItemGroupBinding views;
     private final adapterGroupTag tagsAdapter;
     /**
-     * Vrai pour la ligne d'un groupe suivi.
+     * True for the row of a followed group.
      */
     private final boolean followed;
     private final GroupRowActions actions;
     /**
-     * La session de chat : les profils des auteurs et le cache de leurs avatars.
+     * The chat session: the authors' profiles and the cache of their avatars.
      */
     private final ChatSession session;
     /**
-     * Vrai quand l'utilisateur a accepté de voir les contenus signalés : leurs lignes ne sont plus masquées.
+     * True when the user has accepted to see reported content: its rows are no longer hidden.
      */
     private final BooleanSupplier readAllowed;
     /**
-     * Ce que fait la liste d'un groupe que l'utilisateur vient de quitter : elle le retire.
+     * What the list does with a group the user has just left: it removes it.
      */
     private final java.util.function.BiConsumer<String, String> onLeft;
     /**
-     * Les paramètres de la ligne affichée, remis quand une ligne masquée est réutilisée.
+     * The parameters of the displayed row, restored when a hidden row is reused.
      */
     @Nullable
     private final ViewGroup.LayoutParams shownParams;
@@ -82,10 +81,10 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
         shownParams = itemView.getLayoutParams();
 
         GroupCard.dress(views);
-        // un holder garde le même type de ligne toute sa vie : « ⋯ » se pose une fois
+        // a holder keeps the same row type all its life: « ⋯ » is set once
         Views.setVisible(views.groupMore, followed);
 
-        // le gestionnaire et l'adaptateur des étiquettes ne changent pas d'une liaison à l'autre
+        // the layout manager and the adapter of the labels do not change from one binding to the next
         tagsAdapter = new adapterGroupTag();
         views.tags.setLayoutManager(new LinearLayoutManager(itemView.getContext(), LinearLayoutManager.HORIZONTAL, false));
         views.tags.setAdapter(tagsAdapter);
@@ -112,10 +111,10 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Gonfle la ligne d'un groupe dans la liste donnée.
+     * Inflates the row of a group in the given list.
      *
-     * @param followed vrai pour la liste des groupes suivis
-     * @param onLeft   appelé avec le serveur et l'identifiant d'un groupe quitté
+     * @param followed true for the list of followed groups
+     * @param onLeft   called with the server and the identifier of a group that was left
      */
     @NonNull
     static GroupRowHolder inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent, boolean followed,
@@ -127,8 +126,8 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Montre ou masque toute la ligne. Une ligne masquée l'est aussi dans sa taille : GONE seul
-     * laisserait la liste lui réserver sa hauteur.
+     * Shows or hides the whole row. A hidden row is hidden in its size too: GONE alone would let the list keep its
+     * height reserved.
      */
     private void setRowVisible(boolean visible) {
         if (visible == rowVisible) return;
@@ -144,7 +143,7 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Lie la ligne à un groupe. Toute vue qu'une liaison précédente a pu masquer est remontrée.
+     * Binds the row to a group. Every view a previous binding may have hidden is shown again.
      */
     void bind(@Nullable modelGroup item, @NonNull String server) {
         if (item == null) {
@@ -193,8 +192,7 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Ce que seule la ligne d'un groupe suivi fait : ouvrir le groupe, puis, par « ⋯ », le purger, le quitter ou le
-     * supprimer.
+     * What only the row of a followed group does: open the group, then, through « ⋯ », purge, leave or delete it.
      */
     private void bindFollowed(@NonNull modelGroup item, @NonNull String server) {
         views.getRoot().setOnClickListener(v -> actions.open(item, server));
@@ -224,7 +222,7 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
                 actions.purge(item);
             });
         }
-        // la ligne se retire par l'identifiant du groupe : sa position a pu changer depuis le clic
+        // the row is removed by the group's identifier: its position may have changed since the click
         // the account's own space is neither left nor deleted (HiF SUIVIS-ESPACES.md, choice A10)
         if (!com.project_t48.t8.people.PeopleLook.isOwnSpace(item, meOn(server))) {
             window.action(creator ? R.string.group_delete : R.string.group_leave, WaveWindow.Kind.DESTRUCTIVE, dialog -> {

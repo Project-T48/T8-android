@@ -10,21 +10,20 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * Les retraits d'une liste affichée, et ce qu'il faut en dire à RecyclerView.
+ * The removals of a displayed list, and what RecyclerView must be told about them.
  *
- * <p>{@code notifyDataSetChanged()} dit « tout a changé » : chaque ligne est liée de nouveau, sans animation, et
- * le défilement et les lignes en cours (un lecteur, une saisie) sont perdus. Quand la liste sait ce qu'elle a
- * retiré, elle peut le dire exactement. Cette classe est ce savoir, sans Android, pour qu'un test le vérifie :
- * elle retire de la liste et rend les plages retirées, <strong>de la dernière à la première</strong>. Dans cet
- * ordre, annoncer les plages l'une après l'autre est exact : retirer une plage plus loin ne déplace jamais celles
- * qui précèdent.
+ * <p>{@code notifyDataSetChanged()} says « everything changed »: each row is bound again, without animation, and the
+ * scrolling and the rows in progress (a player, an input) are lost. When the list knows what it removed, it can say
+ * so exactly. This class is that knowledge, without Android, so that a test can check it: it removes from the list
+ * and returns the removed ranges, <strong>from last to first</strong>. In that order, announcing the ranges one after
+ * another is exact: removing a range further on never moves those before it.
  *
- * <p>La liste et l'annonce vont ensemble, sur le fil d'affichage : annoncer des positions que la liste ne
- * reflète plus désaccorde RecyclerView (« Inconsistency detected »).
+ * <p>The list and the announcement go together, on the display thread: announcing positions the list no longer
+ * reflects puts RecyclerView out of step (« Inconsistency detected »).
  */
 final class ListChanges {
 
-    /** {@code count} éléments consécutifs retirés à partir de {@code position}. */
+    /** {@code count} consecutive elements removed from {@code position} on. */
     record Range(int position, int count) {
     }
 
@@ -32,9 +31,9 @@ final class ListChanges {
     }
 
     /**
-     * Retire de la liste tout élément pour lequel {@code doomed} est vrai.
+     * Removes from the list every element for which {@code doomed} is true.
      *
-     * @return les plages retirées, de la dernière à la première ; vide quand rien n'est retiré
+     * @return the removed ranges, from last to first; empty when nothing is removed
      */
     @NonNull
     static <T> List<Range> removeWhere(@NonNull List<T> list, @NonNull Predicate<? super T> doomed) {
@@ -53,12 +52,12 @@ final class ListChanges {
             while (i >= 0 && gone[i]) i--;
             ranges.add(new Range(i + 1, last - i));
         }
-        // du dernier rang au premier : chaque retrait laisse intacts les rangs qui le précèdent
+        // from the last rank to the first: each removal leaves intact the ranks before it
         for (Range range : ranges) list.subList(range.position(), range.position() + range.count()).clear();
         return ranges;
     }
 
-    /** Retire de la liste tout ce qu'elle contient. @return la plage retirée, ou aucune si elle était vide. */
+    /** Removes everything the list contains. @return the removed range, or none if it was empty. */
     @NonNull
     static List<Range> removeEverything(@NonNull List<?> list) {
         if (list.isEmpty()) return Collections.emptyList();
@@ -68,9 +67,9 @@ final class ListChanges {
     }
 
     /**
-     * Retire la première occurrence de l'élément.
+     * Removes the first occurrence of the element.
      *
-     * @return sa plage (un élément), ou {@code null} quand la liste ne le contient pas
+     * @return its range (one element), or {@code null} when the list does not contain it
      */
     @Nullable
     static Range removeFirst(@NonNull List<?> list, @Nullable Object item) {
@@ -81,9 +80,9 @@ final class ListChanges {
     }
 
     /**
-     * Ajoute les éléments en fin de liste.
+     * Adds the elements at the end of the list.
      *
-     * @return la plage ajoutée, ou {@code null} quand il n'y a rien à ajouter
+     * @return the added range, or {@code null} when there is nothing to add
      */
     @Nullable
     static <T> Range append(@NonNull List<T> list, @NonNull java.util.Collection<? extends T> items) {
@@ -93,7 +92,7 @@ final class ListChanges {
         return new Range(start, items.size());
     }
 
-    /** Dit à RecyclerView, dans l'ordre rendu, les plages retirées. */
+    /** Tells RecyclerView the removed ranges, in the order returned. */
     static void announceRemoved(@NonNull RecyclerView.Adapter<?> adapter, @NonNull List<Range> removed) {
         for (Range range : removed) adapter.notifyItemRangeRemoved(range.position(), range.count());
     }

@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * Le mouvement de l'indicateur de saisie. Le dessin demande un appareil ; la loi du rebond, non.
+ * The movement of the typing indicator. The drawing requires a device; the law of the bounce does not.
  */
 public class TypingIndicatorViewTest {
 
@@ -20,7 +20,7 @@ public class TypingIndicatorViewTest {
 
     @Test
     public void unCarreRetombeAuSolEnFinDeTour() {
-        // le rebond dure un tour entier : en fin de tour, le carré est de nouveau posé
+        // the bounce lasts a full round: at the end of the round, the square is resting again
         assertEquals(0f, TypingIndicatorView.lift(1f, 0, 4), EPS);
         assertEquals(TypingIndicatorView.lift(0.3f, 2, 4), TypingIndicatorView.lift(1.3f, 2, 4), EPS);
     }

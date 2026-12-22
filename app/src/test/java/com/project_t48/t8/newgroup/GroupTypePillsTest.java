@@ -7,8 +7,8 @@ import com.projectt48.T6.enums.enumTypeGroup;
 import org.junit.Test;
 
 /**
- * La position choisie dans la liste désigne le type du groupe, dans l'ordre des libellés (public,
- * protégé, privé).
+ * The position chosen in the list designates the group's type, in the order of the labels (public, protected,
+ * private).
  */
 public class GroupTypePillsTest {
 

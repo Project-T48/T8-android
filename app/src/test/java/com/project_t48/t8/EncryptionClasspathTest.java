@@ -11,13 +11,12 @@ import com.projectt48.globalEncryptVector.api.globalEncrypt;
 import org.junit.Test;
 
 /**
- * Le chiffrement de T7 traverse globalEncrypt-vector puis modelUnify, qui journalise par slf4j. Ce test
- * tourne avec le seul classpath de l'application : si une bibliothèque exigée à l'exécution n'est pas
- * déclarée dans {@code app/build.gradle}, il échoue ici sur une {@link NoClassDefFoundError} au lieu de
- * faire tomber l'application au premier message envoyé.
+ * T7's encryption goes through globalEncrypt-vector then modelUnify, which logs through slf4j. This test runs with
+ * the application's classpath alone: if a library required at run time is not declared in {@code app/build.gradle},
+ * it fails here on a {@link NoClassDefFoundError} instead of crashing the application at the first message sent.
  *
- * <p>Since T7 1.2.0 its encryption class is internal (HiF T8-VERS-T7.md, phase 1): the test calls the same
- * library with the same parameters as T7 does.
+ * <p>Since T7 1.2.0 its encryption class is internal (HiF T8-VERS-T7.md, phase 1): the test calls the same library
+ * with the same parameters as T7 does.
  */
 public class EncryptionClasspathTest {
 
@@ -41,13 +40,13 @@ public class EncryptionClasspathTest {
 
     @Test
     public void unTexteQuiCommenceParUnChevronFaitLeTourDuChiffrement() {
-        // « <3 » ou « <b>salut</b> » : modelUnify en teste la validité comme document XML
+        // « <3 » or « <b>salut</b> »: modelUnify tests its validity as an XML document
         assertEquals("<3 merci", globalEncrypt.decryptData(encrypt("<3 merci")));
     }
 
     @Test
     public void unTexteAvecDeuxPointsFaitLeTourDuChiffrement() {
-        // « 12:30 » ou « ok : oui » : modelUnify en teste la validité comme document YAML
+        // « 12:30 » or « ok : oui »: modelUnify tests its validity as a YAML document
         assertEquals("rendez-vous à 12:30", globalEncrypt.decryptData(encrypt("rendez-vous à 12:30")));
     }
 }

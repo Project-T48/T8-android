@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * Quand le bandeau « groupes signalés masqués » paraît, et quand le réglage du lecteur a changé.
+ * When the « groupes signalés masqués » banner appears, and when the reader's setting has changed.
  */
 public class ReportBannerControllerTest {
 
@@ -53,7 +53,7 @@ public class ReportBannerControllerTest {
         setting[0] = true;
         assertTrue(controller.refreshSetting());
         assertTrue(controller.isReadAllowed());
-        // relu sans autre changement : plus rien à redessiner
+        // read again without any other change: nothing left to redraw
         assertFalse(controller.refreshSetting());
 
         setting[0] = false;

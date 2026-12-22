@@ -39,19 +39,19 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 /*
 ####################################################################################################
-TRES IMPORTANT : en cas de probleme similaire a :
+VERY IMPORTANT: in case of a problem similar to:
 Unmarshalling unknown type code -50 at offset 608
-ou
+or
 String cannot be converted to JSONObject
-retirer l'encodage de la base de donné avant toutes chose puis reverifier
+remove the encoding of the database before anything else, then check again
 ####################################################################################################
- */
+*/
 public class activityFirst extends activityBase {
 
     /** Where the start stands: the sequence and what follows it move it, this screen draws it. */
     private static final StartupFlow FLOW = fonctionFirstActivityCallNetwork.FLOW;
     /**
-     * La session de chat du processus : le démarrage y lit le profil de l'utilisateur courant.
+     * The chat session of the process: startup reads the current user's profile from it.
      */
     private final ChatSession session = T8Context.session();
     /**
@@ -83,8 +83,8 @@ public class activityFirst extends activityBase {
         overridePendingTransition(R.anim.do_not_move, R.anim.do_not_move);
         setContentView(R.layout.activity_splash_screen);
         ConstraintLayout layout = findViewById(R.id.layoutSplashScreen);
-        // premier lancement : l'introduction prend la suite et relance cet écran à sa fin. Le démarrage
-        // ne continue pas en arrière-plan, sinon l'application s'ouvrirait par-dessus l'introduction.
+        // first launch: the introduction takes over and starts this screen again when it ends. Startup does not go on
+        // in the background, otherwise the application would open on top of the introduction.
         if (lancemen()) return;
         // the page of the web behind the start, its bubbles drifting (owner, 2026-11-30: « des interfaces proches et
         // le plus possible unifiées »); the logo, the triangle and the loading line open over it in a circle
@@ -96,9 +96,9 @@ public class activityFirst extends activityBase {
         new fonctionModificationInterface(this, this).playCircleAnimation(layout, new ColorDrawable(Color.TRANSPARENT),
                 null, true, true, () -> {
                 });
-        // aucune permission n'est exigée ici : la caméra, la galerie et le micro se demandent à
-        // l'ouverture de la fonction, la superposition à l'ouverture d'un groupe. Un chat texte démarre
-        // sans rien accorder. The sequence itself starts when the state is drawn (Idle), in onStart.
+        // no permission is required here: camera, gallery and microphone are asked for when the feature opens, the
+        // overlay when a group opens. A text chat starts without granting anything. The sequence itself starts when
+        // the state is drawn (Idle), in onStart.
         // Back leaves T8 from here, as before; every other way out of this screen opens the next one
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
             @Override
@@ -225,9 +225,9 @@ public class activityFirst extends activityBase {
     }
 
     /**
-     * Lancement.
+     * Launch.
      *
-     * @return vrai si l'introduction du premier lancement a pris la suite : cet écran se ferme alors
+     * @return true if the introduction of the first launch has taken over: this screen then closes
      */
     private boolean lancemen() {
         // the version installed now: kept only at the first launch before, it stayed the code of the first
@@ -244,7 +244,7 @@ public class activityFirst extends activityBase {
         ((TextView) findViewById(R.id.app_version)).setText(BuildConfig.VERSION_NAME);
         View logos = findViewById(R.id.turned);
 
-        // on s'assure que la machine dispose d'un id unique long
+        // make sure the device has a unique long id
 
         if (!fonctionUserPreferences.getFirstRead()) {
             // a new installation: no default server any more, it chooses its master server after the introduction
@@ -277,8 +277,8 @@ public class activityFirst extends activityBase {
     }
 
     /**
-     * Efface le compte et repart de zéro. Réservé au cas où le serveur dit ne plus connaître
-     * l'utilisateur : aucun autre défaut ne justifie de déconnecter quelqu'un.
+     * Erases the account and starts from scratch. Reserved for the case where the server says it no longer knows the
+     * user: no other fault justifies signing someone out.
      */
     private void cleanAndReboot() {
         fonctionUserPreferences.removeAllPreferences(this);

@@ -17,18 +17,18 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Le texte noir ou blanc de la bulle de l'utilisateur, dont la couleur est l'accent qu'il a choisi.
+ * The black or white text of the user's bubble, whose colour is the accent they have chosen.
  */
 public class ReadableTextTest {
 
-    /** Le fond de la fenêtre, clair et sombre (t8_background, que ThemeColorsTest épingle). */
+    /** The window's background, light and dark (t8_background, which ThemeColorsTest pins). */
     private static final int LIGHT_WINDOW = 0xFFFAFAFA;
     private static final int DARK_WINDOW = 0xFF212121;
 
-    /** L'opacité de la bulle (t8_bubble_own : #E6…). */
+    /** The bubble's opacity (t8_bubble_own: #E6…). */
     private static final int BUBBLE_ALPHA = 0xE6;
 
-    // ---- le calcul ----
+    // ---- the calculation ----
 
     @Test
     public void uneCouleurTranslucideSePoseSurSonFondCommeLOeil() {
@@ -53,8 +53,8 @@ public class ReadableTextTest {
     }
 
     /**
-     * Sur n'importe quelle couleur opaque, le meilleur du noir et du blanc garde 4,5:1 : le pire cas est le
-     * point où les deux se valent, à 4,58:1.
+     * On any opaque colour, the better of black and white keeps 4.5:1: the worst case is the point where both are
+     * equal, at 4.58:1.
      */
     @Test
     public void surNImporteQuelleCouleurLeTexteChoisiSeLit() {
@@ -71,7 +71,7 @@ public class ReadableTextTest {
         if (!weak.isEmpty()) fail(String.join(", ", weak));
     }
 
-    // ---- les accents de l'application ----
+    // ---- the application's accents ----
 
     private static List<Integer> accents() throws Exception {
         Path colors = null;
@@ -89,8 +89,8 @@ public class ReadableTextTest {
     }
 
     /**
-     * Les 48 accents que l'utilisateur peut choisir, tels que la bulle les montre (translucides sur le fond de la
-     * fenêtre, clair ou sombre) : le texte choisi garde 4,5:1. Le texte noir d'avant, non.
+     * The 48 accents the user can choose, as the bubble shows them (translucent on the window's background, light or
+     * dark): the chosen text keeps 4.5:1. The former black text did not.
      */
     @Test
     public void surChaqueAccentDeLaPaletteLeTexteChoisiSeLit() throws Exception {
@@ -112,7 +112,7 @@ public class ReadableTextTest {
                 blackFails > 0);
     }
 
-    // ---- le câblage ----
+    // ---- the wiring ----
 
     /**
      * UI v2 part 5: one's own bubble is the glass lightly touched by the ambiance (Look.bubble), not a fill of the accent

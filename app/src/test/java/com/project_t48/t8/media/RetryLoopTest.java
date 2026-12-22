@@ -224,7 +224,7 @@ public class RetryLoopTest {
 
     @Test
     public void onlyAnExhaustedLoopHasGivenUp() {
-        // abandonnée après ses essais : un toucher peut la relancer
+        // given up on after its attempts: a touch may start it again
         final Probe exhausted = new Probe();
         final FakeScheduler clock = new FakeScheduler();
         final RetryLoop gone = loop(exhausted, clock, MediaFailure.TRANSIENT, MediaFailure.TRANSIENT,
@@ -233,7 +233,7 @@ public class RetryLoopTest {
         clock.runAll();
         assertTrue(gone.isGivenUp());
 
-        // un succès, une annulation, un échec définitif : seul le dernier est un abandon
+        // a success, a cancellation, a definitive failure: only the last one is a giving up
         final Probe done = new Probe();
         final RetryLoop ok = loop(done, new FakeScheduler(), (MediaFailure) null);
         ok.start();

@@ -12,8 +12,8 @@ import com.project_t48.t8.enumClass.enumUrlBase;
 import org.junit.Test;
 
 /**
- * Le magasin de données de l'écran des réglages : chaque préférence lit et écrit la bonne clé de
- * {@code setting.json}, et une préférence qui relit sa valeur pour s'afficher n'écrit rien.
+ * The data store of the settings screen: each preference reads and writes the right key of {@code setting.json}, and
+ * a preference that reads its value again to display itself writes nothing.
  */
 public class SettingsDataStoreTest {
 
@@ -28,7 +28,7 @@ public class SettingsDataStoreTest {
         settings.model.setColorTheme(-16711936);
         settings.model.setTimeRefresh(90);
         settings.model.setSizeImport(20);
-        // le réglage que rien ne lit ne doit pas répondre pour « son » (FR-46)
+        // the setting nothing reads must not answer for « son » (FR-46)
         settings.model.setNotificationExterne(true);
         final SettingsDataStore store = new SettingsDataStore(settings);
 
@@ -85,7 +85,7 @@ public class SettingsDataStoreTest {
         final FakeSettings settings = new FakeSettings();
         final SettingsDataStore store = new SettingsDataStore(settings);
 
-        // ce que font les préférences à l'ouverture de l'écran : relire leur valeur, puis la réécrire
+        // what the preferences do when the screen opens: read their value again, then rewrite it
         store.putString(SettingsDataStore.THEME_MODE, store.getString(SettingsDataStore.THEME_MODE, null));
         store.putBoolean(SettingsDataStore.SOUND, store.getBoolean(SettingsDataStore.SOUND, false));
         store.putInt(SettingsDataStore.SIZE_IMPORT, store.getInt(SettingsDataStore.SIZE_IMPORT, 0));
@@ -132,7 +132,7 @@ public class SettingsDataStoreTest {
     @Test
     public void leThemeSEcritSousLaCleThemeModeEtSuitLeChoix() {
         final FakeSettings settings = new FakeSettings();
-        // un fichier créé par un autre réglage, sans choix de thème fait : on suit le système
+        // a file created by another setting, without a theme choice made: the system is followed
         settings.model.setThemeChoice(com.project_t48.t8.fonction.ThemeChoice.SYSTEM);
         final SettingsDataStore store = new SettingsDataStore(settings);
 
@@ -257,7 +257,7 @@ public class SettingsDataStoreTest {
     }
 
     /**
-     * Le fichier a changé à la seule clé donnée.
+     * The file changed at the given key only.
      */
     private static void assertChangedOnly(JsonObject before, JsonObject after, String fileKey) {
         // a setting kept null until chosen (shakeReport) is absent before its first change

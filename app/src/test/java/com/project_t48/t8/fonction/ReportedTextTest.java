@@ -11,8 +11,9 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 /**
- * Ce qu'on dit à un compte placé au 13ème cercle : la phrase choisie selon le niveau que HiF a donné, le temps restant
- * accordé, et ce que le cercle change. Les textes sont ceux de {@code strings.xml} (voir {@link TestStrings}).
+ * What is told to an account placed in the 13th circle: the sentence chosen according to the level HiF gave, the time
+ * left made to agree, and what the circle changes. The texts are those of {@code strings.xml} (see {@link
+ * TestStrings}).
  */
 public class ReportedTextTest {
 

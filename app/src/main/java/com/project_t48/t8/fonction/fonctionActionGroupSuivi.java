@@ -22,12 +22,11 @@ import java.util.ArrayList;
 import java.util.function.Consumer;
 
 /**
- * Rejoindre un groupe, en bannir quelqu'un, accepter une demande.
+ * Join a group, ban someone from it, accept a request.
  *
- * <p>Le serveur tranche, puis trois choses en découlent selon le type de groupe : la mise à jour du
- * suivi conservé localement, la notification des autres sessions par le WebSocket, et le
- * rafraîchissement de la liste affichée. Cette classe garde cet enchaînement — elle remplace
- * {@code javaCallInsertActionGroupSuivi}, dont seule la partie réseau a changé.
+ * <p>The server decides, then three things follow depending on the group type: updating the follow kept locally,
+ * notifying the other sessions through the WebSocket, and refreshing the displayed list. This class keeps that
+ * sequence — it replaces {@code javaCallInsertActionGroupSuivi}, of which only the network part changed.
  */
 public final class fonctionActionGroupSuivi {
 
@@ -43,8 +42,8 @@ public final class fonctionActionGroupSuivi {
     @Nullable
     private final fonctionDisposeProgressButton disposeProgressButton;
     /**
-     * Appelé avec la demande mise à jour quand le serveur a accepté l'action sur une demande : la liste
-     * des demandes y remplace la ligne. {@code null} hors de cette liste.
+     * Called with the updated request when the server has accepted the action on a request: the list of requests
+     * replaces the row there. {@code null} outside that list.
      */
     @Nullable
     private final Consumer<modelRequestGroup> onRequestUpdated;
@@ -89,8 +88,8 @@ public final class fonctionActionGroupSuivi {
     }
 
     /**
-     * Envoie l'action et applique sa suite. Rend la main immédiatement. L'appel et la lecture de la réponse de HiF, puis
-     * ce que l'action acceptée entraîne, sont ceux de T7 ({@link GroupActions}, phase 6 de HiF T8-VERS-T7.md).
+     * Sends the action and applies its consequences. Returns immediately. The call and the reading of HiF's answer,
+     * then what the accepted action entails, are T7's ({@link GroupActions}, phase 6 of HiF T8-VERS-T7.md).
      */
     public void send() {
         server.call(client -> result.success(GroupActions.membership(client, group.getIdGroup(), idUserInserted,
@@ -148,7 +147,7 @@ public final class fonctionActionGroupSuivi {
     }
 
     /**
-     * Enregistre le suivi et fait connaître le nouveau membre.
+     * Records the follow and makes the new member known.
      *
      * <p>Bug of 2026-12-06 (« les groupes publics ne peuvent pas être suivis, uniquement invité »): the row was written
      * over every other kept request, the group was not added to the groups kept on the device (the bubble registers
@@ -169,7 +168,7 @@ public final class fonctionActionGroupSuivi {
     }
 
     /**
-     * Met à jour la demande conservée, puis prévient les deux seules sessions concernées.
+     * Updates the kept request, then notifies the only two sessions concerned.
      */
     private void announcePrivateAction() {
         // every kept row stays: only the « suivi » rows of this group change (bug of 2026-12-06, the others were lost)
@@ -183,15 +182,15 @@ public final class fonctionActionGroupSuivi {
 
     private void refreshDisplay() {
         if (adapterInfoUserInGroup != null) {
-            // Le statut du membre change dans la fiche avant de la redessiner : la ligne se relisait avec
-            // l'ancien statut et remontrait les boutons « bannir » ou « accepter » d'une action déjà faite.
+            // The member's status changes in the sheet before it is redrawn: the row was read again with the old
+            // status and showed again the « bannir » or « accepter » buttons of an action already done.
             final java.util.Map<String, enumRefActionGroupSuivi> statuses =
                     group.getInfoUser() != null ? group.getInfoUser().getMapUserAndStatus() : null;
             if (statuses != null && idUserInserted != null) {
                 try {
                     statuses.put(idUserInserted, refActionGroupSuivi);
                 } catch (UnsupportedOperationException ignored) {
-                    // une table figée : la ligne garde l'ancien statut jusqu'à la prochaine ouverture
+                    // a frozen table: the row keeps the old status until the next opening
                 }
             }
             adapterInfoUserInGroup.notifyItemChanged(positionItem);
@@ -220,7 +219,7 @@ public final class fonctionActionGroupSuivi {
     }
 
     /**
-     * Dit pourquoi le serveur a refusé, et rend le bouton.
+     * Says why the server refused, and gives the button back.
      */
     private void refuse(@NonNull enumRefReturnInsertUpdateGroupSuivi outcome) {
         final int message = switch (outcome) {
@@ -232,7 +231,7 @@ public final class fonctionActionGroupSuivi {
             case circle13 -> R.string.circle13_refused;
             default -> R.string.group_action_refused_unknown;
         };
-        // le message se créait sans être montré : le refus du serveur ne disait rien
+        // the message was created without being shown: the server's refusal said nothing
         fonctionSnackBarService.make(context, context.getString(message), Snackbar.LENGTH_SHORT).show();
 
         if (disposeProgressButton != null) disposeProgressButton.Dispose();

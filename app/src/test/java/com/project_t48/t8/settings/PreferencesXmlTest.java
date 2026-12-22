@@ -22,9 +22,9 @@ import java.util.TreeSet;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 /**
- * {@code res/xml/preferences.xml} et le magasin de données se répondent : une clé écrite d'une façon dans
- * l'un et d'une autre dans l'autre ne plante pas à la compilation, seulement à l'ouverture de l'écran des
- * réglages. Les tableaux des périodes de rafraîchissement se suivent (FR-43).
+ * {@code res/xml/preferences.xml} and the data store answer each other: a key written one way in one and another way
+ * in the other does not fail at compilation, only when the settings screen opens. The arrays of the refresh periods
+ * follow each other (FR-43).
  */
 public class PreferencesXmlTest {
 
@@ -40,7 +40,7 @@ public class PreferencesXmlTest {
     }
 
     /**
-     * Les préférences de l'écran : clé → nom de la balise.
+     * The screen's preferences: key → tag name.
      */
     private static Map<String, String> preferences() throws Exception {
         final Map<String, String> tags = new TreeMap<>();
@@ -108,7 +108,7 @@ public class PreferencesXmlTest {
             assertTrue(value, seconds > previous);
             previous = seconds;
         }
-        // la période par défaut du modèle doit être l'une des valeurs proposées
+        // the model's default period must be one of the values offered
         assertTrue(values.contains(String.valueOf(new ModelSetting().getTimeRefresh())));
     }
 

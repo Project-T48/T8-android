@@ -6,29 +6,28 @@ import androidx.annotation.Nullable;
 import com.projectt48.T6.enums.enumRefMedia;
 
 /**
- * Ce que la règle du cercle de l'utilisateur dit d'un média qu'il veut joindre, pris à la caméra ou choisi dans le
- * sélecteur.
+ * What the user's circle rule says of a media they want to attach, taken with the camera or chosen in the picker.
  *
- * <p>Les valeurs de la règle sont données par l'appelant : ce qui se juge ici ne dépend ni du profil ni des
- * préférences. Deux limites, toujours (décision du propriétaire, 2026-11-13) : la <b>taille</b> en Mo pour une image
- * comme pour une vidéo, et la <b>durée</b> en minutes pour une vidéo. HiF applique les mêmes à l'arrivée.
+ * <p>The rule's values are given by the caller: what is judged here depends neither on the profile nor on the
+ * preferences. Two limits, always (owner's decision, 2026-11-13): the <b>size</b> in MB for an image as for a video,
+ * and the <b>duration</b> in minutes for a video. HiF applies the same on arrival.
  */
 public final class CameraMediaRules {
 
     /**
-     * La décision pour un média.
+     * The decision for a media.
      */
     public enum Verdict {
         /**
-         * Le média est joint au message.
+         * The media is attached to the message.
          */
         ACCEPTED,
         /**
-         * Le cercle autorise ce genre de média, mais celui-ci dépasse la taille ou la durée permise.
+         * The circle allows this kind of media, but this one exceeds the size or duration permitted.
          */
         TOO_LARGE,
         /**
-         * Le cercle n'autorise pas ce genre de média.
+         * The circle does not allow this kind of media.
          */
         NOT_ALLOWED
     }
@@ -37,14 +36,14 @@ public final class CameraMediaRules {
     }
 
     /**
-     * @param mediaType        image ou vidéo ; tout autre genre n'est pas autorisé
-     * @param sizeMb           la taille du média en Mo, arrondie vers le haut
-     * @param durationMin      la durée d'une vidéo en minutes, arrondie vers le haut ; ignorée pour une image
-     * @param imageAllowed     le cercle autorise les images
-     * @param videoAllowed     le cercle autorise les vidéos
-     * @param sizeLimitMb      la taille permise d'un média, en Mo
-     * @param durationLimitMin la durée permise d'une vidéo, en minutes
-     * @param compressImages   les images sont réduites avant l'envoi : leur taille d'origine n'importe plus
+     * @param mediaType        image or video; any other kind is not allowed
+     * @param sizeMb           the media's size in MB, rounded up
+     * @param durationMin      a video's duration in minutes, rounded up; ignored for an image
+     * @param imageAllowed     the circle allows images
+     * @param videoAllowed     the circle allows videos
+     * @param sizeLimitMb      the permitted size of a media, in MB
+     * @param durationLimitMin the permitted duration of a video, in minutes
+     * @param compressImages   images are reduced before sending: their original size no longer matters
      */
     @NonNull
     public static Verdict check(@Nullable enumRefMedia mediaType, long sizeMb, long durationMin,
@@ -59,8 +58,8 @@ public final class CameraMediaRules {
     }
 
     /**
-     * L'extension d'un chemin, point compris (« .jpg »), ou une chaîne vide si le fichier n'en a pas.
-     * Un point dans un dossier n'est pas une extension.
+     * The extension of a path, dot included (« .jpg »), or an empty string if the file has none. A dot in a folder is
+     * not an extension.
      */
     @NonNull
     public static String extensionOf(@NonNull String path) {

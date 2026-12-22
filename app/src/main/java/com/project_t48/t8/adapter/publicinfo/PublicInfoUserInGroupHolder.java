@@ -16,21 +16,21 @@ import com.project_t48.t8.model.modelPublicInfo;
 import com.project_t48.t8.session.ChatSession;
 
 /**
- * La page « membres » de la fiche : la liste des membres du groupe. Le layout est celui de la liste des
- * groupes, que la fiche partage.
+ * The « members » page of the sheet: the list of the group's members. The layout is the group list's, which the sheet
+ * shares.
  */
 final class PublicInfoUserInGroupHolder extends PublicInfoHolder {
 
     @NonNull
     private final FragmentGroupListBinding views;
     /**
-     * La fiche dont la liste des membres est posée : elle ne dépend que d'elle, l'adaptateur n'est refait que
-     * si la fiche change.
+     * The sheet whose member list is set: it depends on nothing else, the adapter is only rebuilt if the sheet
+     * changes.
      */
     @Nullable
     private modelPublicInfo bound;
     /**
-     * La session de chat : les profils des membres et leurs avatars.
+     * The chat session: the members' profiles and their avatars.
      */
     @NonNull
     private final ChatSession session;

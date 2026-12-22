@@ -21,37 +21,36 @@ import com.projectt48.T6.model.modelMessageGroup;
 import com.projectt48.T6.model.modelUserWs;
 
 /**
- * Ce que les lignes de message du fil de discussion ont en commun : le séparateur de jour, l'avatar
- * masqué quand l'auteur du message précédent est le même, le compteur de points, la bulle de verre,
- * l'animation d'arrivée. Les lignes de texte, de présence d'appel et
- * d'historique en avaient chacune leur copie, écrite de quatre façons (AF-02).
+ * What the message rows of the discussion thread have in common: the day separator, the avatar hidden when the
+ * previous message has the same author, the points counter, the glass bubble, the arrival animation. The text, call
+ * presence and history rows each had their copy of it, written in four ways (AF-02).
  *
- * <p>La ligne a deux layouts, {@code item_message_out} (à droite, l'utilisateur courant) et
- * {@code item_message_in} (à gauche, un autre membre), qui portent les mêmes ids : le côté ne change
- * que les couleurs, le sens de l'animation et la mention d'auteur, tout le reste se lie pareil.
+ * <p>The row has two layouts, {@code item_message_out} (on the right, the current user) and {@code item_message_in}
+ * (on the left, another member), which carry the same ids: the side only changes the colours, the direction of the
+ * animation and the author mention, all the rest is bound alike.
  *
- * <p>UI v2, part 5 (owner, 2026-12-01: « Bulle de verre + pastilles »): one's own message has no avatar and
- * its bubble is touched by the ambiance; a received one has the round avatar on the first message of a
- * series and the neutral glass; the author, the hour and the points are small pills inside the bubble.
+ * <p>UI v2, part 5 (owner, 2026-12-01: « Bulle de verre + pastilles »): one's own message has no avatar and its
+ * bubble is touched by the ambiance; a received one has the round avatar on the first message of a series and the
+ * neutral glass; the author, the hour and the points are small pills inside the bubble.
  */
 public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
 
     protected final Context context;
     /**
-     * La session de chat : les profils des auteurs et le cache de leurs avatars.
+     * The chat session: the authors' profiles and the cache of their avatars.
      */
     protected final ChatSession session;
     /**
-     * Vrai pour la ligne de l'utilisateur courant (à droite), faux pour celle d'un autre membre.
+     * True for the current user's row (on the right), false for another member's.
      */
     protected final boolean mine;
     private final fonctionDate dates;
 
     protected final TextView dayView;
     /**
-     * La ligne entière, que l'on touche pour les informations du message et qui s'anime à l'arrivée.
-     * Depuis l'aplatissement des layouts c'est la racine de la ligne : le conteneur qui regroupait
-     * avatar, bulle, points et heure sous le séparateur de jour n'existe plus.
+     * The whole row, which is touched for the message's information and is animated on arrival. Since the layouts
+     * were flattened it is the root of the row: the container that grouped avatar, bubble, points and time under the
+     * day separator no longer exists.
      */
     protected final View lineView;
     protected final TextView infoView;
@@ -64,7 +63,7 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
     protected final TextView authorView;
 
     /**
-     * Une ligne de layout item_message_out ou item_message_in.
+     * A row of layout item_message_out or item_message_in.
      */
     protected MessageRowHolder(@NonNull View itemView, @NonNull Context context, @NonNull ChatSession session,
                                boolean mine) {
@@ -77,8 +76,7 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Une ligne dont le layout a d'autres ids (le message avec média), qui donne ici les vues du côté
-     * de {@code mine}.
+     * A row whose layout has other ids (the message with media), which gives here the views of {@code mine}'s side.
      */
     protected MessageRowHolder(@NonNull View itemView, @NonNull Context context, @NonNull ChatSession session,
                                boolean mine, @NonNull TextView dayView, @NonNull View lineView, @NonNull TextView infoView,
@@ -124,14 +122,14 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Ce que devient l'avatar masqué : {@code INVISIBLE} garde sa place, {@code GONE} la rend.
+     * What becomes of the hidden avatar: {@code INVISIBLE} keeps its place, {@code GONE} gives it back.
      */
     protected int hiddenAvatarVisibility() {
         return View.INVISIBLE;
     }
 
     /**
-     * Le texte du séparateur pour un jour.
+     * The separator text for a day.
      */
     @NonNull
     protected String dayLabel(@NonNull String day) {
@@ -139,7 +137,7 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Le libellé du jour d'un message : deux messages de même libellé se suivent sous le même séparateur.
+     * The day label of a message: two messages with the same label follow each other under the same separator.
      */
     @NonNull
     protected final String dayOf(long date) {
@@ -147,8 +145,8 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Montre le séparateur de jour quand le message ouvre un nouveau jour, et le masque sinon : la ligne
-     * recyclée ne garde pas celui du message précédent.
+     * Shows the day separator when the message opens a new day, and hides it otherwise: the recycled row does not
+     * keep the previous message's.
      */
     protected final void bindDay(@NonNull String day, @Nullable String previousDay, int position) {
         final boolean newDay = MessageRowRules.startsNewDay(position, day, previousDay);
@@ -157,8 +155,8 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * L'avatar de l'auteur, masqué (la place est gardée) quand le message précédent est du même auteur
-     * le même jour. One's own message never shows it (part 5): its place goes to the bubble.
+     * The author's avatar, hidden (its place is kept) when the previous message is from the same author on the same
+     * day. One's own message never shows it (part 5): its place goes to the bubble.
      */
     protected final void bindAvatar(@Nullable String idUser, boolean hide) {
         if (mine) MessageRowRules.showAvatar(session, avatarView, idUser, true, View.GONE);
@@ -166,7 +164,7 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * L'avatar de l'auteur du message, masqué quand le message précédent est du même auteur le même jour.
+     * The avatar of the message's author, hidden when the previous message is from the same author on the same day.
      */
     protected final void bindAvatar(@NonNull modelMessageGroup item, @Nullable modelMessageGroup previous,
                                     @NonNull String day, @Nullable String previousDay) {
@@ -177,9 +175,8 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * L'heure d'envoi, dans sa pastille. Un message d'un autre membre montre aussi le nom de son auteur
-     * dans la sienne (non celui de l'utilisateur courant), ou une mention d'inconnu tant que son profil
-     * n'est pas arrivé.
+     * The sending time, in its pill. Another member's message also shows its author's name in its own pill (not the
+     * current user's), or an unknown mention as long as their profile has not arrived.
      */
     protected final void bindSent(@NonNull modelMessageGroup item, @Nullable modelUserWs author) {
         infoView.setText(TimeFormat.clock(context, item.getDate()));
@@ -189,14 +186,14 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Écrit le compteur de points, dans sa pastille. Les points d'un message ont deux décimales au plus (« 0,95 »).
+     * Writes the points counter, in its pill. A message's points have two decimals at most (« 0,95 »).
      */
     protected final void bindPoints(double points) {
         pointsView.setText(PointsText.number(pointsView.getResources(), points));
     }
 
     /**
-     * Le texte que la ligne montre : celui de la dernière modification, ou celui d'origine.
+     * The text the row shows: that of the last edit, or the original.
      */
     @Nullable
     protected static String currentText(@NonNull modelMessageGroup item) {
@@ -207,21 +204,21 @@ public abstract class MessageRowHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Réécrit seulement le texte : une modification reçue ne relie pas toute la ligne.
+     * Rewrites only the text: an edit received does not bind the whole row again.
      */
     public void showText(@NonNull modelMessageGroup item) {
         textView.setText(currentText(item));
     }
 
     /**
-     * Réécrit seulement le compteur de points : un vote reçu ne relie pas toute la ligne.
+     * Rewrites only the points counter: a vote received does not bind the whole row again.
      */
     public final void showPoints(double points) {
         bindPoints(points);
     }
 
     /**
-     * Joue l'arrivée du message, une seule fois : la ligne glisse depuis son côté et l'avatar apparaît.
+     * Plays the message's arrival, only once: the row slides in from its side and the avatar appears.
      */
     protected final void playEnter(@NonNull modelMessageGroup item) {
         if (!item.isPlayAnimation()) return;

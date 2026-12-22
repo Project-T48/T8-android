@@ -23,15 +23,14 @@ import java.util.function.Supplier;
 import com.projectt48.T6.model.modelMessageGroup;
 
 /**
- * La ligne d'un message avec médias : le bandeau de texte quand le message en a un, la liste
- * horizontale des médias et son repère de page, le compteur de points, l'avatar et l'heure d'envoi.
+ * The row of a message with media: the text band when the message has one, the horizontal list of media and its page
+ * mark, the points counter, the avatar and the sending time.
  *
- * <p>Son layout porte les deux côtés (avatar et compteur de chacun) ; la ligne n'en garde qu'un, celui
- * de son type (à droite pour l'utilisateur courant), et referme l'autre une fois pour toutes.
+ * <p>Its layout carries both sides (each one's avatar and counter); the row keeps only one, that of its type (on the
+ * right for the current user), and closes the other once and for all.
  *
- * <p>UI v2 part 5: one bubble of glass holds the text, the media and the pills of the hour and the points, as
- * the text lines (one's own touched by the ambiance and without avatar); the page marks of the media are the
- * ambiance.
+ * <p>UI v2 part 5: one bubble of glass holds the text, the media and the pills of the hour and the points, as the
+ * text lines (one's own touched by the ambiance and without avatar); the page marks of the media are the ambiance.
  */
 public final class MediaMessageHolder extends MessageRowHolder {
 
@@ -43,7 +42,8 @@ public final class MediaMessageHolder extends MessageRowHolder {
     private final adapterInternalItemMessage.inflaterContentMedia inflaterContentMedia;
     private final fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat;
     /**
-     * Le groupe affiché, lu au toucher : une ligne recyclée d'un groupe à l'autre ne garde pas celui de sa création.
+     * The displayed group, read at the touch: a row recycled from one group to another does not keep that of its
+     * creation.
      */
     private final Supplier<modelGroup> currentGroup;
 
@@ -66,7 +66,7 @@ public final class MediaMessageHolder extends MessageRowHolder {
         this.inflaterContentMedia = inflaterContentMedia;
         this.currentGroup = currentGroup;
 
-        // le côté de l'autre referme son avatar et son compteur ; celui de la ligne montre le compteur
+        // the other's side closes its avatar and its counter; the row's side shows the counter
         Views.setVisible(itemView.findViewById(mine ? R.id.image_message_friend_for_media_content
                 : R.id.image_message_creator_for_media_content), false);
         Views.setVisible(itemView.findViewById(mine ? R.id.text_number_friend_for_media_content
@@ -80,8 +80,8 @@ public final class MediaMessageHolder extends MessageRowHolder {
         pointsView.setBackground(look.micro(true));
         Look.round(avatarView);
 
-        // le gestionnaire et le repère de page ne dépendent pas du message : ils sont posés une fois,
-        // sans quoi chaque liaison ajoutait un repère de plus
+        // the layout manager and the page mark do not depend on the message: they are set once, otherwise each
+        // binding added one more mark
         mediaList = itemView.findViewById(R.id.recyclerView_creator_for_media_content);
         cardHost = itemView.findViewById(R.id.media_message_card);
         coverView = itemView.findViewById(R.id.media_message_cover);
@@ -103,7 +103,7 @@ public final class MediaMessageHolder extends MessageRowHolder {
     }
 
     /**
-     * Le bandeau de texte n'existe que pour un message écrit, modifications comprises.
+     * The text band only exists for a written message, edits included.
      */
     @Override
     public void showText(@NonNull modelMessageGroup item) {
@@ -113,7 +113,8 @@ public final class MediaMessageHolder extends MessageRowHolder {
     }
 
     public void bind(@NonNull modelMessageGroup item, @Nullable modelMessageGroup previous, int position) {
-        // l'auteur peut être encore inconnu : la ligne s'affiche sans son avatar, le profil est demandé au passage
+        // the author may still be unknown: the row is displayed without their avatar, the profile is requested along
+        // the way
         session.users().await(item.getIdUser());
         final String day = dayOf(item.getDate());
         final String previousDay = previous != null ? dayOf(previous.getDate()) : null;
@@ -182,7 +183,7 @@ public final class MediaMessageHolder extends MessageRowHolder {
     }
 
     private void showMedia(@NonNull adapterInternalItemMessage medias) {
-        // une ligne recyclée repart du premier média, et sans média la zone n'est pas réservée
+        // a recycled row starts again from the first media, and without media the area is not reserved
         Views.setVisible(mediaList, medias.getItemCount() != 0);
         mediaList.setAdapter(medias);
         mediaList.scrollToPosition(0);

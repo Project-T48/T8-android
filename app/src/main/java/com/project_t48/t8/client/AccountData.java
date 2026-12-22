@@ -9,58 +9,56 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Ce que l'application garde sur le disque du téléphone pour un compte, et ce qu'une déconnexion en
- * efface. C'est la liste elle-même, sans accès au disque : {@link AccountDataPurge} l'applique,
- * {@code AccountDataTest} l'épingle.
+ * What the application keeps on the phone's disk for an account, and what signing out erases of it. This is the list
+ * itself, without disk access: {@link AccountDataPurge} applies it, {@code AccountDataTest} pins it.
  *
- * <h2>Effacé à la déconnexion volontaire</h2>
+ * <h2>Erased on voluntary sign-out</h2>
  * <ul>
- *   <li>les fichiers JSON des clés {@link enumRefKeyCommon.Scope#ACCOUNT ACCOUNT} (informations du compte —
- *       adresse et dates —, points, listes de groupes, demandes d'adhésion, identifiant du compte),
- *       {@link enumRefKeyCommon.Scope#SECRET SECRET} (clés des groupes et du flux) et
- *       {@link enumRefKeyCommon.Scope#LEGACY LEGACY} (clés d'anciennes versions, qui peuvent contenir
- *       des données d'un compte) ;</li>
- *   <li>les dossiers {@link #FILES_FOLDERS} du stockage privé : médias de groupes d'anciennes versions et
- *       prises de vue en attente d'envoi ;</li>
- *   <li>les dossiers {@link #CACHE_FOLDERS} du cache : images réduites pour l'envoi, rapports de problème
- *       (captures d'écran et journaux, qui peuvent montrer les messages du compte) ;</li>
- *   <li>les groupes sans serveur (dossiers {@code mesh-…} : chartes, messages, clé d'appareil) : HiF n'en
- *       garde rien, ils sont donc perdus (titulaire, 2026-11-15) ;</li>
- *   <li>le cache disque et le cache mémoire de Glide : avatars, fonds de groupes et médias des
- *       conversations du compte quitté, gardés par adresse ;</li>
- *   <li>les envois en attente : les travaux de WorkManager sont annulés et leurs commandes
- *       ({@code serviceUploadFile}) supprimées ;</li>
- *   <li>les notifications encore affichées (un échec d'envoi nomme un fichier du compte quitté).</li>
+ *   <li>the JSON files of the {@link enumRefKeyCommon.Scope#ACCOUNT ACCOUNT} keys (account information —
+ *       address and dates —, points, group lists, membership requests, account identifier),
+ *       {@link enumRefKeyCommon.Scope#SECRET SECRET} keys (keys of the groups and of the stream) and
+ *       {@link enumRefKeyCommon.Scope#LEGACY LEGACY} keys (keys of earlier versions, which may contain
+ *       data of an account);</li>
+ *   <li>the {@link #FILES_FOLDERS} folders of the private storage: group media of earlier versions and
+ *       captures waiting to be sent;</li>
+ *   <li>the {@link #CACHE_FOLDERS} folders of the cache: images reduced for sending, problem reports
+ *       (screenshots and logs, which may show the account's messages);</li>
+ *   <li>the serverless groups ({@code mesh-…} folders: charters, messages, device key): HiF keeps nothing
+ *       of them, so they are lost (owner, 2026-11-15);</li>
+ *   <li>Glide's disk cache and memory cache: avatars, group backgrounds and media of the conversations
+ *       of the account left, kept by address;</li>
+ *   <li>the pending sendings: WorkManager's jobs are cancelled and their orders
+ *       ({@code serviceUploadFile}) deleted;</li>
+ *   <li>the notifications still displayed (a sending failure names a file of the account left).</li>
  * </ul>
  *
- * <h2>Conservé</h2>
+ * <h2>Kept</h2>
  * <ul>
- *   <li>les réglages ({@code setting}) : affichage, couleur d'accent, son, serveur choisi, période
- *       d'actualisation... Ils décrivent l'appareil et les goûts de la personne qui le tient ; la
- *       déconnexion ne doit pas les lui faire refaire, et ils ne contiennent aucune donnée de compte ;</li>
- *   <li>les identifiants d'installation, les versions des catalogues déjà chargés ({@code
- *       versionActualModule}) et celles que le serveur annonce ;</li>
- *   <li>le catalogue des cercles et les nouveautés : les mêmes pour tous les comptes, les effacer ne
- *       protège personne et les ferait retélécharger ;</li>
- *   <li>le jeton d'appareil de T7 ({@code t7-session}) : il désigne l'appareil, pas la session (voir
- *       {@code accounts.logout} de T7) ;</li>
- *   <li>la clé du Keystore qui chiffre les secrets (elle ne sert qu'à cet appareil), l'état « notifications
- *       déjà demandées » ({@code activityPermission}) et les canaux de notification : réglages d'appareil.</li>
+ *   <li>the settings ({@code setting}): display, accent colour, sound, chosen server, refresh
+ *       period... They describe the device and the tastes of the person holding it; signing out must
+ *       not make them do it all again, and they contain no account data;</li>
+ *   <li>the installation identifiers, the versions of the catalogues already loaded ({@code
+ *       versionActualModule}) and those the server announces;</li>
+ *   <li>the catalogue of circles and the news: the same for all accounts, erasing them would protect
+ *       no one and would have them downloaded again;</li>
+ *   <li>T7's device token ({@code t7-session}): it designates the device, not the session (see
+ *       T7's {@code accounts.logout});</li>
+ *   <li>the Keystore key that encrypts the secrets (it only serves on this device), the « notifications
+ *       already asked for » state ({@code activityPermission}) and the notification channels: device settings.</li>
  * </ul>
  */
 public final class AccountData {
 
     /**
-     * Les dossiers du stockage privé ({@code getFilesDir()}) qui ne servent qu'au compte courant : les médias
-     * de groupes que d'anciennes versions y copiaient, et les photos et vidéos prises dans l'application
-     * pour être envoyées.
+     * The folders of the private storage ({@code getFilesDir()}) that only serve the current account: the group media
+     * that earlier versions copied there, and the photos and videos taken in the application to be sent.
      */
     public static final List<String> FILES_FOLDERS = List.of(
             fonctionUserPreferences.GROUP_MEDIA_DIR, fonctionUserPreferences.CAPTURE_DIR);
 
     /**
-     * Les dossiers du cache ({@code getCacheDir()}) qui ne servent qu'au compte courant : les images
-     * réduites avant leur dépôt.
+     * The folders of the cache ({@code getCacheDir()}) that only serve the current account: the images reduced before
+     * their upload.
      */
     public static final List<String> CACHE_FOLDERS = List.of(fonctionUserPreferences.RESIZE_DIR,
             com.project_t48.t8.report.ReportFiles.FOLDER, com.project_t48.t8.instances.InstanceFiles.DIR,
@@ -70,10 +68,9 @@ public final class AccountData {
     }
 
     /**
-     * Les clés dont le fichier est effacé à la déconnexion : les données du compte, ses secrets, et les
-     * clés d'anciennes versions.
+     * The keys whose file is erased on sign-out: the account's data, its secrets, and the keys of earlier versions.
      *
-     * @return la liste, dans l'ordre de déclaration de l'énumération
+     * @return the list, in the enumeration's declaration order
      */
     @NonNull
     public static List<enumRefKeyCommon> keysToErase() {
@@ -89,7 +86,7 @@ public final class AccountData {
     }
 
     /**
-     * Les clés dont le fichier est conservé à la déconnexion.
+     * The keys whose file is kept on sign-out.
      */
     @NonNull
     public static List<enumRefKeyCommon> keysToKeep() {
@@ -99,7 +96,7 @@ public final class AccountData {
     }
 
     /**
-     * Les listes de groupes du compte, d'où l'on tire les identifiants dont il faut nettoyer les médias.
+     * The account's group lists, from which the identifiers whose media must be cleaned are taken.
      */
     @NonNull
     public static List<enumRefKeyCommon> groupListKeys() {

@@ -6,40 +6,39 @@ import androidx.annotation.Nullable;
 import com.projectt48.T6.model.modelUserUpdate;
 
 /**
- * Ce que l'onglet Compte montre de l'utilisateur connecté, en valeurs et non en vues.
+ * What the « Compte » tab shows of the signed-in user, as values and not as views.
  *
- * <p>Le profil et les données du compte peuvent ne pas être arrivés (premier lancement, panne) : les
- * textes valent alors le vide, la lecture 13+ « non » et les dates {@code null}. L'écran s'affiche vide
- * plutôt que de planter.
+ * <p>The profile and the account data may not have arrived (first launch, failure): the texts are then empty, the 13+
+ * reading « no » and the dates {@code null}. The screen is displayed empty rather than crashing.
  *
- * @param idUser           l'utilisateur connecté
- * @param name             son nom
- * @param signature        sa signature
- * @param email            l'adresse de connexion
- * @param read13Circle     lit-il les contenus signalés (13ème cercle) ?
- * @param birthDate        sa date de naissance, ou {@code null} si elle est inconnue
- * @param registrationDate sa date d'inscription, ou {@code null} si elle est inconnue
+ * @param idUser           the signed-in user
+ * @param name             their name
+ * @param signature        their signature
+ * @param email            the login address
+ * @param read13Circle     do they read reported content (13th circle)?
+ * @param birthDate        their date of birth, or {@code null} if it is unknown
+ * @param registrationDate their registration date, or {@code null} if it is unknown
  */
 public record ProfileAccount(@NonNull String idUser, @NonNull String name, @NonNull String signature,
                              @NonNull String email, boolean read13Circle,
                              @Nullable Long birthDate, @Nullable Long registrationDate) {
 
     /**
-     * Une date de naissance de 0 ou moins est une date que l'utilisateur n'a pas donnée.
+     * A date of birth of 0 or less is a date the user did not give.
      */
     public boolean hasBirthDate() {
         return birthDate != null && birthDate >= 1;
     }
 
     /**
-     * Applique une modification de profil confirmée par le serveur.
+     * Applies a profile change confirmed by the server.
      *
-     * <p>Le flux annonce aussi les modifications des autres membres : celles-ci ne changent rien ici.
-     * La photo non plus : elle ne se lit pas dans ce compte (l'avatar du haut de l'écran la suit).
+     * <p>The stream also announces the other members' changes: these change nothing here. Nor does the photo: it is
+     * not read in this account (the avatar at the top of the screen follows it).
      *
-     * @return le compte modifié, ou {@code null} si la modification ne concerne pas ce compte. Une
-     * modification qui concerne ce compte rend toujours un nouveau compte, même si la valeur est la
-     * même : l'écran s'en sert aussi pour savoir que la modification demandée a abouti
+     * @return the modified account, or {@code null} if the change does not concern this account. A change that
+     *         concerns this account always returns a new account, even if the value is the same: the screen also uses
+     *         it to know that the requested change went through
      */
     @Nullable
     public ProfileAccount apply(@NonNull modelUserUpdate update) {

@@ -5,12 +5,12 @@ import androidx.annotation.NonNull;
 import com.projectt48.T6.model.modelMedia;
 
 /**
- * Un média du téléphone proposé par le sélecteur : le média lui-même, un identifiant qui le désigne dans la
- * table des éléments choisis, et son état de sélection.
+ * A media of the phone offered by the picker: the media itself, an identifier that designates it in the table of
+ * chosen elements, and its selection state.
  *
- * <p>L'identifiant est exigé à la construction : la table est indexée par lui, et un élément sans identifiant
- * (les vidéos n'en recevaient pas) faisait échouer le choix. L'état de sélection change depuis les fils du
- * sélecteur et se lit sur le fil d'affichage, d'où {@code volatile}.
+ * <p>The identifier is required at construction: the table is indexed by it, and an element without an identifier
+ * (videos received none) made the choice fail. The selection state changes from the picker's threads and is read on
+ * the display thread, hence {@code volatile}.
  */
 public final class PickerItem {
 

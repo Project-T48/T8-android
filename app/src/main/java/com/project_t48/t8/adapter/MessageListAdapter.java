@@ -42,24 +42,22 @@ import com.projectt48.T7.chat.MessageChange;
 import com.projectt48.T7.chat.MessageList;
 
 /**
- * La liste des messages du groupe affiché.
+ * The list of messages of the displayed group.
  *
- * <p>Les règles de la liste — ce qui entre, ce qui remplace quoi, la présence d'appel — sont dans
- * {@link MessageList}, qui travaille sur la liste du groupe et dit ce qui a changé. L'adaptateur
- * fait ce qui est d'Android : les types de ligne, les lignes, l'annonce des changements à RecyclerView, le
- * défilement jusqu'au dernier message, et le chargement des anciens messages quand la liste est remontée
- * jusqu'en haut.
+ * <p>The rules of the list — what enters, what replaces what, call presence — are in {@link MessageList}, which works
+ * on the group's list and says what changed. The adapter does what belongs to Android: the row types, the rows,
+ * announcing changes to RecyclerView, scrolling to the last message, and loading old messages when the list is
+ * scrolled up to the top.
  *
- * <p>La liste est celle du groupe, que le flux et le service modifient aussi : toute modification et son
- * annonce se font d'un bloc sur le fil d'affichage, de sorte que RecyclerView ne lit jamais une liste en
- * cours de changement.
+ * <p>The list is the group's own, which the stream and the service modify too: any modification and its announcement
+ * are made in one block on the display thread, so that RecyclerView never reads a list while it is changing.
  */
 public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     /**
-     * Les types de ligne : l'attente d'un rechargement, un message de texte (à droite s'il est de
-     * l'utilisateur courant, à gauche sinon), un message avec média (de même), un auteur qui écrit (du
-     * même côté que ses messages). Le type d'une ligne est son rang dans cette énumération.
+     * The row types: waiting for a reload, a text message (on the right if it is the current user's, on the left
+     * otherwise), a message with media (likewise), an author typing (on the same side as their messages). A row's
+     * type is its rank in this enumeration.
      */
     private enum RowType {
         RELOAD, TEXT_OUT, TEXT_IN, MEDIA_OUT, MEDIA_IN,
@@ -68,36 +66,35 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
-     * La charge utile d'un {@link #refreshRows()} : sa seule présence dit à RecyclerView de garder la ligne et de
-     * la lier de nouveau.
+     * The payload of a {@link #refreshRows()}: its mere presence tells RecyclerView to keep the row and to bind it
+     * again.
      */
     private static final Object ROWS_REFRESHED = Boolean.TRUE;
 
     /**
-     * La charge utile de {@link #pointsChanged} : seul le compteur de points de la ligne est réécrit.
+     * The payload of {@link #pointsChanged}: only the row's points counter is rewritten.
      */
     private static final Object POINTS_CHANGED = new Object();
 
     /**
-     * La charge utile de {@link #textChanged} : seul le texte de la ligne est réécrit.
+     * The payload of {@link #textChanged}: only the row's text is rewritten.
      */
     private static final Object TEXT_CHANGED = new Object();
 
     private final Context context;
     /**
-     * La session de chat : les messages du groupe, les profils des auteurs et leurs avatars.
+     * The chat session: the group's messages, the authors' profiles and their avatars.
      */
     private final ChatSession session;
     /**
-     * Le groupe affiché, ou {@code null} : l'adaptateur lit ses messages dans la table du flux.
+     * The displayed group, or {@code null}: the adapter reads its messages from the stream's table.
      */
     private final Supplier<modelGroup> currentGroup;
     private final MessageExpiry expiry;
     private final adapterInternalItemMessage.inflaterContentMedia inflaterContentMedia;
     private final fonctionT8Dialog.ListenerActionButtonChat listenerActionButtonChat;
     /**
-     * Demande les anciens messages quand la liste est remontée en haut, et sait si un chargement est en
-     * cours.
+     * Requests old messages when the list is scrolled to the top, and knows whether a loading is in progress.
      */
     private final LoadMoreScrollListener loadMore = new LoadMoreScrollListener(this::getItemCount);
 
@@ -105,9 +102,9 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
      * Instantiates a new Adapter message group.
      *
      * @param context                  the context
-     * @param session                  la session de chat
-     * @param currentGroup             le groupe affiché, ou {@code null}
-     * @param expiry                   la durée d'affichage des messages, partagée avec le minuteur des lignes
+     * @param session                  the chat session
+     * @param currentGroup             the displayed group, or {@code null}
+     * @param expiry                   the display time of messages, shared with the rows' timer
      * @param inflaterContentMedia     the inflater content media
      * @param listenerActionButtonChat the listener action button chat
      * @param messagesContainer        the messages container
@@ -128,7 +125,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
-     * Vrai tant qu'un chargement d'anciens messages est en cours.
+     * True as long as a loading of old messages is in progress.
      */
     public boolean isReloading() {
         return loadMore.isLoading();
@@ -154,14 +151,14 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
-     * Lève l'indicateur de chargement : les messages sont arrivés, ou la liste a changé d'une autre façon.
+     * Clears the loading indicator: the messages have arrived, or the list changed in another way.
      */
     private void endReload() {
         loadMore.setLoading(false);
     }
 
     /**
-     * Les messages du groupe affiché, ou {@code null} quand aucun groupe ne l'est.
+     * The messages of the displayed group, or {@code null} when no group is.
      */
     @Nullable
     private ArrayList<modelMessageGroup> messages() {
@@ -188,7 +185,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
-     * La position du message, ou -1 quand la liste affichée ne le contient pas.
+     * The message's position, or -1 when the displayed list does not contain it.
      *
      * @return the item position
      */
@@ -221,10 +218,10 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     private final Supplier<String> currentUser;
 
     /**
-     * Vrai quand le message est de l'utilisateur courant : sa ligne est à droite.
+     * True when the message is the current user's: its row is on the right.
      */
     private boolean isMine(@NonNull modelMessageGroup message) {
-        // pendant une déconnexion le compte courant est déjà effacé alors que des lignes se lient encore
+        // during a sign-out the current account is already erased while rows are still being bound
         final String current = currentUser.get();
         return current != null && !current.isEmpty() && current.equals(message.getIdUser());
     }
@@ -275,7 +272,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
-     * Le layout de la ligne, du côté de l'utilisateur courant ou de celui des autres membres.
+     * The row's layout, on the current user's side or on the other members' side.
      */
     @NonNull
     private static View inflateSide(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent, boolean mine) {
@@ -283,8 +280,8 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
-     * Une ligne dont seuls les points ont changé ne réécrit que son compteur. Liée en entier, une ligne à média
-     * refaisait sa liste de médias : la vidéo qu'on regardait s'arrêtait au premier vote d'un autre membre.
+     * A row of which only the points changed only rewrites its counter. Bound in full, a media row rebuilt its media
+     * list: the video being watched stopped at the first vote of another member.
      */
     @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position, @NonNull List<Object> payloads) {
@@ -306,8 +303,8 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
-     * Le texte d'un message a changé (une modification reçue) : sa ligne réécrit son texte, rien d'autre — une
-     * vidéo du message continue de jouer. À appeler sur le fil d'affichage.
+     * A message's text has changed (an edit received): its row rewrites its text, nothing else — a video of the
+     * message keeps playing. To be called on the display thread.
      */
     public void textChanged(@Nullable String idMessage) {
         if (idMessage == null) return;
@@ -316,8 +313,8 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
-     * Les points d'un message ont changé (un vote) : son compteur se réécrit, rien d'autre de la ligne. À appeler
-     * sur le fil d'affichage.
+     * A message's points have changed (a vote): its counter is rewritten, nothing else of the row. To be called on
+     * the display thread.
      */
     public void pointsChanged(@Nullable String idMessage) {
         if (idMessage == null) return;
@@ -335,7 +332,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         final modelMessageGroup item = getItemNormal(position);
         switch (RowType.values()[holder.getItemViewType()]) {
             case RELOAD -> {
-                // rien à lier : la barre tourne d'elle-même
+                // nothing to bind: the bar spins by itself
             }
             case LINE -> {
                 // a line has no display time: no timer of expiry
@@ -343,7 +340,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
                 ((com.project_t48.t8.adapterFragment.FeedLineHolder) holder).bind(item);
             }
             case MEDIA_OUT, MEDIA_IN -> {
-                // la liste a pu raccourcir depuis l'annonce : une ligne sans message ne se lie pas
+                // the list may have shortened since the announcement: a row without a message is not bound
                 if (item == null) return;
                 ((MediaMessageHolder) holder).bind(item, getItemNormal(position - 1), position);
                 new fonctionTimeDisplay(this, expiry, item.getIdMessage(), item.getIdUser(), item.getDate(), new Handler(Looper.getMainLooper()));
@@ -359,13 +356,12 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
-     * Annonce à RecyclerView ce que la liste dit avoir changé, une fois la liste à jour. À appeler sur le
-     * fil d'affichage.
+     * Announces to RecyclerView what the list says has changed, once the list is up to date. To be called on the
+     * display thread.
      *
-     * <p>Un retrait redessine les lignes qui le suivent : leur avatar dépend du message précédent. Le
-     * second argument de {@code notifyItemRangeChanged} est un nombre d'éléments, pas une position de
-     * fin : les appels passaient {@code getItemCount()} en partant d'une position quelconque, ce qui
-     * déclarait des changements au-delà de la liste.
+     * <p>A removal redraws the rows that follow it: their avatar depends on the previous message. The second argument
+     * of {@code notifyItemRangeChanged} is a number of elements, not an end position: the calls passed {@code
+     * getItemCount()} starting from any position, which declared changes beyond the list.
      */
     private void announce(@NonNull List<MessageChange> changes) {
         for (MessageChange change : changes) {
@@ -380,7 +376,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
                 }
                 case CHANGED -> notifyItemChanged(change.position());
                 case REFRESHED -> {
-                    // les points et le texte seulement : une vidéo du message continue de jouer
+                    // the points and the text only: a video of the message keeps playing
                     notifyItemChanged(change.position(), POINTS_CHANGED);
                     notifyItemChanged(change.position(), TEXT_CHANGED);
                 }
@@ -389,13 +385,12 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
-     * Toutes les lignes affichées se lient de nouveau, en place : ce que dit la liste n'a pas changé de rang ni
-     * de nombre, mais la façon de la montrer oui (une préférence du lecteur, par exemple). À appeler sur le fil
-     * d'affichage.
+     * All displayed rows are bound again, in place: what the list says has changed neither in rank nor in number, but
+     * the way of showing it has (a reader's preference, for instance). To be called on the display thread.
      *
-     * <p>Le nombre annoncé est celui que l'adaptateur rend lui-même, comme dans {@link #announce}. Avec une
-     * charge utile, RecyclerView garde chaque ligne : sans elle, l'animation de changement créait une seconde
-     * ligne par ligne visible — pour une ligne à média, un second lecteur — le temps du fondu.
+     * <p>The number announced is the one the adapter itself returns, as in {@link #announce}. With a payload,
+     * RecyclerView keeps each row: without it, the change animation created a second row per visible row — for a
+     * media row, a second player — for the duration of the fade.
      */
     public void refreshRows() {
         final int count = getItemCount();
@@ -403,10 +398,10 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
-     * La liste du groupe affiché a disparu de la session sans que l'adaptateur sache combien de lignes elle
-     * comptait : il n'y a pas de nombre exact à annoncer, donc tout est à redessiner. C'est le seul endroit où
-     * {@code notifyDataSetChanged} reste juste ; annoncer un retrait de {@code getItemCount()} lignes, ici nul,
-     * laisserait RecyclerView compter les lignes d'avant. À appeler sur le fil d'affichage.
+     * The displayed group's list has disappeared from the session without the adapter knowing how many rows it had:
+     * there is no exact number to announce, so everything is to be redrawn. It is the only place where {@code
+     * notifyDataSetChanged} remains right; announcing a removal of {@code getItemCount()} rows, zero here, would let
+     * RecyclerView count the former rows. To be called on the display thread.
      */
     public void listGone() {
         notifyDataSetChanged();
@@ -435,8 +430,8 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         }
         requestAuthors(authors);
 
-        // la liste et ses annonces changent d'un seul tenant, sur le fil d'affichage : annoncer
-        // depuis un autre fil laissait RecyclerView compter autre chose que l'adaptateur
+        // the list and its announcements change as one, on the display thread: announcing from another thread let
+        // RecyclerView count something else than the adapter
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             final ArrayList<modelMessageGroup> list = session.groups().messages(idGroup);
             if (list != null) {
@@ -447,8 +442,8 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
                             + " du groupe " + idGroup + " : " + toAdd.size() + " reçu(s), "
                             + merged.placed().describe());
                 }
-                // la liste affichée est celle du groupe courant : si l'écran en montre déjà un autre,
-                // il n'y a rien à annoncer
+                // the displayed list is the current group's: if the screen already shows another one, there is
+                // nothing to announce
                 if (idGroup.equals(currentIdGroup())) announce(merged.changes());
             }
             endReload();
@@ -456,9 +451,9 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
-     * Fusionne dans la liste affichée ce que le serveur dit du groupe après une reprise du flux : les
-     * messages arrivés pendant la coupure, et les points ou modifications des messages déjà là. Voir
-     * {@link MessageList#resume}.
+     * Merges into the displayed list what the server says of the group after the stream resumes: the messages that
+     * arrived during the outage, and the points or edits of the messages already there. See {@link
+     * MessageList#resume}.
      */
     public void resume(@Nullable ArrayList<modelMessageGroup> received) {
         if (received == null) return;
@@ -475,7 +470,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         }
         requestAuthors(authors);
 
-        // comme addAll : la liste et ses annonces changent d'un seul tenant, sur le fil d'affichage
+        // like addAll: the list and its announcements change as one, on the display thread
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             final ArrayList<modelMessageGroup> list = session.groups().messages(idGroup);
             if (list == null) return;
@@ -485,9 +480,8 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
-     * Retire le message supprimé par son auteur. La liste du groupe et l'annonce à RecyclerView changent
-     * d'un seul tenant, sur le fil d'affichage ; si l'écran montre un autre groupe, la liste conservée
-     * change sans rien annoncer.
+     * Removes the message deleted by its author. The group's list and the announcement to RecyclerView change as one,
+     * on the display thread; if the screen shows another group, the kept list changes without announcing anything.
      */
     public void removeMessage(@NonNull String idGroup, @NonNull String idMessage) {
         fonctionCallHandlerSecure.runOnUiThread(() -> {
@@ -506,21 +500,21 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
      */
     public void obsoleteById(@Nullable String idMessage) {
         if (idMessage == null) return;
-        // la liste et son annonce changent ensemble, sur le fil d'affichage, comme partout ailleurs
+        // the list and its announcement change together, on the display thread, as everywhere else
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             final ArrayList<modelMessageGroup> list = messages();
             if (list == null) return;
-            // l'expiration d'un message ne touche pas à un rechargement en cours : l'indicateur reste tel quel
+            // a message expiring does not affect a reload in progress: the indicator stays as it is
             final List<MessageChange> changes = MessageList.markObsolete(list, idMessage);
             if (!changes.isEmpty()) announce(changes);
         });
     }
 
     /**
-     * Ajoute un message arrivé du flux.
+     * Adds a message that arrived from the stream.
      *
-     * <p>Le travail se fait d'un bloc sur le fil d'affichage : la liste que RecyclerView lit ne change
-     * jamais ailleurs, et les annonces correspondent à ce qu'elle contient.
+     * <p>The work is done in one block on the display thread: the list RecyclerView reads never changes elsewhere,
+     * and the announcements match what it contains.
      *
      * @param parent       the parent
      * @param message      the message
@@ -539,13 +533,12 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
-     * Demande d'un coup les profils des auteurs que la mémoire ne connaît pas encore.
+     * Requests all at once the profiles of the authors that memory does not know yet.
      *
-     * <p>La liste ne cherche plus les avatars : chaque ligne charge le sien en se liant
-     * ({@code UserAvatarLoader}), dès que le profil est connu. Il restait ici un appel
-     * {@code getUserService} par message — une demande réseau et, sur un fil de travail, une attente
-     * de 5 s par auteur — suivi d'un téléchargement qui rafraîchissait les lignes de l'auteur ; une
-     * seule demande groupée suffit.
+     * <p>The list no longer fetches avatars: each row loads its own when it is bound ({@code UserAvatarLoader}), as
+     * soon as the profile is known. There remained here one {@code getUserService} call per message — a network
+     * request and, on a worker thread, a 5 s wait per author — followed by a download that refreshed the author's
+     * rows; a single grouped request is enough.
      */
     private void requestAuthors(@NonNull Collection<String> idUsers) {
         final ArrayList<String> ids = new ArrayList<>();
@@ -556,16 +549,16 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
-     * Range un message arrivé dans la liste du groupe, sur le fil d'affichage, puis fait défiler jusqu'à
-     * lui s'il s'affiche. Les règles de la présence d'appel sont celles de {@link MessageList}.
+     * Files a message that arrived into the group's list, on the display thread, then scrolls to it if it is
+     * displayed. The rules of call presence are those of {@link MessageList}.
      */
     private void insertMessage(@NonNull RecyclerView parent, @NonNull String idGroup,
                                @NonNull modelMessageGroup message, boolean reverseOrder) {
         final ArrayList<modelMessageGroup> list = session.groups().messages(idGroup);
         if (list == null) return;
 
-        // l'écran montre peut-être un autre groupe depuis l'arrivée du message : rien à annoncer alors,
-        // et seul un vrai message est gardé pour l'affichage futur
+        // the screen may be showing another group since the message arrived: nothing to announce then, and only a
+        // real message is kept for future display
         if (!idGroup.equals(currentIdGroup())) {
             if (message.getTagMessage() == notificationMessageWs) session.groups().addMessage(idGroup, reverseOrder, message);
             return;
@@ -578,7 +571,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
         for (MessageChange change : changes) {
             if (change.kind() == MessageChange.Kind.INSERTED) {
-                // getItemCount() désigne une position au-delà du dernier élément
+                // getItemCount() designates a position beyond the last element
                 parent.smoothScrollToPosition(reverseOrder ? 0 : Math.max(0, getItemCount() - 1));
                 break;
             }
@@ -594,7 +587,7 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         final ArrayList<modelMessageGroup> list = messages();
         if (list == null) return;
 
-        // une seule ligne d'attente, même si le défilement redemande un chargement avant la fin du premier
+        // a single waiting row, even if scrolling asks for another loading before the first one ends
         final List<MessageChange> changes = MessageList.addWaitRow(list);
         if (changes.isEmpty()) return;
         announce(changes);
@@ -602,15 +595,15 @@ public class MessageListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     /**
-     * Retire la ligne d'attente d'un rechargement, et lève l'indicateur de chargement.
+     * Removes the waiting row of a reload, and clears the loading indicator.
      *
-     * <p>Elle n'était retirée nulle part : le null inséré par {@link #addReload} restait dans la liste
-     * partagée du groupe, où chaque parcours le rencontrait. {@link #addAll} la retire quand les
-     * messages arrivent ; ceci couvre l'échec du chargement.
+     * <p>It was not removed anywhere: the null inserted by {@link #addReload} stayed in the group's shared list,
+     * where every traversal met it. {@link #addAll} removes it when the messages arrive; this covers the failure of
+     * the loading.
      */
     public void removeReload() {
-        // retirée hors du fil d'affichage puis annoncée plus tard, la ligne manquait déjà à la liste quand
-        // RecyclerView la comptait encore : les deux se font maintenant d'un bloc, sur le fil d'affichage
+        // removed off the display thread then announced later, the row was already missing from the list while
+        // RecyclerView still counted it: both are now done in one block, on the display thread
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             final ArrayList<modelMessageGroup> list = messages();
             final List<MessageChange> changes = list != null

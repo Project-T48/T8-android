@@ -19,22 +19,21 @@ import java.io.File;
 import java.util.Set;
 
 /**
- * Efface du téléphone les données non secrètes du compte que l'on quitte (la liste exacte est celle de
- * {@link AccountData}), pour que le compte suivant ne les trouve pas : groupes, informations du compte,
- * images en cache, envois en attente, notifications.
+ * Erases from the phone the non-secret data of the account being left (the exact list is that of {@link
+ * AccountData}), so that the next account does not find it: groups, account information, cached images, pending
+ * sendings, notifications.
  *
- * <p>Ce qui doit être fait avant l'écran suivant l'est tout de suite : les fichiers JSON du compte, les
- * notifications, le cache mémoire des images. Le reste — dossiers de médias, cache disque de Glide,
- * commandes d'envoi — peut peser des dizaines de mégaoctets et se fait hors du fil d'affichage.
+ * <p>What must be done before the next screen is done at once: the account's JSON files, the notifications, the
+ * memory cache of images. The rest — media folders, Glide's disk cache, sending orders — may weigh tens of megabytes
+ * and is done off the display thread.
  *
- * <h2>Les envois en attente</h2>
- * Un envoi non terminé est abandonné ({@code cancelUploads}) : le message n'a pas été enregistré (il ne
- * l'est qu'une fois les fichiers arrivés), le perdre est le prix d'une déconnexion voulue, et la
- * confirmation le dit. Le laisser vivre serait pire : ses fichiers partiraient sous le jeton du compte
- * suivant, dans le dossier de celui-ci. Les travaux sont annulés d'abord, leurs commandes supprimées
- * ensuite ({@link serviceUploadFile#discardPayloads}), sans quoi un travail en cours pourrait en recréer une.
- * Seul le dépôt d'une photo de profil juste après une inscription, enchaîné avec le rattachement, est
- * aussi perdu : le compte existe, la photo se rechoisira.
+ * <h2>The pending sendings</h2>
+ * An unfinished sending is abandoned ({@code cancelUploads}): the message was not recorded (it only is once the files
+ * have arrived), losing it is the price of a deliberate sign-out, and the confirmation says so. Letting it live would
+ * be worse: its files would leave under the next account's token, into that account's folder. The jobs are cancelled
+ * first, their orders deleted afterwards ({@link serviceUploadFile#discardPayloads}), otherwise a job in progress
+ * could create one again. Only the upload of a profile photo right after a registration, chained with its attachment,
+ * is lost too: the account exists, the photo can be chosen again.
  */
 public final class AccountDataPurge {
 
@@ -44,15 +43,14 @@ public final class AccountDataPurge {
     }
 
     /**
-     * @param cancelUploads vrai pour abandonner aussi les envois en attente — la déconnexion voulue et la
-     *                      remise à zéro. Faux quand un autre compte se connecte après une session expirée :
-     *                      le dépôt de la photo d'une inscription toute fraîche est peut-être en cours et
-     *                      doit aller jusqu'au bout.
+     * @param cancelUploads true to abandon the pending sendings too — the deliberate sign-out and the full reset.
+     *         False when another account signs in after an expired session: the upload of the photo of a brand new
+     *         registration may be in progress and must run to its end.
      */
     public static void run(@NonNull Context context, boolean cancelUploads) {
         final Context app = context.getApplicationContext();
 
-        // les identifiants des groupes se lisent avant l'effacement des listes qui les donnent
+        // the groups' identifiers are read before erasing the lists that give them
         final Set<String> groups = fonctionUserPreferences.knownGroupIds();
         fonctionUserPreferences.purgeAccountFiles();
         cancelNotifications(app);
@@ -66,8 +64,8 @@ public final class AccountDataPurge {
     }
 
     /**
-     * Ce qui est encore affiché : l'échec d'un envoi nomme un fichier du compte quitté. Les notifications
-     * des services de discussion disparaissent avec les services, que l'appelant arrête.
+     * What is still displayed: a sending failure names a file of the account left. The notifications of the
+     * discussion services disappear with the services, which the caller stops.
      */
     private static void cancelNotifications(@NonNull Context app) {
         final NotificationManager manager = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -75,7 +73,7 @@ public final class AccountDataPurge {
     }
 
     /**
-     * Le cache mémoire de Glide : il doit se vider sur le fil d'affichage.
+     * Glide's memory cache: it must be emptied on the display thread.
      */
     private static void clearImageMemory(@NonNull Context app) {
         final Runnable clear = () -> Glide.get(app).clearMemory();
@@ -87,7 +85,7 @@ public final class AccountDataPurge {
     }
 
     /**
-     * Les dossiers de médias du compte, et ceux que d'anciennes versions ont laissés pour ses groupes.
+     * The account's media folders, and those that earlier versions left for its groups.
      */
     private static void cleanFolders(@NonNull Context app, @NonNull Set<String> groups) {
         for (String folder : AccountData.FILES_FOLDERS) {
@@ -98,15 +96,14 @@ public final class AccountDataPurge {
         }
         // the serverless groups (their charters, messages and device key): lost with the account
         com.project_t48.t8.mesh.MeshHost.erase(app);
-        // l'ancien dossier public de chaque groupe (DCIM) et le fichier interne qui porte son identifiant
+        // each group's old public folder (DCIM) and the internal file that carries its identifier
         for (String idGroup : groups) {
             fonctionUserPreferences.purgeGroup(app, idGroup);
         }
     }
 
     /**
-     * Le cache disque de Glide (avatars, fonds de groupes, médias des conversations) : il se vide hors du
-     * fil d'affichage.
+     * Glide's disk cache (avatars, group backgrounds, conversation media): it is emptied off the display thread.
      */
     private static void clearImageDisk(@NonNull Context app) {
         try {
@@ -117,8 +114,8 @@ public final class AccountDataPurge {
     }
 
     /**
-     * Annule les travaux de WorkManager — tous ceux de l'application sont des dépôts de fichiers d'un
-     * compte —, puis supprime leurs commandes une fois l'annulation faite.
+     * Cancels WorkManager's jobs — all of the application's are file uploads of an account —, then deletes their
+     * orders once the cancellation is done.
      */
     private static void cancelUploads(@NonNull Context app) {
         try {
@@ -126,12 +123,12 @@ public final class AccountDataPurge {
             final Operation cancelled = manager.cancelAllWork();
             cancelled.getResult().addListener(() -> {
                 serviceUploadFile.discardPayloads();
-                // les travaux terminés ou annulés n'ont plus rien à faire dans la base de WorkManager
+                // finished or cancelled jobs have nothing left to do in WorkManager's database
                 manager.pruneWork();
             }, UiExecutors.io());
         } catch (RuntimeException e) {
-            // WorkManager indisponible : les commandes sont supprimées quand même, un travail qui reste
-            // échouera faute de commande
+            // WorkManager unavailable: the orders are deleted all the same, a remaining job will fail for lack of an
+            // order
             Log.w(TAG, "annulation des envois : " + e);
             UiExecutors.io().execute(serviceUploadFile::discardPayloads);
         }

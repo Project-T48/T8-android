@@ -18,22 +18,22 @@ import com.projectt48.T6.model.modelUserExtra;
 import com.projectt48.T6.model.modelUserWs;
 
 /**
- * Le profil lu là où l'application le garde : les préférences, le magasin des profils et les règles des
- * cercles. Rien ici n'est retenu : chaque lecture reflète l'état du moment.
+ * The profile read where the application keeps it: the preferences, the profile store and the circle rules. Nothing
+ * is retained here: each read reflects the state of the moment.
  */
 public final class PreferencesProfileSource implements ProfileSource {
 
     @NonNull
     private final Context context;
     /**
-     * La session de chat : le profil et les signalements de l'utilisateur connecté s'y lisent.
+     * The chat session: the signed-in user's profile and reports are read there.
      */
     @NonNull
     private final ChatSession session;
 
     /**
-     * @param context un contexte d'application : la source vit autant que l'écran partagé qui la tient
-     * @param session la session de chat du processus
+     * @param context an application context: the source lives as long as the shared screen that holds it
+     * @param session the chat session of the process
      */
     public PreferencesProfileSource(@NonNull Context context, @NonNull ChatSession session) {
         this.context = context;
@@ -43,7 +43,8 @@ public final class PreferencesProfileSource implements ProfileSource {
     @NonNull
     @Override
     public ProfileAccount readAccount() {
-        // le profil et les infos du compte peuvent ne pas être arrivés : l'écran s'affiche vide plutôt que de planter
+        // the profile and the account information may not have arrived: the screen is displayed empty rather than
+        // crashing
         final String idCurrent = fonctionUserPreferences.getIdUserCurrent();
         final modelUserWs user = session.users().await(idCurrent);
         final modelUserExtra extra = fonctionUserPreferences.getUsersExtra(idCurrent);
@@ -57,9 +58,9 @@ public final class PreferencesProfileSource implements ProfileSource {
     }
 
     /**
-     * Relève les données du cercle de l'utilisateur connecté (profil, cercles reçus, signalements), que
-     * {@link CircleRulesFormatter} écrit ensuite. Les droits sont ceux que HiF a calculés ; tant qu'il ne les a pas
-     * rendus, il n'y a rien à décrire.
+     * Reads the data of the signed-in user's circle (profile, circles received, reports), which {@link
+     * CircleRulesFormatter} then writes. The rights are those HiF computed; as long as it has not returned them,
+     * there is nothing to describe.
      */
     @NonNull
     @Override
@@ -78,7 +79,7 @@ public final class PreferencesProfileSource implements ProfileSource {
         // the level HiF gave in the thirteenth circle, while the banishment lasts
         final int reports = fonctionUser.checkReportUserActual(context, report, false) ? report.getBanLevel() : 0;
 
-        // les droits de HiF : cercle tenu et meilleur article acheté jusqu'à lui, ou la valeur de départ
+        // HiF's rights: circle held and best item bought up to it, or the starting value
         return new CircleRulesFormatter.Input(actual.getName(), reports,
                 rule.infoCircleWs(R.integer.IMAGE, false),
                 rule.infoCircleWs(R.integer.VIDEO, false),

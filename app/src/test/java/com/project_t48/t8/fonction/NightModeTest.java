@@ -11,7 +11,7 @@ import androidx.appcompat.app.AppCompatDelegate;
 import org.junit.Test;
 
 /**
- * Les trois choix de thème (suivre le système, clair, sombre) et le mode nuit d'AppCompat.
+ * The three theme choices (follow the system, light, dark) and AppCompat's night mode.
  */
 public class NightModeTest {
 
@@ -45,7 +45,7 @@ public class NightModeTest {
     public void suivreLeSystemeEstSombreQuandLeSystemeLEst() {
         assertTrue(NightMode.isDark(ThemeChoice.SYSTEM, Configuration.UI_MODE_NIGHT_YES));
         assertFalse(NightMode.isDark(ThemeChoice.SYSTEM, Configuration.UI_MODE_NIGHT_NO));
-        // les autres bits du uiMode (type d'appareil) ne comptent pas
+        // the other bits of uiMode (device type) do not count
         assertTrue(NightMode.isDark(ThemeChoice.SYSTEM, Configuration.UI_MODE_NIGHT_YES | Configuration.UI_MODE_TYPE_NORMAL));
         assertFalse(NightMode.isDark(ThemeChoice.SYSTEM, Configuration.UI_MODE_NIGHT_UNDEFINED));
     }
@@ -58,7 +58,7 @@ public class NightModeTest {
 
     @Test
     public void laConfigurationForceeNeToucheQuAuxBitsNuit() {
-        // sans quoi la fusion avec la configuration du contexte de base écraserait le type d'appareil
+        // otherwise merging with the base context's configuration would overwrite the device type
         final int nightBits = Configuration.UI_MODE_NIGHT_MASK;
         assertEquals(NightMode.uiModeFor(true), NightMode.uiModeFor(true) & nightBits);
         assertEquals(NightMode.uiModeFor(false), NightMode.uiModeFor(false) & nightBits);

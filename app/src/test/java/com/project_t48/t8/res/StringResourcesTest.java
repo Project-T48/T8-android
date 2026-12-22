@@ -25,40 +25,40 @@ import java.util.stream.Stream;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 /**
- * Les textes de strings.xml et la façon dont le code les lit.
+ * The texts of strings.xml and the way the code reads them.
  *
- * <p>Une faute de placeholder ne fait pas échouer la compilation : {@code getString(R.string.x, a)}
- * pour un texte qui attend deux valeurs plante à l'exécution, et un texte lu sans argument affiche
- * « %1$s » tel quel. Ce test lit les ressources et les sources comme des fichiers et vérifie :
+ * <p>A placeholder mistake does not make the compilation fail: {@code getString(R.string.x, a)} for a text that
+ * expects two values crashes at run time, and a text read without an argument displays « %1$s » as is. This test
+ * reads the resources and the sources as files and checks:
  * <ul>
- *   <li>que les placeholders de chaque {@code <string>} et de chaque {@code <item>} de
- *       {@code <plurals>} sont cohérents (positions numérotées dès qu'il y en a plusieurs, sans trou,
- *       même type à chaque emploi d'une position) ;</li>
- *   <li>que chaque {@code getString(R.string.x, …)} et {@code getQuantityString(R.plurals.x, n, …)} du
- *       code donne autant d'arguments que le texte a de placeholders ;</li>
- *   <li>qu'un texte lu sans argument (ou depuis un layout) n'a aucun « % ».</li>
+ *   <li>that the placeholders of each {@code <string>} and of each {@code <item>} of {@code <plurals>}
+ *       are consistent (numbered positions as soon as there are several, without a gap, same type at
+ *       each use of a position);</li>
+ *   <li>that each {@code getString(R.string.x, …)} and {@code getQuantityString(R.plurals.x, n, …)} of
+ *       the code gives as many arguments as the text has placeholders;</li>
+ *   <li>that a text read without an argument (or from a layout) has no « % ».</li>
  * </ul>
  */
 public class StringResourcesTest {
 
     /**
-     * Un spécificateur de format : numéro de position, drapeaux, largeur, précision, conversion.
+     * A format specifier: position number, flags, width, precision, conversion.
      */
     private static final Pattern SPEC = Pattern.compile("%(?:(\\d+)\\$)?([-#+ 0,(]*)(\\d+)?(?:\\.(\\d+))?([a-zA-Z%])");
 
     /**
-     * Les conversions que le code de l'application emploie vraiment.
+     * The conversions the application's code really uses.
      */
     private static final String CONVERSIONS = "sSdfxXcbB";
 
     private static final Pattern RESOURCE = Pattern.compile("\\bR\\.(string|plurals)\\.(\\w+)");
 
     // ---------------------------------------------------------------------------------------------
-    // les fichiers
+    // the files
     // ---------------------------------------------------------------------------------------------
 
     static Path module() {
-        // Gradle lance les tests dans le dossier du module ; un IDE peut les lancer à la racine
+        // Gradle runs the tests in the module's folder; an IDE may run them at the root
         for (String candidate : new String[]{"src/main", "app/src/main"}) {
             final Path path = new File(candidate).toPath();
             if (Files.isDirectory(path)) return path;
@@ -67,8 +67,8 @@ public class StringResourcesTest {
     }
 
     /**
-     * Les textes d'un fichier de ressources : nom → liste des formes (une pour un {@code <string>}, une
-     * par {@code <item>} pour un {@code <plurals>}).
+     * The texts of a resource file: name → list of the forms (one for a {@code <string>}, one per {@code <item>} for
+     * a {@code <plurals>}).
      */
     private static Map<String, List<String>> texts(Path file, String tag) throws Exception {
         final Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file.toFile());
@@ -103,18 +103,18 @@ public class StringResourcesTest {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // les placeholders d'un texte
+    // the placeholders of a text
     // ---------------------------------------------------------------------------------------------
 
     /**
-     * Ce que le texte attend : le nombre d'arguments, ou un message qui dit pourquoi il est incohérent.
-     * Un texte sans placeholder attend zéro argument ; « %% » et « %n » n'en comptent pas.
+     * What the text expects: the number of arguments, or a message saying why it is inconsistent. A text without a
+     * placeholder expects zero arguments; « %% » and « %n » do not count as any.
      */
     static final class Expectation {
         final int arguments;
         final String problem;
         /**
-         * Le type de chaque position (1 = premier argument).
+         * The type of each position (1 = first argument).
          */
         final Map<Integer, Character> types;
 
@@ -133,7 +133,7 @@ public class StringResourcesTest {
         int end = 0;
         final Matcher matcher = SPEC.matcher(text);
         while (matcher.find()) {
-            // un « % » isolé que le motif a sauté
+            // an isolated « % » that the pattern skipped
             final String skipped = text.substring(end, matcher.start());
             if (skipped.contains("%")) return invalid("« % » isolé dans « " + text.trim() + " »");
             end = matcher.end();
@@ -173,7 +173,7 @@ public class StringResourcesTest {
     }
 
     /**
-     * Le type d'un placeholder, sans la casse ni la nuance : s et S, d et x se valent pour la cohérence.
+     * The type of a placeholder, without the case or the nuance: s and S, d and x are equal for consistency.
      */
     private static char normal(char conversion) {
         return switch (conversion) {
@@ -184,13 +184,12 @@ public class StringResourcesTest {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // le code Java : sans commentaires ni contenu de chaîne
+    // the Java code: without comments or string contents
     // ---------------------------------------------------------------------------------------------
 
     /**
-     * La source où chaque commentaire et chaque contenu de chaîne ou de caractère est remplacé par des
-     * espaces (les sauts de ligne restent) : les positions ne bougent pas, et un « R.string.x » dans un
-     * commentaire, une virgule dans un texte ne comptent plus.
+     * The source in which each comment and each string or character content is replaced by spaces (line breaks stay):
+     * the positions do not move, and an « R.string.x » in a comment, a comma in a text no longer count.
      */
     static String masked(String source) {
         final StringBuilder out = new StringBuilder(source.length());
@@ -239,9 +238,9 @@ public class StringResourcesTest {
     }
 
     /**
-     * Le nombre d'arguments à la suite du premier, dans l'appel qui contient {@code from}. {@code from} est
-     * la fin de « R.string.x » : on compte les virgules de premier niveau jusqu'à la parenthèse fermante.
-     * Rend -1 si l'appel ne se referme pas.
+     * The number of arguments after the first one, in the call that contains {@code from}. {@code from} is the end of
+     * « R.string.x »: the first-level commas are counted up to the closing parenthesis. Returns -1 if the call does
+     * not close.
      */
     static int commasAfter(String masked, int from) {
         int depth = 0;
@@ -258,9 +257,9 @@ public class StringResourcesTest {
     }
 
     /**
-     * Le nom de la méthode dont {@code R.x.y} est le premier argument, ou {@code null} si c'est autre chose
-     * (un argument suivant, un tableau, une affectation…). Une alternative d'un ternaire
-     * ({@code getString(ok ? R.string.a : R.string.b, n)}) compte comme le premier argument.
+     * The name of the method of which {@code R.x.y} is the first argument, or {@code null} if it is something else (a
+     * following argument, an array, an assignment…). An alternative of a ternary ({@code getString(ok ? R.string.a :
+     * R.string.b, n)}) counts as the first argument.
      */
     static String methodOf(String masked, int resourceStart) {
         int depth = 0;
@@ -286,7 +285,7 @@ public class StringResourcesTest {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // les tests
+    // the tests
     // ---------------------------------------------------------------------------------------------
 
     @Test
@@ -296,7 +295,7 @@ public class StringResourcesTest {
             final Expectation expectation = expectation(entry.getValue().get(0));
             if (expectation.problem != null) problems.add("string " + entry.getKey() + " : " + expectation.problem);
         }
-        // un <plurals> : chaque forme est cohérente, et une même position garde le même type d'une forme à l'autre
+        // a <plurals>: each form is consistent, and a same position keeps the same type from one form to another
         for (Map.Entry<String, List<String>> entry : plurals().entrySet()) {
             final Map<Integer, Character> seen = new TreeMap<>();
             for (String form : entry.getValue()) {
@@ -332,12 +331,12 @@ public class StringResourcesTest {
                 final String name = matcher.group(2);
                 final Map<String, List<String>> known = isPlural ? plurals : strings;
                 final List<String> forms = known.get(name);
-                // le compilateur dit déjà qu'une ressource manque ; ici on ne regarde que les formats
+                // the compiler already says that a resource is missing; here only the formats are looked at
                 if (forms == null) continue;
 
                 final String where = file.getFileName() + " : R." + matcher.group(1) + "." + name;
                 final String method = methodOf(masked, matcher.start());
-                // Resources.getString / getQuantityString, et les deux méthodes de StringSource qui les portent
+                // Resources.getString / getQuantityString, and the two methods of StringSource that carry them
                 final boolean formatted = isPlural
                         ? "getQuantityString".equals(method) || "quantity".equals(method)
                         : "getString".equals(method) || "string".equals(method);
@@ -346,8 +345,8 @@ public class StringResourcesTest {
 
                 if (formatted) {
                     final int commas = commasAfter(masked, matcher.end());
-                    // getString(id, a, b) : deux virgules, deux arguments ; getQuantityString(id, n, a) : la
-                    // quantité n'est pas un argument du texte
+                    // getString(id, a, b): two commas, two arguments; getQuantityString(id, n, a): the quantity is
+                    // not an argument of the text
                     final int given = isPlural ? commas - 1 : commas;
                     if (commas < 0 || given != expected) {
                         problems.add(where + " : " + given + " argument(s) donné(s), " + expected + " attendu(s)");
@@ -386,7 +385,7 @@ public class StringResourcesTest {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // le vérificateur lui-même : un test qui ne peut pas échouer ne protège de rien
+    // the checker itself: a test that cannot fail protects from nothing
     // ---------------------------------------------------------------------------------------------
 
     @Test
@@ -422,7 +421,7 @@ public class StringResourcesTest {
         final Matcher matcher = RESOURCE.matcher(masked);
         assertTrue(matcher.find());
         assertEquals("x", matcher.group(2));
-        // le seul appel de premier niveau compte deux arguments après le premier
+        // the only first-level call counts two arguments after the first
         assertEquals(2, commasAfter(masked, matcher.end()));
         assertFalse(matcher.find());
         assertEquals("a", methodOf(masked, masked.indexOf("R.string.x")));

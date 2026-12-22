@@ -7,8 +7,8 @@ import com.google.gson.Gson;
 import org.junit.Test;
 
 /**
- * Les numéros de version sont rangés en JSON dans un fichier de l'appareil : les noms des champs sont ceux
- * du fichier, et les rendre privés ne doit pas les changer.
+ * The version numbers are stored as JSON in a file of the device: the fields' names are those of the file, and making
+ * them private must not change them.
  */
 public class ActualVersionModuleJsonTest {
 

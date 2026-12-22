@@ -15,8 +15,8 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Le tri de la table que le sélecteur de médias rend : seules les entrées nouvelles deviennent des
- * pièces jointes, quel que soit le nombre de fois où la table revient.
+ * The sorting of the table the media picker returns: only the new entries become attachments, however many times the
+ * table comes back.
  */
 public class PickerAttachmentsTest {
 
@@ -101,7 +101,7 @@ public class PickerAttachmentsTest {
         assertEquals("c.jpg", added.get(0).getMediaSelectedBrut().getName());
         assertEquals("a.jpg", added.get(1).getMediaSelectedBrut().getName());
         assertEquals("b.jpg", added.get(2).getMediaSelectedBrut().getName());
-        // chaque pièce a son identifiant d'envoi
+        // each item has its sending identifier
         assertEquals("send1", added.get(0).getIdSend());
         assertEquals("send3", added.get(2).getIdSend());
     }

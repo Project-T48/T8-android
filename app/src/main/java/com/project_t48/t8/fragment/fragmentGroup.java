@@ -41,13 +41,13 @@ import com.projectt48.T7.chat.TempleKey;
 public class fragmentGroup extends Fragment implements GroupRowActions.Host, interfaceActionFragmentGroup {
 
     /**
-     * La clé de l'identifiant du groupe à ouvrir, dans l'intention envoyée à {@code serviceGroup}.
+     * The key of the identifier of the group to open, in the intent sent to {@code serviceGroup}.
      */
     public static final String EXTRA_ID_GROUP = "EXTRA_ID_GROUP";
 
     /**
-     * Les onglets, dans l'ordre d'affichage : le type de groupe que la page liste, le nom et l'icône
-     * de l'onglet. Les trois tableaux vont de pair ; l'onglet {@code i} est la page {@code i}.
+     * The tabs, in display order: the group type the page lists, the tab's name and icon. The three arrays go
+     * together; tab {@code i} is page {@code i}.
      */
     private static final enumRefKeyCommon[] TAB_TAGS = {
             enumRefKeyCommon.Conversations, enumRefKeyCommon.Suivi, enumRefKeyCommon.RequestPrivateGroup,
@@ -65,8 +65,8 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
      */
     private TabLayout tabLayout;
     /**
-     * Le lien entre les onglets et les pages. Il écoute l'adaptateur, qui survit à la vue : il se
-     * détache avec elle.
+     * The link between the tabs and the pages. It listens to the adapter, which outlives the view: it is detached
+     * with it.
      */
     @Nullable
     private TabLayoutMediator tabMediator;
@@ -162,7 +162,7 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
     @Override
     public void onDestroy() {
         super.onDestroy();
-        // seulement si l'écouteur est encore le nôtre : le fragment qui nous remplace s'est déjà attaché
+        // only if the listener is still ours: the fragment replacing us has already attached
         webSocketHiF.detachListenerFragmentGroup(this);
         com.project_t48.t8.instances.FavouriteGroups.unlisten(joined);
         com.project_t48.t8.instances.FavouriteGroups.unlistenLeft(left);
@@ -170,11 +170,11 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
     }
 
     /**
-     * Les lignes de la liste retiennent l'activité : elles ne doivent pas survivre à la vue.
+     * The list's rows retain the activity: they must not outlive the view.
      */
     @Override
     public void onDestroyView() {
-        // d'abord le lien : il s'est inscrit auprès de l'adaptateur, que le fragment garde
+        // the link first: it registered with the adapter, which the fragment keeps
         if (tabMediator != null) tabMediator.detach();
         tabMediator = null;
         if (adapter != null) adapter.release();
@@ -193,8 +193,8 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // l'attache vivait dans le constructeur : chaque « new fragmentGroup() » prenait la place du
-        // fragment affiché avant même d'être ajouté à l'écran
+        // the attachment lived in the constructor: each « new fragmentGroup() » took the place of the displayed
+        // fragment even before being added to the screen
         webSocketHiF.attachListenerFragmentGroup(this);
         adapter = new adapterViewPagerGroupSelect(requireActivity(), this, T8Context.session());
         com.project_t48.t8.instances.FavouriteGroups.listen(joined);
@@ -212,22 +212,22 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
      */
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         rootView = inflater.inflate(R.layout.fragment_groups, container, false);
-        // sans utilisateur courant, la liste n'a rien à montrer : retour à l'écran de connexion
+        // without a current user, the list has nothing to show: back to the login screen
         if (redirectIfNoUser()) return rootView;
         tabLayout = rootView.findViewById(R.id.groups_tabs);
         // v2 (HiF INTERFACE-V2-PARTIES.md, part 4): the five lists as pills at the top, as the Fil and the Alerts
         PillTabs.dress(tabLayout);
 
-        // les pages existent avant le lien : il crée les onglets d'après l'adaptateur, et ViewPager2
-        // rétablit la page courante (rotation) d'après le nombre de pages qu'il trouve
+        // the pages exist before the link: it creates the tabs from the adapter, and ViewPager2 restores the current
+        // page (rotation) from the number of pages it finds
         for (enumRefKeyCommon tag : TAB_TAGS) adapter.addItem(tag);
 
         viewPager = rootView.findViewById(R.id.groups_pager);
         viewPager.setAdapter(adapter);
         viewPager.setPageTransformer(new PopTransformation());
 
-        // le lien tient les onglets et les pages en phase dans les deux sens : il remplace la
-        // synchronisation à la main qui s'écrivait ici (FR-23)
+        // the link keeps the tabs and the pages in step both ways: it replaces the manual synchronisation that was
+        // written here (FR-23)
         tabMediator = new TabLayoutMediator(tabLayout, viewPager, (tab, position) -> tab.setText(TAB_NAMES[position]));
         tabMediator.attach();
 
@@ -266,7 +266,7 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
      * Read user.
      */
     private boolean redirectIfNoUser() {
-        // getIdUserCurrent() rend une chaîne vide, jamais null, quand personne n'est connecté
+        // getIdUserCurrent() returns an empty string, never null, when no one is signed in
         if (!fonctionUserPreferences.getIdUserCurrent().isEmpty()) return false;
         final android.app.Activity activity = getActivity();
         if (activity == null) return true;
@@ -289,7 +289,7 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
         final String current = fonctionUserPreferences.getIdUserCurrent();
         final enumRefKeyCommon type = typeOf(group);
 
-        // l'événement entre dans la liste de son onglet même si la page n'est pas affichée
+        // the event enters its tab's list even if the page is not displayed
         final adapterViewPagerGroupSelect pages = adapter;
         if (pages == null) return;
         if (!Objects.equals(current, group.getIdUser())) {
@@ -306,8 +306,8 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
     public void updateGroup(@NonNull modelGroup group) {
         final adapterViewPagerGroupSelect pages = adapter;
         if (pages == null) return;
-        // le groupe peut être affiché dans son onglet de type et dans « Suivi » : updateItem ne fait
-        // rien pour une liste qui ne le contient pas
+        // the group may be displayed in its type's tab and in « Suivi »: updateItem does nothing for a list that does
+        // not contain it
         final GroupListAdapter typed = pages.forTag(typeOf(group));
         if (typed != null) typed.updateItem(group);
         final GroupListAdapter suivi = pages.forTag(followedTab(group));
@@ -315,8 +315,8 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
     }
 
     /**
-     * Le groupe a été supprimé par son créateur : il sort de chaque onglet, quel que soit celui où il
-     * figure (le type, « Suivi », les demandes).
+     * The group was deleted by its creator: it leaves every tab, whichever it is in (the type, « Suivi », the
+     * requests).
      */
     /** A request to enter one of the account's private groups, told by the stream (defect D3). */
     @Override
@@ -401,7 +401,7 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
         final adapterViewPagerGroupSelect pages = adapter;
         if (pages == null) return;
         for (enumRefKeyCommon key : listModified) {
-            // la position se cherche sur le fil d'affichage : cette méthode est appelée depuis le fil du flux
+            // the position is looked up on the display thread: this method is called from the stream's thread
             final GroupListAdapter groups = pages.forTag(key);
             if (groups != null) groups.notifyGroupChanged(idGroup);
         }
@@ -421,7 +421,7 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
     }
 
     /**
-     * Le type de groupe tel que l'application le range, ou {@code null} s'il est absent ou inconnu.
+     * The group type as the application files it, or {@code null} if it is missing or unknown.
      */
     @Nullable
     private static enumRefKeyCommon typeOf(@NonNull modelGroup group) {
@@ -434,7 +434,7 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
     }
 
     /**
-     * Ouvre le groupe suivi.
+     * Opens the followed group.
      *
      * @param idGroup the id group
      */
@@ -442,13 +442,13 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
     public void openGroup(@NonNull String idGroup) {
         final Context context = getContext();
         if (context == null) return;
-        // le service de chat tourne déjà : il ouvre le groupe dans la bulle, comme le fait le premier
-        // clic qui le démarre. L'identifiant lui parvient par l'intention de démarrage.
+        // the chat service is already running: it opens the group in the bubble, as does the first click that starts
+        // it. The identifier reaches it through the start intent.
         context.startService(new Intent(context, serviceGroup.class).putExtra(EXTRA_ID_GROUP, idGroup));
     }
 
     /**
-     * Dit un échec de la liste dans un message bref, depuis n'importe quel fil.
+     * Tells a failure of the list in a brief message, from any thread.
      */
     @Override
     public void showError(@NonNull String message) {
@@ -478,9 +478,9 @@ public class fragmentGroup extends Fragment implements GroupRowActions.Host, int
                 page.setScaleX(1 - Math.abs(position));
                 page.setScaleY(1 - Math.abs(position));
             } else if (Math.abs(position) > 0.5) {
-                // INVISIBLE et non GONE : une page GONE se mesure nulle dans la liste de ViewPager2, et les
-                // pages suivantes se décalaient ; invisible, elle garde sa place et ne reçoit pas le toucher
-                // alors qu'elle est posée par-dessus la page courante (translationX)
+                // INVISIBLE and not GONE: a GONE page measures zero in ViewPager2's list, and the following pages
+                // shifted; invisible, it keeps its place and does not receive the touch even though it is laid over
+                // the current page (translationX)
                 page.setVisibility(View.INVISIBLE);
             }
 

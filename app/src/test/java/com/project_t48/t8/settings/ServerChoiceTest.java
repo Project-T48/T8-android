@@ -9,7 +9,7 @@ import com.project_t48.t8.enumClass.enumUrlBase;
 import org.junit.Test;
 
 /**
- * Le serveur que T8 appelle : l'un des trois de T8, ou l'adresse saisie, et jamais une adresse que T7 refuserait.
+ * The server T8 calls: one of T8's three, or the address entered, and never an address T7 would refuse.
  */
 public class ServerChoiceTest {
 
@@ -17,7 +17,7 @@ public class ServerChoiceTest {
     public void lesServeursDeT8SontCeuxDeLEnumeration() {
         for (enumUrlBase server : new enumUrlBase[]{enumUrlBase.release, enumUrlBase.beta, enumUrlBase.alpha}) {
             assertEquals(server.getValue(), ServerChoice.baseUrl(server, null, enumUrlBase.alpha));
-            // une adresse saisie ne sert à rien tant que « personnalisé » n'est pas choisi
+            // an address entered is of no use as long as « custom » is not chosen
             assertEquals(server.getValue(), ServerChoice.baseUrl(server, "https://hif.exemple.org/", enumUrlBase.alpha));
         }
     }
@@ -47,7 +47,7 @@ public class ServerChoiceTest {
     public void leServeurPersonnaliseEstSonAdresse() {
         assertEquals("https://hif.exemple.org:8443/",
                 ServerChoice.baseUrl(enumUrlBase.custom, "https://hif.exemple.org:8443/", enumUrlBase.alpha));
-        // même une adresse que le fichier porte mal ramenée est lue
+        // even an address the file carries badly brought down is read
         assertEquals("https://hif.exemple.org/", ServerChoice.baseUrl(enumUrlBase.custom, "HIF.exemple.org", enumUrlBase.alpha));
     }
 
@@ -66,7 +66,7 @@ public class ServerChoiceTest {
 
     @Test
     public void touteAdresseRenduePasseLeControleDeT7() {
-        // T7 refuse ce qui ne commence pas par https:// ; tout ce que le choix rend doit passer chez lui
+        // T7 refuses what does not start with https://; everything the choice returns must pass there
         for (enumUrlBase server : enumUrlBase.values()) {
             final String url = ServerChoice.baseUrl(server, "hif.exemple.org", enumUrlBase.byDefault());
             assertTrue(server + " -> " + url, url.startsWith("https://") && url.endsWith("/"));

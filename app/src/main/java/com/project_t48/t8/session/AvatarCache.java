@@ -5,35 +5,33 @@ import android.graphics.Bitmap;
 import androidx.annotation.Nullable;
 
 /**
- * Les avatars déjà téléchargés, par identifiant d'utilisateur, pour que deux lignes du même auteur
- * (ou une notification) ne le téléchargent pas deux fois.
+ * The avatars already downloaded, by user identifier, so that two rows of the same author (or a notification) do not
+ * download it twice.
  *
- * <p>Lu par l'affichage, écrit par les téléchargements : une implémentation doit être sûre vis-à-vis
- * d'accès concurrents.
+ * <p>Read by the display, written by the downloads: an implementation must be safe with respect to concurrent access.
  */
 public interface AvatarCache {
 
     /**
-     * L'avatar de l'utilisateur s'il est en mémoire, sinon {@code null} (aussi pour un identifiant nul :
-     * un profil partiellement chargé n'a pas encore d'avatar).
+     * The user's avatar if it is in memory, otherwise {@code null} (also for a null identifier: a partially loaded
+     * profile has no avatar yet).
      */
     @Nullable
     Bitmap get(@Nullable String idUser);
 
     /**
-     * Range l'avatar, qui remplace le précédent. Sans effet si l'identifiant ou l'image manque.
+     * Files the avatar, which replaces the previous one. Without effect if the identifier or the image is missing.
      */
     void put(@Nullable String idUser, @Nullable Bitmap avatar);
 
     /**
-     * Oublie l'avatar d'un utilisateur : sa photo a changé, ou était absente et l'image de remplacement
-     * s'est rangée à sa place. Les écrans le retéléchargent à l'affichage suivant, depuis l'adresse que
-     * porte son profil.
+     * Forgets a user's avatar: their photo has changed, or was missing and the replacement image was filed in its
+     * place. The screens download it again at the next display, from the address their profile carries.
      */
     void remove(@Nullable String idUser);
 
     /**
-     * Oublie tous les avatars : la session change de compte.
+     * Forgets all the avatars: the session changes account.
      */
     void clear();
 }

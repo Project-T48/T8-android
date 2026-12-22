@@ -73,11 +73,11 @@
     <string name="intro_skip">Passer</string>
     <string name="intro_next">Suivant</string>
     <string name="intro_finish">Terminer</string>
-    <!-- Le bouton d'état du service global, dans l'en-tête du tiroir -->
-    <!-- Dit une fois quand HiF refuse le flux faute de clés du compte (verrou des clés, HiF beta-83) -->
+    <!-- The state button of the global service, in the drawer's header -->
+    <!-- Told once when HiF refuses the stream for lack of the account's keys (key lock, HiF beta-83) -->
     <string name="account_keys_unavailable">Les clés de votre compte sont indisponibles sur ce HiF pour l\'instant : T8 se reconnecte seul.</string>
-    <!-- Dits par TalkBack sur l'icône du tiroir de l'écran principal -->
-    <!-- Le titre de la carte qui signale une erreur dans le bandeau d'information de l'écran principal -->
+    <!-- Spoken by TalkBack on the drawer icon of the main screen -->
+    <!-- The title of the card that reports an error in the information banner of the main screen -->
     <string name="info_error_title">One Bug Or Two</string>
     <string name="camera_photo_preview">Aperçu de la photo prise</string>
     <string name="camera_discard">Supprimer la prise de vue</string>
@@ -205,7 +205,7 @@
     <string name="group_purge">Supprimer les médias enregistrés de ce groupe</string>
     <string name="group_leave">Quitter ce groupe</string>
     <string name="group_follow">Suivre ce groupe</string>
-    <!-- Le titre de la demande d'adhésion à un groupe privé : %1$s est le nom du groupe -->
+    <!-- The title of the membership request for a private group: %1$s is the group's name -->
     <string name="group_request_title">Demande d\'appartenance au groupe %1$s</string>
     <string name="group_purge_done">purge du groupe terminé</string>
     <string name="attachment_image">Pièce jointe</string>
@@ -245,13 +245,14 @@
 
 
     <string name="picker_no_media_error">Votre périphérique ne contient pas de media </string>
-    <!-- Le sélecteur refuse un média : %1$d est le plafond, puis %2$s la valeur du média (ou %2$d son nombre) -->
+    <!-- The picker refuses a media: %1$d is the ceiling, then %2$s the media's value (or %2$d its number) -->
     <string name="picker_max_size_error">Ce média est trop volumineux
         (veuiller activer la compression s\'il s\'agit d\'une image) taille max : %1$d - taille du média : %2$s</string>
-    <!-- Refus d'un média pris à la caméra : le plafond n'est pas connu de cet écran, le texte s'arrête donc sur le libellé (inchangé) -->
+    <!-- Refusal of a media taken with the camera: this screen does not know the ceiling, so the text stops at the
+         label (unchanged) -->
     <string name="picker_camera_too_large">Ce média est trop volumineux
         (veuiller activer la compression s\'il s\'agit d\'une image) taille max :</string>
-    <!-- Refus d'un média par la règle du cercle (2026-11-13) : la limite, puis ce que pèse ou dure le média -->
+    <!-- Refusal of a media by the circle rule (2026-11-13): the limit, then what the media weighs or lasts -->
     <string name="media_image_too_large">Image trop lourde pour votre cercle : %1$d Mo au plus, celle-ci fait %2$d Mo. Activez la compression des images pour l\'envoyer réduite.</string>
     <string name="media_video_too_large">Vidéo trop longue ou trop lourde pour votre cercle : %1$d min et %2$d Mo au plus ; celle-ci dure %3$d min et pèse %4$d Mo.</string>
     <string name="picker_max_number_error">Le nombre de média(s) est trop important nombre max : %1$d - nombre(s)
@@ -262,7 +263,7 @@
     </string>
     <string name="picker_camera_resize_image">La taille de l\'image étant trop importante,
         elle sera compressée lors de l\'envoi</string>
-    <!-- La fiche publique d'un groupe : %1$s est la condition d'accès qui suit (Group_public, _protected, _private) -->
+    <!-- A group's public sheet: %1$s is the access condition that follows (Group_public, _protected, _private) -->
     <string name="info_group_status">Statut du groupe : %1$s</string>
     <string name="info_group_name">Ce groupe nommé %1$s</string>
     <string name="info_group_description">Possede comme descriptif %1$s</string>
@@ -273,7 +274,7 @@
         <item quantity="one">%1$d message depuis sa creation</item>
         <item quantity="other">%1$d messages depuis sa creation</item>
     </plurals>
-    <!-- La fiche publique d'un utilisateur : %1$s est le nom de son cercle, puis sa signature -->
+    <!-- A user's public sheet: %1$s is the name of their circle, then their signature -->
     <string name="info_user_circle">Appartient au cercle\n%1$s</string>
     <plurals name="info_user_messages_day">
         <item quantity="one">a ecrit %1$d message au court des 24 heures</item>
@@ -308,7 +309,7 @@
     <string name="bienvenue_new_t8">Les news de T8</string>
     <string name="bienvenue_new_server">Les news de HiF </string>
     <string name="bienvenue_new_none">Aucune nouveauté pour le moment</string>
-    <!-- Sous le titre d'une nouveauté : sa version %1$s et son âge %2$s, puis l'état de cette version -->
+    <!-- Under a news item's title: its version %1$s and its age %2$s, then the state of that version -->
     <string name="news_subtitle_deprecated">%1$s - %2$s\ndeprecated (version non fonctionnelle)</string>
     <string name="news_subtitle_maintained">%1$s - %2$s\nversion maintenue - fonctionnelle</string>
 
@@ -358,7 +359,7 @@
     <string name="setting_label_switch_web_socket">Activer le demarrage automatiquement du service
         de Groupe .</string>
     <string name="setting_label_switch_auto_time">Activer le temps dynamique .</string>
-    <!-- %1$s est la période, déjà écrite (voir DateUtils.formatElapsedTime) -->
+    <!-- %1$s is the period, already written (see DateUtils.formatElapsedTime) -->
     <string name="setting_label_refresh">Fréquence d\'actualisation définie sur %1$s</string>
     <string name="setting_delivery">Notifications en retard ?</string>
     <string name="setting_delivery_ok">Rien sur ce téléphone ne retient les notifications de T8.</string>
@@ -419,7 +420,7 @@
     <string name="media_13_circle_read_false_alternative_one"> ce contenu a été signalé par la
         communauté ,
         d\'aprés vos preference de compte vous avez choisir de ne pas  intéragir avec eux</string>
-    <!-- Le bandeau de la liste des groupes : %1$d groupes signalés sont masqués -->
+    <!-- The banner of the group list: %1$d reported groups are hidden -->
     <string name="groups_reported_banner">certain contenu ont été signalés par la communauté . (%1$d)
         d\'aprés vos preference de compte vous avez choisir de ne pas  intéragir avec eux</string>
 
@@ -428,8 +429,8 @@
     <string name="error_chat_other">Une erreur inconnue s\'est produite, veuillez retenter
         !</string>
 
-    <!-- Les événements du groupe affichés dans la bulle (voir serviceGroup) : %1$s est le nom de l'utilisateur,
-         %2$s celui du groupe ou la nouvelle valeur -->
+    <!-- The group's events displayed in the bubble (see serviceGroup): %1$s is the user's name, %2$s the group's or
+         the new value -->
     <string name="user_unknown">un inconnu</string>
     <!-- a line of the feed (UI v2 part 5, BULLE-V2 C7): %1$s the member, %2$s the time -->
     <string name="feed_member_left">%1$s a quitté le groupe · %2$s</string>
@@ -437,8 +438,8 @@
     <string name="group_event_read13_applied">Votre choix de lecture des contenus du 13ᵉ cercle est appliqué</string>
     <string name="group_event_new_message">Un nouveau message d\'%1$s sur le groupe %2$s</string>
 
-    <!-- L'écran Cercle du profil (voir CircleRulesText) : %1$d est le nombre de signalements, puis la valeur
-         de l'avantage, dans l'unité du texte -->
+    <!-- The profile's « Cercle » screen (see CircleRulesText): %1$d is the number of reports, then the benefit's
+         value, in the text's unit -->
     <string name="circle_warning_13th">Attention : vous êtes au 13ème cercle (niveau %1$d sur 4). Vous gardez votre connexion, mais vous ne lisez et n\'écrivez plus qu\'avec ses membres et ceux qui ont choisi de le voir.</string>
     <string name="circle_advantage_image">intégrer des images de %1$d mb dans les messages</string>
     <plurals name="circle_advantage_video">
@@ -494,7 +495,7 @@
     <string name="vote_refused_points">Pas assez de points dépensables pour voter : un vote coûte 1 point divisé par le poids de votre cercle.</string>
 
     <string name="quite_groupe_title">Quitter le groupe </string>
-    <!-- La confirmation pour quitter un groupe : %1$s est le nom du groupe -->
+    <!-- The confirmation for leaving a group: %1$s is the group's name -->
     <string name="group_leave_message">Voulez-vous vraiment quitter le groupe %1$s ? Vous pourrez y revenir plus tard (pour un groupe privé, en redemandant à y entrer).</string>
     <string name="group_leave_creator">Vous avez créé ce groupe privé : vous ne pouvez pas le quitter, seulement le supprimer.</string>
     <string name="group_delete">Supprimer ce groupe</string>
@@ -503,7 +504,7 @@
     <string name="group_delete_not_found">Ce groupe n\'existe plus, ou vous n\'en êtes pas le créateur.</string>
 
 
-    <!-- Pourquoi le serveur a refusé une action sur un groupe suivi (voir fonctionActionGroupSuivi) -->
+    <!-- Why the server refused an action on a followed group (see fonctionActionGroupSuivi) -->
     <string name="group_action_refused_law_level">niveau de droit insufisant ,impossible de continué</string>
     <string name="group_action_refused_no_access">vous ne possedé pas de droit acess a cette action ,impossible de continué</string>
     <string name="group_action_refused_max_users">nombre maximum d\'utilisateur déja ateint ,impossible de continué</string>
@@ -512,7 +513,7 @@
     <string name="group_action_refused_not_allowed">action non permise dans ce type de group,impossible de continué</string>
     <string name="group_action_refused_unknown">erreur improbable veuiller retanté ulterieurement,impossible de continué</string>
 
-    <!-- Pourquoi un groupe suivi ne s'ouvre pas à la connexion : %1$s est le nom du groupe -->
+    <!-- Why a followed group does not open at connection: %1$s is the group's name -->
     <string name="group_register_banned">connection impossible ,bannissement detecter sur le group %1$s</string>
     <string name="group_register_request">connection impossible ,inscription incomplete sur le group %1$s</string>
     <string name="group_register_deleted">connection impossible ,inscription suprimé sur le group %1$s</string>
@@ -521,9 +522,9 @@
     <string name="group_register_unknown">connection impossible ,erreur oscurs sur le group %1$s</string>
 
 
-    <!-- Les périodes de rafraîchissement que propose l'écran des réglages : un libellé et sa valeur, en
-         secondes, à la même position dans les deux tableaux (SettingsDataStore lit la valeur, l'écran
-         montre le libellé) ; 300 est la période par défaut de ModelSetting. -->
+    <!-- The refresh periods the settings screen offers: a label and its value, in seconds, at the same position in
+         both arrays (SettingsDataStore reads the value, the screen shows the label); 300 is ModelSetting's default
+         period. -->
     <!-- the wait between two tries to reach the server again (owner, 2026-12-06), the same position in both -->
     <string-array name="setting_reconnect_entries">
         <item>15 s</item>
@@ -554,8 +555,8 @@
         <item>300</item>
     </string-array>
 
-    <!-- Les choix de thème de l'écran des réglages : un libellé et sa valeur (ThemeChoice.value()), à la même
-         position dans les deux tableaux ; « suivre le système » est le choix par défaut. -->
+    <!-- The theme choices of the settings screen: a label and its value (ThemeChoice.value()), at the same position
+         in both arrays; « follow the system » is the default choice. -->
     <string-array name="setting_theme_entries">
         <item>Suivre le système</item>
         <item>Clair</item>
@@ -570,11 +571,10 @@
 
 
 
-    <!-- Le transfert de fichiers (serviceUploadFile) : le canal de notification, puis la notification ;
-         %1$s est le nom du fichier -->
+    <!-- The file transfer (serviceUploadFile): the notification channel, then the notification; %1$s is the file name -->
     <string name="upload_notification_title">Service</string>
     <string name="upload_notification_text">transfert en cours de\n%1$s</string>
-    <!-- Le transfert a échoué : %1$s est le fichier, %2$s la raison -->
+    <!-- The transfer failed: %1$s is the file, %2$s the reason -->
     <string name="upload_failed_named">%1$s : %2$s</string>
     <!-- Why a file is never sent (the %2$s above). The server refuses it for good: trying again would not help -->
     <string name="upload_error_too_large">Fichier trop volumineux (%1$d Mo au plus)</string>
@@ -583,7 +583,7 @@
     <string name="upload_error_quota">Espace de stockage plein</string>
     <string name="upload_error_refused">Fichier refusé par le serveur</string>
 
-    <!-- Les services de T8 : le titre et le canal de leur notification permanente, puis son texte et ses actions -->
+    <!-- T8's services: the title and the channel of their permanent notification, then its text and its actions -->
     <string name="notification_group_waiting">Bulle : en attente des groupes</string>
     <string name="notification_group_connected">Bulle ouverte</string>
     <string name="notification_group_show_bubble">Afficher la bulle</string>
@@ -592,7 +592,7 @@
     <string name="notification_bubble_closed">Service actif, bulle fermée</string>
 
 
-    <!-- La boutique de cercles (voir PurchaseLabels) : ce que débloque un cercle, une ligne par droit -->
+    <!-- The circle shop (see PurchaseLabels): what a circle unlocks, one line per right -->
     <!-- what a circle not reached adds to the rewards the account already has (owner, 2026-12-06) -->
     <string name="purchase_reward_header">Ce cercle vous débloquera :</string>
     <string name="purchase_reward_modif_message">• Modifier vos messages</string>
@@ -601,7 +601,7 @@
     <string name="purchase_reward_video">• Envoyer des vidéos dans les groupes</string>
     <string name="purchase_reward_protected_group">• Créer des groupes protégés</string>
     <string name="purchase_reward_private_group">• Créer des groupes privés</string>
-    <!-- Les articles d'un cercle acquis : leur nom, puis ce qu'ils donnent dans ce cercle (POINTS-V2.md §6) -->
+    <!-- The items of a circle acquired: their name, then what they give in that circle (POINTS-V2.md §6) -->
     <string name="purchase_item_size">Taille d’un média</string>
     <string name="purchase_item_media_count">Médias par message</string>
     <string name="purchase_item_users">Membres d’un groupe privé</string>
@@ -619,7 +619,7 @@
     <string name="purchase_item_owned">Article acheté</string>
     <string name="purchase_spendable_blocked">Votre statut ne permet pas d\'acheter d\'article</string>
     <string name="purchase_confirm_title">Acheter cet article ?</string>
-    <!-- %1$s = article, %2$s = cercle, %3$s = prix, %4$s = ce qui restera -->
+    <!-- %1$s = item, %2$s = circle, %3$s = price, %4$s = what will be left -->
     <string name="purchase_confirm_message">Acheter « %1$s » (cercle %2$s) pour %3$s points ? Il vous restera %4$s points dépensables.</string>
     <string name="purchase_confirm_buy">Acheter</string>
     <string name="purchase_confirm_cancel">Annuler</string>
@@ -643,8 +643,8 @@
     <string name="user_status_request">demande en attente</string>
     <string name="user_status_banned">banni du groupe</string>
     <string name="user_status_other">pas membre du groupe</string>
-    <!-- Le dialogue de signalement. Chaque phrase de confirmation ou de refus nomme le contenu signalé
-         (%1$s…), puis son auteur ; le refus vaut quand l'auteur a un cercle supérieur au signaleur -->
+    <!-- The report dialog. Each confirmation or refusal sentence names the reported content (%1$s…), then its author;
+         the refusal applies when the author has a higher circle than the reporter -->
     <string name="report_dialog_warning">Attention : tout signalement est public (pas de délation anonyme ici) et se paie en points dépensables. Vous ne pouvez pas signaler un membre d’un cercle supérieur au vôtre.</string>
     <string name="report_dialog_warning_cost">Attention : tout signalement est public (pas de délation anonyme ici). Ce signalement vous coûte %1$s points, pris dans vos points dépensables. Vous ne pouvez pas signaler un membre d’un cercle supérieur au vôtre.</string>
     <string name="report_dialog_title_user">Signaler un compte</string>
@@ -660,25 +660,25 @@
     <string name="report_dialog_refused_user">Signalement impossible : %1$s (identifiant %2$s) a un cercle supérieur au vôtre.</string>
     <string name="report_dialog_already_content">Signalement impossible : ce groupe ou ce message a déjà été signalé. Un contenu ne se signale qu’une fois.</string>
     <string name="report_dialog_already_user">Signalement impossible : ce compte a déjà été signalé par un membre de T8 ces dernières 24 heures.</string>
-    <!-- Le décompte avant la fermeture de T8 : %1$d secondes -->
+    <!-- The countdown before T8 closes: %1$d seconds -->
     <string name="timer_remaining_start">%1$d\nsecondes restantes</string>
     <string name="timer_remaining">%1$ds\nrestantes</string>
-    <!-- Les onglets de la fiche publique -->
+    <!-- The tabs of the public sheet -->
     <string name="public_info_tab_user">info user</string>
     <string name="public_info_tab_group">info group</string>
     <string name="public_info_tab_members">info user list</string>
     <string name="public_info_tab_message">info message</string>
-    <!-- Ce que voit un utilisateur signalé (voir ReportedText) : la raison, puis la sanction -->
+    <!-- What a reported user sees (see ReportedText): the reason, then the sanction -->
     <string name="reported_title">Ho no</string>
     <string name="reported_reason">Des membres de T8 vous ont signalé pour un possible manquement aux règles de bonne conduite.</string>
-    <!-- %1$d est le niveau du 13ème cercle (1 à 4) que HiF a donné, %2$s le temps qui reste -->
+    <!-- %1$d is the level of the 13th circle (1 to 4) that HiF gave, %2$s the time left -->
     <string name="reported_short_ban">Vous êtes au 13ème cercle, niveau %1$d sur 4.\nPas de souci, une erreur peut arriver : vous retrouverez tous vos échanges dans %2$s.</string>
     <string name="reported_long_ban">Vous êtes au 13ème cercle, niveau %1$d sur 4.\nAttention : le niveau 4 est définitif. Vous retrouverez tous vos échanges dans %2$s.</string>
     <string name="reported_permanent">Niveau 4 : vous appartenez désormais au 13ème cercle, définitivement.</string>
     <string name="reported_scope">Vous gardez votre connexion, mais vous ne lisez et n\'écrivez plus qu\'avec les membres du 13ème cercle et ceux qui ont choisi de le voir.</string>
     <string name="reported_banned_short">Vous êtes placé au 13ème cercle (niveau %1$d sur 4) : les détails sont dans votre profil.</string>
     <string name="group_13_circle">Groupe du 13ème cercle : il a été signalé ou son créateur est banni. Seuls son créateur, les membres du 13ème cercle et ceux qui ont choisi de le voir le voient.</string>
-    <!-- %1$s est le texte de la ligne, que suit le tag d'un compte banni (13ème cercle, décidé par HiF) -->
+    <!-- %1$s is the row's text, followed by the tag of a banished account (13th circle, decided by HiF) -->
     <string name="tag_13_circle_after">%1$s · 13ème cercle</string>
     <string name="purchase_refused_circle13">Pas d\'achat pendant un bannissement au 13ème cercle</string>
     <string name="purchase_refused_not_master">Les achats se font sur votre serveur maître, pas sur celui-ci</string>
@@ -688,22 +688,21 @@
         <item quantity="other">%1$d heures</item>
     </plurals>
     <string name="reported_hours_under_one">moins d\'une heure</string>
-    <!-- L'annonce, à tout le monde, qu'un autre utilisateur a été signalé ; l'auteur du signalement n'est
-         jamais nommé -->
+    <!-- The announcement, to everyone, that another user has been reported; the author of the report is never named -->
     <string name="reported_other_user">l\'utilisateur %1$s a été signalé.</string>
-    <!-- le serveur ne reconnaît plus la session : jeton expiré ou révoqué -->
+    <!-- the server no longer recognises the session: token expired or revoked -->
     <string name="session_expired_title">Session expirée</string>
     <string name="session_expired_message">Votre session a expiré. Reconnectez-vous pour reprendre là où vous en étiez.</string>
     <string name="store_format_changed_title">Application mise à jour</string>
     <string name="store_format_changed_message">Cette version range autrement les données du compte : celles du téléphone ont été effacées, reconnectez-vous pour les retrouver.</string>
 
-    <!-- Le service global n'est pas prêt : titre, et ce que l'utilisateur doit faire pour modifier son profil -->
+    <!-- The global service is not ready: title, and what the user must do to modify their profile -->
     <string name="error_service_missing_title">Erreur Service manquant</string>
     <string name="error_service_missing_profile">l\'activation du service global est fortement recommendé pour l\'envoie de la
         mise ajour de votre profil</string>
 
 
-    <!-- Décisions de connexion rendues par le serveur depuis la reprise des comptes par T10 -->
+    <!-- Login decisions returned by the server since T10 took over the accounts -->
     <string name="login_error_invalid">Identifiant ou mot de passe incorrect.</string>
     <string name="login_error_locked">Trop de tentatives. Patientez avant de réessayer.</string>
     <string name="login_error_blocked">Compte temporairement bloqué.</string>
@@ -729,22 +728,22 @@
         <item quantity="one">%d média non envoyé</item>
         <item quantity="other">%d médias non envoyés</item>
     </plurals>
-    <!-- Le solde de points : %1$s est déjà formaté selon la langue (voir PointsText) -->
+    <!-- The points balance: %1$s is already formatted according to the language (see PointsText) -->
     <plurals name="user_points">
         <item quantity="one">Vous avez %1$s point</item>
         <item quantity="other">Vous avez %1$s points</item>
     </plurals>
-    <!-- Sous un message : l'heure d'envoi, avec ou sans l'auteur (voir TimeFormat) -->
+    <!-- Under a message: the sending time, with or without the author (see TimeFormat) -->
     <string name="message_time_at">à %1$s</string>
     <string name="message_time_at_by">à %1$s par %2$s</string>
-    <!-- Séparateur de jour d'une ligne de message avec média -->
+    <!-- Day separator of a message row with media -->
     <string name="message_day_on">le %1$s</string>
     <string name="item_menu_logout">Se déconnecter</string>
     <string name="logout_title">Se déconnecter ?</string>
     <string name="logout_message">Votre session, les clés de vos groupes et les données de votre compte (groupes, profil, images en cache) seront effacées de cet appareil, et les envois de fichiers en cours seront abandonnés. Vos réglages sont conservés. Il faudra vous reconnecter pour retrouver vos discussions.</string>
     <string name="logout_yes">Me déconnecter</string>
     <string name="logout_no">Rester connecté</string>
-    <!-- Le temps écoulé ou restant (voir ElapsedText) : « 2 ans3 jours4 h 05 min 03 sec », ou une tranche -->
+    <!-- The time elapsed or remaining (see ElapsedText): « 2 ans3 jours4 h 05 min 03 sec », or a bracket -->
     <plurals name="time_years">
         <item quantity="one">%1$d an</item>
         <item quantity="other">%1$d ans</item>
@@ -755,7 +754,7 @@
     </plurals>
     <string name="time_hours_short">%1$d h</string>
     <string name="time_minutes_short">%1$d min</string>
-    <!-- « sec » est une abréviation : elle ne s'accorde pas, pas de <plurals> -->
+    <!-- « sec » is an abbreviation: it does not take a plural, no <plurals> -->
     <string name="time_seconds_short" tools:ignore="PluralsCandidate">%1$d sec</string>
     <string name="time_less_than_month">Il y a moins d\'un mois</string>
     <string name="time_more_than_month">Il y a plus d\'un mois</string>
@@ -771,7 +770,7 @@
     <string name="time_in_few_seconds">Dans quelques secondes</string>
     <string name="time_minutes_padded">%1$02d min</string>
     <string name="time_seconds_padded" tools:ignore="PluralsCandidate">%1$02d sec</string>
-    <!-- motifs d'échec d'un appel au serveur (CallFailureText) -->
+    <!-- failure reasons of a call to the server (CallFailureText) -->
     <string name="call_failure_network">Serveur injoignable : vérifiez la connexion internet.</string>
     <string name="call_failure_session">Session expirée : reconnectez-vous.</string>
     <string name="call_failure_undecryptable">Réponse du serveur indéchiffrable : versions de T8 et du serveur incompatibles, ou réponse qui ne vient pas du serveur.</string>
@@ -872,7 +871,7 @@
     <string name="complex_content_close">Fermer</string>
     <string name="complex_content_open_purchases">Ouvrir les achats</string>
     <string name="complex_content_unknown">Contenus complexes : le prix n\'est pas encore connu, réessayez plus tard.</string>
-    <!-- %1$s est le prix en points, déjà divisé par le poids du cercle -->
+    <!-- %1$s is the price in points, already divided by the circle's weight -->
     <string name="complex_content_offer">Contenus complexes : créer des événements et des enquêtes demande un achat unique de %1$s points.</string>
     <string name="complex_content_closed">Votre cercle ne vend aucun article : la localisation, les enquêtes et les événements ne sont pas disponibles.</string>
     <string name="complex_content_confirm">Acheter le droit de créer des événements et des enquêtes pour %1$s points ? Il vous restera %2$s points à dépenser.</string>
@@ -982,7 +981,7 @@
     <string name="master_server_confirm">C\'est mon serveur</string>
     <string name="master_server_change">Changer d\'adresse</string>
 
-    <!-- HiF en mode d'urgence (2026-11-13) : maintenance, T8 réessaie seul -->
+    <!-- HiF in emergency mode (2026-11-13): maintenance, T8 tries again by itself -->
     <string name="call_failure_maintenance">Serveur en maintenance : réessayez dans un moment, T8 se reconnecte seul.</string>
     <string name="server_maintenance">Serveur en maintenance : T8 réessaie seul.</string>
     <string name="server_maintenance_retry">Serveur en maintenance : T8 réessaie seul (prochain essai du serveur dans %1$d s).</string>
@@ -1002,7 +1001,7 @@
     <string name="inscription_server_busy">Ce HiF est très chargé pour l\'instant : réessayez dans un moment.</string>
     <string name="call_failure_deprecated">Fonction retirée du serveur : mettez T8 à jour.</string>
     <string name="call_failure_other">Échec : %1$s</string>
-    <!-- Connexion par T10-rest (second facteur, étape de navigateur, ordres en attente) -->
+    <!-- Login through T10-rest (second factor, browser step, pending orders) -->
     <string name="rest_login_cancel">Annuler</string>
     <string name="rest_login_otp_title">Code de vérification</string>
     <string name="rest_login_otp_message">Saisissez le code de votre application d\'authentification.</string>
@@ -1200,7 +1199,7 @@
         <item quantity="one">%1$d demande d\'inscription attend votre réponse.</item>
         <item quantity="other">%1$d demandes d\'inscription attendent votre réponse.</item>
     </plurals>
-    <!-- Les annonces en direct sur les groupes privés (défaut D3 des tests du 2026-11-23) -->
+    <!-- The live announcements on private groups (defect D3 of the tests of 2026-11-23) -->
     <string name="group_request_notification_title">Demande d\'entrée : %1$s</string>
     <string name="group_request_notification_text">%1$s demande à entrer dans le groupe.</string>
     <string name="group_request_notification_someone">Un compte demande à entrer dans le groupe.</string>
@@ -1468,7 +1467,7 @@
     </plurals>
     <string name="outbox_dialog_help">Ces messages n’ont pas encore pu être enregistrés par le serveur. T8 les renvoie dans l’ordre dès que la connexion revient ; ils restent sur ce téléphone, chiffrés, jusque-là. Une déconnexion du compte les efface.</string>
     <string name="outbox_retry">Réessayer</string>
-    <!-- La fenêtre d'erreur du démarrage (défaut D6) : ses trois actions et le nom lisible de chaque étape -->
+    <!-- The startup error window (defect D6): its three actions and the readable name of each step -->
     <string name="startup_error_retry">Réessayer</string>
     <string name="startup_error_change_server">Changer de serveur</string>
     <string name="startup_error_report">Signaler un problème</string>
@@ -1823,13 +1822,13 @@
     <string name="alerts_errors_kept">Les erreurs sont gardées jusqu\'à la fermeture de T8.</string>
     <string name="alerts_errors_times">%1$s (%2$d fois)</string>
     <string name="alerts_errors_clear_confirm">Vider les erreurs ?</string>
-    <!-- Interface v2, partie 4 : la liste des groupes (HiF INTERFACE-V2-PARTIES.md) -->
+    <!-- Interface v2, part 4: the group list (HiF INTERFACE-V2-PARTIES.md) -->
     <string name="group_author_profile">Profil du créateur</string>
     <string name="group_more">Actions du groupe</string>
     <string name="group_more_of">Actions du groupe %1$s</string>
-    <!-- Interface v2, partie 4 : la fiche publique -->
+    <!-- Interface v2, part 4: the public sheet -->
     <string name="group_followed">Groupe suivi</string>
-    <!-- Interface v2, partie 4 : la création d'un groupe -->
+    <!-- Interface v2, part 4: the creation of a group -->
     <string name="new_group_create">Créer le groupe</string>
     <!-- the screen « Dépendances de T8 », an entry of « Moi » under the settings (owner, 2026-12-06): settings/activityDependencies -->
     <string name="setting_dependencies">Dépendances de T8</string>

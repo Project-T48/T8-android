@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    La tuile d'un média. UI v2 part 5: a frame of glass (Look.frame, laid by MediaTileHolder), round, without shadow;
+    The tile of a media. UI v2 part 5: a frame of glass (Look.frame, laid by MediaTileHolder), round, without shadow;
     the media inside it clipped to the same curve; the badge and the name in v2 type.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"

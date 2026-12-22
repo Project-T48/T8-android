@@ -19,9 +19,9 @@ public class fonctionDate {
     private final Context context;
 
     /**
-     * Le rang de la dernière demande d'affichage de chaque vue : l'ancien minuteur d'une vue qu'on
-     * relie le constate et s'arrête, au lieu de se relancer sans fin à côté du nouveau. Les clés sont
-     * faibles ; une valeur qui ne retient pas la vue ne l'empêche pas de disparaître.
+     * The rank of the last display request of each view: the old timer of a view being bound again notices it and
+     * stops, instead of restarting endlessly beside the new one. The keys are weak; a value that does not retain the
+     * view does not prevent it from disappearing.
      */
     private static final WeakHashMap<TextView, Integer> TICKERS = new WeakHashMap<>();
 
@@ -49,7 +49,7 @@ public class fonctionDate {
      */
     public void DateDynamiqueForTexView(final long milseconds, @NonNull TextView textView, boolean TimeIs,
                                         boolean sentence) {
-        // Le rang change à chaque demande : les minuteurs d'une liaison précédente de cette vue s'arrêtent.
+        // The rank changes at each request: the timers of a previous binding of this view stop.
         final int rank = TICKERS.merge(textView, 1, Integer::sum);
 
         if (!fonctionUserPreferences.getAutoTime() || milseconds <= 0) {
@@ -60,7 +60,7 @@ public class fonctionDate {
         textView.postDelayed(new Runnable() {
             @Override
             public void run() {
-                // un minuteur qui se relançait sans fin retenait la vue, donc l'écran, après sa fermeture
+                // a timer that restarted endlessly retained the view, hence the screen, after its closing
                 final Integer current = TICKERS.get(textView);
                 if (current == null || current != rank || !textView.isAttachedToWindow()) return;
 
@@ -84,7 +84,7 @@ public class fonctionDate {
     private String text(final long milseconds, final boolean countdown, final boolean sentence) {
         if (milseconds <= 0) return context.getString(com.project_t48.t8.R.string.time_unspecified);
         if (!fonctionUserPreferences.getAutoTime()) {
-            // la date à la façon du téléphone (langue, ordre jour/mois), plus « dd.MM.yyyy » imposé
+            // the date in the phone's own way (language, day/month order), no longer an imposed « dd.MM.yyyy »
             return DateFormat.getMediumDateFormat(context).format(new Date(milseconds));
         }
         if (!sentence) {
@@ -95,11 +95,10 @@ public class fonctionDate {
     }
 
     /**
-     * Le temps écoulé (ou, si {@code timeIs}, restant) depuis {@code milseconds}, voir
-     * {@link ElapsedText#elapsed}.
+     * The time elapsed (or, if {@code timeIs}, remaining) since {@code milseconds}, see {@link ElapsedText#elapsed}.
      *
      * @param milseconds the milseconds
-     * @param timeIs     {@code true} : compte à rebours vers le futur
+     * @param timeIs     {@code true}: countdown towards the future
      * @return the string
      */
     @NonNull
@@ -108,7 +107,7 @@ public class fonctionDate {
     }
 
     /**
-     * La tranche de temps de {@code miliseconds}, voir {@link ElapsedText#bucket}.
+     * The time bracket of {@code miliseconds}, see {@link ElapsedText#bucket}.
      */
     @NonNull
     public final String displayTimeString(final long miliseconds) {

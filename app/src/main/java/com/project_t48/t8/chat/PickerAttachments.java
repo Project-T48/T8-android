@@ -15,12 +15,11 @@ import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
- * Les entrées du sélecteur de médias déjà jointes au message en cours de rédaction.
+ * The media picker entries already attached to the message being written.
  *
- * <p>Le sélecteur rend sa table entière à chaque changement de sélection, entrées décochées comprises :
- * seules celles qu'on ne connaissait pas deviennent des pièces jointes. Cette classe ne fait que ce
- * tri ; elle ne touche ni la table du sélecteur ni la liste affichée, que l'appelant met à jour d'après
- * ce qu'elle rend. Elle n'est lue que sur le fil d'affichage.
+ * <p>The picker returns its whole table at each selection change, unchecked entries included: only those not known
+ * before become attachments. This class only does that sorting; it touches neither the picker's table nor the
+ * displayed list, which the caller updates from what it returns. It is only read on the display thread.
  */
 public final class PickerAttachments {
 
@@ -36,7 +35,7 @@ public final class PickerAttachments {
     private final LongSupplier clock;
 
     /**
-     * @param ids fournit l'identifiant d'envoi d'une pièce jointe
+     * @param ids provides the sending identifier of an attachment
      */
     public PickerAttachments(@NonNull Supplier<String> ids) {
         this(ids, System::currentTimeMillis);
@@ -48,11 +47,10 @@ public final class PickerAttachments {
     }
 
     /**
-     * Les pièces jointes que cette table ajoute, dans l'ordre de la table : une pour chaque clé qu'on ne
-     * connaissait pas, qui reste connue ensuite. Rien pour une table absente ou vide, ni pour une clé
-     * déjà jointe — même décochée depuis.
+     * The attachments this table adds, in the table's order: one for each key not known before, which stays known
+     * afterwards. Nothing for a missing or empty table, nor for a key already attached — even unchecked since then.
      *
-     * @param table la table du sélecteur : l'identifiant de l'entrée, et le média qu'elle porte
+     * @param table the picker's table: the entry's identifier, and the media it carries
      */
     @NonNull
     public List<modelMediaSend> added(@Nullable Map<String, modelMedia> table) {
@@ -75,7 +73,7 @@ public final class PickerAttachments {
     }
 
     /**
-     * Oublie toutes les entrées : la liste des pièces jointes est vidée (envoi, autre groupe).
+     * Forgets all entries: the list of attachments is emptied (sending, another group).
      */
     public void clear() {
         attached.clear();
@@ -96,7 +94,7 @@ public final class PickerAttachments {
     }
 
     /**
-     * Le nombre d'entrées jointes.
+     * The number of attached entries.
      */
     public int size() {
         return attached.size();

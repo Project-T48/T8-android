@@ -2,9 +2,9 @@
 <resources>
 
     <!--
-        Les surcouches des boutons colores (values/styles.xml), pour le theme sombre : le texte des boutons
-        suit android:textColorPrimary, blanc dans le theme sombre, et ne fait que 3,5:1 a 4,4:1 sur le rouge,
-        le vert et le rose. Noir sur ces trois-la (4,8:1 a 6:1), blanc sur le bleu (4,9:1). Le clair ne change pas.
+        The overlays of the coloured buttons (values/styles.xml), for the dark theme: the buttons' text follows
+        android:textColorPrimary, white in the dark theme, and is only 3.5:1 to 4.4:1 on the red, the green and the
+        pink. Black on those three (4.8:1 to 6:1), white on the blue (4.9:1). The light theme does not change.
     -->
     <style name="ThemeOverlay.T8.Button.Red" parent="ThemeOverlay.AppCompat">
         <item name="colorControlHighlight">@color/color_Red_Dark</item>

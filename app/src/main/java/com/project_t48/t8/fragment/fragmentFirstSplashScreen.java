@@ -97,8 +97,8 @@ public class fragmentFirstSplashScreen extends Fragment {
     }
 
     /**
-     * Le texte, l'image et le verre se posent à la création de la vue, et non à la reprise : ViewPager2
-     * ne reprend que la page courante, la page voisine qui entre pendant le défilement restait vide.
+     * The text, the image and the glass are set when the view is created, and not on resume: ViewPager2 only resumes
+     * the current page, the neighbouring page coming in while scrolling stayed empty.
      */
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
@@ -119,7 +119,7 @@ public class fragmentFirstSplashScreen extends Fragment {
     }
 
     /**
-     * L'image vibre quand la page devient la page courante.
+     * The image vibrates when the page becomes the current page.
      */
     @Override
     public void onResume() {

@@ -94,13 +94,13 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     private static final String TAG = "serviceGroup";
 
     /**
-     * La session de chat du processus : les groupes connectés et leurs messages, les profils, les
-     * avatars. Le service survit à l'activité et la lit sans écran.
+     * The chat session of the process: the connected groups and their messages, the profiles, the avatars. The
+     * service outlives the activity and reads it without a screen.
      */
     private final ChatSession session = T8Context.session();
 
     /**
-     * Les événements du flux, traités un par un dans l'ordre d'arrivée.
+     * The stream's events, handled one by one in order of arrival.
      */
     private final ExecutorService wsEvents = Executors.newSingleThreadExecutor(runnable -> {
         final Thread thread = new Thread(runnable, "t8GroupEvents");
@@ -110,8 +110,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     private volatile boolean destroyed = false;
 
     /**
-     * Le groupe qui était affiché quand le flux est revenu après une perte : rendu à l'écran, et relu, quand
-     * la réponse à l'inscription des groupes arrive. Vide hors reprise.
+     * The group that was displayed when the stream came back after a loss: given back to the screen, and read again,
+     * when the answer to the groups' registration arrives. Empty outside a resume.
      */
     private final AtomicReference<String> resumeIdGroup = new AtomicReference<>();
 
@@ -142,7 +142,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         if (intent != null && intent.getBooleanExtra(com.project_t48.t8.notify.PresenceNotice.EXTRA_FROM_NOTICE, false)) {
             android.util.Log.i(com.project_t48.t8.notify.Channels.TAG, "bulle rouverte par « Ouvrir la bulle »");
         }
-        // un clic dans la liste des groupes arrive ici avec l'identifiant à ouvrir dans la bulle
+        // a click in the group list arrives here with the identifier to open in the bubble
         final String idGroup = intent != null ? intent.getStringExtra(fragmentGroup.EXTRA_ID_GROUP) : null;
         if (idGroup != null) {
             Log.i(com.project_t48.t8.bubble.BubbleLaunch.TAG, "groupe " + idGroup + " demandé au service"
@@ -175,7 +175,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
      */
     public void displayServiceGroup(String idGroup) {
         final String tag = com.project_t48.t8.bubble.BubbleLaunch.TAG;
-        // si inflater est null cela signifie que le service n'est pas fonctionnel  alors on redemare le service
+        // if inflater is null, the service is not functional: the service is then restarted
         final bubbleMainChat bubble = inflater == null ? null : bubbleMainChat;
         final modelGroup group = session.groups().get(idGroup);
         final boolean keyed = fonctionUserPreferences.getCommonKey(idGroup) != null;
@@ -188,8 +188,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 T8Context.getAppContext().stopService(display);
                 display.putExtra(fragmentGroup.EXTRA_ID_GROUP, idGroup);
                 try {
-                    // le service prend le premier plan dans onCreate : startService lève une exception
-                    // dès que l'application n'est plus au premier plan
+                    // the service takes the foreground in onCreate: startService throws an exception as soon as the
+                    // application is no longer in the foreground
                     ContextCompat.startForegroundService(T8Context.getAppContext(), display);
                 } catch (RuntimeException e) {
                     Log.w(TAG, "redémarrage du service de groupe refusé : " + e);
@@ -296,9 +296,9 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
 
             }
         }, (raison) -> {
-            // les messages d'un groupe n'ont pas pu être lus (réseau, serveur) : cela se dit, mais la bulle et les
-            // autres groupes restent. Le groupe se relira à sa prochaine ouverture ; la bulle entière se fermait,
-            // désinscrite de tous les groupes, pour un seul chargement manqué.
+            // a group's messages could not be read (network, server): this is told, but the bubble and the other
+            // groups stay. The group will be read again when next opened; the whole bubble used to close,
+            // unregistered from all the groups, for a single failed loading.
             Log.w(TAG, "messages du groupe " + id_group + " non chargés : " + raison);
             fonctionSnackBarService.make(T8Context.getAppContext(), T8Context.getAppContext().getResources().getString(R.string.error_text_url_server), Snackbar.LENGTH_LONG).show();
         }).send();
@@ -308,7 +308,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         if (id_group != null && !id_group.isEmpty() && session.groups().messages(id_group) != null) {
 
             ArrayList<modelMessageGroup> finalList = new ArrayList<>(session.groups().messages(id_group));
-            // sur l'exécuteur des événements : le travail touche aux mêmes listes qu'eux
+            // on the events' executor: the work touches the same lists as they do
             try {
                 wsEvents.execute(() -> {
                     try {
@@ -318,7 +318,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                     }
                 });
             } catch (RejectedExecutionException ignored) {
-                // le service est arrêté
+                // the service is stopped
             }
         }
     }
@@ -326,15 +326,15 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     private void mergeMessages(@Nullable ArrayList<modelMessageGroup> modelMessageGroups,
                                @NonNull ArrayList<modelMessageGroup> finalList, @NonNull String id_group) {
         if (modelMessageGroups != null && !modelMessageGroups.isEmpty()) {
-            // on verifie que l'id n'est pas contenue dans finalList
+            // check that the id is not contained in finalList
             final Set<String> knownIds = new HashSet<>();
             for (modelMessageGroup known : finalList) {
                 if (known != null && known.getIdMessage() != null)
                     knownIds.add(known.getIdMessage());
             }
             modelMessageGroups.removeIf(received -> knownIds.contains(received.getIdMessage()));
-            // seuls les messages nouveaux s'ajoutent : finalList est une copie de la liste déjà en
-            // place, la lui rajouter dupliquait tous les messages à chaque rechargement
+            // only new messages are added: finalList is a copy of the list already in place, adding it back
+            // duplicated all the messages at each reload
             if (modelMessageGroups.isEmpty() || session.groups().get(id_group) == null) return;
             // bug of 2026-12-01 (the order of the messages): they were put at the end of the list, unsorted, and the
             // list on screen was not told; each now goes at the place of its date, told when the group is shown
@@ -411,11 +411,11 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     @Override
     public void onCreate() {
         super.onCreate();
-        // le premier plan se prend avant toute chose : le service peut être lancé par
-        // startForegroundService, qui exige startForeground() même si la suite renonce
+        // the foreground is taken before anything else: the service may be started by startForegroundService, which
+        // requires startForeground() even if what follows gives up
         registerForegroundService();
         if (!Settings.canDrawOverlays(this)) {
-            // sans la permission de superposition, addView lève BadTokenException et fait tomber le processus
+            // without the overlay permission, addView throws BadTokenException and crashes the process
             Log.w(TAG, "permission de superposition absente : pas de bulle");
             stopSelf();
             return;
@@ -424,8 +424,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         try {
             buildBubble(getResources().getConfiguration().uiMode, "pose");
         } catch (RuntimeException e) {
-            // onDestroy n'est pas appelé après une exception d'onCreate : la première fenêtre posée
-            // resterait à l'écran jusqu'à la mort du processus
+            // onDestroy is not called after an exception in onCreate: the first window added would stay on the screen
+            // until the process dies
             Log.e(TAG, "bulle impossible : " + e, e);
             if (bubbleRemoveChat != null) {
                 bubbleRemoveChat.remove();
@@ -434,8 +434,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             stopSelf();
             return;
         }
-        // l'écouteur ne s'attache qu'une fois la bulle posée : un événement reçu avant elle était perdu,
-        // et c'est « groupes inscrits », celui qui affiche la bulle, qui arrive dans cet intervalle
+        // the listener is only attached once the bubble is in place: an event received before it was lost, and it is
+        // « groups registered », the one that displays the bubble, that arrives in this interval
         webSocketHiF.attachListenerWsGroup(this);
         // the bubble's camera may now ask this service for the foreground type « camera »
         CameraForeground.register(cameraHold);
@@ -470,8 +470,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         final WindowManager mWindowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
         final Context themed = NightMode.frozen(this, systemUiMode);
         final BubbleTheme.Signature signature = signatureOf(themed);
-        //Init LayoutInflater : au thème choisi par l'utilisateur, pas à celui du système (un service
-        // n'a pas l'AppCompat d'une activité) ; the same context for every view and every glass of the bubble
+        // Init LayoutInflater: in the theme chosen by the user, not the system's (a service does not have an
+        // activity's AppCompat); the same context for every view and every glass of the bubble
         inflater = LayoutInflater.from(themed);
         bubbleRemoveChat = new bubbleRemoveChat(inflater, mWindowManager);
         final bubbleMainChat bubble = new bubbleMainChat(themed, session, inflater, mWindowManager, bubbleRemoveChat,
@@ -703,7 +703,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 }
             });
         } catch (RejectedExecutionException ignored) {
-            // le service est arrêté
+            // the service is stopped
         }
     }
 
@@ -738,12 +738,11 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     }
 
     /**
-     * Reçoit un événement du flux.
+     * Receives an event from the stream.
      *
-     * <p>Il est traité sur un fil unique, dans l'ordre d'arrivée : chaque événement partait avant sur
-     * son propre fil, si bien qu'une mise à jour pouvait passer devant le message qu'elle modifie, et
-     * que les listes et les tables partagées étaient parcourues par plusieurs fils à la fois. Une
-     * exception levée par le traitement est journalisée au lieu de tuer le processus.
+     * <p>It is handled on a single thread, in order of arrival: each event used to go on its own thread, so that an
+     * update could overtake the message it modifies, and the shared lists and tables were gone through by several
+     * threads at once. An exception thrown by the handling is logged instead of killing the process.
      */
     @Override
     public void notificationWsGroup(@NotNull enumWs wsEnum,
@@ -765,7 +764,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 }
             });
         } catch (RejectedExecutionException e) {
-            // le service est arrêté : plus personne n'attend cet événement
+            // the service is stopped: no one is waiting for this event any more
         }
     }
 
@@ -777,18 +776,18 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                                @Nullable modelUserUpdate userUpdate,
                                @Nullable modelReportedWsResponse report,
                                @Nullable ArrayList<modelGroup> registeredGroups) {
-        // un groupe supprimé sort de la session même si l'écran n'est plus là : il ne doit pas être
-        // réinscrit à la prochaine reconnexion. Son nom est gardé pour le dire.
+        // a deleted group leaves the session even if the screen is no longer there: it must not be registered again
+        // at the next reconnection. Its name is kept to tell it.
         final modelGroup deletedGroup = wsEnum == enumWs.notificationDeleteGroupWs && idGroup != null
                 ? session.groups().get(idGroup) : null;
         if (wsEnum == enumWs.notificationDeleteGroupWs) session.groups().remove(idGroup);
 
-        // la bulle d'un événement en attente peut avoir disparu avec le service
+        // the bubble of a pending event may have disappeared with the service
         final bubbleMainChat bubble = bubbleMainChat;
         if (destroyed || bubble == null) return;
 
         final String current = fonctionUserPreferences.getIdUserCurrent();
-        // plus de compte (déconnexion en cours) : les événements restants ne concernent plus personne
+        // no more account (sign-out in progress): the remaining events no longer concern anyone
         if (current == null || current.isEmpty()) return;
 
         if (wsEnum == enumWs.notificationUpdateUser) {
@@ -843,9 +842,9 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     }
 
     /**
-     * Un groupe a été supprimé par son créateur : il quitte la liste de la bulle, son brouillon est oublié,
-     * et s'il était affiché un autre groupe suivi prend sa place, s'il en reste. Les autres membres en
-     * sont avertis ; le créateur, qui vient de le faire, ne l'est pas.
+     * A group was deleted by its creator: it leaves the bubble's list, its draft is forgotten, and if it was
+     * displayed another followed group takes its place, if one remains. The other members are told about it; the
+     * creator, who has just done it, is not.
      */
     private void onGroupDeleted(@NonNull bubbleMainChat bubble, @NonNull String current, @Nullable String idUser,
                                 @NonNull String idGroup, @Nullable modelGroup removed) {
@@ -855,7 +854,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         bubble.getAdapterViewPagerGroupMessage().refresh();
 
         if (displayed && view != null) {
-            // la session ne contient déjà plus le groupe supprimé
+            // the session no longer contains the deleted group
             for (modelGroup next : session.groups().snapshot()) {
                 if (next != null && next.getIdGroup() != null && !next.getIdGroup().isEmpty()) {
                     view.displayGroup(next);
@@ -889,8 +888,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 fonctionCallHandlerSecure.runOnUiThread(() -> {
                     final ChatController view = bubble.getChat();
                     final var adapter = view != null ? view.getAdapter(null) : null;
-                    // la préférence change la façon de montrer les lignes, pas leur nombre : elles se lient de
-                    // nouveau en place
+                    // the preference changes the way of showing the rows, not their number: they are bound again in
+                    // place
                     if (adapter != null) adapter.refreshRows();
                 });
             }
@@ -949,8 +948,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
             }
         });
 
-        // a group touched while the bubble could not open comes first, then opens (bug of 2026-12-01); après une perte,
-        // l'écran revient au groupe que l'utilisateur regardait, s'il est toujours suivi
+        // a group touched while the bubble could not open comes first, then opens (bug of 2026-12-01); after a loss,
+        // the screen returns to the group the user was looking at, if it is still followed
         final modelGroup touched = takeTouched(registeredGroups, true);
         final String resumed = resumeIdGroup.getAndSet(null);
         final modelGroup back = touched == null && resumed != null ? session.groups().get(resumed) : null;
@@ -1006,8 +1005,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                     : group.getName() != null && !group.getName().isEmpty() ? group.getName() : group.getIdGroup();
 
             final String text = switch (status) {
-                // chaque état a le texte qui le dit : le serveur répond lawnLevel quand les niveaux de droit
-                // diffèrent et tooManyUser quand le groupe est plein
+                // each state has the text that tells it: the server answers lawnLevel when the right levels differ
+                // and tooManyUser when the group is full
                 case banned -> resources.getString(R.string.group_register_banned, name);
                 case delete -> resources.getString(R.string.group_register_deleted, name);
                 case never -> resources.getString(R.string.group_register_unknown, name);
@@ -1059,15 +1058,15 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                 for (modelMessageGroup item : messages) {
                     if (item != null && message.getIdMessage() != null
                             && message.getIdMessage().equals(item.getIdMessage())) {
-                        // le serveur publie les points entiers du message, que chaque vote fait valoir selon
-                        // le cercle de son votant : ajouter 1 ici montrait un point là où un vote en vaut
-                        // 0,2. Un vote ne retire jamais de point : la valeur ne descend pas.
+                        // the server publishes the message's whole points, which each vote raises according to its
+                        // voter's circle: adding 1 here showed one point where a vote is worth 0.2. A vote never
+                        // takes points away: the value does not go down.
                         item.setPoints(Math.max(item.getPoints(), message.getPoints()));
                         break;
                     }
                 }
             }
-            // le vote d'un autre se voit tout de suite sur la ligne affichée, sans attendre qu'elle se relie
+            // someone else's vote is seen at once on the displayed row, without waiting for it to be bound again
             fonctionCallHandlerSecure.runOnUiThread(() -> {
                 final ChatController view = bubble.getChat();
                 final var adapter = view != null && isDisplayedGroup(bubble, idGroup) ? view.getAdapter(null) : null;
@@ -1088,7 +1087,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         // the change of someone else's message counts on the pill of its group (BULLE-V2 C7); the text changes in place
         if (!current.equals(message.getIdUser())) bubble.countUnread(idGroup);
 
-        // on update le message pour inclure la derniere update
+        // update the message to include the latest update
         synchronized (messages) {
             for (modelMessageGroup messageGroup : messages) {
                 if (messageGroup != null && message.getIdMessage() != null
@@ -1101,8 +1100,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             final ChatController view = bubble.getChat();
             final var adapter = view != null ? view.getAdapter(null) : null;
-            // seul le texte change : la ligne ne se relie pas en entier (une vidéo du message continuerait sinon
-            // de s'arrêter à chaque modification) ; un message absent de la liste affichée n'a rien à rafraîchir
+            // only the text changes: the row is not bound again in full (otherwise a video of the message would keep
+            // stopping at each edit); a message missing from the displayed list has nothing to refresh
             if (adapter != null) adapter.textChanged(message.getIdMessage());
         });
     }
@@ -1183,7 +1182,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     }
 
     /**
-     * Le nom d'un utilisateur pour une notification, ou « un inconnu » si son profil n'est pas connu.
+     * A user's name for a notification, or « un inconnu » if their profile is not known.
      */
     @NonNull
     private String nameOf(@Nullable String idUser) {
@@ -1193,7 +1192,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     }
 
     /**
-     * Ce groupe est-il celui que la bulle affiche en ce moment ?
+     * Is this group the one the bubble is displaying right now?
      */
     private static boolean isDisplayedGroup(@NonNull bubbleMainChat bubble, @Nullable String idGroup) {
         final ChatController view = bubble.getChat();
@@ -1225,7 +1224,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     }
 
     private synchronized void leaveAllGroups(boolean forget) {
-        // la bulle n'existe pas encore, ou n'existe plus : il n'y a aucun groupe à quitter
+        // the bubble does not exist yet, or no longer exists: there is no group to leave
         final bubbleMainChat bubble = bubbleMainChat;
         if (bubble == null || bubble.getAdapterViewPagerGroupMessage() == null) return;
 
@@ -1260,8 +1259,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     @Override
     public void onStreamRestored() {
         if (destroyed) return;
-        // les groupes ont été oubliés avec l'ancien flux : le groupe affiché se retient ici, avant que
-        // l'inscription ne le rende (la réponse remet l'écran sur le premier groupe sans cela)
+        // the groups were forgotten with the old stream: the displayed group is remembered here, before the
+        // registration gives it back (without this the answer puts the screen back on the first group)
         final bubbleMainChat bubble = bubbleMainChat;
         final ChatController view = bubble != null ? bubble.getChat() : null;
         final modelGroup shown = view != null ? view.getCurrentGroup() : null;
@@ -1274,11 +1273,11 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
     }
 
     /**
-     * Relit le groupe affiché après une reprise du flux : pendant la coupure le client n'a reçu ni message
-     * ni vote ni modification, et le serveur ne rejoue rien. La relecture est celle de tout chargement de
-     * messages ; sa fusion ajoute ce qui manque et reprend les points et les modifications
-     * ({@link com.projectt48.T7.chat.MessageList#resume}). Un échec ne coupe rien : la connexion vient de revenir, et
-     * l'écran garde ce que l'inscription lui a rendu.
+     * Reads the displayed group again after the stream resumes: during the outage the client received neither message
+     * nor vote nor edit, and the server replays nothing. The re-read is that of any loading of messages; its merge
+     * adds what is missing and takes over the points and the edits ({@link
+     * com.projectt48.T7.chat.MessageList#resume}). A failure cuts nothing: the connection has just come back, and the
+     * screen keeps what the registration gave it back.
      */
     private void reloadDisplayedGroup(@NonNull String idGroup) {
         final ArrayList<String> idGroups = new ArrayList<>();
@@ -1290,7 +1289,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
         new fonctionLoadMessages(T8Context.getAppContext(), idGroups, size, received -> {
             final ArrayList<modelMessageGroup> messages = received.get(idGroup);
             if (messages == null) return;
-            // sur l'exécuteur des événements : la fusion touche aux mêmes listes qu'eux
+            // on the events' executor: the merge touches the same lists as they do
             try {
                 wsEvents.execute(() -> {
                     try {
@@ -1301,7 +1300,8 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                         if (adapter != null) {
                             adapter.resume(messages);
                         } else if (session.groups().messages(idGroup) != null) {
-                            // le groupe n'est plus à l'écran : la liste se met à jour, l'écran la lira à l'ouverture
+                            // the group is no longer on the screen: the list is updated, the screen will read it when
+                            // opened
                             mergeMessages(messages, new ArrayList<>(session.groups().messages(idGroup)), idGroup);
                         }
                     } catch (Exception e) {
@@ -1309,7 +1309,7 @@ public class serviceGroup extends Service implements fonctionSecureDataForSQL.Ca
                     }
                 });
             } catch (RejectedExecutionException ignored) {
-                // le service est arrêté
+                // the service is stopped
             }
         }, reason -> Log.w(TAG, "reprise : messages du groupe " + idGroup + " non rechargés : " + reason)).send();
     }

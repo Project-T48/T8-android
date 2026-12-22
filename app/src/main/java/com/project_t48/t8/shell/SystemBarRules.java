@@ -4,20 +4,20 @@ import androidx.annotation.NonNull;
 import androidx.core.graphics.Insets;
 
 /**
- * Les règles de l'écran principal face aux barres système, sans vue ni fenêtre : quand il doit s'en
- * occuper, de quoi le contenu s'écarte, et de quelle couleur sont les icônes des barres.
+ * The main screen's rules regarding the system bars, without a view or a window: when it must deal with them, what
+ * the content keeps clear of, and what colour the bars' icons are.
  *
- * <h2>Pourquoi</h2>
- * Depuis la cible 35, Android 15 et suivants dessinent l'application sous les barres système (RS-34).
- * Rien ne s'écartait : la barre d'outils passait sous l'horloge, la barre de gestes recouvrait le bas
- * de l'écran, et le clavier ne repoussait plus le contenu (la fenêtre ne se redimensionne plus pour
- * lui). Avant Android 15 la fenêtre s'arrête aux barres : ces règles n'y sont jamais appliquées.
+ * <h2>Why</h2>
+ * Since target 35, Android 15 and later draw the application under the system bars (RS-34). Nothing kept clear: the
+ * toolbar went under the clock, the gesture bar covered the bottom of the screen, and the keyboard no longer pushed
+ * the content (the window is no longer resized for it). Before Android 15 the window stops at the bars: these rules
+ * are never applied there.
  */
 public final class SystemBarRules {
 
     /**
-     * La première version d'Android qui impose l'affichage bord à bord aux applications dont la cible
-     * est 35 ou plus (Android 15).
+     * The first Android version that imposes edge-to-edge display on applications whose target is 35 or more (Android
+     * 15).
      */
     static final int EDGE_TO_EDGE_ENFORCED_SDK = 35;
 
@@ -25,24 +25,22 @@ public final class SystemBarRules {
     }
 
     /**
-     * Vrai si le système impose le bord à bord à cette version d'Android. Seules ces versions ont des
-     * encarts à respecter, un clavier à suivre et des icônes de barre à teinter ; sur les autres, rien
-     * n'est touché.
+     * True if the system imposes edge-to-edge on this Android version. Only these versions have insets to respect, a
+     * keyboard to follow and bar icons to tint; on the others, nothing is touched.
      */
     public static boolean isEdgeToEdgeEnforced(int sdkInt) {
         return sdkInt >= EDGE_TO_EDGE_ENFORCED_SDK;
     }
 
     /**
-     * L'espace que le contenu laisse libre sur chaque côté.
+     * The space the content leaves free on each side.
      *
-     * <p>Les encarts se recouvrent au lieu de s'additionner : l'encoche et la barre d'état occupent le
-     * même bord, et le clavier est dessiné par-dessus la barre de navigation. C'est donc le plus grand
-     * qui compte.
+     * <p>Insets overlap instead of adding up: the cutout and the status bar take the same edge, and the keyboard is
+     * drawn on top of the navigation bar. So the largest is what counts.
      *
-     * @param systemBars l'espace pris par la barre d'état et la barre de navigation
-     * @param cutout     l'espace pris par l'encoche
-     * @param ime        l'espace pris par le clavier (nul quand il est fermé)
+     * @param systemBars the space taken by the status bar and the navigation bar
+     * @param cutout     the space taken by the cutout
+     * @param ime        the space taken by the keyboard (zero when it is closed)
      */
     @NonNull
     public static Insets contentPadding(@NonNull Insets systemBars, @NonNull Insets cutout, @NonNull Insets ime) {

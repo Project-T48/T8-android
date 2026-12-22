@@ -24,14 +24,14 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
 
     private final Context context;
     /**
-     * La session de chat : les profils des membres et leurs avatars.
+     * The chat session: the members' profiles and their avatars.
      */
     private final ChatSession session;
     private final modelPublicInfo info;
     /**
-     * Les membres, dans l'ordre où ils ont été relevés à l'ouverture : la table de la fiche n'a pas
-     * d'ordre garanti, et la parcourir à chaque liaison donnait à deux lignes le même membre. Les
-     * statuts, eux, sont lus dans la table au moment d'afficher.
+     * The members, in the order in which they were read at opening: the sheet's table has no guaranteed order, and
+     * going through it at each binding gave two rows the same member. The statuses are read from the table at display
+     * time.
      */
     @NonNull
     private final ArrayList<String> idUsers = new ArrayList<>();
@@ -74,7 +74,7 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
     }
 
     /**
-     * Lie la ligne d'un membre du groupe : son nom, son statut, et les boutons du propriétaire.
+     * Binds the row of a group member: their name, their status, and the owner's buttons.
      */
     private void bindMember(@NonNull UserRequestRowHolder row, int position) {
         if (position < 0 || position >= idUsers.size()) return;
@@ -82,14 +82,14 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
         final Map<String, enumRefActionGroupSuivi> statuses = info.getGroup().getInfoUser().getMapUserAndStatus();
         final enumRefActionGroupSuivi refActionGroupSuivi = statuses != null ? statuses.get(idUser) : null;
 
-        // le statut s'affiche même quand le profil du membre manque encore
+        // the status is displayed even when the member's profile is still missing
         final modelUserWs userRequest = session.users().await(idUser);
         // a banished member stays listed, with a tag (owner, 2026-11-14): HiF decided it (HiF APRES-TESTS.md §11)
         final CharSequence status = session.reports().isSuspended(idUser)
                 ? context.getString(R.string.tag_13_circle_after, context.getText(statusLabel(refActionGroupSuivi)))
                 : context.getText(statusLabel(refActionGroupSuivi));
         if (userRequest == null) {
-            // la ligne s'affiche sans nom ni avatar, et sans action
+            // the row is displayed without name or avatar, and without action
             row.clear(status);
             return;
         }
@@ -97,8 +97,8 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
         row.bind(userRequest, userRequest.getName(), status,
                 v -> UserRequestRowHolder.openProfile(context, session.users(), row.itemView, userRequest));
 
-        // une ligne recyclée repart de l'état par défaut : les boutons sont remontrés puis masqués
-        // selon le statut du membre
+        // a recycled row does not start again from the default state: the buttons are shown again then hidden
+        // according to the member's status
         // the creator as the server of the group knows the account (a favourite gives it an id of its own)
         final String me = com.project_t48.t8.chat.ChatServers.of(context).idUser();
         final boolean owner = me != null && me.equals(info.getGroup().getIdUser());
@@ -109,14 +109,14 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
         final boolean canAccept = owner && refActionGroupSuivi == enumRefActionGroupSuivi.request;
         row.setActions(canBan, canAccept,
                 (progress, pos) -> {
-                    // le bouton passe en attente (et se désactive) : un second appui renvoyait l'action
+                    // the button goes into waiting (and is disabled): a second press sent the action again
                     progress.right();
                     new fonctionActionGroupSuivi(context, userRequest.getIdUser(),
                             System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.banned,
                             adapterInfoUserInGroup.this, progress, pos, null).send();
                 },
                 (progress, pos) -> {
-                    // le bouton passe en attente (et se désactive) : un second appui renvoyait l'action
+                    // the button goes into waiting (and is disabled): a second press sent the action again
                     progress.right();
                     new fonctionActionGroupSuivi(context, userRequest.getIdUser(),
                             System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.suivi,

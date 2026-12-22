@@ -16,55 +16,52 @@ import com.projectt48.T6.model.modelUserWs;
 import java.lang.ref.WeakReference;
 
 /**
- * Montre la photo d'un utilisateur dans une vue, en rond, avec le cache d'avatars de l'application.
+ * Shows a user's photo in a view, as a circle, with the application's avatar cache.
  *
- * <h2>Pourquoi</h2>
- * Le même bloc de trois temps était copié une quinzaine de fois (AD-17, §10.1 H1 du rapport) :
- * lire l'avatar en cache ({@code getImageUser}), l'arrondir ({@code fonctionRounted}) avec une
- * couleur de bordure codée en dur, sinon lancer le téléchargement ({@code callDownloadImageUserWs})
- * en passant l'adaptateur pour qu'il rafraîchisse ses lignes. Ces copies avaient deux défauts que
- * celle-ci corrige :
+ * <h2>Why</h2>
+ * The same three-step block was copied about fifteen times (AD-17, §10.1 H1 of the report): read the cached avatar
+ * ({@code getImageUser}), round it ({@code fonctionRounted}) with a hard-coded border colour, otherwise start the
+ * download ({@code callDownloadImageUserWs}) passing the adapter so that it refreshes its rows. These copies had two
+ * defects that this one corrects:
  * <ul>
- *   <li>une vue sans profil ou sans photo gardait l'image de la ligne qu'elle montrait avant
- *       (AD-163, FR-11) : ici elle est vidée dès l'appel ;</li>
- *   <li>un téléchargement qui se terminait après le recyclage de la vue l'écrasait avec la photo
- *       d'un autre utilisateur : ici la vue porte l'identifiant qu'elle doit montrer
- *       ({@code R.id.avatar_user_id}) et refuse un résultat qui n'est plus le sien.</li>
+ *   <li>a view without a profile or without a photo kept the image of the row it showed before
+ *       (AD-163, FR-11): here it is emptied as soon as called;</li>
+ *   <li>a download that ended after the view was recycled overwrote it with another user's photo:
+ *       here the view carries the identifier it must show ({@code R.id.avatar_user_id}) and refuses
+ *       a result that is no longer its own.</li>
  * </ul>
  *
- * <h2>La bordure</h2>
- * Un seul vert pour tous les avatars : {@code R.color.color_Green_Avatar}. L'application en avait
- * trois (ce vert en dur dans huit adaptateurs, {@code color_Light_Green} dans les lignes de message,
- * {@code color_Cyan_Light} sur le profil) sans qu'aucun écran n'ait besoin d'une teinte propre : un
- * avatar est un avatar. À la lecture de {@link fonctionRounted}, la couleur reçue ne se voit pas :
- * le {@code Paint} y garde le {@code BitmapShader} de la photo, qui l'emporte sur sa couleur, et la
- * photo est redessinée par-dessus. Le choix est donc surtout une affaire de cohérence (à confirmer
- * sur appareil) ; le fixer ici évite qu'il redevienne une affaire de site.
+ * <h2>The border</h2>
+ * A single green for all avatars: {@code R.color.color_Green_Avatar}. The application had three (this green
+ * hard-coded in eight adapters, {@code color_Light_Green} in the message rows, {@code color_Cyan_Light} on the
+ * profile) without any screen needing a tint of its own: an avatar is an avatar. From reading {@link
+ * fonctionRounted}, the colour received is not visible: the {@code Paint} keeps the photo's {@code BitmapShader}
+ * there, which prevails over its colour, and the photo is drawn again on top. The choice is therefore mostly a matter
+ * of consistency (to be confirmed on a device); fixing it here prevents it from becoming a matter of place again.
  *
- * <h2>Utilisation</h2>
+ * <h2>Use</h2>
  * <pre>{@code UserAvatarLoader.load(session.avatars(), image, session.users().peek(idUser), 50);}</pre>
- * À appeler depuis le fil d'affichage (c'est le cas d'une liaison) : la requête Glide est alors liée
- * à l'écran, qui l'annule en disparaissant. Aucun adaptateur n'est à passer : chaque vue qui attend
- * une photo fait sa propre demande, et Glide fusionne les demandes identiques, donc deux lignes du
- * même auteur ne téléchargent qu'une fois.
+ * To be called from the display thread (which is the case of a binding): the Glide request is then tied to the
+ * screen, which cancels it when it disappears. No adapter has to be passed: each view waiting for a photo makes its
+ * own request, and Glide merges identical requests, so two rows of the same author only download once.
  *
- * <h2>Ce qui est conservé de l'ancien code</h2>
+ * <h2>What is kept from the old code</h2>
  * <ul>
- *   <li>l'image demandée est bornée à la taille de l'avatar ({@code override}) : une photo de
- *       4 Mpx n'occupe pas 16 Mo pour devenir un rond de 50 dp ;</li>
- *   <li>l'avatar téléchargé est rangé dans l'{@link AvatarCache} que l'appelant donne (celui de la
- *       session de chat) ;</li>
- *   <li>l'image d'erreur n'est rangée au cache que si le serveur répond « introuvable » (404 ou 410).
- *       Une coupure passagère l'y rangeait pour toute la durée du processus, et plus personne
- *       n'essayait de nouveau.</li>
- *   <li>une photo que le réseau ou la session n'ont pas donnée est redemandée (1, 2 puis 4 s,
- *       {@link MediaBitmap}) avant d'être déclarée absente ; la demande s'arrête si la vue a été
- *       recyclée pour un autre utilisateur.</li>
+ *   <li>the requested image is bounded to the avatar's size ({@code override}): a 4 Mpx photo does
+ *       not take 16 MB to become a 50 dp circle;</li>
+ *   <li>the downloaded avatar is filed in the {@link AvatarCache} the caller gives (that of the chat
+ *       session);</li>
+ *   <li>the error image is only filed in the cache if the server answers « not found » (404 or 410).
+ *       A passing outage used to file it there for the whole life of the process, and no one tried
+ *       again.</li>
+ *   <li>a photo that the network or the session did not give is requested again (1, 2 then 4 s,
+ *       {@link MediaBitmap}) before being declared missing; the request stops if the view has been
+ *       recycled for another user.</li>
  * </ul>
  *
- * <p>Hors de cette classe : la mise à jour des autres lignes d'un adaptateur à l'arrivée d'une
- * photo n'est plus faite (voir ci-dessus), et le mode « fond de vue » ({@code routed == false} de
- * {@code callDownloadImageUserWs}) n'est pas repris : aucun site n'en a besoin.
+ * <p>Outside this class: updating an adapter's other rows when a photo arrives is no longer done (see above), and the
+ * « view background » mode ({@code routed == false} of {@code callDownloadImageUserWs}) is not taken over: no place
+ * needs it.
  */
 public final class UserAvatarLoader {
 
@@ -72,15 +69,15 @@ public final class UserAvatarLoader {
     }
 
     /**
-     * Montre l'avatar de l'utilisateur dans la vue.
+     * Shows the user's avatar in the view.
      *
-     * <p>Sans utilisateur (profil pas encore connu) la vue est vidée. Avec un utilisateur dont la
-     * photo n'est pas en cache, elle est vidée aussi, le temps du téléchargement.
+     * <p>Without a user (profile not known yet) the view is emptied. With a user whose photo is not in the cache, it
+     * is emptied too, for the time of the download.
      *
-     * @param avatars le cache où lire l'avatar, et où ranger celui qui sera téléchargé
-     * @param target  la vue à remplir
-     * @param user    le profil, ou {@code null} s'il n'est pas encore connu
-     * @param sizeDp  le côté de l'avatar en dp : borne la taille de décodage
+     * @param avatars the cache in which to read the avatar, and to file the one that will be downloaded
+     * @param target  the view to fill
+     * @param user    the profile, or {@code null} if it is not known yet
+     * @param sizeDp  the side of the avatar in dp: bounds the decoding size
      */
     public static void load(@NonNull AvatarCache avatars, @NonNull ImageView target,
                             @Nullable modelUserWs user, int sizeDp) {
@@ -94,7 +91,7 @@ public final class UserAvatarLoader {
     public static void load(@NonNull Context context, @NonNull AvatarCache avatars, @NonNull ImageView target,
                             @Nullable modelUserWs user, int sizeDp) {
         final String idUser = user == null ? null : user.getIdUser();
-        // posé avant tout : même s'il n'y a rien à montrer, un résultat en retard ne doit pas s'afficher
+        // set before everything: even if there is nothing to show, a late result must not be displayed
         target.setTag(R.id.avatar_user_id, idUser);
         if (idUser == null) {
             target.setImageDrawable(null);
@@ -107,19 +104,19 @@ public final class UserAvatarLoader {
             return;
         }
 
-        // la ligne recyclée ne doit pas garder l'avatar de la précédente pendant le téléchargement
+        // the recycled row must not keep the previous one's avatar during the download
         target.setImageDrawable(null);
         final int px = Math.max(1, fonctionModificationInterface.convertDpToPx(context, sizeDp));
         final Download download = new Download(avatars, target, idUser, px);
-        // MediaBitmap redemande une photo que le réseau ou la session n'ont pas donnée (1, 2, 4 s), et
-        // abandonne si la vue a été recyclée pour un autre utilisateur entre-temps
+        // MediaBitmap requests again a photo that the network or the session did not give (1, 2, 4 s), and gives up
+        // if the view has been recycled for another user in the meantime
         MediaBitmap.load(context, user.getPhotoUser(), px, px,
                 () -> isStillWanted(download.view.get(), idUser), download);
     }
 
     /**
-     * Vide la vue et lui retire l'utilisateur qu'elle attendait : un téléchargement en cours ne s'y
-     * posera plus. Pour la vue d'un avatar qu'une ligne recyclée ne montre pas (masquée).
+     * Empties the view and takes away from it the user it was waiting for: a download in progress will no longer land
+     * there. For the view of an avatar that a recycled row does not show (hidden).
      */
     public static void clear(@NonNull ImageView target) {
         target.setTag(R.id.avatar_user_id, null);
@@ -127,22 +124,22 @@ public final class UserAvatarLoader {
     }
 
     /**
-     * Pose l'avatar arrondi dans la vue.
+     * Sets the rounded avatar in the view.
      */
     private static void show(@NonNull ImageView target, @NonNull Bitmap avatar) {
         new fonctionRounted(avatar, R.color.color_Green_Avatar, target.getContext(), target);
     }
 
     /**
-     * Vrai si la vue doit toujours montrer cet utilisateur : elle n'a pas été recyclée pour un autre.
+     * True if the view must still show this user: it has not been recycled for another.
      */
     private static boolean isStillWanted(@Nullable ImageView target, @NonNull String idUser) {
         return target != null && idUser.equals(target.getTag(R.id.avatar_user_id));
     }
 
     /**
-     * Une demande en cours. La vue n'est tenue que faiblement : la demande peut durer plus que
-     * l'écran, et ne doit pas le retenir.
+     * A request in progress. The view is only weakly held: the request may last longer than the screen, and must not
+     * retain it.
      */
     private static final class Download implements MediaBitmap.Callback {
 
@@ -172,8 +169,8 @@ public final class UserAvatarLoader {
         public void onFailed(@NonNull MediaFailure failure) {
             final Bitmap fallback = MediaBitmap.missing(appContext, px, px);
             if (fallback == null) return;
-            // l'image d'erreur n'est rangée que si le serveur a dit « introuvable » : un réseau qui manque
-            // ou une session refusée ne disent rien de la photo, et la ranger fermait la porte à une reprise
+            // the error image is only filed if the server said « not found »: a missing network or a refused session
+            // say nothing of the photo, and filing it closed the door to a retry
             if (failure == MediaFailure.NOT_FOUND) avatars.put(idUser, fallback);
             display(fallback);
         }

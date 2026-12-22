@@ -5,12 +5,11 @@ import androidx.annotation.NonNull;
 import com.project_t48.t8.R;
 
 /**
- * Le temps écoulé (ou restant), écrit en toutes lettres : « 2 h 05 min », « Il y a quelques secondes ».
+ * The time elapsed (or remaining), written out in words: « 2 h 05 min », « Il y a quelques secondes ».
  *
- * <p>Ces phrases étaient écrites en français dans {@code fonctionDate} (F-05) : « an(s) »,
- * « jour(s) », et deux fautes (« une heures », « mimute »). Elles viennent maintenant de
- * {@code strings.xml} par un {@link StringSource}, ce qui rend le calcul vérifiable sur la JVM : l'heure
- * courante est un paramètre.
+ * <p>These sentences were written in French in {@code fonctionDate} (F-05): « an(s) », « jour(s) », and two mistakes
+ * (« une heures », « mimute »). They now come from {@code strings.xml} through a {@link StringSource}, which makes
+ * the calculation checkable on the JVM: the current time is a parameter.
  *
  * <p>Owner, 2026-12-06: the cutting of the old code (its glued pieces and its approximate phrases inside an exact
  * duration) is gone, see {@link #elapsed}.
@@ -83,9 +82,9 @@ public final class ElapsedText {
     }
 
     /**
-     * La tranche de temps où tombe {@code millis} : « Il y a moins d'un jour », « Il y a quelques
-     * secondes »… Le texte sert aussi de clé de regroupement des lignes d'une conversation (voir
-     * {@code MessageRowHolder}) : deux instants de la même tranche donnent exactement le même texte.
+     * The time bracket in which {@code millis} falls: « Il y a moins d'un jour », « Il y a quelques secondes »… The
+     * text also serves as a grouping key for the rows of a conversation (see {@code MessageRowHolder}): two instants
+     * of the same bracket give exactly the same text.
      */
     @NonNull
     public static String bucket(@NonNull StringSource texts, long millis, long nowMillis) {

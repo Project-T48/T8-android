@@ -94,9 +94,9 @@ public class fonctionSnackBarService {
      */
     @NonNull
     public static fonctionSnackBarService make(@Nullable Context applicationContext, @Nullable CharSequence text, @Snackbar.Duration int duration) {
-        // Un écran quitté entre l'appel et sa réponse passe un getContext() nul, et un message de serveur absent un
-        // texte nul : le bandeau tombait alors sur une NullPointerException. Il se montre par l'application, vide
-        // au pire.
+        // A screen left between the call and its answer passes a null getContext(), and a missing server message a
+        // null text: the banner then failed with a NullPointerException. It is shown through the application, empty
+        // at worst.
         final Context context = applicationContext != null ? applicationContext : com.project_t48.t8.T8Context.getAppContext();
         return new fonctionSnackBarService(context, text != null ? text : "", duration);
     }
@@ -129,9 +129,9 @@ public class fonctionSnackBarService {
     }
 
     /**
-     * Pose le message en bas de l'écran de l'activité.
+     * Sets the message at the bottom of the activity's screen.
      *
-     * @return faux si le message n'a pu y être posé
+     * @return false if the message could not be set there
      */
     private boolean showInActivity(@NonNull Activity activity) {
         try {
@@ -150,9 +150,9 @@ public class fonctionSnackBarService {
     }
 
     /**
-     * Pose la première des deux fenêtres de superposition ; la seconde suit à son rattachement.
+     * Sets the first of the two overlay windows; the second follows when it is attached.
      *
-     * @return faux si le système a refusé la fenêtre
+     * @return false if the system refused the window
      */
     private boolean showOverlay() {
         try {
@@ -196,7 +196,7 @@ public class fonctionSnackBarService {
             try {
                 windowManager.removeView(rootView);
             } catch (RuntimeException ignored) {
-                // déjà retirée
+                // already removed
             }
             Log.w(Channels.TAG, "message court par-dessus les autres applications impossible : " + e);
         }

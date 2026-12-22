@@ -15,9 +15,8 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 /**
- * Les textes de l'écran Cercle : le nom, l'avertissement dans la seule colonne courante, les deux
- * colonnes d'avantages. Les phrases elles-mêmes sont vérifiées par {@code CircleRulesTextTest} ; ici on
- * vérifie ce qu'on écrit, et où.
+ * The texts of the « Cercle » screen: the name, the warning in the current column only, the two columns of benefits.
+ * The sentences themselves are checked by {@code CircleRulesTextTest}; here what is written, and where, is checked.
  */
 public class CircleRulesFormatterTest {
 

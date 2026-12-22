@@ -81,8 +81,8 @@ public class fonctionT8Dialog extends AppCompatActivity {
      */
     private final Context context;
     /**
-     * La session de chat du processus : les fiches publiques y lisent profils, expulsions et avatars. Le
-     * dialogue se crée à la demande, à tout endroit de l'application ; c'est ici que la session lui est donnée.
+     * The chat session of the process: the public sheets read profiles, exclusions and avatars from it. The dialog is
+     * created on demand, anywhere in the application; this is where the session is given to it.
      */
     private final ChatSession session;
 
@@ -215,11 +215,10 @@ public class fonctionT8Dialog extends AppCompatActivity {
     }
 
     /**
-     * Pose le type de fenêtre du dialogue : « superposition » seulement quand le contexte n'a pas
-     * d'activité (service, application). Depuis une activité le dialogue suit cette activité ; le type
-     * imposé en toutes circonstances exigeait la permission de superposition, et le dialogue surgissait
-     * par-dessus les autres applications si l'utilisateur était parti entre-temps (un aperçu photo sur
-     * l'écran d'accueil).
+     * Sets the dialog's window type: « overlay » only when the context has no activity (service, application). From
+     * an activity the dialog follows that activity; the type imposed in all circumstances required the overlay
+     * permission, and the dialog popped up on top of other applications if the user had left in the meantime (a photo
+     * preview over the home screen).
      */
     private void applyWindowType(@NonNull AlertDialog dialog) {
         // one rule for every dialog of T8 (defect D20 of the tests of 2026-11-25)
@@ -449,12 +448,13 @@ public class fonctionT8Dialog extends AppCompatActivity {
         final View content = window.content(R.layout.content_block_display_photo_camera_release);
         final ImageView image = content.findViewById(R.id.image_display_photo_release);
         framed(image);
-        // l'aperçu est décodé hors du fil d'affichage, à la taille de l'écran et remis droit (voir fonctionUser.previewOf)
+        // the preview is decoded off the display thread, at the screen's size and set upright (see
+        // fonctionUser.previewOf)
         if (preview != null) image.setImageBitmap(preview);
-        // dans le dossier privé de l'application, pas dans la galerie publique (voir getCaptureDirectory)
+        // in the application's private folder, not in the public gallery (see getCaptureDirectory)
         final File file = new File(fonctionUserPreferences.getCaptureDirectory(), fonctionIdUtil.generate(enumLength.idShort) + ".jpg");
         window.action(R.string.camera_send_now, WaveWindow.Kind.MAIN, dialog -> {
-            // un enregistrement manqué ne part pas : le chemin envoyé désignerait un fichier absent
+            // a failed recording is not sent: the path sent would designate a missing file
             if (!fonctionProtectedUser.save(file, imageEncode)) {
                 fonctionSnackBarService.make(context, context.getString(R.string.camera_photo_save_failed), Snackbar.LENGTH_SHORT).show();
                 return;
@@ -489,7 +489,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
         framed(playerView);
         final ExoPlayer player = new ExoPlayer.Builder(context).build();
         playerView.setPlayer(player);
-        // un chemin de fichier n'est pas une URI à analyser
+        // a file path is not a URI to parse
         player.addMediaItem(MediaItem.fromUri(Uri.fromFile(mediaFile)));
         player.setPlayWhenReady(false);
         player.seekTo(0, 0);
@@ -507,7 +507,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
             dialog.cancel();
         });
         final AlertDialog dialog = window.build();
-        // le lecteur n'était jamais libéré : décodeur matériel et mémoire retenus après chaque aperçu
+        // the player was never released: hardware decoder and memory retained after each preview
         dialog.setOnDismissListener(d -> player.release());
         return dialog;
     }
@@ -559,13 +559,12 @@ public class fonctionT8Dialog extends AppCompatActivity {
     }
 
     /**
-     * Demande confirmation, puis fait quitter le groupe.
+     * Asks for confirmation, then makes the user leave the group.
      *
-     * @param group   le groupe à quitter
-     * @param onLeft  appelé quand le serveur a accepté le départ ; la liste y retire la ligne du groupe
-     *                (par son identifiant : la position qu'elle avait au clic a pu changer pendant
-     *                l'attente de la réponse)
-     * @param onError appelé avec le texte à dire quand le départ échoue
+     * @param group   the group to leave
+     * @param onLeft  called when the server has accepted the departure; the list removes the group's row there (by
+     *         its identifier: the position it had at the click may have changed while waiting for the answer)
+     * @param onError called with the text to tell when the departure fails
      */
     public void PopupGroupFirstAction(@NonNull modelGroup group,
                                       @Nullable Runnable onLeft,
@@ -574,9 +573,8 @@ public class fonctionT8Dialog extends AppCompatActivity {
         final WaveWindow window = wave(context.getText(R.string.quite_groupe_title), true);
         message = window.content(R.layout.content_block_back).findViewById(R.id.text_explication);
         message.setText(context.getString(R.string.group_leave_message, com.project_t48.t8.conversation.Conversations.titleOf(context, group)));
-        // Le corps de ce bouton était commenté : l'utilisateur confirmait qu'il voulait quitter le
-        // groupe, et rien ne se passait. Le départ existe dans T7, c'est le même point d'entrée
-        // que visait le code mis de côté.
+        // The body of this button was commented out: the user confirmed that they wanted to leave the group, and
+        // nothing happened. Leaving exists in T7, it is the same entry point the code set aside was aiming at.
         button_yes = window.action(R.string.yes, WaveWindow.Kind.DESTRUCTIVE, shown -> {
             button_yes.setVisibility(View.GONE);
 
@@ -683,7 +681,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
     }
 
     /**
-     * Comme {@link #Popup_QuitteAction(Activity, int, int, BackListener)}, avec les libellés des deux boutons.
+     * Like {@link #Popup_QuitteAction(Activity, int, int, BackListener)}, with the labels of both buttons.
      */
     public AlertDialog Popup_QuitteAction(@NonNull Activity activity, int titre_value, int message_value,
                                           int yes_value, int no_value, @Nullable BackListener backListener) {
@@ -692,8 +690,8 @@ public class fonctionT8Dialog extends AppCompatActivity {
     }
 
     /**
-     * Comme {@link #Popup_QuitteAction(Activity, int, int, int, int, BackListener)}, avec un message composé par
-     * l'appelant (celui qui porte l'adresse d'un serveur, par exemple).
+     * Like {@link #Popup_QuitteAction(Activity, int, int, int, int, BackListener)}, with a message composed by the
+     * caller (one that carries a server's address, for instance).
      */
     public AlertDialog Popup_QuitteAction(@NonNull Activity activity, int titre_value, @NonNull CharSequence message_value,
                                           int yes_value, int no_value, @Nullable BackListener backListener) {

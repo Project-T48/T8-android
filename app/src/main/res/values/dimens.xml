@@ -11,23 +11,23 @@ http://developer.android.com/guide/topics/appwidgets/index.html#CreatingLayout
     <dimen name="text_size_progress">15dp</dimen>
 
     <!--
-        Les surfaces « verre léger » (sans flou : le flou n'existe qu'à partir d'Android 12, le minSdk est 29) :
-        remplissage translucide (t8_glass), liseré clair de 1 dp, angles arrondis, une seule élévation. Les
-        rayons des cartes, des panneaux et des bulles étaient douze valeurs différentes (2 à 15 dp), les
-        élévations cinq (7 à 25 dp) : tout passe par ces jetons.
+        The « light glass » surfaces (without blur: blur only exists from Android 12, the minSdk is 29): translucent
+        fill (t8_glass), light 1 dp edge line, rounded corners, a single elevation. The radii of the cards, panels and
+        bubbles were twelve different values (2 to 15 dp), the elevations five (7 to 25 dp): everything goes through
+        these tokens.
     -->
-    <!-- une carte (CardView) -->
+    <!-- a card (CardView) -->
     <dimen name="radius_card">16dp</dimen>
-    <!-- un panneau, une liste, une zone de saisie : fonds shadow_type1/2, bg_panel -->
+    <!-- a panel, a list, an input area: backgrounds shadow_type1/2, bg_panel -->
     <dimen name="radius_panel">12dp</dimen>
-    <!-- une bulle de message : l'angle du côté de l'émetteur (la « queue ») est plus petit -->
+    <!-- a message bubble: the corner on the sender's side (the « tail ») is smaller -->
     <dimen name="radius_bubble">16dp</dimen>
     <dimen name="radius_bubble_tail">4dp</dimen>
-    <!-- la seule élévation des cartes -->
+    <!-- the only elevation of the cards -->
     <dimen name="elevation_card">4dp</dimen>
-    <!-- le liseré clair qui borde une surface de verre -->
+    <!-- the light line that edges a glass surface -->
     <dimen name="stroke_glass">1dp</dimen>
-    <!-- celui, plus marqué, du panneau de la bulle flottante -->
+    <!-- the stronger one, of the floating bubble's panel -->
     <dimen name="stroke_glass_overlay">1.5dp</dimen>
 
 </resources>

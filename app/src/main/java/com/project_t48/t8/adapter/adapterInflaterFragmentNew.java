@@ -105,8 +105,8 @@ public class adapterInflaterFragmentNew extends Fragment {
         // its own layout: the one of the purchases it borrowed stays with the profile (part 6)
         final View view = inflater.inflate(R.layout.page_news, container, false);
         rootView = view;
-        // l'animation d'ouverture a besoin d'une vue attachée : l'affichage part après la création, sur le
-        // fil d'interface, et seulement si cette vue est toujours celle du fragment
+        // the opening animation needs an attached view: the display starts after creation, on the interface thread,
+        // and only if this view is still the fragment's
         view.post(() -> {
             if (rootView == view && isAdded()) shownNew(compileNew(selected));
         });
@@ -149,8 +149,8 @@ public class adapterInflaterFragmentNew extends Fragment {
         final StateBanner state = root.findViewById(R.id.news_state);
         listCircle = root.findViewById(R.id.news_list);
 
-        // le module est celui de l'onglet : la liste peut être vide, tant que rien n'a été publié pour lui ; le
-        // bandeau d'état le dit (partie 1)
+        // the module is the tab's: the list may be empty, as long as nothing has been published for it; the state
+        // banner says so (part 1)
         if (news.isEmpty()) {
             labelBienvenue.setVisibility(View.GONE);
             state.show(StateBanner.Kind.EMPTY, getString(R.string.bienvenue_new_none));
@@ -195,8 +195,8 @@ public class adapterInflaterFragmentNew extends Fragment {
          */
         private final Context context;
         /**
-         * Les nouveautés dépliées, par position. Les lignes sont recyclées au défilement : l'état ne peut
-         * pas rester dans la vue, qui repasse à « repliée » à chaque liaison.
+         * The unfolded news items, by position. Rows are recycled while scrolling: the state cannot stay in the view,
+         * which goes back to « folded » at each binding.
          */
         private final Set<Integer> expanded = new HashSet<>();
         /**
@@ -271,7 +271,7 @@ public class adapterInflaterFragmentNew extends Fragment {
                     ColorStateList.valueOf(look.ambiance().accent()));
             holder.listRelease.setAdapter(new adapterExtraNew(context, item.getListExtraNew()));
             holder.itemView.setOnClickListener(view -> {
-                // la position se lit au clic : la liste a pu changer depuis la liaison
+                // the position is read at the click: the list may have changed since the binding
                 final int current = holder.getBindingAdapterPosition();
                 if (current == RecyclerView.NO_POSITION) return;
                 final boolean open = expanded.add(current);

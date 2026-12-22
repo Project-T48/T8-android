@@ -54,9 +54,9 @@ public class fonctionProtectedUser implements fonctionSecureDataForSQL.CancelFor
         // a string without a "."  is an invalid email address
         if (!emailAddress.contains(".")) return false;
 
-        // JavaMail était chargée pour ce seul contrôle. Le motif d'Android reconnaît les mêmes
-        // adresses, et fait déjà les trois vérifications ci-dessus — elles restent parce qu'elles
-        // écartent le cas trivial sans construire d'expression régulière.
+        // JavaMail was loaded for this check alone. Android's pattern recognises the same addresses, and already does
+        // the three checks above — they stay because they set the trivial case aside without building a regular
+        // expression.
         return lastEmailFieldTwoCharsOrMore(emailAddress)
                 && Patterns.EMAIL_ADDRESS.matcher(emailAddress).matches();
     }
@@ -84,12 +84,12 @@ public class fonctionProtectedUser implements fonctionSecureDataForSQL.CancelFor
      *
      * @param file  the file
      * @param bytes the bytes
-     * @return faux si l'écriture a échoué : l'appelant ne doit pas envoyer le chemin d'un fichier absent
+     * @return false if the writing failed: the caller must not send the path of a missing file
      */
     public static boolean save(@NonNull File file, byte[] bytes) {
         OutputStream output = null;
-        // le dossier parent du fichier : retirer le nom du chemin par remplacement de texte retirait aussi
-        // toute autre occurrence de ce nom dans le chemin
+        // the file's parent folder: removing the name from the path by text replacement also removed any other
+        // occurrence of that name in the path
         File dir = file.getParentFile();
         if (dir != null && !dir.exists()) {
             dir.mkdirs();

@@ -11,13 +11,13 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 /**
- * Montrer une boîte de dialogue sans faire tomber l'application quand son écran s'en va.
+ * Shows a dialog without crashing the application when its screen goes away.
  *
- * <p>Une réponse du réseau, un rappel du flux ou un {@code runOnUiThread} arrivent souvent après la fermeture de
- * l'écran (retour arrière, rotation, session expirée qui ramène à la connexion) : {@code show()} lève alors
- * {@code WindowManager.BadTokenException} et l'application se ferme. Ici, la boîte n'est simplement pas montrée.
+ * <p>A network answer, a stream callback or a {@code runOnUiThread} often arrive after the screen has closed (back
+ * navigation, rotation, expired session leading back to the login): {@code show()} then throws {@code
+ * WindowManager.BadTokenException} and the application closes. Here, the dialog is simply not shown.
  *
- * <p>Seulement pour les boîtes d'une activité : celles de la bulle (fenêtre superposée d'un service) n'en ont pas.
+ * <p>Only for an activity's dialogs: the bubble's (overlay window of a service) have none.
  */
 public final class SafeDialog {
 
@@ -26,16 +26,16 @@ public final class SafeDialog {
     private SafeDialog() {
     }
 
-    /** L'écran de ce contexte peut-il encore recevoir une fenêtre ? */
+    /** Can this context's screen still receive a window? */
     public static boolean canShow(@Nullable Context context) {
         final Activity activity = activityOf(context);
         return activity != null && !activity.isFinishing() && !activity.isDestroyed();
     }
 
     /**
-     * Montre la boîte si son écran est encore là.
+     * Shows the dialog if its screen is still there.
      *
-     * @return vrai si elle est montrée
+     * @return true if it is shown
      */
     public static boolean show(@NonNull Dialog dialog) {
         if (!canShow(dialog.getContext())) return false;
@@ -43,13 +43,13 @@ public final class SafeDialog {
             dialog.show();
             return true;
         } catch (WindowManager.BadTokenException | IllegalStateException gone) {
-            // l'écran est parti entre la vérification et l'affichage
+            // the screen left between the check and the display
             Log.w(TAG, "boîte non montrée, écran fermé : " + gone);
             return false;
         }
     }
 
-    /** L'activité derrière ce contexte (les boîtes l'enveloppent dans un thème), ou {@code null}. */
+    /** The activity behind this context (dialogs wrap it in a theme), or {@code null}. */
     @Nullable
     static Activity activityOf(@Nullable Context context) {
         Context current = context;

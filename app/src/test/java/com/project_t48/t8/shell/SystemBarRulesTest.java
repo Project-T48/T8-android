@@ -9,8 +9,8 @@ import androidx.core.graphics.Insets;
 import org.junit.Test;
 
 /**
- * Les règles de l'écran principal face aux barres système : ce dont le contenu s'écarte, quand, et la
- * couleur des icônes.
+ * The main screen's rules regarding the system bars: what the content keeps clear of, when, and the colour of the
+ * icons.
  */
 public class SystemBarRulesTest {
 
@@ -30,14 +30,14 @@ public class SystemBarRulesTest {
 
     @Test
     public void leContenuSEcarteDesBarres() {
-        // portrait : barre d'état en haut, barre de gestes en bas
+        // portrait: status bar at the top, gesture bar at the bottom
         final Insets bars = Insets.of(0, 66, 0, 48);
         assertPadding(0, 66, 0, 48, SystemBarRules.contentPadding(bars, NONE, NONE));
     }
 
     @Test
     public void lesBarresLateralesDuPaysageSontRespectees() {
-        // paysage, navigation à trois boutons à droite
+        // landscape, three-button navigation on the right
         final Insets bars = Insets.of(0, 24, 144, 0);
         assertPadding(0, 24, 144, 0, SystemBarRules.contentPadding(bars, NONE, NONE));
     }
@@ -45,9 +45,9 @@ public class SystemBarRulesTest {
     @Test
     public void lEncocheEtLaBarreDEtatNeSAdditionnentPas() {
         final Insets bars = Insets.of(0, 66, 0, 0);
-        // l'encoche descend plus bas que la barre : c'est elle
+        // the cutout goes lower than the bar: the cutout counts
         assertPadding(0, 96, 0, 0, SystemBarRules.contentPadding(bars, Insets.of(0, 96, 0, 0), NONE));
-        // elle tient dans la barre : c'est la barre
+        // it fits in the bar: the bar counts
         assertPadding(0, 66, 0, 0, SystemBarRules.contentPadding(bars, Insets.of(0, 40, 0, 0), NONE));
     }
 
@@ -58,7 +58,7 @@ public class SystemBarRulesTest {
 
     @Test
     public void leClavierRecouvreLaBarreDeNavigation() {
-        // le clavier (900) est dessiné par-dessus la barre de gestes (48) : 900 et non 948
+        // the keyboard (900) is drawn on top of the gesture bar (48): 900 and not 948
         final Insets bars = Insets.of(0, 66, 0, 48);
         assertPadding(0, 66, 0, 900, SystemBarRules.contentPadding(bars, NONE, Insets.of(0, 0, 0, 900)));
     }

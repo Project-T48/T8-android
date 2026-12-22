@@ -21,15 +21,15 @@ import java.util.ArrayList;
 public class adapterSendMediaContent extends RecyclerView.Adapter<MediaTileHolder> {
 
     /**
-     * Le côté de la tuile d'une pièce jointe, en dp.
+     * The side of an attachment's tile, in dp.
      */
     private static final int THUMBNAIL_DP = 56;
     /** The space between two attachments, and above them in the strip, in dp. */
     private static final int GAP_DP = 8, TOP_DP = 4;
 
     /**
-     * Les pièces jointes de cette liste. Elle appartient à l'adaptateur : partagée entre tous, elle
-     * faisait partir les médias d'une conversation dans une autre.
+     * The attachments of this list. It belongs to the adapter: shared between all of them, it sent the media of one
+     * conversation into another.
      */
     private final ArrayList<modelMediaSend> itemsList = new ArrayList<>();
     /**
@@ -61,8 +61,8 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<MediaTileHolde
      * @param message the message
      */
     public void add(modelMediaSend message) {
-        // la liste et son annonce changent ensemble, sur le fil d'affichage : les médias arrivent de
-        // fils secondaires pendant que RecyclerView lit la liste
+        // the list and its announcement change together, on the display thread: media arrive from secondary threads
+        // while RecyclerView reads the list
         fonctionCallHandlerSecure.runOnUiThread(() -> {
             itemsList.add(message);
             notifyItemInserted(itemsList.size() - 1);
@@ -79,8 +79,8 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<MediaTileHolde
             final int position = itemsList.indexOf(message);
             if (position < 0) return;
 
-            // le retrait ne prévenait personne : la liste raccourcissait sans que RecyclerView
-            // l'apprenne, et le décompte divergeait dès l'opération suivante
+            // the removal told no one: the list shortened without RecyclerView learning of it, and the count diverged
+            // from the next operation on
             itemsList.remove(position);
             notifyItemRemoved(position);
         });
@@ -106,7 +106,7 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<MediaTileHolde
     }
 
     /**
-     * Une copie des pièces jointes, dans l'ordre. À appeler sur le fil d'affichage.
+     * A copy of the attachments, in order. To be called on the display thread.
      */
     @NonNull
     public ArrayList<modelMediaSend> snapshot() {
@@ -159,9 +159,9 @@ public class adapterSendMediaContent extends RecyclerView.Adapter<MediaTileHolde
         final modelMediaSend item = getItem(position);
         if (item != null) {
             getItem(position).setPosition(position);
-            // la vignette est décodée à sa taille, hors du fil d'affichage : createFromPath lisait la photo
-            // en pleine résolution sur ce fil (près de 50 Mo pour 12 Mpx) à chaque liaison. Un chemin de
-            // fichier n'est pas une Uri pour Glide ; une vidéo y donne l'une de ses images.
+            // the thumbnail is decoded at its size, off the display thread: createFromPath read the photo at full
+            // resolution on that thread (nearly 50 MB for 12 Mpx) at each binding. A file path is not a Uri for
+            // Glide; a video gives one of its images there.
             final String path = item.getMediaSelectedBrut().getPath();
             final int side = Math.max(1, Math.round(THUMBNAIL_DP * mContext.getResources().getDisplayMetrics().density));
             if (item.getMediaSelectedBrut().getMediaType() == com.projectt48.T6.enums.enumRefMedia.simpleSound) {

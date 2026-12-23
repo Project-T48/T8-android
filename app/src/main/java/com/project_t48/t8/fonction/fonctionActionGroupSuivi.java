@@ -56,6 +56,16 @@ public final class fonctionActionGroupSuivi {
     @Nullable
     private Runnable onAccepted;
 
+    /** Why, for a ban (HiF BANNISSEMENTS.md); {@code null} without one. */
+    @Nullable
+    private String reason;
+
+    @NonNull
+    public fonctionActionGroupSuivi because(@Nullable String reason) {
+        this.reason = reason;
+        return this;
+    }
+
     /**
      * What to do once HiF accepted the action: the public card draws itself again (bug of 2026-12-07, owner: « le
      * système n'indique pas que le groupe est suivi »; « Suivre ce groupe » and « Inviter » stayed after following).
@@ -93,7 +103,7 @@ public final class fonctionActionGroupSuivi {
      */
     public void send() {
         server.call(client -> result.success(GroupActions.membership(client, group.getIdGroup(), idUserInserted,
-                        idUserRequestOrder, refActionGroupSuivi, date)),
+                        idUserRequestOrder, refActionGroupSuivi, date, reason)),
                 new t8Call.onResult<enumRefReturnInsertUpdateGroupSuivi>() {
 
                     @Override

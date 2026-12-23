@@ -135,6 +135,11 @@ public enum enumRefKeyCommon {
      */
     instanceFavourites(Scope.ACCOUNT),
     /**
+     * The last line of the history of the bans this phone has seen ({@code exclusion.ExclusionHistory}): what is newer is
+     * told at the next opening. Account data, erased on sign-out.
+     */
+    exclusionSeen(Scope.ACCOUNT),
+    /**
      * The link signed by the former main server during a change of server ({@code T7 identity.ExodusMove}), kept
      * until the new one accepts it. The former one has closed the account's sessions: the link must survive the
      * sign-out that follows. It is a public document of the identity chain, not a secret.

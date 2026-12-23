@@ -221,8 +221,20 @@ public final class GroupRowActions {
                        @NonNull enumRefActionGroupSuivi action,
                        @NonNull fonctionDisposeProgressButton progress, int position,
                        @NonNull Consumer<modelRequestGroup> onAnswered, @NonNull String server) {
+        if (action == enumRefActionGroupSuivi.banned) {
+            // refusing a request is a ban for HiF: whom and why (HiF BANNISSEMENTS.md)
+            com.project_t48.t8.exclusion.ExclusionReason.ask(contextFor(server), requester.getName(),
+                    reason -> send(group, requester, action, progress, position, onAnswered, server, reason));
+            return;
+        }
+        send(group, requester, action, progress, position, onAnswered, server, null);
+    }
+
+    private void send(@NonNull modelGroup group, @NonNull modelUserWs requester, @NonNull enumRefActionGroupSuivi action,
+                      @NonNull fonctionDisposeProgressButton progress, int position,
+                      @NonNull Consumer<modelRequestGroup> onAnswered, @NonNull String server, @Nullable String reason) {
         progress.right();
         new fonctionActionGroupSuivi(contextFor(server), requester.getIdUser(), System.currentTimeMillis(), group,
-                action, null, progress, position, onAnswered).send();
+                action, null, progress, position, onAnswered).because(reason).send();
     }
 }

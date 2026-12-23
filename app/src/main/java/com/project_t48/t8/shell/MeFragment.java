@@ -41,6 +41,8 @@ public class MeFragment extends Fragment {
         SPACE(R.drawable.perm_media, R.string.item_menu_space),
         /** « Personnes »: find people, whom the account follows and who follows it (HiF SUIVIS-ESPACES.md). */
         PEOPLE(R.drawable.message_friend, R.string.item_menu_people),
+        /** « Bannissements »: the history of the bans (HiF BANNISSEMENTS.md, owner 2026-12-23). */
+        EXCLUSIONS(R.drawable.lock, R.string.item_menu_exclusions),
         INSTANCES(R.drawable.favorite, R.string.item_menu_instances),
         SERVERS(R.drawable.device_information, R.string.item_menu_servers),
         SETTINGS(R.drawable.build, R.string.item_menu_setting),

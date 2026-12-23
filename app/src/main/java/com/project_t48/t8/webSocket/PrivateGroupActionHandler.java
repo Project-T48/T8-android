@@ -1,5 +1,7 @@
 package com.project_t48.t8.webSocket;
 
+import com.project_t48.t8.exclusion.ExclusionLine;
+import com.project_t48.t8.exclusion.ExclusionHistory;
 import com.projectt48.T7.temple.GroupActions;
 import android.annotation.SuppressLint;
 import android.app.PendingIntent;
@@ -172,9 +174,17 @@ final class PrivateGroupActionHandler {
         // by whom (owner, 2026-12-23): the name may have to be asked to HiF, not on the thread of the stream
         com.project_t48.t8.client.t8Call.run(() -> {
             final ExclusionLine line = ExclusionLine.of(com.project_t48.t8.fonction.StringSource.of(app),
-                    action.getRefActionGroupSuivi(), name, nameAsked(app, by), creator == null ? null : creator.equals(by));
-            notify(app, idGroup, line.title(), line.text());
+                    action.getRefActionGroupSuivi(), name, nameAsked(app, by), creator == null ? null : creator.equals(by),
+                    action.getReason());
+            tellExclusion(app, idGroup, line);
+            ExclusionHistory.markSeen(app);
         });
+    }
+
+    /** The notification of a ban or a removal: it opens the history. */
+    static void tellExclusion(@NonNull Context app, @NonNull String idGroup, @NonNull ExclusionLine line) {
+        notify(app, idGroup, line.title(), line.text(), com.project_t48.t8.exclusion.activityExclusions.intent(app)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
     /** Who created this group, {@code null} when the application does not know the group. */
@@ -260,8 +270,13 @@ final class PrivateGroupActionHandler {
         return "";
     }
 
-    @SuppressLint("MissingPermission")
     private static void notify(@NonNull Context app, @NonNull String id, @NonNull String title, @NonNull String text) {
+        notify(app, id, title, text, app.getPackageManager().getLaunchIntentForPackage(app.getPackageName()));
+    }
+
+    @SuppressLint("MissingPermission")
+    private static void notify(@NonNull Context app, @NonNull String id, @NonNull String title, @NonNull String text,
+                               @Nullable Intent open) {
         final NotificationManagerCompat manager = NotificationManagerCompat.from(app);
         if (!manager.areNotificationsEnabled()) return;
         com.project_t48.t8.notify.Channels.id(app, com.project_t48.t8.notify.T8Channel.Kind.GROUP_REQUEST);
@@ -269,8 +284,8 @@ final class PrivateGroupActionHandler {
                 .setSmallIcon(R.drawable.question_answer)
                 .setContentTitle(title)
                 .setContentText(text)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
                 .setAutoCancel(true);
-        final Intent open = app.getPackageManager().getLaunchIntentForPackage(app.getPackageName());
         if (open != null) {
             builder.setContentIntent(PendingIntent.getActivity(app, id.hashCode(), open,
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));

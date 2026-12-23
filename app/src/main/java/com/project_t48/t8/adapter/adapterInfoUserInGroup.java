@@ -109,11 +109,13 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
         final boolean canAccept = owner && refActionGroupSuivi == enumRefActionGroupSuivi.request;
         row.setActions(canBan, canAccept,
                 (progress, pos) -> {
-                    // the button goes into waiting (and is disabled): a second press sent the action again
-                    progress.right();
-                    new fonctionActionGroupSuivi(context, userRequest.getIdUser(),
-                            System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.banned,
-                            adapterInfoUserInGroup.this, progress, pos, null).send();
+                    com.project_t48.t8.exclusion.ExclusionReason.ask(context, userRequest.getName(), reason -> {
+                        // the button goes into waiting (and is disabled): a second press sent the action again
+                        progress.right();
+                        new fonctionActionGroupSuivi(context, userRequest.getIdUser(),
+                                System.currentTimeMillis(), info.getGroup(), enumRefActionGroupSuivi.banned,
+                                adapterInfoUserInGroup.this, progress, pos, null).because(reason).send();
+                    });
                 },
                 (progress, pos) -> {
                     // the button goes into waiting (and is disabled): a second press sent the action again

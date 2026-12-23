@@ -1242,6 +1242,29 @@
     <string name="group_banned_notification_by">%1$s vous a banni.</string>
     <string name="group_excluded_by_moderator">%1$s, de la modération du serveur,</string>
     <string name="group_excluded_by_moderation">La modération du serveur</string>
+    <string name="exclusion_with_reason">%1$s Raison : %2$s</string>
+    <string name="exclusion_reason">Raison : %1$s</string>
+    <string name="exclusion_lifted_title">Bannissement levé : %1$s</string>
+    <string name="exclusion_other_banned">%1$s a été banni de « %2$s »</string>
+    <string name="exclusion_other_removed">%1$s a été retiré de « %2$s »</string>
+    <string name="exclusion_other_lifted">%1$s n’est plus banni de « %2$s »</string>
+    <string name="exclusion_someone">Un compte supprimé</string>
+    <string name="exclusion_group_unnamed">groupe sans nom</string>
+    <string name="exclusion_by">Par %1$s</string>
+    <string name="exclusion_by_you">Par vous</string>
+    <string name="exclusion_by_creator">Par le créateur du groupe</string>
+    <string name="exclusion_by_moderator">Par la modération du serveur : %1$s</string>
+    <string name="exclusion_by_moderation">Par la modération du serveur</string>
+    <string name="exclusion_ask_title">Bannir</string>
+    <string name="exclusion_ask_message">%1$s ne pourra plus revenir dans ce groupe. Votre nom et la raison lui sont montrés, et restent dans l’historique.</string>
+    <string name="exclusion_ask_hint">Raison (facultative)</string>
+    <string name="exclusion_ask_confirm">Bannir</string>
+    <string name="exclusions_help">Les groupes dont on vous a banni ou retiré, puis ce qui s’est passé dans ceux que vous avez créés : qui, quand, et pourquoi si une raison a été écrite. Rien ne s’efface.</string>
+    <string name="exclusions_mine">Vous</string>
+    <string name="exclusions_mine_none">Personne ne vous a banni ni retiré d’un groupe.</string>
+    <string name="exclusions_groups">Dans vos groupes</string>
+    <string name="exclusions_groups_none">Aucun bannissement ni retrait dans vos groupes.</string>
+    <string name="exclusions_more">Voir plus ancien</string>
     <string name="group_notification_unknown_name">un groupe privé</string>
     <string name="event_reminder_notification_title">Bientôt : %1$s</string>
     <string name="event_reminder_notification_text">Commence le %1$s</string>
@@ -1937,6 +1960,7 @@
     <!-- the people, the follows, the invitations into groups and the personal spaces (HiF SUIVIS-ESPACES.md, T8 beta230) -->
     <string name="item_menu_space">Mon espace</string>
     <string name="item_menu_people">Personnes</string>
+    <string name="item_menu_exclusions">Bannissements</string>
     <string name="people_title">Personnes</string>
     <string name="people_help">Cherchez un compte de ce serveur par son nom ou son identifiant. Touchez une personne pour la suivre, l’inviter à vous suivre, l’inviter dans un groupe ou voir son espace.</string>
     <string name="people_hint">Nom ou identifiant</string>

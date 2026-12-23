@@ -96,6 +96,8 @@ public class AccountDataTest {
                 enumRefKeyCommon.instances,
                 // the favourite instances, followed in real time (T8 beta62)
                 enumRefKeyCommon.instanceFavourites,
+                // the last ban seen (T8 beta255)
+                enumRefKeyCommon.exclusionSeen,
                 // the texts other instances have not recorded yet (T8 beta66)
                 enumRefKeyCommon.instanceOutbox,
                 // the identity kept for an emergency and the seed of the device key (T8 beta75)

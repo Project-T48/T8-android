@@ -91,6 +91,10 @@
         <activity
             android:name=".people.activityPeople"
             android:exported="false" />
+        <!-- « Bannissements »: who was banned from a group, by whom, why (HiF BANNISSEMENTS.md) -->
+        <activity
+            android:name=".exclusion.activityExclusions"
+            android:exported="false" />
         <!-- « Signaler un problème » and the files it shares (owner, 2026-11-16) -->
         <activity
             android:name=".report.activityBugReport"

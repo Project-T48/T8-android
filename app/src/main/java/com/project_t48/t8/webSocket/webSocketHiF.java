@@ -544,6 +544,10 @@ public class webSocketHiF {
             if (service != null) service.notificationWs(enumWs.registeredPrivateKeyWs, null, null);
             // the alerts HiF kept while no session of this account was open (the Alerts section)
             com.project_t48.t8.alerts.AppAlertInbox.catchUp(context());
+            // the groups that banned the account meanwhile (HiF BANNISSEMENTS.md)
+            final Context app = context().getApplicationContext();
+            com.project_t48.t8.exclusion.ExclusionHistory.catchUp(app,
+                    (idGroup, line) -> PrivateGroupActionHandler.tellExclusion(app, idGroup, line));
             // and the requests to talk, whose questions wait for an answer
             com.project_t48.t8.conversation.Conversations.reload(context());
         }

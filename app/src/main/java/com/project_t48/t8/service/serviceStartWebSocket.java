@@ -181,8 +181,9 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
         } else if (wsEnum == enumWs.notificationReportWs) {
             // a report without content, or without a reported user, has nothing to display
             if (report != null && report.getRefReport() != null && report.getReportedUser() != null) {
+                // a report of a group or of a media makes an account fall too: its tier is kept whatever was reported
+                session.reports().put(report.getReportedUser());
                 if (report.getRefReport() == enumRefReport.user) {
-                    session.reports().put(report.getReportedUser());
 
                     String idUser = fonctionUserPreferences.getIdUserCurrent();
                     String textMessage;
@@ -201,12 +202,12 @@ public class serviceStartWebSocket extends Service implements interfaceNotificat
                                     fonctionSnackBarService.make(context, text, Snackbar.LENGTH_SHORT).show());
                         });
                     } else {
-                        // HiF decided where the account stands (the thirteenth circle, HiF APRES-TESTS.md §11): T8 only
+                        // HiF decided where the account stands (its tier, HiF UNDERGROUND.md §6.2): T8 only
                         // says it. The connection stays: the application no longer closes and restarts
                         final modelReportedUser own = report.getReportedUser();
                         final StringSource texts = StringSource.of(context);
-                        textMessage = own.isBannedAt(System.currentTimeMillis())
-                                ? ReportedText.bannedShort(texts, own.getBanLevel())
+                        textMessage = own.isHeldAt(System.currentTimeMillis())
+                                ? ReportedText.tierShort(texts, own)
                                 : texts.string(R.string.reported_reason);
                         fonctionCallHandlerSecure.runOnUiThread(() ->
                                 fonctionSnackBarService.make(context, textMessage, Snackbar.LENGTH_LONG).show());

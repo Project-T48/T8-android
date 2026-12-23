@@ -104,10 +104,10 @@ public class ChatSessionTest {
         groups.put(group("a"));
         final modelReportedUser report = new modelReportedUser();
         report.setIdUserReported("alice");
-        report.setNumberReport(4);
-        // banished for good, as HiF decided it
-        report.setBanLevel(4);
-        report.setBannedUntil(modelReportedUser.FOREVER);
+        // in the last tier, as HiF decided it
+        report.setTier(4);
+        report.setTierCount(4);
+        report.setTierUntil(Long.MAX_VALUE);
         reports.put(report);
         assertTrue(reports.isSuspended("alice"));
 

@@ -1,5 +1,6 @@
 package com.project_t48.t8.instances;
 
+import com.project_t48.t8.R;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
@@ -39,6 +40,7 @@ public class InstanceActionsTest {
         assertEquals("Ce message a déjà été signalé.", InstanceActions.report(texts, B, true, "reportExist", null));
         assertEquals("Pas assez de points dépensables sur hif-b.example.org pour ce signalement.",
                 InstanceActions.report(texts, B, false, null, "points"));
+        assertEquals(texts.string(R.string.report_dialog_interrupted), InstanceActions.report(texts, B, true, "interrupted", null));
         assertNull("explained by the view itself", InstanceActions.report(texts, B, false, null, "network"));
     }
 

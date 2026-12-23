@@ -149,8 +149,8 @@ public class fragmentUser extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        // a reported user does not have the purchases page
-        final boolean report = fonctionUser.checkReportUserActual(requireContext(), session.reports().find(fonctionUserPreferences.getIdUserCurrent()), false);
+        // an account in the 13th circle does not have the purchases page; the fallen keep theirs, as before
+        final boolean report = session.reports().isSuspended(fonctionUserPreferences.getIdUserCurrent());
         views.pagerUser.setAdapter(new ProfilePagerAdapter(getChildFragmentManager(), getViewLifecycleOwner().getLifecycle(), !report));
 
         views.tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {

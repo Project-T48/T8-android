@@ -149,18 +149,16 @@ public class fonctionUser {
     }
 
     /**
-     * Is the account in the thirteenth circle now? HiF decides it (HiF APRES-TESTS.md §11: account reports weighted by
-     * their author's circle, 24 h, 72 h, a week, then for good) and T8 only says it, with the time left. T8 computed it
-     * from a rounded count, which since the weighted scores banished for 72 h after a single report.
+     * Is the account in a tier now, temporary or the last one (the thirteenth circle)? HiF decides it (HiF
+     * UNDERGROUND.md §6.2) and T8 only says it, with the time left.
      *
      * @param displayAlert show the explanation in a dialog
      */
     public static boolean checkReportUserActual(@NonNull Context context, @Nullable modelReportedUser report, boolean displayAlert) {
         final long now = System.currentTimeMillis();
-        if (report == null || !report.isBannedAt(now)) return false;
+        if (report == null || !report.isHeldAt(now)) return false;
         if (displayAlert) {
-            final String message = ReportedText.banned(StringSource.of(context), report.getBanLevel(),
-                    report.getBannedUntil(), now);
+            final String message = ReportedText.tier(StringSource.of(context), report, now);
             fonctionCallHandlerSecure.runOnUiThread(() -> SafeDialog.show(new fonctionT8Dialog(context)
                     .popupInfo(context.getString(R.string.reported_title), message, false)));
         }

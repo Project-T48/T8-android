@@ -82,9 +82,11 @@ public class CircleRulesTextTest {
     }
 
     @Test
-    public void lAvertissementDitLeNiveauQueHiFADonne() {
-        assertEquals("Attention : vous êtes au 13ème cercle (niveau 4 sur 4). Vous gardez votre connexion, mais vous ne lisez et n'écrivez plus qu'avec ses membres et ceux qui ont choisi de le voir.\n", CircleRulesText.warning(texts, 4));
-        assertEquals("Attention : vous êtes au 13ème cercle (niveau 1 sur 4). Vous gardez votre connexion, mais vous ne lisez et n'écrivez plus qu'avec ses membres et ceux qui ont choisi de le voir.\n", CircleRulesText.warning(texts, 1));
+    public void theWarningSaysTheTierAndOnlyTheLastOneIsThe13thCircle() {
+        assertEquals("Attention : vous êtes au 13ème cercle (palier 4 sur 4). Vous gardez votre connexion, mais vous ne lisez et n'écrivez plus qu'avec ses membres et ceux qui ont choisi de le voir.\n",
+                CircleRulesText.warning(texts, new CircleRulesText.Tier(4, 4)));
+        assertEquals("Attention : vous êtes chez Les déchus, palier 4 sur 5. Vous lisez et écrivez partout, mais vos achats et les récompenses de votre cercle sont suspendus. Le dernier palier mène au 13ème cercle.\n",
+                CircleRulesText.warning(texts, new CircleRulesText.Tier(4, 5)));
     }
 
     @Test

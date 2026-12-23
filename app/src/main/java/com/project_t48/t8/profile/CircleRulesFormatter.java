@@ -21,14 +21,13 @@ public final class CircleRulesFormatter {
      * A circle's data, as the source read it.
      *
      * @param circleName the name of the current circle, or {@code null} if there is none
-     * @param reports    the level of the 13th circle that HiF gave (1 to 4), which the warning talks about; 0 when
-     *         the user is not banished at the moment
+     * @param tier       the tier that holds the account now, which the warning talks about; {@code null} without one
      * @param images     the current circle allows sending images
      * @param videos     the current circle allows sending videos
      * @param sounds     the current circle allows sending sounds
      * @param current    the rights computed by HiF (circle held and items bought)
      */
-    public record Input(@Nullable String circleName, int reports, boolean images, boolean videos, boolean sounds,
+    public record Input(@Nullable String circleName, @Nullable CircleRulesText.Tier tier, boolean images, boolean videos, boolean sounds,
                         @NonNull CircleRulesText.Rule current) {
     }
 
@@ -64,7 +63,7 @@ public final class CircleRulesFormatter {
         if (input == null) return Summary.EMPTY;
 
         final StringBuilder current = new StringBuilder();
-        if (input.reports() > 0) current.append(CircleRulesText.warning(texts, input.reports()));
+        if (input.tier() != null) current.append(CircleRulesText.warning(texts, input.tier()));
         current.append(CircleRulesText.advantages(texts, input.images(), input.videos(), input.sounds(), input.current()));
         return new Summary(input.circleName() != null ? input.circleName() : "", current.toString());
     }

@@ -34,15 +34,25 @@ public final class CircleRulesText {
     public record Rule(int sizeMb, long timeDisplayMs, int number, int usersConvers) {
     }
 
+    /**
+     * The tier of the last fall, while it lasts (HiF UNDERGROUND.md §6.2).
+     *
+     * @param tier  the tier reached, from 1 to {@code count}
+     * @param count the number of tiers of this HiF; the last one is the 13th circle
+     */
+    public record Tier(int tier, int count) {
+    }
+
     private CircleRulesText() {
     }
 
     /**
-     * The 13th circle warning, with the level HiF gave (HiF APRES-TESTS.md §11).
+     * The warning of an account in a tier: among the fallen, or in the 13th circle for the last one.
      */
     @NonNull
-    public static String warning(@NonNull StringSource texts, int level) {
-        return texts.string(R.string.circle_warning_13th, level) + "\n";
+    public static String warning(@NonNull StringSource texts, @NonNull Tier tier) {
+        return texts.string(tier.tier() >= tier.count() ? R.string.circle_warning_13th : R.string.circle_warning_tier,
+                tier.tier(), tier.count()) + "\n";
     }
 
     /**

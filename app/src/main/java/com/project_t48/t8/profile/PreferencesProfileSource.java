@@ -76,11 +76,12 @@ public final class PreferencesProfileSource implements ProfileSource {
         if (!rule.isResolved() || actual == null) return null;
 
         final modelReportedUser report = session.reports().find(idCurrent);
-        // the level HiF gave in the thirteenth circle, while the banishment lasts
-        final int reports = fonctionUser.checkReportUserActual(context, report, false) ? report.getBanLevel() : 0;
+        // the tier HiF gave, while it lasts
+        final CircleRulesText.Tier tier = fonctionUser.checkReportUserActual(context, report, false)
+                ? new CircleRulesText.Tier(report.getTier(), report.getTierCount()) : null;
 
         // HiF's rights: circle held and best item bought up to it, or the starting value
-        return new CircleRulesFormatter.Input(actual.getName(), reports,
+        return new CircleRulesFormatter.Input(actual.getName(), tier,
                 rule.infoCircleWs(R.integer.IMAGE, false),
                 rule.infoCircleWs(R.integer.VIDEO, false),
                 rule.infoCircleWs(R.integer.SON, false),

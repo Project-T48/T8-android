@@ -55,6 +55,7 @@ import com.project_t48.t8.client.t8Client;
 import com.projectt48.T6.enums.enumLength;
 import com.projectt48.T6.enums.enumRefMedia;
 import com.projectt48.T6.enums.enumRefReport;
+import com.projectt48.T7.api.reports;
 import com.projectt48.T6.enums.enumWs;
 import com.projectt48.T6.model.modelGroup;
 import com.projectt48.T6.model.modelMessageGroup;
@@ -395,6 +396,9 @@ public class fonctionT8Dialog extends AppCompatActivity {
                             } else if ("circle13".equals(reportRequest)) {
                                 // the thirteenth circle keeps the reporter and the reported apart
                                 refused(warningReport, content, R.string.circle13_refused, false);
+                            } else if (reports.INTERRUPTED.equals(reportRequest)) {
+                                // the account is in a tier: no report about it until the tier ends
+                                refused(warningReport, content, R.string.report_dialog_interrupted, true);
                             } else if ("points".equals(reportRequest)) {
                                 refused(warningReport, content, R.string.report_dialog_refused_points, true);
                             } else if ("userDate".equals(reportRequest)) {

@@ -1,5 +1,6 @@
 package com.project_t48.t8.instances;
 
+import com.projectt48.T7.api.reports;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -34,14 +35,15 @@ final class InstanceActions {
 
     /**
      * The sentence of a report on {@code instance}; {@code null} for a failure the view explains itself
-     * ({@code InstanceText}). HiF answers {@code reportExist}, {@code circle13} or {@code points}, as the main server's
-     * dialog reads them.
+     * ({@code InstanceText}). HiF answers {@code reportExist}, {@code interrupted}, {@code circle13} or {@code points},
+     * as the main server's dialog reads them.
      */
     @Nullable
     static String report(@NonNull StringSource strings, @NonNull String instance, boolean successful,
                          @Nullable String code, @Nullable String reason) {
         final String said = successful ? code : reason;
         if ("reportExist".equals(said)) return strings.string(R.string.instance_view_report_exists);
+        if (reports.INTERRUPTED.equals(said)) return strings.string(R.string.report_dialog_interrupted);
         if ("circle13".equals(said)) return strings.string(R.string.instance_view_out_of_reach, instance);
         if ("points".equals(said)) return strings.string(R.string.instance_view_report_points, instance);
         return successful ? strings.string(R.string.instance_view_reported, instance) : null;

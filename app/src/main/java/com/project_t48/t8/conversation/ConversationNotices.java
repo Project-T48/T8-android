@@ -1,5 +1,9 @@
 package com.project_t48.t8.conversation;
 
+import com.projectt48.T6.model.modelReportedUser;
+import com.project_t48.t8.T8Context;
+import com.project_t48.t8.client.t8Client;
+import com.project_t48.t8.client.t8Call;
 import com.projectt48.T6.enums.enumConversationWriting;
 import android.annotation.SuppressLint;
 import android.app.PendingIntent;
@@ -63,9 +67,29 @@ public final class ConversationNotices {
     static void writingAsked(@NonNull Context app, @NonNull modelConversationRequest question) {
         if (!ConversationWritings.firstTime(app, question)) return;
         Log.i(ConversationLook.TAG, question.idFrom() + " est au 13ème cercle : écriture demandée pour " + question.idGroup());
-        ConversationWritings.changed(question.idGroup(), enumConversationWriting.locked);
+        learnTheBanished(app, question.idGroup());
         notify(app, question.idGroup(), app.getString(R.string.conversation_writing_asked_notification_title,
                 Conversations.nameOf(question.idFrom())), app.getString(R.string.conversation_writing_asked_notification_text));
+    }
+
+    /**
+     * The question may arrive before the news of the ban, which the device of the one who reported relays: who is in the
+     * 13th circle is read again first, or the conversation would not offer the choice.
+     */
+    private static void learnTheBanished(@NonNull Context app, @NonNull String idGroup) {
+        t8Call.run(() -> t8Client.get(app).reports().all(), new t8Call.onResult<>() {
+            @Override
+            public void onSuccess(java.util.List<modelReportedUser> reported) {
+                T8Context.session().reports().replaceAll(reported);
+                ConversationWritings.changed(idGroup, enumConversationWriting.locked);
+            }
+
+            @Override
+            public void onFailure(@Nullable String reason) {
+                Log.w(ConversationLook.TAG, "bannis non relus : " + reason);
+                ConversationWritings.changed(idGroup, enumConversationWriting.locked);
+            }
+        });
     }
 
     @SuppressLint("MissingPermission")

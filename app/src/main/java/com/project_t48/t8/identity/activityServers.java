@@ -579,19 +579,29 @@ public class activityServers extends activityBase {
             show(getString(R.string.migration_passwords_differ));
             return;
         }
+        startSteps();
+        final String code = otp.getText().toString().strip();
+        final String otpTyped = code.isEmpty() ? null : code;
+        AppMigration.start(target.url(), current, otpTyped, chosen, false,
+                progress(reason -> ExclusionAgreement.ask(this, reason, ServerAddress.authority(target.url()), () -> {
+                    startSteps();
+                    AppMigration.start(target.url(), current, otpTyped, chosen, true, progress(refused -> false));
+                })));
+        // the passwords leave the screen: they are in the flow's hands only
+        password.setText("");
+        otp.setText("");
+        newPassword.setText("");
+        confirmation.setText("");
+    }
+
+    /** The six steps in place of the form. */
+    private void startSteps() {
         running = true;
         moveForm.setVisibility(View.GONE);
         entryCard.setVisibility(View.GONE);
         status.setVisibility(View.GONE);
         moveSteps.steps(Arrays.asList(getResources().getStringArray(R.array.migration_steps)));
         moveSteps.setVisibility(View.VISIBLE);
-        final String code = otp.getText().toString().strip();
-        AppMigration.start(target.url(), current, code.isEmpty() ? null : code, chosen, progress());
-        // the passwords leave the screen: they are in the flow's hands only
-        password.setText("");
-        otp.setText("");
-        newPassword.setText("");
-        confirmation.setText("");
     }
 
     private void finishKept() {
@@ -600,11 +610,12 @@ public class activityServers extends activityBase {
         status.setVisibility(View.GONE);
         moveSteps.steps(Arrays.asList(getResources().getStringArray(R.array.migration_steps)));
         moveSteps.setVisibility(View.VISIBLE);
-        AppMigration.finishPending(progress());
+        AppMigration.finishPending(progress(reason -> false));
     }
 
+    /** @param asked does this refusal ask the account something, a window over the screen? */
     @NonNull
-    private ExodusFlow.Progress progress() {
+    private ExodusFlow.Progress progress(@NonNull java.util.function.Predicate<String> asked) {
         return new ExodusFlow.Progress() {
             @Override
             public void step(@NonNull ExodusFlow.Step step) {
@@ -617,6 +628,7 @@ public class activityServers extends activityBase {
                 running = false;
                 if (gone()) return;
                 moveSteps.failed(step.ordinal(), MigrationText.refusal(StringSource.of(getResources()), step, reason));
+                asked.test(reason);
                 if (step == ExodusFlow.Step.COMPLETE) {
                     // the old server let the account go: only the last step is tried again, never the form
                     keptOnly();

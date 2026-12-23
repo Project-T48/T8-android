@@ -67,10 +67,14 @@ public final class AppMigration {
     private AppMigration() {
     }
 
-    /** Runs the migration to {@code server}; {@code progress} is called on the main thread. */
+    /**
+     * Runs the migration to {@code server}; {@code progress} is called on the main thread.
+     *
+     * @param acceptExclusion the account of the 13th circle agreed to be excluded there ({@link ExclusionAgreement})
+     */
     public static void start(@NonNull String server, @NonNull String password, @Nullable String otp,
-                             @NonNull String newPassword, @NonNull ExodusFlow.Progress progress) {
-        WORKER.execute(() -> flow().run(server, password, otp, newPassword, onMain(progress)));
+                             @NonNull String newPassword, boolean acceptExclusion, @NonNull ExodusFlow.Progress progress) {
+        WORKER.execute(() -> flow().run(server, password, otp, newPassword, acceptExclusion, onMain(progress)));
     }
 
     /**
@@ -230,8 +234,8 @@ public final class AppMigration {
      * calls the new master, as after a change of server.
      */
     public static void emergency(@NonNull String server, @NonNull String email, @NonNull String password, @Nullable String name,
-                                 @NonNull EmergencyExodusFlow.Progress progress) {
-        WORKER.execute(() -> emergencyFlow().run(server, email, password, name, new EmergencyExodusFlow.Progress() {
+                                 boolean acceptExclusion, @NonNull EmergencyExodusFlow.Progress progress) {
+        WORKER.execute(() -> emergencyFlow().run(server, email, password, name, acceptExclusion, new EmergencyExodusFlow.Progress() {
             @Override
             public void step(@NonNull EmergencyExodusFlow.Step step) {
                 T8Context.getHandler().post(() -> progress.step(step));
@@ -361,8 +365,8 @@ public final class AppMigration {
             final identity calls = client.identity();
             return new EmergencyExodusFlow.NewServer() {
                 @Override
-                public result<com.projectt48.T7.records.emergencyOffer> offer(List<String> kept) {
-                    return calls.emergencyOffer(kept);
+                public result<com.projectt48.T7.records.emergencyOffer> offer(List<String> kept, boolean acceptExclusion) {
+                    return calls.emergencyOffer(kept, acceptExclusion);
                 }
 
                 @Override
@@ -616,8 +620,8 @@ public final class AppMigration {
         final identity calls = client.identity();
         return new ExodusFlow.NewServer() {
             @Override
-            public result<List<String>> arrive(List<String> identityFile) {
-                return calls.arrive(identityFile);
+            public result<List<String>> arrive(List<String> identityFile, boolean acceptExclusion) {
+                return calls.arrive(identityFile, acceptExclusion);
             }
 
             @Override

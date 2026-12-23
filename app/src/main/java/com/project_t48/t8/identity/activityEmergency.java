@@ -192,20 +192,20 @@ public class activityEmergency extends activityBase {
                 .message(getString(R.string.emergency_confirm, ServerAddress.authority(target.url())));
         window.action(R.string.emergency_start, WaveWindow.Kind.MAIN, dialog -> {
             dialog.dismiss();
-            runEmergency(target.url(), chosen);
+            runEmergency(target.url(), email.getText().toString().strip(), name.getText().toString().strip(), chosen, false);
         });
         window.action(com.project_t48.t8.R.string.action_cancel, WaveWindow.Kind.NEUTRAL, null);
         window.show("urgence : confirmer");
     }
 
-    private void runEmergency(@NonNull String server, @NonNull String chosen) {
+    private void runEmergency(@NonNull String server, @NonNull String typedEmail, @NonNull String typedName, @NonNull String chosen,
+                              boolean acceptExclusion) {
         running = true;
         emergencyForm.setVisibility(View.GONE);
         emergencyStatus.setVisibility(View.GONE);
         emergencySteps.steps(Arrays.asList(getResources().getStringArray(R.array.emergency_steps)));
         emergencySteps.setVisibility(View.VISIBLE);
-        final String typedName = name.getText().toString().strip();
-        AppMigration.emergency(server, email.getText().toString().strip(), chosen, typedName.isEmpty() ? null : typedName,
+        AppMigration.emergency(server, typedEmail, chosen, typedName.isEmpty() ? null : typedName, acceptExclusion,
                 new EmergencyExodusFlow.Progress() {
                     @Override
                     public void step(@NonNull EmergencyExodusFlow.Step step) {
@@ -221,6 +221,8 @@ public class activityEmergency extends activityBase {
                         emergencySteps.failed(step.ordinal(), EmergencyText.emergency(StringSource.of(getResources()),
                                 reason));
                         emergencyForm.setVisibility(View.VISIBLE);
+                        ExclusionAgreement.ask(activityEmergency.this, reason, ServerAddress.authority(server),
+                                () -> runEmergency(server, typedEmail, typedName, chosen, true));
                     }
 
                     @Override

@@ -41,6 +41,9 @@ public final class UndergroundMove {
         Log.i(TAG, inside ? "entrée dans l'Underground" : "sortie de l'Underground");
         pending = true;
         cameOut = !inside;
+        // the other instances learn it now, from the new card: the tier follows the account everywhere (HiF
+        // UNDERGROUND.md §6.7, owner 2026-12-23); at the exit they already know the end
+        if (inside) com.project_t48.t8.instances.AppInstances.publicIdentityChanged();
         final Handler handler = T8Context.getHandler();
         final Context app = context.getApplicationContext();
         if (handler != null) handler.post(() -> start(app));

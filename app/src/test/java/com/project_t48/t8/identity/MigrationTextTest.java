@@ -50,6 +50,12 @@ public class MigrationTextTest {
     }
 
     @Test
+    public void aServerWithoutTheThirteenthCircleSaysItWouldExcludeTheAccount() {
+        assertTrue(MigrationText.refusal(texts, ExodusFlow.Step.TOKEN, "excluded:1798761600000").contains("13ème cercle"));
+        assertTrue(EmergencyText.emergency(texts, "excluded:1798761600000").contains("13ème cercle"));
+    }
+
+    @Test
     public void theStepsAreNumbered() {
         assertTrue(MigrationText.step(texts, ExodusFlow.Step.IDENTITY).startsWith("1/6"));
         assertTrue(MigrationText.step(texts, ExodusFlow.Step.COMPLETE).startsWith("6/6"));

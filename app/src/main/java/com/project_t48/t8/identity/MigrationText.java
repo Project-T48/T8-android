@@ -44,6 +44,7 @@ public final class MigrationText {
             if ("INCOMPATIBLE".equals(why)) return texts.string(R.string.migration_refused_incompatible);
             return texts.string(R.string.migration_refused_document, why);
         }
+        if (identity.excludedUntil(reason) > 0) return texts.string(R.string.migration_refused_excluded);
         switch (reason) {
             case "incompatible":
                 return texts.string(R.string.migration_refused_incompatible);

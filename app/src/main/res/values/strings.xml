@@ -1543,6 +1543,9 @@
     <string name="migration_refused_new_password">Le nouveau serveur refuse ce mot de passe : choisissez-en un autre.</string>
     <string name="migration_refused_self">Votre compte a déjà ce serveur pour serveur principal.</string>
     <string name="migration_refused_address">L’adresse du nouveau serveur ne convient pas à un changement de serveur.</string>
+    <string name="migration_refused_excluded">Le nouveau serveur n’a pas ouvert le 13ème cercle : il exclurait votre compte. Rien n’a quitté votre serveur actuel.</string>
+    <string name="migration_excluded_question">%1$s n’a pas ouvert le 13ème cercle. Si vous y déménagez, votre compte y sera exclu jusqu’au %2$s : vous ne pourrez pas vous y connecter avant. Rien n’a encore quitté votre serveur actuel. Déménager quand même ?</string>
+    <string name="migration_excluded_accept">Déménager</string>
     <string name="migration_refused_full">Le nouveau serveur n’accepte plus de comptes : choisissez-en un autre.</string>
     <string name="migration_refused_busy">Le nouveau serveur est surchargé : réessayez dans quelques minutes.</string>
     <string name="migration_refused_email">Votre adresse e-mail a déjà un compte sur le nouveau serveur : supprimez-le d’abord, ou partez avec une autre adresse.</string>

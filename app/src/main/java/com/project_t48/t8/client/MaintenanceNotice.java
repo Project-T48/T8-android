@@ -98,7 +98,7 @@ public final class MaintenanceNotice {
 
     /** A time of today as « 14:30 », another day with its date too. */
     @NonNull
-    static String when(long millis, long now) {
+    public static String when(long millis, long now) {
         final DateFormat format = sameDay(millis, now, TimeZone.getDefault())
                 ? DateFormat.getTimeInstance(DateFormat.SHORT)
                 : DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);

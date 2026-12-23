@@ -114,7 +114,10 @@ public class AlertTextTest {
         final AlertText.Line known = AlertText.line(TEXTS, deleted, NOW, id -> "Alice");
         assertEquals("Groupe supprimé : Les jardins", known.title());
         assertEquals("Alice l’a supprimé.", known.detail());
-        assertEquals("Son créateur l’a supprimé.", AlertText.line(TEXTS, deleted, NOW, id -> "").detail());
+        assertEquals("Son créateur ou la modération du serveur l’a supprimé.", AlertText.line(TEXTS, deleted, NOW, id -> "").detail());
+        // HiF's moderator deleted it: the alert names nobody (HiF ROLES.md §7)
+        final HeraldAlert moderated = alert(enumAlertType.groupDeleted, new modelGroupDeleted("g1", "Les jardins", null, NOW), NOW);
+        assertEquals("Son créateur ou la modération du serveur l’a supprimé.", AlertText.line(TEXTS, moderated, NOW, id -> "Alice").detail());
         final HeraldAlert unnamed = alert(enumAlertType.groupDeleted, new modelGroupDeleted("g1", null, "u1", NOW), NOW);
         assertEquals("Un groupe a été supprimé", AlertText.line(TEXTS, unnamed, NOW, id -> "").title());
         assertNull("nothing to open: the group is gone", AlertText.event(deleted));

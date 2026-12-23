@@ -62,6 +62,8 @@ public class GroupContentRulesTest {
         assertEquals(R.string.group_content_forbidden_other, GroupContentRules.refusal(enumGroupContent.survey));
         assertEquals(R.string.group_content_forbidden_text, GroupContentRules.refusalOf("forbidden_text"));
         assertEquals(R.string.group_content_forbidden_link, GroupContentRules.refusalOf("forbidden_link"));
+        assertEquals("a conversation only read", R.string.conversation_locked_refused,
+                GroupContentRules.refusalOf("conversationLocked"));
         assertEquals(0, GroupContentRules.refusalOf("sql"));
         assertEquals(0, GroupContentRules.refusalOf(null));
     }

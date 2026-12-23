@@ -1,5 +1,6 @@
 package com.project_t48.t8.fonction;
 
+import com.projectt48.T6.model.modelGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -33,6 +34,11 @@ public class fonctionCompilCircleRule {
      */
     public fonctionCompilCircleRule(@NonNull ChatSession session, @Nullable String idUser) {
         this.rule = AppAccount.state().rule(session.users(), idUser);
+    }
+
+    /** The same in this group: in its own personal space the account has the rights of the Masters. */
+    public fonctionCompilCircleRule(@NonNull ChatSession session, @Nullable String idUser, @Nullable modelGroup group) {
+        this.rule = AppAccount.state().ruleIn(session.users(), idUser, group);
     }
 
     /**

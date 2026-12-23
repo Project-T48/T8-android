@@ -1,5 +1,7 @@
 package com.project_t48.t8.chat;
 
+import com.projectt48.T7.chat.ConversationSide;
+import com.project_t48.t8.conversation.ConversationWritings;
 import android.content.Context;
 import android.text.Editable;
 import android.text.TextUtils;
@@ -71,6 +73,10 @@ public final class ChatComposer {
     private final ImageButton sendButton;
     /** « N messages en attente d'envoi » above the field: the texts the offline send queue still holds. */
     private final TextView pendingStrip;
+    /** The other person is in the 13th circle: what they may do, and the way to change it. */
+    private final TextView writingStrip;
+    /** Where the account stands in the conversation shown; ordinary for any other group. */
+    private ConversationSide side = ConversationSide.ORDINARY;
     /** The server of the group shown (HiF DISCUSSION.md): its account, its keys, its stream, its send queue. */
     private final Supplier<ChatServer> server;
 
@@ -160,11 +166,17 @@ public final class ChatComposer {
         this.sendButton = rootInclude.findViewById(R.id.send_message);
         this.input = rootInclude.findViewById(R.id.message_user);
         this.pendingStrip = rootInclude.findViewById(R.id.pending_messages);
+        this.writingStrip = rootInclude.findViewById(R.id.conversation_writing);
         this.defaultHint = input.getHint();
         input.addTextChangedListener(textWatcher);
         ChatState.drafts().addListener(draftListener);
         sendButton.setOnClickListener(v -> onSend());
         pendingStrip.setOnClickListener(v -> askAboutPending());
+        writingStrip.setOnClickListener(v -> {
+            final Context ctx = this.context;
+            final modelGroup group = currentGroup.get();
+            if (ctx != null && group != null) ConversationWritings.ask(ctx, server.get(), group, side);
+        });
         outbox.addListener(outboxListener);
         outbox.refresh();
     }
@@ -249,19 +261,29 @@ public final class ChatComposer {
      * is closed and says so; media can still be sent.
      */
     private void applyRestriction(@Nullable modelGroup group) {
-        // a frozen group is read only for everyone (HiF UNDERGROUND.md §6.4)
+        // a frozen group is read only for everyone, a conversation for its account of the 13th circle until the other
+        // person lets it write (HiF UNDERGROUND.md §6.4)
         final boolean frozen = group != null && group.isFrozen();
-        textForbidden = frozen || !GroupContentRules.allows(group, enumGroupContent.text);
+        final boolean locked = !side.writes();
+        textForbidden = frozen || locked || !GroupContentRules.allows(group, enumGroupContent.text);
         input.setEnabled(!textForbidden);
         final Context ctx = context;
         input.setHint(textForbidden && ctx != null
-                ? ctx.getString(frozen ? R.string.group_frozen_hint : R.string.group_content_text_hint) : defaultHint);
+                ? ctx.getString(frozen ? R.string.group_frozen_hint : locked ? R.string.conversation_locked_hint
+                : R.string.group_content_text_hint) : defaultHint);
+        final boolean open = side == ConversationSide.MAY_OPEN;
+        if (open || side == ConversationSide.MAY_CLOSE) {
+            writingStrip.setText(open ? R.string.conversation_writing_strip_locked : R.string.conversation_writing_strip_opened);
+            writingStrip.setVisibility(View.VISIBLE);
+        } else {
+            writingStrip.setVisibility(View.GONE);
+        }
     }
 
-    /** The other person of the conversation is in the 13th circle: they will read what is written there later. */
-    public void sayReadLater(boolean later) {
-        final Context ctx = context;
-        if (later && !textForbidden && ctx != null) input.setHint(R.string.conversation_read_later_hint);
+    /** Where the account stands in the conversation shown (HiF UNDERGROUND.md §6.4): the field and the strip say it. */
+    public void onSide(@NonNull ConversationSide shown) {
+        side = shown;
+        applyRestriction(currentGroup.get());
     }
 
     /**
@@ -298,6 +320,7 @@ public final class ChatComposer {
         input.removeTextChangedListener(textWatcher);
         sendButton.setOnClickListener(null);
         pendingStrip.setOnClickListener(null);
+        writingStrip.setOnClickListener(null);
         outbox.removeListener(outboxListener);
         context = null;
     }

@@ -71,6 +71,9 @@ public final class GroupContentRules {
         if (com.projectt48.T7.api.messages.REASON_FORBIDDEN_LINK.equals(reason)) {
             return R.string.group_content_forbidden_link;
         }
+        if (com.projectt48.T7.records.serverResponse.REASON_CONVERSATION_LOCKED.equals(reason)) {
+            return R.string.conversation_locked_refused;
+        }
         return 0;
     }
 

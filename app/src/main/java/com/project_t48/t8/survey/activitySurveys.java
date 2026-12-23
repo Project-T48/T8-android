@@ -44,6 +44,7 @@ import java.util.List;
 public class activitySurveys extends activityBase {
 
     private static final String EXTRA_GROUP = "idGroup";
+    private static final String EXTRA_SPACE = "spaceOf";
     private static final String EXTRA_NAME = "groupName";
     private static final String EXTRA_CREATOR = "idCreator";
     private static final String EXTRA_ALLOWED = "surveysAllowed";
@@ -60,6 +61,8 @@ public class activitySurveys extends activityBase {
     private static final Gson GSON = new Gson();
 
     private String idGroup;
+    /** The account's own personal space, where it has the rights of the Masters. */
+    private boolean ownSpace;
     private LinearLayout list;
     private ProgressBar progress;
     private StateBanner status;
@@ -72,6 +75,7 @@ public class activitySurveys extends activityBase {
         // the server of the screen that opens it (HiF DISCUSSION.md, one path for every server)
         return com.project_t48.t8.chat.ChatServers.tag(new Intent(context, activitySurveys.class)
                 .putExtra(EXTRA_GROUP, group.getIdGroup())
+                .putExtra(EXTRA_SPACE, group.getSpaceOf())
                 .putExtra(EXTRA_NAME, group.getName())
                 .putExtra(EXTRA_CREATOR, group.getIdUser())
                 .putExtra(EXTRA_ALLOWED, group.allows(enumGroupContent.survey)), context);
@@ -81,6 +85,8 @@ public class activitySurveys extends activityBase {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         idGroup = getIntent().getStringExtra(EXTRA_GROUP);
+        final String spaceOf = getIntent().getStringExtra(EXTRA_SPACE);
+        ownSpace = spaceOf != null && spaceOf.equals(server().idUser());
         if (idGroup == null) {
             finish();
             return;
@@ -98,11 +104,11 @@ public class activitySurveys extends activityBase {
         final TextView reason = findViewById(R.id.surveys_reason);
         if (!allowed) {
             showReason(reason, look, R.string.survey_refused_forbidden);
-        } else if (SurveyRules.canCreate(server().rights(), true)) {
+        } else if (SurveyRules.canCreate(server().rightsIn(ownSpace), true)) {
             final Button create = findViewById(R.id.surveys_new);
             ActionButton.dress(create, WaveWindow.Kind.MAIN);
             create.setVisibility(View.VISIBLE);
-            create.setOnClickListener(v -> startActivity(activitySurveyCreate.intent(this, idGroup)));
+            create.setOnClickListener(v -> startActivity(activitySurveyCreate.intent(this, idGroup, ownSpace)));
         } else {
             // creating needs the complex-content purchase (HiF APRES-TESTS.md §1): say where it is
             showReason(reason, look, R.string.survey_needs_complex);

@@ -197,7 +197,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         final modelGroup opened = currentGroup.get();
         addContent.setVisibility(opened != null && opened.isFrozen() ? View.GONE : View.VISIBLE);
 
-        final fonctionCompilCircleRule current = new fonctionCompilCircleRule(session, server.get().idUser());
+        final fonctionCompilCircleRule current = new fonctionCompilCircleRule(session, server.get().idUser(), currentGroup.get());
         rule = current;
         if (current.infoCircleWs(R.integer.IMAGE, false) && current.getSizeRule() > 0) {
             if (!cameraWired) {
@@ -209,6 +209,19 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         } else {
             showError(R.string.picker_image_no_authorise, Snackbar.LENGTH_LONG);
         }
+    }
+
+    /** The account only reads the conversation shown (HiF UNDERGROUND.md §6.4): nothing is attached there either. */
+    void onSide(@NonNull com.projectt48.T7.chat.ConversationSide side) {
+        final modelGroup opened = currentGroup.get();
+        addContent.setVisibility(opened != null && opened.isFrozen() || !side.writes() ? View.GONE : View.VISIBLE);
+    }
+
+    /** The group the picker chooses for: its media follow the rights of the account there. */
+    @Nullable
+    @Override
+    public modelGroup group() {
+        return currentGroup.get();
     }
 
     /**
@@ -253,7 +266,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     private boolean offersLocation(@NonNull Context context, @Nullable modelGroup group) {
         final ChatServer here = server.get();
         final boolean mapOffered = InstanceContents.mapOffered(context, here.address());
-        final LocationOffer.ComplexRight right = LocationOffer.complexRight(here.rights());
+        final LocationOffer.ComplexRight right = LocationOffer.complexRight(here.rightsIn(group));
         final LocationOffer.Verdict verdict = LocationOffer.of(group, mapOffered, right);
         android.util.Log.i(InstanceContents.TAG, "« + » du groupe " + (group == null ? "?" : group.getIdGroup())
                 + " sur " + serverName(here) + " : localisation " + LocationOffer.describe(verdict)
@@ -282,17 +295,18 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         final modelGroup group = currentGroup.get();
         if (ctx == null || group == null || group.getIdGroup() == null) return;
         final String idGroup = group.getIdGroup();
+        final boolean ownSpace = com.projectt48.T7.account.SpaceRights.ownedBy(server.get().idUser(), group);
         final WaveWindow menu = WaveWindow.create(ctx).title(R.string.attach_title);
         tile(menu, R.drawable.perm_media, R.string.attach_gallery, this::openPicker);
         tile(menu, R.drawable.camera_alt, R.string.attach_camera, this::openCamera);
         if (GroupContentRules.allows(group, enumGroupContent.survey)) {
             // from the bubble the screen would open underneath it: the bubble folds first (G9)
             tile(menu, R.drawable.poll, R.string.attach_survey, complex(ctx, () -> BubbleLaunch.open(ctx,
-                    com.project_t48.t8.survey.activitySurveyCreate.intent(ctx, idGroup), "création d'un sondage")));
+                    com.project_t48.t8.survey.activitySurveyCreate.intent(ctx, idGroup, ownSpace), "création d'un sondage")));
         }
         if (GroupContentRules.allows(group, enumGroupContent.event)) {
             tile(menu, R.drawable.event, R.string.attach_event, complex(ctx, () -> BubbleLaunch.open(ctx,
-                    com.project_t48.t8.event.activityEventCreate.intent(ctx, idGroup), "création d'un événement")));
+                    com.project_t48.t8.event.activityEventCreate.intent(ctx, idGroup, ownSpace), "création d'un événement")));
         }
         if (offersLocation(ctx, group)) {
             tile(menu, R.drawable.location_on, R.string.attach_location, complex(ctx, this::askLocation));
@@ -549,7 +563,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
     @NonNull
     private Runnable complex(@NonNull Context ctx, @NonNull Runnable action) {
         return () -> {
-            final com.projectt48.T6.model.modelCircleRights rights = server.get().rights();
+            final com.projectt48.T6.model.modelCircleRights rights = server.get().rightsIn(currentGroup.get());
             final LocationOffer.ComplexRight right = LocationOffer.complexRight(rights);
             if (right == LocationOffer.ComplexRight.HELD) {
                 action.run();
@@ -616,7 +630,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         // the map may have been switched off since « + » opened (a « disabled » heard in between); the purchase was
         // checked by the tile itself (complex)
         final LocationOffer.Verdict verdict = LocationOffer.of(group, InstanceContents.mapOffered(ctx, here.address()),
-                LocationOffer.complexRight(here.rights()));
+                LocationOffer.complexRight(here.rightsIn(group)));
         if (verdict == LocationOffer.Verdict.MAP_OFF) {
             android.util.Log.i(InstanceContents.TAG, "localisation " + LocationOffer.describe(verdict));
             showError(R.string.map_disabled, Snackbar.LENGTH_LONG);
@@ -733,6 +747,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
         if (maps.REASON_LOCATED.equals(reason)) return context.getString(R.string.location_send_located);
         if (maps.REASON_COMPLEX.equals(reason)) return context.getString(R.string.location_send_complex);
         if (maps.REASON_DISABLED.equals(reason)) return context.getString(R.string.map_disabled);
+        if (maps.REASON_CONVERSATION_LOCKED.equals(reason)) return context.getString(R.string.conversation_locked_refused);
         if (maps.REASON_FORBIDDEN_LOCATION.equals(reason)) {
             return context.getString(GroupContentRules.refusal(enumGroupContent.location));
         }
@@ -999,7 +1014,7 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
             }
             mediaContentSend.setMediaSelectedBrut(mediaSelectedBrut);
 
-            final fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(session, server.get().idUser());
+            final fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(session, server.get().idUser(), currentGroup.get());
             final Long size = mediaSelectedBrut.getSize();
             final boolean video = mediaType == enumRefMedia.simpleVideo;
             // two limits: the size in MB (image and video alike) and, for a video, the duration in minutes

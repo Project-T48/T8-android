@@ -1,5 +1,6 @@
 package com.project_t48.t8.fonction;
 
+import androidx.annotation.Nullable;
 import android.content.Context;
 import android.util.Log;
 import android.util.TypedValue;
@@ -118,7 +119,8 @@ public class fonctionPickerSelect implements PickerSelectionListener {
             fonctionUserPreferences.getIdUserCurrent();
             if (!fonctionUserPreferences.getIdUserCurrent().isEmpty()
                     && session.users().await(fonctionUserPreferences.getIdUserCurrent()) != null) {
-                fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent());
+                fonctionCompilCircleRule circleRule = new fonctionCompilCircleRule(session,
+                        fonctionUserPreferences.getIdUserCurrent(), group());
                 newReward[0] = circleRule.infoCircleWs(R.integer.IMAGE, true);
                 newReward[1] = circleRule.infoCircleWs(R.integer.VIDEO, false);
 
@@ -228,6 +230,12 @@ public class fonctionPickerSelect implements PickerSelectionListener {
         });
     }
 
+    @Nullable
+    private com.projectt48.T6.model.modelGroup group() {
+        final FonctionPickerResult asked = result;
+        return asked == null ? null : asked.group();
+    }
+
     private Verdict judge(@NonNull modelMedia item) {
         final String current = fonctionUserPreferences.getIdUserCurrent();
         final boolean image = item.getMediaType() == enumRefMedia.simpleImage;
@@ -235,7 +243,7 @@ public class fonctionPickerSelect implements PickerSelectionListener {
             return new Verdict(true, image, false, 1, 0, item.getSize(), "");
         }
         final boolean compressImages = fonctionUserPreferences.getCompressImage();
-        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, current);
+        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, current, group());
         final boolean video = item.getMediaType() == enumRefMedia.simpleVideo;
         // a photo's size is in MB (see readImage), a video's duration in minutes (see readVideo); a video is weighed
         // too, on the file: two limits, the size and the duration (decision of 2026-11-13)
@@ -359,5 +367,11 @@ public class fonctionPickerSelect implements PickerSelectionListener {
          * @param remove the remove
          */
         void PickerResult(ConcurrentHashMap<String, PickerItem> list, Boolean remove);
+
+        /** The group the media are chosen for, {@code null} for none. */
+        @Nullable
+        default com.projectt48.T6.model.modelGroup group() {
+            return null;
+        }
     }
 }

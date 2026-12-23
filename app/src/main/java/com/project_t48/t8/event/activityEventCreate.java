@@ -66,6 +66,8 @@ import java.util.List;
 public class activityEventCreate extends activityBase {
 
     private static final String EXTRA_GROUP = "idGroup";
+    /** Is the group the account's own personal space, where it has the rights of the Masters? */
+    private static final String EXTRA_OWN_SPACE = "ownSpace";
     /** The kinds of private content, in the order of the pills. */
     private static final enumEventPrivate[] KINDS = {enumEventPrivate.none, enumEventPrivate.text, enumEventPrivate.url,
             enumEventPrivate.survey};
@@ -75,6 +77,7 @@ public class activityEventCreate extends activityBase {
     private static final float DISABLED_ALPHA = 0.35f;
 
     private String idGroup;
+    private boolean ownSpace;
     private EditText title;
     private EditText description;
     private Button start;
@@ -119,14 +122,16 @@ public class activityEventCreate extends activityBase {
             });
 
     @NonNull
-    public static Intent intent(@NonNull Context context, @NonNull String idGroup) {
-        return com.project_t48.t8.chat.ChatServers.tag(new Intent(context, activityEventCreate.class).putExtra(EXTRA_GROUP, idGroup), context);
+    public static Intent intent(@NonNull Context context, @NonNull String idGroup, boolean ownSpace) {
+        return com.project_t48.t8.chat.ChatServers.tag(new Intent(context, activityEventCreate.class).putExtra(EXTRA_GROUP, idGroup)
+                .putExtra(EXTRA_OWN_SPACE, ownSpace), context);
     }
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         idGroup = getIntent().getStringExtra(EXTRA_GROUP);
+        ownSpace = getIntent().getBooleanExtra(EXTRA_OWN_SPACE, false);
         if (idGroup == null) {
             finish();
             return;
@@ -159,7 +164,7 @@ public class activityEventCreate extends activityBase {
         placeSection();
         privateSection(look);
 
-        final modelCircleRights rights = server().rights();
+        final modelCircleRights rights = server().rightsIn(ownSpace);
         final double cost = rights == null ? -1 : rights.cost("event");
         final TextView price = findViewById(R.id.event_create_cost);
         price.setText(cost < 0 ? getString(R.string.event_cost_unknown)
@@ -177,7 +182,7 @@ public class activityEventCreate extends activityBase {
     /** The usual durations the circle allows in chips, and « − 3 h + » hour by hour (owner, « Puces + − / + »). */
     private void durationSection(@NonNull Look look) {
         // the circle limits the duration: its display hours read as days (owner, 2026-11-14)
-        maxHours = EventRules.maxHours(server().rights());
+        maxHours = EventRules.maxHours(server().rightsIn(ownSpace));
         final TextView label = findViewById(R.id.event_create_duration_label);
         label.setText(getString(R.string.event_field_duration, maxHours / 24));
         if (maxHours < 1) findViewById(R.id.event_create_no_hours).setVisibility(View.VISIBLE);

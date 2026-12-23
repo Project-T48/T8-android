@@ -687,7 +687,21 @@
     <string name="group_frozen_hint">Groupe figé : lecture seule</string>
     <string name="group_frozen_refused">Ce groupe est figé : il se lit encore, plus personne n\'y écrit ni n\'y entre.</string>
     <!-- a conversation between two accounts whose other person is in the 13th circle -->
-    <string name="conversation_read_later_hint">Lu à sa sortie du 13ème cercle…</string>
+    <string name="conversation_locked_hint">Lecture seule : vous êtes au 13ème cercle</string>
+    <string name="conversation_locked_refused">Vous êtes au 13ème cercle : vous lisez cette conversation, l\'autre personne ne vous a pas laissé y écrire.</string>
+    <string name="conversation_writing_strip_locked">Au 13ème cercle, cette personne vous lit sans pouvoir écrire. Toucher pour la laisser écrire.</string>
+    <string name="conversation_writing_strip_opened">Au 13ème cercle, cette personne peut écrire ici. Toucher pour ne plus le permettre.</string>
+    <string name="conversation_writing_title">%1$s est au 13ème cercle</string>
+    <string name="conversation_writing_locked_message">%1$s lit vos messages mais ne peut pas écrire dans cette conversation. Vous pouvez lui rendre l\'écriture, et changer d\'avis quand vous voulez.</string>
+    <string name="conversation_writing_opened_message">Vous laissez %1$s écrire dans cette conversation. Vous pouvez lui retirer l\'écriture, et changer d\'avis quand vous voulez.</string>
+    <string name="conversation_writing_open">Laisser écrire</string>
+    <string name="conversation_writing_close">Ne plus laisser écrire</string>
+    <string name="conversation_writing_leave">Ne rien changer</string>
+    <string name="conversation_writing_over">Cette personne n\'est plus au 13ème cercle : elle écrit comme avant.</string>
+    <string name="conversation_writing_asked_notification_title">%1$s est au 13ème cercle</string>
+    <string name="conversation_writing_asked_notification_text">Cette personne lit votre conversation sans pouvoir y écrire. Ouvrez la conversation pour la laisser écrire.</string>
+    <string name="conversation_writing_opened_notification_title">%1$s vous laisse écrire</string>
+    <string name="conversation_writing_opened_notification_text">Vous pouvez de nouveau écrire dans votre conversation.</string>
     <string name="underground_left_title">13ème cercle</string>
     <string name="underground_left_text">Vous êtes sorti du 13ème cercle. Vos achats sont perdus, vos points repartent de L\'origine, et ce que vous y aviez écrit est effacé.</string>
     <string name="circle13_refused">Hors de portée : le 13ème cercle ne permet pas cette action.</string>

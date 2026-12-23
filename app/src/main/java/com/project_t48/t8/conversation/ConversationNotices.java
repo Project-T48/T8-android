@@ -1,5 +1,6 @@
 package com.project_t48.t8.conversation;
 
+import com.projectt48.T6.enums.enumConversationWriting;
 import android.annotation.SuppressLint;
 import android.app.PendingIntent;
 import android.content.Context;
@@ -43,7 +44,28 @@ public final class ConversationNotices {
             notify(app, request.idGroup(), app.getString(R.string.conversation_accepted_notification_title,
                     Conversations.nameOf(request.idTo())), app.getString(R.string.conversation_accepted_notification_text));
             Conversations.acceptedByOther(app, request.idGroup());
+        } else if (request.state() == enumConversationState.writingAsked && me.equals(request.idTo())) {
+            writingAsked(app, request);
+        } else if (request.state() == enumConversationState.writingOpened && me.equals(request.idTo())) {
+            ConversationWritings.changed(request.idGroup(), enumConversationWriting.opened);
+            notify(app, request.idGroup(), app.getString(R.string.conversation_writing_opened_notification_title,
+                    Conversations.nameOf(request.idFrom())), app.getString(R.string.conversation_writing_opened_notification_text));
+        } else if (request.state() == enumConversationState.writingClosed && me.equals(request.idTo())) {
+            // the field says it: no notification
+            ConversationWritings.changed(request.idGroup(), enumConversationWriting.locked);
         }
+    }
+
+    /**
+     * The other person entered the 13th circle (HiF UNDERGROUND.md §6.4): one notification per stay asks whether they may
+     * write. Without an answer they only read.
+     */
+    static void writingAsked(@NonNull Context app, @NonNull modelConversationRequest question) {
+        if (!ConversationWritings.firstTime(app, question)) return;
+        Log.i(ConversationLook.TAG, question.idFrom() + " est au 13ème cercle : écriture demandée pour " + question.idGroup());
+        ConversationWritings.changed(question.idGroup(), enumConversationWriting.locked);
+        notify(app, question.idGroup(), app.getString(R.string.conversation_writing_asked_notification_title,
+                Conversations.nameOf(question.idFrom())), app.getString(R.string.conversation_writing_asked_notification_text));
     }
 
     @SuppressLint("MissingPermission")

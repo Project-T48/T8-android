@@ -311,7 +311,8 @@ public final class fonctionAttachMedia {
         int rejected = 0;
         boolean sessionLost = false;
         // only once for all the media: the rule reads the circles again at each construction
-        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent());
+        final fonctionCompilCircleRule rule = new fonctionCompilCircleRule(session, fonctionUserPreferences.getIdUserCurrent(),
+                session.groups().get(messageGroup.getIdGroup()));
 
         for (modelMediaSend media : mediaContentSends) {
             final String path = media.getMediaSelectedBrut().getPath();

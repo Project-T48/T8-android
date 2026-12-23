@@ -1,5 +1,6 @@
 package com.project_t48.t8.conversation;
 
+import com.projectt48.T6.enums.enumConversationState;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -87,6 +88,12 @@ public final class Conversations {
             requests = now;
             Log.i(ConversationLook.TAG, "demandes relues : " + ConversationLook.received(now, me).size()
                     + " reçue(s), " + ConversationLook.sent(now, me).size() + " envoyée(s)");
+            // the question about an account of the 13th circle, when its alert came while T8 was away
+            for (modelConversationRequest one : now) {
+                if (one.state() == enumConversationState.writingAsked && me.equals(one.idTo())) {
+                    ConversationNotices.writingAsked(app, one);
+                }
+            }
             for (Listener listener : LISTENERS) listener.changed(now);
         });
     }

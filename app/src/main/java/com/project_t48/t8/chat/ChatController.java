@@ -1,5 +1,8 @@
 package com.project_t48.t8.chat;
 
+import com.projectt48.T7.account.SpaceRights;
+import com.projectt48.T7.chat.ConversationSide;
+import com.project_t48.t8.conversation.ConversationWritings;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
@@ -180,7 +183,8 @@ public class ChatController {
         this.parent = parent;
         this.expiry = MessageExpiry.create(idUser -> {
             // time computed by HiF; as long as HiF has not told it, nothing is hidden
-            final long display = fonctionCompilCircleRule.timeDisplayOf(session, idUser);
+            final long display = SpaceRights.timeDisplayIn(chatServer.rights(), idUser, getCurrentGroup(),
+                    fonctionCompilCircleRule.timeDisplayOf(session, idUser));
             return display > 0 ? new MessageExpiry.Limit(display, true) : new MessageExpiry.Limit(Long.MAX_VALUE, false);
         }, ChatState.clock());
         this.messagesContainer = parent.findViewById(R.id.dynamic);
@@ -222,6 +226,7 @@ public class ChatController {
         preview = new MediaPreviewPopup(context);
         setUpList();
         ChatState.murmurs().addListener(typingListener);
+        ConversationWritings.listen(writingListener);
     }
 
     /**
@@ -251,6 +256,7 @@ public class ChatController {
         if (released) return;
         released = true;
         ChatState.murmurs().removeListener(typingListener);
+        ConversationWritings.unlisten(writingListener);
         adapter = null;
         currentModelGroup = null;
         context = null;
@@ -498,7 +504,10 @@ public class ChatController {
             messagesContainer.setAlpha(0f);
             messagesContainer.animate().alpha(1f)
                     .setDuration(ctx.getResources().getInteger(R.integer.motion_short)).start();
+            final modelGroup before = currentModelGroup;
             currentModelGroup = group;
+            // in its own space an account's messages last longer (SpaceRights): the times kept are asked again
+            if (before != null && before.isSpace() || group != null && group.isSpace()) MessageExpiry.rulesChanged();
             // the pill of the group shown in the opened bubble (UI v2 part 5)
             final java.util.function.Consumer<modelGroup> shown = onGroupShown;
             if (shown != null) shown.accept(group);
@@ -512,11 +521,26 @@ public class ChatController {
             messagesContainer.setAdapter(shownAdapter);
             formats.clear();
             composer.onGroupOpened();
-            composer.sayReadLater(session.reports().readLater(group, chatServer.idUser()));
             attachments.onGroupOpened();
+            showSide(group);
             // the typists of the group, heard while it was not shown (D15)
             renderTyping();
         });
+    }
+
+    /** The banished account of a conversation may write, or no longer: the conversation shown says it at once. */
+    private final ConversationWritings.Listener writingListener = (idGroup, writing) -> {
+        final modelGroup shown = getCurrentGroup();
+        if (released || shown == null || !idGroup.equals(shown.getIdGroup())) return;
+        shown.setConversationWriting(writing);
+        showSide(shown);
+    };
+
+    /** Where the account stands in a conversation with the 13th circle (HiF UNDERGROUND.md §6.4). */
+    private void showSide(@NonNull modelGroup group) {
+        final ConversationSide side = session.reports().conversationSide(group, chatServer.idUser());
+        composer.onSide(side);
+        attachments.onSide(side);
     }
 
     /**

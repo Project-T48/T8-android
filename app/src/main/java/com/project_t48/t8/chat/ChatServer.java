@@ -57,6 +57,22 @@ public interface ChatServer {
     @Nullable
     com.projectt48.T6.model.modelCircleRights rights();
 
+    /**
+     * The rights in this group: in the account's own personal space those of the Masters, whatever its circle (owner,
+     * 2026-12-23); those of its circle everywhere else.
+     */
+    @Nullable
+    default com.projectt48.T6.model.modelCircleRights rightsIn(@Nullable com.projectt48.T6.model.modelGroup group) {
+        return com.projectt48.T7.account.SpaceRights.in(rights(), idUser(), group);
+    }
+
+    /** The same for a screen that only knows whether the group is the account's own space. */
+    @Nullable
+    default com.projectt48.T6.model.modelCircleRights rightsIn(boolean ownSpace) {
+        final com.projectt48.T6.model.modelCircleRights rights = rights();
+        return ownSpace && rights != null && rights.space() != null ? rights.space() : rights;
+    }
+
     /** Announces groups on its stream (« inviter » on a group's card); {@code false} when no stream is open there. */
     boolean announceGroups(@NonNull List<com.projectt48.T6.model.modelGroup> groups);
 

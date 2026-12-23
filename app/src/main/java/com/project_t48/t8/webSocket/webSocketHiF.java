@@ -544,6 +544,8 @@ public class webSocketHiF {
             if (service != null) service.notificationWs(enumWs.registeredPrivateKeyWs, null, null);
             // the alerts HiF kept while no session of this account was open (the Alerts section)
             com.project_t48.t8.alerts.AppAlertInbox.catchUp(context());
+            // and the requests to talk, whose questions wait for an answer
+            com.project_t48.t8.conversation.Conversations.reload(context());
         }
 
         @Override

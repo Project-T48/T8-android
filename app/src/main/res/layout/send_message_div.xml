@@ -26,6 +26,19 @@
         android:textAppearance="@style/TextAppearance.T8.V2.Small"
         android:visibility="gone" />
 
+    <!-- the other person of the conversation is in the 13th circle (HiF UNDERGROUND.md §6.4): tap to let them write, or no longer -->
+    <TextView
+        android:id="@+id/conversation_writing"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/v2_space_xs"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
+        android:paddingStart="@dimen/v2_space_m"
+        android:paddingEnd="@dimen/v2_space_m"
+        android:textAppearance="@style/TextAppearance.T8.V2.Small"
+        android:visibility="gone" />
+
     <!-- the form of the next message (HiF FORMATS.md): text card, veil, single view; each pill takes it off -->
     <HorizontalScrollView
         android:id="@+id/format_chips_scroll"

@@ -53,6 +53,7 @@ import java.util.Locale;
 public class activityEvents extends activityBase {
 
     private static final String EXTRA_GROUP = "idGroup";
+    private static final String EXTRA_SPACE = "spaceOf";
     private static final String EXTRA_NAME = "groupName";
     private static final String EXTRA_ALLOWED = "eventsAllowed";
     private static final String EXTRA_CREATOR = "idCreator";
@@ -63,6 +64,8 @@ public class activityEvents extends activityBase {
     private static final Gson GSON = new Gson();
 
     private String idGroup;
+    /** The account's own personal space, where it has the rights of the Masters. */
+    private boolean ownSpace;
     private String idCreator;
     private LinearLayout list;
     private ProgressBar progress;
@@ -76,6 +79,7 @@ public class activityEvents extends activityBase {
         // the server of the screen that opens it (HiF DISCUSSION.md, one path for every server)
         return com.project_t48.t8.chat.ChatServers.tag(new Intent(context, activityEvents.class)
                 .putExtra(EXTRA_GROUP, group.getIdGroup())
+                .putExtra(EXTRA_SPACE, group.getSpaceOf())
                 .putExtra(EXTRA_NAME, group.getName())
                 .putExtra(EXTRA_ALLOWED, group.allows(enumGroupContent.event))
                 .putExtra(EXTRA_CREATOR, group.getIdUser()), context);
@@ -85,6 +89,8 @@ public class activityEvents extends activityBase {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         idGroup = getIntent().getStringExtra(EXTRA_GROUP);
+        final String spaceOf = getIntent().getStringExtra(EXTRA_SPACE);
+        ownSpace = spaceOf != null && spaceOf.equals(server().idUser());
         idCreator = getIntent().getStringExtra(EXTRA_CREATOR);
         if (idGroup == null) {
             finish();
@@ -103,11 +109,11 @@ public class activityEvents extends activityBase {
         final TextView reason = findViewById(R.id.events_reason);
         if (!allowed) {
             showReason(reason, look, R.string.event_refused_forbidden);
-        } else if (EventRules.canCreate(server().rights(), true)) {
+        } else if (EventRules.canCreate(server().rightsIn(ownSpace), true)) {
             final Button create = findViewById(R.id.events_new);
             ActionButton.dress(create, WaveWindow.Kind.MAIN);
             create.setVisibility(View.VISIBLE);
-            create.setOnClickListener(v -> startActivity(activityEventCreate.intent(this, idGroup)));
+            create.setOnClickListener(v -> startActivity(activityEventCreate.intent(this, idGroup, ownSpace)));
         } else {
             showReason(reason, look, R.string.event_needs_complex);
         }

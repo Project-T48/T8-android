@@ -65,6 +65,8 @@ import java.util.List;
 public class activitySurveyCreate extends activityBase {
 
     private static final String EXTRA_GROUP = "idGroup";
+    /** Is the group the account's own personal space, where it has the rights of the Masters? */
+    private static final String EXTRA_OWN_SPACE = "ownSpace";
 
     /** The kinds of question, in the order of the tiles, with their icon. */
     private static final enumSurveyQuestionType[] TYPES = {enumSurveyQuestionType.single,
@@ -89,6 +91,7 @@ public class activitySurveyCreate extends activityBase {
     private static final int LOWEST_SCALE = -10;
 
     private String idGroup;
+    private boolean ownSpace;
     private EditText title;
     private enumSurveyResults visibility = enumSurveyResults.afterAnswer;
     private Stepper days;
@@ -102,19 +105,21 @@ public class activitySurveyCreate extends activityBase {
     private final List<QuestionEditor> editors = new ArrayList<>();
 
     @NonNull
-    public static Intent intent(@NonNull Context context, @NonNull String idGroup) {
-        return com.project_t48.t8.chat.ChatServers.tag(new Intent(context, activitySurveyCreate.class).putExtra(EXTRA_GROUP, idGroup), context);
+    public static Intent intent(@NonNull Context context, @NonNull String idGroup, boolean ownSpace) {
+        return com.project_t48.t8.chat.ChatServers.tag(new Intent(context, activitySurveyCreate.class).putExtra(EXTRA_GROUP, idGroup)
+                .putExtra(EXTRA_OWN_SPACE, ownSpace), context);
     }
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         idGroup = getIntent().getStringExtra(EXTRA_GROUP);
+        ownSpace = getIntent().getBooleanExtra(EXTRA_OWN_SPACE, false);
         if (idGroup == null) {
             finish();
             return;
         }
-        maxDays = SurveyRules.maxDays(server().rights());
+        maxDays = SurveyRules.maxDays(server().rightsIn(ownSpace));
 
         Backdrop.install(this,this.getWindow().getDecorView(), true);
         setContentView(R.layout.activity_survey_create);
@@ -216,7 +221,7 @@ public class activitySurveyCreate extends activityBase {
 
     /** About what the places cost, from the cost of one that HiF gave; the rule alone when it did not. */
     private void showPlacesCost() {
-        final double cost = com.projectt48.T7.account.PointCosts.places(server().rights(), places.value());
+        final double cost = com.projectt48.T7.account.PointCosts.places(server().rightsIn(ownSpace), places.value());
         placesCost.setText(cost >= 0
                 ? getString(R.string.survey_create_places_cost, PointsText.number(getResources(), cost))
                 : getString(R.string.survey_create_places_rule));

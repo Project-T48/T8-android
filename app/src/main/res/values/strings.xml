@@ -1237,6 +1237,11 @@
     <string name="group_accepted_notification_text">Vous faites maintenant partie du groupe.</string>
     <string name="group_excluded_notification_title">Retiré du groupe : %1$s</string>
     <string name="group_excluded_notification_text">Vous ne faites plus partie du groupe.</string>
+    <string name="group_excluded_notification_by">%1$s vous a retiré du groupe.</string>
+    <string name="group_banned_notification_title">Banni du groupe : %1$s</string>
+    <string name="group_banned_notification_by">%1$s vous a banni.</string>
+    <string name="group_excluded_by_moderator">%1$s, de la modération du serveur,</string>
+    <string name="group_excluded_by_moderation">La modération du serveur</string>
     <string name="group_notification_unknown_name">un groupe privé</string>
     <string name="event_reminder_notification_title">Bientôt : %1$s</string>
     <string name="event_reminder_notification_text">Commence le %1$s</string>

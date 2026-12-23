@@ -161,14 +161,47 @@ final class PrivateGroupActionHandler {
         final String idGroup = action.getIdGroup();
         // read before the group leaves the session
         final String name = shown(app, groupName(idGroup));
+        final String by = action.getIdUserCreatorRequest();
+        final String creator = creatorOf(idGroup);
         fonctionUserPreferences.updateRequestGroup(tie(idGroup, me, action.getRefActionGroupSuivi()));
         // defect D13: the keys are no longer replaced as a whole at each registration, the key leaves with the group
         if (fonctionUserPreferences.forgetCommonKey(idGroup)) Log.i(TAG, "exclu du groupe, sa clé est oubliée : " + idGroup);
         // out of the bubble too, as for a departure (defect D17): the pane kept showing the group
         webSocketHiF.takeOutOfBubble(idGroup);
         if (fragment != null) fragment.groupLeft(idGroup);
-        notify(app, idGroup, app.getString(R.string.group_excluded_notification_title, name),
-                app.getString(R.string.group_excluded_notification_text));
+        // by whom (owner, 2026-12-23): the name may have to be asked to HiF, not on the thread of the stream
+        com.project_t48.t8.client.t8Call.run(() -> {
+            final ExclusionLine line = ExclusionLine.of(com.project_t48.t8.fonction.StringSource.of(app),
+                    action.getRefActionGroupSuivi(), name, nameAsked(app, by), creator == null ? null : creator.equals(by));
+            notify(app, idGroup, line.title(), line.text());
+        });
+    }
+
+    /** Who created this group, {@code null} when the application does not know the group. */
+    @Nullable
+    private static String creatorOf(@NonNull String idGroup) {
+        for (enumRefKeyCommon list : new enumRefKeyCommon[]{enumRefKeyCommon.All, enumRefKeyCommon.Private}) {
+            for (modelGroup known : fonctionUserPreferences.getGroupByType(list)) {
+                if (idGroup.equals(known.getIdGroup()) && known.getIdUser() != null) return known.getIdUser();
+            }
+        }
+        return null;
+    }
+
+    /** Blocking: the name of an account, asked to HiF when the application does not know it; empty without an answer. */
+    @NonNull
+    private static String nameAsked(@NonNull Context app, @Nullable String idUser) {
+        final String known = userName(idUser);
+        if (idUser == null || !known.isEmpty()) return known;
+        final result<List<modelUserWs>> read = t8Client.get(app).users().profiles(List.of(idUser));
+        if (!read.successful() || read.value() == null) {
+            Log.w(TAG, "nom de l'auteur de l'exclusion non lu : " + read.reason());
+            return "";
+        }
+        for (modelUserWs user : read.value()) {
+            if (user != null && idUser.equals(user.getIdUser()) && user.getName() != null) return user.getName();
+        }
+        return "";
     }
 
     /** The account's own answer, perhaps given on another of its devices: the request row takes it, no notification. */

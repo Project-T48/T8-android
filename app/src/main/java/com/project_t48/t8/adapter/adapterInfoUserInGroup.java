@@ -85,7 +85,7 @@ public class adapterInfoUserInGroup extends RecyclerView.Adapter {
         // the status is displayed even when the member's profile is still missing
         final modelUserWs userRequest = session.users().await(idUser);
         // a banished member stays listed, with a tag (owner, 2026-11-14): HiF decided it (HiF APRES-TESTS.md §11)
-        final CharSequence status = session.reports().isSuspended(idUser)
+        final CharSequence status = session.reports().inLastTier(idUser)
                 ? context.getString(R.string.tag_13_circle_after, context.getText(statusLabel(refActionGroupSuivi)))
                 : context.getText(statusLabel(refActionGroupSuivi));
         if (userRequest == null) {

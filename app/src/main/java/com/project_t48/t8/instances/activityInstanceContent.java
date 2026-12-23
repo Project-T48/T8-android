@@ -592,14 +592,23 @@ public class activityInstanceContent extends activityBase implements InstanceStr
         // a bottom panel of choices (part 1 of HiF INTERFACE-V2-PARTIES.md); reporting is the destructive one
         final com.project_t48.t8.design.WaveWindow sheet = com.project_t48.t8.design.WaveWindow.sheet(this)
                 .title(InstanceChoices.label(shown));
-        sheet.action(R.string.instance_view_vote, com.project_t48.t8.design.WaveWindow.Kind.NEUTRAL, dialog -> {
-            dialog.dismiss();
-            vote(shown, message);
-        });
-        sheet.action(R.string.report_message_enable, com.project_t48.t8.design.WaveWindow.Kind.DESTRUCTIVE, dialog -> {
-            dialog.dismiss();
-            confirmReport(shown, message);
-        });
+        // nobody votes nor reports in the 13th circle, nobody votes in a frozen group (HiF UNDERGROUND.md §6.3, §6.4)
+        final com.project_t48.t8.session.ChatSession there = InstanceSessions.session(shown);
+        final com.projectt48.T7.chat.UndergroundRights rights = there.reports()
+                .rights(InstanceSessions.chatServer(shown).idUser());
+        final modelGroup group = there.groups().get(message.getIdGroup());
+        if (rights.votes() && (group == null || !group.isFrozen())) {
+            sheet.action(R.string.instance_view_vote, com.project_t48.t8.design.WaveWindow.Kind.NEUTRAL, dialog -> {
+                dialog.dismiss();
+                vote(shown, message);
+            });
+        }
+        if (rights.reports()) {
+            sheet.action(R.string.report_message_enable, com.project_t48.t8.design.WaveWindow.Kind.DESTRUCTIVE, dialog -> {
+                dialog.dismiss();
+                confirmReport(shown, message);
+            });
+        }
         sheet.action(R.string.outbox_close, com.project_t48.t8.design.WaveWindow.Kind.NEUTRAL, null);
         sheet.show("instance : action sur un message");
     }

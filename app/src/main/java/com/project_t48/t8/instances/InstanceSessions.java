@@ -30,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 import com.projectt48.T7.chat.TempleKey;
 import com.projectt48.T7.chat.GroupRegistry;
-import com.projectt48.T7.chat.OstracismRegistry;
+import com.projectt48.T7.chat.UndergroundRegistry;
 import com.projectt48.T7.chat.UserDirectory;
 import com.project_t48.t8.chat.ChatState;
 
@@ -59,7 +59,7 @@ public final class InstanceSessions {
             });
             session = new ChatSession(new StreamState(),
                     UserDirectory.create(new Profiles(server), () -> Looper.myLooper() == Looper.getMainLooper()),
-                    GroupRegistry.create(), new MemoryAvatarCache(), OstracismRegistry.create(ChatState.clock()),
+                    GroupRegistry.create(), new MemoryAvatarCache(), UndergroundRegistry.create(ChatState.clock()),
                     idGroup -> InstanceStreams.groupKey(server, idGroup) != null);
         }
     }
@@ -145,6 +145,19 @@ public final class InstanceSessions {
         if (reported.successful() && reported.value() != null) session(server).reports().replaceAll(reported.value());
         final result<modelCircleRights> rights = client.server().rights(idUser);
         if (rights.successful() && rights.value() != null) held(server).rights = rights.value();
+    }
+
+    /**
+     * The account changed sides of the Underground on {@code server} (HiF UNDERGROUND.md §6.3): its groups, messages, ties
+     * and rights there are forgotten. HiF closes that stream; when it opens again, everything is read on the new side.
+     */
+    static void moved(@NonNull String server) {
+        final Held held = HELD.get(TempleKey.server(server));
+        if (held == null) return;
+        held.session.clear();
+        held.ties.clear();
+        held.rights = null;
+        InstanceStreams.changed(server);
     }
 
     /** At logout: nothing of another instance is kept. */

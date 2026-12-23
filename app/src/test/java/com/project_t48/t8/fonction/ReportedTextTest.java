@@ -22,8 +22,7 @@ public class ReportedTextTest {
     private static final long NOW = 1_000_000 * HOUR;
 
     private static final String REASON = "Des membres de T8 vous ont signalé pour un possible manquement aux règles de bonne conduite.";
-    private static final String SCOPE = "Vous gardez votre connexion, mais vous ne lisez et n'écrivez plus qu'avec les membres du "
-            + "13ème cercle et ceux qui ont choisi de le voir.";
+    private static final String SCOPE = "Vous vivez à part, avec les seuls comptes du 13ème cercle. Vous avez les avantages des Maîtres, sans achat ; personne n'y vote ni n'y signale, et vos points sont figés. À votre sortie, ce que vous aurez écrit ici sera effacé, vos achats seront perdus et vos points repartiront de L'origine.";
 
     private static final String TIER_SCOPE = "Vous lisez et écrivez partout, mais vos achats et les récompenses de votre "
             + "cercle sont suspendus. Personne ne peut vous signaler pendant ce palier.";

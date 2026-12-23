@@ -139,6 +139,8 @@ public final class AppInstances {
         // that server's doors (HiF APRES-TESTS.md §26): « B : serveur en maintenance », seen on its answers and stream
         client.maintenance().listener((active, retryAfter) -> com.project_t48.t8.client.ServerMaintenance.changed(
                 instance.server(), active, retryAfter, client.maintenance().until()));
+        // the account enters or leaves the 13th circle there: what was read of that server is forgotten
+        client.underground().listener(inside -> InstanceSessions.moved(instance.server()));
         // the guard HiF checks: the address this client means (421 « wrongServer » from any other)
         client.origin().expect(instance.server());
         final InstanceLink link = new InstanceLink(instance.server(), instance.fingerprint(),

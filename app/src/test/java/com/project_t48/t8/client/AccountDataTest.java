@@ -152,4 +152,16 @@ public class AccountDataTest {
             }
         }
     }
+
+    @Test
+    public void aChangeOfSideErasesTheContentsAndNeverTheAccount() {
+        final Set<enumRefKeyCommon> contents = new HashSet<>(AccountData.keysOfContents());
+
+        assertEquals(set(enumRefKeyCommon.All, enumRefKeyCommon.Suivi, enumRefKeyCommon.Public,
+                enumRefKeyCommon.Protected, enumRefKeyCommon.Private, enumRefKeyCommon.Conversations,
+                enumRefKeyCommon.requestGroupPrivate, enumRefKeyCommon.RequestPrivateGroup, enumRefKeyCommon.wsCommon,
+                enumRefKeyCommon.wsPrivate, enumRefKeyCommon.outbox, enumRefKeyCommon.alertInbox), contents);
+        // never more than a sign-out
+        assertTrue(AccountData.keysToErase().containsAll(contents));
+    }
 }

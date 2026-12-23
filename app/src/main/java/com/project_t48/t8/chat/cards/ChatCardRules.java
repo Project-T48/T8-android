@@ -10,7 +10,7 @@ final class ChatCardRules {
 
     /**
      * Is the content gone for this reader, for good: deleted or erased ({@code access}), a group it may no longer read
-     * ({@code access}), an author the thirteenth circle keeps apart ({@code circle13}), the map turned off on the
+     * ({@code access}), an author on the other side of the 13th circle ({@code circle13}), the map turned off on the
      * instance for an event ({@code disabled}), an id HiF does not take ({@code var})? A failure of the network, of the
      * session or of the server is worth another try.
      */

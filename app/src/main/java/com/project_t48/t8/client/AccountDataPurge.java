@@ -71,6 +71,18 @@ public final class AccountDataPurge {
         if (cancelUploads) cancelUploads(app);
     }
 
+    /**
+     * The account changed sides of the Underground (HiF UNDERGROUND.md §6.3): only what was read of the former side goes,
+     * with the sendings that aimed at it. The serverless groups of the phone are not touched.
+     */
+    static void contents(@NonNull Context context) {
+        final Context app = context.getApplicationContext();
+        fonctionUserPreferences.purgeContentsFiles();
+        cancelNotifications(app);
+        clearImageMemory(app);
+        cancelUploads(app);
+    }
+
     /** The end of the last erasure of the folders, which goes on after {@link #run} returned. */
     private static volatile CountDownLatch cleaning = new CountDownLatch(0);
 

@@ -57,6 +57,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Objects;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
@@ -154,15 +155,34 @@ public class fonctionUserPreferences {
     public static void purgeAccountFiles() {
         fileLock.writeLock().lock();
         try {
-            for (enumRefKeyCommon key : AccountData.keysToErase()) {
-                secretMemory.remove(key);
-                final File file = fileOf(key);
-                file.delete();
-                new File(file.getPath() + ".tmp").delete();
-            }
+            erase(AccountData.keysToErase());
             idUserCache = null;
         } finally {
             fileLock.writeLock().unlock();
+        }
+    }
+
+    /**
+     * Erases the files of the contents only ({@link AccountData#keysOfContents()}): the account changed sides of the
+     * Underground and stays signed in.
+     */
+    public static void purgeContentsFiles() {
+        fileLock.writeLock().lock();
+        try {
+            erase(AccountData.keysOfContents());
+            missingKeyLogged.clear();
+        } finally {
+            fileLock.writeLock().unlock();
+        }
+    }
+
+    /** The caller holds the write lock. */
+    private static void erase(@NonNull List<enumRefKeyCommon> keys) {
+        for (enumRefKeyCommon key : keys) {
+            secretMemory.remove(key);
+            final File file = fileOf(key);
+            file.delete();
+            new File(file.getPath() + ".tmp").delete();
         }
     }
 

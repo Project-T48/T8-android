@@ -138,7 +138,7 @@ public class PurchasesFragment extends Fragment {
         if (wallet == null) {
             spendable = getString(read ? R.string.purchase_refused_other : R.string.purchase_spendable_reading);
         } else if (!wallet.canBuy()) {
-            spendable = getString(R.string.purchase_spendable_blocked);
+            spendable = getString(lastTier() ? R.string.purchase_refused_circle13 : R.string.purchase_spendable_blocked);
         } else {
             spendable = PointsText.number(getResources(), wallet.spendable());
         }
@@ -146,6 +146,11 @@ public class PurchasesFragment extends Fragment {
                 number ? R.style.TextAppearance_T8_V2_Headline : R.style.TextAppearance_T8_V2_Body);
         views.purchaseSpendableValue.setTextColor(Look.of(requireContext()).color(R.color.v2_text));
         views.purchaseSpendableValue.setText(spendable);
+    }
+
+    /** Is the account in the 13th circle, where nothing is bought and the points are frozen (HiF UNDERGROUND.md §6.3)? */
+    private static boolean lastTier() {
+        return com.project_t48.t8.T8Context.session().reports().inLastTier(fonctionUserPreferences.getIdUserCurrent());
     }
 
     /**
@@ -273,7 +278,8 @@ public class PurchasesFragment extends Fragment {
         switch (offer) {
             // HiF also refuses a banished account and an identity entered from another master: « Maître ou déchu »
             // only when the rights say so
-            case BLOCKED -> toast(PurchaseLabels.blocked(AppAccount.state().rights()));
+            case BLOCKED -> toast(lastTier() ? PurchaseLabels.refusal("circle13")
+                    : PurchaseLabels.blocked(AppAccount.state().rights()));
             case SHORT -> toast(PurchaseLabels.refusal("points"));
             case CLOSED -> toast(PurchaseLabels.refusal("circle"));
             case BUY -> confirm(circle, item);

@@ -288,6 +288,7 @@ public final class SurveyRules {
             case surveys.REASON_PLACES -> R.string.survey_problem_places;
             case surveys.REASON_FULL -> R.string.survey_refused_full;
             case surveys.REASON_CIRCLE13 -> R.string.circle13_refused;
+            case surveys.REASON_GROUP_FROZEN -> R.string.group_frozen_refused;
             default -> 0;
         };
     }

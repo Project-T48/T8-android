@@ -198,6 +198,7 @@ public final class EventRules {
             case events.REASON_PRIVATE -> R.string.event_refused_private;
             case events.REASON_ACCESS -> R.string.event_refused_access;
             case events.REASON_CIRCLE13 -> R.string.circle13_refused;
+            case events.REASON_GROUP_FROZEN -> R.string.group_frozen_refused;
             case events.REASON_PAST -> R.string.event_refused_past;
             case events.REASON_REFUSED -> R.string.event_refused_refused;
             case events.REASON_AUTHOR -> R.string.event_refused_author;

@@ -139,7 +139,7 @@ public class PurchaseLabelsTest {
         assertEquals("Pas assez de points dépensables", texts.string(PurchaseLabels.refusal("points")));
         assertEquals("Cet article est déjà acheté dans ce cercle", texts.string(PurchaseLabels.refusal("owned")));
         assertEquals("Ce cercle est au-dessus du vôtre", texts.string(PurchaseLabels.refusal("above")));
-        assertEquals("Pas d'achat pendant un bannissement au 13ème cercle", texts.string(PurchaseLabels.refusal("circle13")));
+        assertEquals("Pas d'achat au 13ème cercle : vos points sont figés jusqu'à votre sortie.", texts.string(PurchaseLabels.refusal("circle13")));
         final Set<Integer> seen = new HashSet<>();
         for (String code : new String[]{"status", "circle", "above", "owned", "points"}) {
             assertTrue("message partagé : " + code, seen.add(PurchaseLabels.refusal(code)));

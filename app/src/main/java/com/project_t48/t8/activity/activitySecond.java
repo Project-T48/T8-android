@@ -150,6 +150,7 @@ public class activitySecond extends activityBase implements
     @Override
     protected void onStart() {
         super.onStart();
+        com.project_t48.t8.client.UndergroundMove.resume(this);
         final HeraldInbox inbox = AppAlertInbox.get();
         inbox.addListener(alertCount);
         AppErrors.get().addListener(errorCount);
@@ -246,8 +247,12 @@ public class activitySecond extends activityBase implements
             header(savedInstanceState.getInt(STATE_TITLE, MainTabs.name(navigation.tab())));
         }
 
-        // if the service records a report of the user, the application restarts in 13th circle mode.
+        // the account in a tier is told which one, and until when; the one that just came out of the 13th circle too
         fonctionUser.checkReportUserActual(this, session.reports().find(fonctionUserPreferences.getIdUserCurrent()), true);
+        if (com.project_t48.t8.client.UndergroundMove.takeCameOut()) {
+            com.project_t48.t8.fonction.SafeDialog.show(new fonctionT8Dialog(this)
+                    .popupInfo(getString(R.string.underground_left_title), getString(R.string.underground_left_text), false));
+        }
 
         new fonctionModificationInterface(this, this).playCircleAnimation(root, new ColorDrawable(Color.TRANSPARENT),
                 null, true, true, () -> {

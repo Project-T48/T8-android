@@ -394,7 +394,7 @@ public class fonctionT8Dialog extends AppCompatActivity {
                             if ("reportExist".equals(reportRequest)) {
                                 refused(warningReport, content, R.string.report_dialog_already_content, true);
                             } else if ("circle13".equals(reportRequest)) {
-                                // the thirteenth circle keeps the reporter and the reported apart
+                                // nobody reports in the 13th circle, nor across it (HiF UNDERGROUND.md §6.3)
                                 refused(warningReport, content, R.string.circle13_refused, false);
                             } else if (reports.INTERRUPTED.equals(reportRequest)) {
                                 // the account is in a tier: no report about it until the tier ends

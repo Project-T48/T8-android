@@ -167,9 +167,9 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
             views.nbMessageInfoGroup.setText(context.getResources().getQuantityString(R.plurals.info_group_messages, messages, messages));
         }
 
-        // a group of the thirteenth circle: reported, or its creator is banished; HiF decided it (HiF APRES-TESTS.md §11)
-        Views.setVisible(views.isReportedInfoGroup, group.isReported());
-        if (group.isReported()) views.isReportedInfoGroup.setText(R.string.group_13_circle);
+        // a group set aside: frozen by its creator's stay in the 13th circle, or reported (HiF UNDERGROUND.md §6.4, §6.6)
+        Views.setVisible(views.isReportedInfoGroup, group.isReported() || group.isFrozen());
+        views.isReportedInfoGroup.setText(group.isFrozen() ? R.string.group_frozen : R.string.group_13_circle);
     }
 
     /**
@@ -242,6 +242,12 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
         if (access.canInvite()) {
             views.buttonInvitGroup.setText(R.string.invite_group);
             views.buttonInvitGroup.setOnClickListener(view -> invite(context, group));
+        }
+        // nobody joins a frozen group nor is invited into it (HiF UNDERGROUND.md §6.4); leaving it stays possible
+        if (group.isFrozen()) {
+            Views.setVisible(views.buttonInvitGroup, false);
+            Views.setVisible(views.buttonRequestGroup, false);
+            if (!access.isKnown()) Views.setVisible(views.favgroup, false);
         }
     }
 
@@ -359,6 +365,11 @@ final class PublicInfoGroupHolder extends PublicInfoHolder {
      * The « signaler le groupe » button: removed, inert (its author, already reported) or active.
      */
     private void bindReport(@NonNull modelPublicInfo info, @NonNull PublicInfoAccess access) {
+        // nobody reports in the 13th circle (HiF UNDERGROUND.md §6.3)
+        if (!session.reports().rights(com.project_t48.t8.chat.ChatServers.of(itemView.getContext()).idUser()).reports()) {
+            Views.setVisible(views.buttonSignalGroup, false);
+            return;
+        }
         switch (access.report()) {
             case NONE:
                 views.buttonSignalGroup.setEnabled(false);

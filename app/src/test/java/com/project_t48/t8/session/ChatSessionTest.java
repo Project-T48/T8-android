@@ -17,7 +17,7 @@ import org.junit.Test;
 import java.util.HashSet;
 import java.util.Set;
 import com.projectt48.T7.chat.GroupRegistry;
-import com.projectt48.T7.chat.OstracismRegistry;
+import com.projectt48.T7.chat.UndergroundRegistry;
 import com.project_t48.t8.chat.ChatState;
 
 /**
@@ -56,7 +56,7 @@ public class ChatSessionTest {
     private final FakeUserDirectory users = new FakeUserDirectory();
     private final GroupRegistry groups = GroupRegistry.create();
     private final FakeAvatarCache avatars = new FakeAvatarCache();
-    private final OstracismRegistry reports = OstracismRegistry.create(ChatState.clock());
+    private final UndergroundRegistry reports = UndergroundRegistry.create(ChatState.clock());
     private final Set<String> commonKeys = new HashSet<>();
     private final ChatSession session =
             new ChatSession(stream, users, groups, avatars, reports, commonKeys::contains);
@@ -109,7 +109,7 @@ public class ChatSessionTest {
         report.setTierCount(4);
         report.setTierUntil(Long.MAX_VALUE);
         reports.put(report);
-        assertTrue(reports.isSuspended("alice"));
+        assertTrue(reports.inLastTier("alice"));
 
         session.clear();
 
@@ -117,7 +117,7 @@ public class ChatSessionTest {
         assertEquals(1, users.clears);
         assertFalse(groups.isConnected("a"));
         assertEquals(1, avatars.clears);
-        assertFalse(reports.isSuspended("alice"));
+        assertFalse(reports.inLastTier("alice"));
     }
 
     @Test

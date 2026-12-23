@@ -148,9 +148,14 @@ final class PublicInfoMessageHolder extends PublicInfoHolder {
             return;
         }
 
-        Views.setVisible(views.voteMessage, true);
-        Views.setVisible(views.friendPlusForMediaContent, true);
-        Views.setVisible(views.buttonSignal, true);
+        // nobody votes nor reports in the 13th circle, nobody votes in a frozen group (HiF UNDERGROUND.md §6.3, §6.4)
+        final com.projectt48.T7.chat.UndergroundRights rights = session.reports()
+                .rights(com.project_t48.t8.chat.ChatServers.of(itemView.getContext()).idUser());
+        final com.projectt48.T6.model.modelGroup group = session.groups().get(message.getIdGroup());
+        final boolean votes = rights.votes() && (group == null || !group.isFrozen());
+        Views.setVisible(views.voteMessage, votes);
+        Views.setVisible(views.friendPlusForMediaContent, votes);
+        Views.setVisible(views.buttonSignal, rights.reports());
         if (message.isUserVoted()) {
             views.voteMessage.setText(R.string.vote_disabled_friend_true_request);
             views.friendPlusForMediaContent.setEnabled(false);

@@ -155,15 +155,15 @@ final class GroupRowHolder extends RecyclerView.ViewHolder {
         final boolean instance = !server.isEmpty();
         final ChatSession rowSession = instance ? com.project_t48.t8.instances.InstanceSessions.session(server) : session;
 
-        // « reported » now says that the group is in the thirteenth circle (reported, or its creator is banished): HiF
-        // only gives such a group to the accounts that may see it, T8 labels it (HiF APRES-TESTS.md §11)
+        // « reported » says that the group is set aside: reported, or frozen by its creator's stay in the 13th circle.
+        // HiF only gives it to the accounts that read the reported contents, T8 labels it (HiF UNDERGROUND.md §6.4)
         final boolean reported = item.isReported();
         final boolean allowed = readAllowed.getAsBoolean();
         setRowVisible(!(reported && !allowed));
 
         final boolean reportShown = reported && allowed;
         if (reportShown) {
-            views.infoReportItemGroup.setText(R.string.group_13_circle);
+            views.infoReportItemGroup.setText(item.isFrozen() ? R.string.group_frozen : R.string.group_13_circle);
         }
         Views.setVisible(views.infoReportItemGroup, reportShown);
 

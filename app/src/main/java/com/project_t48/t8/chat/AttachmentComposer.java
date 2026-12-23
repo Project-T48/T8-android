@@ -193,6 +193,10 @@ public final class AttachmentComposer implements fonctionPickerSelect.FonctionPi
 
         clear();
 
+        // nothing is attached in a frozen group (HiF UNDERGROUND.md §6.4)
+        final modelGroup opened = currentGroup.get();
+        addContent.setVisibility(opened != null && opened.isFrozen() ? View.GONE : View.VISIBLE);
+
         final fonctionCompilCircleRule current = new fonctionCompilCircleRule(session, server.get().idUser());
         rule = current;
         if (current.infoCircleWs(R.integer.IMAGE, false) && current.getSizeRule() > 0) {

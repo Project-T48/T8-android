@@ -448,7 +448,7 @@ public class GroupListAdapter extends ListAdapter<GroupRows.Row, RecyclerView.Vi
         }
 
         // a banished account keeps its request, with a tag (HiF APRES-TESTS.md §11)
-        final String name = rowSession.reports().isSuspended(userRequest.getIdUser())
+        final String name = rowSession.reports().inLastTier(userRequest.getIdUser())
                 ? activity.getString(R.string.tag_13_circle_after, userRequest.getName()) : userRequest.getName();
         final android.content.Context rowContext = instance
                 ? com.project_t48.t8.instances.InstanceSessions.context(activity, server) : activity;

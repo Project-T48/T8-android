@@ -229,6 +229,7 @@ public final class fonctionActionGroupSuivi {
             case countNo -> R.string.group_action_refused_count;
             case requestNo -> R.string.group_action_refused_not_allowed;
             case circle13 -> R.string.circle13_refused;
+            case groupFrozen -> R.string.group_frozen_refused;
             default -> R.string.group_action_refused_unknown;
         };
         // the message was created without being shown: the server's refusal said nothing

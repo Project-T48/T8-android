@@ -512,6 +512,7 @@ public class ChatController {
             messagesContainer.setAdapter(shownAdapter);
             formats.clear();
             composer.onGroupOpened();
+            composer.sayReadLater(session.reports().readLater(group, chatServer.idUser()));
             attachments.onGroupOpened();
             // the typists of the group, heard while it was not shown (D15)
             renderTyping();

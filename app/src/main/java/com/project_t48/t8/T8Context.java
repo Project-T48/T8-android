@@ -14,7 +14,7 @@ import com.project_t48.t8.session.MemoryAvatarCache;
 import com.project_t48.t8.session.StreamState;
 import com.project_t48.t8.session.StreamUserRequester;
 import com.projectt48.T7.chat.GroupRegistry;
-import com.projectt48.T7.chat.OstracismRegistry;
+import com.projectt48.T7.chat.UndergroundRegistry;
 import com.projectt48.T7.chat.UserDirectory;
 import com.project_t48.t8.chat.ChatState;
 
@@ -56,7 +56,7 @@ public class T8Context extends Application {
         return new ChatSession(stream,
                 UserDirectory.create(new StreamUserRequester(stream),
                         () -> Looper.myLooper() == Looper.getMainLooper()),
-                GroupRegistry.create(), new MemoryAvatarCache(), OstracismRegistry.create(ChatState.clock()),
+                GroupRegistry.create(), new MemoryAvatarCache(), UndergroundRegistry.create(ChatState.clock()),
                 idGroup -> fonctionUserPreferences.getCommonKey(idGroup) != null);
     }
 

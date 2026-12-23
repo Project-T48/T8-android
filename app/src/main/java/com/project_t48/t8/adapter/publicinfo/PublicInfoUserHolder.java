@@ -63,8 +63,8 @@ final class PublicInfoUserHolder extends PublicInfoHolder {
         final int messagesToday = target.getNbMessageDay();
         views.titleInfoUser.setText(target.getName());
         final String circleLine = context.getString(R.string.info_user_circle, circle != null ? circle.getName() : "—");
-        // a banished account is tagged, never hidden from its sheet (HiF APRES-TESTS.md §11)
-        views.CercleUser.setText(session.reports().isSuspended(target.getIdUser())
+        // an account of the 13th circle is tagged, never hidden from its sheet (HiF UNDERGROUND.md §6.3)
+        views.CercleUser.setText(session.reports().inLastTier(target.getIdUser())
                 ? context.getString(R.string.tag_13_circle_after, circleLine) : circleLine);
         views.nbMessageUser.setText(context.getResources().getQuantityString(R.plurals.info_user_messages_day, messagesToday, messagesToday));
         views.SignatureUser.setText(context.getString(R.string.info_user_signature, target.getSignature()));
@@ -72,13 +72,15 @@ final class PublicInfoUserHolder extends PublicInfoHolder {
 
         // one does not report oneself: the sheet's target is compared with the visitor, and not with itself
         final PublicInfoAccess.Report report = PublicInfoAccess.report(
-                target.getIdUser().equals(info.getUserWs().getIdUser()), session.reports().isSuspended(target.getIdUser()));
+                target.getIdUser().equals(info.getUserWs().getIdUser()), session.reports().inLastTier(target.getIdUser()));
         if (report == PublicInfoAccess.Report.OWN) {
             disable(views.buttonSignalUser, R.string.report_user_disabled_autor);
             Views.setVisible(views.buttonSignalUser, false);
             return;
         }
-        Views.setVisible(views.buttonSignalUser, true);
+        // nobody reports in the 13th circle (HiF UNDERGROUND.md §6.3)
+        Views.setVisible(views.buttonSignalUser,
+                session.reports().rights(com.project_t48.t8.chat.ChatServers.of(context).idUser()).reports());
         if (report == PublicInfoAccess.Report.ALREADY) {
             disable(views.buttonSignalUser, R.string.report_user_disabled_true_request);
         } else {

@@ -197,7 +197,7 @@
     <string name="profile_edit_save">Enregistrer</string>
     <string name="profile_edit_cancel">Annuler</string>
     <string name="profile_read13_label">Lire les contenus signalés par la communauté</string>
-    <string name="profile_read13_confirm_on">Vous lirez les contenus signalés par la communauté : ceux des comptes du 13ᵉ cercle et des groupes signalés.</string>
+    <string name="profile_read13_confirm_on">Vous lirez les contenus signalés par la communauté : ceux que les comptes passés au 13ème cercle ont laissés, et ceux des groupes signalés.</string>
     <string name="profile_read13_confirm_off">Vous ne lirez plus les contenus signalés par la communauté.</string>
     <string name="profile_read13_confirm_yes_on">Les lire</string>
     <string name="profile_read13_confirm_yes_off">Ne plus les lire</string>
@@ -415,11 +415,6 @@
 
     <string name="button_submit">Valider</string>
 
-    <string name="media_13_circle_read_true"> ce contenu a été signalé par la communauté ,
-        d\'aprés vos preference de compte vous pourrez continuer a intéragir avec eux</string>
-    <string name="media_13_circle_read_false_alternative_one"> ce contenu a été signalé par la
-        communauté ,
-        d\'aprés vos preference de compte vous avez choisir de ne pas  intéragir avec eux</string>
     <!-- The banner of the group list: %1$d reported groups are hidden -->
     <string name="groups_reported_banner">certain contenu ont été signalés par la communauté . (%1$d)
         d\'aprés vos preference de compte vous avez choisir de ne pas  intéragir avec eux</string>
@@ -442,7 +437,7 @@
          value, in the text's unit -->
     <!-- %1$d is the tier of the last fall, %2$d the number of tiers of this HiF (3 to 5) -->
     <string name="circle_warning_tier">Attention : vous êtes chez Les déchus, palier %1$d sur %2$d. Vous lisez et écrivez partout, mais vos achats et les récompenses de votre cercle sont suspendus. Le dernier palier mène au 13ème cercle.</string>
-    <string name="circle_warning_13th">Attention : vous êtes au 13ème cercle (palier %1$d sur %2$d). Vous gardez votre connexion, mais vous ne lisez et n\'écrivez plus qu\'avec ses membres et ceux qui ont choisi de le voir.</string>
+    <string name="circle_warning_13th">Attention : vous êtes au 13ème cercle (palier %1$d sur %2$d). Vous vivez à part, avec les seuls comptes du 13ème cercle : tous les avantages des Maîtres, sans achat, sans vote ni signalement, et vos points sont figés jusqu\'à votre sortie.</string>
     <string name="circle_advantage_image">intégrer des images de %1$d mb dans les messages</string>
     <plurals name="circle_advantage_video">
         <item quantity="one">intégrer des vidéos de %1$d minute dans les messages</item>
@@ -679,15 +674,23 @@
     <string name="reported_tier_before_last">Attention : à la prochaine chute, vous passerez au 13ème cercle.</string>
     <string name="reported_tier_scope">Vous lisez et écrivez partout, mais vos achats et les récompenses de votre cercle sont suspendus. Personne ne peut vous signaler pendant ce palier.</string>
     <string name="reported_last_tier">Palier %1$d sur %2$d : vous êtes au 13ème cercle. Vous en sortirez dans %3$s.</string>
-    <string name="reported_scope">Vous gardez votre connexion, mais vous ne lisez et n\'écrivez plus qu\'avec les membres du 13ème cercle et ceux qui ont choisi de le voir.</string>
+    <string name="reported_scope">Vous vivez à part, avec les seuls comptes du 13ème cercle. Vous avez les avantages des Maîtres, sans achat ; personne n\'y vote ni n\'y signale, et vos points sont figés. À votre sortie, ce que vous aurez écrit ici sera effacé, vos achats seront perdus et vos points repartiront de L\'origine.</string>
     <string name="reported_tier_short">Vous tombez chez Les déchus (palier %1$d sur %2$d) : les détails sont dans votre profil.</string>
     <string name="reported_banned_short">Vous êtes placé au 13ème cercle (palier %1$d sur %2$d) : les détails sont dans votre profil.</string>
-    <string name="group_13_circle">Groupe du 13ème cercle : il a été signalé ou son créateur est banni. Seuls son créateur, les membres du 13ème cercle et ceux qui ont choisi de le voir le voient.</string>
+    <string name="group_13_circle">Groupe signalé par la communauté : seuls son créateur et ceux qui lisent les contenus signalés le voient.</string>
     <!-- %1$s is the row's text, followed by the tag of a banished account (13th circle, decided by HiF) -->
     <string name="tag_13_circle_after">%1$s · 13ème cercle</string>
-    <string name="purchase_refused_circle13">Pas d\'achat pendant un bannissement au 13ème cercle</string>
+    <string name="purchase_refused_circle13">Pas d\'achat au 13ème cercle : vos points sont figés jusqu\'à votre sortie.</string>
     <string name="purchase_refused_not_master">Les achats se font sur votre serveur maître, pas sur celui-ci</string>
-    <string name="circle13_refused">Hors de portée : le 13ème cercle vous sépare de ce compte.</string>
+    <!-- a group whose creator entered the 13th circle: read only for everyone (HiF UNDERGROUND.md §6.4) -->
+    <string name="group_frozen">Groupe figé : son créateur est passé au 13ème cercle. Il se lit encore, plus personne n\'y écrit.</string>
+    <string name="group_frozen_hint">Groupe figé : lecture seule</string>
+    <string name="group_frozen_refused">Ce groupe est figé : il se lit encore, plus personne n\'y écrit ni n\'y entre.</string>
+    <!-- a conversation between two accounts whose other person is in the 13th circle -->
+    <string name="conversation_read_later_hint">Lu à sa sortie du 13ème cercle…</string>
+    <string name="underground_left_title">13ème cercle</string>
+    <string name="underground_left_text">Vous êtes sorti du 13ème cercle. Vos achats sont perdus, vos points repartent de L\'origine, et ce que vous y aviez écrit est effacé.</string>
+    <string name="circle13_refused">Hors de portée : le 13ème cercle ne permet pas cette action.</string>
     <plurals name="reported_days">
         <item quantity="one">%1$d jour</item>
         <item quantity="other">%1$d jours</item>
@@ -1375,7 +1378,7 @@
     <string name="mesh_problem_complex">Il faut d\'abord acheter le droit de créer des contenus complexes.</string>
     <string name="mesh_problem_points">Pas assez de points dépensables.</string>
     <string name="mesh_problem_status">Un compte déchu ne crée pas de groupe.</string>
-    <string name="mesh_problem_circle13">Le 13ème cercle sépare ces comptes.</string>
+    <string name="mesh_problem_circle13">Le 13ème cercle sépare ces comptes : aucun lien possible entre eux.</string>
     <string name="mesh_problem_stale">Ce groupe n\'est plus celui de son créateur : il est supprimé.</string>
     <string name="mesh_problem_exists">Vous avez déjà un groupe : supprimez-le d\'abord.</string>
     <string name="mesh_problem_one">Un seul groupe par compte : fermez d\'abord la connexion à votre groupe.</string>
@@ -1456,7 +1459,7 @@
     <string name="export_no_group_here">Aucun groupe ouvert sur ce téléphone : seul « Tous mes groupes » est possible.</string>
     <string name="export_content">Contenu</string>
     <string name="export_others">Inclure les messages des autres membres</string>
-    <string name="export_thirteenth">Inclure le contenu du 13ᵉ cercle (comptes bannis, groupes signalés)</string>
+    <string name="export_thirteenth">Inclure les contenus signalés (laissés par les comptes passés au 13ème cercle, groupes signalés)</string>
     <string name="export_format">Format des fichiers</string>
     <string name="export_save">Choisir où enregistrer…</string>
     <string name="export_choose_group">Cochez au moins un groupe, ou « Tous mes groupes ».</string>

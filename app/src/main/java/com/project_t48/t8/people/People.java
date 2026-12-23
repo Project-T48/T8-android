@@ -422,6 +422,7 @@ public final class People {
             case "none" -> context.getString(R.string.people_request_gone);
             case "self" -> context.getString(R.string.people_self);
             case "circle13" -> context.getString(R.string.circle13_refused);
+            case "groupFrozen" -> context.getString(R.string.group_frozen_refused);
             default -> context.getString(R.string.people_unknown_account);
         };
     }

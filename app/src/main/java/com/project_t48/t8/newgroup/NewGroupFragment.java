@@ -214,7 +214,8 @@ public class NewGroupFragment extends Fragment {
      * The form's fields: the type, and the name and labels whose preview follows the input.
      */
     private void bindFields(@NonNull NewGroupPreview preview) {
-        GroupTypePills.install(views.groupTypeTabs, type -> value_spinner = type);
+        GroupTypePills.install(views.groupTypeTabs,
+                session().reports().rights(server().idUser()).protectedGroups(), type -> value_spinner = type);
         // the city of the creation: offered to whoever holds « contenus complexes » where the HiF offers the map
         // only on the main server: T8 knows whether its map is offered; another instance's is not read here
         final boolean cityOffered = onMain() && com.projectt48.T7.map.CityRules.allowed(AppAccount.state().rights())

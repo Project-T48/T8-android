@@ -6,27 +6,22 @@ import com.projectt48.T6.enums.enumTypeGroup;
 
 import org.junit.Test;
 
+import java.util.List;
+
 /**
- * The position chosen in the list designates the group's type, in the order of the labels (public, protected,
- * private).
+ * The group types offered at a creation, in the order of the pills (public, protected, private).
  */
 public class GroupTypePillsTest {
 
     @Test
-    public void lesPositionsSuiventLOrdreDesLibelles() {
-        assertEquals(enumTypeGroup.Public, GroupTypePills.typeAt(0));
-        assertEquals(enumTypeGroup.Protected, GroupTypePills.typeAt(1));
-        assertEquals(enumTypeGroup.Private, GroupTypePills.typeAt(2));
+    public void everyTypeOfTheServerIsOfferedInTheOrderOfTheLabels() {
+        assertEquals(List.of(enumTypeGroup.Public, enumTypeGroup.Protected, enumTypeGroup.Private),
+                GroupTypePills.offered(true));
+        assertEquals(enumTypeGroup.values().length, GroupTypePills.offered(true).size());
     }
 
     @Test
-    public void horsDeLaListeLeGroupeEstPublic() {
-        assertEquals(enumTypeGroup.Public, GroupTypePills.typeAt(-1));
-        assertEquals(enumTypeGroup.Public, GroupTypePills.typeAt(GroupTypePills.count()));
-    }
-
-    @Test
-    public void chaqueTypeDuServeurAUnePlaceDansLaListe() {
-        assertEquals(enumTypeGroup.values().length, GroupTypePills.count());
+    public void noProtectedGroupInTheThirteenthCircle() {
+        assertEquals(List.of(enumTypeGroup.Public, enumTypeGroup.Private), GroupTypePills.offered(false));
     }
 }

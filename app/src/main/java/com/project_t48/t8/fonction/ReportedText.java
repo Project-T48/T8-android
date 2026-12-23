@@ -10,8 +10,8 @@ import com.projectt48.T6.model.modelReportedUser;
  * choice of the sentence is here, outside the classes that talk to the server, hence checkable.
  *
  * <p>HiF decides (HiF UNDERGROUND.md §6.2): each fall leads to a tier, among 3, 4 or 5. A temporary tier keeps the
- * account among « Les déchus », where it reads and writes everywhere; the last one is the 13th circle, where it only
- * reads and writes with the banished and with those who chose to see it. T8 only says so.
+ * account among « Les déchus », where it reads and writes everywhere; the last one is the 13th circle, where it lives
+ * apart, with the accounts of the 13th circle only (§6.3). T8 only says so.
  */
 public final class ReportedText {
 

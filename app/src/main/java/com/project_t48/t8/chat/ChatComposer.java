@@ -249,10 +249,19 @@ public final class ChatComposer {
      * is closed and says so; media can still be sent.
      */
     private void applyRestriction(@Nullable modelGroup group) {
-        textForbidden = !GroupContentRules.allows(group, enumGroupContent.text);
+        // a frozen group is read only for everyone (HiF UNDERGROUND.md §6.4)
+        final boolean frozen = group != null && group.isFrozen();
+        textForbidden = frozen || !GroupContentRules.allows(group, enumGroupContent.text);
         input.setEnabled(!textForbidden);
         final Context ctx = context;
-        input.setHint(textForbidden && ctx != null ? ctx.getString(R.string.group_content_text_hint) : defaultHint);
+        input.setHint(textForbidden && ctx != null
+                ? ctx.getString(frozen ? R.string.group_frozen_hint : R.string.group_content_text_hint) : defaultHint);
+    }
+
+    /** The other person of the conversation is in the 13th circle: they will read what is written there later. */
+    public void sayReadLater(boolean later) {
+        final Context ctx = context;
+        if (later && !textForbidden && ctx != null) input.setHint(R.string.conversation_read_later_hint);
     }
 
     /**

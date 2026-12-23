@@ -96,6 +96,19 @@ public final class AccountData {
     }
 
     /**
+     * What this phone holds of the contents of one side of the Underground (HiF UNDERGROUND.md §6.3): the groups, the
+     * requests, the keys, the texts waiting to leave and the alerts. Nothing of it exists on the other side; the account
+     * itself, its profile, its points and its session stay.
+     */
+    @NonNull
+    public static List<enumRefKeyCommon> keysOfContents() {
+        return List.of(enumRefKeyCommon.All, enumRefKeyCommon.Suivi, enumRefKeyCommon.Public,
+                enumRefKeyCommon.Protected, enumRefKeyCommon.Private, enumRefKeyCommon.Conversations,
+                enumRefKeyCommon.requestGroupPrivate, enumRefKeyCommon.RequestPrivateGroup,
+                enumRefKeyCommon.wsCommon, enumRefKeyCommon.wsPrivate, enumRefKeyCommon.outbox, enumRefKeyCommon.alertInbox);
+    }
+
+    /**
      * The account's group lists, from which the identifiers whose media must be cleaned are taken.
      */
     @NonNull

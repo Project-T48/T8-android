@@ -132,9 +132,10 @@ public final class MessageActions implements fonctionT8Dialog.ListenerActionButt
                         @Override
                         public void onFailure(@Nullable String raison) {
                             // not enough spendable points (HiF APRES-TESTS.md §10): nothing was given
-                            // the thirteenth circle keeps the voter and the author apart (HiF APRES-TESTS.md §11)
+                            // the 13th circle, or a frozen group (HiF UNDERGROUND.md §6.3, §6.4)
                             showError("points".equals(raison) ? R.string.vote_refused_points
-                                            : "circle13".equals(raison) ? R.string.circle13_refused : R.string.error_chat_other,
+                                            : "circle13".equals(raison) ? R.string.circle13_refused
+                                            : "groupFrozen".equals(raison) ? R.string.group_frozen_refused : R.string.error_chat_other,
                                     Snackbar.LENGTH_LONG);
                         }
                     });

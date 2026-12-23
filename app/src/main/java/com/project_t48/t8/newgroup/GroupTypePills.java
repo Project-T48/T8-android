@@ -7,12 +7,15 @@ import com.project_t48.t8.R;
 import com.project_t48.t8.design.PillTabs;
 import com.projectt48.T6.enums.enumTypeGroup;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
  * The choice of the new group's type. v2 (HiF INTERFACE-V2-PARTIES.md, part 4; owner, 2026-11-30: « Cartes +
  * pastilles »): three pills, Public, Protégé, Privé, instead of the drop-down list (whose labels were in English); the
- * position of the pill chosen names the type, in the order of {@link #TYPES}.
+ * pill chosen carries the type, in the order of {@link #TYPES}.
  */
 final class GroupTypePills {
 
@@ -28,31 +31,41 @@ final class GroupTypePills {
     }
 
     /**
-     * The type at this place; outside the pills, a public group.
+     * The types offered, in the order of the pills.
+     *
+     * @param protectedOffered false in the 13th circle, where no protected group is created (HiF UNDERGROUND.md §6.3)
      */
     @NonNull
-    static enumTypeGroup typeAt(int position) {
-        return position >= 0 && position < TYPES.length ? TYPES[position] : enumTypeGroup.Public;
+    static List<enumTypeGroup> offered(boolean protectedOffered) {
+        final List<enumTypeGroup> offered = new ArrayList<>(Arrays.asList(TYPES));
+        if (!protectedOffered) offered.remove(enumTypeGroup.Protected);
+        return offered;
     }
 
-    /**
-     * The number of types offered.
-     */
-    static int count() {
-        return TYPES.length;
+    /** The type a pill carries: the protected one may be missing, the place alone does not say it. */
+    @NonNull
+    private static enumTypeGroup typeOf(@androidx.annotation.Nullable TabLayout.Tab tab) {
+        return tab != null && tab.getTag() instanceof enumTypeGroup type ? type : enumTypeGroup.Public;
     }
 
     /**
      * Sets the pills (« Public » chosen, as the list did) and announces the type at each choice.
+     *
+     * @param protectedOffered see {@link #offered}
      */
-    static void install(@NonNull TabLayout tabs, @NonNull Consumer<enumTypeGroup> onChosen) {
+    static void install(@NonNull TabLayout tabs, boolean protectedOffered, @NonNull Consumer<enumTypeGroup> onChosen) {
         PillTabs.dress(tabs);
         tabs.removeAllTabs();
-        for (int label : LABELS) tabs.addTab(tabs.newTab().setText(label));
+        final List<enumTypeGroup> offered = offered(protectedOffered);
+        for (int i = 0; i < LABELS.length; i++) {
+            if (offered.contains(TYPES[i])) {
+                tabs.addTab(tabs.newTab().setText(LABELS[i]).setTag(TYPES[i]));
+            }
+        }
         tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
-                onChosen.accept(typeAt(tab.getPosition()));
+                onChosen.accept(typeOf(tab));
             }
 
             @Override
@@ -63,6 +76,6 @@ final class GroupTypePills {
             public void onTabReselected(TabLayout.Tab tab) {
             }
         });
-        onChosen.accept(typeAt(tabs.getSelectedTabPosition()));
+        onChosen.accept(typeOf(tabs.getTabAt(tabs.getSelectedTabPosition())));
     }
 }

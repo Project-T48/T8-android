@@ -80,6 +80,7 @@ public class activityFirst extends activityBase {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.project_t48.t8.client.UndergroundMove.started();
         overridePendingTransition(R.anim.do_not_move, R.anim.do_not_move);
         setContentView(R.layout.activity_splash_screen);
         ConstraintLayout layout = findViewById(R.id.layoutSplashScreen);

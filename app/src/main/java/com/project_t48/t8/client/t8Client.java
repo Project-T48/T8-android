@@ -94,6 +94,8 @@ public final class t8Client {
                     // update screen
                     client.obsolete().clientVersion(com.project_t48.t8.BuildConfig.VERSION_CODE);
                     client.obsolete().listener(ServerVersion::refused);
+                    // the account enters or leaves the 13th circle: everything is read again on the other side
+                    client.underground().listener(inside -> UndergroundMove.moved(context.getApplicationContext(), inside));
                     // the public address of the server, read on its card (HiF APRES-TESTS.md §22): sent on every call,
                     // so that another server answering at this address refuses instead of answering; read again now
                     client.origin().expect(MainOrigin.expected(base));

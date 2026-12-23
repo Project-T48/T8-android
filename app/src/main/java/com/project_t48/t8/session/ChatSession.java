@@ -5,7 +5,7 @@ import androidx.annotation.Nullable;
 
 import java.util.function.Predicate;
 import com.projectt48.T7.chat.GroupRegistry;
-import com.projectt48.T7.chat.OstracismRegistry;
+import com.projectt48.T7.chat.UndergroundRegistry;
 import com.projectt48.T7.chat.UserDirectory;
 
 /**
@@ -44,7 +44,7 @@ public final class ChatSession {
     @NonNull
     private final AvatarCache avatars;
     @NonNull
-    private final OstracismRegistry reports;
+    private final UndergroundRegistry reports;
     @NonNull
     private final Predicate<String> hasCommonKey;
 
@@ -53,7 +53,7 @@ public final class ChatSession {
      *         message yet
      */
     public ChatSession(@NonNull StreamState stream, @NonNull UserDirectory users, @NonNull GroupRegistry groups,
-                       @NonNull AvatarCache avatars, @NonNull OstracismRegistry reports,
+                       @NonNull AvatarCache avatars, @NonNull UndergroundRegistry reports,
                        @NonNull Predicate<String> hasCommonKey) {
         this.stream = stream;
         this.users = users;
@@ -79,7 +79,7 @@ public final class ChatSession {
     }
 
     @NonNull
-    public OstracismRegistry reports() {
+    public UndergroundRegistry reports() {
         return reports;
     }
 

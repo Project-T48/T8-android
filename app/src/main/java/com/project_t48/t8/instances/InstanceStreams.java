@@ -520,7 +520,7 @@ public final class InstanceStreams {
         });
     }
 
-    private static void changed(@NonNull String server) {
+    static void changed(@NonNull String server) {
         T8Context.getHandler().post(() -> {
             for (Listener listener : LISTENERS) listener.changed(server);
         });

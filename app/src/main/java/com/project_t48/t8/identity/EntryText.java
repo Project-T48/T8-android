@@ -66,6 +66,8 @@ public final class EntryText {
             case "session":
             case "renewalRefused":
                 return texts.string(R.string.migration_refused_session);
+            case "excluded":
+                return texts.string(R.string.excluded_plain);
             case "unknown":
                 return texts.string(R.string.entry_refused_not_master);
             case CrossingFlow.SELF:

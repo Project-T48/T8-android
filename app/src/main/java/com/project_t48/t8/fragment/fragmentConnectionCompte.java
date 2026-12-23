@@ -1,5 +1,6 @@
 package com.project_t48.t8.fragment;
 
+import com.project_t48.t8.client.ExclusionNotice;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -108,6 +109,8 @@ public class fragmentConnectionCompte extends Fragment {
             case "session", "renewalRefused" -> R.string.login_error_session;
             // the account is still arriving from another server (HiF IDENTITY.md §5.4): not here yet
             case "arriving" -> R.string.login_error_arriving;
+            // the last tier excludes the account from this server; the date is added when HiF told it
+            case com.projectt48.T7.api.exclusion.REASON -> R.string.excluded_plain;
             // T10 knows the account, HiF has no profile for it and it was not created again
             case com.projectt48.T7.api.accounts.PROFILE_MISSING -> R.string.login_error_profile_missing;
             default -> R.string.connect_error_user;
@@ -163,7 +166,9 @@ public class fragmentConnectionCompte extends Fragment {
         if (!isAdded() || getActivity() == null) return;
         disposeProgressButton.Dispose();
         final int text = messageErreur(raison);
-        message.setText(text == R.string.connect_error_user && raison != null
+        final String excluded = ExclusionNotice.is(raison) ? ExclusionNotice.text(getActivity()) : null;
+        if (excluded != null) message.setText(excluded);
+        else message.setText(text == R.string.connect_error_user && raison != null
                 ? getString(R.string.login_error_other, raison) : getString(text));
         message.setTextColor(ContextCompat.getColor(getActivity(), R.color.v2_error));
         rootView.startAnimation(Motion.load(getActivity(), R.anim.vibration_ecran));

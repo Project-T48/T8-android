@@ -1,5 +1,6 @@
 package com.project_t48.t8.activity;
 
+import com.project_t48.t8.client.ExclusionNotice;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -85,7 +86,10 @@ public class activityCreateConnectionCompte extends activityBase
         // arrived here because the server no longer recognises the session: the reason is given only once, otherwise
         // the window came back after every rotation
         if (savedInstanceState == null && getIntent().getBooleanExtra(sessionExpiry.EXTRA_SESSION_EXPIRED, false)) {
-            showDialog(new fonctionT8Dialog(this).popupInfo(R.string.session_expired_title,
+            final String excluded = ExclusionNotice.text(this);
+            showDialog(excluded != null
+                    ? new fonctionT8Dialog(this).popupInfo(getString(R.string.excluded_title), excluded, false)
+                    : new fonctionT8Dialog(this).popupInfo(R.string.session_expired_title,
                     R.string.session_expired_message, false));
         }
         // arrived here because this version stores the account data differently (M4, phase 8 of T8-VERS-T7)

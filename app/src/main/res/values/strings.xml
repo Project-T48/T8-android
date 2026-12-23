@@ -700,6 +700,10 @@
     <!-- The announcement, to everyone, that another user has been reported; the author of the report is never named -->
     <string name="reported_other_user">l\'utilisateur %1$s a été signalé.</string>
     <!-- the server no longer recognises the session: token expired or revoked -->
+    <!-- the last tier on a server that excludes instead of the 13th circle; %1$s is the date and time of the end -->
+    <string name="excluded_title">13ème cercle</string>
+    <string name="excluded_message">Des membres de T8 vous ont signalé à plusieurs reprises : ce serveur vous exclut jusqu\'au %1$s. Vous pourrez alors vous reconnecter, sans vos achats et avec les points de L\'origine.</string>
+    <string name="excluded_plain">Vous êtes au 13ème cercle : ce serveur vous exclut jusqu\'à la fin de votre palier.</string>
     <string name="session_expired_title">Session expirée</string>
     <string name="session_expired_message">Votre session a expiré. Reconnectez-vous pour reprendre là où vous en étiez.</string>
     <string name="store_format_changed_title">Application mise à jour</string>

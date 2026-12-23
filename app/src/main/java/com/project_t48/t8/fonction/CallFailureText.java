@@ -114,6 +114,8 @@ public final class CallFailureText {
             case "deprecated" -> R.string.call_failure_deprecated;
             // HiF OriginFilter (APRES-TESTS.md §20, §22): another server answers at this address
             case "wrongServer" -> R.string.call_failure_wrong_server;
+            // the last tier excludes the account from this server (HiF UNDERGROUND.md §6.1)
+            case "excluded" -> R.string.excluded_plain;
             // HiF Aegis (DEFENSE.md): too many searches or creations in a short time
             case "busy" -> R.string.call_failure_busy;
             default -> 0;

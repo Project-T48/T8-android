@@ -408,6 +408,7 @@ public final class InstanceStreams {
     static boolean finalRefusal(@Nullable String reason) {
         return InstanceLink.WRONG_SERVER.equals(reason) || InstanceLink.KEY_CHANGED.equals(reason)
                 || AppInstances.NOT_VISITED.equals(reason) || "incompatible".equals(reason) || "obsolete".equals(reason)
+                || com.project_t48.t8.client.ExclusionNotice.is(reason)
                 || com.projectt48.T7.identity.CrossingFlow.NO_KEY.equals(reason);
     }
 

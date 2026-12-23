@@ -55,6 +55,8 @@ public final class sessionExpiry {
         if (now - last < BURST_MS || !lastHandled.compareAndSet(last, now)) return;
 
         webSocketHiF.stop();
+        // excluded from the server: T7 keeps the session HiF refuses, it goes here (HiF UNDERGROUND.md §6.1)
+        if (ExclusionNotice.text(context) != null) t8Client.get(context).accounts().logout();
         T8Context.session().clear();
         context.startActivity(new Intent(context, activityCreateConnectionCompte.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)

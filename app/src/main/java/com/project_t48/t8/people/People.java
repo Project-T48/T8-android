@@ -263,8 +263,12 @@ public final class People {
             final result<spaceInfo> read = t8Client.get(app).groups().space(me, idOwner);
             if (!read.successful() || read.value() == null) {
                 Log.w(PeopleLook.TAG, "espace de " + idOwner + " illisible : " + read.reason());
-                say(context, "none".equals(read.reason()) ? context.getString(R.string.people_unknown_account)
-                        : context.getString(R.string.error_text_url_server));
+                say(context, context.getString(switch (read.reason() == null ? "" : read.reason()) {
+                    case "none" -> R.string.people_unknown_account;
+                    // in the 13th circle only the account's own space opens (HiF UNDERGROUND.md §6.4)
+                    case "circle13" -> R.string.circle13_refused;
+                    default -> R.string.error_text_url_server;
+                }));
                 return;
             }
             final spaceInfo space = read.value();

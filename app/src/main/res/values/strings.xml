@@ -1911,7 +1911,7 @@
     <string name="dependencies_fold">Replier</string>
     <string name="dependency_t7">L’API cliente de HiF : connexion, flux en temps réel, reconnexion, groupes, messages, cercles et règles de HiF communes aux applications.</string>
     <string name="dependency_t6">Les modèles de données échangés avec HiF : comptes, groupes, messages, cercles, événements, enquêtes.</string>
-    <string name="dependency_model_unify">La lecture et l’écriture des modèles (JSON, XML, YAML), partagées par HiF et ses clients.</string>
+    <string name="dependency_global_model">La lecture et l’écriture des modèles (JSON, XML, YAML), partagées par HiF et ses clients.</string>
     <string name="dependency_vector">Le chiffrement des échanges avec HiF : clés de session, clés des groupes, signatures.</string>
     <string name="dependency_encrypt_core">Le cœur cryptographique sur lequel repose globalEncrypt-vector.</string>
     <string name="dependency_okhttp">Le client HTTP et WebSocket : tous les appels au serveur, le flux en temps réel, les images et les vidéos.</string>

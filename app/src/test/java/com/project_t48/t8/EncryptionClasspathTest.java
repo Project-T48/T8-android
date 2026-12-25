@@ -11,7 +11,7 @@ import com.projectt48.globalEncryptVector.api.globalEncrypt;
 import org.junit.Test;
 
 /**
- * T7's encryption goes through globalEncrypt-vector then modelUnify, which logs through slf4j. This test runs with
+ * T7's encryption goes through globalEncrypt-vector then globalModel, which logs through slf4j. This test runs with
  * the application's classpath alone: if a library required at run time is not declared in {@code app/build.gradle},
  * it fails here on a {@link NoClassDefFoundError} instead of crashing the application at the first message sent.
  *
@@ -40,13 +40,13 @@ public class EncryptionClasspathTest {
 
     @Test
     public void unTexteQuiCommenceParUnChevronFaitLeTourDuChiffrement() {
-        // « <3 » or « <b>salut</b> »: modelUnify tests its validity as an XML document
+        // « <3 » or « <b>salut</b> »: globalModel tests its validity as an XML document
         assertEquals("<3 merci", globalEncrypt.decryptData(encrypt("<3 merci")));
     }
 
     @Test
     public void unTexteAvecDeuxPointsFaitLeTourDuChiffrement() {
-        // « 12:30 » or « ok : oui »: modelUnify tests its validity as a YAML document
+        // « 12:30 » or « ok : oui »: globalModel tests its validity as a YAML document
         assertEquals("rendez-vous à 12:30", globalEncrypt.decryptData(encrypt("rendez-vous à 12:30")));
     }
 }

@@ -5,11 +5,11 @@ plugins {
 // ==========================================
 // CENTRALISED DEPENDENCY VERSIONS
 // ==========================================
-def t7Version = '1.54.0'
-def t6Version = '1.6.0'
-def modelUnifyVersion = '3.2.1'
-def vectorVersion = '1.10.1'
-def encryptCoreVersion = '2.3.1'
+def t7Version = '1.54.1'
+def t6Version = '1.6.1'
+def globalModelVersion = '1.0.0'
+def vectorVersion = '1.12.1'
+def encryptCoreVersion = '3.0.1'
 def webrtcVersion = '1.3.10'
 def okhttpVersion = '5.5.1'
 def appcompatVersion = '1.8.0'
@@ -19,17 +19,17 @@ def constraintlayoutVersion = '2.2.2'
 def recyclerviewVersion = '1.4.0'
 def preferenceVersion = '1.2.1'
 def workVersion = '2.12.0'
-def lifecycleVersion = '2.11.0'
+def lifecycleVersion = '2.11.1'
 def materialVersion = '1.14.0'
 def swiperefreshlayoutVersion = '1.2.0'
 def exifinterfaceVersion = '1.4.2'
-def glideVersion = '5.0.9'
-def media3Version = '1.11.1'
-def cameraxVersion = '1.6.2'
-def maplibreVersion = '13.7.1'
-def zxingVersion = '3.5.4'
+def glideVersion = '5.0.10'
+def media3Version = '1.11.2'
+def cameraxVersion = '1.7.0'
+def maplibreVersion = '13.8.1'
+def zxingVersion = '3.6.0'
 def junitVersion = '4.13.2'
-def robolectricVersion = '4.17'
+def robolectricVersion = '4.18.1'
 def androidxTestExtJunitVersion = '1.3.0'
 def espressoVersion = '3.7.0'
 
@@ -45,14 +45,14 @@ android {
         applicationId 'com.project_t48.t8.main_class'
         minSdk 29
         targetSdk 37
-        versionCode 271
-        versionName '0.4.2-beta255'
+        versionCode 272
+        versionName '0.4.2-beta256'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         vectorDrawables.useSupportLibrary = true
         // the versions the screen « Dépendances de T8 » shows (Settings; owner, 2026-12-06), read from the same
         // variables as the dependencies below: key=version;key=version… (fonction/Dependencies reads them)
         buildConfigField 'String', 'DEPENDENCY_VERSIONS', '"' + [
-                t7: t7Version, t6: t6Version, modelUnify: modelUnifyVersion, vector: vectorVersion,
+                t7: t7Version, t6: t6Version, globalModel: globalModelVersion, vector: vectorVersion,
                 encryptCore: encryptCoreVersion, webrtc: webrtcVersion, okhttp: okhttpVersion,
                 appcompat: appcompatVersion, viewpager2: viewpager2Version, cardview: cardviewVersion,
                 constraintlayout: constraintlayoutVersion, recyclerview: recyclerviewVersion,
@@ -144,10 +144,9 @@ dependencies {
     }
     // T7 1.0.0 still pulls T6 0.0.5 (version frozen in its pom): decimal points and the wallet are in T6 1.0.0
     implementation "com.projectt48:T6:${t6Version}"
-    // T7 1.0.0 still pulls modelUnify 3.1.0, vector 1.10.0 and core 2.3.0: the HiF server moved to the versions below
-    // (modelUnify 3.2.1: records recognised on Android 14 and later), client and server must be of the same
-    // generation
-    implementation "com.projectt48:modelUnify:${modelUnifyVersion}"
+    // the versions of the HiF server: client and server must be of the same generation (globalModel is the former
+    // modelUnify, same documents; records recognised on Android 14 and later)
+    implementation "com.projectt48:globalModel:${globalModelVersion}"
     implementation "com.projectt48:globalEncrypt-vector:${vectorVersion}"
     implementation "com.projectt48:globalEncrypt-core:${encryptCoreVersion}"
 

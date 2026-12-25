@@ -54,8 +54,8 @@ public final class Dependencies {
     public static final List<Dependency> ALL = List.of(
             new Dependency("t7", "T7", "com.projectt48:T7", PROJECT_T48, null, R.string.dependency_t7),
             new Dependency("t6", "T6", "com.projectt48:T6", PROJECT_T48, null, R.string.dependency_t6),
-            new Dependency("modelUnify", "modelUnify", "com.projectt48:modelUnify", PROJECT_T48, null,
-                    R.string.dependency_model_unify),
+            new Dependency("globalModel", "globalModel", "com.projectt48:globalModel", PROJECT_T48, null,
+                    R.string.dependency_global_model),
             new Dependency("vector", "globalEncrypt-vector", "com.projectt48:globalEncrypt-vector", PROJECT_T48, null,
                     R.string.dependency_vector),
             new Dependency("encryptCore", "globalEncrypt-core", "com.projectt48:globalEncrypt-core", PROJECT_T48, null,

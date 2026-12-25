@@ -47,7 +47,7 @@
 # T6 models and enumerations, shared with the server
 -keep class com.projectt48.T6.** { *; }
 
-# encrypted models of globalEncrypt-core: modelUnify 3.2.0 checks that the type announced by the envelope is exactly
+# encrypted models of globalEncrypt-core: globalModel checks that the type announced by the envelope is exactly
 # the requested class, an obfuscated name would be refused
 -keep class com.projectt48.globalEncryptCore.model.** { *; }
 
@@ -66,11 +66,11 @@
 # R8 fails on any missing reference, even one that never runs.
 #  - commons-compress: zstd, brotli and xz are optional compressors; T7 encrypts without
 #    compression (setCompress(false)), only the JDK's gzip and deflate are used.
-#  - snakeyaml: java.beans is only read to populate JavaBeans; modelUnify only loads
+#  - snakeyaml: java.beans is only read to populate JavaBeans; globalModel only loads
 #    documents as Map / List.
-#  - javax.xml.stream: modelUnify tests with StAX whether a text starting with « < » is XML.
+#  - javax.xml.stream: globalModel tests with StAX whether a text starting with « < » is XML.
 #    WARNING: Android has no StAX. This -dontwarn only silences the build; a message whose
-#    text starts with « < » remains to be handled in modelUnify (see EncryptionClasspathTest).
+#    text starts with « < » remains to be handled in globalModel (see EncryptionClasspathTest).
 # ---------------------------------------------------------------------------------------------
 -dontwarn com.github.luben.zstd.**
 -dontwarn org.brotli.dec.**

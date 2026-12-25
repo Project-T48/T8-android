@@ -1,6 +1,6 @@
 """Which calls of our code would fail on Android 10 (API 29)?
 
-Reads the API 29 android.jar (members and hierarchy), the class files of our code (T8, T7, T6, modelUnify,
+Reads the API 29 android.jar (members and hierarchy), the class files of our code (T8, T7, T6, globalModel,
 globalEncrypt-vector, globalEncrypt-core) and the dex files of the built APK. A reference is reported when it does not
 resolve in API 29 AND it is still present in the APK's dex (D8 rewrites what it backports, so a backported call no
 longer appears there with its JDK owner).

@@ -13,7 +13,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.project_t48.t8.R;
-import com.project_t48.t8.fonction.ReadableText;
 import com.project_t48.t8.fonction.fonctionUserPreferences;
 
 /**
@@ -34,9 +33,10 @@ public final class Look {
     private Look(@NonNull Context context) {
         this.context = context;
         this.dark = isDark(context);
-        final int glass = ReadableText.over(color(R.color.v2_glass_strong), alphaOf(color(R.color.v2_glass_strong)),
-                color(R.color.v2_backdrop));
-        this.ambiance = Ambiance.derive(chosenAmbiance(dark, color(R.color.v2_accent_default)), glass, dark);
+        final int[] grounds = Ambiance.grounds(color(R.color.v2_glass_strong), color(R.color.v2_glass),
+                color(R.color.v2_backdrop), Math.round(255 * Backdrop.BLOB_OPACITY), color(R.color.v2_wave_blue),
+                color(R.color.v2_wave_red), color(R.color.v2_violet), color(R.color.v2_wave_green));
+        this.ambiance = Ambiance.derive(chosenAmbiance(dark, color(R.color.v2_accent_default)), grounds, dark);
     }
 
     /** The look of {@code context}, read now (a change of mode or of ambiance is read by the next window). */
@@ -76,10 +76,6 @@ public final class Look {
 
     private float px(@DimenRes int id) {
         return context.getResources().getDimension(id);
-    }
-
-    private static int alphaOf(int color) {
-        return color >>> 24;
     }
 
     /**

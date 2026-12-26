@@ -22,7 +22,8 @@ import androidx.annotation.Nullable;
  * The box of a v2 field, with the lit edge of the T9 design system (vaadinUi base.css §10 and form.css; owner,
  * 2026-11-30): at rest a plain border; while the field has the keyboard, two lights (blue and red) chase each other
  * around it with dark gaps between them, one turn in 3 s, and a soft glow inside the border pulses; an invalid field
- * has a steady red edge. Nothing moves when the user removed the animations: the lights stand still.
+ * has a steady red edge; a disabled one is pale, with its plain border. Nothing moves when the user removed the
+ * animations: the lights stand still.
  */
 public final class EdgeDrawable extends Drawable implements Animatable, Runnable {
 
@@ -37,6 +38,8 @@ public final class EdgeDrawable extends Drawable implements Animatable, Runnable
     /** The glow pulses between these opacities (T9 --edge-glow-min, --edge-glow-max). */
     static final float GLOW_MIN = .45f, GLOW_MAX = .8f;
     private static final long FRAME_MS = 16L;
+    /** Half opacity, for a disabled field (form.css). */
+    private static final int DISABLED_ALPHA = 0x80;
 
     /** What the edge shows. */
     public enum State {
@@ -60,6 +63,7 @@ public final class EdgeDrawable extends Drawable implements Animatable, Runnable
     @Nullable
     private SweepGradient ringShader, glowShader;
     private State state = State.REST;
+    private boolean enabled = true;
     private boolean running;
     private long litSince;
 
@@ -92,6 +96,24 @@ public final class EdgeDrawable extends Drawable implements Animatable, Runnable
             stop();
         }
         invalidateSelf();
+    }
+
+    /** Follows the field: disabled, its box is pale and nothing turns. */
+    @Override
+    public boolean isStateful() {
+        return true;
+    }
+
+    @Override
+    protected boolean onStateChange(@NonNull int[] states) {
+        boolean now = false;
+        for (int each : states) now |= each == android.R.attr.state_enabled;
+        if (now == enabled) return false;
+        enabled = now;
+        if (enabled) start();
+        else stop();
+        invalidateSelf();
+        return true;
     }
 
     @NonNull
@@ -138,6 +160,13 @@ public final class EdgeDrawable extends Drawable implements Animatable, Runnable
     public void draw(@NonNull Canvas canvas) {
         final Rect bounds = getBounds();
         if (bounds.isEmpty()) return;
+        if (!enabled) {
+            final int layer = canvas.saveLayerAlpha(new RectF(bounds), DISABLED_ALPHA);
+            canvas.drawRoundRect(rect, radius, radius, fill);
+            canvas.drawRoundRect(rect, radius, radius, border);
+            canvas.restoreToCount(layer);
+            return;
+        }
         canvas.drawRoundRect(rect, radius, radius, fill);
         switch (state) {
             case REST -> canvas.drawRoundRect(rect, radius, radius, border);
@@ -176,7 +205,7 @@ public final class EdgeDrawable extends Drawable implements Animatable, Runnable
 
     @Override
     public void start() {
-        if (running || state != State.LIT || !ValueAnimator.areAnimatorsEnabled()) return;
+        if (running || !enabled || state != State.LIT || !ValueAnimator.areAnimatorsEnabled()) return;
         running = true;
         invalidateSelf();
     }

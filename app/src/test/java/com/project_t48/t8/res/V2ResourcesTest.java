@@ -77,6 +77,13 @@ public class V2ResourcesTest {
     }
 
     /** What the eye sees of a translucent colour over an opaque one. */
+    /** What {@code Look} derives the accent against: both glasses over the page and over each of its bubbles. */
+    private static int[] grounds(Map<String, Integer> colors) {
+        return Ambiance.grounds(colors.get("v2_glass_strong"), colors.get("v2_glass"), colors.get("v2_backdrop"), 0x66,
+                colors.get("v2_wave_blue"), colors.get("v2_wave_red"), colors.get("v2_violet"),
+                colors.get("v2_wave_green"));
+    }
+
     private static int over(int color, int backdrop) {
         return ReadableText.over(color, color >>> 24, backdrop);
     }
@@ -601,10 +608,9 @@ public class V2ResourcesTest {
         for (String folder : new String[]{"values", "values-night"}) {
             final Map<String, Integer> colors = colors(folder);
             final boolean dark = folder.equals("values-night");
-            final int strong = over(colors.get("v2_glass_strong"), colors.get("v2_backdrop"));
             final int glass = over(colors.get("v2_glass"), colors.get("v2_backdrop"));
             for (int color : chosen) {
-                final Ambiance.Tokens tokens = Ambiance.derive(color, strong, dark);
+                final Ambiance.Tokens tokens = Ambiance.derive(color, grounds(colors), dark);
                 final int bubble = over(Ambiance.bubbleTint(tokens.accent(), dark), glass);
                 assertTrue(Ambiance.bubbleTint(tokens.accent(), dark) >>> 24 > tokens.glassTint() >>> 24);
                 for (String text : new String[]{"v2_text", "v2_text_secondary"}) {
@@ -640,13 +646,16 @@ public class V2ResourcesTest {
         assertEquals("48 couleurs et 4 propositions", 52, chosen.size());
         for (String folder : new String[]{"values", "values-night"}) {
             final Map<String, Integer> colors = colors(folder);
-            final int glass = over(colors.get("v2_glass_strong"), colors.get("v2_backdrop"));
+            final int[] grounds = grounds(colors);
             final boolean dark = folder.equals("values-night");
             for (int color : chosen) {
-                final Ambiance.Tokens tokens = Ambiance.derive(color, glass, dark);
-                final double contrast = ReadableText.contrast(tokens.accent(), glass);
-                assertTrue(folder + " " + Integer.toHexString(color) + " : " + contrast,
-                        contrast >= Ambiance.ACCENT_CONTRAST);
+                final Ambiance.Tokens tokens = Ambiance.derive(color, grounds, dark);
+                for (int ground : grounds) {
+                    final double contrast = ReadableText.contrast(tokens.accent(), ground);
+                    assertTrue(folder + " " + Integer.toHexString(color) + " sur " + Integer.toHexString(ground) + " : "
+                            + contrast, contrast >= Ambiance.ACCENT_CONTRAST);
+                }
+                // the knob of a switch turned on, drawn on the accent
                 assertTrue(ReadableText.contrast(tokens.onAccent(), tokens.accent()) >= 4.5);
             }
         }
@@ -655,8 +664,18 @@ public class V2ResourcesTest {
     @Test
     public void lAmbreDesPlanchesRestePurEnSombre() throws Exception {
         final Map<String, Integer> night = colors("values-night");
-        final int glass = over(night.get("v2_glass_strong"), night.get("v2_backdrop"));
-        assertEquals(0xFFF2A541, Ambiance.derive(0xFFF2A541, glass, true).accent());
+        assertEquals(0xFFF2A541, Ambiance.derive(0xFFF2A541, grounds(night), true).accent());
+    }
+
+    /** The bubbles of the page move the colours at the limit only: the accents of T9 stay those of the web. */
+    @Test
+    public void lesAccentsDeT9RestentCeuxDuWeb() throws Exception {
+        for (String folder : new String[]{"values", "values-night"}) {
+            final Map<String, Integer> colors = colors(folder);
+            final int accent = colors.get("v2_accent_default");
+            assertEquals(folder, accent,
+                    Ambiance.derive(accent, grounds(colors), folder.equals("values-night")).accent());
+        }
     }
 
     // ---- the v2 window (rule §6 of INTERFACE-V2-PARTIES.md) ----
@@ -866,7 +885,10 @@ public class V2ResourcesTest {
         assertTrue(strings.contains("<string name=\"profile_edit_save\">Enregistrer</string>"));
     }
 
-    /** The switch of T9 (form.css): a pill of 44 × 24 dp, a white knob of 18 dp, 2 dp from the edge, in both modes. */
+    /**
+     * The switch of T9 (form.css): a pill of 44 × 24 dp, a knob of 18 dp, 2 dp from the edge, white when off, readable
+     * on the ambiance when on.
+     */
     @Test
     public void lInterrupteurEstCeluiDeT9() throws Exception {
         final String toggle = javaText("design/T9Switch.java");
@@ -874,6 +896,7 @@ public class V2ResourcesTest {
         assertTrue(toggle.contains("TRACK_HEIGHT_DP = 24"));
         assertTrue(toggle.contains("KNOB_DP = 18"));
         assertTrue(toggle.contains("KNOB_INSET_DP = 2"));
+        assertTrue(toggle.contains("knob(look.ambiance().onAccent(), density)"));
         for (String folder : List.of("values", "values-night")) {
             final Map<String, Integer> colors = colors(folder);
             for (String name : List.of("v2_switch_track", "v2_switch_track_border", "v2_switch_knob")) {

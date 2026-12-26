@@ -12,7 +12,8 @@ import com.project_t48.t8.fonction.ReadableText;
  *
  * <p>A free colour must stay readable on the glass (the open point of §5): the hue and the saturation chosen are kept,
  * only the lightness of the accent moves, up on the dark glass and down on the light one, until the accent stands out
- * of the glass at 3:1 at least (the WCAG level for non-text marks). A colour already readable is kept as it is.
+ * of the glass at 3:1 at least (the WCAG level for non-text marks), over the coloured bubbles of the page too
+ * ({@link #grounds}). A colour already readable is kept as it is.
  *
  * <p>Pure computation, no {@code android.graphics.Color}: it is tested without a device.
  */
@@ -62,24 +63,56 @@ public final class Ambiance {
      */
     @NonNull
     public static Tokens derive(int chosen, int glass, boolean dark) {
-        final int accent = readable(chosen | 0xFF000000, glass | 0xFF000000, dark);
+        return derive(chosen, new int[]{glass | 0xFF000000}, dark);
+    }
+
+    /** The same, readable on every one of {@code grounds} (opaque, see {@link #grounds}). */
+    @NonNull
+    public static Tokens derive(int chosen, @NonNull int[] grounds, boolean dark) {
+        final int accent = readable(chosen | 0xFF000000, grounds, dark);
         return new Tokens(accent, ReadableText.on(accent), withAlpha(accent, HAIRLINE_ALPHA),
                 withAlpha(accent, dark ? TINT_ALPHA_DARK : TINT_ALPHA_LIGHT), withAlpha(accent, WAVE_TOP_ALPHA),
                 withAlpha(accent, WAVE_EDGE_ALPHA));
     }
 
     /**
-     * {@code color} itself when it stands out of {@code glass} at {@link #ACCENT_CONTRAST}; otherwise the same hue and
+     * What an accent can be drawn on, opaque: the strong glass and the glass of a card, each over the bare page and over
+     * each bubble of the page.
+     *
+     * @param page      the page, opaque
+     * @param blobAlpha the opacity of the bubbles (0-255)
+     * @param blobs     the colours of the bubbles
+     */
+    @NonNull
+    public static int[] grounds(int strongGlass, int glass, int page, int blobAlpha, @NonNull int... blobs) {
+        final int[] grounds = new int[2 * (blobs.length + 1)];
+        for (int i = 0; i <= blobs.length; i++) {
+            final int under = i == 0 ? page : ReadableText.over(blobs[i - 1], blobAlpha, page);
+            grounds[2 * i] = ReadableText.over(strongGlass, strongGlass >>> 24, under);
+            grounds[2 * i + 1] = ReadableText.over(glass, glass >>> 24, under);
+        }
+        return grounds;
+    }
+
+    private static boolean standsOut(int color, @NonNull int[] grounds) {
+        for (int ground : grounds) {
+            if (ReadableText.contrast(color, ground) < ACCENT_CONTRAST) return false;
+        }
+        return true;
+    }
+
+    /**
+     * {@code color} itself when it stands out of {@code grounds} at {@link #ACCENT_CONTRAST}; otherwise the same hue and
      * saturation, lightened (dark mode) or darkened (light mode) by steps of 1 % until it does. White and black always
      * get there on the glass of T8, so the search ends.
      */
-    static int readable(int color, int glass, boolean dark) {
-        if (ReadableText.contrast(color, glass) >= ACCENT_CONTRAST) return color;
+    static int readable(int color, @NonNull int[] grounds, boolean dark) {
+        if (standsOut(color, grounds)) return color;
         final float[] hsl = toHsl(color);
         for (int step = 1; step <= 100; step++) {
             final float lightness = Math.max(0f, Math.min(1f, hsl[2] + (dark ? step : -step) / 100f));
             final int candidate = fromHsl(hsl[0], hsl[1], lightness);
-            if (ReadableText.contrast(candidate, glass) >= ACCENT_CONTRAST) return candidate;
+            if (standsOut(candidate, grounds)) return candidate;
             if (lightness == 0f || lightness == 1f) return candidate;
         }
         return dark ? ReadableText.WHITE : ReadableText.BLACK;

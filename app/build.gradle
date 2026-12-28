@@ -5,11 +5,11 @@ plugins {
 // ==========================================
 // CENTRALISED DEPENDENCY VERSIONS
 // ==========================================
-def t7Version = '1.54.2'
+def t7Version = '1.54.3'
 def t6Version = '1.6.1'
-def globalModelVersion = '1.0.0'
-def vectorVersion = '1.12.3'
-def encryptCoreVersion = '3.0.3'
+def globalModelVersion = '1.0.1'
+def vectorVersion = '1.13.0'
+def encryptCoreVersion = '3.0.5'
 def webrtcVersion = '1.3.10'
 def okhttpVersion = '5.5.1'
 def appcompatVersion = '1.8.0'
@@ -45,8 +45,8 @@ android {
         applicationId 'com.project_t48.t8.main_class'
         minSdk 29
         targetSdk 37
-        versionCode 273
-        versionName '0.4.2-beta257'
+        versionCode 274
+        versionName '0.4.2-beta258'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         vectorDrawables.useSupportLibrary = true
         // the versions the screen « Dépendances de T8 » shows (Settings; owner, 2026-12-06), read from the same
